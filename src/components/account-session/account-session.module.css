@@ -142,6 +142,18 @@
   line-height: 1.4;
 }
 
+.profileLegalLink {
+  max-width: 1096px;
+  margin: var(--space-4, 1rem) 0 0;
+  font-size: 0.875rem;
+}
+
+.profileLegalLink a {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
 .profileSection {
   display: flex;
   justify-content: space-between;

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { IconLogOut, IconMonitorOff } from "@/components/account-session/AccountSessionIcons";
 import { LogoutAllConfirmDialog } from "@/components/account-session/LogoutAllConfirmDialog";
 import { useAccountSessionExit } from "@/components/account-session/useAccountSessionExit";
@@ -58,6 +59,9 @@ export function ProfileSessionActions() {
           </Button>
         </div>
       </section>
+      <p className={styles.profileLegalLink} data-testid="profile-remcard-requisites-link">
+        <Link href="/legal/requisites">Реквизиты RemCard</Link>
+      </p>
       <LogoutAllConfirmDialog
         open={confirmAllOpen}
         pending={pending === "all"}
