@@ -1,31 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { FULL_SNAPSHOT, SELLER_NAME } from "@/lib/partner-1c-catalog/constants";
-import { blank } from "@/lib/partner-1c-catalog/lk";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { modelIssues, type PublicationState } from "@/lib/partner-1c-catalog/models";
 import { clonePublication } from "./publication";
 import {
+  fetchPartnerCatalogListClient,
   fetchPartnerCatalogModelDetail,
+  snapshotForAudience,
   type PartnerCatalogSnapshot,
 } from "@/lib/partner-1c-catalog/api";
 import type { PartnerCatalogModel } from "@/lib/partner-1c-catalog/types";
 import { DOORS_CALCULATOR_HREF } from "@/lib/door-calculator/access";
-import { num } from "@/lib/partner-1c-catalog/text";
-import { PcIconCalc, PcIconInfo } from "./Partner1cIcons";
+import { blank } from "@/lib/partner-1c-catalog/lk";
+import { listQueryFromItemsUi } from "@/lib/partner-1c-catalog/list-query";
 import { Partner1cItemsTab, type ItemsUiState } from "./Partner1cItemsTab";
 import { Partner1cModelDetail } from "./Partner1cModelDetail";
 import { Partner1cSitePreviewTab } from "./Partner1cSitePreviewTab";
+import { Partner1cCatalogDataNotice } from "./Partner1cCatalogDataNotice";
+import { Partner1cCatalogPageIntro } from "./Partner1cCatalogPageIntro";
+import { PcIconCalc } from "./Partner1cIcons";
 import styles from "./Partner1cCatalog.module.css";
 
 type Tab = "items" | "site";
 
 type Props = {
   snapshot: PartnerCatalogSnapshot;
+  canReload?: boolean;
 };
 
-const initialUi = (): ItemsUiState => ({
+const initialUi = (manage: boolean): ItemsUiState => ({
   q: "",
   sectionPath: "",
   status: "",
@@ -35,24 +40,31 @@ const initialUi = (): ItemsUiState => ({
   selected: new Set(),
   layout: "list",
   full: false,
-  showCost: true,
+  showCost: manage,
 });
 
-export function Partner1cCatalogWorkspace({ snapshot }: Props) {
+export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = true }: Props) {
+  const router = useRouter();
+  const serverPaging = initialSnap.source === "real" && initialSnap.notice?.kind !== "error";
+  const [snap, setSnap] = useState(initialSnap);
   const [tab, setTab] = useState<Tab>("items");
   const [publication, setPublication] = useState<PublicationState>(() =>
-    clonePublication(snapshot.publication),
+    clonePublication(snap.publication),
   );
   const [viewId, setViewId] = useState("");
-  const [models, setModels] = useState<PartnerCatalogModel[]>(() => snapshot.models);
-  const [ui, setUi] = useState<ItemsUiState>(() => ({
-    ...initialUi(),
-    showCost: snapshot.manage,
-  }));
+  const [models, setModels] = useState<PartnerCatalogModel[]>(() => snap.models);
+  const [ui, setUi] = useState<ItemsUiState>(() => initialUi(snap.manage));
+  const [listLoading, setListLoading] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const [listPage, setListPage] = useState(snap.listMeta?.page ?? 1);
+  const skipServerReloadRef = useRef(true);
 
   useEffect(() => {
-    setModels(snapshot.models);
-  }, [snapshot]);
+    setSnap(initialSnap);
+    setModels(initialSnap.models);
+    setPublication(clonePublication(initialSnap.publication));
+    setListPage(initialSnap.listMeta?.page ?? 1);
+  }, [initialSnap]);
 
   useEffect(() => {
     if (!ui.full || tab !== "items") return;
@@ -69,16 +81,76 @@ export function Partner1cCatalogWorkspace({ snapshot }: Props) {
   );
 
   useEffect(() => {
-    if (!viewId || snapshot.source !== "navigator") return;
+    if (!viewId || snap.source !== "real") return;
     let cancelled = false;
-    void fetchPartnerCatalogModelDetail(viewId, snapshot.manage).then((detailed) => {
+    void fetchPartnerCatalogModelDetail(viewId, snap.manage).then((detailed) => {
       if (cancelled || !detailed) return;
       setModels((prev) => prev.map((m) => (m.id === viewId ? detailed : m)));
     });
     return () => {
       cancelled = true;
     };
-  }, [viewId, snapshot.manage, snapshot.source]);
+  }, [viewId, snap.manage, snap.source]);
+
+  const reloadFromServer = useCallback(
+    async (page: number, append: boolean) => {
+      if (!serverPaging) return;
+      setListLoading(true);
+      try {
+        const query = listQueryFromItemsUi({
+          q: ui.q,
+          sectionPath: ui.sectionPath,
+          status: ui.status,
+          branch: ui.branch,
+          low: ui.low,
+          sort: ui.f.sort,
+          page,
+        });
+        const next = await fetchPartnerCatalogListClient(query, { manage: snap.manage });
+        setSnap(next);
+        setPublication(clonePublication(next.publication));
+        setListPage(next.listMeta?.page ?? page);
+        setModels((prev) => (append ? [...prev, ...next.models] : next.models));
+      } finally {
+        setListLoading(false);
+      }
+    },
+    [serverPaging, snap.manage, ui],
+  );
+
+  useEffect(() => {
+    if (!serverPaging) return;
+    if (skipServerReloadRef.current) {
+      skipServerReloadRef.current = false;
+      return;
+    }
+    const handle = window.setTimeout(() => {
+      void reloadFromServer(1, false);
+    }, ui.q.trim() ? 350 : 0);
+    return () => window.clearTimeout(handle);
+  }, [
+    serverPaging,
+    ui.q,
+    ui.sectionPath,
+    ui.status,
+    ui.branch,
+    ui.low,
+    ui.f.sort,
+    reloadFromServer,
+  ]);
+
+  const onRetry = useCallback(async () => {
+    if (!canReload) {
+      router.refresh();
+      return;
+    }
+    setRetrying(true);
+    try {
+      router.refresh();
+    } finally {
+      setRetrying(false);
+    }
+  }, [canReload, router]);
 
   const toggleHidden = useCallback(
     (id: string) => {
@@ -95,91 +167,108 @@ export function Partner1cCatalogWorkspace({ snapshot }: Props) {
   );
 
   const filterForDetail = useMemo(() => {
-    const st = { ...ui.f, q: ui.q, ...parseSection(ui.sectionPath) };
-    return st;
+    const [section, group = ""] = String(ui.sectionPath || "").split("/");
+    return { ...ui.f, q: ui.q, section, group };
   }, [ui]);
+
+  const showDemoNotice =
+    snap.notice && (snap.notice.kind === "demo" || snap.notice.kind === "fixture");
+  const showError = snap.notice?.kind === "error";
+  const showEmptyOnly =
+    snap.notice?.kind === "empty" && snap.models.length === 0 && tab === "items";
 
   return (
     <div
       className={`stack pc-section ${ui.full && tab === "items" ? "is-full" : ""} ${styles.catalogScope}`}
       data-testid="product-catalog-section"
+      data-catalog-source={snap.source}
     >
-      <p className="notice pc-demo">
-        <PcIconInfo />
-        <span>
-          Пример: каталог партнёра «{SELLER_NAME}» из 1С. В прототипе показана выборка из{" "}
-          {num(FULL_SNAPSHOT.positions)} позиций; данные демонстрационные.
-        </span>
-      </p>
-      <div className="pc-tabrow">
-        <div className="tabs proc-tabs pc-tabs" role="tablist">
-          <button
-            type="button"
-            className={tab === "items" ? "selected" : ""}
-            data-testid="pc-tab-items"
-            role="tab"
-            aria-selected={tab === "items"}
-            onClick={() => {
-              setTab("items");
-              setViewId("");
-            }}
-          >
-            Товары
-          </button>
-          <button
-            type="button"
-            className={tab === "site" ? "selected" : ""}
-            data-testid="pc-tab-site"
-            role="tab"
-            aria-selected={tab === "site"}
-            onClick={() => {
-              setTab("site");
-              setViewId("");
-            }}
-          >
-            Вид на сайте
-          </button>
-        </div>
-        <Link className="pc-calcbtn" href={DOORS_CALCULATOR_HREF} data-testid="pc-door-calc-global">
-          <PcIconCalc />
-          <span>Калькулятор дверей</span>
-        </Link>
-      </div>
+      <Partner1cCatalogPageIntro />
+      {showDemoNotice && snap.notice ? (
+        <Partner1cCatalogDataNotice notice={snap.notice} />
+      ) : null}
+      {showError && snap.notice ? (
+        <Partner1cCatalogDataNotice notice={snap.notice} onRetry={onRetry} retrying={retrying} />
+      ) : null}
+      {showEmptyOnly && snap.notice ? <Partner1cCatalogDataNotice notice={snap.notice} /> : null}
 
-      {viewId && model ? (
-        <Partner1cModelDetail
-          model={model}
-          publication={publication}
-          catalogBranches={snapshot.branches}
-          manage={snapshot.manage}
-          showCost={ui.showCost}
-          priceType={snapshot.priceType}
-          filter={filterForDetail}
-          onBack={() => setViewId("")}
-          onPublication={setPublication}
-          onToggleHidden={() => toggleHidden(model.id)}
-        />
-      ) : tab === "site" ? (
-        <Partner1cSitePreviewTab models={models} publication={publication} />
-      ) : (
-        <Partner1cItemsTab
-          models={models}
-          publication={publication}
-          catalogBranches={snapshot.branches}
-          manage={snapshot.manage}
-          priceType={snapshot.priceType}
-          access={snapshot.access}
-          ui={ui}
-          onUi={setUi}
-          onPublication={setPublication}
-          onOpenModel={setViewId}
-        />
-      )}
+      {!showError ? (
+        <>
+          <div className="pc-tabrow">
+            <div className="tabs proc-tabs pc-tabs" role="tablist">
+              <button
+                type="button"
+                className={tab === "items" ? "selected" : ""}
+                data-testid="pc-tab-items"
+                role="tab"
+                aria-selected={tab === "items"}
+                onClick={() => {
+                  setTab("items");
+                  setViewId("");
+                }}
+              >
+                Товары
+              </button>
+              <button
+                type="button"
+                className={tab === "site" ? "selected" : ""}
+                data-testid="pc-tab-site"
+                role="tab"
+                aria-selected={tab === "site"}
+                onClick={() => {
+                  setTab("site");
+                  setViewId("");
+                }}
+              >
+                Вид на сайте
+              </button>
+            </div>
+            <Link className="pc-calcbtn" href={DOORS_CALCULATOR_HREF} data-testid="pc-door-calc-global">
+              <PcIconCalc />
+              <span>Калькулятор дверей</span>
+            </Link>
+          </div>
+
+          {viewId && model ? (
+            <Partner1cModelDetail
+              model={model}
+              publication={publication}
+              catalogBranches={snap.branches}
+              manage={snap.manage}
+              showCost={ui.showCost}
+              priceType={snap.priceType}
+              filter={filterForDetail}
+              onBack={() => setViewId("")}
+              onPublication={setPublication}
+              onToggleHidden={() => toggleHidden(model.id)}
+            />
+          ) : tab === "site" ? (
+            <Partner1cSitePreviewTab models={models} publication={publication} />
+          ) : (
+            <Partner1cItemsTab
+              models={models}
+              publication={publication}
+              catalogBranches={snap.branches}
+              manage={snap.manage}
+              priceType={snap.priceType}
+              access={snap.access}
+              ui={ui}
+              onUi={setUi}
+              onPublication={setPublication}
+              onOpenModel={setViewId}
+              listMeta={snap.listMeta}
+              dataSource={snap.source}
+              serverPaging={serverPaging}
+              listLoading={listLoading}
+              onLoadMore={
+                snap.listMeta?.hasMore
+                  ? () => void reloadFromServer(listPage + 1, true)
+                  : undefined
+              }
+            />
+          )}
+        </>
+      ) : null}
     </div>
   );
-}
-
-function parseSection(v: string) {
-  const [section, group = ""] = String(v || "").split("/");
-  return { section, group };
 }

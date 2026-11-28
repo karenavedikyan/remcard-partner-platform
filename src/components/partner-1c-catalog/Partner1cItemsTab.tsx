@@ -38,6 +38,8 @@ import {
   stockOf,
   type PublicationState,
 } from "@/lib/partner-1c-catalog/models";
+import type { PartnerCatalogListMeta } from "@/lib/partner-1c-catalog/api";
+import type { PartnerCatalogSource } from "@/lib/partner-1c-catalog/snapshot-load";
 import type { FilterState, ModelStatusCode, PartnerCatalogModel } from "@/lib/partner-1c-catalog/types";
 import type { CatalogListUiAccess } from "@/lib/partner-1c-catalog/catalog-access";
 import { num, plural, rub, signedRubDelta } from "@/lib/partner-1c-catalog/text";
@@ -82,6 +84,11 @@ type Props = {
   onUi: (next: ItemsUiState) => void;
   onPublication: (pub: PublicationState) => void;
   onOpenModel: (id: string) => void;
+  listMeta?: PartnerCatalogListMeta | null;
+  dataSource?: PartnerCatalogSource;
+  serverPaging?: boolean;
+  listLoading?: boolean;
+  onLoadMore?: () => void;
 };
 
 function filterState(ui: ItemsUiState): FilterState {
@@ -117,6 +124,11 @@ export function Partner1cItemsTab({
   onUi,
   onPublication,
   onOpenModel,
+  listMeta,
+  dataSource = "fixture",
+  serverPaging = false,
+  listLoading = false,
+  onLoadMore,
 }: Props) {
   const branchTotal = catalogBranches.length;
   const branchById = useMemo(
@@ -177,7 +189,19 @@ export function Partner1cItemsTab({
   };
 
   const count = (code: ModelStatusCode) => all.filter((m) => modelStatus(pub, m) === code).length;
-  const attention = count("nophoto") + count("noprice");
+  const attentionFromMeta = listMeta
+    ? (listMeta.counts.nophoto ?? 0) + (listMeta.counts.noprice ?? 0)
+    : null;
+  const attention = attentionFromMeta ?? count("nophoto") + count("noprice");
+  const liveTotal = listMeta?.counts.live ?? count("live");
+  const modelTotal = listMeta?.totalModels ?? all.length;
+  const variantTotal =
+    listMeta?.totalVariants ??
+    all.reduce((a, m) => a + m.skus.length, 0);
+  const variantsCaption =
+    dataSource === "fixture"
+      ? `${variantTotal} вариантов · демо-выборка`
+      : `${variantTotal} вариантов`;
 
   const chipList = [
     ui.q.trim() ? { id: "q", text: `Поиск: ${ui.q.trim()}` } : null,
@@ -258,14 +282,12 @@ export function Partner1cItemsTab({
       <div className={`stats pc-stats ${money && avg ? "pc-stats--4" : ""}`}>
         <div className="stat" data-testid="pc-stat-models">
           <span className="small">Моделей из 1С</span>
-          <strong>{all.length}</strong>
-          <small>
-            {all.reduce((a, m) => a + m.skus.length, 0)} вариантов · демо-выборка
-          </small>
+          <strong>{modelTotal}</strong>
+          <small>{variantsCaption}</small>
         </div>
         <div className="stat">
           <span className="small">На сайте remcard.ru</span>
-          <strong>{count("live")}</strong>
+          <strong>{liveTotal}</strong>
           <small>видят клиенты</small>
         </div>
         <div className="stat">
@@ -291,7 +313,7 @@ export function Partner1cItemsTab({
         <div className="pc-full-title">
           <strong>Товары из 1С</strong>
           <span>
-            «{SELLER_NAME}» · на сайте {count("live")} из {all.length}
+            «{SELLER_NAME}» · на сайте {liveTotal} из {modelTotal}
           </span>
         </div>
       ) : null}
@@ -711,6 +733,20 @@ export function Partner1cItemsTab({
           ))}
         </section>
       )}
+
+      {serverPaging && onLoadMore ? (
+        <div className="row" style={{ justifyContent: "center", marginTop: "1rem" }}>
+          <button
+            type="button"
+            className="btn"
+            data-testid="pc-load-more"
+            disabled={listLoading}
+            onClick={onLoadMore}
+          >
+            {listLoading ? "Загрузка…" : "Загрузить ещё"}
+          </button>
+        </div>
+      ) : null}
 
       <p className="small pc-foot">
         Название, цена и остаток приходят из 1С и меняются только там.{" "}

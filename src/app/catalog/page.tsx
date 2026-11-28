@@ -7,7 +7,6 @@ import {
   snapshotForAudience,
 } from "@/lib/partner-1c-catalog/api";
 import { canViewPartner1cCatalog } from "@/lib/partner-1c-catalog/gate";
-import { partner1cCatalogNavVisible } from "@/lib/partner-1c-catalog/gate";
 import { requireProPageUser } from "@/lib/session";
 import { headers } from "next/headers";
 
@@ -24,7 +23,7 @@ export default async function CatalogPage() {
   const cookieHeader = (await headers()).get("cookie");
   const { presentation } = await fetchCabinetPresentationServer({ user, cookieHeader });
   const allowed =
-    partner1cCatalogNavVisible(presentation) &&
+    presentation.partner1cCatalogNavVisible &&
     canViewPartner1cCatalog(presentation.proContext);
 
   const snap = snapshotForAudience(

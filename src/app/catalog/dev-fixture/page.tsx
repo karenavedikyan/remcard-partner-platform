@@ -4,7 +4,13 @@ import {
   fetchPartnerCatalogSnapshot,
   snapshotForAudience,
   stripCostFromModels,
+  type PartnerCatalogSnapshot,
 } from "@/lib/partner-1c-catalog/api";
+import {
+  accessDeniedNotice,
+  catalogApiErrorNotice,
+  demoCatalogNotice,
+} from "@/lib/partner-1c-catalog/snapshot-load";
 import { defaultPublicationState } from "@/lib/partner-1c-catalog/models";
 import { buildPartnerModels } from "@/lib/partner-1c-catalog/models";
 import { optovikFixtureProducts } from "@/lib/partner-1c-catalog/fixtures";
@@ -22,7 +28,13 @@ import realDetail3 from "@/lib/partner-1c-catalog/fixtures/cabinet-model-detail-
 import realDetail10 from "@/lib/partner-1c-catalog/fixtures/cabinet-model-detail-real-10branches.json";
 
 type Props = {
-  searchParams: Promise<{ role?: string; branchStock?: string; model?: string; branchSet?: string }>;
+  searchParams: Promise<{
+    role?: string;
+    branchStock?: string;
+    model?: string;
+    branchSet?: string;
+    scenario?: string;
+  }>;
 };
 
 export default async function CatalogDevFixturePage({ searchParams }: Props) {
@@ -30,7 +42,7 @@ export default async function CatalogDevFixturePage({ searchParams }: Props) {
     notFound();
   }
 
-  const { role, branchStock, model: modelId, branchSet } = await searchParams;
+  const { role, branchStock, model: modelId, branchSet, scenario } = await searchParams;
   const employee = role === "employee";
   let models = employee
     ? stripCostFromModels(buildPartnerModels(optovikFixtureProducts()))
@@ -66,7 +78,7 @@ export default async function CatalogDevFixturePage({ searchParams }: Props) {
 
   const access = emptyCatalogListUiAccess(employee ? "employee-fixture" : "owner-fixture");
   access.canSeeOwnerEconomics = !employee;
-  const snap = snapshotForAudience({
+  let snap: PartnerCatalogSnapshot = snapshotForAudience({
     ...baseSnap,
     manage: !employee,
     models,
@@ -74,6 +86,50 @@ export default async function CatalogDevFixturePage({ searchParams }: Props) {
     publication,
     access,
   });
+
+  if (scenario === "real733") {
+    snap = {
+      ...snap,
+      source: "real",
+      notice: null,
+      listMeta: {
+        totalModels: 733,
+        totalVariants: 4762,
+        page: 1,
+        pageSize: 40,
+        hasMore: true,
+        counts: { live: 476, hidden: 200, nophoto: 41, noprice: 16 },
+      },
+      organizationId: "org-optovik-fixture",
+    };
+  } else if (scenario === "api-error") {
+    snap = {
+      ...snap,
+      source: "real",
+      models: [],
+      notice: catalogApiErrorNotice({ httpStatus: 502, message: "Bad Gateway" }),
+      listMeta: null,
+    };
+  } else if (scenario === "demo-reason") {
+    snap = {
+      ...snap,
+      source: "fixture",
+      notice: demoCatalogNotice(),
+    };
+  } else if (scenario === "denied") {
+    snap = {
+      ...snap,
+      source: "real",
+      models: [],
+      notice: accessDeniedNotice({
+        enabled: true,
+        canAccess: false,
+        organizationId: "org-optovik-fixture",
+        code: "FORBIDDEN",
+        error: "Нет права catalog",
+      }),
+    };
+  }
 
   return (
     <main style={{ maxWidth: 1310, margin: "0 auto", padding: "24px 16px", overflowX: "clip" }}>

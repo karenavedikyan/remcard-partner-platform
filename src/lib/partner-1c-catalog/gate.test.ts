@@ -40,6 +40,16 @@ describe("partner1cCatalog gate", () => {
     expect(canManagePartner1cCatalog(employee)).toBe(false);
   });
 
+  it("uses server partner1cCatalogNavVisible when provided", () => {
+    delete process.env.PARTNER_1C_CATALOG_ENABLED;
+    const presentation = {
+      navMode: "business-company" as const,
+      proContext: fixtureOptovikOwnerProContext(),
+      partner1cCatalogNavVisible: true,
+    };
+    expect(partner1cCatalogNavVisible(presentation)).toBe(true);
+  });
+
   it("employee with catalog right sees nav when flag on", () => {
     process.env.PARTNER_1C_CATALOG_ENABLED = "1";
     const employee = fixtureSergeyOrgEmployeeContext({ canManageLeads: true });

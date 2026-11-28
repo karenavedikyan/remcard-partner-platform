@@ -31,6 +31,63 @@ const viewports = [
 /** @type {{ slug: string; fullPage: boolean; prepare: (page: import('playwright').Page) => Promise<void> }[]} */
 const implScenarios = [
   {
+    slug: "catalog-nav-shell",
+    fullPage: true,
+    async prepare(page) {
+      await page.goto(`${implBase}/dev/catalog-nav-fixture`, {
+        waitUntil: "domcontentloaded",
+        timeout: 120_000,
+      });
+      const vp = page.viewportSize();
+      if (vp && vp.width <= 400) {
+        await page.getByRole("button", { name: "Открыть меню" }).click();
+        await page
+          .locator('[aria-label="Основная навигация"] a', { hasText: "Каталог" })
+          .first()
+          .waitFor({ state: "visible", timeout: 30_000 });
+      } else {
+        await page
+          .locator('[aria-label="Основная навигация"] a', { hasText: "Каталог" })
+          .first()
+          .waitFor({ state: "visible", timeout: 30_000 });
+      }
+    },
+  },
+  {
+    slug: "catalog-real733",
+    fullPage: true,
+    async prepare(page) {
+      await page.goto(`${implBase}/catalog/dev-fixture?role=owner&scenario=real733`, {
+        waitUntil: "domcontentloaded",
+        timeout: 120_000,
+      });
+      await waitCatalogList(page);
+      await page.getByTestId("pc-stat-models").waitFor({ state: "visible", timeout: 30_000 });
+    },
+  },
+  {
+    slug: "catalog-api-error",
+    fullPage: true,
+    async prepare(page) {
+      await page.goto(`${implBase}/catalog/dev-fixture?scenario=api-error`, {
+        waitUntil: "domcontentloaded",
+        timeout: 120_000,
+      });
+      await page.getByTestId("pc-catalog-error").waitFor({ state: "visible", timeout: 30_000 });
+    },
+  },
+  {
+    slug: "catalog-demo-reason",
+    fullPage: true,
+    async prepare(page) {
+      await page.goto(`${implBase}/catalog/dev-fixture?scenario=demo-reason`, {
+        waitUntil: "domcontentloaded",
+        timeout: 120_000,
+      });
+      await page.getByTestId("pc-catalog-demo-notice").waitFor({ state: "visible", timeout: 30_000 });
+    },
+  },
+  {
     slug: "catalog-owner-table",
     fullPage: true,
     async prepare(page) {

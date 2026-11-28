@@ -18,7 +18,7 @@ describe("navigator cabinet adapter", () => {
     expect(p004?.price).toBe(11670);
     expect(p004?.cost).toBe(6520);
     expect(snap.publication.hidden.has("p010")).toBe(true);
-    expect(snap.source).toBe("navigator");
+    expect(snap.source).toBe("real");
     expect(snap.branches.length).toBe(6);
     expect(snap.branches[0]?.id).toBe("optovik-branch-0");
   });

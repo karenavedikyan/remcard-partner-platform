@@ -14,6 +14,7 @@ import {
   partnerCatalogModelFromFixture,
 } from "./navigator-model-detail";
 import type {
+  NavigatorCabinetListMeta,
   NavigatorCabinetListResponse,
   NavigatorCabinetModelDetail,
   NavigatorCatalogAccessResponse,
@@ -23,6 +24,28 @@ import {
   emptyCatalogListUiAccess,
   type CatalogListUiAccess,
 } from "./catalog-access";
+import {
+  accessDeniedNotice,
+  catalogApiErrorNotice,
+  demoCatalogNotice,
+  emptyCatalogNotice,
+  type PartnerCatalogLoadNotice,
+  type PartnerCatalogSource,
+} from "./snapshot-load";
+import {
+  defaultPartnerCatalogListQuery,
+  partnerCatalogListSearchParams,
+  type PartnerCatalogListQuery,
+} from "./list-query";
+
+export type PartnerCatalogListMeta = {
+  totalModels: number;
+  totalVariants: number | null;
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+  counts: NavigatorCabinetListMeta["counts"];
+};
 
 export type PartnerCatalogSnapshot = {
   models: PartnerCatalogModel[];
@@ -31,13 +54,72 @@ export type PartnerCatalogSnapshot = {
   manage: boolean;
   priceType: string;
   access?: CatalogListUiAccess;
-  source?: "fixture" | "navigator";
+  source: PartnerCatalogSource;
+  notice?: PartnerCatalogLoadNotice | null;
+  listMeta?: PartnerCatalogListMeta | null;
+  organizationId?: string | null;
+  /** Legacy alias for real navigator data. */
+  sourceLegacy?: "fixture" | "navigator";
 };
 
 const demoBranches = demoCatalogBranches();
 const demoPublication = defaultPublicationState(demoBranches.map((b) => b.id));
 
-/** Fixture snapshot — used when flag off or navigator unavailable. */
+function listMetaFromDto(
+  dto: NavigatorCabinetListResponse,
+  query: PartnerCatalogListQuery,
+): PartnerCatalogListMeta {
+  const meta = dto.meta;
+  const modelsOnPage = dto.models?.length ?? 0;
+  const totalModels = meta?.totalModels ?? modelsOnPage;
+  const page = meta?.page ?? query.page;
+  const pageSize = meta?.pageSize ?? query.pageSize;
+  const hasMore =
+    meta?.hasMore ??
+    (totalModels > page * pageSize || modelsOnPage >= pageSize);
+  const counts = meta?.counts ?? { live: 0, hidden: 0, nophoto: 0, noprice: 0 };
+  return {
+    totalModels,
+    totalVariants: meta?.totalVariants ?? null,
+    page,
+    pageSize,
+    hasMore,
+    counts,
+  };
+}
+
+function emptyRealSnapshot(input: {
+  proContext: ProContextSnapshot | null;
+  access: NavigatorCatalogAccessResponse;
+  uiAccess: CatalogListUiAccess;
+  notice: PartnerCatalogLoadNotice;
+  branches?: CatalogBranch[];
+}): PartnerCatalogSnapshot {
+  const branches = input.branches ?? catalogBranchesFromNavigator([]);
+  const manage = isPartnerCatalogOwner(input.proContext);
+  return {
+    models: [],
+    publication: defaultPublicationState(branches.map((b) => b.id)),
+    branches,
+    manage,
+    priceType: "РРЦ Тандор",
+    access: input.uiAccess,
+    source: "real",
+    sourceLegacy: "navigator",
+    notice: input.notice,
+    listMeta: {
+      totalModels: 0,
+      totalVariants: 0,
+      page: 1,
+      pageSize: defaultPartnerCatalogListQuery().pageSize,
+      hasMore: false,
+      counts: { live: 0, hidden: 0, nophoto: 0, noprice: 0 },
+    },
+    organizationId: input.access.organizationId ?? null,
+  };
+}
+
+/** Fixture snapshot — used when feature flag is off (demo only). */
 export function fetchPartnerCatalogSnapshot(
   proContext: ProContextSnapshot | null,
 ): PartnerCatalogSnapshot {
@@ -46,6 +128,7 @@ export function fetchPartnerCatalogSnapshot(
   const manage = isPartnerCatalogOwner(proContext);
   const access = emptyCatalogListUiAccess("fixture");
   access.canSeeOwnerEconomics = manage;
+  const variantCount = models.reduce((a, m) => a + m.skus.length, 0);
   return {
     models,
     publication: demoPublication,
@@ -54,43 +137,129 @@ export function fetchPartnerCatalogSnapshot(
     priceType: "РРЦ Тандор",
     access,
     source: "fixture",
+    sourceLegacy: "fixture",
+    notice: demoCatalogNotice(),
+    listMeta: {
+      totalModels: models.length,
+      totalVariants: variantCount,
+      page: 1,
+      pageSize: models.length,
+      hasMore: false,
+      counts: { live: 18, hidden: 2, nophoto: 0, noprice: 0 },
+    },
+    organizationId: proContext?.organization?.id ?? null,
   };
 }
 
-/** Server: navigator API with fixture fallback (PARTNER_1C_CATALOG_ENABLED=1). */
+export type FetchPartnerCatalogLiveOptions = {
+  listQuery?: PartnerCatalogListQuery;
+};
+
+/** Server: navigator API — demo only when flag off; no silent fallback when flag on. */
 export async function fetchPartnerCatalogSnapshotLive(
   proContext: ProContextSnapshot | null,
   cookieHeader?: string | null,
+  options: FetchPartnerCatalogLiveOptions = {},
 ): Promise<PartnerCatalogSnapshot> {
+  const query = options.listQuery ?? defaultPartnerCatalogListQuery();
+
   if (!partner1cCatalogFeatureEnabled()) {
     return fetchPartnerCatalogSnapshot(proContext);
   }
 
+  const fetchOpts = { cookieHeader: cookieHeader ?? undefined };
+
   try {
     const access = await remcardFetch<NavigatorCatalogAccessResponse>(
       "/api/pro/organization/partner-products/access",
-      { cookieHeader: cookieHeader ?? undefined },
+      fetchOpts,
     );
-    const uiAccess = catalogUiAccessFromNavigator(access, proContext, "");
+    const uiAccess = catalogUiAccessFromNavigator(access, proContext, query.branchId ?? "");
+    const organizationId = access.organizationId?.trim() || null;
+
     if (!uiAccess.canOpenWorkspace) {
-      return { ...fetchPartnerCatalogSnapshot(proContext), access: uiAccess, source: "fixture" };
+      return emptyRealSnapshot({
+        proContext,
+        access,
+        uiAccess,
+        notice: accessDeniedNotice(access),
+      });
     }
 
     const list = await remcardFetch<NavigatorCabinetListResponse>(
       "/api/pro/organization/partner-products",
-      { cookieHeader: cookieHeader ?? undefined },
+      {
+        ...fetchOpts,
+        searchParams: partnerCatalogListSearchParams(query),
+      },
     );
+
     if (!list.models?.length) {
-      return fetchPartnerCatalogSnapshot(proContext);
+      const isFiltered =
+        Boolean(query.q?.trim()) ||
+        Boolean(query.section) ||
+        Boolean(query.group) ||
+        Boolean(query.status) ||
+        Boolean(query.branchId) ||
+        query.lowMarkup ||
+        query.page > 1;
+
+      if (isFiltered) {
+        const branches = catalogBranchesFromNavigator(list.meta?.branches ?? []);
+        const snap = adaptNavigatorCabinetList(
+          { models: [], meta: list.meta ?? { counts: { live: 0, hidden: 0, nophoto: 0, noprice: 0 }, branches: [], isOwner: false }, settings: list.settings },
+          { proContext, access, branchFilter: query.branchId },
+        );
+        return snapshotForAudience({
+          ...snap,
+          source: "real",
+          sourceLegacy: "navigator",
+          notice: null,
+          listMeta: listMetaFromDto(list, query),
+          organizationId,
+        });
+      }
+
+      return emptyRealSnapshot({
+        proContext,
+        access,
+        uiAccess,
+        notice: emptyCatalogNotice(organizationId ?? undefined),
+        branches: catalogBranchesFromNavigator(list.meta?.branches ?? []),
+      });
     }
 
-    const snap = adaptNavigatorCabinetList(list, { proContext, access });
-    return snapshotForAudience(snap);
+    const snap = adaptNavigatorCabinetList(list, {
+      proContext,
+      access,
+      branchFilter: query.branchId,
+    });
+    return snapshotForAudience({
+      ...snap,
+      source: "real",
+      sourceLegacy: "navigator",
+      notice: null,
+      listMeta: listMetaFromDto(list, query),
+      organizationId,
+    });
   } catch (err) {
-    if (err instanceof RemcardApiError && (err.status === 404 || err.status === 503)) {
-      return fetchPartnerCatalogSnapshot(proContext);
-    }
-    return fetchPartnerCatalogSnapshot(proContext);
+    const httpStatus = err instanceof RemcardApiError ? err.status : 503;
+    const message =
+      err instanceof RemcardApiError ? err.message : "Сбой при загрузке каталога";
+    const manage = isPartnerCatalogOwner(proContext);
+    return {
+      models: [],
+      publication: defaultPublicationState(demoBranches.map((b) => b.id)),
+      branches: demoBranches,
+      manage,
+      priceType: "РРЦ Тандор",
+      access: emptyCatalogListUiAccess("error"),
+      source: "real",
+      sourceLegacy: "navigator",
+      notice: catalogApiErrorNotice({ httpStatus, message }),
+      listMeta: null,
+      organizationId: proContext?.organization?.id ?? null,
+    };
   }
 }
 
@@ -126,7 +295,7 @@ export async function fetchPartnerCatalogModelDetail(
     );
     return adaptNavigatorCabinetModelDetail(dto, { manage });
   } catch {
-    return partnerCatalogModelFromFixture(modelId);
+    return null;
   }
 }
 
@@ -156,4 +325,54 @@ export function assertNoOwnerEconomicsInValue(value: unknown, path = ""): void {
     }
     assertNoOwnerEconomicsInValue(child, path ? `${path}.${key}` : key);
   }
+}
+
+/** Browser: reload catalog list with server-side filters. */
+export async function fetchPartnerCatalogListClient(
+  query: PartnerCatalogListQuery,
+  audience: { manage: boolean },
+): Promise<PartnerCatalogSnapshot> {
+  const access = await remcardFetch<NavigatorCatalogAccessResponse>(
+    "/api/pro/organization/partner-products/access",
+  );
+  const uiAccess = catalogUiAccessFromNavigator(access, null, query.branchId ?? "");
+  const organizationId = access.organizationId?.trim() || null;
+
+  if (!uiAccess.canOpenWorkspace) {
+    const branches = catalogBranchesFromNavigator([]);
+    return {
+      models: [],
+      publication: defaultPublicationState(branches.map((b) => b.id)),
+      branches,
+      manage: Boolean(access.isOwner),
+      priceType: "РРЦ Тандор",
+      access: uiAccess,
+      source: "real",
+      sourceLegacy: "navigator",
+      notice: accessDeniedNotice(access),
+      listMeta: null,
+      organizationId,
+    };
+  }
+
+  const list = await remcardFetch<NavigatorCabinetListResponse>(
+    "/api/pro/organization/partner-products",
+    { searchParams: partnerCatalogListSearchParams(query) },
+  );
+
+  let snap = adaptNavigatorCabinetList(list, {
+    proContext: null,
+    access,
+    branchFilter: query.branchId,
+  });
+  snap = { ...snap, manage: audience.manage || Boolean(access.isOwner) };
+
+  return snapshotForAudience({
+    ...snap,
+    source: "real",
+    sourceLegacy: "navigator",
+    notice: null,
+    listMeta: listMetaFromDto(list, query),
+    organizationId,
+  });
 }

@@ -11,6 +11,7 @@ import {
 import { proContextRoleLabelRu } from "./role-labels";
 import { validateProContextSnapshot } from "./validate";
 import type { WorkplacePartnerTypeSource } from "./types";
+import { resolvePartner1cCatalogNavVisible } from "@/lib/partner-1c-catalog/gate";
 
 const ORG_WORKPLACE_MEMBER_ROLES = new Set([
   "ORG_OWNER",
@@ -219,6 +220,10 @@ export function resolveCabinetPresentation(input: {
       workplaceKind: workplaceKind.kind,
     }),
     navMode,
+    partner1cCatalogNavVisible: resolvePartner1cCatalogNavVisible({
+      navMode,
+      proContext: input.proContext,
+    }),
   };
 }
 

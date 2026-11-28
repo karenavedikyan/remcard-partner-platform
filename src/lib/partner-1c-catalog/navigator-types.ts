@@ -32,6 +32,11 @@ export type NavigatorCabinetListMeta = {
   counts: Record<NavigatorCabinetModelStatus, number>;
   branches: NavigatorCabinetBranchOption[];
   isOwner: boolean;
+  totalModels?: number;
+  totalVariants?: number;
+  page?: number;
+  pageSize?: number;
+  hasMore?: boolean;
 };
 
 export type NavigatorCabinetListResponse = {

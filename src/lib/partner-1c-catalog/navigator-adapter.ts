@@ -92,7 +92,7 @@ export function adaptNavigatorCabinetList(
     manage,
     priceType,
     access: uiAccess,
-    source: "navigator" as const,
+    source: "real" as const,
   };
 }
 
