@@ -52,6 +52,35 @@ export function accessDeniedNotice(
   };
 }
 
+export function formatCatalogUpstreamErrorMessage(input: {
+  status: number;
+  message: string;
+  configured: boolean;
+}): string {
+  if (!input.configured) {
+    return "Адрес бэкенда RemCard не настроен для этого окружения";
+  }
+  if (input.status === 503) {
+    const text = input.message.toLowerCase();
+    if (
+      text.includes("upstream fetch failed") ||
+      text.includes("fetch failed") ||
+      text.includes("econnrefused") ||
+      text.includes("network")
+    ) {
+      return "Бэкенд RemCard временно недоступен";
+    }
+  }
+  if (input.status === 0) {
+    return "Бэкенд RemCard недоступен";
+  }
+  const trimmed = input.message.trim();
+  if (trimmed && trimmed.length < 240 && !trimmed.startsWith("{")) {
+    return `${trimmed} (код ${input.status})`;
+  }
+  return `Ответ API с кодом ${input.status}`;
+}
+
 export function catalogApiErrorNotice(input: {
   httpStatus: number;
   message: string;
@@ -60,11 +89,26 @@ export function catalogApiErrorNotice(input: {
   return {
     kind: "error",
     title: "Не удалось загрузить каталог",
-    detail: `${input.message} (HTTP ${input.httpStatus})`,
+    detail: input.message,
     organizationId: input.organizationId,
     httpStatus: input.httpStatus,
     fixtureReason: "api-error",
   };
+}
+
+export function catalogUpstreamFailureNotice(
+  failure: {
+    status: number;
+    message: string;
+    configured: boolean;
+  },
+  organizationId?: string,
+): PartnerCatalogLoadNotice {
+  return catalogApiErrorNotice({
+    httpStatus: failure.status,
+    message: formatCatalogUpstreamErrorMessage(failure),
+    organizationId,
+  });
 }
 
 export function emptyCatalogNotice(organizationId?: string): PartnerCatalogLoadNotice {

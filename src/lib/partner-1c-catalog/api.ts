@@ -1,5 +1,5 @@
 import type { ProContextSnapshot } from "@/lib/profile-cabinet-access";
-import { remcardFetch, RemcardApiError } from "@/lib/api-client";
+import { remcardFetch } from "@/lib/api-client";
 import { buildPartnerModels, defaultPublicationState, type PublicationState } from "./models";
 import { optovikFixtureProducts } from "./fixtures";
 import { isPartnerCatalogOwner } from "./gate";
@@ -25,8 +25,12 @@ import {
   type CatalogListUiAccess,
 } from "./catalog-access";
 import {
+  fetchPartnerCatalogAccessUpstream,
+  fetchPartnerCatalogListUpstream,
+} from "./partner-catalog-server";
+import {
   accessDeniedNotice,
-  catalogApiErrorNotice,
+  catalogUpstreamFailureNotice,
   demoCatalogNotice,
   emptyCatalogNotice,
   type PartnerCatalogLoadNotice,
@@ -167,33 +171,58 @@ export async function fetchPartnerCatalogSnapshotLive(
     return fetchPartnerCatalogSnapshot(proContext);
   }
 
-  const fetchOpts = { cookieHeader: cookieHeader ?? undefined };
-
-  try {
-    const access = await remcardFetch<NavigatorCatalogAccessResponse>(
-      "/api/pro/organization/partner-products/access",
-      fetchOpts,
-    );
-    const uiAccess = catalogUiAccessFromNavigator(access, proContext, query.branchId ?? "");
-    const organizationId = access.organizationId?.trim() || null;
-
-    if (!uiAccess.canOpenWorkspace) {
+  const accessResult = await fetchPartnerCatalogAccessUpstream(cookieHeader);
+  if (!accessResult.ok) {
+    if (accessResult.status === 403) {
+      let accessDto: NavigatorCatalogAccessResponse = {
+        enabled: true,
+        canAccess: false,
+        code: "FORBIDDEN",
+      };
+      try {
+        const parsed = JSON.parse(accessResult.message) as NavigatorCatalogAccessResponse;
+        if (typeof parsed === "object" && parsed !== null) accessDto = { ...accessDto, ...parsed };
+      } catch {
+        accessDto.error = accessResult.message.trim() || undefined;
+      }
+      const uiAccess = catalogUiAccessFromNavigator(accessDto, proContext, query.branchId ?? "");
       return emptyRealSnapshot({
         proContext,
-        access,
+        access: accessDto,
         uiAccess,
-        notice: accessDeniedNotice(access),
+        notice: accessDeniedNotice(accessDto),
       });
     }
-
-    const list = await remcardFetch<NavigatorCabinetListResponse>(
-      "/api/pro/organization/partner-products",
-      {
-        ...fetchOpts,
-        searchParams: partnerCatalogListSearchParams(query),
-      },
+    return catalogLoadErrorSnapshot(
+      proContext,
+      catalogUpstreamFailureNotice(accessResult),
     );
+  }
 
+  const access = accessResult.data;
+  const uiAccess = catalogUiAccessFromNavigator(access, proContext, query.branchId ?? "");
+  const organizationId = access.organizationId?.trim() || null;
+
+  if (!uiAccess.canOpenWorkspace) {
+    return emptyRealSnapshot({
+      proContext,
+      access,
+      uiAccess,
+      notice: accessDeniedNotice(access),
+    });
+  }
+
+  const listResult = await fetchPartnerCatalogListUpstream(cookieHeader, query);
+  if (!listResult.ok) {
+    return catalogLoadErrorSnapshot(
+      proContext,
+      catalogUpstreamFailureNotice(listResult, organizationId ?? undefined),
+    );
+  }
+
+  const list = listResult.data;
+
+  try {
     if (!list.models?.length) {
       const isFiltered =
         Boolean(query.q?.trim()) ||
@@ -242,25 +271,35 @@ export async function fetchPartnerCatalogSnapshotLive(
       listMeta: listMetaFromDto(list, query),
       organizationId,
     });
-  } catch (err) {
-    const httpStatus = err instanceof RemcardApiError ? err.status : 503;
-    const message =
-      err instanceof RemcardApiError ? err.message : "Сбой при загрузке каталога";
-    const manage = isPartnerCatalogOwner(proContext);
-    return {
-      models: [],
-      publication: defaultPublicationState(demoBranches.map((b) => b.id)),
-      branches: demoBranches,
-      manage,
-      priceType: "РРЦ Тандор",
-      access: emptyCatalogListUiAccess("error"),
-      source: "real",
-      sourceLegacy: "navigator",
-      notice: catalogApiErrorNotice({ httpStatus, message }),
-      listMeta: null,
-      organizationId: proContext?.organization?.id ?? null,
-    };
+  } catch {
+    return catalogLoadErrorSnapshot(
+      proContext,
+      catalogUpstreamFailureNotice(
+        { status: 500, message: "Сбой при обработке ответа каталога", configured: true },
+        organizationId ?? undefined,
+      ),
+    );
   }
+}
+
+function catalogLoadErrorSnapshot(
+  proContext: ProContextSnapshot | null,
+  notice: PartnerCatalogLoadNotice,
+): PartnerCatalogSnapshot {
+  const manage = isPartnerCatalogOwner(proContext);
+  return {
+    models: [],
+    publication: defaultPublicationState(demoBranches.map((b) => b.id)),
+    branches: demoBranches,
+    manage,
+    priceType: "РРЦ Тандор",
+    access: emptyCatalogListUiAccess("error"),
+    source: "real",
+    sourceLegacy: "navigator",
+    notice,
+    listMeta: null,
+    organizationId: proContext?.organization?.id ?? null,
+  };
 }
 
 /** Employee / public views must not receive cost fields. */

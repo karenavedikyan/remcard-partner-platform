@@ -363,6 +363,18 @@ describe("remcard proxy transport checks", () => {
     assert.equal(isAllowedProxyRoute("POST", "/api/auth/verify-code"), true);
     assert.equal(isAllowedProxyRoute("POST", "/api/account/consent"), true);
     assert.equal(isAllowedProxyRoute("GET", "/api/account/cabinet-readiness"), true);
+    assert.equal(
+      isAllowedProxyRoute("GET", "/api/pro/organization/partner-products/access"),
+      true,
+    );
+    assert.equal(isAllowedProxyRoute("GET", "/api/pro/organization/partner-products"), true);
+    assert.equal(
+      isAllowedProxyRoute(
+        "GET",
+        "/api/pro/organization/partner-products/models/p004",
+      ),
+      true,
+    );
     assert.equal(isAllowedProxyRoute("GET", "/api/account/consent"), false);
     assert.equal(isAllowedProxyRoute("GET", "/api/auth/verify-code"), false);
     assert.equal(isAllowedProxyRoute("GET", "/api/auth/logout"), false);
