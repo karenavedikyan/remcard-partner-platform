@@ -13,13 +13,19 @@ import { catalogUiAccessFromNavigator } from "./catalog-access";
 import type { NavigatorCatalogAccessResponse } from "./navigator-types";
 import { catalogBranchesFromNavigator } from "./branches";
 import { demoCatalogBranches } from "./demo-branches";
+import { resolveCatalogMediaUrl } from "./catalog-media-url";
 
 function overlayRowOnProduct(p: CatalogProductRaw, row: NavigatorCabinetModelRow): CatalogProductRaw {
   return {
     ...p,
     price: row.sitePrice ?? p.price,
     name: row.name || p.name,
-    imgs: row.thumbUrl ? [row.thumbUrl, ...p.imgs.filter((x) => x !== row.thumbUrl)] : p.imgs,
+    imgs: row.thumbUrl
+      ? [
+          resolveCatalogMediaUrl(row.thumbUrl) ?? row.thumbUrl,
+          ...p.imgs.filter((x) => x !== row.thumbUrl),
+        ]
+      : p.imgs,
   };
 }
 
@@ -42,7 +48,7 @@ function catalogProductFromRow(row: NavigatorCabinetModelRow): CatalogProductRaw
     name: row.name,
     price: row.sitePrice,
     unit: row.unit ?? "шт",
-    imgs: row.thumbUrl ? [row.thumbUrl] : [],
+    imgs: row.thumbUrl ? [resolveCatalogMediaUrl(row.thumbUrl) ?? row.thumbUrl] : [],
     seller: "optovik",
     avail: "in",
     brand: row.brand ?? undefined,

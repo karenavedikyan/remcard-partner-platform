@@ -15,6 +15,7 @@ import {
   activeCount,
   apply,
   blank,
+  catalogSectionFilterChoices,
   chips,
   copy,
   parseSection,
@@ -342,15 +343,10 @@ export function Partner1cItemsTab({
             }}
           >
             <option value="">Все разделы</option>
-            {opts.sections.map((s) => (
-              <optgroup key={s.name} label={s.name}>
-                <option value={s.name}>{`${s.name} · ${s.count}`}</option>
-                {s.groups.map((g) => (
-                  <option key={g.name} value={`${s.name}/${g.name}`}>
-                    {`— ${g.name} · ${g.count}`}
-                  </option>
-                ))}
-              </optgroup>
+            {catalogSectionFilterChoices().map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
             ))}
           </select>
         </label>

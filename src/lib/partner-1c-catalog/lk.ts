@@ -1,4 +1,4 @@
-import { AVAIL, FACETS, MARKS, SORTS } from "./constants";
+import { AVAIL, FACETS, MARKS, SECTION_ORDER, SORTS } from "./constants";
 import { catalogItemsFromProducts, itemOf, sectionRank } from "./lk-items";
 import { cmp, norm, num, plural } from "./text";
 import type { CatalogAudience, CatalogItem, CatalogProductRaw, FilterState } from "./types";
@@ -269,6 +269,11 @@ export function sectionValue(st: FilterState) {
 export function parseSection(v: string) {
   const [section, group = ""] = String(v || "").split("/");
   return { section, group };
+}
+
+/** Fixed section list for server-backed catalog (meta has no sectionCounts yet). */
+export function catalogSectionFilterChoices(): { value: string; label: string }[] {
+  return SECTION_ORDER.map((name) => ({ value: name, label: name }));
 }
 
 export function sectionOptions(

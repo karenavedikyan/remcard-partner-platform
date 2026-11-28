@@ -8,6 +8,7 @@ import {
 import {
   activeCount,
   apply,
+  catalogSectionFilterChoices,
   copy,
   parseSection,
   prune,
@@ -257,15 +258,10 @@ export function Partner1cFilterPanel({
                   data-lkf="section"
                 >
                   <option value="">Все разделы</option>
-                  {o.sections.map((s) => (
-                    <optgroup key={s.name} label={`${s.name} · ${s.count}`}>
-                      <option value={s.name}>{`${s.name} · ${s.count}`}</option>
-                      {s.groups.map((g) => (
-                        <option key={g.name} value={`${s.name}/${g.name}`}>
-                          {`— ${g.name} · ${g.count}`}
-                        </option>
-                      ))}
-                    </optgroup>
+                  {catalogSectionFilterChoices().map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
                   ))}
                 </select>
               </label>

@@ -1,6 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { optovikFixtureProducts } from "./fixtures";
-import { activeCount, apply, blank, copy, itemsFromProducts, matched } from "./lk";
+import {
+  activeCount,
+  apply,
+  blank,
+  catalogSectionFilterChoices,
+  copy,
+  itemsFromProducts,
+  matched,
+} from "./lk";
+import { SECTION_ORDER } from "./constants";
+
+describe("catalogSectionFilterChoices", () => {
+  it("lists all sections in order without counts", () => {
+    expect(catalogSectionFilterChoices().map((c) => c.value)).toEqual(SECTION_ORDER);
+    expect(catalogSectionFilterChoices().every((c) => c.label === c.value)).toBe(true);
+  });
+});
 
 describe("partner-1c-catalog lk filters", () => {
   const items = itemsFromProducts(optovikFixtureProducts());

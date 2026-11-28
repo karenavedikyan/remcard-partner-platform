@@ -23,6 +23,17 @@ describe("navigator cabinet adapter", () => {
     expect(snap.branches[0]?.id).toBe("optovik-branch-0");
   });
 
+  it("resolves catalog-media thumb URLs to public site", () => {
+    const sample = fixtureNavigatorCabinetListSample();
+    sample.models[0]!.thumbUrl = "/api/catalog-media/test-id/preview";
+    process.env.NEXT_PUBLIC_REMCARD_SITE_URL = "https://remcard.ru";
+    const snap = adaptNavigatorCabinetList(sample, {
+      proContext: fixtureOptovikOwnerProContext(),
+      access: { enabled: true, canAccess: true, isOwner: true },
+    });
+    expect(snap.models[0]?.imgs[0]).toBe("https://remcard.ru/api/catalog-media/test-id/preview");
+  });
+
   it("strips owner economics for staff adapter path", () => {
     const sample = fixtureNavigatorCabinetListSample();
     sample.meta.isOwner = false;

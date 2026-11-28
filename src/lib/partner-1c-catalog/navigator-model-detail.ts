@@ -13,6 +13,7 @@ import type {
   NavigatorCabinetModelDetail,
   NavigatorCabinetModelVariant,
 } from "./navigator-types";
+import { resolveCatalogMediaUrl } from "./catalog-media-url";
 
 function chapterToCat(chapter: string | null): CatalogProductRaw["cat"] {
   const c = (chapter ?? "").toLowerCase();
@@ -71,7 +72,7 @@ export function catalogProductFromNavigatorDetail(
     name: dto.name,
     price: dto.sitePrice,
     unit: dto.unit ?? "шт",
-    imgs: dto.thumbUrl ? [dto.thumbUrl] : [],
+    imgs: dto.thumbUrl ? [resolveCatalogMediaUrl(dto.thumbUrl) ?? dto.thumbUrl] : [],
     seller: "optovik",
     avail: "in",
     brand: dto.brand ?? undefined,
