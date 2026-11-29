@@ -148,10 +148,11 @@ export function Partner1cItemsTab({
     return apply(
       all.map((m) => m.item),
       st,
+      serverPaging ? { trustServerSectionFilter: true } : undefined,
     )
       .map((r) => ({ m: byId.get(r.item.id)!, matched: r.matched, item: r.item, index: r.index }))
       .filter((r) => r.m && inScope(pub, ui, r.m, manage));
-  }, [all, st, byId, pub, ui, manage]);
+  }, [all, st, serverPaging, byId, pub, ui, manage]);
   const summaryRows = useMemo(
     () => found.map(({ item, index, matched }) => ({ item, index, matched })),
     [found],
@@ -203,6 +204,11 @@ export function Partner1cItemsTab({
     dataSource === "fixture"
       ? `${variantTotal} вариантов · демо-выборка`
       : `${variantTotal} вариантов`;
+
+  const foundSummaryText =
+    serverPaging && listMeta && ui.sectionPath.trim()
+      ? `${listMeta.totalModels} ${plural(listMeta.totalModels, "модель", "модели", "моделей")}`
+      : summary(summaryRows).text;
 
   const chipList = [
     ui.q.trim() ? { id: "q", text: `Поиск: ${ui.q.trim()}` } : null,
@@ -439,7 +445,7 @@ export function Partner1cItemsTab({
 
       {chipList.length ? (
         <div className="pc-found" data-testid="pc-found">
-          <span className="pc-found-n">Найдено: {summary(summaryRows).text}</span>
+          <span className="pc-found-n">Найдено: {foundSummaryText}</span>
           <div className="pc-fchips">
             {chipList.map((c) => (
               <button

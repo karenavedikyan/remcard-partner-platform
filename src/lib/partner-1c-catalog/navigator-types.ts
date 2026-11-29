@@ -6,6 +6,9 @@ export type NavigatorCabinetModelRow = {
   id: string;
   name: string;
   chapter: string | null;
+  /** catalogSection from DB when backend adds it to list/detail rows */
+  section?: string | null;
+  group?: string | null;
   brand: string | null;
   unit: string | null;
   status: NavigatorCabinetModelStatus;

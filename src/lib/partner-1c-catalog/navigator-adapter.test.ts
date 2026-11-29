@@ -23,6 +23,20 @@ describe("navigator cabinet adapter", () => {
     expect(snap.branches[0]?.id).toBe("optovik-branch-0");
   });
 
+  it("maps optional API section on list rows", () => {
+    const sample = fixtureNavigatorCabinetListSample();
+    sample.models[0] = {
+      ...sample.models[0]!,
+      chapter: "Ламинат",
+      section: "Напольные покрытия",
+    };
+    const snap = adaptNavigatorCabinetList(sample, {
+      proContext: fixtureOptovikOwnerProContext(),
+      access: { enabled: true, canAccess: true, isOwner: true },
+    });
+    expect(snap.models[0]?.section).toBe("Напольные покрытия");
+  });
+
   it("resolves catalog-media thumb URLs to public site", () => {
     const sample = fixtureNavigatorCabinetListSample();
     sample.models[0]!.thumbUrl = "/api/catalog-media/test-id/preview";

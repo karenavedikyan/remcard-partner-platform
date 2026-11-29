@@ -42,6 +42,8 @@ function catalogProductFromRow(row: NavigatorCabinetModelRow): CatalogProductRaw
   const cat: CatalogProductRaw["cat"] = chapter.toLowerCase().includes("двер")
     ? "doors"
     : "hardware";
+  const catalogSection = row.section?.trim() || undefined;
+  const catalogGroup = row.group?.trim() || undefined;
   return {
     id: row.id,
     cat,
@@ -52,6 +54,8 @@ function catalogProductFromRow(row: NavigatorCabinetModelRow): CatalogProductRaw
     seller: "optovik",
     avail: "in",
     brand: row.brand ?? undefined,
+    catalogSection,
+    catalogGroup,
   };
 }
 

@@ -66,6 +66,8 @@ export function catalogProductFromNavigatorDetail(
     if (String(v).trim()) specs[k] = String(v);
   }
 
+  const catalogSection = dto.section?.trim() || undefined;
+  const catalogGroup = dto.group?.trim() || undefined;
   return {
     id: dto.id,
     cat: chapterToCat(dto.chapter),
@@ -76,6 +78,8 @@ export function catalogProductFromNavigatorDetail(
     seller: "optovik",
     avail: "in",
     brand: dto.brand ?? undefined,
+    catalogSection,
+    catalogGroup,
     colors: colors.length ? colors : undefined,
     sizes: sizes.length ? sizes : undefined,
     specs,

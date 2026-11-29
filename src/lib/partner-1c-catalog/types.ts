@@ -20,6 +20,9 @@ export type CatalogProductRaw = {
   desc?: string;
   brand?: string;
   supplierOnly?: boolean;
+  /** When set (navigator API), overrides client section heuristic. */
+  catalogSection?: string;
+  catalogGroup?: string;
 };
 
 export type SkuStockState = "in" | "zero" | "unknown";
