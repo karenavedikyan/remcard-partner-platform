@@ -88,7 +88,7 @@ export const SECTION_ORDER = [
   "Входные двери",
   "Фурнитура",
   "Погонаж и плинтус",
-  "Полы",
+  "Напольные покрытия",
 ];
 
 /** Feature flag: partner 1C catalog (default off — prod unchanged). */

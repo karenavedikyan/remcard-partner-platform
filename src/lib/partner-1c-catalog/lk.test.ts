@@ -15,6 +15,8 @@ describe("catalogSectionFilterChoices", () => {
   it("lists all sections in order without counts", () => {
     expect(catalogSectionFilterChoices().map((c) => c.value)).toEqual(SECTION_ORDER);
     expect(catalogSectionFilterChoices().every((c) => c.label === c.value)).toBe(true);
+    expect(SECTION_ORDER).not.toContain("Полы");
+    expect(SECTION_ORDER[4]).toBe("Напольные покрытия");
   });
 });
 
