@@ -16,7 +16,7 @@ import {
   markup,
   mkPct,
   mkTone,
-  modelIssues,
+  modelIssuesForDisplay,
   modelOnlyIssueNophoto,
   modelStatus,
   modelVisibleOnSite,
@@ -115,7 +115,7 @@ export function Partner1cModelDetail({
 }: Props) {
   const [shot, setShot] = useState(0);
   const st = modelStatus(pub, m);
-  const issues = modelIssues(m);
+  const issues = modelIssuesForDisplay(m, st);
   const onlyNophoto = modelOnlyIssueNophoto(m);
   const isPlaceholder = st === "placeholder";
   const onSite = modelVisibleOnSite(st);

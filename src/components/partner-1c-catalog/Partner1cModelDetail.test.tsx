@@ -204,4 +204,26 @@ describe("Partner1cModelDetail show without photo", () => {
     expect(screen.queryByTestId("pc-nophoto-offer")).toBeNull();
     expect(screen.getByTestId("pc-disable-without-photo")).toBeTruthy();
   });
+
+  it("does not show nophoto accent notice for placeholder", () => {
+    const [placeholder] = buildPartnerModels([{ ...raw, cabinetStatus: "placeholder" }]);
+    render(
+      <Partner1cModelDetail
+        model={placeholder!}
+        publication={defaultPublicationState()}
+        catalogBranches={demoCatalogBranches()}
+        manage
+        showCost={false}
+        priceType="РРЦ Тандор"
+        filter={blank()}
+        onBack={() => {}}
+        onPublication={() => {}}
+        onToggleHidden={() => {}}
+        onSetShowWithoutPhoto={async () => {}}
+      />,
+    );
+    expect(
+      screen.queryByText(/В 1С к позиции не прикреплено фото/),
+    ).toBeNull();
+  });
 });

@@ -106,10 +106,20 @@ export function modelStatus(
   pub: PublicationState,
   m: PartnerCatalogModel,
 ): ModelStatusCode {
-  if (m.cabinetStatus) return m.cabinetStatus;
+  if (m.cabinetStatus === "placeholder") return "placeholder";
   const issues = modelIssues(m);
   if (issues[0]) return issues[0];
   return pub.hidden.has(m.id) ? "hidden" : "live";
+}
+
+/** Issue notices on model card; placeholder on site suppresses redundant nophoto warning. */
+export function modelIssuesForDisplay(
+  m: PartnerCatalogModel,
+  status: ModelStatusCode,
+): ModelStatusCode[] {
+  const issues = modelIssues(m);
+  if (status === "placeholder") return issues.filter((c) => c !== "nophoto");
+  return issues;
 }
 
 export function presentIn(

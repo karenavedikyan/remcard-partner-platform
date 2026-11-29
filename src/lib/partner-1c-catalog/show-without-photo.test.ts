@@ -7,7 +7,12 @@ import {
   parseShowWithoutPhotoError,
   showWithoutPhotoSkipReasonLabel,
 } from "./show-without-photo";
-import { buildPartnerModels, defaultPublicationState, modelStatus } from "./models";
+import {
+  buildPartnerModels,
+  defaultPublicationState,
+  modelIssuesForDisplay,
+  modelStatus,
+} from "./models";
 import { RemcardApiError } from "@/lib/api-client";
 import type { CatalogProductRaw } from "./types";
 
@@ -43,6 +48,32 @@ describe("show-without-photo", () => {
     const [m] = buildPartnerModels([{ ...nophotoProduct("a1"), cabinetStatus: "placeholder" }]);
     const pub = defaultPublicationState();
     expect(modelStatus(pub, m!)).toBe("placeholder");
+  });
+
+  it("respects pub.hidden when cabinetStatus is live from API", () => {
+    const [m] = buildPartnerModels([
+      {
+        ...nophotoProduct("live-row"),
+        imgs: ["/catalog-fixture/p004-0.webp"],
+        cabinetStatus: "live",
+      },
+    ]);
+    const pub = defaultPublicationState();
+    pub.hidden.add("live-row");
+    expect(modelStatus(pub, m!)).toBe("hidden");
+  });
+
+  it("keeps placeholder regardless of pub.hidden", () => {
+    const [m] = buildPartnerModels([{ ...nophotoProduct("ph"), cabinetStatus: "placeholder" }]);
+    const pub = defaultPublicationState();
+    pub.hidden.add("ph");
+    expect(modelStatus(pub, m!)).toBe("placeholder");
+  });
+
+  it("modelIssuesForDisplay omits nophoto notice for placeholder", () => {
+    const [m] = buildPartnerModels([{ ...nophotoProduct("ph"), cabinetStatus: "placeholder" }]);
+    expect(modelIssuesForDisplay(m!, "placeholder")).toEqual([]);
+    expect(modelIssuesForDisplay(m!, "nophoto")).toEqual(["nophoto"]);
   });
 
   it("applyLocalShowWithoutPhoto enables only nophoto-only models", () => {
