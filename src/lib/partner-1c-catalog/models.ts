@@ -58,10 +58,41 @@ export function buildPartnerModels(products: CatalogProductRaw[]): PartnerCatalo
       desc: p.desc || "",
       skus: item.skus,
       item,
-      onSite: !String(p.id).startsWith("x") && p.imgs.length > 0 && p.price != null,
+      onSite:
+        p.cabinetStatus === "live" ||
+        p.cabinetStatus === "placeholder" ||
+        (!p.cabinetStatus &&
+          !String(p.id).startsWith("x") &&
+          p.imgs.length > 0 &&
+          p.price != null),
       supplier: null,
+      cabinetStatus: p.cabinetStatus,
+      showWithoutPhoto: p.showWithoutPhoto,
     };
   });
+}
+
+export function modelOnlyIssueNophoto(m: PartnerCatalogModel): boolean {
+  const issues = modelIssues(m);
+  return issues.length === 1 && issues[0] === "nophoto";
+}
+
+export function modelVisibleOnSite(status: ModelStatusCode): boolean {
+  return status === "live" || status === "placeholder";
+}
+
+export function modelsVisibleToClientsCount(
+  models: PartnerCatalogModel[],
+  pub: PublicationState,
+): number {
+  return models.filter((m) => modelVisibleOnSite(modelStatus(pub, m))).length;
+}
+
+export function clientVisibleCountFromMeta(
+  counts: Partial<Record<ModelStatusCode, number>> | null | undefined,
+): number {
+  if (!counts) return 0;
+  return (counts.live ?? 0) + (counts.placeholder ?? 0);
 }
 
 export function modelIssues(m: PartnerCatalogModel): ModelStatusCode[] {
@@ -75,6 +106,7 @@ export function modelStatus(
   pub: PublicationState,
   m: PartnerCatalogModel,
 ): ModelStatusCode {
+  if (m.cabinetStatus) return m.cabinetStatus;
   const issues = modelIssues(m);
   if (issues[0]) return issues[0];
   return pub.hidden.has(m.id) ? "hidden" : "live";
@@ -255,7 +287,7 @@ export function toPublicProducts(
   sellerName: string,
 ): PublicCatalogProduct[] {
   return models
-    .filter((m) => modelStatus(pub, m) === "live")
+    .filter((m) => modelVisibleOnSite(modelStatus(pub, m)))
     .map(({ cost: _cost, ...rest }) => ({ ...rest, sellerName }));
 }
 

@@ -15,6 +15,13 @@ import type { PartnerCatalogModel } from "@/lib/partner-1c-catalog/types";
 import { DOORS_CALCULATOR_HREF } from "@/lib/door-calculator/access";
 import { blank } from "@/lib/partner-1c-catalog/lk";
 import { listQueryFromItemsUi } from "@/lib/partner-1c-catalog/list-query";
+import {
+  applyLocalShowWithoutPhoto,
+  batchPartnerCatalogShowWithoutPhoto,
+  formatBulkShowWithoutPhotoNotice,
+  patchPartnerCatalogShowWithoutPhoto,
+  parseShowWithoutPhotoError,
+} from "@/lib/partner-1c-catalog/show-without-photo";
 import { Partner1cItemsTab, type ItemsUiState } from "./Partner1cItemsTab";
 import { Partner1cModelDetail } from "./Partner1cModelDetail";
 import { Partner1cSitePreviewTab } from "./Partner1cSitePreviewTab";
@@ -57,6 +64,8 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
   const [listLoading, setListLoading] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [listPage, setListPage] = useState(snap.listMeta?.page ?? 1);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [modelActionError, setModelActionError] = useState<string | null>(null);
   const skipServerReloadRef = useRef(true);
 
   useEffect(() => {
@@ -152,6 +161,62 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
     }
   }, [canReload, router]);
 
+  const runShowWithoutPhoto = useCallback(
+    async (modelIds: string[], enable: boolean) => {
+      setActionNotice(null);
+      setModelActionError(null);
+      try {
+        if (snap.source === "real") {
+          const { updated, skippedCount } = await batchPartnerCatalogShowWithoutPhoto(
+            modelIds,
+            enable,
+          );
+          setActionNotice(formatBulkShowWithoutPhotoNotice(enable, updated, skippedCount));
+          setUi((prev) => ({ ...prev, selected: new Set() }));
+          if (serverPaging) {
+            await reloadFromServer(listPage, false);
+          } else {
+            setModels((prev) => applyLocalShowWithoutPhoto(prev, modelIds, enable));
+          }
+        } else {
+          const before = new Map(models.map((m) => [m.id, m.cabinetStatus]));
+          const next = applyLocalShowWithoutPhoto(models, modelIds, enable);
+          const updated = next.filter((m) => before.get(m.id) !== m.cabinetStatus).length;
+          const skipped = modelIds.length - updated;
+          setModels(next);
+          setActionNotice(formatBulkShowWithoutPhotoNotice(enable, updated, skipped));
+          setUi((prev) => ({ ...prev, selected: new Set() }));
+        }
+      } catch (error) {
+        setActionNotice(parseShowWithoutPhotoError(error));
+      }
+    },
+    [snap.source, serverPaging, reloadFromServer, listPage, models],
+  );
+
+  const setModelShowWithoutPhoto = useCallback(
+    async (enable: boolean) => {
+      if (!viewId) return;
+      setModelActionError(null);
+      try {
+        if (snap.source === "real") {
+          await patchPartnerCatalogShowWithoutPhoto(viewId, enable);
+          const detailed = await fetchPartnerCatalogModelDetail(viewId, snap.manage);
+          if (detailed) {
+            setModels((prev) => prev.map((m) => (m.id === viewId ? detailed : m)));
+          } else if (serverPaging) {
+            await reloadFromServer(listPage, false);
+          }
+        } else {
+          setModels((prev) => applyLocalShowWithoutPhoto(prev, [viewId], enable));
+        }
+      } catch (error) {
+        setModelActionError(parseShowWithoutPhotoError(error));
+      }
+    },
+    [viewId, snap.source, snap.manage, serverPaging, reloadFromServer, listPage],
+  );
+
   const toggleHidden = useCallback(
     (id: string) => {
       const m = models.find((x) => x.id === id);
@@ -241,6 +306,8 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
               onBack={() => setViewId("")}
               onPublication={setPublication}
               onToggleHidden={() => toggleHidden(model.id)}
+              onSetShowWithoutPhoto={snap.manage ? setModelShowWithoutPhoto : undefined}
+              actionError={modelActionError}
             />
           ) : tab === "site" ? (
             <Partner1cSitePreviewTab models={models} publication={publication} />
@@ -265,6 +332,9 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
                   ? () => void reloadFromServer(listPage + 1, true)
                   : undefined
               }
+              onShowWithoutPhoto={snap.manage ? runShowWithoutPhoto : undefined}
+              actionNotice={actionNotice}
+              onDismissActionNotice={() => setActionNotice(null)}
             />
           )}
         </>

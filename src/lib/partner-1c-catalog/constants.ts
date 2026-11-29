@@ -29,6 +29,7 @@ export const MODEL_STATUS: Record<
   [label: string, tone: string, icon: string]
 > = {
   live: ["На сайте", "good", "eye"],
+  placeholder: ["На сайте, без фото", "good", "image-off"],
   hidden: ["Скрыт вами", "", "eye-off"],
   nophoto: ["Нет фото", "accent", "image-off"],
   noprice: ["Нет цены", "accent", "circle-alert"],

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { SELLER_NAME } from "@/lib/partner-1c-catalog/constants";
-import { modelStatus, type PublicationState } from "@/lib/partner-1c-catalog/models";
+import { modelStatus, modelVisibleOnSite, type PublicationState } from "@/lib/partner-1c-catalog/models";
 import type { PartnerCatalogModel } from "@/lib/partner-1c-catalog/types";
 import { plural } from "@/lib/partner-1c-catalog/text";
 import { PcIconExternal, PcIconMonitor, PcIconPhone } from "./Partner1cIcons";
@@ -18,7 +18,7 @@ export function Partner1cSitePreviewTab({ models, publication: pub }: Props) {
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
   const count = (code: ReturnType<typeof modelStatus>) =>
     models.filter((m) => modelStatus(pub, m) === code).length;
-  const live = count("live");
+  const live = models.filter((m) => modelVisibleOnSite(modelStatus(pub, m))).length;
   const hidden = count("hidden");
   const attn = count("nophoto") + count("noprice");
 

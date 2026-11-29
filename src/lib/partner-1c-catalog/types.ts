@@ -23,6 +23,8 @@ export type CatalogProductRaw = {
   /** When set (navigator API), overrides client section heuristic. */
   catalogSection?: string;
   catalogGroup?: string;
+  cabinetStatus?: ModelStatusCode;
+  showWithoutPhoto?: boolean;
 };
 
 export type SkuStockState = "in" | "zero" | "unknown";
@@ -75,7 +77,7 @@ export type FilterState = {
   facets: Record<string, string[]>;
 };
 
-export type ModelStatusCode = "live" | "hidden" | "nophoto" | "noprice";
+export type ModelStatusCode = "live" | "hidden" | "nophoto" | "noprice" | "placeholder";
 
 export type PartnerCatalogModel = {
   id: string;
@@ -96,6 +98,9 @@ export type PartnerCatalogModel = {
   item: CatalogItem;
   onSite: boolean;
   supplier: null;
+  /** Cabinet list/detail status from navigator when present. */
+  cabinetStatus?: ModelStatusCode;
+  showWithoutPhoto?: boolean;
   /** Set when detail response includes branches[] (fixture stock must not be used). */
   branchStocksFromApi?: Record<string, BranchApiStock> | null;
   /** Raw detail branches[] for labels when a row is not in meta.branches. */

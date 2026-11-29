@@ -33,7 +33,10 @@ import {
   mkPct,
   mkTone,
   modelIssues,
+  clientVisibleCountFromMeta,
+  modelOnlyIssueNophoto,
   modelStatus,
+  modelVisibleOnSite,
   presentIn,
   priceIn,
   stockOf,
@@ -90,6 +93,9 @@ type Props = {
   serverPaging?: boolean;
   listLoading?: boolean;
   onLoadMore?: () => void;
+  onShowWithoutPhoto?: (modelIds: string[], enable: boolean) => Promise<void>;
+  actionNotice?: string | null;
+  onDismissActionNotice?: () => void;
 };
 
 function filterState(ui: ItemsUiState): FilterState {
@@ -130,6 +136,9 @@ export function Partner1cItemsTab({
   serverPaging = false,
   listLoading = false,
   onLoadMore,
+  onShowWithoutPhoto,
+  actionNotice,
+  onDismissActionNotice,
 }: Props) {
   const branchTotal = catalogBranches.length;
   const branchById = useMemo(
@@ -195,7 +204,9 @@ export function Partner1cItemsTab({
     ? (listMeta.counts.nophoto ?? 0) + (listMeta.counts.noprice ?? 0)
     : null;
   const attention = attentionFromMeta ?? count("nophoto") + count("noprice");
-  const liveTotal = listMeta?.counts.live ?? count("live");
+  const liveTotal = listMeta
+    ? clientVisibleCountFromMeta(listMeta.counts)
+    : all.filter((m) => modelVisibleOnSite(modelStatus(pub, m))).length;
   const modelTotal = listMeta?.totalModels ?? all.length;
   const variantTotal =
     listMeta?.totalVariants ??
@@ -256,6 +267,10 @@ export function Partner1cItemsTab({
   const allPicked = list.length > 0 && picked.length === list.length;
   const canHide = picked.filter((m) => modelStatus(pub, m) === "live").length;
   const canShow = picked.filter((m) => modelStatus(pub, m) === "hidden").length;
+  const canShowWithoutPhoto = picked.filter(
+    (m) => modelOnlyIssueNophoto(m) && modelStatus(pub, m) !== "placeholder",
+  ).length;
+  const canHideWithoutPhoto = picked.filter((m) => modelStatus(pub, m) === "placeholder").length;
 
   const priced = all.filter((m) => m.price != null && m.cost != null);
   const avg =
@@ -280,6 +295,16 @@ export function Partner1cItemsTab({
 
   return (
   <div className={styles.catalogScope}>
+      {actionNotice ? (
+        <p className="notice" role="status" data-testid="pc-action-notice">
+          {actionNotice}
+          {onDismissActionNotice ? (
+            <button type="button" className="linkbtn" onClick={onDismissActionNotice}>
+              Закрыть
+            </button>
+          ) : null}
+        </p>
+      ) : null}
       {access?.branchHint === "pick-active-branch" ? (
         <p className="notice" role="status" data-testid="pc-branch-hint">
           Выберите рабочий филиал в шапке кабинета, чтобы видеть цены по точке. Это не отказ в доступе к
@@ -531,6 +556,28 @@ export function Partner1cItemsTab({
             >
               <PcIconEye /> Показать на сайте{canShow ? ` · ${canShow}` : ""}
             </button>
+            {manage && onShowWithoutPhoto ? (
+              <>
+                <button
+                  type="button"
+                  className="btn pc-btn-sm pc-bulk-nophoto"
+                  data-testid="pc-bulk-show-without-photo"
+                  disabled={!canShowWithoutPhoto}
+                  onClick={() => void onShowWithoutPhoto(picked.map((m) => m.id), true)}
+                >
+                  <PcIconImageOff /> Показать без фото{canShowWithoutPhoto ? ` · ${canShowWithoutPhoto}` : ""}
+                </button>
+                <button
+                  type="button"
+                  className="btn pc-btn-sm pc-bulk-nophoto"
+                  data-testid="pc-bulk-hide-without-photo"
+                  disabled={!canHideWithoutPhoto}
+                  onClick={() => void onShowWithoutPhoto(picked.map((m) => m.id), false)}
+                >
+                  <PcIconEyeOff /> Убрать без фото{canHideWithoutPhoto ? ` · ${canHideWithoutPhoto}` : ""}
+                </button>
+              </>
+            ) : null}
             <button
               type="button"
               className="linkbtn pc-bulk-clear"
@@ -686,7 +733,13 @@ export function Partner1cItemsTab({
                   ) : null}
                   <div className="pc-card-foot">
                     <StatusPill code={code} />
-                    <RowAction pub={pub} m={m} onOpen={onOpenModel} onToggle={toggleHidden} />
+                    <RowAction
+                      pub={pub}
+                      m={m}
+                      onOpen={onOpenModel}
+                      onToggle={toggleHidden}
+                      onShowWithoutPhoto={onShowWithoutPhoto}
+                    />
                   </div>
                 </div>
               </article>
@@ -731,6 +784,7 @@ export function Partner1cItemsTab({
               }}
               onOpen={() => onOpenModel(m.id)}
               onToggle={() => toggleHidden([m.id], modelStatus(pub, m) === "live")}
+              onShowWithoutPhoto={onShowWithoutPhoto}
             />
           ))}
         </section>
@@ -767,11 +821,13 @@ function RowAction({
   m,
   onOpen,
   onToggle,
+  onShowWithoutPhoto,
 }: {
   pub: PublicationState;
   m: PartnerCatalogModel;
   onOpen: (id: string) => void;
   onToggle: (ids: string[], hide: boolean) => void;
+  onShowWithoutPhoto?: (modelIds: string[], enable: boolean) => Promise<void>;
 }) {
   const code = modelStatus(pub, m);
   if (code === "live" || code === "hidden") {
@@ -782,6 +838,18 @@ function RowAction({
         onClick={() => onToggle([m.id], code === "live")}
       >
         {code === "live" ? "Скрыть" : "Показать"}
+      </button>
+    );
+  }
+  if (code === "placeholder") {
+    return (
+      <button
+        type="button"
+        className="btn pc-btn-sm"
+        data-testid={`pc-row-remove-placeholder-${m.id}`}
+        onClick={() => void onShowWithoutPhoto?.([m.id], false)}
+      >
+        Убрать с сайта
       </button>
     );
   }
@@ -807,6 +875,7 @@ function ModelRow({
   onSelect,
   onOpen,
   onToggle,
+  onShowWithoutPhoto,
 }: {
   m: PartnerCatalogModel;
   pub: PublicationState;
@@ -822,6 +891,7 @@ function ModelRow({
   onSelect: (on: boolean) => void;
   onOpen: () => void;
   onToggle: () => void;
+  onShowWithoutPhoto?: (modelIds: string[], enable: boolean) => Promise<void>;
 }) {
   const code = modelStatus(pub, m);
   const stock = stockOf(m);
@@ -852,7 +922,9 @@ function ModelRow({
           <strong>{m.name}</strong>
           <small>{m.variant}</small>
           <small className="pc-row-var">{note}</small>
-          {code !== "live" ? <small className="pc-row-flag">{MODEL_STATUS[code]![0]}</small> : null}
+          {code === "nophoto" || code === "noprice" ? (
+            <small className="pc-row-flag">{MODEL_STATUS[code]![0]}</small>
+          ) : null}
         </span>
       </button>
       <span className="pc-cell pc-cell--price" data-label="Цена">
@@ -918,6 +990,14 @@ function ModelRow({
         {code === "live" || code === "hidden" ? (
           <button type="button" className="btn pc-btn-sm" onClick={onToggle}>
             {code === "live" ? "Скрыть" : "Показать"}
+          </button>
+        ) : code === "placeholder" ? (
+          <button
+            type="button"
+            className="btn pc-btn-sm"
+            onClick={() => void onShowWithoutPhoto?.([m.id], false)}
+          >
+            Убрать с сайта
           </button>
         ) : (
           <button type="button" className="btn pc-btn-sm" onClick={onOpen}>

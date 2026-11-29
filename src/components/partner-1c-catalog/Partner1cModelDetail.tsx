@@ -17,7 +17,9 @@ import {
   mkPct,
   mkTone,
   modelIssues,
+  modelOnlyIssueNophoto,
   modelStatus,
+  modelVisibleOnSite,
   presentIn,
   rulePrice,
   type PublicationState,
@@ -48,6 +50,8 @@ type Props = {
   onBack: () => void;
   onPublication: (pub: PublicationState) => void;
   onToggleHidden: () => void;
+  onSetShowWithoutPhoto?: (enable: boolean) => Promise<void>;
+  actionError?: string | null;
 };
 
 function skuCost(m: PartnerCatalogModel, price: number | null) {
@@ -106,10 +110,15 @@ export function Partner1cModelDetail({
   onBack,
   onPublication,
   onToggleHidden,
+  onSetShowWithoutPhoto,
+  actionError,
 }: Props) {
   const [shot, setShot] = useState(0);
   const st = modelStatus(pub, m);
   const issues = modelIssues(m);
+  const onlyNophoto = modelOnlyIssueNophoto(m);
+  const isPlaceholder = st === "placeholder";
+  const onSite = modelVisibleOnSite(st);
   const money = manage && showCost;
   const mk = m.price != null && m.cost != null ? markup(m.price, m.cost) : null;
   const panelBranches = useMemo(
@@ -237,13 +246,48 @@ export function Partner1cModelDetail({
               {issueText[code as keyof typeof issueText]}
             </p>
           ))}
-          {!issues.length ? (
-            <div className="row">
-              {st === "live" ? (
+          {actionError ? (
+            <p className="notice accent" role="alert" data-testid="pc-model-action-error">
+              {actionError}
+            </p>
+          ) : null}
+          {onlyNophoto && !isPlaceholder && onSetShowWithoutPhoto ? (
+            <section
+              className="panel stack pc-nophoto-offer"
+              data-testid="pc-nophoto-offer"
+            >
+              <h3>Можно показать без фото</h3>
+              <p className="small">
+                Клиенты увидят серую заглушку «Фото скоро появится», цену и наличие. Решаете вы.
+              </p>
+              <button
+                type="button"
+                className="btn primary"
+                data-testid="pc-enable-without-photo"
+                onClick={() => void onSetShowWithoutPhoto(true)}
+              >
+                Показывать без фото
+              </button>
+            </section>
+          ) : null}
+          {!issues.length || isPlaceholder ? (
+            <div className="row pc-model-pub-actions">
+              {onSite ? (
                 <>
-                  <button type="button" className="btn" onClick={onToggleHidden}>
-                    <PcIconEyeOff /> Скрыть с сайта
-                  </button>
+                  {isPlaceholder && onSetShowWithoutPhoto ? (
+                    <button
+                      type="button"
+                      className="btn"
+                      data-testid="pc-disable-without-photo"
+                      onClick={() => void onSetShowWithoutPhoto(false)}
+                    >
+                      <PcIconEyeOff /> Убрать с сайта
+                    </button>
+                  ) : (
+                    <button type="button" className="btn" onClick={onToggleHidden}>
+                      <PcIconEyeOff /> Скрыть с сайта
+                    </button>
+                  )}
                   <Link
                     className="btn"
                     href={clientHref}
@@ -254,11 +298,11 @@ export function Partner1cModelDetail({
                     <PcIconExternal /> Как видит клиент
                   </Link>
                 </>
-              ) : (
+              ) : !issues.length ? (
                 <button type="button" className="btn primary" onClick={onToggleHidden}>
                   <PcIconEye /> Показать на сайте
                 </button>
-              )}
+              ) : null}
             </div>
           ) : null}
           {m.desc ? <p className="small">{m.desc}</p> : null}

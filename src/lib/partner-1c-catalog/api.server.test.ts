@@ -38,7 +38,7 @@ function listJson(modelCount: number) {
   return JSON.stringify({
     models: Array.from({ length: modelCount }, (_, i) => navigatorRow(`m-${i + 1}`)),
     meta: {
-      counts: { live: modelCount, hidden: 0, nophoto: 0, noprice: 0 },
+      counts: { live: modelCount, hidden: 0, nophoto: 0, noprice: 0, placeholder: 0 },
       branches: [],
       isOwner: true,
       totalModels: 733,
@@ -193,7 +193,7 @@ describe("fetchPartnerCatalogSnapshotLive server upstream", () => {
         JSON.stringify({
           models: [],
           meta: {
-            counts: { live: 0, hidden: 0, nophoto: 0, noprice: 0 },
+            counts: { live: 0, hidden: 0, nophoto: 0, noprice: 0, placeholder: 0 },
             branches: [],
             isOwner: true,
             totalModels: 0,

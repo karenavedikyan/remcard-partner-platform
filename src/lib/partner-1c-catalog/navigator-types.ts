@@ -1,6 +1,11 @@
 /** Wire types aligned with remcard-navigator partner-products API (branch may evolve). */
 
-export type NavigatorCabinetModelStatus = "live" | "hidden" | "nophoto" | "noprice";
+export type NavigatorCabinetModelStatus =
+  | "live"
+  | "hidden"
+  | "nophoto"
+  | "noprice"
+  | "placeholder";
 
 export type NavigatorCabinetModelRow = {
   id: string;
@@ -12,6 +17,7 @@ export type NavigatorCabinetModelRow = {
   brand: string | null;
   unit: string | null;
   status: NavigatorCabinetModelStatus;
+  showWithoutPhoto?: boolean;
   sitePrice: number | null;
   thumbUrl: string | null;
   stockLabel: string;

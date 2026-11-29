@@ -56,6 +56,8 @@ function catalogProductFromRow(row: NavigatorCabinetModelRow): CatalogProductRaw
     brand: row.brand ?? undefined,
     catalogSection,
     catalogGroup,
+    cabinetStatus: row.status,
+    showWithoutPhoto: row.showWithoutPhoto ?? false,
   };
 }
 
@@ -150,7 +152,7 @@ export function fixtureNavigatorCabinetListSample(): NavigatorCabinetListRespons
       },
     ],
     meta: {
-      counts: { live: 18, hidden: 2, nophoto: 0, noprice: 0 },
+      counts: { live: 18, hidden: 2, nophoto: 0, noprice: 0, placeholder: 0 },
       branches: demoCatalogBranches().map((b) => ({
         id: b.id,
         name: b.name,

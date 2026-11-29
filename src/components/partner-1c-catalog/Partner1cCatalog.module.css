@@ -730,6 +730,14 @@
   font-weight: 700;
 }
 
+.catalogScope :global(.pc-nophoto-offer) {
+  gap: var(--s3, 12px);
+}
+
+.catalogScope :global(.pc-model-pub-actions) {
+  flex-wrap: wrap;
+}
+
 .catalogScope :global(.pc-cards) {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
@@ -1542,6 +1550,14 @@
   .catalogScope :global(.pc-bulk) {
     width: 100%;
     min-width: 0;
+    flex-wrap: wrap;
+  }
+  .catalogScope :global(.pc-bulk .pc-bulk-nophoto) {
+    flex: 1 1 160px;
+    min-width: 0;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
   }
   .catalogScope :global(.pc-bulk .btn) {
     flex: 1 1 140px;

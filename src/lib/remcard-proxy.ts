@@ -333,6 +333,10 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
       pattern: /^\/api\/pro\/organization\/partner-products\/models\/[\w.-]+$/,
     },
     {
+      methods: new Set(["PATCH"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/show-without-photo$/,
+    },
+    {
       methods: new Set(["GET", "PATCH"]),
       pattern: /^\/api\/pro\/organization\/partner-products\/branch-rules$/,
     },

@@ -98,7 +98,7 @@ export default async function CatalogDevFixturePage({ searchParams }: Props) {
         page: 1,
         pageSize: 40,
         hasMore: true,
-        counts: { live: 476, hidden: 200, nophoto: 41, noprice: 16 },
+        counts: { live: 476, hidden: 200, nophoto: 41, noprice: 16, placeholder: 0 },
       },
       organizationId: "org-optovik-fixture",
     };
@@ -115,6 +115,46 @@ export default async function CatalogDevFixturePage({ searchParams }: Props) {
       ...snap,
       source: "fixture",
       notice: demoCatalogNotice(),
+    };
+  } else if (scenario === "nophoto390") {
+    const nophotoModels = buildPartnerModels([
+      {
+        id: "nophoto-demo",
+        cat: "hardware",
+        name: "Ламинат без фото",
+        price: 3200,
+        unit: "м²",
+        imgs: [],
+        seller: "optovik",
+        avail: "in",
+        cabinetStatus: "nophoto",
+      },
+      {
+        id: "placeholder-demo",
+        cat: "hardware",
+        name: "Плинтус на сайте без фото",
+        price: 450,
+        unit: "шт",
+        imgs: [],
+        seller: "optovik",
+        avail: "in",
+        cabinetStatus: "placeholder",
+        showWithoutPhoto: true,
+      },
+    ]);
+    snap = {
+      ...snap,
+      manage: true,
+      models: [...nophotoModels, ...models.slice(0, 6)],
+      source: "fixture",
+      listMeta: {
+        totalModels: nophotoModels.length + 6,
+        totalVariants: null,
+        page: 1,
+        pageSize: 40,
+        hasMore: false,
+        counts: { live: 4, hidden: 1, nophoto: 2, noprice: 0, placeholder: 1 },
+      },
     };
   } else if (scenario === "denied") {
     snap = {

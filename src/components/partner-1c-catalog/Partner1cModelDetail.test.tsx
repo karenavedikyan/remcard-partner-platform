@@ -10,6 +10,8 @@ import { flagsFromActionIds } from "@/lib/prof-i-permissions";
 import { blank } from "@/lib/partner-1c-catalog/lk";
 import { clonePublication } from "./publication";
 import { demoCatalogBranches } from "@/lib/partner-1c-catalog/demo-branches";
+import { buildPartnerModels, defaultPublicationState } from "@/lib/partner-1c-catalog/models";
+import type { CatalogProductRaw } from "@/lib/partner-1c-catalog/types";
 
 const demoBranches = demoCatalogBranches();
 const demoBranch0 = demoBranches[0]!.id;
@@ -145,5 +147,61 @@ describe("Partner1cModelDetail model card copy", () => {
         /Названия и значения свойств приходят из 1С и здесь не редактируются/,
       ),
     ).toBeTruthy();
+  });
+});
+
+describe("Partner1cModelDetail show without photo", () => {
+  const raw: CatalogProductRaw = {
+    id: "no-photo-1",
+    cat: "hardware",
+    name: "Ламинат без фото",
+    price: 3200,
+    unit: "м²",
+    imgs: [],
+    seller: "optovik",
+    avail: "in",
+    cabinetStatus: "nophoto",
+  };
+  const [model] = buildPartnerModels([raw]);
+
+  it("shows offer block only for single nophoto issue", () => {
+    render(
+      <Partner1cModelDetail
+        model={model!}
+        publication={defaultPublicationState()}
+        catalogBranches={demoCatalogBranches()}
+        manage
+        showCost
+        priceType="РРЦ Тандор"
+        filter={blank()}
+        onBack={() => {}}
+        onPublication={() => {}}
+        onToggleHidden={() => {}}
+        onSetShowWithoutPhoto={async () => {}}
+      />,
+    );
+    expect(screen.getByTestId("pc-nophoto-offer")).toBeTruthy();
+    expect(screen.getByTestId("pc-enable-without-photo")).toBeTruthy();
+  });
+
+  it("hides offer when model is placeholder", () => {
+    const [placeholder] = buildPartnerModels([{ ...raw, cabinetStatus: "placeholder" }]);
+    render(
+      <Partner1cModelDetail
+        model={placeholder!}
+        publication={defaultPublicationState()}
+        catalogBranches={demoCatalogBranches()}
+        manage
+        showCost={false}
+        priceType="РРЦ Тандор"
+        filter={blank()}
+        onBack={() => {}}
+        onPublication={() => {}}
+        onToggleHidden={() => {}}
+        onSetShowWithoutPhoto={async () => {}}
+      />,
+    );
+    expect(screen.queryByTestId("pc-nophoto-offer")).toBeNull();
+    expect(screen.getByTestId("pc-disable-without-photo")).toBeTruthy();
   });
 });

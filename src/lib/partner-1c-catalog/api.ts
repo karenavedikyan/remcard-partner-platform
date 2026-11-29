@@ -81,7 +81,13 @@ function listMetaFromDto(
   const hasMore =
     meta?.hasMore ??
     (totalModels > page * pageSize || modelsOnPage >= pageSize);
-  const counts = meta?.counts ?? { live: 0, hidden: 0, nophoto: 0, noprice: 0 };
+  const counts = meta?.counts ?? {
+    live: 0,
+    hidden: 0,
+    nophoto: 0,
+    noprice: 0,
+    placeholder: 0,
+  };
   return {
     totalModels,
     totalVariants: meta?.totalVariants ?? null,
@@ -117,7 +123,7 @@ function emptyRealSnapshot(input: {
       page: 1,
       pageSize: defaultPartnerCatalogListQuery().pageSize,
       hasMore: false,
-      counts: { live: 0, hidden: 0, nophoto: 0, noprice: 0 },
+      counts: { live: 0, hidden: 0, nophoto: 0, noprice: 0, placeholder: 0 },
     },
     organizationId: input.access.organizationId ?? null,
   };
@@ -149,7 +155,7 @@ export function fetchPartnerCatalogSnapshot(
       page: 1,
       pageSize: models.length,
       hasMore: false,
-      counts: { live: 18, hidden: 2, nophoto: 0, noprice: 0 },
+      counts: { live: 18, hidden: 2, nophoto: 0, noprice: 0, placeholder: 0 },
     },
     organizationId: proContext?.organization?.id ?? null,
   };
@@ -236,7 +242,15 @@ export async function fetchPartnerCatalogSnapshotLive(
       if (isFiltered) {
         const branches = catalogBranchesFromNavigator(list.meta?.branches ?? []);
         const snap = adaptNavigatorCabinetList(
-          { models: [], meta: list.meta ?? { counts: { live: 0, hidden: 0, nophoto: 0, noprice: 0 }, branches: [], isOwner: false }, settings: list.settings },
+          {
+            models: [],
+            meta: list.meta ?? {
+              counts: { live: 0, hidden: 0, nophoto: 0, noprice: 0, placeholder: 0 },
+              branches: [],
+              isOwner: false,
+            },
+            settings: list.settings,
+          },
           { proContext, access, branchFilter: query.branchId },
         );
         return snapshotForAudience({

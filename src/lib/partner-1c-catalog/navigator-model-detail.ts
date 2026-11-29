@@ -80,6 +80,8 @@ export function catalogProductFromNavigatorDetail(
     brand: dto.brand ?? undefined,
     catalogSection,
     catalogGroup,
+    cabinetStatus: dto.status,
+    showWithoutPhoto: dto.showWithoutPhoto ?? false,
     colors: colors.length ? colors : undefined,
     sizes: sizes.length ? sizes : undefined,
     specs,
