@@ -22,7 +22,10 @@ import {
   patchPartnerCatalogShowWithoutPhoto,
   parseShowWithoutPhotoError,
 } from "@/lib/partner-1c-catalog/show-without-photo";
+import { probePartnerSuppliersTab } from "@/lib/partner-catalog-suppliers/api";
 import { Partner1cItemsTab, type ItemsUiState } from "./Partner1cItemsTab";
+import { Partner1cSuppliersTab } from "./Partner1cSuppliersTab";
+import { Partner1cSupplierCatalog } from "./Partner1cSupplierCatalog";
 import { Partner1cModelDetail } from "./Partner1cModelDetail";
 import { Partner1cSitePreviewTab } from "./Partner1cSitePreviewTab";
 import { Partner1cCatalogDataNotice } from "./Partner1cCatalogDataNotice";
@@ -30,7 +33,7 @@ import { Partner1cCatalogPageIntro } from "./Partner1cCatalogPageIntro";
 import { PcIconCalc } from "./Partner1cIcons";
 import styles from "./Partner1cCatalog.module.css";
 
-type Tab = "items" | "site";
+type Tab = "items" | "site" | "suppliers";
 
 type Props = {
   snapshot: PartnerCatalogSnapshot;
@@ -66,7 +69,24 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
   const [listPage, setListPage] = useState(snap.listMeta?.page ?? 1);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [modelActionError, setModelActionError] = useState<string | null>(null);
+  const [supplierViewId, setSupplierViewId] = useState("");
+  const [suppliersTabOn, setSuppliersTabOn] = useState(false);
   const skipServerReloadRef = useRef(true);
+  const showSuppliersTab = snap.manage && suppliersTabOn;
+
+  useEffect(() => {
+    if (!snap.manage) {
+      setSuppliersTabOn(false);
+      return;
+    }
+    let cancelled = false;
+    void probePartnerSuppliersTab().then((on) => {
+      if (!cancelled) setSuppliersTabOn(on);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [snap.manage]);
 
   useEffect(() => {
     setSnap(initialSnap);
@@ -74,6 +94,31 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
     setPublication(clonePublication(initialSnap.publication));
     setListPage(initialSnap.listMeta?.page ?? 1);
   }, [initialSnap]);
+
+  useEffect(() => {
+    if (tab === "suppliers" && supplierViewId && typeof window !== "undefined") {
+      const onPop = () => {
+        if (supplierViewId) setSupplierViewId("");
+      };
+      window.addEventListener("popstate", onPop);
+      return () => window.removeEventListener("popstate", onPop);
+    }
+    return undefined;
+  }, [tab, supplierViewId]);
+
+  const openSupplierCatalog = useCallback((id: string) => {
+    setSupplierViewId(id);
+    if (typeof window !== "undefined") {
+      window.history.pushState({ pcSupplier: id }, "", `#supplier-${id}`);
+    }
+  }, []);
+
+  const closeSupplierCatalog = useCallback(() => {
+    setSupplierViewId("");
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      window.history.back();
+    }
+  }, []);
 
   useEffect(() => {
     if (!ui.full || tab !== "items") return;
@@ -283,10 +328,26 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
                 onClick={() => {
                   setTab("site");
                   setViewId("");
+                  setSupplierViewId("");
                 }}
               >
                 Вид на сайте
               </button>
+              {showSuppliersTab ? (
+                <button
+                  type="button"
+                  className={tab === "suppliers" ? "selected" : ""}
+                  data-testid="pc-tab-suppliers"
+                  role="tab"
+                  aria-selected={tab === "suppliers"}
+                  onClick={() => {
+                    setTab("suppliers");
+                    setViewId("");
+                  }}
+                >
+                  Поставщики
+                </button>
+              ) : null}
             </div>
             <Link className="pc-calcbtn" href={DOORS_CALCULATOR_HREF} data-testid="pc-door-calc-global">
               <PcIconCalc />
@@ -311,6 +372,15 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
             />
           ) : tab === "site" ? (
             <Partner1cSitePreviewTab models={models} publication={publication} />
+          ) : tab === "suppliers" && showSuppliersTab ? (
+            supplierViewId ? (
+              <Partner1cSupplierCatalog
+                supplierOrganizationId={supplierViewId}
+                onBack={closeSupplierCatalog}
+              />
+            ) : (
+              <Partner1cSuppliersTab onOpenCatalog={openSupplierCatalog} />
+            )
           ) : (
             <Partner1cItemsTab
               models={models}

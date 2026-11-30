@@ -382,6 +382,56 @@ describe("remcard proxy transport checks", () => {
       ),
       true,
     );
+    assert.equal(
+      isAllowedProxyRoute("GET", "/api/pro/organization/partner-products/suppliers"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute(
+        "GET",
+        "/api/pro/organization/partner-products/suppliers/tandoor/catalog",
+      ),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute(
+        "GET",
+        "/api/pro/organization/partner-products/suppliers/tandoor/catalog/p010",
+      ),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/organization/partner-products/supplier-listings"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute(
+        "POST",
+        "/api/pro/organization/partner-products/supplier-listings/batch",
+      ),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute(
+        "POST",
+        "/api/pro/organization/partner-products/supplier-listings/by-category",
+      ),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute(
+        "DELETE",
+        "/api/pro/organization/partner-products/supplier-listings/sl-1001",
+      ),
+      true,
+    );
+    assert.equal(isAllowedProxyRoute("GET", "/api/admin/suppliers"), true);
+    assert.equal(isAllowedProxyRoute("GET", "/api/admin/suppliers/sup-app-1"), true);
+    assert.equal(isAllowedProxyRoute("POST", "/api/admin/suppliers/sup-app-1/approve"), true);
+    assert.equal(isAllowedProxyRoute("POST", "/api/admin/suppliers/sup-app-1/revise"), true);
+    assert.equal(isAllowedProxyRoute("POST", "/api/admin/suppliers/sup-app-1/reject"), true);
+    assert.equal(isAllowedProxyRoute("POST", "/api/admin/suppliers/sup-app-1/revoke"), true);
+    assert.equal(isAllowedProxyRoute("POST", "/api/admin/suppliers/sup-app-1/restore"), true);
     assert.equal(isAllowedProxyRoute("GET", "/api/account/consent"), false);
     assert.equal(isAllowedProxyRoute("GET", "/api/auth/verify-code"), false);
     assert.equal(isAllowedProxyRoute("GET", "/api/auth/logout"), false);
