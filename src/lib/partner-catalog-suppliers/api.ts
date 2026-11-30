@@ -11,14 +11,14 @@ import {
 } from "./fixtures";
 import type {
   AddByCategoryPayload,
-  AddByCategoryResult,
-  AddSupplierListingBody,
+  AddByCategoryWireResult,
+  AddSupplierListingPayload,
+  AddSupplierListingWireResponse,
   BatchAddSupplierListingsPayload,
-  BatchAddSupplierListingsResult,
-  PartnerSuppliersListResponse,
-  SupplierCatalogResponse,
-  SupplierCategoryId,
-  SupplierModelDetail,
+  PartnerSupplierListingWire,
+  PartnerSuppliersListWireResponse,
+  SupplierCatalogModelWire,
+  SupplierCatalogWireResponse,
   SupplierPriceMode,
   SupplierStockMode,
   WirePriceMode,
@@ -31,30 +31,15 @@ function wirePriceMode(mode: SupplierPriceMode): WirePriceMode {
   return mode === "rrc" ? "SUPPLIER_RRC_FIXED" : "PURCHASE_PLUS_MARKUP";
 }
 
-function wireListingPayload(
-  body: AddSupplierListingBody | (BatchAddSupplierListingsPayload & { stockMode: SupplierStockMode }),
-  batch = false,
-) {
-  const base = {
-    supplierOrganizationId: body.supplierId,
-    priceMode: wirePriceMode(body.priceMode),
-    markupPercent: body.priceMode === "pct" ? body.markupPct ?? 0 : 0,
-    stockMode: body.stockMode,
-  };
-  if (batch && "modelIds" in body) {
-    return { ...base, supplierModelIds: body.modelIds };
-  }
-  if ("modelId" in body) {
-    return { ...base, supplierModelId: body.modelId };
-  }
-  return base;
+function markupPercent(mode: SupplierPriceMode, markup?: number): number {
+  return mode === "pct" ? markup ?? 0 : 0;
 }
 
 /** Вкладка «Поставщики» — только при успешном GET suppliers (владелец). */
 export async function probePartnerSuppliersTab(): Promise<boolean> {
   if (partnerSuppliersUseFixtures()) return true;
   try {
-    await remcardFetch(LIST_PATH);
+    await remcardFetch<PartnerSuppliersListWireResponse>(LIST_PATH);
     return true;
   } catch (error) {
     if (error instanceof RemcardApiError && (error.status === 403 || error.status === 404)) {
@@ -64,86 +49,89 @@ export async function probePartnerSuppliersTab(): Promise<boolean> {
   }
 }
 
-export async function fetchPartnerSuppliers(
-  category?: SupplierCategoryId | "",
-): Promise<PartnerSuppliersListResponse> {
+export async function fetchPartnerSuppliers(): Promise<PartnerSuppliersListWireResponse> {
   if (partnerSuppliersUseFixtures()) {
-    return fixtureListSuppliers(category || undefined);
+    return fixtureListSuppliers();
   }
-  const qs = category ? `?category=${encodeURIComponent(category)}` : "";
-  return remcardFetch<PartnerSuppliersListResponse>(`${LIST_PATH}${qs}`);
+  return remcardFetch<PartnerSuppliersListWireResponse>(LIST_PATH);
 }
 
 export async function fetchSupplierCatalog(
-  supplierId: string,
-  opts: { section?: string; freshOnly?: boolean } = {},
-): Promise<SupplierCatalogResponse> {
+  supplierOrganizationId: string,
+): Promise<SupplierCatalogWireResponse> {
   if (partnerSuppliersUseFixtures()) {
-    const data = fixtureSupplierCatalog(supplierId, opts);
-    if (!data) throw new Error("not_found");
+    const data = fixtureSupplierCatalog(supplierOrganizationId);
+    if (!data) throw new Error("SUPPLIER_NOT_VISIBLE");
     return data;
   }
-  const params = new URLSearchParams();
-  if (opts.section) params.set("section", opts.section);
-  if (opts.freshOnly) params.set("freshOnly", "1");
-  const qs = params.toString() ? `?${params}` : "";
-  return remcardFetch<SupplierCatalogResponse>(
-    `${LIST_PATH}/${encodeURIComponent(supplierId)}/catalog${qs}`,
+  return remcardFetch<SupplierCatalogWireResponse>(
+    `${LIST_PATH}/${encodeURIComponent(supplierOrganizationId)}/catalog`,
   );
 }
 
 export async function fetchSupplierModel(
-  supplierId: string,
+  supplierOrganizationId: string,
   modelId: string,
-): Promise<SupplierModelDetail> {
+): Promise<SupplierCatalogModelWire> {
   if (partnerSuppliersUseFixtures()) {
-    const row = fixtureSupplierModel(supplierId, modelId);
-    if (!row) throw new Error("not_found");
+    const row = fixtureSupplierModel(supplierOrganizationId, modelId);
+    if (!row) throw new Error("MODEL_NOT_FOUND");
     return row;
   }
-  return remcardFetch<SupplierModelDetail>(
-    `${LIST_PATH}/${encodeURIComponent(supplierId)}/catalog/${encodeURIComponent(modelId)}`,
+  return remcardFetch<SupplierCatalogModelWire>(
+    `${LIST_PATH}/${encodeURIComponent(supplierOrganizationId)}/catalog/${encodeURIComponent(modelId)}`,
   );
 }
 
 export async function addSupplierListing(
-  payload: AddSupplierListingBody,
-): Promise<SupplierModelDetail> {
+  payload: AddSupplierListingPayload,
+): Promise<AddSupplierListingWireResponse> {
   if (partnerSuppliersUseFixtures()) {
-    return fixtureAddSupplierListing(payload)!;
+    return fixtureAddSupplierListing(payload);
   }
-  const raw = await remcardFetch<{ listing: SupplierModelDetail }>(LISTINGS_PATH, {
+  return remcardFetch<AddSupplierListingWireResponse>(LISTINGS_PATH, {
     method: "POST",
-    body: wireListingPayload(payload),
+    body: {
+      supplierOrganizationId: payload.supplierOrganizationId,
+      supplierModelId: payload.supplierModelId,
+      priceMode: wirePriceMode(payload.priceMode),
+      markupPercent: markupPercent(payload.priceMode, payload.markupPercent),
+      stockMode: payload.stockMode,
+    },
   });
-  return raw.listing;
 }
 
 export async function batchAddSupplierListings(
-  payload: BatchAddSupplierListingsPayload & { stockMode: SupplierStockMode },
-): Promise<BatchAddSupplierListingsResult> {
+  payload: BatchAddSupplierListingsPayload,
+): Promise<PartnerSupplierListingWire[]> {
   if (partnerSuppliersUseFixtures()) {
     return fixtureBatchAddSupplierListings(payload);
   }
-  return remcardFetch<BatchAddSupplierListingsResult>(`${LISTINGS_PATH}/batch`, {
+  return remcardFetch<PartnerSupplierListingWire[]>(`${LISTINGS_PATH}/batch`, {
     method: "POST",
-    body: wireListingPayload(payload, true),
+    body: {
+      supplierOrganizationId: payload.supplierOrganizationId,
+      supplierModelIds: payload.supplierModelIds,
+      priceMode: wirePriceMode(payload.priceMode),
+      markupPercent: markupPercent(payload.priceMode, payload.markupPercent),
+      stockMode: payload.stockMode,
+    },
   });
 }
 
 export async function addSupplierListingsByCategory(
-  payload: AddByCategoryPayload & { stockMode: SupplierStockMode },
-): Promise<AddByCategoryResult> {
+  payload: AddByCategoryPayload,
+): Promise<AddByCategoryWireResult> {
   if (partnerSuppliersUseFixtures()) {
     return fixtureAddByCategory(payload);
   }
-  return remcardFetch<AddByCategoryResult>(`${LISTINGS_PATH}/by-category`, {
+  return remcardFetch<AddByCategoryWireResult>(`${LISTINGS_PATH}/by-category`, {
     method: "POST",
     body: {
-      supplierOrganizationId: payload.supplierId,
-      catalogSection: payload.section ?? "",
+      supplierOrganizationId: payload.supplierOrganizationId,
+      catalogSection: payload.catalogSection,
       priceMode: wirePriceMode(payload.priceMode),
-      markupPercent: payload.priceMode === "pct" ? payload.markupPct ?? 0 : 0,
+      markupPercent: markupPercent(payload.priceMode, payload.markupPercent),
       stockMode: payload.stockMode,
     },
   });
@@ -151,10 +139,28 @@ export async function addSupplierListingsByCategory(
 
 export async function removeSupplierListing(listingId: string): Promise<void> {
   if (partnerSuppliersUseFixtures()) {
-    if (!fixtureRemoveSupplierListing(listingId)) throw new Error("listing_not_found");
+    if (!fixtureRemoveSupplierListing(listingId)) throw new Error("MODEL_NOT_FOUND");
     return;
   }
   await remcardFetch(`${LISTINGS_PATH}/${encodeURIComponent(listingId)}`, {
     method: "DELETE",
   });
+}
+
+export type PartnerListingUiPayload = {
+  supplierOrganizationId: string;
+  modelIds: string[];
+  priceMode: SupplierPriceMode;
+  markupPercent?: number;
+  stockMode: SupplierStockMode;
+};
+
+export function uiPayloadFromDialog(
+  supplierOrganizationId: string,
+  modelIds: string[],
+  priceMode: SupplierPriceMode,
+  markupPercent: number,
+  stockMode: SupplierStockMode,
+): PartnerListingUiPayload {
+  return { supplierOrganizationId, modelIds, priceMode, markupPercent, stockMode };
 }

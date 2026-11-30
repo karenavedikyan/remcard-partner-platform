@@ -1,5 +1,4 @@
 import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { Partner1cSuppliersTab } from "./Partner1cSuppliersTab";
 import { Partner1cCatalogWorkspace } from "./Partner1cCatalogWorkspace";
@@ -36,23 +35,10 @@ describe("Partner suppliers UI", () => {
     await waitFor(() => expect(screen.getByTestId("pc-tab-suppliers")).toBeTruthy());
   });
 
-  it("disables remove when listingId is missing", () => {
-    const row = {
-      addState: "added" as const,
-      listingId: null,
-      id: "p099",
-      name: "Demo",
-      variant: "",
-      section: "Двери",
-      categoryId: "doors" as const,
-      imageUrl: null,
-      rrc: 1000,
-      dealer: 800,
-      stock: 10,
-      skuCount: 1,
-      unit: "шт",
-    };
-    const disabled = !row.listingId;
-    expect(disabled).toBe(true);
+  it("lists wire models with addStateLabel", async () => {
+    const { fixtureSupplierCatalog } = await import("@/lib/partner-catalog-suppliers/fixtures");
+    const model = fixtureSupplierCatalog("tandoor")!.models.find((m) => m.addState === "free");
+    expect(model?.addStateLabel).toBe("Можно добавить");
+    expect(model?.modelId).toBeTruthy();
   });
 });

@@ -6,60 +6,72 @@ import {
   fixtureListAdminSuppliers,
 } from "./fixtures";
 import type {
-  SupplierApplicationDetail,
+  AdminApproveBody,
+  AdminRejectBody,
+  AdminReviseBody,
+  AdminRevokeBody,
+  AdminSupplierDetailWire,
+  AdminSupplierListItemWire,
   SupplierApplicationStatus,
-  SupplierApplicationsListResponse,
-  SupplierDecisionPayload,
 } from "./types";
 
 const BASE = "/api/admin/suppliers";
 
 export async function fetchAdminSuppliers(
   status?: SupplierApplicationStatus | "ALL",
-): Promise<SupplierApplicationsListResponse> {
+): Promise<AdminSupplierListItemWire[]> {
   if (partnerSuppliersUseFixtures()) {
     return fixtureListAdminSuppliers(status);
   }
   const qs = status && status !== "ALL" ? `?status=${encodeURIComponent(status)}` : "";
-  return remcardFetch<SupplierApplicationsListResponse>(`${BASE}${qs}`);
+  return remcardFetch<AdminSupplierListItemWire[]>(`${BASE}${qs}`);
 }
 
-export async function fetchAdminSupplierDetail(id: string): Promise<SupplierApplicationDetail> {
+export async function fetchAdminSupplierDetail(
+  organizationId: string,
+): Promise<AdminSupplierDetailWire> {
   if (partnerSuppliersUseFixtures()) {
-    const row = fixtureAdminSupplierDetail(id);
+    const row = fixtureAdminSupplierDetail(organizationId);
     if (!row) throw new Error("not_found");
     return row;
   }
-  return remcardFetch<SupplierApplicationDetail>(`${BASE}/${encodeURIComponent(id)}`);
+  return remcardFetch<AdminSupplierDetailWire>(`${BASE}/${encodeURIComponent(organizationId)}`);
 }
 
-async function postSupplierAction(
-  id: string,
+async function postSupplierAction<TBody>(
+  organizationId: string,
   action: "approve" | "revise" | "reject" | "revoke" | "restore",
-  payload?: SupplierDecisionPayload,
-): Promise<SupplierApplicationDetail> {
+  body?: TBody,
+): Promise<AdminSupplierDetailWire> {
   if (partnerSuppliersUseFixtures()) {
-    const row = fixtureAdminSupplierAction(id, action, payload);
+    const row = fixtureAdminSupplierAction(
+      organizationId,
+      action,
+      body as AdminApproveBody | AdminReviseBody | AdminRejectBody | AdminRevokeBody,
+    );
     if (!row) throw new Error("not_found");
     return row;
   }
-  return remcardFetch<SupplierApplicationDetail>(`${BASE}/${encodeURIComponent(id)}/${action}`, {
-    method: "POST",
-    body: payload ?? {},
-  });
+  return remcardFetch<AdminSupplierDetailWire>(
+    `${BASE}/${encodeURIComponent(organizationId)}/${action}`,
+    {
+      method: "POST",
+      body: body ?? {},
+    },
+  );
 }
 
-export const approveAdminSupplier = (id: string, payload?: SupplierDecisionPayload) =>
-  postSupplierAction(id, "approve", payload);
+export const approveAdminSupplier = (organizationId: string, body: AdminApproveBody) =>
+  postSupplierAction(organizationId, "approve", body);
 
-export const reviseAdminSupplier = (id: string, payload: SupplierDecisionPayload) =>
-  postSupplierAction(id, "revise", payload);
+export const reviseAdminSupplier = (organizationId: string, body: AdminReviseBody) =>
+  postSupplierAction(organizationId, "revise", body);
 
-export const rejectAdminSupplier = (id: string, payload: SupplierDecisionPayload) =>
-  postSupplierAction(id, "reject", payload);
+export const rejectAdminSupplier = (organizationId: string, body: AdminRejectBody) =>
+  postSupplierAction(organizationId, "reject", body);
 
-export const revokeAdminSupplier = (id: string, payload?: SupplierDecisionPayload) =>
-  postSupplierAction(id, "revoke", payload);
+export const revokeAdminSupplier = (organizationId: string, body: AdminRevokeBody) =>
+  postSupplierAction(organizationId, "revoke", body);
 
-export const restoreAdminSupplier = (id: string, payload?: SupplierDecisionPayload) =>
-  postSupplierAction(id, "restore", payload);
+export const restoreAdminSupplier = (organizationId: string) =>
+  postSupplierAction(organizationId, "restore");

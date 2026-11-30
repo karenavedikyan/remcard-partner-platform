@@ -1,8 +1,6 @@
-export type SupplierCategoryId = "doors" | "hardware" | "trim" | "services";
+/** Контракт partner suppliers API (wire = как отдаёт бэкенд). */
 
-export type SupplierConnectionStatus = "none" | "pending" | "active";
-
-export type SupplierListingAddState = "own" | "added" | "free";
+export type SupplierListingAddState = "free" | "added" | "own";
 
 export type SupplierPriceMode = "rrc" | "pct";
 
@@ -10,115 +8,94 @@ export type SupplierStockMode = "SUPPLIER" | "OWN";
 
 export type WirePriceMode = "SUPPLIER_RRC_FIXED" | "PURCHASE_PLUS_MARKUP";
 
-export type PartnerSupplierFact = { key: string; value: string };
-
-export type PartnerSupplierSummary = {
-  id: string;
-  name: string;
-  kind: string;
-  icon: string;
-  city: string;
-  categories: SupplierCategoryId[];
-  catalogAvailable: boolean;
-  about: string;
-  facts: PartnerSupplierFact[];
-  connectionStatus: SupplierConnectionStatus;
-  deliveryDays: string;
-  catalogStats?: {
-    totalModels: number;
-    ownModels: number;
-    availableToAdd: number;
-    addedByPartner: number;
-  };
+export type SupplierConditionsWire = {
+  geography?: string | null;
+  delivery?: string | null;
+  payment?: string | null;
+  minimumOrder?: string | null;
 };
 
-export type SupplierCatalogModel = {
-  id: string;
+export type PartnerSupplierListItemWire = {
+  organizationId: string;
   name: string;
-  variant?: string;
+  supplierRoleLabel: string;
+  approvedCategories: string[];
+  description?: string | null;
+  logoUrl?: string | null;
+  city?: string | null;
+  conditions?: SupplierConditionsWire | null;
+  catalogModelsCount: number;
+  alreadyYoursCount: number;
+  addedCount: number;
+};
+
+export type PartnerSuppliersListWireResponse = {
+  suppliers: PartnerSupplierListItemWire[];
+};
+
+export type SupplierCatalogModelWire = {
+  modelId: string;
+  name: string;
   section: string;
-  categoryId: SupplierCategoryId;
-  imageUrl?: string | null;
-  photoUrl?: string | null;
-  rrc: number;
-  representativeRrc?: number;
-  dealer?: number | null;
+  stockAtSupplier: string;
+  addState: SupplierListingAddState;
+  addStateLabel: string;
+  representativeRrc: number;
   partnerPurchase?: number | null;
   unitProfit?: number | null;
-  stock?: number;
-  stockAtSupplier?: string;
-  skuCount?: number;
-  variantsCount?: number | null;
+  photoUrl?: string | null;
+  variantLabel?: string | null;
   unit?: string | null;
-  addState: SupplierListingAddState;
-  addStateLabel?: string;
+  variantsCount?: number | null;
   listingId?: string | null;
-  priceMode?: SupplierPriceMode;
-  markupPct?: number;
-  clientPrice?: number;
+};
+
+export type SupplierCatalogWireResponse = {
+  supplier: PartnerSupplierListItemWire | null;
+  models: SupplierCatalogModelWire[];
+};
+
+export type PartnerSupplierListingWire = {
+  id: string;
+  supplierOrganizationId?: string;
+  supplierModelId?: string;
+};
+
+export type AddSupplierListingWireResponse = {
+  listing: PartnerSupplierListingWire;
+};
+
+export type AddByCategoryWireResult = {
+  created: number;
+  remaining: number;
+};
+
+export type AddSupplierListingPayload = {
+  supplierOrganizationId: string;
+  supplierModelId: string;
+  priceMode: SupplierPriceMode;
+  markupPercent?: number;
+  stockMode: SupplierStockMode;
+};
+
+export type BatchAddSupplierListingsPayload = {
+  supplierOrganizationId: string;
+  supplierModelIds: string[];
+  priceMode: SupplierPriceMode;
+  markupPercent?: number;
+  stockMode: SupplierStockMode;
+};
+
+export type AddByCategoryPayload = {
+  supplierOrganizationId: string;
+  catalogSection: string;
+  priceMode: SupplierPriceMode;
+  markupPercent?: number;
+  stockMode: SupplierStockMode;
 };
 
 export type SupplierCatalogSection = {
   id: string;
   label: string;
   count: number;
-};
-
-export type PartnerSuppliersListResponse = {
-  suppliers: PartnerSupplierSummary[];
-  categoryCounts: { id: SupplierCategoryId | ""; label: string; count: number }[];
-};
-
-export type SupplierCatalogResponse = {
-  supplier: PartnerSupplierSummary;
-  models: SupplierCatalogModel[];
-  sections: SupplierCatalogSection[];
-  connectionStatus: SupplierConnectionStatus;
-};
-
-export type SupplierModelDetail = SupplierCatalogModel & {
-  description?: string;
-};
-
-export type AddSupplierListingPayload = {
-  supplierId: string;
-  modelId: string;
-  priceMode: SupplierPriceMode;
-  markupPct?: number;
-  stockMode?: SupplierStockMode;
-};
-
-export type BatchAddSupplierListingsPayload = {
-  supplierId: string;
-  modelIds: string[];
-  priceMode: SupplierPriceMode;
-  markupPct?: number;
-};
-
-export type AddByCategoryPayload = {
-  supplierId: string;
-  categoryId: SupplierCategoryId;
-  section?: string;
-  priceMode: SupplierPriceMode;
-  markupPct?: number;
-};
-
-export type SupplierListingResult = {
-  listingId: string;
-  modelId: string;
-  clientPrice: number;
-};
-
-export type BatchAddSupplierListingsResult = {
-  added: SupplierListingResult[];
-  skipped: { modelId: string; reason: string }[];
-};
-
-export type AddByCategoryResult = {
-  created: number;
-  remaining: number;
-};
-
-export type AddSupplierListingBody = AddSupplierListingPayload & {
-  stockMode: SupplierStockMode;
 };

@@ -5,43 +5,51 @@ export type SupplierApplicationStatus =
   | "REVOKED"
   | "REJECTED";
 
-export type SupplierApplicationCategory = {
-  id: string;
-  label: string;
-  approved: boolean | null;
+export type AdminSupplierCategoryWire = {
+  category: string;
+  categoryLabel: string;
+  approved: boolean;
+  adminNote?: string | null;
 };
 
-export type SupplierApplicationListItem = {
-  id: string;
-  partnerName: string;
-  publicId: string;
-  partnerType: string;
-  city: string;
-  roleLabel: string;
-  categories: SupplierApplicationCategory[];
-  assortment: string;
-  submittedAt: string;
+export type AdminSupplierListItemWire = {
+  organizationId: string;
+  name: string;
   status: SupplierApplicationStatus;
-  requestCount?: number;
-  orderCount?: number;
+  applicationSubmittedAt: string;
+  isBootstrapSupplier: boolean;
+  supplierRole: string;
+  supplierRoleLabel: string;
+  supplierGeo?: string | null;
+  categories: AdminSupplierCategoryWire[] | string[];
 };
 
-export type SupplierApplicationsListResponse = {
-  items: SupplierApplicationListItem[];
-  counts: Record<SupplierApplicationStatus | "ALL", number>;
+export type AdminSupplierProfileWire = {
+  name?: string;
+  supplierRoleLabel?: string;
+  supplierRole?: string;
+  city?: string | null;
+  description?: string | null;
+  brands?: string | null;
+  geography?: string | null;
+  terms?: string | null;
+  question?: string | null;
+  rejectReason?: string | null;
+  revokeReason?: string | null;
 };
 
-export type SupplierApplicationDetail = SupplierApplicationListItem & {
-  brands?: string;
-  geography?: string;
-  terms?: string;
-  documents?: { key: string; label: string; attached: boolean; verified: boolean }[];
-  adminNote?: string;
-  question?: string;
-  rejectReason?: string;
+export type AdminSupplierDetailWire = {
+  profile: AdminSupplierProfileWire;
+  categories: AdminSupplierCategoryWire[];
+  org: { organizationId?: string; publicId?: string; name?: string; city?: string | null };
+  thresholds: Record<string, unknown>;
+  audit: { at?: string; action?: string; actor?: string; note?: string }[];
 };
 
-export type SupplierDecisionPayload = {
-  message?: string;
-  categories?: Record<string, "approve" | "reject">;
+export type AdminApproveBody = {
+  categories: { category: string; approved: boolean; note?: string }[];
 };
+
+export type AdminReviseBody = { reason: string };
+export type AdminRejectBody = { reason: string };
+export type AdminRevokeBody = { revokeReason: string };

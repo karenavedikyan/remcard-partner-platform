@@ -374,7 +374,10 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
             <Partner1cSitePreviewTab models={models} publication={publication} />
           ) : tab === "suppliers" && showSuppliersTab ? (
             supplierViewId ? (
-              <Partner1cSupplierCatalog supplierId={supplierViewId} onBack={closeSupplierCatalog} />
+              <Partner1cSupplierCatalog
+                supplierOrganizationId={supplierViewId}
+                onBack={closeSupplierCatalog}
+              />
             ) : (
               <Partner1cSuppliersTab onOpenCatalog={openSupplierCatalog} />
             )

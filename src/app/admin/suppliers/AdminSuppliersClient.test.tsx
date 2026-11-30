@@ -11,7 +11,7 @@ describe("AdminSuppliersClient", () => {
     expect(Array.from((select as HTMLSelectElement).options).some((o) => o.value === "REVOKED")).toBe(
       true,
     );
-    await waitFor(() => expect(screen.getByTestId("sup-row-sup-app-2")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("sup-row-tandoor")).toBeTruthy());
   });
 
   it("opens detail for pending application", async () => {

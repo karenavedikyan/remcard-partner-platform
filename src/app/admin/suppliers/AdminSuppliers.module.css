@@ -117,6 +117,16 @@
   gap: 4px;
 }
 
+.catRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3, 12px);
+  padding: var(--s2, 8px) 0;
+  border-bottom: 1px solid var(--line);
+}
+
 @media (max-width: 900px) {
   .kpis {
     grid-template-columns: 1fr 1fr;

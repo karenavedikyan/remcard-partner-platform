@@ -11,48 +11,82 @@ import {
   resetPartnerSupplierFixtures,
 } from "./fixtures";
 import { validateMarkup } from "./markup";
+import {
+  categoryChipsFromSuppliers,
+  filterCatalogModels,
+  filterSuppliersByCategory,
+  freeModelsCount,
+} from "./presentation";
 import { catalogTilesByAddState } from "./stats";
 
-describe("partner-catalog-suppliers lib", () => {
+describe("partner-catalog-suppliers wire contract", () => {
   beforeEach(() => {
     resetPartnerSupplierFixtures();
   });
 
-  it("lists Tandoor and category chips", () => {
+  it("lists suppliers in backend shape", () => {
     const res = fixtureListSuppliers();
-    expect(res.suppliers.some((s) => s.id === "tandoor")).toBe(true);
-    expect(res.categoryCounts[0]?.count).toBeGreaterThan(0);
+    expect(res.suppliers.length).toBeGreaterThan(0);
+    const tandoor = res.suppliers.find((s) => s.organizationId === "tandoor");
+    expect(tandoor).toBeTruthy();
+    expect(tandoor?.supplierRoleLabel).toBeTruthy();
+    expect(tandoor?.approvedCategories.length).toBeGreaterThan(0);
+    expect(tandoor?.catalogModelsCount).toBeGreaterThan(0);
   });
 
-  it("catalog tiles reflect add states", () => {
+  it("builds category chips client-side", () => {
+    const res = fixtureListSuppliers();
+    const chips = categoryChipsFromSuppliers(res.suppliers);
+    expect(chips[0]?.label).toBe("Все");
+    expect(filterSuppliersByCategory(res.suppliers, "Двери").every((s) =>
+      s.approvedCategories.includes("Двери"),
+    )).toBe(true);
+  });
+
+  it("catalog tiles and filters use wire models", () => {
     const catalog = fixtureSupplierCatalog("tandoor");
-    expect(catalog).not.toBeNull();
+    expect(catalog?.models[0]?.modelId).toBeTruthy();
+    expect(catalog?.models[0]?.stockAtSupplier).toBeTruthy();
     const tiles = catalogTilesByAddState(catalog!.models);
     expect(tiles.find((t) => t.id === "own")?.value).toBeGreaterThan(0);
+    const section = catalog!.models[0]!.section;
+    const filtered = filterCatalogModels(catalog!.models, { section, freshOnly: true });
+    expect(filtered.every((m) => m.section === section && m.addState !== "own")).toBe(true);
   });
 
-  it("adds and removes listing in fixtures", () => {
+  it("free count from list counters", () => {
+    const tandoor = fixtureListSuppliers().suppliers.find((s) => s.organizationId === "tandoor")!;
+    expect(freeModelsCount(tandoor)).toBe(
+      tandoor.catalogModelsCount - tandoor.alreadyYoursCount - tandoor.addedCount,
+    );
+  });
+
+  it("adds listing and returns { listing }", () => {
     const free = fixtureSupplierCatalog("tandoor")!.models.find((m) => m.addState === "free");
     expect(free).toBeTruthy();
-    const added = fixtureAddSupplierListing({
-      supplierId: "tandoor",
-      modelId: free!.id,
+    const res = fixtureAddSupplierListing({
+      supplierOrganizationId: "tandoor",
+      supplierModelId: free!.modelId,
       priceMode: "rrc",
+      stockMode: "SUPPLIER",
     });
-    expect(added?.addState).toBe("added");
-    expect(added?.listingId).toBeTruthy();
-    expect(fixtureRemoveSupplierListing(added!.listingId!)).toBe(true);
+    expect(res.listing.id).toBeTruthy();
+    const updated = fixtureSupplierCatalog("tandoor")!.models.find((m) => m.modelId === free!.modelId);
+    expect(updated?.addState).toBe("added");
+    expect(updated?.listingId).toBeTruthy();
+    expect(fixtureRemoveSupplierListing(updated!.listingId!)).toBe(true);
   });
 
   it("enforces batch limit", () => {
     const ids = Array.from({ length: BATCH_LIMIT + 1 }, (_, i) => `x${i}`);
     expect(() =>
       fixtureBatchAddSupplierListings({
-        supplierId: "tandoor",
-        modelIds: ids,
+        supplierOrganizationId: "tandoor",
+        supplierModelIds: ids,
         priceMode: "rrc",
+        stockMode: "SUPPLIER",
       }),
-    ).toThrow("batch_limit");
+    ).toThrow("BATCH_TOO_LARGE");
   });
 
   it("validateMarkup accepts 0-300", () => {
@@ -61,7 +95,7 @@ describe("partner-catalog-suppliers lib", () => {
   });
 
   it("parseSupplierApiError reads body.error", () => {
-    const err = new RemcardApiError(400, "x", { error: "batch_limit" });
+    const err = new RemcardApiError(400, "x", { error: "BATCH_TOO_LARGE" });
     expect(parseSupplierApiError(err)).toContain("200");
   });
 });

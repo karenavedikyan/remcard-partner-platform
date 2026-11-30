@@ -1,164 +1,159 @@
 import type {
-  SupplierApplicationDetail,
-  SupplierApplicationListItem,
+  AdminApproveBody,
+  AdminRejectBody,
+  AdminReviseBody,
+  AdminRevokeBody,
+  AdminSupplierDetailWire,
+  AdminSupplierListItemWire,
   SupplierApplicationStatus,
-  SupplierApplicationsListResponse,
-  SupplierDecisionPayload,
 } from "./types";
 
-const apps: SupplierApplicationDetail[] = [
+const list: AdminSupplierListItemWire[] = [
   {
-    id: "sup-app-1",
-    partnerName: "Оптовик",
-    publicId: "OP-733",
-    partnerType: "company",
-    city: "Краснодар",
-    roleLabel: "Производитель",
-    categories: [
-      { id: "doors", label: "Двери", approved: true },
-      { id: "hardware", label: "Фурнитура", approved: true },
-      { id: "trim", label: "Погонаж", approved: null },
-    ],
-    assortment: "1С · 312 поз.",
-    submittedAt: "28 окт",
+    organizationId: "org-optovik",
+    name: "Оптовик",
     status: "PENDING",
-    brands: "Tandoor",
-    geography: "Юг России",
-    terms: "дилерские цены после запроса · срок 3–5 дней",
-    documents: [
-      { key: "req", label: "Заявление", attached: true, verified: true },
-      { key: "proof", label: "Документ полномочий", attached: false, verified: false },
-    ],
-  },
-  {
-    id: "sup-app-2",
-    partnerName: "Тандор",
-    publicId: "TN-001",
-    partnerType: "company",
-    city: "Краснодар",
-    roleLabel: "Производитель",
+    applicationSubmittedAt: "2026-10-28T10:12:00Z",
+    isBootstrapSupplier: false,
+    supplierRole: "regional",
+    supplierRoleLabel: "Региональный поставщик",
+    supplierGeo: "south",
     categories: [
-      { id: "doors", label: "Двери", approved: true },
-      { id: "hardware", label: "Фурнитура", approved: true },
+      { category: "doors", categoryLabel: "Двери", approved: false },
+      { category: "hardware", categoryLabel: "Фурнитура", approved: false },
     ],
-    assortment: "1С · 1 240 поз.",
-    submittedAt: "12 сен",
+  },
+  {
+    organizationId: "tandoor",
+    name: "Тандор",
     status: "APPROVED",
-    requestCount: 14,
-    orderCount: 8,
-    brands: "Tandoor",
-    geography: "Юг России",
-    terms: "дилерские цены открыты · срок 3–5 дней",
-    documents: [
-      { key: "req", label: "Заявление", attached: true, verified: true },
-      { key: "proof", label: "Документ полномочий", attached: true, verified: true },
+    applicationSubmittedAt: "2026-09-12T08:00:00Z",
+    isBootstrapSupplier: true,
+    supplierRole: "maker",
+    supplierRoleLabel: "Производитель",
+    supplierGeo: "south",
+    categories: [
+      { category: "doors", categoryLabel: "Двери", approved: true },
+      { category: "hardware", categoryLabel: "Фурнитура", approved: true },
+      { category: "trim", categoryLabel: "Погонаж", approved: true },
     ],
   },
   {
-    id: "sup-app-3",
-    partnerName: "Дубрава М",
-    publicId: "DB-14",
-    partnerType: "store",
-    city: "Усть-Лабинск",
-    roleLabel: "Оптовый поставщик",
-    categories: [{ id: "doors", label: "Двери", approved: false }],
-    assortment: "по запросу",
-    submittedAt: "2 ноя",
+    organizationId: "org-dubrava",
+    name: "Дубрава М",
     status: "REVISED",
-    question: "Приложите договор дистрибуции",
-    documents: [
-      { key: "req", label: "Заявление", attached: true, verified: true },
-      { key: "proof", label: "Документ полномочий", attached: true, verified: false },
-    ],
+    applicationSubmittedAt: "2026-11-02T16:40:00Z",
+    isBootstrapSupplier: false,
+    supplierRole: "maker",
+    supplierRoleLabel: "Производитель",
+    supplierGeo: "south",
+    categories: [{ category: "doors", categoryLabel: "Двери", approved: false }],
   },
   {
-    id: "sup-app-4",
-    partnerName: "Склад Юг",
-    publicId: "SK-09",
-    partnerType: "company",
-    city: "Ростов-на-Дону",
-    roleLabel: "Дилер",
-    categories: [{ id: "hardware", label: "Фурнитура", approved: false }],
-    assortment: "прайс · 84 поз.",
-    submittedAt: "15 окт",
+    organizationId: "org-sk",
+    name: "Склад Юг",
     status: "REJECTED",
-    rejectReason: "Нет подтверждающих документов по категории",
+    applicationSubmittedAt: "2026-10-15T12:00:00Z",
+    isBootstrapSupplier: false,
+    supplierRole: "official",
+    supplierRoleLabel: "Официальный дилер",
+    supplierGeo: "ru",
+    categories: [{ category: "hardware", categoryLabel: "Фурнитура", approved: false }],
   },
   {
-    id: "sup-app-5",
-    partnerName: "Павел Нечаев",
-    publicId: "PN-22",
-    partnerType: "specialist",
-    city: "Краснодар",
-    roleLabel: "Услуги",
-    categories: [{ id: "doors", label: "Двери", approved: true }],
-    assortment: "услуги",
-    submittedAt: "20 сен",
+    organizationId: "org-pn",
+    name: "Павел Нечаев",
     status: "REVOKED",
-    requestCount: 2,
-    orderCount: 0,
-    adminNote: "Приостановлен по запросу партнёра",
+    applicationSubmittedAt: "2026-09-20T09:30:00Z",
+    isBootstrapSupplier: false,
+    supplierRole: "service",
+    supplierRoleLabel: "Услуги",
+    supplierGeo: "city",
+    categories: [{ category: "doors", categoryLabel: "Двери", approved: true }],
   },
 ];
 
-function counts(): SupplierApplicationsListResponse["counts"] {
-  const base: Record<SupplierApplicationStatus, number> = {
-    PENDING: 0,
-    REVISED: 0,
-    APPROVED: 0,
-    REVOKED: 0,
-    REJECTED: 0,
-  };
-  for (const a of apps) base[a.status] += 1;
-  return { ...base, ALL: apps.length };
-}
+const details = new Map<string, AdminSupplierDetailWire>(
+  list.map((row) => [
+    row.organizationId,
+    {
+      profile: {
+        name: row.name,
+        supplierRoleLabel: row.supplierRoleLabel,
+        supplierRole: row.supplierRole,
+        city: row.supplierGeo ?? null,
+        description: "Демо-заявка из фикстуры.",
+        brands: row.organizationId === "tandoor" ? "Tandoor" : null,
+        geography: row.supplierGeo ?? null,
+        terms: "оплата по счёту",
+        question:
+          row.status === "REVISED" ? "Приложите договор дистрибуции" : null,
+        rejectReason:
+          row.status === "REJECTED" ? "Нет подтверждающих документов" : null,
+      },
+      categories: Array.isArray(row.categories)
+        ? row.categories.map((c) =>
+            typeof c === "string"
+              ? { category: c, categoryLabel: c, approved: false }
+              : c,
+          )
+        : [],
+      org: {
+        organizationId: row.organizationId,
+        publicId: row.organizationId.toUpperCase(),
+        name: row.name,
+        city: row.supplierGeo ?? null,
+      },
+      thresholds: {},
+      audit: [{ at: row.applicationSubmittedAt, action: "submitted", actor: row.name }],
+    },
+  ]),
+);
 
 export function fixtureListAdminSuppliers(
   status?: SupplierApplicationStatus | "ALL",
-): SupplierApplicationsListResponse {
-  const items = apps.filter((a) => !status || status === "ALL" || a.status === status);
-  return { items, counts: counts() };
+): AdminSupplierListItemWire[] {
+  if (!status || status === "ALL") return [...list];
+  if (status === "APPROVED") {
+    return list.filter((r) => r.status === "APPROVED" || r.status === "REVOKED");
+  }
+  return list.filter((r) => r.status === status);
 }
 
-export function fixtureAdminSupplierDetail(id: string): SupplierApplicationDetail | null {
-  return apps.find((a) => a.id === id) ?? null;
+export function fixtureAdminSupplierDetail(id: string): AdminSupplierDetailWire | null {
+  return details.get(id) ?? null;
 }
 
 export function fixtureAdminSupplierAction(
   id: string,
   action: "approve" | "revise" | "reject" | "revoke" | "restore",
-  payload: SupplierDecisionPayload = {},
-): SupplierApplicationDetail | null {
-  const row = apps.find((a) => a.id === id);
-  if (!row) return null;
+  payload?: AdminApproveBody | AdminReviseBody | AdminRejectBody | AdminRevokeBody,
+): AdminSupplierDetailWire | null {
+  const row = list.find((r) => r.organizationId === id);
+  const detail = details.get(id);
+  if (!row || !detail) return null;
   if (action === "approve") {
     row.status = "APPROVED";
-    if (payload.categories) {
-      for (const cat of row.categories) {
-        const d = payload.categories[cat.id];
-        if (d === "approve") cat.approved = true;
-        if (d === "reject") cat.approved = false;
-      }
-    } else {
-      row.categories = row.categories.map((c) => ({ ...c, approved: c.approved !== false }));
-    }
-    row.adminNote = payload.message;
+    const body = payload as AdminApproveBody | undefined;
+    detail.categories = detail.categories.map((c) => ({
+      ...c,
+      approved: body?.categories.some((x) => x.category === c.category && x.approved) ?? c.approved,
+    }));
   }
   if (action === "revise") {
     row.status = "REVISED";
-    row.question = payload.message || row.question;
+    detail.profile.question = (payload as AdminReviseBody).reason;
   }
   if (action === "reject") {
     row.status = "REJECTED";
-    row.rejectReason = payload.message || "Отклонено администратором";
+    detail.profile.rejectReason = (payload as AdminRejectBody).reason;
   }
   if (action === "revoke") {
     row.status = "REVOKED";
-    row.adminNote = payload.message || row.adminNote;
+    detail.profile.revokeReason = (payload as AdminRevokeBody).revokeReason;
   }
   if (action === "restore") {
     row.status = "APPROVED";
-    row.adminNote = payload.message || row.adminNote;
   }
-  return row;
+  return detail;
 }

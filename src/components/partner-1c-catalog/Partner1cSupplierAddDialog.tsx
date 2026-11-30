@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { DEFAULT_MARKUP_PCT } from "@/lib/partner-catalog-suppliers/constants";
 import { clientPriceFromMode, validateMarkup } from "@/lib/partner-catalog-suppliers/markup";
 import type {
-  SupplierCatalogModel,
+  SupplierCatalogModelWire,
   SupplierPriceMode,
   SupplierStockMode,
 } from "@/lib/partner-catalog-suppliers/types";
@@ -12,7 +12,7 @@ import { rub } from "@/lib/partner-1c-catalog/text";
 
 type Props = {
   open: boolean;
-  models: SupplierCatalogModel[];
+  models: SupplierCatalogModelWire[];
   edit: boolean;
   onClose: () => void;
   onConfirm: (mode: SupplierPriceMode, markupPct: number, stockMode: SupplierStockMode) => void;
@@ -31,10 +31,10 @@ export function Partner1cSupplierAddDialog({ open, models, edit, onClose, onConf
     setStockMode("SUPPLIER");
     setPctRaw(String(DEFAULT_MARKUP_PCT));
     setErr(null);
-  }, [open, sample?.id]);
+  }, [open, sample?.modelId]);
 
-  const purchase = sample?.partnerPurchase ?? sample?.dealer ?? null;
-  const rrc = sample?.representativeRrc ?? sample?.rrc ?? 0;
+  const purchase = sample?.partnerPurchase ?? null;
+  const rrc = sample?.representativeRrc ?? 0;
 
   const sampleLine = useMemo(() => {
     if (!sample || purchase == null) return null;
@@ -142,7 +142,8 @@ export function Partner1cSupplierAddDialog({ open, models, edit, onClose, onConf
         {sampleLine ? (
           <div className="pc-sup-sample" data-testid="pc-sup-sample">
             <strong>
-              {sample.name} · {sample.variant}
+              {sample.name}
+              {sample.variantLabel ? ` · ${sample.variantLabel}` : ""}
             </strong>
             <span>
               закупка {rub(purchase!)} → клиенту <b>{rub(sampleLine.client)}</b> · ваш доход{" "}
@@ -193,7 +194,7 @@ export function Partner1cSupplierAddDialog({ open, models, edit, onClose, onConf
         </div>
         <p className="small">
           {edit ? "" : "Товар будет представлен во всех филиалах; филиалы можно изменить в карточке товара. "}
-          Клиент видит только цену и срок поставки — дилерская цена ему не показывается.
+          Клиент видит только цену и срок поставки — закупка ему не показывается.
         </p>
       </div>
     </div>

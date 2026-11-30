@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { RemcardApiError } from "@/lib/api-client";
 import {
   approveAdminSupplier,
@@ -16,9 +16,32 @@ import {
   SUPPLIER_STATUS_LABELS,
   type SupplierStatusFilter,
 } from "@/lib/admin-suppliers/labels";
-import type { SupplierApplicationDetail, SupplierApplicationListItem } from "@/lib/admin-suppliers/types";
+import type {
+  AdminSupplierCategoryWire,
+  AdminSupplierDetailWire,
+  AdminSupplierListItemWire,
+} from "@/lib/admin-suppliers/types";
 import { Button } from "@/components/ui/Button";
 import styles from "./AdminSuppliers.module.css";
+
+function formatSubmittedAt(iso: string): string {
+  try {
+    return new Date(iso).toLocaleDateString("ru-RU", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  } catch {
+    return iso;
+  }
+}
+
+function categoryLabels(categories: AdminSupplierListItemWire["categories"]): string {
+  if (!categories.length) return "—";
+  return categories
+    .map((c) => (typeof c === "string" ? c : c.categoryLabel || c.category))
+    .join(", ");
+}
 
 function StatTile({ label, value, note }: { label: string; value: number; note: string }) {
   return (
@@ -32,52 +55,116 @@ function StatTile({ label, value, note }: { label: string; value: number; note: 
 
 export function AdminSuppliersClient() {
   const [status, setStatus] = useState<SupplierStatusFilter>("ALL");
-  const [items, setItems] = useState<SupplierApplicationListItem[]>([]);
-  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [allItems, setAllItems] = useState<AdminSupplierListItemWire[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [detail, setDetail] = useState<SupplierApplicationDetail | null>(null);
+  const [detail, setDetail] = useState<AdminSupplierDetailWire | null>(null);
+  const [detailOrgId, setDetailOrgId] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  const [categoryDraft, setCategoryDraft] = useState<Record<string, boolean>>({});
+
+  const counts = useMemo(() => {
+    return {
+      PENDING: allItems.filter((i) => i.status === "PENDING").length,
+      REVISED: allItems.filter((i) => i.status === "REVISED").length,
+      APPROVED: allItems.filter((i) => i.status === "APPROVED" || i.status === "REVOKED").length,
+      REJECTED: allItems.filter((i) => i.status === "REJECTED").length,
+      ALL: allItems.length,
+    };
+  }, [allItems]);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetchAdminSuppliers(status);
-      setItems(res.items);
-      setCounts(res.counts);
+      const res = await fetchAdminSuppliers("ALL");
+      setAllItems(res);
     } catch (e) {
       setError(e instanceof RemcardApiError ? e.message : "Ошибка загрузки");
     } finally {
       setLoading(false);
     }
-  }, [status]);
+  }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  const openDetail = async (id: string) => {
+  const filteredItems = useMemo(() => {
+    if (status === "ALL") return allItems;
+    if (status === "APPROVED") {
+      return allItems.filter((i) => i.status === "APPROVED" || i.status === "REVOKED");
+    }
+    return allItems.filter((i) => i.status === status);
+  }, [allItems, status]);
+
+  const openDetail = async (organizationId: string) => {
     try {
-      const row = await fetchAdminSupplierDetail(id);
+      const row = await fetchAdminSupplierDetail(organizationId);
       setDetail(row);
+      setDetailOrgId(organizationId);
       setNote("");
+      setCategoryDraft(
+        Object.fromEntries(row.categories.map((c) => [c.category, c.approved])),
+      );
     } catch (e) {
       setError(e instanceof RemcardApiError ? e.message : "Не удалось открыть заявку");
     }
   };
 
+  const listRow = allItems.find((i) => i.organizationId === detailOrgId);
+
   const runAction = async (
     action: "approve" | "revise" | "reject" | "revoke" | "restore",
   ) => {
-    if (!detail) return;
+    if (!detailOrgId || !detail) return;
+    if (listRow?.isBootstrapSupplier) return;
     try {
-      if (action === "approve") await approveAdminSupplier(detail.id, { message: note });
-      if (action === "revise") await reviseAdminSupplier(detail.id, { message: note });
-      if (action === "reject") await rejectAdminSupplier(detail.id, { message: note });
-      if (action === "revoke") await revokeAdminSupplier(detail.id, { message: note });
-      if (action === "restore") await restoreAdminSupplier(detail.id, { message: note });
+      if (action === "approve") {
+        const categories: AdminSupplierCategoryWire[] = detail.categories.map((c) => ({
+          ...c,
+          approved: categoryDraft[c.category] ?? false,
+          note: categoryDraft[c.category] ? note : note,
+        }));
+        const approved = categories.filter((c) => c.approved);
+        if (!approved.length) {
+          setError("Выберите хотя бы одну категорию или отклоните заявку.");
+          return;
+        }
+        await approveAdminSupplier(detailOrgId, {
+          categories: categories.map((c) => ({
+            category: c.category,
+            approved: Boolean(categoryDraft[c.category]),
+            note: note || undefined,
+          })),
+        });
+      }
+      if (action === "revise") {
+        if (!note.trim()) {
+          setError("Напишите вопрос партнёру.");
+          return;
+        }
+        await reviseAdminSupplier(detailOrgId, { reason: note.trim() });
+      }
+      if (action === "reject") {
+        if (!note.trim()) {
+          setError("Укажите причину отказа.");
+          return;
+        }
+        await rejectAdminSupplier(detailOrgId, { reason: note.trim() });
+      }
+      if (action === "revoke") {
+        if (!note.trim()) {
+          setError("Укажите причину отзыва статуса.");
+          return;
+        }
+        await revokeAdminSupplier(detailOrgId, { revokeReason: note.trim() });
+      }
+      if (action === "restore") {
+        await restoreAdminSupplier(detailOrgId);
+      }
       setDetail(null);
+      setDetailOrgId(null);
       await load();
     } catch (e) {
       setError(e instanceof RemcardApiError ? e.message : "Действие не выполнено");
@@ -98,10 +185,10 @@ export function AdminSuppliersClient() {
       ) : null}
 
       <div className={styles.kpis}>
-        <StatTile label="На модерации" value={counts.PENDING ?? 0} note="Ждут решения" />
-        <StatTile label="Нужны уточнения" value={counts.REVISED ?? 0} note="Вопрос партнёру" />
-        <StatTile label="Одобрены" value={counts.APPROVED ?? 0} note="Видны в каталоге" />
-        <StatTile label="Отклонены" value={counts.REJECTED ?? 0} note="С причиной" />
+        <StatTile label="На модерации" value={counts.PENDING} note="Ждут решения" />
+        <StatTile label="Нужны уточнения" value={counts.REVISED} note="Вопрос партнёру" />
+        <StatTile label="Одобрены" value={counts.APPROVED} note="Видны в каталоге" />
+        <StatTile label="Отклонены" value={counts.REJECTED} note="С причиной" />
       </div>
 
       <section className="panel">
@@ -120,7 +207,7 @@ export function AdminSuppliersClient() {
           </select>
         </div>
         {loading ? <p className="small">Загрузка…</p> : null}
-        {items.length ? (
+        {filteredItems.length ? (
           <div className={styles.tableWrap}>
             <table className={styles.table}>
               <thead>
@@ -128,32 +215,36 @@ export function AdminSuppliersClient() {
                   <th>Заявка</th>
                   <th>Роль</th>
                   <th>Категории</th>
-                  <th>Ассортимент</th>
+                  <th>География</th>
                   <th>Подана</th>
                   <th>Статус</th>
                   <th />
                 </tr>
               </thead>
               <tbody>
-                {items.map((row) => (
-                  <tr key={row.id} data-testid={`sup-row-${row.id}`}>
+                {filteredItems.map((row) => (
+                  <tr key={row.organizationId} data-testid={`sup-row-${row.organizationId}`}>
                     <td>
-                      <strong>{row.partnerName}</strong>
-                      <small>
-                        {row.publicId} · {row.city}
-                      </small>
+                      <strong>{row.name}</strong>
+                      <small>{row.organizationId}</small>
                     </td>
-                    <td>{row.roleLabel}</td>
-                    <td>{row.categories.map((c) => c.label).join(", ")}</td>
-                    <td>{row.assortment}</td>
-                    <td>{row.submittedAt}</td>
+                    <td>{row.supplierRoleLabel}</td>
+                    <td>{categoryLabels(row.categories)}</td>
+                    <td>{row.supplierGeo ?? "—"}</td>
+                    <td>{formatSubmittedAt(row.applicationSubmittedAt)}</td>
                     <td>
                       <span className={styles.statusPill} data-status={row.status}>
-                        {SUPPLIER_STATUS_LABELS[row.status]}
+                        {row.isBootstrapSupplier && row.status === "APPROVED"
+                          ? "Без проверки"
+                          : SUPPLIER_STATUS_LABELS[row.status]}
                       </span>
                     </td>
                     <td>
-                      <Button type="button" variant="secondary" onClick={() => void openDetail(row.id)}>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => void openDetail(row.organizationId)}
+                      >
                         {row.status === "PENDING" ? "Проверить" : "Открыть"}
                       </Button>
                     </td>
@@ -175,8 +266,8 @@ export function AdminSuppliersClient() {
             <span>Поставщик появляется в «Каталог → Поставщики» у партнёров в одобренных категориях.</span>
           </li>
           <li>
-            <strong>Запрос сотрудничества</strong>
-            <span>Партнёр отправляет запрос, поставщик открывает дилерские цены.</span>
+            <strong>Добавление моделей</strong>
+            <span>Партнёр выбирает модели и публикует их у себя на сайте.</span>
           </li>
           <li>
             <strong>Расчёт</strong>
@@ -185,20 +276,69 @@ export function AdminSuppliersClient() {
         </ol>
       </section>
 
-      {detail ? (
+      {detail && listRow ? (
         <dialog open className="panel stack" data-testid="sup-detail-dialog">
-          <h2>{detail.partnerName}</h2>
+          <h2>{detail.profile.name ?? listRow.name}</h2>
           <p className="small">
-            {detail.publicId} · {detail.city} · {SUPPLIER_STATUS_LABELS[detail.status]}
+            {detail.org.publicId ?? listRow.organizationId} · {detail.org.city ?? listRow.supplierGeo} ·{" "}
+            {SUPPLIER_STATUS_LABELS[listRow.status]}
+            {listRow.isBootstrapSupplier ? " · Без проверки" : ""}
           </p>
-          {detail.question ? <p>Вопрос партнёру: {detail.question}</p> : null}
-          {detail.rejectReason ? <p>Причина отказа: {detail.rejectReason}</p> : null}
-          <label className="field">
-            <span>Комментарий / причина</span>
-            <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} data-testid="sup-text" />
-          </label>
+          {detail.profile.description ? <p>{detail.profile.description}</p> : null}
+          {detail.profile.question ? <p>Вопрос партнёру: {detail.profile.question}</p> : null}
+          {detail.profile.rejectReason ? <p>Причина отказа: {detail.profile.rejectReason}</p> : null}
+          {detail.profile.revokeReason ? <p>Причина отзыва: {detail.profile.revokeReason}</p> : null}
+
+          <h3>Решение по категориям</h3>
+          {detail.categories.map((c) => (
+            <label key={c.category} className={styles.catRow}>
+              <span>
+                <strong>{c.categoryLabel}</strong>
+              </span>
+              <span>
+                <label>
+                  <input
+                    type="radio"
+                    name={`cat-${c.category}`}
+                    checked={categoryDraft[c.category] === true}
+                    onChange={() =>
+                      setCategoryDraft((prev) => ({ ...prev, [c.category]: true }))
+                    }
+                  />{" "}
+                  Одобрить
+                </label>
+                <label>
+                  <input
+                    type="radio"
+                    name={`cat-${c.category}`}
+                    checked={categoryDraft[c.category] === false}
+                    onChange={() =>
+                      setCategoryDraft((prev) => ({ ...prev, [c.category]: false }))
+                    }
+                  />{" "}
+                  Отклонить
+                </label>
+              </span>
+            </label>
+          ))}
+
+          {!listRow.isBootstrapSupplier ? (
+            <label className="field">
+              <span>Вопрос партнёру или причина отказа</span>
+              <textarea
+                rows={3}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                data-testid="sup-text"
+              />
+            </label>
+          ) : (
+            <p className="small">Системный поставщик: решения администратора не требуются.</p>
+          )}
+
           <div className="row">
-            {detail.status === "PENDING" || detail.status === "REVISED" ? (
+            {!listRow.isBootstrapSupplier &&
+            (listRow.status === "PENDING" || listRow.status === "REVISED") ? (
               <>
                 <Button type="button" onClick={() => void runAction("approve")}>
                   Одобрить
@@ -211,14 +351,14 @@ export function AdminSuppliersClient() {
                 </Button>
               </>
             ) : null}
-            {detail.status === "APPROVED" ? (
+            {!listRow.isBootstrapSupplier && listRow.status === "APPROVED" ? (
               <Button type="button" variant="secondary" onClick={() => void runAction("revoke")}>
-                Приостановить показ
+                Отозвать статус
               </Button>
             ) : null}
-            {detail.status === "REVOKED" ? (
+            {!listRow.isBootstrapSupplier && listRow.status === "REVOKED" ? (
               <Button type="button" onClick={() => void runAction("restore")}>
-                Вернуть показ
+                Вернуть статус
               </Button>
             ) : null}
             <Button type="button" variant="secondary" onClick={() => setDetail(null)}>

@@ -1,26 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchPartnerSuppliers } from "@/lib/partner-catalog-suppliers/api";
-import { SUPPLIER_CATEGORY_LABELS } from "@/lib/partner-catalog-suppliers/constants";
 import { parseSupplierApiError } from "@/lib/partner-catalog-suppliers/errors";
-import type {
-  PartnerSupplierSummary,
-  SupplierCategoryId,
-} from "@/lib/partner-catalog-suppliers/types";
+import {
+  categoryChipsFromSuppliers,
+  conditionsRows,
+  filterSuppliersByCategory,
+  freeModelsCount,
+} from "@/lib/partner-catalog-suppliers/presentation";
+import type { PartnerSupplierListItemWire } from "@/lib/partner-catalog-suppliers/types";
 import { plural } from "@/lib/partner-1c-catalog/text";
 import { PcIconFactory } from "./Partner1cIcons";
 
 type Props = {
-  onOpenCatalog: (supplierId: string) => void;
+  onOpenCatalog: (supplierOrganizationId: string) => void;
 };
 
 export function Partner1cSuppliersTab({ onOpenCatalog }: Props) {
-  const [category, setCategory] = useState<SupplierCategoryId | "">("");
-  const [suppliers, setSuppliers] = useState<PartnerSupplierSummary[]>([]);
-  const [chips, setChips] = useState<{ id: SupplierCategoryId | ""; label: string; count: number }[]>(
-    [],
-  );
+  const [category, setCategory] = useState("");
+  const [allSuppliers, setAllSuppliers] = useState<PartnerSupplierListItemWire[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,25 +27,24 @@ export function Partner1cSuppliersTab({ onOpenCatalog }: Props) {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetchPartnerSuppliers(category);
-      setSuppliers(res.suppliers);
-      setChips(
-        res.categoryCounts.map((c) => ({
-          id: c.id,
-          label: c.id ? SUPPLIER_CATEGORY_LABELS[c.id as SupplierCategoryId] : "Все",
-          count: c.count,
-        })),
-      );
+      const res = await fetchPartnerSuppliers();
+      setAllSuppliers(res.suppliers);
     } catch (e) {
       setError(parseSupplierApiError(e));
     } finally {
       setLoading(false);
     }
-  }, [category]);
+  }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  const chips = useMemo(() => categoryChipsFromSuppliers(allSuppliers), [allSuppliers]);
+  const suppliers = useMemo(
+    () => filterSuppliersByCategory(allSuppliers, category),
+    [allSuppliers, category],
+  );
 
   return (
     <div className="stack" data-testid="pc-suppliers-tab">
@@ -62,7 +60,7 @@ export function Partner1cSuppliersTab({ onOpenCatalog }: Props) {
 
       {error ? (
         <p className="notice accent" role="alert">
-          {error}
+          {error}{" "}
           <button type="button" className="btn pc-btn-sm" onClick={() => void load()}>
             Повторить
           </button>
@@ -91,31 +89,38 @@ export function Partner1cSuppliersTab({ onOpenCatalog }: Props) {
 
       <section className="pc-sups" aria-label="Поставщики">
         {suppliers.map((x) => {
-          const stats = x.catalogStats;
+          const free = freeModelsCount(x);
+          const conditions = conditionsRows(x.conditions);
           return (
-            <article className="panel pc-sup" key={x.id} data-testid={`pc-sup-${x.id}`}>
+            <article className="panel pc-sup" key={x.organizationId} data-testid={`pc-sup-${x.organizationId}`}>
               <div className="pc-sup-h">
                 <span className="pc-sup-ico" aria-hidden>
-                  <PcIconFactory width={22} height={22} />
+                  {x.logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={x.logoUrl} alt="" width={44} height={44} />
+                  ) : (
+                    <PcIconFactory width={22} height={22} />
+                  )}
                 </span>
                 <div>
                   <strong>{x.name}</strong>
                   <small>
-                    {x.kind} · {x.city}
+                    {x.supplierRoleLabel}
+                    {x.city ? ` · ${x.city}` : ""}
                   </small>
                 </div>
               </div>
-              {x.about ? <p className="small">{x.about}</p> : null}
+              {x.description ? <p className="small">{x.description}</p> : null}
               <div className="row pc-sup-cats">
-                {x.categories.map((c) => (
+                {x.approvedCategories.map((c) => (
                   <span className="pill" key={c}>
-                    {SUPPLIER_CATEGORY_LABELS[c]}
+                    {c}
                   </span>
                 ))}
               </div>
-              {x.facts.length ? (
+              {conditions.length ? (
                 <dl className="pc-dl">
-                  {x.facts.map((f) => (
+                  {conditions.map((f) => (
                     <div key={f.key}>
                       <dt>{f.key}</dt>
                       <dd>{f.value}</dd>
@@ -123,35 +128,35 @@ export function Partner1cSuppliersTab({ onOpenCatalog }: Props) {
                   ))}
                 </dl>
               ) : null}
-              {stats && x.catalogAvailable ? (
+              {x.catalogModelsCount > 0 ? (
                 <div className="pc-sup-nums">
                   <div>
-                    <strong>{stats.totalModels}</strong>
+                    <strong>{x.catalogModelsCount}</strong>
                     <span>
-                      {plural(stats.totalModels, "модель", "модели", "моделей")} в каталоге
+                      {plural(x.catalogModelsCount, "модель", "модели", "моделей")} в каталоге
                     </span>
                   </div>
                   <div>
-                    <strong>{stats.ownModels}</strong>
+                    <strong>{x.alreadyYoursCount}</strong>
                     <span>уже есть у вас</span>
                   </div>
                   <div>
-                    <strong>{stats.availableToAdd}</strong>
+                    <strong>{free}</strong>
                     <span>можно добавить</span>
                   </div>
                   <div>
-                    <strong>{stats.addedByPartner}</strong>
+                    <strong>{x.addedCount}</strong>
                     <span>добавлено вами</span>
                   </div>
                 </div>
               ) : null}
               <div className="row">
-                {x.catalogAvailable ? (
+                {x.catalogModelsCount > 0 ? (
                   <button
                     type="button"
                     className="btn primary"
-                    data-testid={`pc-sup-open-${x.id}`}
-                    onClick={() => onOpenCatalog(x.id)}
+                    data-testid={`pc-sup-open-${x.organizationId}`}
+                    onClick={() => onOpenCatalog(x.organizationId)}
                   >
                     Открыть каталог
                   </button>
