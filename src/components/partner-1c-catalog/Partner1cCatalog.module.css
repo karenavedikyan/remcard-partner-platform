@@ -1734,6 +1734,117 @@
   gap: var(--s3, 12px);
   min-width: 0;
 }
+.catalogScope :global(.pc-srow .pc-btn-sm) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: center;
+}
+.catalogScope :global(.pc-flow) {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--s3, 12px);
+  counter-reset: pcflow;
+}
+.catalogScope :global(.pc-flow li) {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: var(--s4, 16px);
+  border-radius: 12px;
+  background: var(--offset);
+  font-size: var(--text-sm, 0.875rem);
+  counter-increment: pcflow;
+}
+.catalogScope :global(.pc-flow li::before) {
+  content: counter(pcflow);
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 800;
+  color: var(--muted);
+}
+.catalogScope :global(.pc-flow span) {
+  color: var(--muted);
+  font-size: var(--text-xs, 0.75rem);
+}
+@container pcslist (max-width: 1019px) {
+  .catalogScope :global(.pc-srow) {
+    grid-template-columns: 28px minmax(0, 2fr) 100px 124px 108px 150px 96px;
+    column-gap: var(--s2, 8px);
+  }
+  .catalogScope :global(.pc-srow > .pc-cell[data-label="У поставщика"]),
+  .catalogScope :global(.pc-srow--head > span:nth-child(6)) {
+    display: none;
+  }
+}
+@container pcslist (max-width: 819px) {
+  .catalogScope :global(.pc-srow--head) {
+    display: none;
+  }
+  .catalogScope :global(.pc-srow) {
+    grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr);
+    row-gap: var(--s2, 8px);
+    align-items: start;
+  }
+  .catalogScope :global(.pc-srow-main) {
+    grid-column: 2 / -1;
+  }
+  .catalogScope :global(.pc-srow > .pc-cell) {
+    grid-column: auto;
+  }
+  .catalogScope :global(.pc-srow > .pc-cell[data-label]) {
+    display: grid;
+  }
+  .catalogScope :global(.pc-srow > .pc-cell[data-label]::before) {
+    content: attr(data-label);
+    font-size: var(--text-xs, 0.75rem);
+    color: var(--muted);
+  }
+  .catalogScope :global(.pc-srow > .pc-cell[data-label="РРЦ"]) {
+    grid-column: 2;
+  }
+  .catalogScope :global(.pc-srow > .pc-cell[data-label="Закупка"]) {
+    grid-column: 3;
+  }
+  .catalogScope :global(.pc-srow > .pc-cell[data-label="Ваш доход"]) {
+    grid-column: 2;
+  }
+  .catalogScope :global(.pc-srow > .pc-cell[data-label="У поставщика"]) {
+    grid-column: 3;
+  }
+  .catalogScope :global(.pc-srow > .pc-cell--status) {
+    grid-column: 2 / -1;
+  }
+  .catalogScope :global(.pc-srow > .pc-cell--act) {
+    grid-column: 2 / -1;
+    justify-items: stretch;
+  }
+  .catalogScope :global(.pc-srow > .pc-cell--act:empty) {
+    display: none;
+  }
+  .catalogScope :global(.pc-srow > .pc-cell--act .btn) {
+    width: 100%;
+    min-height: 44px;
+  }
+  .catalogScope :global(.pc-srow > .pc-pick) {
+    min-height: 44px;
+    min-width: 44px;
+    align-self: start;
+    justify-content: center;
+  }
+  .catalogScope :global(.pc-srow > .pc-pick input) {
+    width: 22px;
+    height: 22px;
+  }
+  .catalogScope :global(.pc-srow .pc-row-title strong),
+  .catalogScope :global(.pc-srow .pc-row-title small) {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+  }
+}
 .catalogScope :global(.pc-slock) {
   display: inline-flex;
   align-items: center;
@@ -1808,6 +1919,11 @@
 }
 .catalogScope :global(.pc-stats--4) {
   grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 1100px) {
+  .catalogScope :global(.pc-flow) {
+    grid-template-columns: 1fr;
+  }
 }
 @media (max-width: 680px) {
   .catalogScope :global(.pc-sups) {
