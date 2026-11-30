@@ -72,7 +72,6 @@
   const GEO = [["city", "Только мой город"], ["region", "Край или область"], ["south", "Юг России"], ["ru", "Вся Россия"]];
   const DELIV = [["pickup", "Самовывоз со склада"], ["city", "Доставка по городу"], ["tk", "Транспортной компанией"]];
   const PAY = [["invoice", "Оплата по счёту"], ["prepay", "Предоплата"], ["defer", "Отсрочка по договору"]];
-  const PRICES = [["on-approve", "После моего подтверждения партнёра"], ["open", "Сразу после запроса"]];
   const SOURCE = [["1c", "Каталог из 1С в RemCard"], ["manual", "Загружу прайс вручную"], ["none", "Каталога пока нет, работаю по запросу"]];
   const DOCS = [["req", "Реквизиты организации"], ["proof", "Договор дистрибуции или письмо производителя"], ["price", "Прайс-лист"]];
   const STATUS = {
@@ -107,8 +106,8 @@
     if (!f.consent) out.push(["consent", "Нужно согласие на показ условий партнёрам"]);
     return out;
   }
-  const blank = () => ({ role: "", flags: [], cats: [], brands: "", geo: "", deliv: [], pay: ["invoice"], prices: "on-approve", min: "", days: "", source: "", docs: { req: false, proof: false, price: false }, consent: false });
-  const example = () => ({ role: "regional", flags: ["stock", "delivery"], cats: ["doors", "hardware"], brands: "Tandoor, Профильдорс", geo: "south", deliv: ["pickup", "city", "tk"], pay: ["invoice", "defer"], prices: "on-approve", min: "от 5 000 ₽", days: "2–4 дня", source: "1c", docs: { req: true, proof: false, price: true }, consent: false });
+  const blank = () => ({ role: "", flags: [], cats: [], brands: "", geo: "", deliv: [], pay: ["invoice"], min: "", days: "", source: "", docs: { req: false, proof: false, price: false }, consent: false });
+  const example = () => ({ role: "regional", flags: ["stock", "delivery"], cats: ["doors", "hardware"], brands: "Tandoor, Профильдорс", geo: "south", deliv: ["pickup", "city", "tk"], pay: ["invoice", "defer"], min: "от 5 000 ₽", days: "2–4 дня", source: "1c", docs: { req: true, proof: false, price: true }, consent: false });
   /* Условия Тандора для партнёров (демо, общие для кабинета покупателя и кабинета поставщика).
      base — базовая закупочная цена одна для всех; disc — индивидуальная скидка партнёра в процентах, бессрочная, меняется вручную;
      thresholds — пороги остатка, их задаёт сам поставщик; bump — демо-рост базовой цены на 60 %, чтобы показать предупреждение. */
@@ -123,5 +122,5 @@
     return hit == null ? `Менее ${t[0]}` : `Более ${hit}`;
   };
   const termsOk = (list) => list.length >= 1 && list.length <= 8 && list.every((x, i) => Number.isInteger(x) && x > 0 && x <= 100000 && (i === 0 || x > list[i - 1]));
-  globalThis.RCSupplierApp = { TERMS, myDisc, stockLabel, termsOk, ROLES, CATS, CATS_GOODS, CATS_SERVICES, catsFor, FLAGS, GEO, DELIV, PAY, PRICES, SOURCE, DOCS, STATUS, REJECT, label, catName, roleOf, reach, needProof, problems, blank, example };
+  globalThis.RCSupplierApp = { TERMS, myDisc, stockLabel, termsOk, ROLES, CATS, CATS_GOODS, CATS_SERVICES, catsFor, FLAGS, GEO, DELIV, PAY, SOURCE, DOCS, STATUS, REJECT, label, catName, roleOf, reach, needProof, problems, blank, example };
 })();

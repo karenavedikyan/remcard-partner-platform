@@ -4,7 +4,7 @@
    после одобрения, запросы на сотрудничество и заказы от партнёров-покупателей.
    Всё демонстрационное и хранится в памяти страницы. Расчёт с покупателем — по счёту поставщика напрямую, вне RemCard:
    кошелёк, вознаграждения и взаиморасчёты RemCard не затрагиваются. Только владелец кабинета; сотрудникам вкладка недоступна. */
-import "./supplier-core.js?v=sa11";
+import "./supplier-core.js?v=sa13";
 
 const api = () => globalThis.RCSupplierApp;
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -91,7 +91,6 @@ function supPreview(icon) {
   const A = api(); const f = form();
   const role = A.roleOf(f.role);
   const facts = [
-    ["Дилерская цена", f.prices === "open" ? "видна сразу после запроса" : "открывается после подтверждения вами"],
     ["Минимальный заказ", f.min || "не ограничен"],
     ["Оплата", f.pay.map((p) => A.label(A.PAY, p)).join(", ") || "по счёту"],
     ["География", `${A.label(A.GEO, f.geo || "city")}${f.deliv.length ? ` · ${f.deliv.map((d) => A.label(A.DELIV, d).toLowerCase()).join(", ")}` : ""}`],
@@ -204,8 +203,7 @@ export function supApplyPage(s, icon) {
       <fieldset class="pc-sup-modes"><legend>Откуда ассортимент</legend>${A.SOURCE.map(([id, label]) => chk("source", id, f.source === id, label, id === "1c" ? "Каталог выгружается из вашей 1С, как для клиентов" : id === "none" ? "Партнёры увидят карточку без каталога и смогут запросить условия" : "", "radio")).join("")}</fieldset>`)}
     ${sec(3, "Куда и как поставляете", `<fieldset class="pc-sup-modes"><legend>География</legend>${A.GEO.map(([id, label]) => chk("geo", id, f.geo === id, label, "", "radio")).join("")}</fieldset>
       <fieldset class="pc-sup-modes"><legend>Получение</legend>${A.DELIV.map(([id, label]) => chk("deliv", id, f.deliv.includes(id), label, "")).join("")}</fieldset>`)}
-    ${sec(4, "Условия для партнёров", `<fieldset class="pc-sup-modes"><legend>Дилерские цены</legend>${A.PRICES.map(([id, label]) => chk("prices", id, f.prices === id, label, id === "on-approve" ? "Рекомендуем: цены видят только те, кого вы подтвердили" : "", "radio")).join("")}</fieldset>
-      <div class="pc-me-two">${txt("min", "Минимальный заказ", f.min, "Например: от 5 000 ₽")}</div>
+    ${sec(4, "Условия для партнёров", `<div class="pc-me-two">${txt("min", "Минимальный заказ", f.min, "Например: от 5 000 ₽")}</div>
       <fieldset class="pc-sup-modes"><legend>Оплата</legend>${A.PAY.map(([id, label]) => chk("pay", id, f.pay.includes(id), label, "")).join("")}</fieldset>`)}
     ${sec(5, "Документы", `<div class="pc-me-docs">${A.DOCS.map(doc).join("")}</div><p class="small">Файлы видны только администрации RemCard. В прототипе вложения условные.</p>`)}
     ${sec(6, "Согласие", chk("consent", "1", f.consent, "Согласен показывать условия партнёрам", "Название, категории, география, сроки и оплата будут видны партнёрам в списке «Поставщики». Дилерские цены — по выбранному правилу."))}
