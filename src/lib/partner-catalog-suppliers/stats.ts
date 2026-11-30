@@ -12,13 +12,13 @@ export function catalogTilesByAddState(models: SupplierCatalogModel[]): CatalogS
   const own = models.filter((m) => m.addState === "own").length;
   const free = models.filter((m) => m.addState === "free").length;
   const added = models.filter((m) => m.addState === "added").length;
-  const skuTotal = models.reduce((a, m) => a + m.skuCount, 0);
+  const skuTotal = models.reduce((a, m) => a + (m.variantsCount ?? m.skuCount ?? 0), 0);
   return [
     {
       id: "total",
       label: "В каталоге поставщика",
       value: total,
-      note: `${skuTotal} вариантов · демо-выборка`,
+      note: skuTotal ? `${skuTotal} вариантов` : "модели поставщика",
     },
     {
       id: "own",

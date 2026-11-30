@@ -1,4 +1,4 @@
-import { remcardFetch } from "@/lib/api-client";
+import { RemcardApiError, remcardFetch } from "@/lib/api-client";
 import { partnerSuppliersUseFixtures } from "./constants";
 import {
   fixtureAddByCategory,
@@ -11,17 +11,58 @@ import {
 } from "./fixtures";
 import type {
   AddByCategoryPayload,
-  AddSupplierListingPayload,
+  AddByCategoryResult,
+  AddSupplierListingBody,
   BatchAddSupplierListingsPayload,
   BatchAddSupplierListingsResult,
   PartnerSuppliersListResponse,
   SupplierCatalogResponse,
   SupplierCategoryId,
   SupplierModelDetail,
+  SupplierPriceMode,
+  SupplierStockMode,
+  WirePriceMode,
 } from "./types";
 
 const LIST_PATH = "/api/pro/organization/partner-products/suppliers";
 const LISTINGS_PATH = "/api/pro/organization/partner-products/supplier-listings";
+
+function wirePriceMode(mode: SupplierPriceMode): WirePriceMode {
+  return mode === "rrc" ? "SUPPLIER_RRC_FIXED" : "PURCHASE_PLUS_MARKUP";
+}
+
+function wireListingPayload(
+  body: AddSupplierListingBody | (BatchAddSupplierListingsPayload & { stockMode: SupplierStockMode }),
+  batch = false,
+) {
+  const base = {
+    supplierOrganizationId: body.supplierId,
+    priceMode: wirePriceMode(body.priceMode),
+    markupPercent: body.priceMode === "pct" ? body.markupPct ?? 0 : 0,
+    stockMode: body.stockMode,
+  };
+  if (batch && "modelIds" in body) {
+    return { ...base, supplierModelIds: body.modelIds };
+  }
+  if ("modelId" in body) {
+    return { ...base, supplierModelId: body.modelId };
+  }
+  return base;
+}
+
+/** Вкладка «Поставщики» — только при успешном GET suppliers (владелец). */
+export async function probePartnerSuppliersTab(): Promise<boolean> {
+  if (partnerSuppliersUseFixtures()) return true;
+  try {
+    await remcardFetch(LIST_PATH);
+    return true;
+  } catch (error) {
+    if (error instanceof RemcardApiError && (error.status === 403 || error.status === 404)) {
+      return false;
+    }
+    return false;
+  }
+}
 
 export async function fetchPartnerSuppliers(
   category?: SupplierCategoryId | "",
@@ -61,43 +102,50 @@ export async function fetchSupplierModel(
     return row;
   }
   return remcardFetch<SupplierModelDetail>(
-    `${LIST_PATH}/${encodeURIComponent(supplierId)}/models/${encodeURIComponent(modelId)}`,
+    `${LIST_PATH}/${encodeURIComponent(supplierId)}/catalog/${encodeURIComponent(modelId)}`,
   );
 }
 
 export async function addSupplierListing(
-  payload: AddSupplierListingPayload,
+  payload: AddSupplierListingBody,
 ): Promise<SupplierModelDetail> {
   if (partnerSuppliersUseFixtures()) {
     return fixtureAddSupplierListing(payload)!;
   }
-  return remcardFetch<SupplierModelDetail>(LISTINGS_PATH, {
+  const raw = await remcardFetch<{ listing: SupplierModelDetail }>(LISTINGS_PATH, {
     method: "POST",
-    body: payload,
+    body: wireListingPayload(payload),
   });
+  return raw.listing;
 }
 
 export async function batchAddSupplierListings(
-  payload: BatchAddSupplierListingsPayload,
+  payload: BatchAddSupplierListingsPayload & { stockMode: SupplierStockMode },
 ): Promise<BatchAddSupplierListingsResult> {
   if (partnerSuppliersUseFixtures()) {
     return fixtureBatchAddSupplierListings(payload);
   }
   return remcardFetch<BatchAddSupplierListingsResult>(`${LISTINGS_PATH}/batch`, {
     method: "POST",
-    body: payload,
+    body: wireListingPayload(payload, true),
   });
 }
 
 export async function addSupplierListingsByCategory(
-  payload: AddByCategoryPayload,
-): Promise<BatchAddSupplierListingsResult> {
+  payload: AddByCategoryPayload & { stockMode: SupplierStockMode },
+): Promise<AddByCategoryResult> {
   if (partnerSuppliersUseFixtures()) {
     return fixtureAddByCategory(payload);
   }
-  return remcardFetch<BatchAddSupplierListingsResult>(`${LISTINGS_PATH}/by-category`, {
+  return remcardFetch<AddByCategoryResult>(`${LISTINGS_PATH}/by-category`, {
     method: "POST",
-    body: payload,
+    body: {
+      supplierOrganizationId: payload.supplierId,
+      catalogSection: payload.section ?? "",
+      priceMode: wirePriceMode(payload.priceMode),
+      markupPercent: payload.priceMode === "pct" ? payload.markupPct ?? 0 : 0,
+      stockMode: payload.stockMode,
+    },
   });
 }
 

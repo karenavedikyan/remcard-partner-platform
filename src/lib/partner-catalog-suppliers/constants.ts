@@ -32,11 +32,6 @@ export const SUPPLIER_SECTION_ORDER = [
 
 export const DEFAULT_MARKUP_PCT = 35;
 
-/** Feature flag: вкладка «Поставщики» в каталоге (default off). */
-export function partnerSuppliersCatalogFeatureEnabled(): boolean {
-  return process.env.PARTNER_SUPPLIERS_CATALOG_ENABLED === "1";
-}
-
 export function partnerSuppliersUseFixtures(): boolean {
   if (process.env.NEXT_PUBLIC_PARTNER_SUPPLIERS_FIXTURE === "0") return false;
   if (process.env.NODE_ENV === "test") return true;

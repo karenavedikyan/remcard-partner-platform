@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   addSupplierListing,
+  addSupplierListingsByCategory,
   batchAddSupplierListings,
   fetchSupplierCatalog,
   removeSupplierListing,
@@ -11,9 +12,14 @@ import {
 import { BATCH_LIMIT } from "@/lib/partner-catalog-suppliers/constants";
 import { parseSupplierApiError } from "@/lib/partner-catalog-suppliers/errors";
 import { catalogTilesByAddState, sectionChips } from "@/lib/partner-catalog-suppliers/stats";
-import type { SupplierCatalogModel, SupplierPriceMode } from "@/lib/partner-catalog-suppliers/types";
-import { num, plural, rub } from "@/lib/partner-1c-catalog/text";
+import type {
+  SupplierCatalogModel,
+  SupplierPriceMode,
+  SupplierStockMode,
+} from "@/lib/partner-catalog-suppliers/types";
+import { plural, rub } from "@/lib/partner-1c-catalog/text";
 import { Partner1cSupplierAddDialog } from "./Partner1cSupplierAddDialog";
+import { PcIconFactory } from "./Partner1cIcons";
 
 type Props = {
   supplierId: string;
@@ -26,8 +32,11 @@ export function Partner1cSupplierCatalog({ supplierId, onBack }: Props) {
   const [models, setModels] = useState<SupplierCatalogModel[]>([]);
   const [sections, setSections] = useState<{ id: string; label: string; count: number }[]>([]);
   const [supplierName, setSupplierName] = useState("Тандор");
-  const [connection, setConnection] = useState<"none" | "pending" | "active">("active");
+  const [supplierRole, setSupplierRole] = useState("Производитель");
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
+  const [categoryNotice, setCategoryNotice] = useState<string | null>(null);
+  const [categoryRemaining, setCategoryRemaining] = useState(0);
+  const [sectionAddPending, setSectionAddPending] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [dialogModels, setDialogModels] = useState<SupplierCatalogModel[]>([]);
@@ -41,7 +50,7 @@ export function Partner1cSupplierCatalog({ supplierId, onBack }: Props) {
       setModels(data.models);
       setSections(data.sections);
       setSupplierName(data.supplier.name);
-      setConnection(data.connectionStatus);
+      setSupplierRole(data.supplier.kind);
       setPicked((prev) => {
         const ids = new Set(data.models.map((m) => m.id));
         return new Set([...prev].filter((id) => ids.has(id)));
@@ -59,12 +68,10 @@ export function Partner1cSupplierCatalog({ supplierId, onBack }: Props) {
 
   const tiles = useMemo(() => catalogTilesByAddState(models), [models]);
   const chips = useMemo(() => sectionChips(sections, section), [sections, section]);
-  const active = connection === "active";
   const free = models.filter((m) => m.addState === "free");
   const pickedFree = free.filter((m) => picked.has(m.id));
 
   const togglePick = (id: string) => {
-    if (!active) return;
     setPicked((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -74,17 +81,28 @@ export function Partner1cSupplierCatalog({ supplierId, onBack }: Props) {
   };
 
   const toggleAll = () => {
-    if (!active || !free.length) return;
+    if (!free.length) return;
     const allOn = free.every((m) => picked.has(m.id));
     setPicked(allOn ? new Set() : new Set(free.map((m) => m.id)));
   };
 
-  const runAdd = async (ids: string[], mode: SupplierPriceMode, markupPct: number) => {
+  const runAdd = async (
+    ids: string[],
+    mode: SupplierPriceMode,
+    markupPct: number,
+    stockMode: SupplierStockMode,
+  ) => {
     if (!ids.length) return;
     setError(null);
     try {
       if (ids.length === 1) {
-        await addSupplierListing({ supplierId, modelId: ids[0]!, priceMode: mode, markupPct });
+        await addSupplierListing({
+          supplierId,
+          modelId: ids[0]!,
+          priceMode: mode,
+          markupPct,
+          stockMode,
+        });
       } else if (ids.length > BATCH_LIMIT) {
         setError(`Можно добавить не больше ${BATCH_LIMIT} моделей за раз`);
         return;
@@ -94,10 +112,32 @@ export function Partner1cSupplierCatalog({ supplierId, onBack }: Props) {
           modelIds: ids,
           priceMode: mode,
           markupPct,
+          stockMode,
         });
       }
       setDialogOpen(false);
       setPicked(new Set());
+      await load();
+    } catch (e) {
+      setError(parseSupplierApiError(e));
+    }
+  };
+
+  const addSection = async (mode: SupplierPriceMode, markupPct: number, stockMode: SupplierStockMode) => {
+    if (!section) return;
+    setError(null);
+    setCategoryNotice(null);
+    try {
+      const res = await addSupplierListingsByCategory({
+        supplierId,
+        section,
+        categoryId: "doors",
+        priceMode: mode,
+        markupPct,
+        stockMode,
+      });
+      setCategoryNotice(`Добавлено ${res.created}, осталось ${res.remaining}`);
+      setCategoryRemaining(res.remaining);
       await load();
     } catch (e) {
       setError(parseSupplierApiError(e));
@@ -131,28 +171,14 @@ export function Partner1cSupplierCatalog({ supplierId, onBack }: Props) {
       <section className="panel stack pc-supplier-head">
         <div className="pc-sup-h">
           <span className="pc-sup-ico" aria-hidden>
-            🏭
+            <PcIconFactory width={22} height={22} />
           </span>
           <div>
             <h2>{supplierName}</h2>
-            <small>Производитель · Краснодар · каталог из 1С поставщика</small>
+            <small>{supplierRole}</small>
           </div>
-          <span className="pill good pc-status">
-            {connection === "active" ? "Сотрудничаете" : connection === "pending" ? "Запрос отправлен" : "Не подключён"}
-          </span>
         </div>
-        {connection === "active" ? (
-          <p className="notice pc-sup-ok">
-            <span>
-              <strong>Сотрудничество подтверждено.</strong> Вам доступны дилерские цены. Выберите модели и
-              добавьте их в свой каталог.
-            </span>
-          </p>
-        ) : (
-          <p className="muted">
-            Дилерские цены и добавление моделей откроются после подтверждения сотрудничества.
-          </p>
-        )}
+        <p className="muted">Выберите модели и добавьте их в свой каталог — они появятся на вашей странице.</p>
       </section>
 
       {error ? (
@@ -196,23 +222,37 @@ export function Partner1cSupplierCatalog({ supplierId, onBack }: Props) {
         </button>
       </div>
 
+      {categoryNotice ? (
+        <p className="notice good" role="status" data-testid="pc-sup-category-notice">
+          {categoryNotice}
+          {categoryRemaining > 0 ? (
+            <button
+              type="button"
+              className="btn pc-btn-sm"
+              data-testid="pc-sup-add-more"
+              onClick={() => openAddDialog(free.map((m) => m.id))}
+            >
+              Добавить ещё
+            </button>
+          ) : null}
+        </p>
+      ) : null}
+
       <div className={`pc-toolbar ${pickedFree.length ? "is-bulk" : ""}`} data-testid="pc-sup-toolbar">
         <label className="pc-pick pc-pick--all">
           <input
             type="checkbox"
             data-testid="pc-sup-select-all"
-            disabled={!active || !free.length}
+            disabled={!free.length}
             checked={free.length > 0 && free.every((m) => picked.has(m.id))}
             onChange={toggleAll}
           />
           <span>
             {pickedFree.length
               ? `Выбрано ${pickedFree.length} из ${free.length}`
-              : active
-                ? free.length
-                  ? `Выбрать все новые · ${free.length} ${plural(free.length, "модель", "модели", "моделей")}`
-                  : "Новых моделей в этом разделе нет"
-                : "Выбор — после подтверждения сотрудничества"}
+              : free.length
+                ? `Выбрать все свободные · ${free.length} ${plural(free.length, "модель", "модели", "моделей")}`
+                : "Свободных моделей в этом разделе нет"}
           </span>
         </label>
         <div className="pc-bulk">
@@ -225,38 +265,49 @@ export function Partner1cSupplierCatalog({ supplierId, onBack }: Props) {
           >
             Добавить выбранные{pickedFree.length ? ` · ${pickedFree.length}` : ""}
           </button>
-          <button
-            type="button"
-            className="btn pc-btn-sm"
-            data-testid="pc-sup-add-all"
-            disabled={!active || !free.length}
-            onClick={() => openAddDialog(free.map((m) => m.id))}
-          >
-            Добавить весь ассортимент · {free.length}
-          </button>
+          {section ? (
+            <button
+              type="button"
+              className="btn pc-btn-sm"
+              data-testid="pc-sup-add-section"
+              disabled={!free.length}
+              onClick={() => {
+                setSectionAddPending(true);
+                setDialogModels(free.slice(0, 1));
+                setDialogOpen(true);
+              }}
+            >
+              Добавить раздел · {free.length}
+            </button>
+          ) : null}
         </div>
       </div>
 
       {loading ? <p className="muted">Загрузка…</p> : null}
 
       {!loading && models.length ? (
-        <section
-          className={`pc-slist ${active ? "" : "is-locked"}`}
-          aria-label="Ассортимент поставщика"
-          data-testid="pc-sup-list"
-        >
+        <section className="pc-slist" aria-label="Ассортимент поставщика" data-testid="pc-sup-list">
           <div className="pc-srow pc-srow--head" aria-hidden="true">
             <span />
             <span>Модель</span>
             <span>РРЦ</span>
-            <span>Дилерская цена</span>
+            <span>Закупка</span>
             <span>Ваш доход</span>
             <span>У поставщика</span>
             <span>Статус</span>
             <span />
           </div>
           {models.map((it) => {
-            const income = it.dealer != null ? it.rrc - it.dealer : null;
+            const rrc = it.representativeRrc ?? it.rrc;
+            const purchase = it.partnerPurchase ?? it.dealer ?? null;
+            const profit =
+              it.unitProfit != null
+                ? it.unitProfit
+                : purchase != null
+                  ? Math.max(0, rrc - purchase)
+                  : null;
+            const thumb = it.photoUrl ?? it.imageUrl;
+            const variants = it.variantsCount ?? it.skuCount ?? 0;
             return (
               <article
                 key={it.id}
@@ -264,7 +315,7 @@ export function Partner1cSupplierCatalog({ supplierId, onBack }: Props) {
                 data-testid={`pc-sup-item-${it.id}`}
                 data-status={it.addState}
               >
-                {it.addState === "free" && active ? (
+                {it.addState === "free" ? (
                   <label className="pc-pick">
                     <input
                       type="checkbox"
@@ -278,56 +329,48 @@ export function Partner1cSupplierCatalog({ supplierId, onBack }: Props) {
                   <span className="pc-pick" aria-hidden />
                 )}
                 <div className="pc-srow-main">
-                  {it.imageUrl ? (
-                    <Image className="pc-thumb" src={it.imageUrl} alt="" width={48} height={48} />
+                  {thumb ? (
+                    <Image className="pc-thumb" src={thumb} alt="" width={48} height={48} />
                   ) : (
                     <span className="pc-thumb pc-thumb--none" aria-hidden />
                   )}
                   <span className="pc-row-title">
                     <strong>{it.name}</strong>
-                    <small>{it.variant}</small>
+                    {it.variant ? <small>{it.variant}</small> : null}
                     <small className="pc-row-var">
-                      {it.section} · {it.skuCount}{" "}
-                      {plural(it.skuCount, "вариант", "варианта", "вариантов")}
+                      {it.section}
+                      {variants
+                        ? ` · ${variants} ${plural(variants, "вариант", "варианта", "вариантов")}`
+                        : ""}
                     </small>
                   </span>
                 </div>
                 <span className="pc-cell" data-label="РРЦ">
-                  <strong>{rub(it.rrc)}</strong>
-                  <small>за {it.unit}</small>
+                  <strong>{rub(rrc)}</strong>
+                  {it.unit ? <small>за {it.unit}</small> : null}
                 </span>
-                <span className="pc-cell" data-label="Дилерская цена">
-                  {active && it.dealer != null ? (
-                    <>
-                      <strong>{rub(it.dealer)}</strong>
-                      <small>−{Math.round((1 - it.dealer / it.rrc) * 100)} % от РРЦ</small>
-                    </>
-                  ) : (
-                    <span className="pc-slock">после подтверждения</span>
-                  )}
+                <span className="pc-cell" data-label="Закупка">
+                  {purchase != null ? <strong>{rub(purchase)}</strong> : <span className="muted">—</span>}
                 </span>
                 <span className="pc-cell" data-label="Ваш доход">
-                  {active && income != null ? (
-                    <>
-                      <strong className="pc-mk pc-mk--ok">{rub(income)}</strong>
-                      <small>с единицы по РРЦ</small>
-                    </>
+                  {profit != null ? (
+                    <strong className="pc-mk pc-mk--ok">{rub(profit)}</strong>
                   ) : (
                     <span className="muted">—</span>
                   )}
                 </span>
                 <span className="pc-cell" data-label="У поставщика">
-                  <span>{num(it.stock)} шт</span>
-                  <small>поставка 3–5 дней</small>
+                  <span>{it.stockAtSupplier ?? "Более 20"}</span>
                 </span>
                 <span className="pc-cell pc-cell--status">
-                  {it.addState === "own" ? (
-                    <span className="pc-sstat pc-sstat--own">Уже в вашем каталоге</span>
-                  ) : it.addState === "added" ? (
-                    <span className="pc-sstat pc-sstat--added">В вашем каталоге</span>
-                  ) : (
-                    <span className="pc-sstat">Можно добавить</span>
-                  )}
+                  <span className={`pc-sstat pc-sstat--${it.addState}`}>
+                    {it.addStateLabel ??
+                      (it.addState === "own"
+                        ? "Уже в вашем каталоге"
+                        : it.addState === "added"
+                          ? "В вашем каталоге"
+                          : "Можно добавить")}
+                  </span>
                 </span>
                 <span className="pc-cell pc-cell--act">
                   {it.addState === "added" ? (
@@ -336,6 +379,7 @@ export function Partner1cSupplierCatalog({ supplierId, onBack }: Props) {
                       className="btn pc-btn-sm"
                       data-testid={`pc-sup-remove-${it.id}`}
                       disabled={!it.listingId}
+                      title={!it.listingId ? "Идентификатор позиции появится после шага 4 бэкенда" : undefined}
                       onClick={() => void removeRow(it)}
                     >
                       Убрать
@@ -345,7 +389,6 @@ export function Partner1cSupplierCatalog({ supplierId, onBack }: Props) {
                       type="button"
                       className="btn pc-btn-sm"
                       data-testid={`pc-sup-add-${it.id}`}
-                      disabled={!active}
                       onClick={() => openAddDialog([it.id])}
                     >
                       Добавить
@@ -358,12 +401,25 @@ export function Partner1cSupplierCatalog({ supplierId, onBack }: Props) {
         </section>
       ) : null}
 
+      <p className="small muted">
+        РРЦ и закупка приходят от поставщика. Цену для клиента и публикацию задаёте вы; RemCard не пересчитывает
+        суммы.
+      </p>
+
       <Partner1cSupplierAddDialog
         open={dialogOpen}
         models={dialogModels}
         edit={false}
         onClose={() => setDialogOpen(false)}
-        onConfirm={(mode, markupPct) => void runAdd(dialogModels.map((m) => m.id), mode, markupPct)}
+        onConfirm={(mode, markupPct, stockMode) => {
+          if (sectionAddPending) {
+            setSectionAddPending(false);
+            void addSection(mode, markupPct, stockMode);
+            setDialogOpen(false);
+            return;
+          }
+          void runAdd(dialogModels.map((m) => m.id), mode, markupPct, stockMode);
+        }}
       />
     </div>
   );

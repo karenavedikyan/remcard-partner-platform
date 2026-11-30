@@ -3,7 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { DEFAULT_MARKUP_PCT } from "@/lib/partner-catalog-suppliers/constants";
 import { clientPriceFromMode, validateMarkup } from "@/lib/partner-catalog-suppliers/markup";
-import type { SupplierCatalogModel, SupplierPriceMode } from "@/lib/partner-catalog-suppliers/types";
+import type {
+  SupplierCatalogModel,
+  SupplierPriceMode,
+  SupplierStockMode,
+} from "@/lib/partner-catalog-suppliers/types";
 import { rub } from "@/lib/partner-1c-catalog/text";
 
 type Props = {
@@ -11,30 +15,35 @@ type Props = {
   models: SupplierCatalogModel[];
   edit: boolean;
   onClose: () => void;
-  onConfirm: (mode: SupplierPriceMode, markupPct: number) => void;
+  onConfirm: (mode: SupplierPriceMode, markupPct: number, stockMode: SupplierStockMode) => void;
 };
 
 export function Partner1cSupplierAddDialog({ open, models, edit, onClose, onConfirm }: Props) {
   const sample = models[0] ?? null;
   const [mode, setMode] = useState<SupplierPriceMode>("rrc");
+  const [stockMode, setStockMode] = useState<SupplierStockMode>("SUPPLIER");
   const [pctRaw, setPctRaw] = useState(String(DEFAULT_MARKUP_PCT));
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setMode("rrc");
+    setStockMode("SUPPLIER");
     setPctRaw(String(DEFAULT_MARKUP_PCT));
     setErr(null);
   }, [open, sample?.id]);
 
+  const purchase = sample?.partnerPurchase ?? sample?.dealer ?? null;
+  const rrc = sample?.representativeRrc ?? sample?.rrc ?? 0;
+
   const sampleLine = useMemo(() => {
-    if (!sample || sample.dealer == null) return null;
+    if (!sample || purchase == null) return null;
     const pct = validateMarkup(pctRaw);
     const markup = pct.ok ? pct.value : DEFAULT_MARKUP_PCT;
-    const client = clientPriceFromMode(sample.dealer, sample.rrc, mode, markup);
-    const income = client - sample.dealer;
-    return { client, income, belowRrc: client < sample.rrc };
-  }, [sample, mode, pctRaw]);
+    const client = clientPriceFromMode(purchase, rrc, mode, markup);
+    const income = client - purchase;
+    return { client, income, belowRrc: client < rrc };
+  }, [sample, purchase, rrc, mode, pctRaw]);
 
   if (!open || !sample) return null;
 
@@ -80,8 +89,8 @@ export function Partner1cSupplierAddDialog({ open, models, edit, onClose, onConf
               onChange={() => setMode("pct")}
             />
             <span>
-              <strong>Своя наценка к дилерской цене</strong>
-              <small>Цена считается от дилерской цены и округляется до 10 ₽</small>
+              <strong>Закупка плюс наценка, %</strong>
+              <small>Цена считается от закупки и округляется до 10 ₽</small>
             </span>
           </label>
           <label className="pc-sup-pct">
@@ -99,13 +108,44 @@ export function Partner1cSupplierAddDialog({ open, models, edit, onClose, onConf
             />
           </label>
         </fieldset>
+        <fieldset className="pc-sup-modes">
+          <legend>Остаток</legend>
+          <label className="pc-check">
+            <input
+              type="radio"
+              name="pc-sup-stock"
+              value="SUPPLIER"
+              checked={stockMode === "SUPPLIER"}
+              data-testid="pc-sup-stock-supplier"
+              onChange={() => setStockMode("SUPPLIER")}
+            />
+            <span>
+              <strong>Остаток поставщика</strong>
+              <small>На сайте показывается наличие у поставщика</small>
+            </span>
+          </label>
+          <label className="pc-check">
+            <input
+              type="radio"
+              name="pc-sup-stock"
+              value="OWN"
+              checked={stockMode === "OWN"}
+              data-testid="pc-sup-stock-own"
+              onChange={() => setStockMode("OWN")}
+            />
+            <span>
+              <strong>Свой остаток</strong>
+              <small>Количество задаёте позже в карточке модели</small>
+            </span>
+          </label>
+        </fieldset>
         {sampleLine ? (
           <div className="pc-sup-sample" data-testid="pc-sup-sample">
             <strong>
               {sample.name} · {sample.variant}
             </strong>
             <span>
-              дилерская {rub(sample.dealer!)} → клиенту <b>{rub(sampleLine.client)}</b> · ваш доход{" "}
+              закупка {rub(purchase!)} → клиенту <b>{rub(sampleLine.client)}</b> · ваш доход{" "}
               <b className={sampleLine.income < 0 ? "pc-brloss" : ""}>
                 {sampleLine.income < 0 ? "−" : ""}
                 {rub(Math.abs(sampleLine.income))}
@@ -114,7 +154,7 @@ export function Partner1cSupplierAddDialog({ open, models, edit, onClose, onConf
             </span>
             {sampleLine.belowRrc ? (
               <small className="pc-sup-below">
-                Цена ниже РРЦ поставщика на {rub(sample.rrc - sampleLine.client)}.
+                Цена ниже РРЦ поставщика на {rub(rrc - sampleLine.client)}.
               </small>
             ) : null}
             {models.length > 1 ? (
@@ -139,10 +179,10 @@ export function Partner1cSupplierAddDialog({ open, models, edit, onClose, onConf
                   setErr(v.message);
                   return;
                 }
-                onConfirm(mode, v.value);
+                onConfirm(mode, v.value, stockMode);
                 return;
               }
-              onConfirm(mode, DEFAULT_MARKUP_PCT);
+              onConfirm(mode, DEFAULT_MARKUP_PCT, stockMode);
             }}
           >
             {edit ? "Сохранить" : "Добавить и опубликовать"}

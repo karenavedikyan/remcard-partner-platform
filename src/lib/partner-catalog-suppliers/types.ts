@@ -6,6 +6,10 @@ export type SupplierListingAddState = "own" | "added" | "free";
 
 export type SupplierPriceMode = "rrc" | "pct";
 
+export type SupplierStockMode = "SUPPLIER" | "OWN";
+
+export type WirePriceMode = "SUPPLIER_RRC_FIXED" | "PURCHASE_PLUS_MARKUP";
+
 export type PartnerSupplierFact = { key: string; value: string };
 
 export type PartnerSupplierSummary = {
@@ -31,17 +35,24 @@ export type PartnerSupplierSummary = {
 export type SupplierCatalogModel = {
   id: string;
   name: string;
-  variant: string;
+  variant?: string;
   section: string;
   categoryId: SupplierCategoryId;
-  imageUrl: string | null;
+  imageUrl?: string | null;
+  photoUrl?: string | null;
   rrc: number;
-  dealer: number | null;
-  stock: number;
-  skuCount: number;
-  unit: string;
+  representativeRrc?: number;
+  dealer?: number | null;
+  partnerPurchase?: number | null;
+  unitProfit?: number | null;
+  stock?: number;
+  stockAtSupplier?: string;
+  skuCount?: number;
+  variantsCount?: number | null;
+  unit?: string | null;
   addState: SupplierListingAddState;
-  listingId: string | null;
+  addStateLabel?: string;
+  listingId?: string | null;
   priceMode?: SupplierPriceMode;
   markupPct?: number;
   clientPrice?: number;
@@ -74,6 +85,7 @@ export type AddSupplierListingPayload = {
   modelId: string;
   priceMode: SupplierPriceMode;
   markupPct?: number;
+  stockMode?: SupplierStockMode;
 };
 
 export type BatchAddSupplierListingsPayload = {
@@ -100,4 +112,13 @@ export type SupplierListingResult = {
 export type BatchAddSupplierListingsResult = {
   added: SupplierListingResult[];
   skipped: { modelId: string; reason: string }[];
+};
+
+export type AddByCategoryResult = {
+  created: number;
+  remaining: number;
+};
+
+export type AddSupplierListingBody = AddSupplierListingPayload & {
+  stockMode: SupplierStockMode;
 };

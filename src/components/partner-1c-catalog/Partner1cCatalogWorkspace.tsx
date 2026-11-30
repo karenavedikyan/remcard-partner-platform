@@ -22,7 +22,7 @@ import {
   patchPartnerCatalogShowWithoutPhoto,
   parseShowWithoutPhotoError,
 } from "@/lib/partner-1c-catalog/show-without-photo";
-import { partnerSuppliersCatalogFeatureEnabled } from "@/lib/partner-catalog-suppliers/constants";
+import { probePartnerSuppliersTab } from "@/lib/partner-catalog-suppliers/api";
 import { Partner1cItemsTab, type ItemsUiState } from "./Partner1cItemsTab";
 import { Partner1cSuppliersTab } from "./Partner1cSuppliersTab";
 import { Partner1cSupplierCatalog } from "./Partner1cSupplierCatalog";
@@ -70,9 +70,23 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [modelActionError, setModelActionError] = useState<string | null>(null);
   const [supplierViewId, setSupplierViewId] = useState("");
+  const [suppliersTabOn, setSuppliersTabOn] = useState(false);
   const skipServerReloadRef = useRef(true);
-  const suppliersFeature = partnerSuppliersCatalogFeatureEnabled();
-  const showSuppliersTab = snap.manage && suppliersFeature;
+  const showSuppliersTab = snap.manage && suppliersTabOn;
+
+  useEffect(() => {
+    if (!snap.manage) {
+      setSuppliersTabOn(false);
+      return;
+    }
+    let cancelled = false;
+    void probePartnerSuppliersTab().then((on) => {
+      if (!cancelled) setSuppliersTabOn(on);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [snap.manage]);
 
   useEffect(() => {
     setSnap(initialSnap);

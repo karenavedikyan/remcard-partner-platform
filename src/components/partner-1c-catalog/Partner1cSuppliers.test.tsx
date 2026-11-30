@@ -20,7 +20,6 @@ vi.mock("next/link", () => ({
 describe("Partner suppliers UI", () => {
   beforeEach(() => {
     resetPartnerSupplierFixtures();
-    process.env.PARTNER_SUPPLIERS_CATALOG_ENABLED = "1";
   });
 
   it("renders suppliers tab without invite/orders sections", async () => {
@@ -31,10 +30,10 @@ describe("Partner suppliers UI", () => {
     expect(screen.getByTestId("pc-sup-how").textContent).not.toMatch(/Заказ поставщику/i);
   });
 
-  it("shows suppliers tab only for manage + feature", () => {
+  it("shows suppliers tab only for manage when suppliers API is available", async () => {
     const snap = fetchPartnerCatalogSnapshot(fixtureOptovikOwnerProContext());
     render(<Partner1cCatalogWorkspace snapshot={snap} canReload={false} />);
-    expect(screen.getByTestId("pc-tab-suppliers")).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId("pc-tab-suppliers")).toBeTruthy());
   });
 
   it("disables remove when listingId is missing", () => {

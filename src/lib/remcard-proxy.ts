@@ -360,7 +360,7 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
     {
       methods: new Set(["GET"]),
       pattern:
-        /^\/api\/pro\/organization\/partner-products\/suppliers\/[\w-]+\/models\/[\w.-]+$/,
+        /^\/api\/pro\/organization\/partner-products\/suppliers\/[\w-]+\/catalog\/[\w.-]+$/,
     },
     {
       methods: new Set(["POST"]),

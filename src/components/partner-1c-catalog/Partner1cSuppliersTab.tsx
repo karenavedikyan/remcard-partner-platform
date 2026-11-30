@@ -9,15 +9,10 @@ import type {
   SupplierCategoryId,
 } from "@/lib/partner-catalog-suppliers/types";
 import { plural } from "@/lib/partner-1c-catalog/text";
+import { PcIconFactory } from "./Partner1cIcons";
 
 type Props = {
   onOpenCatalog: (supplierId: string) => void;
-};
-
-const CONN_LABEL: Record<string, [string, string]> = {
-  none: ["Не подключён", ""],
-  pending: ["Запрос отправлен", "accent"],
-  active: ["Сотрудничаете", "good"],
 };
 
 export function Partner1cSuppliersTab({ onOpenCatalog }: Props) {
@@ -28,7 +23,6 @@ export function Partner1cSuppliersTab({ onOpenCatalog }: Props) {
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [asked, setAsked] = useState<Set<string>>(() => new Set());
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -69,6 +63,9 @@ export function Partner1cSuppliersTab({ onOpenCatalog }: Props) {
       {error ? (
         <p className="notice accent" role="alert">
           {error}
+          <button type="button" className="btn pc-btn-sm" onClick={() => void load()}>
+            Повторить
+          </button>
         </p>
       ) : null}
 
@@ -88,15 +85,18 @@ export function Partner1cSuppliersTab({ onOpenCatalog }: Props) {
 
       {loading ? <p className="muted">Загрузка…</p> : null}
 
+      {!loading && !suppliers.length && !error ? (
+        <p className="muted">Пока нет поставщиков по вашим категориям</p>
+      ) : null}
+
       <section className="pc-sups" aria-label="Поставщики">
         {suppliers.map((x) => {
-          const [connLabel, tone] = CONN_LABEL[x.connectionStatus] ?? CONN_LABEL.none;
           const stats = x.catalogStats;
           return (
             <article className="panel pc-sup" key={x.id} data-testid={`pc-sup-${x.id}`}>
               <div className="pc-sup-h">
                 <span className="pc-sup-ico" aria-hidden>
-                  🏭
+                  <PcIconFactory width={22} height={22} />
                 </span>
                 <div>
                   <strong>{x.name}</strong>
@@ -104,11 +104,8 @@ export function Partner1cSuppliersTab({ onOpenCatalog }: Props) {
                     {x.kind} · {x.city}
                   </small>
                 </div>
-                {x.catalogAvailable ? (
-                  <span className={`pill ${tone} pc-status`}>{connLabel}</span>
-                ) : null}
               </div>
-              <p className="small">{x.about}</p>
+              {x.about ? <p className="small">{x.about}</p> : null}
               <div className="row pc-sup-cats">
                 {x.categories.map((c) => (
                   <span className="pill" key={c}>
@@ -116,18 +113,16 @@ export function Partner1cSuppliersTab({ onOpenCatalog }: Props) {
                   </span>
                 ))}
               </div>
-              <dl className="pc-dl">
-                {x.facts.map((f) => (
-                  <div key={f.key}>
-                    <dt>{f.key}</dt>
-                    <dd>
-                      {x.connectionStatus === "active" && f.key === "Дилерская цена"
-                        ? "открыта для вас · на 22–30 % ниже РРЦ"
-                        : f.value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+              {x.facts.length ? (
+                <dl className="pc-dl">
+                  {x.facts.map((f) => (
+                    <div key={f.key}>
+                      <dt>{f.key}</dt>
+                      <dd>{f.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
               {stats && x.catalogAvailable ? (
                 <div className="pc-sup-nums">
                   <div>
@@ -160,19 +155,7 @@ export function Partner1cSuppliersTab({ onOpenCatalog }: Props) {
                   >
                     Открыть каталог
                   </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="btn"
-                    data-testid={`pc-sup-ask-${x.id}`}
-                    disabled={asked.has(x.id)}
-                    onClick={() => {
-                      setAsked((prev) => new Set(prev).add(x.id));
-                    }}
-                  >
-                    {asked.has(x.id) ? "Запрос отправлен" : "Запросить условия"}
-                  </button>
-                )}
+                ) : null}
               </div>
             </article>
           );
@@ -184,7 +167,7 @@ export function Partner1cSuppliersTab({ onOpenCatalog }: Props) {
         <ol className="pc-flow">
           <li>
             <strong>Поставщик</strong>
-            <span>Выгружает ассортимент из своей 1С</span>
+            <span>Размещает ассортимент в RemCard</span>
           </li>
           <li>
             <strong>Вы</strong>
@@ -192,17 +175,13 @@ export function Partner1cSuppliersTab({ onOpenCatalog }: Props) {
           </li>
           <li>
             <strong>Клиент</strong>
-            <span>Видит товар на вашей странице и оставляет заявку</span>
-          </li>
-          <li>
-            <strong>Продажа</strong>
-            <span>Оплачиваете счёт поставщика, получаете товар и продаёте клиенту</span>
+            <span>Видит товар на вашей странице</span>
           </li>
         </ol>
         <p className="small">
           Карточку товара ведёт поставщик; цену клиенту и показ на сайте определяете вы. Расчёт с
-          поставщиком идёт по его счёту напрямую: RemCard платёж не проводит. Дилерские цены видны
-          только владельцу кабинета.
+          поставщиком идёт по его счёту напрямую: RemCard платёж не проводит. Закупку и доход видит
+          только владелец кабинета.
         </p>
       </section>
     </div>

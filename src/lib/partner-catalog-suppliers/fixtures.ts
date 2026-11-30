@@ -10,6 +10,7 @@ import { clientPriceFromMode } from "./markup";
 import { dealerFromRrc, hashSeed } from "./pricing";
 import type {
   AddByCategoryPayload,
+  AddByCategoryResult,
   AddSupplierListingPayload,
   BatchAddSupplierListingsPayload,
   BatchAddSupplierListingsResult,
@@ -118,19 +119,34 @@ function buildCatalogModel(p: CatalogProductRaw, connection: SupplierConnectionS
   const rrc = p.price ?? 0;
   const listing = [...fixtureState.listings.values()].find((l) => l.modelId === p.id);
   const addState = addStateFor(p.id);
+  const purchase = dealerFromRrc(rrc, p.id);
+  const addStateLabel =
+    addState === "own"
+      ? "Уже в вашем каталоге"
+      : addState === "added"
+        ? "В вашем каталоге"
+        : "Можно добавить";
+  const variantsCount = Math.max(1, (p.sizes?.length ?? 1) * Math.max(1, p.colors?.length ?? 1));
+  const photo = p.imgs?.[0] ?? null;
   return {
     id: p.id,
     name: p.name,
     variant: p.variant || "",
     section,
     categoryId,
-    imageUrl: p.imgs?.[0] ?? null,
+    imageUrl: photo,
+    photoUrl: photo,
     rrc,
-    dealer: connection === "active" ? dealerFromRrc(rrc, p.id) : null,
-    stock: 12 + (hashSeed(`supstock:${p.id}`) % 170),
-    skuCount: Math.max(1, (p.sizes?.length ?? 1) * Math.max(1, p.colors?.length ?? 1)),
+    representativeRrc: rrc,
+    dealer: purchase,
+    partnerPurchase: purchase,
+    unitProfit: purchase != null ? Math.max(0, rrc - purchase) : null,
+    stockAtSupplier: "Более 20",
+    skuCount: variantsCount,
+    variantsCount,
     unit: p.unit || "шт",
     addState,
+    addStateLabel,
     listingId: listing?.listingId ?? null,
     priceMode: listing?.priceMode,
     markupPct: listing?.markupPct,
@@ -237,12 +253,6 @@ export function fixtureSupplierModel(
   return { ...row, description: product?.desc };
 }
 
-function ensureActive(supplierId: string): SupplierConnectionStatus {
-  const st = fixtureState.connections.get(supplierId) ?? "none";
-  if (st !== "active") throw new Error("connection_required");
-  return st;
-}
-
 function nextListingId(): string {
   fixtureState.listingSeq += 1;
   return `sl-${fixtureState.listingSeq}`;
@@ -254,7 +264,6 @@ function addOneListing(
   priceMode: SupplierPriceMode,
   markupPct: number,
 ): { ok: true; listingId: string; clientPrice: number } | { ok: false; reason: string } {
-  ensureActive(supplierId);
   if (OWN_MODEL_IDS.has(modelId)) return { ok: false, reason: "own_catalog" };
   if ([...fixtureState.listings.values()].some((l) => l.modelId === modelId)) {
     return { ok: false, reason: "already_added" };
@@ -310,20 +319,21 @@ export function fixtureBatchAddSupplierListings(
   return { added, skipped };
 }
 
-export function fixtureAddByCategory(payload: AddByCategoryPayload): BatchAddSupplierListingsResult {
+export function fixtureAddByCategory(payload: AddByCategoryPayload): AddByCategoryResult {
   const catalog = fixtureSupplierCatalog(payload.supplierId, { section: payload.section });
-  if (!catalog) return { added: [], skipped: [] };
-  const ids = catalog.models
+  if (!catalog) return { created: 0, remaining: 0 };
+  const freeIds = catalog.models
     .filter((m) => m.addState === "free")
     .filter((m) => (payload.section ? true : m.categoryId === payload.categoryId))
-    .map((m) => m.id)
-    .slice(0, BATCH_LIMIT);
-  return fixtureBatchAddSupplierListings({
+    .map((m) => m.id);
+  const batchIds = freeIds.slice(0, BATCH_LIMIT);
+  const batch = fixtureBatchAddSupplierListings({
     supplierId: payload.supplierId,
-    modelIds: ids,
+    modelIds: batchIds,
     priceMode: payload.priceMode,
     markupPct: payload.markupPct,
   });
+  return { created: batch.added.length, remaining: Math.max(0, freeIds.length - batch.added.length) };
 }
 
 export function fixtureRemoveSupplierListing(listingId: string): boolean {

@@ -396,7 +396,7 @@ describe("remcard proxy transport checks", () => {
     assert.equal(
       isAllowedProxyRoute(
         "GET",
-        "/api/pro/organization/partner-products/suppliers/tandoor/models/p010",
+        "/api/pro/organization/partner-products/suppliers/tandoor/catalog/p010",
       ),
       true,
     );
