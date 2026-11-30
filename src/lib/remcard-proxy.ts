@@ -351,6 +351,44 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
     { methods: new Set(["GET"]), pattern: /^\/api\/pro\/organization\/partner-products\/preview$/ },
     {
       methods: new Set(["GET"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/suppliers$/,
+    },
+    {
+      methods: new Set(["GET"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/suppliers\/[\w-]+\/catalog$/,
+    },
+    {
+      methods: new Set(["GET"]),
+      pattern:
+        /^\/api\/pro\/organization\/partner-products\/suppliers\/[\w-]+\/models\/[\w.-]+$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/supplier-listings$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/supplier-listings\/batch$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/supplier-listings\/by-category$/,
+    },
+    {
+      methods: new Set(["DELETE"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/supplier-listings\/[\w-]+$/,
+    },
+    { methods: new Set(["GET"]), pattern: /^\/api\/admin\/suppliers$/ },
+    {
+      methods: new Set(["GET"]),
+      pattern: /^\/api\/admin\/suppliers\/[\w-]+$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/admin\/suppliers\/[\w-]+\/(approve|revise|reject|revoke|restore)$/,
+    },
+    {
+      methods: new Set(["GET"]),
       pattern: /^\/api\/catalog\/org\/[\w-]+\/partner-products$/,
     },
     {
