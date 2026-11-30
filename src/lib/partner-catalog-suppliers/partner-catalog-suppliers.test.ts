@@ -77,6 +77,21 @@ describe("partner-catalog-suppliers wire contract", () => {
     expect(fixtureRemoveSupplierListing(updated!.listingId!)).toBe(true);
   });
 
+  it("batch add returns { listings } wire shape", () => {
+    const catalog = fixtureSupplierCatalog("tandoor")!;
+    const ids = catalog.models.filter((m) => m.addState === "free").slice(0, 2).map((m) => m.modelId);
+    const res = fixtureBatchAddSupplierListings({
+      supplierOrganizationId: "tandoor",
+      supplierModelIds: ids,
+      priceMode: "rrc",
+      stockMode: "SUPPLIER",
+    });
+    expect(Array.isArray(res)).toBe(false);
+    expect(Array.isArray(res.listings)).toBe(true);
+    expect(res.listings.length).toBe(ids.length);
+    expect(res.listings[0]?.id).toBeTruthy();
+  });
+
   it("enforces batch limit", () => {
     const ids = Array.from({ length: BATCH_LIMIT + 1 }, (_, i) => `x${i}`);
     expect(() =>

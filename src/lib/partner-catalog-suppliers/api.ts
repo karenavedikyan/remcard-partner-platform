@@ -15,7 +15,7 @@ import type {
   AddSupplierListingPayload,
   AddSupplierListingWireResponse,
   BatchAddSupplierListingsPayload,
-  PartnerSupplierListingWire,
+  BatchAddSupplierListingsWireResponse,
   PartnerSuppliersListWireResponse,
   SupplierCatalogModelWire,
   SupplierCatalogWireResponse,
@@ -103,11 +103,11 @@ export async function addSupplierListing(
 
 export async function batchAddSupplierListings(
   payload: BatchAddSupplierListingsPayload,
-): Promise<PartnerSupplierListingWire[]> {
+): Promise<BatchAddSupplierListingsWireResponse> {
   if (partnerSuppliersUseFixtures()) {
     return fixtureBatchAddSupplierListings(payload);
   }
-  return remcardFetch<PartnerSupplierListingWire[]>(`${LISTINGS_PATH}/batch`, {
+  return remcardFetch<BatchAddSupplierListingsWireResponse>(`${LISTINGS_PATH}/batch`, {
     method: "POST",
     body: {
       supplierOrganizationId: payload.supplierOrganizationId,

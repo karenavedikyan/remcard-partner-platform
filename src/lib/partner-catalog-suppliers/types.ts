@@ -65,6 +65,10 @@ export type AddSupplierListingWireResponse = {
   listing: PartnerSupplierListingWire;
 };
 
+export type BatchAddSupplierListingsWireResponse = {
+  listings: PartnerSupplierListingWire[];
+};
+
 export type AddByCategoryWireResult = {
   created: number;
   remaining: number;

@@ -9,6 +9,7 @@ import type {
   AddSupplierListingPayload,
   AddSupplierListingWireResponse,
   BatchAddSupplierListingsPayload,
+  BatchAddSupplierListingsWireResponse,
   PartnerSupplierListingWire,
   PartnerSupplierListItemWire,
   PartnerSuppliersListWireResponse,
@@ -194,16 +195,16 @@ export function fixtureAddSupplierListing(
 
 export function fixtureBatchAddSupplierListings(
   payload: BatchAddSupplierListingsPayload,
-): PartnerSupplierListingWire[] {
+): BatchAddSupplierListingsWireResponse {
   if (payload.supplierModelIds.length > BATCH_LIMIT) {
     throw new Error("BATCH_TOO_LARGE");
   }
-  const created: PartnerSupplierListingWire[] = [];
+  const listings: PartnerSupplierListingWire[] = [];
   for (const modelId of payload.supplierModelIds) {
     const result = addOneListing(payload.supplierOrganizationId, modelId);
-    if (result.ok) created.push(result.listing);
+    if (result.ok) listings.push(result.listing);
   }
-  return created;
+  return { listings };
 }
 
 export function fixtureAddByCategory(payload: AddByCategoryPayload): AddByCategoryWireResult {
@@ -217,7 +218,7 @@ export function fixtureAddByCategory(payload: AddByCategoryPayload): AddByCatego
   const created = fixtureBatchAddSupplierListings({
     ...payload,
     supplierModelIds: batchIds,
-  }).length;
+  }).listings.length;
   return { created, remaining: Math.max(0, freeIds.length - created) };
 }
 
