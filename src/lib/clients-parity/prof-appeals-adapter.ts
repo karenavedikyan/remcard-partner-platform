@@ -3,6 +3,13 @@
  * @see karenavedikyan/remcard-navigator @ 5b93ee1
  */
 
+import {
+  isProductQuestionOrigin,
+  PRODUCT_QUESTION_SITE_SOURCE_LABEL,
+  PRODUCT_QUESTION_STATUS_LABELS,
+  parseProductQuestionWire,
+  type ProductQuestionWire,
+} from "./product-question-contract";
 import type {
   ReceivingAppealDetailWire as ReceivingAppealDetailEnvelopeWire,
   ReceivingAppealHistoryEntry,
@@ -71,7 +78,8 @@ export type ReceivingAppealListItemWire = {
   receivingBranchId: string | null;
   receivingBranchLabel?: string | null;
   createdByLabel?: string | null;
-  originKind: "CERTIFICATE" | "MANUAL";
+  originKind: "CERTIFICATE" | "MANUAL" | "PRODUCT_QUESTION";
+  productQuestion?: ProductQuestionWire | null;
   paidAmountKopecks?: number | null;
   referrerDisplayName?: string | null;
   createdAt: string;
@@ -143,7 +151,8 @@ export type ProfAppealListRow = ReceivingAppealListRow & {
   responsible: ReceivingAppealResponsibleWire | null;
   receivingBranchLabel?: string | null;
   createdByLabel?: string | null;
-  originKind: "CERTIFICATE" | "MANUAL";
+  originKind: "CERTIFICATE" | "MANUAL" | "PRODUCT_QUESTION";
+  productQuestion?: ProductQuestionWire | null;
   remCard: ReceivingAppealRemCardListWire;
   profCapabilities: ProfAppealCapabilitiesWire;
 };
@@ -283,8 +292,14 @@ export function mapProfHistoryFromWire(rows: ReceivingAppealHistoryWire[]): Rece
 
 /** Map authoritative p149 list wire → UI row (also fills legacy ReceivingAppealListRow fields). */
 export function mapProfAppealListItemWire(wire: ReceivingAppealListItemWire): ProfAppealListRow {
-  const manualEntry = wire.originKind === "MANUAL";
-  const interest = wire.requestText?.trim() || "—";
+  const productQuestion = parseProductQuestionWire(
+    (wire as { productQuestion?: unknown }).productQuestion,
+  );
+  const pq = wire.originKind === "PRODUCT_QUESTION" || productQuestion;
+  const manualEntry = !pq && wire.originKind === "MANUAL";
+  const interest = productQuestion
+    ? `${productQuestion.productTitle} — ${productQuestion.summary}`.trim()
+    : wire.requestText?.trim() || "—";
   const legacyCaps = parseReceivingRowCapabilities(wire.capabilities) ?? wire.capabilities;
   const profCapabilities = mergeProfCapabilities(legacyCaps, wire.p149Capabilities);
   const legacy: ReceivingAppealListRow = {
@@ -322,6 +337,7 @@ export function mapProfAppealListItemWire(wire: ReceivingAppealListItemWire): Pr
     receivingBranchLabel: wire.receivingBranchLabel ?? null,
     createdByLabel: wire.createdByLabel ?? null,
     originKind: wire.originKind,
+    productQuestion: productQuestion ?? null,
     remCard: { inCabinet: wire.remCard.inCabinet },
     profCapabilities,
   };
@@ -410,6 +426,9 @@ export function profAppealRowSubtitle(row: ProfAppealListRow, branchLabel?: stri
 }
 
 export function profRowSourceLabel(row: ProfAppealListRow): string {
+  if (row.originKind === "PRODUCT_QUESTION" || row.productQuestion) {
+    return PRODUCT_QUESTION_SITE_SOURCE_LABEL;
+  }
   if (row.manualSourceLabel?.trim()) return row.manualSourceLabel.trim();
   if (row.originKind === "CERTIFICATE") return "По сертификату";
   return "—";
@@ -437,6 +456,15 @@ export function filterProfAppealsClient(
   let list = [...appeals];
   const q = filters.q?.trim().toLowerCase();
   if (q) list = list.filter((r) => profAppealSearchHaystack(r).includes(q));
+  if (filters.source === "cert") {
+    list = list.filter((r) => r.originKind === "CERTIFICATE");
+  } else if (filters.source === "manual") {
+    list = list.filter((r) => r.originKind === "MANUAL");
+  } else if (filters.source === "question") {
+    list = list.filter(
+      (r) => r.originKind === "PRODUCT_QUESTION" || r.productQuestion != null,
+    );
+  }
   if (filters.appealSourceKey && filters.appealSourceKey !== "all") {
     list = list.filter((r) => r.manualSourceKey === filters.appealSourceKey);
   }
@@ -463,12 +491,14 @@ const norm = (v: string | null | undefined): string => (v ?? "").trim();
 /** Only keys that changed — never send manualSourceKey unless MANUAL and changed. */
 export function buildProfProfilePatchBody(
   baseline: ProfAppealProfilePatchBody & {
-    originKind: "CERTIFICATE" | "MANUAL";
+    originKind: "CERTIFICATE" | "MANUAL" | "PRODUCT_QUESTION";
+  productQuestion?: ProductQuestionWire | null;
     externalRefs?: ReceivingAppealExternalRefWire[];
     responsibleUserId?: string | null;
   },
   draft: ProfAppealProfilePatchBody & {
-    originKind: "CERTIFICATE" | "MANUAL";
+    originKind: "CERTIFICATE" | "MANUAL" | "PRODUCT_QUESTION";
+  productQuestion?: ProductQuestionWire | null;
     externalRefs?: ReceivingAppealExternalRefWire[];
     responsibleUserId?: string | null;
   },
@@ -538,13 +568,15 @@ export type ProfBulkProfileOverlayInput = {
 /** Apply bulk CRM draft onto a row baseline — only non-empty keys; MANUAL-only source. */
 export function overlayProfBulkDraftOnBaseline(
   baseline: ProfAppealProfilePatchBody & {
-    originKind: "CERTIFICATE" | "MANUAL";
+    originKind: "CERTIFICATE" | "MANUAL" | "PRODUCT_QUESTION";
+  productQuestion?: ProductQuestionWire | null;
     externalRefs?: ReceivingAppealExternalRefWire[];
     responsibleUserId?: string | null;
   },
   draft: ProfBulkProfileOverlayInput,
 ): (ProfAppealProfilePatchBody & {
-  originKind: "CERTIFICATE" | "MANUAL";
+  originKind: "CERTIFICATE" | "MANUAL" | "PRODUCT_QUESTION";
+  productQuestion?: ProductQuestionWire | null;
   externalRefs?: ReceivingAppealExternalRefWire[];
   responsibleUserId?: string | null;
 }) | null {
@@ -572,7 +604,8 @@ export function overlayProfBulkDraftOnBaseline(
 export function profBaselineFromDetailState(
   detail: ProfAppealDetailState,
 ): ProfAppealProfilePatchBody & {
-  originKind: "CERTIFICATE" | "MANUAL";
+  originKind: "CERTIFICATE" | "MANUAL" | "PRODUCT_QUESTION";
+  productQuestion?: ProductQuestionWire | null;
   externalRefs: ReceivingAppealExternalRefWire[];
   responsibleUserId: string | null;
 } {

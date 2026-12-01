@@ -31,6 +31,13 @@ import {
   type ProfListFilters,
   type ReceivingAppealP149CapabilitiesWire,
 } from "./prof-appeals-adapter";
+import {
+  isProductQuestionOrigin,
+  parseProductQuestionWire,
+  PRODUCT_QUESTION_SOURCE_FILTER,
+  type ProductQuestionWire,
+  type ReceivingListSourceKey,
+} from "./product-question-contract";
 
 /** System stage ids — prototype `SYSTEM` constant (client-appeals.js). */
 export const RECEIVING_SYSTEM_STAGE = {
@@ -190,6 +197,7 @@ export type ReceivingAppealListRowWire = {
   paidAmount?: number | null;
   clientCity?: string | null;
   manualEntry?: boolean;
+  productQuestion?: ProductQuestionWire | null;
 };
 
 /** Detail-only fields on `GET /:id` appeal object (K8 canonical). */
@@ -242,6 +250,8 @@ export type ReceivingAppealListRow = {
   bucket?: ReceivingListBucket;
   /** Per-appeal rights from the server; see `receivingRowCanManageLeads`. */
   capabilities?: ReceivingRowCapabilities;
+  originKind?: "CERTIFICATE" | "MANUAL" | "PRODUCT_QUESTION";
+  productQuestion?: ProductQuestionWire | null;
 };
 
 /** Detail row — receiving-owner fields. P4 renders full payload. */
@@ -396,7 +406,7 @@ export type ReceivingListBucket = "active" | "archive" | "trash";
 export type ReceivingListFilters = {
   q: string;
   status: string;
-  source: "all" | "cert" | "manual";
+  source: ReceivingListSourceKey;
   bucket: ReceivingListBucket;
   /** p149 — forwarded as `remCardOnly=1` when server supports filterCounts. */
   remCardOnly?: boolean;
@@ -424,6 +434,7 @@ export const RECEIVING_LIST_SOURCE_OPTIONS = [
   { key: "all" as const, label: "Все" },
   { key: "cert" as const, label: "По сертификату" },
   { key: "manual" as const, label: "Вручную" },
+  { key: PRODUCT_QUESTION_SOURCE_FILTER, label: "Вопрос по товару" },
 ];
 
 export const RECEIVING_MANUAL_CHANNEL_OPTIONS = [
@@ -445,10 +456,18 @@ export function filterReceivingAppeals(
   let list = appeals.filter((a) => (a.bucket ?? "active") === filters.bucket);
   if (filters.source === "cert") {
     list = list.filter(
-      (a) => a.sourceKey === "certificate" || (Boolean(a.certificateId) && !a.manualEntry),
+      (a) =>
+        !isProductQuestionAppealRow(a) &&
+        (a.sourceKey === "certificate" || (Boolean(a.certificateId) && !a.manualEntry)),
     );
   } else if (filters.source === "manual") {
-    list = list.filter((a) => a.sourceKey === "manual" || a.manualEntry);
+    list = list.filter(
+      (a) =>
+        !isProductQuestionAppealRow(a) &&
+        (a.sourceKey === "manual" || a.manualEntry),
+    );
+  } else if (filters.source === PRODUCT_QUESTION_SOURCE_FILTER) {
+    list = list.filter((a) => isProductQuestionAppealRow(a));
   }
   if (filters.status !== DEFAULT_STATUS_LABEL) {
     list = list.filter((a) => stageLabelById(a) === filters.status);
@@ -845,12 +864,39 @@ export function buildReceivingAppealsListQuery(
   return qs ? `?${qs}` : "";
 }
 
+export function isProductQuestionAppealRow(
+  row: Pick<ReceivingAppealListRow, "originKind" | "sourceKey" | "productQuestion">,
+): boolean {
+  return (
+    isProductQuestionOrigin(row.originKind ?? row.sourceKey, row.sourceKey) ||
+    row.productQuestion != null
+  );
+}
+
 export function mapReceivingAppealListRowFromWire(wire: ReceivingAppealListRowWire): ReceivingAppealListRow {
   const uid = (wire.receivingPartnerUserId ?? wire.receivingPartnerId ?? "").trim();
-  const originKind = (wire.originKind ?? wire.sourceKey ?? "").trim();
+  const originRaw = (wire.originKind ?? wire.sourceKey ?? "").trim();
+  const productQuestion =
+    parseProductQuestionWire((wire as { productQuestion?: unknown }).productQuestion) ??
+    (isProductQuestionOrigin(originRaw, wire.sourceKey)
+      ? parseProductQuestionWire({
+          status: "new",
+          productTitle: wire.interest?.trim() || "Товар",
+          productPublicUrl: "https://remcard.ru/",
+          summary: wire.interest?.trim() || "—",
+          thread: [],
+        })
+      : null);
+  const pqOrigin = isProductQuestionOrigin(originRaw, wire.sourceKey) || productQuestion != null;
+  const originKind = pqOrigin
+    ? "PRODUCT_QUESTION"
+    : originRaw.toLowerCase() === "manual"
+      ? "MANUAL"
+      : "CERTIFICATE";
   const manualSourceKey = wire.manualSourceKey?.trim() || null;
   const manualEntry =
-    wire.manualEntry === true || originKind === "manual" || Boolean(manualSourceKey);
+    !pqOrigin &&
+    (wire.manualEntry === true || originRaw.toLowerCase() === "manual" || Boolean(manualSourceKey));
   const paidAmountKopecks =
     wire.paidAmountKopecks ??
     (typeof wire.paidAmount === "number" ? Math.round(wire.paidAmount * 100) : null);
@@ -865,7 +911,9 @@ export function mapReceivingAppealListRowFromWire(wire: ReceivingAppealListRowWi
     receivingBranchId: wire.receivingBranchId,
     referrerPartnerId: (wire.referrerProUserId ?? wire.referrerPartnerId ?? "").trim(),
     referrerDisplayName: trimTrustedClientsDisplayString(wire.referrerDisplayName),
-    interest: wire.interest?.trim() ?? "—",
+    interest: productQuestion
+      ? productQuestionListThemeFromWire(productQuestion)
+      : wire.interest?.trim() ?? "—",
     budgetHint: wire.budgetHint,
     stageId: (wire.stageKey ?? wire.stageId ?? "").trim() || RECEIVING_SYSTEM_STAGE.NEW,
     stageLabel: trimTrustedClientsDisplayString(wire.stageLabel),
@@ -874,16 +922,25 @@ export function mapReceivingAppealListRowFromWire(wire: ReceivingAppealListRowWi
     paidAmountKopecks,
     paidAmountRub: paidAmountKopecks != null ? paidAmountKopecks / 100 : null,
     paidAt: wire.paidAt,
-    sourceKey: originKind || undefined,
+    sourceKey: pqOrigin ? PRODUCT_QUESTION_SOURCE_FILTER : originKind.toLowerCase() || undefined,
     manualSourceKey,
     purchaseId: wire.purchaseOrderId ?? wire.purchaseId ?? null,
     createdAt: wire.createdAt ?? new Date(0).toISOString(),
     updatedAt: wire.updatedAt ?? wire.createdAt ?? new Date(0).toISOString(),
     manualEntry,
     bucket: wire.bucket,
+    originKind,
+    ...(productQuestion ? { productQuestion } : {}),
     ...(capabilities ? { capabilities } : {}),
   };
   return coerceReceivingAppealListRow(row);
+}
+
+function productQuestionListThemeFromWire(pq: ProductQuestionWire): string {
+  const title = pq.productTitle.trim();
+  const summary = pq.summary.trim();
+  if (title && summary) return `${title} — ${summary}`;
+  return title || summary || "—";
 }
 
 export function mergeReceivingAppealPages(
@@ -1646,6 +1703,63 @@ export type ReceivingAppealOrderLinkResult =
 
 export function isReceivingAppealOrderLinkProxyReady(id = "x"): boolean {
   return isAllowedProxyRoute("POST", `/api/pro/client-appeals/${id}/order-link`);
+}
+
+export type ProductQuestionAnswerBody = {
+  text: string;
+};
+
+export type ProductQuestionAnswerResult =
+  | { ok: true; wire: ReceivingAppealDetailWire }
+  | {
+      ok: false;
+      code: "BLOCKED_CONTRACT" | "CONFLICT" | "FORBIDDEN" | "NOT_FOUND" | "INVALID" | "ERROR";
+      message: string;
+    };
+
+export function isProductQuestionAnswerProxyReady(id = "x"): boolean {
+  return isAllowedProxyRoute("POST", `/api/pro/client-appeals/${id}/question-reply`);
+}
+
+/** POST …/:id/question-reply — ответ на вопрос по товару (K8 П7). */
+export async function postReceivingProductQuestionAnswer(
+  appealId: string,
+  body: ProductQuestionAnswerBody,
+): Promise<ProductQuestionAnswerResult> {
+  const path = `/api/pro/client-appeals/${encodeURIComponent(appealId)}/question-reply`;
+  if (!isProductQuestionAnswerProxyReady(appealId)) {
+    return { ok: false, code: "BLOCKED_CONTRACT", message: RECEIVING_API_CONTRACT_NOTE };
+  }
+  const text = body.text.trim();
+  if (!text) {
+    return { ok: false, code: "INVALID", message: "Введите текст ответа." };
+  }
+  if (text.length > 500) {
+    return { ok: false, code: "INVALID", message: "Ответ не длиннее 500 символов." };
+  }
+  try {
+    const wire = await remcardFetch<ReceivingAppealDetailWire>(path, {
+      method: "POST",
+      body: { text },
+    });
+    return { ok: true, wire };
+  } catch (caught) {
+    if (caught instanceof RemcardApiError) {
+      const status = caught.status;
+      const code =
+        status === 403
+          ? "FORBIDDEN"
+          : status === 404
+            ? "NOT_FOUND"
+            : status === 409
+              ? "CONFLICT"
+              : status === 422 || status === 400
+                ? "INVALID"
+                : "ERROR";
+      return { ok: false, code, message: caught.message };
+    }
+    return { ok: false, code: "ERROR", message: "Не удалось отправить ответ." };
+  }
 }
 
 /** POST …/:id/order-link — after store order success only; no store order retry here. */

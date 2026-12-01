@@ -11,15 +11,21 @@ import {
 } from "@/lib/clients-parity/prof-appeals-adapter";
 import {
   formatReceivingPaidRubFromKopecks,
+  isProductQuestionAppealRow,
   receivingManualChannelOptions,
   receivingStageDisplayLabel,
   receivingStageLabelsFromSettings,
   receivingStatusFilterOptions,
+  RECEIVING_LIST_SOURCE_OPTIONS,
   type ReceivingAppealListRow,
   type ReceivingAppealsListResponse,
   type ReceivingListBucket,
   type ReceivingManualChannel,
 } from "@/lib/clients-parity/receiving-appeals-api";
+import {
+  PRODUCT_QUESTION_STATUS_LABELS,
+  productQuestionStatusPillClass,
+} from "@/lib/clients-parity/product-question-contract";
 import type { ReceivingBulkCallbacks } from "./ReceivingAppealsList";
 import type { AppealQuickEditField } from "./ReceivingAppealProfSidePanel";
 import { ReceivingBulkActions } from "./ReceivingBulkActions";
@@ -358,6 +364,26 @@ export function ReceivingAppealsProfTable({
             ))}
           </select>
         </label>
+        <label className="field prof-filter-origin">
+          Источник
+          <select
+            data-ca-input="origin-source"
+            value={filters.source ?? "all"}
+            data-testid="ca-prof-filter-origin-source"
+            onChange={(e) =>
+              onFiltersChange({
+                ...filters,
+                source: e.target.value as ProfListFilters["source"],
+              })
+            }
+          >
+            {RECEIVING_LIST_SOURCE_OPTIONS.map((o) => (
+              <option key={o.key} value={o.key}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
         </div>
         <div className="prof-filters-secondary">
           <label className="remcard-filter" data-testid="ca-remcard-filter">
@@ -459,12 +485,22 @@ export function ReceivingAppealsProfTable({
           ) : (
             filtered.map((row) => {
               const branch = branchLabelOf?.(row) ?? null;
-              const statusLabel =
-                receivingStageDisplayLabel(row.stageId, data.settings, row.stageLabel) ||
-                stageLabelById(row);
+              const pq = isProductQuestionAppealRow(row);
+              const statusLabel = pq && row.productQuestion
+                ? PRODUCT_QUESTION_STATUS_LABELS[row.productQuestion.status]
+                : receivingStageDisplayLabel(row.stageId, data.settings, row.stageLabel) ||
+                  stageLabelById(row);
+              const pqTone =
+                pq && row.productQuestion
+                  ? productQuestionStatusPillClass(row.productQuestion.status)
+                  : null;
+              const statusClass =
+                pqTone != null
+                  ? `${pqTone === "new" ? styles.pqStatusNew : styles.pqStatusAnswered} pill`
+                  : `appeal-status ${profStageStatusClass(row.stageId)} pill`;
               const sourceLabel = profRowSourceLabel(row);
               const referrer = row.originKind === "CERTIFICATE" ? row.referrerDisplayName?.trim() : null;
-              const amount = formatReceivingPaidRubFromKopecks(row.paidAmountKopecks);
+              const amount = pq ? null : formatReceivingPaidRubFromKopecks(row.paidAmountKopecks);
               const date = new Date(row.createdAt);
               const dateLabel = Number.isFinite(date.getTime()) ? createdDate.format(date) : null;
               const writable = isWritable(row);
@@ -507,10 +543,7 @@ export function ReceivingAppealsProfTable({
                       {dateLabel ? <time dateTime={row.createdAt}>Создано: {dateLabel}</time> : null}
                     </div>
                   </div>
-                  <span
-                    className={`prof-row-status appeal-status ${profStageStatusClass(row.stageId)} pill`}
-                    title={statusLabel}
-                  >
+                  <span className={`prof-row-status ${statusClass} pill`} title={statusLabel}>
                     {statusLabel}
                   </span>
                   <div className="prof-row-request prof-quick-cell">

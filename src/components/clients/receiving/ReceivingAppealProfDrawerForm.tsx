@@ -52,7 +52,7 @@ export type ReceivingAppealProfDrawerFormProps = {
 };
 
 type ProfileBaseline = ProfAppealProfilePatchBody & {
-  originKind: "CERTIFICATE" | "MANUAL";
+  originKind: "CERTIFICATE" | "MANUAL" | "PRODUCT_QUESTION";
   externalRefs: ReceivingAppealExternalRefWire[];
   responsibleUserId: string | null;
 };

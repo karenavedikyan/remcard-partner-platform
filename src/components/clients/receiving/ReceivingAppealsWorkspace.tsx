@@ -7,6 +7,7 @@ import {
   type ReceivingAppealListRow,
   fetchReceivingAppealDetailWire,
   fetchReceivingAppealsWorkspace,
+  isProductQuestionAppealRow,
   isReceivingAppealsProxyReady,
   isReceivingCertificateEntryProxyReady,
   submitReceivingCertificateEntry,
@@ -43,6 +44,7 @@ import {
 import { ReceivingCertificateScan } from "./ReceivingCertificateScan";
 import { WorkingStagesEditor } from "./WorkingStagesEditor";
 import { ReceivingAppealDetailHost } from "./ReceivingAppealDetailHost";
+import { ReceivingProductQuestionDetailHost } from "./ReceivingProductQuestionDetailHost";
 import type { ReceivingBulkAction, ReceivingBulkContractState } from "./ReceivingBulkActions";
 import { ReceivingBulkConfirmPanel } from "./ReceivingBulkConfirmPanel";
 import { ReceivingBulkEditPanel } from "./ReceivingBulkEditPanel";
@@ -91,7 +93,22 @@ import {
 } from "@/components/clients/OwnerClientsModeContext";
 
 type LoadPhase = "loading" | "blocked" | "ready" | "error";
-type ReceivingView = "list" | "manual" | "settings" | "scan" | "detail" | "analytics";
+type ReceivingView = "list" | "manual" | "settings" | "scan" | "detail" | "productQuestion" | "analytics";
+
+function findAppealRowForDetail(
+  data: ReceivingAppealsListResponse,
+  id: string,
+  profLayout: boolean,
+): ReceivingAppealListRow | undefined {
+  if (profLayout) {
+    return data.profAppeals?.find((r) => r.id === id) ?? data.appeals.find((r) => r.id === id);
+  }
+  return data.appeals.find((r) => r.id === id);
+}
+
+function receivingDetailViewForRow(row: ReceivingAppealListRow | undefined): ReceivingView {
+  return row && isProductQuestionAppealRow(row) ? "productQuestion" : "detail";
+}
 
 const RECEIVING_LIST_REFRESH_NOTICE_DRAFT =
   "Не удалось обновить список. Черновик и выбранные записи сохранены.";
@@ -276,8 +293,12 @@ export function ReceivingAppealsWorkspace({
     const id = initialAppealId?.trim();
     if (!id) return;
     setDetailId(id);
-    setView("detail");
-  }, [initialAppealId]);
+    setView((prev) => {
+      if (!data) return "detail";
+      const row = findAppealRowForDetail(data, id, data.p149ListContract === true);
+      return receivingDetailViewForRow(row);
+    });
+  }, [initialAppealId, data]);
 
   useEffect(() => {
     if (!serverBacked || !data || phase !== "ready") {
@@ -907,6 +928,29 @@ export function ReceivingAppealsWorkspace({
     );
   }
 
+  if ((view === "productQuestion" || view === "detail") && detailId) {
+    const listRow = findAppealRowForDetail(data, detailId, profLayout);
+    if (view === "productQuestion" || (listRow && isProductQuestionAppealRow(listRow))) {
+      return (
+        <>
+          {listRefreshBanner}
+          <ReceivingProductQuestionDetailHost
+            appealId={detailId}
+            readOnly={leadsReadOnly}
+            readScope={readScope ?? { branchId: listFilters.branchId, branchScope: listFilters.branchScope }}
+            onBack={() => {
+              setView("list");
+              setDetailId(null);
+            }}
+            onAppealMutated={() => {
+              void refreshListAfterMutation(true);
+            }}
+          />
+        </>
+      );
+    }
+  }
+
   if (view === "detail" && detailId && !profLayout) {
     const listRow = data.appeals.find((row) => row.id === detailId);
     return (
@@ -1009,10 +1053,14 @@ export function ReceivingAppealsWorkspace({
     detailOpenerRef.current = opener ?? null;
     setDetailFocusField(field);
     setDetailId(id);
-    setView("list");
+    const row = findAppealRowForDetail(data, id, true);
+    setView(receivingDetailViewForRow(row));
     setOfferOpen(false);
   };
-  const profPanelRow = detailId ? data.profAppeals?.find((r) => r.id === detailId) ?? null : null;
+  const profPanelRow =
+    detailId && view !== "productQuestion"
+      ? data.profAppeals?.find((r) => r.id === detailId) ?? null
+      : null;
 
   return (
     <div className={profLayout && detailId ? styles.profWorkspaceWithPanel : undefined}>
@@ -1096,7 +1144,8 @@ export function ReceivingAppealsWorkspace({
           }
           onOpenAppeal={(id) => {
             setDetailId(id);
-            setView("detail");
+            const row = data.appeals.find((r) => r.id === id);
+            setView(receivingDetailViewForRow(row));
           }}
           onNavigateManual={
             leadsAllowed

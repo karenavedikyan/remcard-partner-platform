@@ -268,6 +268,11 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
       pattern:
         /^\/api\/pro\/client-appeals\/(?!batch(?:\/|$)|working-stages(?:\/|$)|certificate-entry(?:\/|$)|funnel(?:\/|$))[\w-]+\/order-link$/,
     },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/client-appeals\/(?!batch(?:\/|$)|working-stages(?:\/|$)|certificate-entry(?:\/|$)|funnel(?:\/|$))[\w-]+\/question-reply$/,
+    },
     { methods: new Set(["GET"]), pattern: /^\/api\/pro\/referred-appeals$/ },
     {
       methods: new Set(["GET"]),
