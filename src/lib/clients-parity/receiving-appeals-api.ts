@@ -1741,6 +1741,7 @@ export async function postReceivingProductQuestionAnswer(
     const wire = await remcardFetch<ReceivingAppealDetailWire>(path, {
       method: "POST",
       body: { text },
+      requireCsrf: true,
     });
     return { ok: true, wire };
   } catch (caught) {
