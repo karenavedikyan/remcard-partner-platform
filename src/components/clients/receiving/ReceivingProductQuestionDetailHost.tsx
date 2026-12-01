@@ -74,16 +74,20 @@ export function ReceivingProductQuestionDetailHost({
         setActionError(res.message);
         return false;
       }
-      const next = productQuestionDetailFromWire(res.wire, { readOnly: false });
-      if (next) {
-        revisionRef.current = next.revision;
-        setModel(next);
+      // Бэкенд отвечает { ok, messageId }, а не карточкой: перечитываем её.
+      const fresh = await fetchReceivingAppealDetailWire(appealId, readScope);
+      if (fresh.ok) {
+        const next = productQuestionDetailFromWire(fresh.wire, { readOnly });
+        if (next) {
+          revisionRef.current = next.revision;
+          setModel(next);
+        }
       }
       setNotice("Ответ отправлен клиенту");
       await onAppealMutated?.();
       return true;
     },
-    [appealId, model?.canAnswer, onAppealMutated],
+    [appealId, model?.canAnswer, onAppealMutated, readOnly, readScope],
   );
 
   if (phase === "loading") {
