@@ -8,6 +8,7 @@ import type { PartnersEffectiveViewMode } from "./adminPartnersViewMode";
 import {
   catalogVisibilityToken,
   cooperationVisibilityToken,
+  formatPartnerRegisteredAtDate,
   partnerIdentitySubtitle,
   partnerInitials,
   partnershipTotalLabel,
@@ -123,6 +124,26 @@ function RegistrationPill({ row }: { row: PartnerRegistryItem }) {
   );
 }
 
+function RegistrationDate({
+  row,
+  className,
+}: {
+  row: PartnerRegistryItem;
+  className?: string;
+}) {
+  const label = formatPartnerRegisteredAtDate(row.createdAt);
+  if (!label) return null;
+  return (
+    <time
+      className={className}
+      dateTime={row.createdAt ?? undefined}
+      data-testid="partner-registered-at"
+    >
+      {label}
+    </time>
+  );
+}
+
 function MobilePartnerCard({
   row,
   checked,
@@ -194,6 +215,7 @@ function MobilePartnerCard({
             partnershipTotalLabel(row)
           )}
         </span>
+        <RegistrationDate row={row} className={styles.mobileRegDate} />
         <span>Визит: нет данных</span>
       </div>
     </article>
@@ -297,7 +319,10 @@ export function AdminPartnersRegistryList(props: ListProps) {
                   />
                 </td>
                 <td className={styles.colReg}>
-                  <RegistrationPill row={row} />
+                  <div className={styles.regCell}>
+                    <RegistrationPill row={row} />
+                    <RegistrationDate row={row} className={styles.regDate} />
+                  </div>
                 </td>
                 <td className={styles.colCatalog}>
                   <VisibilityCell
