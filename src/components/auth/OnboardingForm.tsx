@@ -19,6 +19,7 @@ import {
 } from "@/lib/onboarding-partner-types";
 import {
   displayNameMatchesSaved,
+  onboardingHasWorkingDirections,
   organizationNameMatchesSaved,
   readSavedDisplayName,
   readSavedOrganizationName,
@@ -29,9 +30,9 @@ import {
   verifyOnboardingComplete,
   type OnboardingSaveProgress,
 } from "@/lib/onboarding-save";
-import { storeCategoryChips } from "@/lib/store-categories";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/FormField";
+import { ProfileDirectionsPicker } from "@/components/profile/ProfileDirectionsPicker";
 import styles from "./auth.module.css";
 
 type OnboardingFormProps = {
@@ -42,8 +43,6 @@ type OnboardingFormProps = {
 };
 
 type RetryKind = "network" | "server" | "session_lost" | null;
-
-const STORE_CATEGORY_CHIPS = storeCategoryChips();
 
 export function OnboardingForm({
   returnTo,
@@ -71,6 +70,8 @@ export function OnboardingForm({
   const [selectedStages, setSelectedStages] = useState<string[]>([]);
   const [allStages, setAllStages] = useState(false);
   const [storeCategories, setStoreCategories] = useState<string[]>([]);
+  const [productCategoryIds, setProductCategoryIds] = useState<string[]>([]);
+  const [serviceSpecializationIds, setServiceSpecializationIds] = useState<string[]>([]);
   const [offerChecked, setOfferChecked] = useState(false);
   const [loading, setLoading] = useState(false);
   const [readinessLoading, setReadinessLoading] = useState(true);
@@ -122,11 +123,20 @@ export function OnboardingForm({
 
   useEffect(() => {
     progressRef.current.profileSaved = false;
-  }, [partnerType, city, allStages, selectedStages, storeCategories, representativeName]);
+  }, [
+    partnerType,
+    city,
+    allStages,
+    selectedStages,
+    storeCategories,
+    productCategoryIds,
+    serviceSpecializationIds,
+    representativeName,
+  ]);
 
   useEffect(() => {
     progressRef.current.organizationSaved = false;
-  }, [partnerType, organizationName, storeCategories]);
+  }, [partnerType, organizationName, storeCategories, productCategoryIds]);
 
   useEffect(() => {
     if (initialDisplayName?.trim()) {
@@ -256,6 +266,17 @@ export function OnboardingForm({
       }
     }
 
+    if (
+      !onboardingHasWorkingDirections({
+        productCategoryIds,
+        serviceSpecializationIds,
+        storeCategories,
+      })
+    ) {
+      setError("Заполните направления работы в профиле");
+      return;
+    }
+
     const needsOffer = Boolean(offerRequirement?.legalDocumentId) && !progressRef.current.offerSaved;
     if (needsOffer && !offerChecked) {
       setError("Примите публичную оферту для партнёров.");
@@ -278,7 +299,9 @@ export function OnboardingForm({
       organizationName: organizationName.trim(),
       allStages,
       selectedStages,
-      storeCategories,
+      storeCategories: storeCategories.length ? storeCategories : productCategoryIds,
+      productCategoryIds,
+      serviceSpecializationIds,
     };
 
     try {
@@ -363,10 +386,16 @@ export function OnboardingForm({
     !offerRequirement ||
     progressRef.current.offerSaved ||
     (offerRequirement.legalDocumentId && offerChecked);
+  const directionsReady = onboardingHasWorkingDirections({
+    productCategoryIds,
+    serviceSpecializationIds,
+    storeCategories,
+  });
   const canSubmit =
     Boolean(partnerType) &&
     city.trim().length > 0 &&
     profileFieldsReady &&
+    directionsReady &&
     offerReady &&
     !readinessLoading &&
     retryKind !== "session_lost";
@@ -476,10 +505,32 @@ export function OnboardingForm({
               </div>
             ) : null}
 
-            <p className={styles.lead}>
-              Специализации и категории для каталога можно добавить позже в профиле — для входа в
-              кабинет они не обязательны.
-            </p>
+            {partnerType ? (
+              <div style={{ marginBottom: "var(--space-4)" }} data-testid="onboarding-directions">
+                <p className={styles.fieldLabel}>Направления работы</p>
+                <p className={styles.lead}>
+                  Укажите хотя бы одну товарную категорию или услугу — без этого нельзя приглашать
+                  партнёров и выпускать сертификаты.
+                </p>
+                <ProfileDirectionsPicker
+                  productCategoryIds={productCategoryIds}
+                  serviceSpecializationIds={serviceSpecializationIds}
+                  navigatorStageIds={[]}
+                  primaryDirection={null}
+                  omitNavigatorStagesAndPrimary
+                  businessTabbedPick={partnerType === "STORE" || partnerType === "COMPANY"}
+                  specialistMode={partnerType === "MASTER"}
+                  disabled={loading}
+                  onChangeProducts={(ids) => {
+                    setProductCategoryIds(ids);
+                    setStoreCategories(ids);
+                  }}
+                  onChangeServices={setServiceSpecializationIds}
+                  onChangeStages={() => {}}
+                  onChangePrimary={() => {}}
+                />
+              </div>
+            ) : null}
 
             {offerRequirement?.legalDocumentId && !progressRef.current.offerSaved ? (
               <fieldset className={styles.consentBlock} disabled={loading}>

@@ -24,9 +24,9 @@ describe("category display resolver", () => {
     }
   });
 
-  it("keeps general partnership label", () => {
-    assert.equal(canonicalCategoryLabel("general"), "Общие условия");
-    assert.equal(displayCategoryLabel("general", "general"), "Общие условия");
+  it("marks legacy general partnership label as outdated", () => {
+    assert.equal(canonicalCategoryLabel("general"), "Общие условия (устаревшие)");
+    assert.equal(displayCategoryLabel("general", "general"), "Общие условия (устаревшие)");
   });
 
   it("prefers canonical Russian when API label equals raw key", () => {
@@ -59,7 +59,7 @@ describe("category display resolver", () => {
     assert.equal(displayCategoryLabelFromStored("flooring"), "Напольные покрытия");
   });
 
-  it("resolves legacy all alias to general label", () => {
-    assert.equal(canonicalCategoryLabel("all"), "Общие условия");
+  it("resolves legacy all alias to outdated general label", () => {
+    assert.equal(canonicalCategoryLabel("all"), "Общие условия (устаревшие)");
   });
 });

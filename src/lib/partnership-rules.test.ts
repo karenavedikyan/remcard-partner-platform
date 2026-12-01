@@ -114,13 +114,42 @@ describe("partnership invite rules", () => {
     assert.deepEqual(result.categories, ["doors", "plumbing"]);
   });
 
-  it("requires explicit general row when no categories", () => {
+  it("blocks empty categories and rejects general rows for new invites", () => {
     const emptyInviter = { ...masterInviter, specializations: [], storeCategories: [] };
     const result = resolveInviteTradeSideCategories(emptyInviter, masterTarget);
     assert.equal(result.categories.length, 0);
     const general = buildGeneralInviteRow();
     assert.equal(general.category, "general");
-    assert.equal(validateInviteRows([general]), null);
+    assert.match(validateInviteRows([general]) ?? "", /направления работы/);
+  });
+
+  it("prefers workingProductCategoryIds over storeCategories", () => {
+    const inviter = {
+      ...storeInviter,
+      storeCategories: ["tiles"],
+      workingProductCategoryIds: ["doors", "flooring"],
+    };
+    const result = resolveInviteTradeSideCategories(inviter, masterTarget);
+    assert.deepEqual(result.categories, ["doors", "flooring"]);
+  });
+
+  it("falls back to storeCategories when working directions are empty", () => {
+    const inviter = {
+      ...storeInviter,
+      workingProductCategoryIds: [],
+      storeCategories: ["doors", "plumbing"],
+    };
+    const result = resolveInviteTradeSideCategories(inviter, masterTarget);
+    assert.deepEqual(result.categories, ["doors", "plumbing"]);
+  });
+
+  it("filters general and all out of trade side categories", () => {
+    const inviter = {
+      ...storeInviter,
+      workingProductCategoryIds: ["general", "doors", "all"],
+    };
+    const result = resolveInviteTradeSideCategories(inviter, masterTarget);
+    assert.deepEqual(result.categories, ["doors"]);
   });
 
   it("rejects invite rows without active categories", () => {

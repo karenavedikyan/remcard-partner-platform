@@ -16,6 +16,10 @@ export type OnboardingDraft = {
   allStages: boolean;
   selectedStages: string[];
   storeCategories: string[];
+  /** Направления работы (товарные категории). */
+  productCategoryIds?: string[];
+  /** Направления работы (услуги). */
+  serviceSpecializationIds?: string[];
 };
 
 export type OnboardingSaveProgress = {
@@ -53,10 +57,28 @@ export type VerifyOnboardingResult =
   | { ok: false; kind: "unauthorized" | "network" | "server" | "incomplete"; message: string };
 
 export function buildProfilePatchBody(draft: OnboardingDraft): Record<string, unknown> {
-  return {
+  const body: Record<string, unknown> = {
     city: draft.city.trim(),
     partnerType: draft.partnerType,
   };
+  if (draft.productCategoryIds?.length) {
+    body.productCategoryIds = [...draft.productCategoryIds];
+  }
+  if (draft.serviceSpecializationIds?.length) {
+    body.serviceSpecializationIds = [...draft.serviceSpecializationIds];
+  }
+  return body;
+}
+
+export function onboardingHasWorkingDirections(draft: Pick<
+  OnboardingDraft,
+  "productCategoryIds" | "serviceSpecializationIds" | "storeCategories"
+>): boolean {
+  return (
+    (draft.productCategoryIds?.length ?? 0) > 0 ||
+    (draft.serviceSpecializationIds?.length ?? 0) > 0 ||
+    (draft.storeCategories?.length ?? 0) > 0
+  );
 }
 
 export function displayNameMatchesSaved(saved: string | null | undefined, draft: string): boolean {

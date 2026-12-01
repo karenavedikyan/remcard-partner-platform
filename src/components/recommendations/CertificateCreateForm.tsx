@@ -35,6 +35,7 @@ import {
   profileHrefForIssuerFocus,
   profileHrefForIssuerMissing,
 } from "@/lib/recommendation-profile-focus";
+import { NO_WORKING_DIRECTIONS_MESSAGE } from "@/lib/partnership-rules";
 import { createAgentCertificate } from "@/lib/agent-r03/api";
 import { miniAppCreateCertificate } from "@/lib/mini-app/api";
 import type { MiniAppPlatform } from "@/lib/mini-app/types";
@@ -234,9 +235,15 @@ export function CertificateCreateForm({
         setStaffBranches(null);
         setIssuerBranchId("");
       }
-      const rows = [...(data.partners ?? [])];
+      const withoutGeneral = (partner: AvailablePartner): AvailablePartner => ({
+        ...partner,
+        categories: partner.categories.filter(
+          (c) => c.category !== "general" && c.category !== "all",
+        ),
+      });
+      const rows = (data.partners ?? []).map(withoutGeneral);
       if (data.selfScanPartner) {
-        rows.push(data.selfScanPartner);
+        rows.push(withoutGeneral(data.selfScanPartner));
       }
       setPartners(rows);
       setBlockedPartners(data.blockedPartners ?? []);
@@ -711,10 +718,14 @@ export function CertificateCreateForm({
             <section className={styles.readinessBlock} data-testid="recommendation-issuer-readiness">
               <h3>Чтобы рекомендовать партнёров</h3>
               <ul className={styles.readinessList}>
-                {issuerMissing.map((field) => (
+                {issuerMissing.map((field) => {
+                  const directionsOnly =
+                    /направлен/i.test(field.message) ||
+                    field.message === NO_WORKING_DIRECTIONS_MESSAGE;
+                  return (
                   <li key={field.code}>
-                    <span>{field.message}</span>{" "}
-                    {field.code === "directionOrAgent" ? (
+                    <span>{directionsOnly ? NO_WORKING_DIRECTIONS_MESSAGE : field.message}</span>{" "}
+                    {field.code === "directionOrAgent" && !directionsOnly ? (
                       <span>
                         <Link href={profileHrefForIssuerFocus(RETURN_PATH, "directions")}>
                           {ctaLabelForIssuerFocus("directions")}
@@ -724,13 +735,18 @@ export function CertificateCreateForm({
                           {ctaLabelForIssuerFocus("agentActivity")}
                         </Link>
                       </span>
+                    ) : directionsOnly || field.code === "directionOrAgent" ? (
+                      <Link href={profileHrefForIssuerFocus(RETURN_PATH, "directions")}>
+                        Открыть профиль
+                      </Link>
                     ) : (
                       <Link href={profileHrefForIssuerMissing(field.code, RETURN_PATH)}>
                         {ctaLabelForIssuerCode(field.code)}
                       </Link>
                     )}
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             </section>
           ) : null}

@@ -10,7 +10,6 @@ import {
   createInitialInviteFormState,
   setInviteFormError,
   syncInviteFormState,
-  updateInviteGeneralConfirmed,
   updateInviteNote,
   updateInviteRowExcluded,
   updateInviteRowPercent,
@@ -19,9 +18,9 @@ import {
 import { buildInviteShareMessage } from "@/lib/invite-presentation";
 import { categoryLabel } from "@/lib/partnership-labels";
 import {
-  DEFAULT_GENERAL_PERCENT,
-  GENERAL_PARTNERSHIP_CATEGORY,
   inviteRowsToTerms,
+  NO_WORKING_DIRECTIONS_CODE,
+  NO_WORKING_DIRECTIONS_MESSAGE,
   profileUserToPartnerSide,
   resolveLinkInviteCreateCategories,
   validateInviteRows,
@@ -39,6 +38,7 @@ import {
 import styles from "./PartnerInviteDialog.module.css";
 import wizardStyles from "./PartnerLinkInviteWizard.module.css";
 import { AgentDiscussionInviteResult } from "./AgentDiscussionInviteResult";
+import { WorkingDirectionsRequiredNotice } from "./WorkingDirectionsRequiredNotice";
 type InviterBusinessSideDto = {
   principalUserId: string;
   partnerType: string | null;
@@ -56,6 +56,7 @@ function partnerSideFromInviterBusinessSide(dto: InviterBusinessSideDto): Partne
       partnerType === "STORE" ? ["STORE"] : partnerType === "COMPANY" ? ["COMPANY"] : dto.partnerType ? [dto.partnerType] : [],
     storeCategories: [...(dto.storeCategories ?? [])],
     specializations: [...(dto.specializations ?? [])],
+    workingProductCategoryIds: [...(dto.tradeTermCategories ?? [])],
     isStoreOwner: partnerType === "STORE",
   };
 }
@@ -92,7 +93,6 @@ type InviteFormAction =
   | { type: "set_percent"; index: number; percent: string }
   | { type: "set_excluded"; index: number; excluded: boolean }
   | { type: "set_note"; note: string }
-  | { type: "set_general_confirmed"; generalConfirmed: boolean }
   | { type: "set_error"; error: string };
 
 function inviteFormReducer(state: InviteFormSnapshot, action: InviteFormAction): InviteFormSnapshot {
@@ -105,8 +105,6 @@ function inviteFormReducer(state: InviteFormSnapshot, action: InviteFormAction):
       return updateInviteRowExcluded(state, action.index, action.excluded);
     case "set_note":
       return updateInviteNote(state, action.note);
-    case "set_general_confirmed":
-      return updateInviteGeneralConfirmed(state, action.generalConfirmed);
     case "set_error":
       return setInviteFormError(state, action.error);
     default:
@@ -146,7 +144,7 @@ export function PartnerLinkInvitePanel({
     () =>
       apiInviterSide ??
       inviterSideProp ??
-      profileUserToPartnerSide(meProfile.user, meProfile.organization),
+      profileUserToPartnerSide(meProfile.user, meProfile.organization, meProfile.workingProfile),
     [apiInviterSide, inviterSideProp, meProfile],
   );
   const [intendedType, setIntendedType] = useState<IntendedType>("");
@@ -236,11 +234,8 @@ export function PartnerLinkInvitePanel({
       dispatch({ type: "set_error", error: validationError });
       return;
     }
-    if (form.useGeneralFallback && !form.generalConfirmed) {
-      dispatch({
-        type: "set_error",
-        error: `Подтвердите общие условия: «${categoryLabel(GENERAL_PARTNERSHIP_CATEGORY)}» — ${DEFAULT_GENERAL_PERCENT}%`,
-      });
+    if (resolved.categories.length === 0) {
+      dispatch({ type: "set_error", error: NO_WORKING_DIRECTIONS_MESSAGE });
       return;
     }
 
@@ -295,9 +290,18 @@ export function PartnerLinkInvitePanel({
       await loadInvites();
       onInvitesGalleryRefresh?.();
     } catch (caught) {
+      const apiCode =
+        caught instanceof RemcardApiError
+          ? (caught.body as { errorCode?: string } | null)?.errorCode
+          : undefined;
       dispatch({
         type: "set_error",
-        error: caught instanceof RemcardApiError ? caught.message : "Не удалось создать ссылку",
+        error:
+          apiCode === NO_WORKING_DIRECTIONS_CODE
+            ? NO_WORKING_DIRECTIONS_MESSAGE
+            : caught instanceof RemcardApiError
+              ? caught.message
+              : "Не удалось создать ссылку",
       });
     } finally {
       createInFlight.current = false;
@@ -443,34 +447,15 @@ export function PartnerLinkInvitePanel({
           <p className={styles.error} role="alert" data-testid="link-invite-terms-blocked">
             {resolved.error}
           </p>
-        ) : form.rows.length === 0 && !form.useGeneralFallback && intendedType ? (
-          <p className={styles.error} role="alert" data-testid="link-invite-terms-empty">
-            У организации не заданы направления для условий. Заполните категории в профиле
-            организации или выберите другой тип приглашения.
-          </p>
+        ) : intendedType && resolved.categories.length === 0 ? (
+          <WorkingDirectionsRequiredNotice
+            returnTo="/partners"
+            testId="link-invite-terms-empty"
+          />
         ) : null}
 
-        {!resolved.error && resolved.categories.length === 0 && !form.useGeneralFallback ? (
+        {!resolved.error && !intendedType && resolved.categories.length === 0 ? (
           <p className={styles.hint}>Выберите тип партнёра, чтобы указать категории.</p>
-        ) : null}
-
-        {!resolved.error && form.useGeneralFallback ? (
-          <div className={styles.notice}>
-            <p>
-              Категории не заполнены. Можно создать ссылку с «{categoryLabel(GENERAL_PARTNERSHIP_CATEGORY)}»
-              — {DEFAULT_GENERAL_PERCENT}%.
-            </p>
-            <label className={styles.confirmRow}>
-              <input
-                type="checkbox"
-                checked={form.generalConfirmed}
-                onChange={(event) =>
-                  dispatch({ type: "set_general_confirmed", generalConfirmed: event.target.checked })
-                }
-              />
-              <span>Подтверждаю общие условия {DEFAULT_GENERAL_PERCENT}%</span>
-            </label>
-          </div>
         ) : null}
 
         {!resolved.error && form.rows.length > 0 ? (
@@ -554,7 +539,7 @@ export function PartnerLinkInvitePanel({
             disabled={
               creating ||
               Boolean(resolved.error) ||
-              (form.rows.length === 0 && !form.useGeneralFallback && Boolean(intendedType))
+              (resolved.categories.length === 0 && Boolean(intendedType))
             }
             onClick={() => void createLink()}
           >

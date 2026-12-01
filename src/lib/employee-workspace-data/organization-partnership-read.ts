@@ -14,6 +14,8 @@ export type OrganizationPartnershipReadContext = {
   /** Canonical trade directions from trusted org record in GET /api/pro/context. */
   storeCategories: string[];
   specializations: string[];
+  /** Working-direction categories for invite/certificate terms when present. */
+  tradeTermCategories?: string[];
   effectivePermissions?: ProfIPermissionFlags;
   /** True when the signed-in user is not the org owner principal. */
   readOnlyActor: boolean;
@@ -45,12 +47,14 @@ export function organizationPartnershipReadContextFromProContext(input: {
       ? {
           storeCategories: principalSide.storeCategories,
           specializations: principalSide.specializations,
+          tradeTermCategories: principalSide.tradeTermCategories,
         }
       : null;
 
   // Partnership canonical source: additive partnershipPrincipalSide (owner USER), not Organization row.
   const orgCategories = canonicalFromSide?.storeCategories ?? org?.storeCategories;
   const orgSpecs = canonicalFromSide?.specializations ?? org?.specializations;
+  const tradeTerms = canonicalFromSide?.tradeTermCategories;
 
   return {
     organizationId,
@@ -59,6 +63,7 @@ export function organizationPartnershipReadContextFromProContext(input: {
     principalProUserId: ownerId,
     storeCategories: Array.isArray(orgCategories) ? [...orgCategories] : [],
     specializations: Array.isArray(orgSpecs) ? [...orgSpecs] : [],
+    ...(Array.isArray(tradeTerms) ? { tradeTermCategories: [...tradeTerms] } : {}),
     effectivePermissions: input.proContext.effectivePermissions,
     readOnlyActor: ownerId !== input.actorUserId.trim(),
     ...(principalSide?.partnerActivities?.length
@@ -82,6 +87,9 @@ export function partnerSideFromOrganizationReadContext(
     partnerActivities: activities,
     storeCategories: ctx.storeCategories,
     specializations: ctx.specializations,
+    workingProductCategoryIds: ctx.tradeTermCategories?.length
+      ? [...ctx.tradeTermCategories]
+      : undefined,
     isStoreOwner: ctx.partnerType === "STORE",
     organizationName: ctx.organizationName,
   };

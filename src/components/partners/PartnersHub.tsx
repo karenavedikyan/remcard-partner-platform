@@ -896,7 +896,11 @@ export function PartnersHub({
     if (organizationReadContext) {
       return partnerSideFromOrganizationReadContext(organizationReadContext);
     }
-    return profileUserToPartnerSide(meProfile.user, meProfile.organization);
+    return profileUserToPartnerSide(
+      meProfile.user,
+      meProfile.organization,
+      meProfile.workingProfile,
+    );
   }, [meProfile, organizationReadContext]);
   const defaultSearchRole = useMemo(() => defaultSearchRoleForUser(inviterSide), [inviterSide]);
   const searchMeta = SEARCH_ROLE_OPTIONS.find((item) => item.value === searchRole)!;

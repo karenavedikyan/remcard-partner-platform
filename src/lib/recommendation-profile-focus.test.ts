@@ -28,7 +28,7 @@ describe("recommendation-profile-focus", () => {
   it("uses choose vs fill CTA copy", () => {
     expect(ctaLabelForIssuerCode("directionOrAgent")).toBe("Заполнить данные специалиста");
     expect(ctaLabelForIssuerCode("publicName")).toBe("Заполнить в профиле");
-    expect(ctaLabelForIssuerFocus("directions")).toBe("Выбрать специализацию");
+    expect(ctaLabelForIssuerFocus("directions")).toBe("Открыть профиль");
     expect(ctaLabelForIssuerFocus("agentActivity")).toBe("Указать агента в профиле");
   });
 

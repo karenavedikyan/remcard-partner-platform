@@ -6,7 +6,8 @@ const GENERAL_PARTNERSHIP_CATEGORY = "general";
 /** Shown when category id is unknown; never echo raw tech codes to users. */
 export const UNKNOWN_CATEGORY_DISPLAY_LABEL = "Категория";
 
-const GENERAL_CATEGORY_LABEL = "Общие условия";
+/** Legacy partnership category `general` — shown as outdated in partner lists. */
+const GENERAL_CATEGORY_LABEL = "Общие условия (устаревшие)";
 
 /** Legacy / alternate keys that map to store categories (unchanged from prior invite flows). */
 const LEGACY_CATEGORY_ALIASES: Record<string, string> = {

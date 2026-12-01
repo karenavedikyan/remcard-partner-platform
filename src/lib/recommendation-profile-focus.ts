@@ -59,7 +59,7 @@ export function ctaLabelForIssuerCode(
 
 export function ctaLabelForIssuerFocus(focus: ProfileFocusTarget): string {
   if (focus === "agentActivity") return "Указать агента в профиле";
-  if (focus === "directions") return "Выбрать специализацию";
+  if (focus === "directions") return "Открыть профиль";
   if (focus === "partnerType") return "Заполнить данные профиля";
   return "Заполнить в профиле";
 }
