@@ -211,6 +211,7 @@ describe("RegistrationJoinFlow directions step", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     sessionStorage.clear();
+    localStorage.clear();
     clearAllRegistrationDrafts();
     clearPreAuthConsentSnapshot("company");
     clearPreAuthConsentSnapshot("store");

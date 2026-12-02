@@ -6,6 +6,12 @@ import {
   saveRegistrationDraft,
   saveRegistrationWizardState,
 } from "@/lib/registration/draft";
+import {
+  clearPreAuthConsentSnapshot,
+  createPreAuthAttemptId,
+  isPreAuthMessengerGateReady,
+  savePreAuthConsentSnapshot,
+} from "@/lib/registration/pre-auth-consent";
 
 const replace = vi.fn();
 
@@ -13,11 +19,41 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, refresh: vi.fn() }),
 }));
 
+const qaRequirements = [
+  {
+    kind: "PERSONAL_DATA" as const,
+    legalDocumentId: "qa-privacy",
+    version: "2026-11-01",
+    documentUrl: "/privacy",
+  },
+  {
+    kind: "TERMS" as const,
+    legalDocumentId: "qa-terms",
+    version: "2026-11-01",
+    documentUrl: "/terms",
+  },
+  {
+    kind: "PUBLIC_OFFER_PRO" as const,
+    legalDocumentId: "qa-offer",
+    version: "2026-11-01",
+    documentUrl: "/legal/public-offer-pro",
+  },
+];
+
+const qaCapability = {
+  contractVersion: "2026-11-13.pre-auth-consent.v1",
+  available: true,
+  requirements: qaRequirements,
+};
+
 describe("OnboardingJoinRedirect", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    replace.mockReset();
     sessionStorage.clear();
+    localStorage.clear();
     clearAllRegistrationDrafts();
+    clearPreAuthConsentSnapshot("agent");
   });
 
   it("replaces to join finish when local draft has name and city", async () => {
@@ -37,6 +73,20 @@ describe("OnboardingJoinRedirect", () => {
 
     await waitFor(() => {
       expect(replace).toHaveBeenCalledWith("/join");
+    });
+  });
+
+  it("new tab: empty sessionStorage still finishes from localStorage draft + consent snapshot", async () => {
+    saveRegistrationWizardState({ step: "auth", kind: "agent", updatedAt: Date.now() });
+    saveRegistrationDraft("agent", { displayName: "Алекс", city: "Москва" });
+    savePreAuthConsentSnapshot("agent", qaRequirements, createPreAuthAttemptId());
+    sessionStorage.clear();
+
+    expect(isPreAuthMessengerGateReady("agent", qaCapability)).toBe(true);
+
+    render(<OnboardingJoinRedirect />);
+    await waitFor(() => {
+      expect(replace).toHaveBeenCalledWith("/join?phase=finish&role=agent");
     });
   });
 });

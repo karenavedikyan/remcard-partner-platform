@@ -136,4 +136,17 @@ describe("pending login registration", () => {
       assert.equal(pending.kind, "agent");
     }
   });
+
+  it("new tab: empty sessionStorage still resolves finish from localStorage", () => {
+    saveRegistrationWizardState({ step: "auth", kind: "agent", updatedAt: Date.now() });
+    saveRegistrationDraft("agent", { displayName: "Алекс", city: "Москва" });
+    savePreAuthConsentSnapshot("agent", QA_REQUIREMENTS, createPreAuthAttemptId());
+    sessionStorage.clear();
+    const pending = resolvePendingLoginRegistrationFromStorage();
+    assert.equal(pending.mode, "finish");
+    if (pending.mode === "finish") {
+      assert.equal(pending.kind, "agent");
+      assert.match(pending.returnTo, /phase=finish/);
+    }
+  });
 });

@@ -4,6 +4,7 @@ import type {
   RegistrationKind,
   RegistrationPreAuthConsentKind,
 } from "./types";
+import { readPersisted, removePersisted, writePersisted } from "./browser-persistence";
 
 export const REGISTRATION_PRE_AUTH_CONSENT_KINDS = [
   "PERSONAL_DATA",
@@ -54,37 +55,9 @@ function legacyAckKey(kind: RegistrationKind): string {
   return `${LEGACY_ACK_PREFIX}:${kind}`;
 }
 
-function readSessionStorage(key: string): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return sessionStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function writeSessionStorage(key: string, value: string): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    sessionStorage.setItem(key, value);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function removeSessionStorage(key: string): void {
-  if (typeof window === "undefined") return;
-  try {
-    sessionStorage.removeItem(key);
-  } catch {
-    // ignore
-  }
-}
-
 function purgeLegacyBooleanAck(kind: RegistrationKind): void {
-  if (readSessionStorage(legacyAckKey(kind)) === "1") {
-    removeSessionStorage(legacyAckKey(kind));
+  if (readPersisted(legacyAckKey(kind)) === "1") {
+    removePersisted(legacyAckKey(kind));
   }
 }
 
@@ -170,19 +143,19 @@ function parseSnapshot(raw: string | null, kind?: RegistrationKind): PreAuthCons
   try {
     const validated = validateSnapshotShape(JSON.parse(raw), kind);
     if (!validated) {
-      if (kind) removeSessionStorage(snapshotKey(kind));
+      if (kind) removePersisted(snapshotKey(kind));
       return null;
     }
     return validated;
   } catch {
-    if (kind) removeSessionStorage(snapshotKey(kind));
+    if (kind) removePersisted(snapshotKey(kind));
     return null;
   }
 }
 
 export function loadPreAuthConsentSnapshot(kind: RegistrationKind): PreAuthConsentSnapshot | null {
   purgeLegacyBooleanAck(kind);
-  const fromSession = parseSnapshot(readSessionStorage(snapshotKey(kind)), kind);
+  const fromSession = parseSnapshot(readPersisted(snapshotKey(kind)), kind);
   if (fromSession) {
     memorySnapshotByKind.delete(kind);
     return fromSession;
@@ -213,7 +186,7 @@ export function savePreAuthConsentSnapshot(
   };
   const validated = validateSnapshotShape(snapshot, kind);
   if (!validated) return false;
-  const persisted = writeSessionStorage(snapshotKey(kind), JSON.stringify(validated));
+  const persisted = writePersisted(snapshotKey(kind), JSON.stringify(validated));
   if (persisted) {
     memorySnapshotByKind.delete(kind);
     return true;
@@ -222,8 +195,8 @@ export function savePreAuthConsentSnapshot(
 }
 
 export function clearPreAuthConsentSnapshot(kind: RegistrationKind): void {
-  removeSessionStorage(snapshotKey(kind));
-  removeSessionStorage(handoffKey(kind));
+  removePersisted(snapshotKey(kind));
+  removePersisted(handoffKey(kind));
   purgeLegacyBooleanAck(kind);
   memorySnapshotByKind.delete(kind);
 }
@@ -276,16 +249,16 @@ export function loadPreAuthConsentAck(
 }
 
 export function markPreAuthHandoffPending(kind: RegistrationKind, attemptId: string): void {
-  writeSessionStorage(handoffKey(kind), attemptId);
+  writePersisted(handoffKey(kind), attemptId);
 }
 
 export function clearPreAuthHandoffPending(kind: RegistrationKind): void {
-  removeSessionStorage(handoffKey(kind));
+  removePersisted(handoffKey(kind));
 }
 
 export function isPreAuthHandoffPending(kind: RegistrationKind): boolean {
   const snapshot = loadPreAuthConsentSnapshot(kind);
-  const pendingAttempt = readSessionStorage(handoffKey(kind));
+  const pendingAttempt = readPersisted(handoffKey(kind));
   if (!snapshot || !pendingAttempt) return false;
   return pendingAttempt === snapshot.attemptId;
 }
@@ -307,7 +280,7 @@ export function bindPreAuthSnapshotToVerifiedUser(kind: RegistrationKind, userId
   }
   if (snapshot.verifiedForUserId === userId) return true;
   const next: PreAuthConsentSnapshot = { ...snapshot, verifiedForUserId: userId };
-  const persisted = writeSessionStorage(snapshotKey(kind), JSON.stringify(next));
+  const persisted = writePersisted(snapshotKey(kind), JSON.stringify(next));
   if (!persisted) return false;
   memorySnapshotByKind.delete(kind);
   return true;
@@ -335,7 +308,7 @@ export function markPreAuthSnapshotConsumed(kind: RegistrationKind, userId: stri
   const snapshot = loadPreAuthConsentSnapshot(kind);
   if (!snapshot) return;
   const next: PreAuthConsentSnapshot = { ...snapshot, consumedForUserId: userId };
-  writeSessionStorage(snapshotKey(kind), JSON.stringify(next));
+  writePersisted(snapshotKey(kind), JSON.stringify(next));
   clearPreAuthHandoffPending(kind);
 }
 

@@ -1,14 +1,18 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
+import { clearPersistedMemoryForTests } from "./browser-persistence.ts";
 import {
   clearAllRegistrationDrafts,
   loadRegistrationDraft,
+  loadRegistrationWizardState,
   mergeRegistrationDraftFields,
   REGISTRATION_DRAFT_TTL_MS,
   saveRegistrationDraft,
+  saveRegistrationWizardState,
 } from "./draft.ts";
+import { resolvePendingLoginRegistrationFromStorage } from "./pending-login-registration.ts";
 
-class MemorySession implements Storage {
+class MemoryStorage implements Storage {
   private map = new Map<string, string>();
   get length() {
     return this.map.size;
@@ -32,19 +36,25 @@ class MemorySession implements Storage {
 
 describe("registration draft", () => {
   beforeEach(() => {
+    const session = new MemoryStorage();
+    const local = new MemoryStorage();
+    (globalThis as { window?: unknown }).window = globalThis;
+    (globalThis as { sessionStorage?: Storage }).sessionStorage = session;
+    (globalThis as { localStorage?: Storage }).localStorage = local;
+    clearPersistedMemoryForTests();
     clearAllRegistrationDrafts();
-    (globalThis as { sessionStorage?: Storage }).sessionStorage = new MemorySession();
   });
 
   it("exposes TTL", () => {
     assert.ok(REGISTRATION_DRAFT_TTL_MS > 0);
   });
 
-  it("round-trips in sessionStorage", () => {
+  it("round-trips in localStorage", () => {
     mergeRegistrationDraftFields("agent", { displayName: "Алекс", city: "Москва" });
     const loaded = loadRegistrationDraft("agent");
     assert.equal(loaded?.fields.displayName, "Алекс");
     assert.equal(loaded?.fields.city, "Москва");
+    assert.ok(localStorage.getItem("remcard.registration.draft.v1:agent"));
     clearAllRegistrationDrafts();
     assert.equal(loadRegistrationDraft("agent"), null);
   });
@@ -65,5 +75,30 @@ describe("registration draft", () => {
     saveRegistrationDraft("agent", { displayName: "A" }, "user-1");
     assert.equal(loadRegistrationDraft("agent", "user-2"), null);
     assert.equal(loadRegistrationDraft("agent", "user-1")?.fields.displayName, "A");
+  });
+
+  it("survives a new tab: empty sessionStorage, populated localStorage", () => {
+    saveRegistrationWizardState({ step: "auth", kind: "agent", updatedAt: Date.now() });
+    saveRegistrationDraft("agent", { displayName: "Алекс", city: "Москва" });
+    sessionStorage.clear();
+    assert.equal(sessionStorage.getItem("remcard.registration.draft.v1:agent"), null);
+    assert.ok(localStorage.getItem("remcard.registration.draft.v1:agent"));
+    assert.equal(loadRegistrationDraft("agent")?.fields.city, "Москва");
+    assert.equal(loadRegistrationWizardState()?.step, "auth");
+    const pending = resolvePendingLoginRegistrationFromStorage();
+    assert.equal(pending.mode, "finish");
+  });
+
+  it("migrates a session-only draft into localStorage on read", () => {
+    const raw = JSON.stringify({
+      kind: "store",
+      fields: { displayName: "Магазин", city: "Сочи" },
+      updatedAt: Date.now(),
+    });
+    sessionStorage.setItem("remcard.registration.draft.v1:store", raw);
+    assert.equal(localStorage.getItem("remcard.registration.draft.v1:store"), null);
+    assert.equal(loadRegistrationDraft("store")?.fields.displayName, "Магазин");
+    assert.ok(localStorage.getItem("remcard.registration.draft.v1:store"));
+    assert.equal(sessionStorage.getItem("remcard.registration.draft.v1:store"), null);
   });
 });

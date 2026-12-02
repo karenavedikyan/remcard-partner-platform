@@ -113,6 +113,7 @@ function renderLogin(props: {
 describe("LoginExperience loginKey registration continuation", () => {
   beforeEach(() => {
     sessionStorage.clear();
+    localStorage.clear();
     clearAllRegistrationDrafts();
     clearPreAuthConsentSnapshot("agent");
     clearPreAuthConsentSnapshot("company");
