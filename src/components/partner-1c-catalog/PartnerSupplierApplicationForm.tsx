@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   categoriesForRole,
   SUPPLIER_DELIVERY,
@@ -14,6 +14,8 @@ import {
 import {
   applicationProblems,
   applicationToApiBody,
+  cardOnlyApiBody,
+  cardProblems,
   copyCardFromPartnerProfile,
   filterCategoriesForRole,
 } from "@/lib/partner-supplier-card/form";
@@ -32,6 +34,8 @@ type Props = {
   question?: string | null;
   saving?: boolean;
   error?: string | null;
+  /** Явное подтверждение после PATCH /card */
+  saveSuccess?: boolean;
   onCancel: () => void;
   onSaveDraft: (body: Record<string, unknown>) => Promise<void>;
   onSubmit: (body: Record<string, unknown>) => Promise<void>;
@@ -67,6 +71,13 @@ function Check({
   );
 }
 
+function scrollToCardIssue(field: string, fallback: HTMLElement | null) {
+  if (typeof document === "undefined") return;
+  const byTestId = document.querySelector(`[data-testid="pc-sme-${field}"]`);
+  const target = (byTestId as HTMLElement | null) ?? fallback;
+  target?.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
 export function PartnerSupplierApplicationForm({
   initial,
   status,
@@ -74,6 +85,7 @@ export function PartnerSupplierApplicationForm({
   question,
   saving,
   error,
+  saveSuccess,
   onCancel,
   onSaveDraft,
   onSubmit,
@@ -82,10 +94,14 @@ export function PartnerSupplierApplicationForm({
   const [form, setForm] = useState(initial);
   const [tried, setTried] = useState(false);
   const [copyNotice, setCopyNotice] = useState<string | null>(null);
-  const problems = useMemo(() => (tried ? applicationProblems(form) : []), [tried, form]);
+  const actionMsgRef = useRef<HTMLDivElement>(null);
+  const approvedEdit = status === "APPROVED";
+  const problems = useMemo(() => {
+    if (!tried) return [];
+    return approvedEdit ? cardProblems(form) : applicationProblems(form);
+  }, [tried, form, approvedEdit]);
   const cats = categoriesForRole(form.supplierRole);
   const needProof = supplierRoleRequiresProof(form.supplierRole);
-  const approvedEdit = status === "APPROVED";
 
   const setFormField = <K extends keyof SupplierApplicationFormState>(
     key: K,
@@ -103,30 +119,16 @@ export function PartnerSupplierApplicationForm({
 
   const handleSubmit = async () => {
     setTried(true);
-    if (applicationProblems(form).length) return;
     if (approvedEdit && onSaveCard) {
-      const body = applicationToApiBody(form, { submit: true });
-      const cardOnly: Record<string, unknown> = {};
-      for (const k of [
-        "supplierDisplayName",
-        "supplierAbout",
-        "supplierLogoUrl",
-        "supplierCity",
-        "supplierAddress",
-        "supplierHours",
-        "supplierContactName",
-        "supplierPhone",
-        "supplierEmail",
-        "supplierSite",
-        "supplierLegalName",
-        "supplierInn",
-        "supplierVat",
-      ]) {
-        cardOnly[k] = body[k];
+      const next = cardProblems(form);
+      if (next.length) {
+        queueMicrotask(() => scrollToCardIssue(next[0].field, actionMsgRef.current));
+        return;
       }
-      await onSaveCard(cardOnly);
+      await onSaveCard(cardOnlyApiBody(form));
       return;
     }
+    if (applicationProblems(form).length) return;
     await onSubmit(applicationToApiBody(form, { submit: true }));
   };
 
@@ -386,7 +388,7 @@ export function PartnerSupplierApplicationForm({
       </section>
 
       <div className="pc-me-live" data-testid="pc-sme-live">
-        {problems.length ? (
+        {!approvedEdit && problems.length ? (
           <div className="notice pc-me-err" role="alert" data-testid="pc-sme-errors">
             <span>
               <strong>Чтобы отправить заявку:</strong>
@@ -401,36 +403,62 @@ export function PartnerSupplierApplicationForm({
         <SupplierCardPreview form={form} verified={status === "APPROVED"} />
       </div>
 
-      {error ? (
+      {!approvedEdit && error ? (
         <p className="notice accent" role="alert">
           {error}
         </p>
       ) : null}
 
-      <div className="row">
-        <button
-          type="button"
-          className="btn primary"
-          data-testid="pc-sme-submit"
-          disabled={saving}
-          onClick={() => void handleSubmit()}
-        >
-          {approvedEdit ? "Сохранить карточку" : "Отправить на модерацию"}
-        </button>
-        {!approvedEdit ? (
+      <div className="pc-me-actions" data-testid="pc-sme-actions">
+        <div ref={actionMsgRef} className="pc-me-actions-msg">
+          {approvedEdit && problems.length ? (
+            <div className="notice pc-me-err" role="alert" data-testid="pc-sme-card-errors">
+              <span>
+                <strong>Исправьте карточку:</strong>
+                <ul>
+                  {problems.map((p) => (
+                    <li key={`${p.field}-${p.message}`}>{p.message}</li>
+                  ))}
+                </ul>
+              </span>
+            </div>
+          ) : null}
+          {approvedEdit && error ? (
+            <p className="notice accent" role="alert" data-testid="pc-sme-save-error">
+              {error}
+            </p>
+          ) : null}
+          {approvedEdit && saveSuccess ? (
+            <p className="notice pc-sup-ok" role="status" data-testid="pc-sme-save-ok">
+              Карточка сохранена
+            </p>
+          ) : null}
+        </div>
+        <div className="row">
           <button
             type="button"
-            className="btn"
-            data-testid="pc-sme-draft"
+            className="btn primary"
+            data-testid="pc-sme-submit"
             disabled={saving}
-            onClick={() => void onSaveDraft(applicationToApiBody(form, { submit: false }))}
+            onClick={() => void handleSubmit()}
           >
-            Сохранить черновик
+            {approvedEdit ? "Сохранить карточку" : "Отправить на модерацию"}
           </button>
-        ) : null}
-        <button type="button" className="btn" onClick={onCancel} disabled={saving}>
-          Отмена
-        </button>
+          {!approvedEdit ? (
+            <button
+              type="button"
+              className="btn"
+              data-testid="pc-sme-draft"
+              disabled={saving}
+              onClick={() => void onSaveDraft(applicationToApiBody(form, { submit: false }))}
+            >
+              Сохранить черновик
+            </button>
+          ) : null}
+          <button type="button" className="btn" onClick={onCancel} disabled={saving}>
+            Отмена
+          </button>
+        </div>
       </div>
       <p className="small">
         Отправка заявки ничего не меняет в вашем каталоге для клиентов, ценах и заявках.
