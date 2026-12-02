@@ -288,7 +288,9 @@ export type ReceivingAppealDetailWire = {
   /** Staff assignable on this appeal's receiving branch (empty when detail is read-only). */
   responsibleOptions?: Array<{ userId: string; displayLabel: string }>;
   /**
-   * Org branches the actor may move this appeal to (owner / head-office manager).
+   * Org branches the actor may move this appeal to (org owner, or staff with
+   * `canChangeAppealBranch` on the appeal's branch). Server-owned indicator —
+   * client must not invent editability from role alone.
    * Absent or empty → branch shown as read-only text (same gate pattern as `responsibleOptions`).
    */
   branchOptions?: Array<{ id: string; label: string }>;

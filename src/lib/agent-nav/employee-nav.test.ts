@@ -9,6 +9,7 @@ import type { ProContextSnapshot } from "@/lib/profile-cabinet-access";
 
 const noFlags = {
   canManageLeads: false,
+  canChangeAppealBranch: false,
   canManageCertificates: false,
   canActivateCertificates: false,
   canViewOwnOperations: false,

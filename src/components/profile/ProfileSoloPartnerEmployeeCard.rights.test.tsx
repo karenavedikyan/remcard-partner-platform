@@ -62,6 +62,22 @@ describe("ProfileSoloPartnerEmployeeCard: persisted rights editing", () => {
     expect(screen.getByTestId("team-perm-ledger")).toBeChecked();
   });
 
+  it("saves and re-reads canChangeAppealBranch («Менять филиал у обращений»)", async () => {
+    const onChanged = await open(
+      employee({ permissions: { canChangeAppealBranch: false, canManageLeads: true } }),
+    );
+    expect(screen.getByTestId("team-perm-appeal-branch")).not.toBeChecked();
+    await userEvent.click(screen.getByTestId("team-perm-appeal-branch"));
+    await userEvent.click(screen.getByRole("button", { name: "Сохранить роль и права" }));
+    await waitFor(() => expect(remcardFetch).toHaveBeenCalledTimes(1));
+    const [, init] = vi.mocked(remcardFetch).mock.calls[0] as [
+      string,
+      { method: string; body: { permissions: Record<string, boolean> } },
+    ];
+    expect(init.body.permissions).toMatchObject({ canChangeAppealBranch: true });
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+  });
+
   it("revoke uses DELETE of the employment row", async () => {
     await open(employee());
     await userEvent.click(screen.getByRole("button", { name: "Отозвать доступ" }));
