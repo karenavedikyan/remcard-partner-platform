@@ -13,6 +13,7 @@ import { patchPartnershipListPreference } from "@/lib/agent-r04/api";
 
 vi.mock("next/navigation", () => ({
   useSearchParams: vi.fn(() => new URLSearchParams()),
+  useRouter: vi.fn(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() })),
 }));
 
 vi.mock("@/lib/agent-r04/api", () => ({
