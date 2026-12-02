@@ -1,8 +1,9 @@
 import "@/app/globals.css";
 import { createRoot } from "react-dom/client";
-import { ThemeProvider } from "@/contexts/ThemeContext";
+import { ThemeProvider, useTheme } from "@/contexts/ThemeContext";
 import { PartnerLinkInvitePanel } from "@/components/partners/PartnerLinkInvitePanel";
 import type { ProProfileResponse } from "@/lib/types";
+import { useEffect } from "react";
 
 const withDirections = {
   user: {
@@ -45,15 +46,28 @@ const withoutDirections = {
 
 const params = new URLSearchParams(window.location.search);
 const mode = params.get("mode") === "blocked" ? "blocked" : "categories";
+const themeParam = params.get("theme") === "dark" ? "dark" : "light";
 
-createRoot(document.getElementById("root")!).render(
-  <ThemeProvider>
-    <div style={{ padding: 16, maxWidth: 720, margin: "0 auto" }}>
+function Harness() {
+  const { setTheme } = useTheme();
+  useEffect(() => {
+    setTheme(themeParam);
+  }, [setTheme, themeParam]);
+
+  return (
+    <div style={{ padding: 16, maxWidth: 720, margin: "0 auto", minHeight: "100vh" }}>
       <PartnerLinkInvitePanel
         meProfile={mode === "blocked" ? withoutDirections : withDirections}
         wizard
         showSectionTitle
+        onOpenInvitesGallery={() => undefined}
       />
     </div>
+  );
+}
+
+createRoot(document.getElementById("root")!).render(
+  <ThemeProvider>
+    <Harness />
   </ThemeProvider>,
 );

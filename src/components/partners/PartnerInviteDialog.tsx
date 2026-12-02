@@ -560,41 +560,49 @@ export function PartnerInviteDialog({
         ) : null}
 
         {!agentCooperationRequest && !issuerRequest && !resolved.blockedReason && resolved.categories.length > 0 ? (
-          <div className={styles.termsList}>
-            {form.rows.map((row, index) => (
-              <div key={row.category} className={styles.termRow}>
-                <div className={styles.termHeader}>
-                  <strong>{categoryLabel(row.category)}</strong>
-                  <label className={styles.exclude}>
+          <div className={styles.publishedTerms} data-testid="partner-invite-published-terms">
+            {form.rows.map((row, index) => {
+              const label = categoryLabel(row.category);
+              return (
+                <div
+                  key={row.category}
+                  className={styles.publishedTerm}
+                  data-included={row.excluded ? undefined : "true"}
+                >
+                  <label className={styles.termInclude}>
                     <input
                       type="checkbox"
-                      checked={row.excluded}
+                      checked={!row.excluded}
                       onChange={(event) =>
                         editForm({
                           type: "set_excluded",
                           index,
-                          excluded: event.target.checked,
+                          excluded: !event.target.checked,
                         })
                       }
                     />
-                    Исключить
+                    <span>{label}</span>
                   </label>
+                  {!row.excluded ? (
+                    <div className={styles.termPercent}>
+                      <TextField
+                        id={`invite-percent-${index}-${row.category.replace(/[^A-Za-z0-9_-]/g, "_")}`}
+                        label={`Процент: ${label}`}
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={row.percent}
+                        onChange={(event) =>
+                          editForm({ type: "set_percent", index, percent: event.target.value })
+                        }
+                      />
+                    </div>
+                  ) : (
+                    <span className={styles.termIdle}>не участвует</span>
+                  )}
                 </div>
-                {!row.excluded ? (
-                  <TextField
-                    id={`invite-percent-${index}-${row.category.replace(/[^A-Za-z0-9_-]/g, "_")}`}
-                    label={`Процент: ${categoryLabel(row.category)}`}
-                    type="number"
-                    min={0}
-                    max={100}
-                    value={row.percent}
-                    onChange={(event) =>
-                      editForm({ type: "set_percent", index, percent: event.target.value })
-                    }
-                  />
-                ) : null}
-              </div>
-            ))}
+              );
+            })}
           </div>
         ) : null}
 
