@@ -1,15 +1,21 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { RemcardApiError, remcardFetch } from "@/lib/api-client";
 import { fetchCertificatePolicyWorkspace } from "@/lib/certificate-policy/api";
 import {
   audienceHasDirectionTabs,
   directionTabCopy,
   inviteDirectionOptions,
+  searchDirectionState,
   searchResultReceivingSide,
   type InviteDirection,
 } from "@/lib/partner-directions/direction";
+import {
+  isPartnershipAlreadyExistsMessage,
+  PARTNERSHIP_ALREADY_EXISTS_GUIDANCE,
+} from "@/lib/mini-app/mini-cert-blocked";
 import {
   buildDirectionalInviteBody,
   defaultInviteOfferForm,
@@ -80,6 +86,18 @@ function partnerTitle(partner: PartnerSearchResult) {
   return partner.organizationName?.trim() || partner.displayName?.trim() || "Партнёр";
 }
 
+/** Existing row for the direction the inviter just tried to open. */
+function partnershipIdForInviteDirection(
+  target: PartnerSearchResult,
+  direction: InviteDirection | null,
+): string | null {
+  if (!direction) return null;
+  const state = searchDirectionState(target);
+  if (direction === "INVITER_RECEIVES") return state.incoming?.partnershipId ?? null;
+  if (direction === "INVITER_ISSUES") return state.outgoing?.partnershipId ?? null;
+  return null;
+}
+
 function inviteControls(root: HTMLElement): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>(
     'a[href],button,input,select,textarea,summary,[tabindex]',
@@ -141,6 +159,7 @@ export function PartnerInviteDialog({
   initialDirection = null,
   audience,
 }: PartnerInviteDialogProps) {
+  const router = useRouter();
   const inviterSide =
     inviterSideProp ??
     profileUserToPartnerSide(meProfile.user, meProfile.organization, meProfile.workingProfile);
@@ -158,6 +177,7 @@ export function PartnerInviteDialog({
       : directionOptions[0].value;
   });
   const issuerRequest = directional && direction === "INVITER_ISSUES";
+  const [existingPartnershipId, setExistingPartnershipId] = useState<string | null>(null);
   const [offer, setOffer] = useState<InviteOfferForm>(defaultInviteOfferForm);
   const offerTouched = useRef(false);
   const receivingDraftRef = useRef<InviteFormSnapshot | null>(null);
@@ -310,6 +330,7 @@ export function PartnerInviteDialog({
       return;
     }
     dispatch({ type: "set_error", error: "" });
+    setExistingPartnershipId(null);
     if (resolved.blockedReason) {
       dispatch({ type: "set_error", error: resolved.blockedReason });
       return;
@@ -411,17 +432,26 @@ export function PartnerInviteDialog({
       if (!mounted.current) return;
       const apiCode =
         caught instanceof RemcardApiError
-          ? (caught.body as { errorCode?: string } | null)?.errorCode
+          ? (caught.body as { errorCode?: string; partnershipId?: string } | null)?.errorCode
           : undefined;
-      dispatch({
-        type: "set_error",
-        error:
-          apiCode === NO_WORKING_DIRECTIONS_CODE
-            ? NO_WORKING_DIRECTIONS_MESSAGE
-            : caught instanceof RemcardApiError
-              ? caught.message
-              : "Не удалось отправить приглашение",
-      });
+      const rawMessage =
+        caught instanceof RemcardApiError
+          ? caught.message
+          : "Не удалось отправить приглашение";
+      if (apiCode === NO_WORKING_DIRECTIONS_CODE) {
+        dispatch({ type: "set_error", error: NO_WORKING_DIRECTIONS_MESSAGE });
+      } else if (isPartnershipAlreadyExistsMessage(rawMessage)) {
+        const fromBody =
+          caught instanceof RemcardApiError
+            ? (caught.body as { partnershipId?: string } | null)?.partnershipId
+            : undefined;
+        setExistingPartnershipId(
+          fromBody?.trim() || partnershipIdForInviteDirection(target, direction) || null,
+        );
+        dispatch({ type: "set_error", error: PARTNERSHIP_ALREADY_EXISTS_GUIDANCE });
+      } else {
+        dispatch({ type: "set_error", error: rawMessage });
+      }
     } finally {
       inFlight.current = false;
       if (mounted.current) setSending(false);
@@ -507,6 +537,7 @@ export function PartnerInviteDialog({
                         receivingDraftRef.current = form;
                       }
                       setDirection(option.value);
+                      setExistingPartnershipId(null);
                       dispatch({ type: "set_error", error: "" });
                     }}
                   />
@@ -665,9 +696,44 @@ export function PartnerInviteDialog({
         />
 
         {form.error ? (
-          <p className={styles.error} role="alert">
-            {form.error}
-          </p>
+          <div className={styles.error} role="alert" data-testid="partner-invite-error">
+            <p>{form.error}</p>
+            {form.error === PARTNERSHIP_ALREADY_EXISTS_GUIDANCE ? (
+              <div className={styles.actions} data-testid="partner-invite-already-exists-actions">
+                <Button
+                  type="button"
+                  data-testid="partner-invite-open-partnership"
+                  disabled={!existingPartnershipId}
+                  onClick={() => {
+                    if (!existingPartnershipId) return;
+                    onClose();
+                    router.push(`/partners?terms=${encodeURIComponent(existingPartnershipId)}`);
+                  }}
+                >
+                  Открыть партнёрство
+                </Button>
+                {directionOptions.length > 1 ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    data-testid="partner-invite-pick-other-direction"
+                    onClick={() => {
+                      const other = directionOptions.find((option) => option.value !== direction);
+                      if (!other) return;
+                      if (direction === "INVITER_RECEIVES") {
+                        receivingDraftRef.current = form;
+                      }
+                      setDirection(other.value);
+                      setExistingPartnershipId(null);
+                      dispatch({ type: "set_error", error: "" });
+                    }}
+                  >
+                    Выбрать другое направление
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
         ) : null}
         </fieldset>
 

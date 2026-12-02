@@ -285,6 +285,15 @@ export function CertificateCreateForm({
     [partners],
   );
 
+  /** Not selectable because the counterparty left required program fields empty. */
+  const programIncompletePartners = useMemo(
+    () =>
+      partners.filter(
+        (p) => p.programReady === false && (p.programMissing?.length ?? 0) > 0,
+      ),
+    [partners],
+  );
+
   // Stays false until the draft scope is resolved and its saved draft applied (or the scope
   // cannot be resolved), so a late hydration can never overwrite a selection made meanwhile.
   const draftSettled =
@@ -846,7 +855,11 @@ export function CertificateCreateForm({
                       })}
                     </div>
                   )}
-                  <BlockedPartnersNotice partners={blockedPartners} inviteHref={partnersInviteHref} />
+                  <BlockedPartnersNotice
+                    partners={blockedPartners}
+                    programIncomplete={programIncompletePartners}
+                    inviteHref={partnersInviteHref}
+                  />
                   <div className={styles.inviteInline}>
                     <div>
                       <strong>Нужен новый партнёр?</strong>
@@ -1103,7 +1116,11 @@ export function CertificateCreateForm({
                     })}
                   </div>
                 )}
-                <BlockedPartnersNotice partners={blockedPartners} inviteHref={partnersInviteHref} />
+                <BlockedPartnersNotice
+                  partners={blockedPartners}
+                  programIncomplete={programIncompletePartners}
+                  inviteHref={partnersInviteHref}
+                />
               </section>
 
               {selectedPartners.length > 0 ? (

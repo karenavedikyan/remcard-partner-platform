@@ -458,4 +458,92 @@ describe("MiniAppCertificateCreate wizard", () => {
       expect(screen.getByTestId("mini-cert-submit-error")).toHaveTextContent(/Лимит пула|пул/i),
     );
   });
+
+  it("needsBranch without selection: title, next step and «Выбрать филиал»", async () => {
+    const onSelectBranch = vi.fn();
+    vi.mocked(miniAppFetchCertificateOptions).mockResolvedValue({
+      partners: [apiPartner("1", "Store")],
+      needsClient: false,
+      needsBranch: true,
+      miniOptionsBlocked: null,
+      miniClients: [],
+      certificateRecommendationIssuerReady: true,
+      certificateRecommendationIssuerMissing: [],
+    });
+    render(
+      <MiniAppCertificateCreate
+        platform="telegram"
+        bootstrap={{
+          ...baseBootstrap,
+          role: "store",
+          branches: [
+            { id: "br-1", label: "Центральный", active: true },
+            { id: "br-2", label: "Северный", active: false },
+          ],
+        }}
+        branchId={null}
+        onBack={() => {}}
+        onSelectBranch={onSelectBranch}
+        onCreated={() => {}}
+      />,
+    );
+    const panel = await screen.findByTestId("mini-cert-blocked");
+    expect(within(panel).getByTestId("mini-cert-blocked-title")).toHaveTextContent(/филиал/i);
+    expect(within(panel).getByTestId("mini-cert-blocked-body")).toHaveTextContent(/главном экране/i);
+    await userEvent.click(within(panel).getByRole("button", { name: "Выбрать филиал" }));
+    expect(onSelectBranch).toHaveBeenCalled();
+  });
+
+  it("empty branch catalog: open full cabinet to profile branches", async () => {
+    const onOpenFullCabinet = vi.fn();
+    vi.mocked(miniAppFetchCertificateOptions).mockResolvedValue({
+      partners: [apiPartner("1", "Store")],
+      needsClient: false,
+      needsBranch: true,
+      miniOptionsBlocked: null,
+      miniClients: [],
+      certificateRecommendationIssuerReady: true,
+      certificateRecommendationIssuerMissing: [],
+    });
+    render(
+      <MiniAppCertificateCreate
+        platform="telegram"
+        bootstrap={{ ...baseBootstrap, role: "store", branches: [], activeBranchId: null }}
+        branchId={null}
+        onBack={() => {}}
+        onOpenFullCabinet={onOpenFullCabinet}
+        onCreated={() => {}}
+      />,
+    );
+    const panel = await screen.findByTestId("mini-cert-blocked");
+    expect(within(panel).getByTestId("mini-cert-blocked-body")).toHaveTextContent(/нет филиала/i);
+    await userEvent.click(within(panel).getByRole("button", { name: "Открыть полный кабинет" }));
+    expect(onOpenFullCabinet).toHaveBeenCalledWith(
+      expect.stringContaining("/profile?section=branches"),
+    );
+  });
+
+  it("miniOptionsBlocked without action shows contact hint", async () => {
+    vi.mocked(miniAppFetchCertificateOptions).mockResolvedValue({
+      partners: [],
+      needsClient: false,
+      needsBranch: false,
+      miniOptionsBlocked: "У вас нет прав на выпуск сертификатов.",
+      miniClients: [],
+      certificateRecommendationIssuerReady: true,
+      certificateRecommendationIssuerMissing: [],
+    });
+    render(
+      <MiniAppCertificateCreate
+        platform="telegram"
+        bootstrap={baseBootstrap}
+        branchId="br-1"
+        onBack={() => {}}
+        onCreated={() => {}}
+      />,
+    );
+    const panel = await screen.findByTestId("mini-cert-blocked");
+    expect(within(panel).getByTestId("mini-cert-blocked-contact")).toHaveTextContent(/руководител/i);
+    expect(within(panel).queryByTestId("mini-cert-blocked-action")).toBeNull();
+  });
 });

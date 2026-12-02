@@ -472,6 +472,8 @@ export function MiniAppRoot({
           fixtureCreateSeed={fixtureCreateSeed}
           fixtureSubmitCertificate={fixtureCreatedCertificate ?? undefined}
           onBack={() => setScreen("home")}
+          onSelectBranch={() => setScreen("home")}
+          onOpenFullCabinet={openProfLink}
           onCreated={(cert) => {
             setCreatedCertificate(cert);
             setScreen("certificate-ready");

@@ -36,6 +36,15 @@ import { miniAppCreateCertificate, miniAppFetchCertificateOptions } from "@/lib/
 import type { MiniAppEmbeddedContext } from "@/lib/mini-app/embedded-context";
 import type { MiniAppBootstrap, MiniAppPlatform } from "@/lib/mini-app/types";
 import {
+  resolveIssuerNotReadyBlocked,
+  resolveLoadErrorBlocked,
+  resolveMiniOptionsBlocked,
+  resolveNeedsBranchBlocked,
+  resolveNoClientsBlocked,
+  resolveNoProgramsBlocked,
+  type MiniCertBlockedView,
+} from "@/lib/mini-app/mini-cert-blocked";
+import {
   clearMiniCertificateCreateDraft,
   loadMiniCertificateCreateDraft,
   reconcileMiniCertificateDraftPartnerKeys,
@@ -70,10 +79,20 @@ type Props = {
   branchId: string | null;
   onCreated: (cert: StoreCertificate) => void;
   onBack: () => void;
+  /** Return to home / branch card when issuance needs a workplace. */
+  onSelectBranch?: () => void;
+  /** Open a path in the full PROF cabinet (absolute URL or path under fullCabinetUrl). */
+  onOpenFullCabinet?: (url: string) => void;
   fixtureCreateSeed?: MiniAppFixtureCreateSeed;
   fixtureSubmitCertificate?: StoreCertificate;
   embeddedContext?: MiniAppEmbeddedContext;
 };
+
+function joinCabinetUrl(base: string, path: string): string {
+  const root = base.replace(/\/+$/, "");
+  const suffix = path.replace(/^\//, "");
+  return `${root}/${suffix}`;
+}
 
 export function MiniAppCertificateCreate({
   platform,
@@ -81,12 +100,14 @@ export function MiniAppCertificateCreate({
   branchId,
   onCreated,
   onBack,
+  onSelectBranch,
+  onOpenFullCabinet,
   fixtureCreateSeed,
   fixtureSubmitCertificate,
   embeddedContext = "default",
 }: Props) {
   const [loadState, setLoadState] = useState<"loading" | "ready" | "blocked">("loading");
-  const [blockMessage, setBlockMessage] = useState("");
+  const [blocked, setBlocked] = useState<MiniCertBlockedView | null>(null);
   const [partners, setPartners] = useState<AvailablePartner[]>([]);
   const [clients, setClients] = useState<Array<{ id: string; label: string }>>([]);
   const [needsClient, setNeedsClient] = useState(
@@ -184,9 +205,14 @@ export function MiniAppCertificateCreate({
     }
   }, []);
 
+  const applyBlocked = useCallback((view: MiniCertBlockedView) => {
+    setBlocked(view);
+    setLoadState("blocked");
+  }, []);
+
   const load = useCallback(async () => {
     setLoadState("loading");
-    setBlockMessage("");
+    setBlocked(null);
     setDraftHydrated(false);
     if (fixtureCreateSeed) {
       const partnerStub: AvailablePartner = {
@@ -223,8 +249,7 @@ export function MiniAppCertificateCreate({
         embeddedContext,
       });
       if (partnersPayload.miniOptionsBlocked) {
-        setBlockMessage(partnersPayload.miniOptionsBlocked);
-        setLoadState("blocked");
+        applyBlocked(resolveMiniOptionsBlocked(partnersPayload.miniOptionsBlocked));
         return;
       }
       setNeedsClient(partnersPayload.needsClient);
@@ -237,8 +262,12 @@ export function MiniAppCertificateCreate({
         const needsDirections =
           missing.some((m) => /направлен/i.test(m.message) || m.code === "directionOrAgent") ||
           /направлен/i.test(joined);
-        setBlockMessage(needsDirections ? NO_WORKING_DIRECTIONS_MESSAGE : joined);
-        setLoadState("blocked");
+        applyBlocked(
+          resolveIssuerNotReadyBlocked(
+            needsDirections ? NO_WORKING_DIRECTIONS_MESSAGE : joined,
+            needsDirections,
+          ),
+        );
         return;
       }
       const withoutGeneral = (partner: AvailablePartner): AvailablePartner => ({
@@ -256,8 +285,7 @@ export function MiniAppCertificateCreate({
       }));
 
       if (partnersPayload.needsClient && !clientRowsFromApi.length) {
-        setBlockMessage("Нет клиентов для выпуска. Добавьте клиента в кабинете PROF.");
-        setLoadState("blocked");
+        applyBlocked(resolveNoClientsBlocked());
         return;
       }
       setClients(clientRowsFromApi);
@@ -266,15 +294,13 @@ export function MiniAppCertificateCreate({
         : partnersPayload.needsClient ? clientRowsFromApi[0]?.id ?? "" : "");
 
       if (partnersPayload.needsBranch && !branchId) {
-        setBlockMessage("Выберите филиал выпуска на главном экране.");
-        setLoadState("blocked");
+        applyBlocked(resolveNeedsBranchBlocked(bootstrap.branches.length > 0));
         return;
       }
 
       const selectable = filterSelectablePartners(rows);
       if (!selectable.length) {
-        setBlockMessage("Нет доступных программ для выпуска. Добавьте партнёрство в полном кабинете.");
-        setLoadState("blocked");
+        applyBlocked(resolveNoProgramsBlocked());
         return;
       }
 
@@ -306,14 +332,17 @@ export function MiniAppCertificateCreate({
       setLoadState("ready");
       setDraftHydrated(true);
     } catch (err) {
-      setBlockMessage(
-        err instanceof RemcardApiError
-          ? err.message
-          : "Не удалось загрузить данные для выпуска. Проверьте подключение к PROF.",
+      applyBlocked(
+        resolveLoadErrorBlocked(
+          err instanceof RemcardApiError
+            ? err.message
+            : "Не удалось загрузить данные для выпуска. Проверьте подключение к PROF.",
+        ),
       );
-      setLoadState("blocked");
     }
   }, [
+    applyBlocked,
+    bootstrap.branches.length,
     bootstrap.role,
     branchId,
     draftScope,
@@ -874,18 +903,53 @@ export function MiniAppCertificateCreate({
     );
   }
 
-  if (loadState === "blocked") {
-    const directionsBlocked = blockMessage === NO_WORKING_DIRECTIONS_MESSAGE;
+  if (loadState === "blocked" && blocked) {
+    const handleBlockedAction = () => {
+      if (blocked.actionKind === "select_branch") {
+        (onSelectBranch ?? onBack)();
+        return;
+      }
+      if (blocked.actionKind === "open_profile_directions") {
+        const href = profileHrefForIssuerFocus("/recommendations/new", "directions");
+        if (onOpenFullCabinet) {
+          onOpenFullCabinet(joinCabinetUrl(bootstrap.fullCabinetUrl, href.replace(/^\//, "")));
+        } else {
+          window.open(href, "_blank", "noopener,noreferrer");
+        }
+        return;
+      }
+      if (
+        blocked.actionKind === "open_full_cabinet" ||
+        blocked.actionKind === "open_partners"
+      ) {
+        const path = blocked.cabinetPath ?? "partners";
+        const url = joinCabinetUrl(bootstrap.fullCabinetUrl, path);
+        if (onOpenFullCabinet) onOpenFullCabinet(url);
+        else window.open(url, "_blank", "noopener,noreferrer");
+      }
+    };
+
     return (
       <MiniAppSubpage title={subpageTitle} onBack={onBack}>
         <div className={styles.blockedPanel} role="alert" data-testid="mini-cert-blocked">
-          <p>{blockMessage}</p>
-          {directionsBlocked ? (
-            <p>
-              <a href={profileHrefForIssuerFocus("/recommendations/new", "directions")}>
-                Открыть профиль
-              </a>
+          <strong className={styles.certMetaTitle} data-testid="mini-cert-blocked-title">
+            {blocked.title}
+          </strong>
+          <p data-testid="mini-cert-blocked-body">{blocked.body}</p>
+          {blocked.contactHint ? (
+            <p className={styles.footnote} data-testid="mini-cert-blocked-contact">
+              {blocked.contactHint}
             </p>
+          ) : null}
+          {blocked.actionLabel ? (
+            <button
+              type="button"
+              className={styles.primaryBtn}
+              data-testid="mini-cert-blocked-action"
+              onClick={handleBlockedAction}
+            >
+              {blocked.actionLabel}
+            </button>
           ) : null}
         </div>
       </MiniAppSubpage>

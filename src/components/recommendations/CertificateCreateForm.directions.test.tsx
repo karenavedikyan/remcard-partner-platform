@@ -53,10 +53,46 @@ describe("CertificateCreateForm directed picker", () => {
     const notice = screen.getByTestId("certificate-blocked-partners");
     const first = within(notice).getByTestId("certificate-blocked-b1");
     expect(first).toHaveAttribute("data-reason", "DIRECTION_NOT_AGREED");
-    expect(within(first).getByRole("link", { name: "Предложить встречное партнёрство" }).getAttribute("href")).toMatch(/^\/partners/);
+    expect(notice).toHaveTextContent("Почему не видно партнёра");
+    expect(within(first).getByRole("link", { name: "Отправить встречное приглашение" }).getAttribute("href")).toMatch(/^\/partners/);
     const second = within(notice).getByTestId("certificate-blocked-b2");
     expect(within(second).getByRole("link", { name: "Возобновить сотрудничество" })).toHaveAttribute("href", "/partners?terms=row-paused");
     expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+  });
+
+  it("shows review_pending as «Ждём ответ партнёра»", async () => {
+    vi.mocked(remcardFetch).mockImplementation(async (path) => {
+      if (path === "/api/store/certificate/available-partners") {
+        return {
+          partners: [partner],
+          blockedPartners: [
+            {
+              partnerUserId: "pending-1",
+              partnershipId: "row-pending",
+              reversePartnershipId: null,
+              storeName: "Ждёт ответа",
+              partnerType: "STORE",
+              reason: "DIRECTION_PENDING",
+              nextStep: "review_pending",
+              message: "Приглашение ожидает ответа партнёра.",
+              status: "INVITED",
+            },
+          ],
+          certificateRecommendationIssuerReady: true,
+          certificateRecommendationIssuerMissing: [],
+        };
+      }
+      return { organization: null, activeBranch: null, role: "SOLO", branches: [] };
+    });
+    render(<CertificateCreateForm />);
+    await waitFor(() => expect(screen.getByText("Готовый Магазин")).toBeVisible());
+    const item = within(screen.getByTestId("certificate-blocked-partners")).getByTestId(
+      "certificate-blocked-pending-1",
+    );
+    expect(within(item).getByRole("link", { name: "Ждём ответ партнёра" })).toHaveAttribute(
+      "href",
+      "/partners?terms=row-pending",
+    );
   });
 
   it("does not render a notice when nothing is blocked", async () => {
@@ -118,7 +154,7 @@ describe("CertificateCreateForm all-zero partner", () => {
     const item = within(notice).getByTestId("certificate-blocked-store-zero");
     expect(item).toHaveAttribute("data-reason", "NO_ISSUABLE_CATEGORIES");
     expect(within(item).getByText(/согласовано 0%/)).toBeVisible();
-    expect(within(item).getByRole("link", { name: "Пересмотреть условия" })).toHaveAttribute("href", "/partners?terms=row-zero");
+    expect(within(item).getByRole("link", { name: "Проверить условия" })).toHaveAttribute("href", "/partners?terms=row-zero");
   });
 });
 

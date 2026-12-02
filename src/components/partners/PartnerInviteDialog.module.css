@@ -234,6 +234,12 @@
 .error {
   color: var(--primary);
   font-size: var(--text-sm);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.error p {
+  margin: 0;
 }
 
 .actions {

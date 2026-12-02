@@ -3,12 +3,26 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PartnerInviteDialog } from "./PartnerInviteDialog";
 import type { PartnerSearchResult, ProProfileResponse } from "@/lib/types";
+import { PARTNERSHIP_ALREADY_EXISTS_GUIDANCE } from "@/lib/mini-app/mini-cert-blocked";
+import { RemcardApiError } from "@/lib/api-client";
 
 const api = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/api-client", () => ({
-  remcardFetch: api,
-  RemcardApiError: class RemcardApiError extends Error {},
+const routerPush = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: routerPush }),
 }));
+vi.mock("@/lib/api-client", () => {
+  class RemcardApiError extends Error {
+    status: number;
+    body: unknown;
+    constructor(status: number, message: string, body: unknown = null) {
+      super(message);
+      this.status = status;
+      this.body = body;
+    }
+  }
+  return { remcardFetch: api, RemcardApiError };
+});
 
 const company = {
   id: "t-company", displayName: "Опт Групп", partnerType: "COMPANY",
@@ -33,6 +47,7 @@ const workspace = {
 };
 
 beforeEach(() => {
+  routerPush.mockReset();
   api.mockReset().mockImplementation(async (url: string) => {
     if (String(url).includes("certificate-policy")) return workspace;
     return { ok: true };
@@ -180,6 +195,48 @@ describe("PartnerInviteDialog directions", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Не удалось отправить приглашение");
     expect(screen.getByLabelText(/Комментарий к приглашению/)).toHaveValue("Черновик");
     expect(screen.getByRole("button", { name: "Отправить приглашение" })).toBeEnabled();
+  });
+
+  it("replaces «Партнёрство уже существует» with guidance and action buttons", async () => {
+    const { onClose } = mount({
+      target: {
+        ...company,
+        partnershipDirections: {
+          outgoing: null,
+          incoming: { partnershipId: "ps-existing", status: "ACTIVE" },
+        },
+      } as PartnerSearchResult,
+    });
+    api.mockImplementation(async (url: string) => {
+      if (String(url).includes("certificate-policy")) return workspace;
+      throw new RemcardApiError(409, "Партнёрство уже существует", {
+        error: "Партнёрство уже существует",
+        partnershipId: "ps-existing",
+      });
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Отправить приглашение" }));
+    const alert = await screen.findByTestId("partner-invite-error");
+    expect(alert).toHaveTextContent(PARTNERSHIP_ALREADY_EXISTS_GUIDANCE);
+    expect(screen.queryByText("Партнёрство уже существует")).toBeNull();
+    expect(screen.getByTestId("partner-invite-already-exists-actions")).toBeVisible();
+
+    await userEvent.click(screen.getByTestId("partner-invite-pick-other-direction"));
+    expect(screen.getByRole("radio", { name: /Мы будем рекомендовать/ })).toBeChecked();
+    expect(screen.queryByTestId("partner-invite-error")).toBeNull();
+
+    api.mockImplementation(async (url: string) => {
+      if (String(url).includes("certificate-policy")) return workspace;
+      throw new RemcardApiError(409, "Партнёрство уже существует", {
+        error: "Партнёрство уже существует",
+        partnershipId: "ps-existing",
+      });
+    });
+    await userEvent.click(screen.getByRole("radio", { name: /Нас будут рекомендовать/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Отправить приглашение" }));
+    await screen.findByTestId("partner-invite-already-exists-actions");
+    await userEvent.click(screen.getByTestId("partner-invite-open-partnership"));
+    expect(onClose).toHaveBeenCalled();
+    expect(routerPush).toHaveBeenCalledWith("/partners?terms=ps-existing");
   });
 
   it("does not double-submit", async () => {

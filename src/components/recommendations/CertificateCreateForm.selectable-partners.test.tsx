@@ -113,13 +113,14 @@ function mockContextAndPartners(partnersPayload = mixedPartnersResponse) {
   });
 }
 
-function expectIneligibleNamesAbsent() {
+function expectIneligibleNotSelectable() {
   expect(screen.queryByText("Ожидают согласования")).not.toBeInTheDocument();
   expect(screen.queryByText(/ещё нельзя добавить/i)).not.toBeInTheDocument();
-  expect(screen.queryByText("Удалённый пользователь")).not.toBeInTheDocument();
   expect(screen.queryByText("Almost Ready")).not.toBeInTheDocument();
   expect(screen.queryByText("Empty Categories Co")).not.toBeInTheDocument();
   expect(screen.queryByText(/профиль партнёра не готов/i)).not.toBeInTheDocument();
+  // programReady=false with programMissing is explained in the blocked notice, not as a checkbox.
+  expect(screen.queryByRole("checkbox", { name: /Удалённый пользователь/i })).not.toBeInTheDocument();
 }
 
 describe("CertificateCreateForm selectable partners only", () => {
@@ -133,13 +134,17 @@ describe("CertificateCreateForm selectable partners only", () => {
     render(<CertificateCreateForm />);
     await waitFor(() => expect(screen.getByRole("heading", { name: "Партнёры" })).toBeVisible());
 
-    expectIneligibleNamesAbsent();
+    expectIneligibleNotSelectable();
     expect(screen.getByText("Agent Partner Co")).toBeVisible();
     expect(screen.getByText("Store Partner LLC")).toBeVisible();
     expect(screen.getByText("Company Partner OOO")).toBeVisible();
     expect(screen.getByText("Specialist Partner")).toBeVisible();
     expect(screen.getAllByRole("checkbox")).toHaveLength(4);
     expect(screen.queryByRole("checkbox", { name: /disabled/i })).not.toBeInTheDocument();
+    const notice = screen.getByTestId("certificate-blocked-partners");
+    expect(within(notice).getByTestId("certificate-blocked-program-store-ghost")).toHaveTextContent(
+      /Партнёр не заполнил: город\/категории/,
+    );
   });
 
   it("specialist dialog lists only eligible partners from the same mixed payload", async () => {
@@ -149,7 +154,7 @@ describe("CertificateCreateForm selectable partners only", () => {
       expect(screen.getByTestId("specialist-certificate-create-step-1")).toBeVisible(),
     );
 
-    expectIneligibleNamesAbsent();
+    expectIneligibleNotSelectable();
     const step = screen.getByTestId("specialist-certificate-create-step-1");
     expect(within(step).getAllByRole("checkbox")).toHaveLength(4);
   });
@@ -186,7 +191,7 @@ describe("CertificateCreateForm selectable partners only", () => {
         screen.getByText(/Нет доступных партнёрств для создания документа/i),
       ).toBeVisible(),
     );
-    expectIneligibleNamesAbsent();
+    expectIneligibleNotSelectable();
 
     const submit = screen.getByRole("button", { name: "Создать рекомендацию" });
     expect(submit).toBeDisabled();
@@ -280,7 +285,7 @@ describe("CertificateCreateForm selectable partners only", () => {
     const user = userEvent.setup();
     render(<CertificateCreateForm />);
     await waitFor(() => expect(screen.getByText("Eligible Only")).toBeVisible());
-    expectIneligibleNamesAbsent();
+    expectIneligibleNotSelectable();
 
     await waitFor(() => {
       const draft = loadRecommendationCreateDraft(scopeSolo);
