@@ -20,6 +20,7 @@ describe("prof-i-team-ui helpers", () => {
   it("manager template excludes payout by default", () => {
     const flags = flagsFromActionIds([
       "clients",
+      "appeal-branch",
       "scan",
       "sale",
       "own",
@@ -28,6 +29,7 @@ describe("prof-i-team-ui helpers", () => {
       "terms",
       "team",
     ]);
+    expect(flags.canChangeAppealBranch).toBe(true);
     expect(flags.canPayBonusCash).toBe(false);
     expect(flags.canPayBonusTransfer).toBe(false);
   });

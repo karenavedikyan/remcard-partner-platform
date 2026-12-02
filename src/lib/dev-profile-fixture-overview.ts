@@ -2,6 +2,7 @@ import type { EmployeesOverviewResponse } from "./employees-overview-types";
 
 const permSales = {
   canManageLeads: true,
+  canChangeAppealBranch: false,
   canManageCertificates: true,
   canActivateCertificates: true,
   canViewOwnOperations: true,

@@ -4,6 +4,7 @@ export const PROF_I_PERMISSIONS_CONTRACT_VERSION = "2026-10-14.1";
 
 export type ProfIActionId =
   | "clients"
+  | "appeal-branch"
   | "scan"
   | "sale"
   | "own"
@@ -16,6 +17,7 @@ export type ProfIActionId =
 
 export type ProfIPermissionFlags = {
   canManageLeads: boolean;
+  canChangeAppealBranch: boolean;
   canManageCertificates: boolean;
   canActivateCertificates: boolean;
   canViewOwnOperations: boolean;
@@ -30,6 +32,7 @@ export type ProfIPermissionFlags = {
 
 const ALL_FLAG_KEYS: (keyof ProfIPermissionFlags)[] = [
   "canManageLeads",
+  "canChangeAppealBranch",
   "canManageCertificates",
   "canActivateCertificates",
   "canViewOwnOperations",
@@ -44,6 +47,7 @@ const ALL_FLAG_KEYS: (keyof ProfIPermissionFlags)[] = [
 
 export const PROF_I_ACTION_TO_FLAG: Record<ProfIActionId, keyof ProfIPermissionFlags> = {
   clients: "canManageLeads",
+  "appeal-branch": "canChangeAppealBranch",
   scan: "canManageCertificates",
   sale: "canActivateCertificates",
   own: "canViewOwnOperations",
@@ -63,7 +67,7 @@ export const PROF_I_TEMPLATE_PRESETS: Record<
   cashier: { name: "Касса", actionIds: ["scan", "sale", "own"] },
   manager: {
     name: "Управление",
-    actionIds: ["clients", "scan", "sale", "own", "ledger", "catalog", "terms", "team"],
+    actionIds: ["clients", "appeal-branch", "scan", "sale", "own", "ledger", "catalog", "terms", "team"],
   },
   finance: { name: "Бухгалтер / просмотр расчётов", actionIds: ["ledger"] },
   payout: { name: "Ответственный за выплаты", actionIds: ["ledger", "cash", "transfer"] },
@@ -74,6 +78,7 @@ export const PROF_I_TEMPLATE_PRESETS: Record<
 function emptyFlags(): ProfIPermissionFlags {
   return {
     canManageLeads: false,
+    canChangeAppealBranch: false,
     canManageCertificates: false,
     canActivateCertificates: false,
     canViewOwnOperations: false,
@@ -110,6 +115,7 @@ export function actionIdsFromFlags(flags: ProfIPermissionFlags): ProfIActionId[]
 export function permissionLabelsFromFlags(flags: ProfIPermissionFlags): string[] {
   const labels: Record<ProfIActionId, string> = {
     clients: "Клиенты и рекомендации",
+    "appeal-branch": "Менять филиал у обращений",
     scan: "Сканирование сертификатов",
     sale: "Продажа с начислением",
     own: "Свои операции",

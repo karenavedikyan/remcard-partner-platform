@@ -139,13 +139,24 @@ describe("ReceivingAppealProfDrawerForm branch field", () => {
     confirmSpy.mockRestore();
   });
 
-  it("keeps branch as text when branchOptions absent (employee)", () => {
+  it("keeps branch as text when branchOptions absent (no canChangeAppealBranch)", () => {
     const detail = parseProfAppealDetailWire(
       detailEnvelope({ branchOptions: undefined }),
     )!;
     render(<ReceivingAppealProfDrawerForm detail={detail} />);
     expect(screen.queryByTestId("ca-prof-field-branch-select")).not.toBeInTheDocument();
     expect(screen.getByTestId("ca-prof-field-branch-readonly")).toHaveTextContent("Филиал Север");
+  });
+
+  it("branch select appears only when server sends branchOptions (owner or canChangeAppealBranch)", () => {
+    const withFlag = parseProfAppealDetailWire(detailEnvelope())!;
+    const { rerender } = render(<ReceivingAppealProfDrawerForm detail={withFlag} />);
+    expect(screen.getByTestId("ca-prof-field-branch-select")).toBeInTheDocument();
+
+    const withoutFlag = parseProfAppealDetailWire(detailEnvelope({ branchOptions: [] }))!;
+    rerender(<ReceivingAppealProfDrawerForm detail={withoutFlag} />);
+    expect(screen.queryByTestId("ca-prof-field-branch-select")).not.toBeInTheDocument();
+    expect(screen.getByTestId("ca-prof-field-branch-readonly")).toBeInTheDocument();
   });
 
   it("cancelling confirm leaves branch and responsible unchanged", async () => {
