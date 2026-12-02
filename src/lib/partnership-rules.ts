@@ -10,6 +10,9 @@ import { isAgentCooperationInviter } from "@/lib/partnership-agent-inviter";
 
 export const GENERAL_PARTNERSHIP_CATEGORY = "general";
 export const DEFAULT_GENERAL_PERCENT = 10;
+export const NO_WORKING_DIRECTIONS_CODE = "NO_WORKING_DIRECTIONS";
+export const NO_WORKING_DIRECTIONS_MESSAGE =
+  "Заполните направления работы в профиле";
 export const INVITE_PARTNER_UNKNOWN_BLOCK_MESSAGE =
   "Не удалось определить условия партнёра. Приглашение пока недоступно";
 
@@ -34,6 +37,12 @@ export type PartnerSideProfile = {
   partnerActivities?: string[];
   storeCategories: string[];
   specializations: string[];
+  /**
+   * Направления работы (workingProfile.effectiveProductCategoryIds /
+   * workingProductCategoryIds / tradeTermCategories с бэкенда).
+   * Имеют приоритет над storeCategories при сборке строк условий.
+   */
+  workingProductCategoryIds?: string[];
   /**
    * true — владелец организации типа STORE (подтверждено сервером).
    * false — организация подтверждена, но не STORE.
@@ -94,10 +103,23 @@ export const SEARCH_ROLE_OPTIONS: ReadonlyArray<{
 ];
 
 function filterProfileCategories(values: string[] | undefined | null): string[] {
-  return [...(values ?? [])].filter((value) => value && value !== "all");
+  return [...(values ?? [])].filter(
+    (value) =>
+      Boolean(value) &&
+      value !== "all" &&
+      value !== GENERAL_PARTNERSHIP_CATEGORY,
+  );
 }
 
+/**
+ * Категории для условий стороны: направления работы → storeCategories → specializations.
+ * `general` и `all` в новые приглашения не попадают.
+ */
 export function tradeSideTermCategories(user: PartnerSideProfile): string[] {
+  const working = filterProfileCategories(user.workingProductCategoryIds);
+  if (working.length > 0) {
+    return working;
+  }
   const stores = filterProfileCategories(user.storeCategories);
   if (stores.length > 0) {
     return stores;
@@ -207,6 +229,9 @@ export function validateInviteRows(rows: InviteTermRow[]): string | null {
   if (active.length === 0) {
     return "Отметьте хотя бы одну категорию без исключения";
   }
+  if (active.some((row) => row.category === GENERAL_PARTNERSHIP_CATEGORY || row.category === "all")) {
+    return NO_WORKING_DIRECTIONS_MESSAGE;
+  }
   for (const row of active) {
     const value = Number(row.percent);
     if (!Number.isFinite(value) || value < 0 || value > 100) {
@@ -219,13 +244,20 @@ export function validateInviteRows(rows: InviteTermRow[]): string | null {
 export function profileUserToPartnerSide(
   user: ProProfileUser,
   organization: { partnerType: string | null } | null,
+  workingProfile?: {
+    effectiveProductCategoryIds?: string[];
+    productCategoryIds?: string[];
+  } | null,
 ): PartnerSideProfile {
+  const fromWorking =
+    workingProfile?.effectiveProductCategoryIds ?? workingProfile?.productCategoryIds ?? [];
   return {
     id: user.id,
     partnerType: user.partnerType,
     partnerActivities: user.partnerActivities,
     storeCategories: user.storeCategories,
     specializations: user.specializations,
+    workingProductCategoryIds: [...fromWorking],
     isStoreOwner:
       organization == null
         ? undefined
@@ -252,6 +284,7 @@ export function searchResultToPartnerSide(target: PartnerSearchResult): PartnerS
     partnerType: target.partnerType ?? null,
     storeCategories: target.storeCategories ?? [],
     specializations: target.specializations ?? [],
+    workingProductCategoryIds: [...(target.productCategoryIds ?? [])],
     isStoreOwner,
     organizationName: target.organizationName ?? null,
   };
@@ -262,6 +295,7 @@ export function inviteSideStableKey(side: PartnerSideProfile): string {
     side.id,
     side.partnerType ?? "",
     side.isStoreOwner === true ? "1" : side.isStoreOwner === false ? "0" : "?",
+    (side.workingProductCategoryIds ?? []).join(","),
     side.storeCategories.join(","),
     side.specializations.join(","),
   ].join("\0");

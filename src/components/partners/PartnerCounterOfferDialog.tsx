@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { RemcardApiError, remcardFetch } from "@/lib/api-client";
+import { displayCategoryLabel } from "@/lib/category-display";
 import { categoryLabel } from "@/lib/partnership-labels";
 import { parsePoolPercentInput } from "@/lib/parse-pool-percent";
 import {
-  GENERAL_PARTNERSHIP_CATEGORY,
   inviteRowsToTerms,
+  NO_WORKING_DIRECTIONS_MESSAGE,
   partnershipInviteTermsEmpty,
   type InviteTermRow,
   type PartnershipActionKind,
@@ -14,6 +15,7 @@ import {
 import type { Partnership } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/FormField";
+import { WorkingDirectionsRequiredNotice } from "./WorkingDirectionsRequiredNotice";
 import styles from "./PartnerInviteDialog.module.css";
 
 type OrgLimitRow = {
@@ -41,15 +43,13 @@ function rowsFromPartnershipTerms(partnership: Partnership): InviteTermRow[] {
 }
 
 function rowsFromLimits(limits: OrgLimitRow[]): InviteTermRow[] {
-  return limits.map((l) => ({
-    category: l.category,
-    percent: l.poolPercent == null ? "" : String(l.poolPercent),
-    excluded: false,
-  }));
-}
-
-function emptyDraftRow(): InviteTermRow[] {
-  return [{ category: GENERAL_PARTNERSHIP_CATEGORY, percent: "", excluded: false }];
+  return limits
+    .filter((l) => l.category && l.category !== "general" && l.category !== "all")
+    .map((l) => ({
+      category: l.category,
+      percent: l.poolPercent == null ? "" : String(l.poolPercent),
+      excluded: false,
+    }));
 }
 
 export function PartnerCounterOfferDialog({
@@ -60,7 +60,7 @@ export function PartnerCounterOfferDialog({
   onSent,
 }: PartnerCounterOfferDialogProps) {
   const [rows, setRows] = useState<InviteTermRow[]>([]);
-  const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "error" | "blocked">("loading");
   const [loadError, setLoadError] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -87,13 +87,23 @@ export function PartnerCounterOfferDialog({
       .then((data) => {
         if (cancelled) return;
         const fromOrg = rowsFromLimits(data.limits ?? []);
-        setRows(fromOrg.length ? fromOrg : emptyDraftRow());
-        setLoadState("ready");
+        if (fromOrg.length) {
+          setRows(fromOrg);
+          setLoadState("ready");
+          return;
+        }
+        if (pendingTerms.length) {
+          setRows(pendingTerms);
+          setLoadState("ready");
+          return;
+        }
+        setRows([]);
+        setLoadState("blocked");
       })
       .catch((caught) => {
         if (cancelled) return;
         setLoadError(
-          caught instanceof RemcardApiError ? caught.message : "Не удалось загрузить общие условия",
+          caught instanceof RemcardApiError ? caught.message : "Не удалось загрузить условия",
         );
         if (pendingTerms.length) {
           setRows(pendingTerms);
@@ -111,9 +121,9 @@ export function PartnerCounterOfferDialog({
 
   async function submit() {
     setError("");
-    const active = rows.filter((r) => !r.excluded && r.category);
+    const active = rows.filter((r) => !r.excluded && r.category && r.category !== "general");
     if (!active.length) {
-      setError("Укажите хотя бы одну категорию");
+      setError(NO_WORKING_DIRECTIONS_MESSAGE);
       return;
     }
     for (const row of active) {
@@ -129,7 +139,7 @@ export function PartnerCounterOfferDialog({
         method: "PATCH",
         body: {
           action: patchAction,
-          terms: inviteRowsToTerms(rows).map((term) => ({
+          terms: inviteRowsToTerms(active).map((term) => ({
             ...term,
             categoryLabel: categoryLabel(term.category),
           })),
@@ -170,11 +180,17 @@ export function PartnerCounterOfferDialog({
             </button>
           </p>
         ) : null}
+        {loadState === "blocked" ? (
+          <WorkingDirectionsRequiredNotice
+            returnTo="/partners"
+            testId="counter-offer-directions-required"
+          />
+        ) : null}
         {loadState === "ready" ? (
           <div className={styles.termsList}>
             {rows.map((row, index) => (
               <div key={`${row.category}-${index}`} className={styles.termRow}>
-                <strong>{categoryLabel(row.category)}</strong>
+                <strong>{displayCategoryLabel(row.category)}</strong>
                 <TextField
                   label="Общий %"
                   type="text"
@@ -196,7 +212,10 @@ export function PartnerCounterOfferDialog({
           </p>
         ) : null}
         <div className={styles.actions}>
-          <Button disabled={busy || sending || loadState !== "ready"} onClick={() => void submit()}>
+          <Button
+            disabled={busy || sending || loadState !== "ready"}
+            onClick={() => void submit()}
+          >
             {sending ? "Отправка…" : "Отправить"}
           </Button>
           <Button variant="secondary" disabled={sending} onClick={onClose}>

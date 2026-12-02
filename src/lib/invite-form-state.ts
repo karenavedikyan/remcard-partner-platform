@@ -1,13 +1,14 @@
 import {
   buildDefaultInviteRows,
-  buildGeneralInviteRow,
   type InviteTermRow,
 } from "./partnership-rules";
 
 export type InviteFormSnapshot = {
   resetKey: string;
   rows: InviteTermRow[];
+  /** @deprecated Always false; kept so older call sites compile during migration. */
   useGeneralFallback: boolean;
+  /** @deprecated Always false; general confirmation removed. */
   generalConfirmed: boolean;
   note: string;
   error: string;
@@ -56,7 +57,7 @@ export function createInitialInviteFormState(
   return {
     resetKey,
     rows: [],
-    useGeneralFallback: true,
+    useGeneralFallback: false,
     generalConfirmed: false,
     note: "",
     error: "",
@@ -102,11 +103,12 @@ export function updateInviteNote(state: InviteFormSnapshot, note: string): Invit
   return { ...state, note };
 }
 
+/** @deprecated No-op; general confirmation removed from invite forms. */
 export function updateInviteGeneralConfirmed(
   state: InviteFormSnapshot,
-  generalConfirmed: boolean,
+  _generalConfirmed: boolean,
 ): InviteFormSnapshot {
-  return { ...state, generalConfirmed };
+  return { ...state, generalConfirmed: false };
 }
 
 export function setInviteFormError(state: InviteFormSnapshot, error: string): InviteFormSnapshot {
@@ -114,5 +116,5 @@ export function setInviteFormError(state: InviteFormSnapshot, error: string): In
 }
 
 export function activeInviteRows(state: InviteFormSnapshot): InviteTermRow[] {
-  return state.useGeneralFallback ? [buildGeneralInviteRow()] : state.rows;
+  return state.rows;
 }

@@ -12,18 +12,18 @@ import {
   createInitialInviteFormState,
   setInviteFormError,
   syncInviteFormState,
-  updateInviteGeneralConfirmed,
   updateInviteNote,
   updateInviteRowExcluded,
   updateInviteRowPercent,
   type InviteFormSnapshot,
 } from "@/lib/invite-form-state";
 import {
-  DEFAULT_GENERAL_PERCENT,
-  GENERAL_PARTNERSHIP_CATEGORY,
   inviteRowsToTerms,
+  NO_WORKING_DIRECTIONS_CODE,
+  NO_WORKING_DIRECTIONS_MESSAGE,
   validateInviteRows,
 } from "@/lib/partnership-rules";
+import { WorkingDirectionsRequiredNotice } from "@/components/partners/WorkingDirectionsRequiredNotice";
 import {
   miniAppCreateDiscussionInvite,
   miniAppCreateLinkInvite,
@@ -77,7 +77,6 @@ type InviteFormAction =
   | { type: "set_percent"; index: number; percent: string }
   | { type: "set_excluded"; index: number; excluded: boolean }
   | { type: "set_note"; note: string }
-  | { type: "set_general_confirmed"; generalConfirmed: boolean }
   | { type: "set_error"; error: string };
 
 function inviteFormReducer(state: InviteFormSnapshot, action: InviteFormAction): InviteFormSnapshot {
@@ -93,8 +92,6 @@ function inviteFormReducer(state: InviteFormSnapshot, action: InviteFormAction):
       return updateInviteRowExcluded(state, action.index, action.excluded);
     case "set_note":
       return updateInviteNote(state, action.note);
-    case "set_general_confirmed":
-      return updateInviteGeneralConfirmed(state, action.generalConfirmed);
     case "set_error":
       return setInviteFormError(state, action.error);
     default:
@@ -108,6 +105,10 @@ function transportErrorMessage(err: unknown, fallback: string): { message: strin
     return { message: MINI_INVITE_UNKNOWN_OUTCOME_HINT, unknownOutcome: true };
   }
   if (err instanceof RemcardApiError) {
+    const code = (err.body as { errorCode?: string } | null)?.errorCode;
+    if (code === NO_WORKING_DIRECTIONS_CODE) {
+      return { message: NO_WORKING_DIRECTIONS_MESSAGE, unknownOutcome: false };
+    }
     return { message: err.message || fallback, unknownOutcome: false };
   }
   return { message: fallback, unknownOutcome: false };
@@ -293,9 +294,6 @@ export function MiniAppInvitePartner({
     if (draft) {
       draftToRestore.current = null;
       if (draft.intendedType === intendedType) {
-        if (draft.generalConfirmed && form.useGeneralFallback) {
-          dispatch({ type: "set_general_confirmed", generalConfirmed: true });
-        }
         form.rows.forEach((row, index) => {
           const saved = draft.rows.find(({ category }) => category === row.category);
           if (!saved) return;
@@ -315,7 +313,7 @@ export function MiniAppInvitePartner({
       intendedType,
       templateId,
       note: form.note,
-      generalConfirmed: form.generalConfirmed,
+      generalConfirmed: false,
       rows: form.rows.map((row) => ({
         category: row.category,
         percent: row.percent,
@@ -326,10 +324,8 @@ export function MiniAppInvitePartner({
     created,
     draftKey,
     fixtureInviteLink,
-    form.generalConfirmed,
     form.note,
     form.rows,
-    form.useGeneralFallback,
     intendedType,
     inviteContext,
     partnerName,
@@ -391,11 +387,13 @@ export function MiniAppInvitePartner({
       if (serverPlan?.error) {
         errors.terms = serverPlan.error;
       } else {
-        const active = activeInviteRows(form);
-        const validation = validateInviteRows(active);
-        if (validation) errors.terms = validation;
-        if (form.useGeneralFallback && !form.generalConfirmed) {
-          errors.terms = `Подтвердите общие условия: «${categoryLabel(GENERAL_PARTNERSHIP_CATEGORY)}» — ${DEFAULT_GENERAL_PERCENT}%`;
+        const categories = serverPlan?.categories ?? [];
+        if (categories.length === 0) {
+          errors.terms = NO_WORKING_DIRECTIONS_MESSAGE;
+        } else {
+          const active = activeInviteRows(form);
+          const validation = validateInviteRows(active);
+          if (validation) errors.terms = validation;
         }
         if (!intendedType) errors.type = "Выберите предполагаемый тип партнёра";
       }
@@ -783,17 +781,12 @@ export function MiniAppInvitePartner({
                   <p className={styles.scanBad} role="alert" data-testid="mini-invite-terms-blocked">
                     {termsError}
                   </p>
-                ) : form.useGeneralFallback ? (
-                  <label className={styles.inviteTermRow}>
-                    <input
-                      type="checkbox"
-                      checked={form.generalConfirmed}
-                      onChange={(e) =>
-                        dispatch({ type: "set_general_confirmed", generalConfirmed: e.target.checked })
-                      }
-                    />
-                    Подтверждаю общие условия ({DEFAULT_GENERAL_PERCENT}%)
-                  </label>
+                ) : (serverPlan?.categories ?? []).length === 0 ? (
+                  <WorkingDirectionsRequiredNotice
+                    returnTo="/partners"
+                    testId="mini-invite-directions-required"
+                    className={styles.infoCardText}
+                  />
                 ) : (
                   form.rows.map((row, index) => (
                     <div key={row.category} className={styles.inviteTermRow}>

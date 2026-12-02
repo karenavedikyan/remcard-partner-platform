@@ -277,6 +277,13 @@ export function BusinessWorkingProfileWizard({
       return;
     }
     if (step === 1) {
+      if (next.productCategoryIds.length === 0 && next.serviceSpecializationIds.length === 0) {
+        setBanner({
+          kind: "error",
+          text: "Заполните направления работы в профиле",
+        });
+        return;
+      }
       const ok = await persistServer(next);
       if (ok) setStep(2);
       return;
@@ -284,6 +291,13 @@ export function BusinessWorkingProfileWizard({
     if (step === 2) {
       const ok = await persistServer(next);
       if (ok) setStep(3);
+      return;
+    }
+    if (next.productCategoryIds.length === 0 && next.serviceSpecializationIds.length === 0) {
+      setBanner({
+        kind: "error",
+        text: "Заполните направления работы в профиле",
+      });
       return;
     }
     const ok = await persistServer(next);
@@ -415,7 +429,7 @@ export function BusinessWorkingProfileWizard({
                 >
                   <span className={styles.stepNumber}>{i < step ? "✓" : i + 1}</span>
                   <span>{label}</span>
-                  {i === 1 || i === 2 ? <small>необязательно</small> : null}
+                  {i === 2 ? <small>необязательно</small> : null}
                 </button>
               </li>
             ))}

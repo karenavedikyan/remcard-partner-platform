@@ -233,6 +233,15 @@ export function SpecialistWorkingProfileWizard({
       return;
     }
     if (step === 1) {
+      const products = draft.productCategoryIds?.length ?? 0;
+      const services = draft.serviceSpecializationIds?.length ?? 0;
+      if (products === 0 && services === 0) {
+        setBanner({
+          kind: "error",
+          text: "Заполните направления работы в профиле",
+        });
+        return;
+      }
       await persist(2, draft);
       return;
     }
@@ -250,6 +259,17 @@ export function SpecialistWorkingProfileWizard({
         text: "Сначала выберите, как поступить с конфликтом версии.",
       });
       return;
+    }
+    {
+      const products = draft.productCategoryIds?.length ?? 0;
+      const services = draft.serviceSpecializationIds?.length ?? 0;
+      if (products === 0 && services === 0) {
+        setBanner({
+          kind: "error",
+          text: "Заполните направления работы в профиле",
+        });
+        return;
+      }
     }
     setSaving(true);
     setBanner(null);
@@ -491,7 +511,7 @@ export function SpecialistWorkingProfileWizard({
                 >
                   <span className={styles.stepNumber}>{i < step ? "✓" : i + 1}</span>
                   <span>{label}</span>
-                  {i === 1 || i === 2 ? <small>необязательно</small> : null}
+                  {i === 2 ? <small>необязательно</small> : null}
                 </button>
               </li>
             ))}

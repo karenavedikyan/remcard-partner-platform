@@ -30,6 +30,8 @@ import {
   type MiniCertificateCreateAttemptRecord,
 } from "@/lib/mini-app/mini-certificate-create-attempt";
 import { displayCategoryLabel } from "@/lib/category-display";
+import { NO_WORKING_DIRECTIONS_MESSAGE } from "@/lib/partnership-rules";
+import { profileHrefForIssuerFocus } from "@/lib/recommendation-profile-focus";
 import { miniAppCreateCertificate, miniAppFetchCertificateOptions } from "@/lib/mini-app/api";
 import type { MiniAppEmbeddedContext } from "@/lib/mini-app/embedded-context";
 import type { MiniAppBootstrap, MiniAppPlatform } from "@/lib/mini-app/types";
@@ -229,16 +231,24 @@ export function MiniAppCertificateCreate({
       setNeedsBranch(partnersPayload.needsBranch);
       if (partnersPayload.certificateRecommendationIssuerReady === false) {
         const missing = partnersPayload.certificateRecommendationIssuerMissing ?? [];
-        setBlockMessage(
-          missing.length
-            ? missing.map((m) => m.message).join(" ")
-            : "Профиль выпускающего не готов. Завершите настройку в полном кабинете.",
-        );
+        const joined = missing.length
+          ? missing.map((m) => m.message).join(" ")
+          : "Профиль выпускающего не готов. Завершите настройку в полном кабинете.";
+        const needsDirections =
+          missing.some((m) => /направлен/i.test(m.message) || m.code === "directionOrAgent") ||
+          /направлен/i.test(joined);
+        setBlockMessage(needsDirections ? NO_WORKING_DIRECTIONS_MESSAGE : joined);
         setLoadState("blocked");
         return;
       }
-      const rows = [...(partnersPayload.partners ?? [])];
-      if (partnersPayload.selfScanPartner) rows.push(partnersPayload.selfScanPartner);
+      const withoutGeneral = (partner: AvailablePartner): AvailablePartner => ({
+        ...partner,
+        categories: partner.categories.filter(
+          (c) => c.category !== "general" && c.category !== "all",
+        ),
+      });
+      const rows = (partnersPayload.partners ?? []).map(withoutGeneral);
+      if (partnersPayload.selfScanPartner) rows.push(withoutGeneral(partnersPayload.selfScanPartner));
       setPartners(rows);
       const clientRowsFromApi = (partnersPayload.miniClients ?? []).map((c) => ({
         id: c.id,
@@ -865,10 +875,18 @@ export function MiniAppCertificateCreate({
   }
 
   if (loadState === "blocked") {
+    const directionsBlocked = blockMessage === NO_WORKING_DIRECTIONS_MESSAGE;
     return (
       <MiniAppSubpage title={subpageTitle} onBack={onBack}>
-        <div className={styles.blockedPanel} role="alert">
+        <div className={styles.blockedPanel} role="alert" data-testid="mini-cert-blocked">
           <p>{blockMessage}</p>
+          {directionsBlocked ? (
+            <p>
+              <a href={profileHrefForIssuerFocus("/recommendations/new", "directions")}>
+                Открыть профиль
+              </a>
+            </p>
+          ) : null}
         </div>
       </MiniAppSubpage>
     );
