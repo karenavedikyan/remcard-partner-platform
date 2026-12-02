@@ -19,9 +19,16 @@ describe("admin-suppliers wire contract", () => {
 
   it("returns detail with profile and categories", () => {
     const detail = fixtureAdminSupplierDetail("tandoor");
-    expect(detail?.profile.name).toBe("Тандор");
+    expect(detail?.profile.name).toBe("Оптовик");
+    expect(detail?.profile.supplierDisplayName).toBe("Тандор");
     expect(detail?.categories.length).toBeGreaterThan(0);
     expect(detail?.org.organizationId).toBe("tandoor");
+  });
+
+  it("list exposes both organization name and trade name for bootstrap supplier", () => {
+    const tandoor = fixtureListAdminSuppliers("ALL").find((r) => r.organizationId === "tandoor");
+    expect(tandoor?.name).toBe("Оптовик");
+    expect(tandoor?.supplierDisplayName).toBe("Тандор");
   });
 
   it("approve sends categories shape", () => {

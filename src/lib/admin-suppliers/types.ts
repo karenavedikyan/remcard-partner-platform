@@ -14,7 +14,10 @@ export type AdminSupplierCategoryWire = {
 
 export type AdminSupplierListItemWire = {
   organizationId: string;
+  /** Реальное название организации. */
   name: string;
+  /** Торговое название для партнёров/публички; пусто → партнёрам показывают name. */
+  supplierDisplayName?: string | null;
   status: SupplierApplicationStatus;
   applicationSubmittedAt: string;
   isBootstrapSupplier: boolean;
@@ -26,6 +29,7 @@ export type AdminSupplierListItemWire = {
 
 export type AdminSupplierProfileWire = {
   name?: string;
+  supplierDisplayName?: string | null;
   supplierRoleLabel?: string;
   supplierRole?: string;
   city?: string | null;

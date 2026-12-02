@@ -24,7 +24,10 @@ export async function fetchAdminSuppliers(
     return fixtureListAdminSuppliers(status);
   }
   const qs = status && status !== "ALL" ? `?status=${encodeURIComponent(status)}` : "";
-  return remcardFetch<AdminSupplierListItemWire[]>(`${BASE}${qs}`);
+  const data = await remcardFetch<
+    AdminSupplierListItemWire[] | { items: AdminSupplierListItemWire[] }
+  >(`${BASE}${qs}`);
+  return Array.isArray(data) ? data : (data.items ?? []);
 }
 
 export async function fetchAdminSupplierDetail(
