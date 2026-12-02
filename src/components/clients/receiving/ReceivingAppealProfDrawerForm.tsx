@@ -11,11 +11,14 @@ import {
   type RefObject,
 } from "react";
 import {
+  APPEAL_BRANCH_CHANGE_RESET_RESPONSIBLE_CONFIRM,
   buildProfProfilePatchBody,
   profProfilePatchHasFieldChanges,
   profRowSourceLabel,
+  wouldResetResponsibleOnBranchChange,
   type ProfAppealDetailState,
   type ProfAppealProfilePatchBody,
+  type ReceivingAppealBranchOptionWire,
   type ReceivingAppealExternalRefWire,
   type ReceivingAppealResponsibleWire,
   parseProfAppealDetailWire,
@@ -27,6 +30,7 @@ import {
   type ReceivingPartnerSettings,
   type ReceivingReadScope,
 } from "@/lib/clients-parity/receiving-appeals-api";
+import { RECEIVING_UNASSIGNED_BRANCH_LABEL } from "./receiving-branch-scope";
 import { useCopyDisplayedValue } from "./useCopyDisplayedValue";
 
 export type ReceivingAppealProfDrawerFormHandle = {
@@ -55,6 +59,7 @@ type ProfileBaseline = ProfAppealProfilePatchBody & {
   originKind: "CERTIFICATE" | "MANUAL" | "PRODUCT_QUESTION";
   externalRefs: ReceivingAppealExternalRefWire[];
   responsibleUserId: string | null;
+  branchId: string | null;
 };
 
 type FormDraft = {
@@ -68,6 +73,7 @@ type FormDraft = {
   erpDocumentNumber: string;
   manualSourceKey: string;
   responsibleUserId: string;
+  branchId: string;
   externalRefs: ReceivingAppealExternalRefWire[];
 };
 
@@ -92,6 +98,26 @@ export function responsibleSelectOptions(
   return items;
 }
 
+export function branchSelectOptions(
+  options: ReceivingAppealBranchOptionWire[],
+  current?: { id?: string | null; label?: string | null } | null,
+): Array<{ value: string; label: string }> {
+  const items: Array<{ value: string; label: string }> = [];
+  const seen = new Set<string>();
+  for (const opt of options) {
+    const id = opt.id.trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    items.push({ value: id, label: opt.label.trim() || id });
+  }
+  const cur = current?.id?.trim();
+  const curLabel = current?.label?.trim();
+  if (cur && !seen.has(cur)) {
+    items.push({ value: cur, label: curLabel || RECEIVING_UNASSIGNED_BRANCH_LABEL });
+  }
+  return items;
+}
+
 function draftFromDetail(detail: ProfAppealDetailState): FormDraft {
   const a = detail.appeal;
   return {
@@ -105,6 +131,7 @@ function draftFromDetail(detail: ProfAppealDetailState): FormDraft {
     erpDocumentNumber: a.erpDocumentNumber?.trim() ?? "",
     manualSourceKey: a.manualSourceKey?.trim() ?? "",
     responsibleUserId: a.responsible?.userId?.trim() ?? "",
+    branchId: a.receivingBranchId?.trim() ?? "",
     externalRefs: a.externalRefs.map((ref) => ({ ...ref })),
   };
 }
@@ -127,6 +154,7 @@ function patchShapeFromDraft(detail: ProfAppealDetailState, draft: FormDraft): P
     erpDocumentNumber: draft.erpDocumentNumber || null,
     manualSourceKey: draft.manualSourceKey || null,
     responsibleUserId: draft.responsibleUserId.trim() || null,
+    branchId: draft.branchId.trim() || null,
     externalRefs: draft.externalRefs,
   };
 }
@@ -182,14 +210,27 @@ export const ReceivingAppealProfDrawerForm = forwardRef<
 
   const channels = useMemo(() => receivingManualChannelOptions(settings), [settings]);
   const isManual = detail.appeal.originKind === "MANUAL";
-  const canPickResponsible = !readOnly && detail.responsibleOptions.length > 0;
+  const baselineBranchId = detail.appeal.receivingBranchId?.trim() || "";
+  const branchChanged = draft.branchId.trim() !== baselineBranchId;
+  /** After a draft branch change, staff list for the new branch arrives only after save+refresh. */
+  const effectiveResponsibleOptions = branchChanged ? [] : detail.responsibleOptions;
+  const canPickResponsible = !readOnly && effectiveResponsibleOptions.length > 0;
+  const canPickBranch = !readOnly && detail.branchOptions.length > 0;
   const responsibleOpts = useMemo(
     () =>
-      responsibleSelectOptions(detail.responsibleOptions, {
+      responsibleSelectOptions(effectiveResponsibleOptions, {
         userId: draft.responsibleUserId || detail.appeal.responsible?.userId,
         displayLabel: detail.appeal.responsible?.displayLabel,
       }),
-    [detail.responsibleOptions, detail.appeal.responsible, draft.responsibleUserId],
+    [effectiveResponsibleOptions, detail.appeal.responsible, draft.responsibleUserId],
+  );
+  const branchOpts = useMemo(
+    () =>
+      branchSelectOptions(detail.branchOptions, {
+        id: draft.branchId || detail.appeal.receivingBranchId,
+        label: detail.appeal.receivingBranchLabel,
+      }),
+    [detail.branchOptions, detail.appeal.receivingBranchId, detail.appeal.receivingBranchLabel, draft.branchId],
   );
   const sourceLabel =
     detail.appeal.manualSourceLabel?.trim() ||
@@ -198,6 +239,26 @@ export const ReceivingAppealProfDrawerForm = forwardRef<
 
   const setField = <K extends keyof FormDraft>(key: K, value: FormDraft[K]) => {
     setDraft((prev) => ({ ...prev, [key]: value }));
+    setSaveState("idle");
+    setError(null);
+  };
+
+  const onBranchChange = (nextBranchId: string) => {
+    if (nextBranchId === draft.branchId) return;
+    const willReset = wouldResetResponsibleOnBranchChange(
+      draft.responsibleUserId,
+      nextBranchId,
+      baselineBranchId,
+      null,
+    );
+    if (willReset && !window.confirm(APPEAL_BRANCH_CHANGE_RESET_RESPONSIBLE_CONFIRM)) {
+      return;
+    }
+    setDraft((prev) => ({
+      ...prev,
+      branchId: nextBranchId,
+      responsibleUserId: willReset ? "" : prev.responsibleUserId,
+    }));
     setSaveState("idle");
     setError(null);
   };
@@ -276,7 +337,15 @@ export const ReceivingAppealProfDrawerForm = forwardRef<
   );
 
   const fieldsDisabled = readOnly || busy;
-  const responsibleLabel = detail.appeal.responsible?.displayLabel?.trim() || "Не назначен";
+  const responsibleLabel = draft.responsibleUserId
+    ? responsibleOpts.find((o) => o.value === draft.responsibleUserId)?.label ||
+      detail.appeal.responsible?.displayLabel?.trim() ||
+      "Не назначен"
+    : "Не назначен";
+  const branchLabel =
+    branchOpts.find((o) => o.value === draft.branchId)?.label ||
+    detail.appeal.receivingBranchLabel?.trim() ||
+    (draft.branchId ? draft.branchId : RECEIVING_UNASSIGNED_BRANCH_LABEL);
 
   return (
     <fieldset className="prof-drawer-form edit-fields" disabled={fieldsDisabled} data-testid="ca-prof-drawer-form">
@@ -339,6 +408,30 @@ export const ReceivingAppealProfDrawerForm = forwardRef<
             onChange={(e) => setField("clientDisplayName", e.target.value)}
           />
         </label>
+        {canPickBranch ? (
+          <label className="field">
+            <span>Филиал</span>
+            <select
+              value={draft.branchId}
+              data-testid="ca-prof-field-branch-select"
+              onChange={(e) => onBranchChange(e.target.value)}
+            >
+              {!draft.branchId ? (
+                <option value="">{RECEIVING_UNASSIGNED_BRANCH_LABEL}</option>
+              ) : null}
+              {branchOpts.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <div className="source-readonly" data-testid="ca-prof-field-branch-readonly">
+            <span>Филиал</span>
+            <strong>{branchLabel}</strong>
+          </div>
+        )}
         {canPickResponsible ? (
           <label className="field">
             <span>Ответственный</span>

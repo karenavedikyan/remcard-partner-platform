@@ -287,6 +287,11 @@ export type ReceivingAppealDetailWire = {
   p149Capabilities?: ReceivingAppealP149CapabilitiesWire | null;
   /** Staff assignable on this appeal's receiving branch (empty when detail is read-only). */
   responsibleOptions?: Array<{ userId: string; displayLabel: string }>;
+  /**
+   * Org branches the actor may move this appeal to (owner / head-office manager).
+   * Absent or empty → branch shown as read-only text (same gate pattern as `responsibleOptions`).
+   */
+  branchOptions?: Array<{ id: string; label: string }>;
 };
 
 /**
@@ -1616,6 +1621,16 @@ export async function patchReceivingAppealProfileCas(
   } catch (caught) {
     if (caught instanceof RemcardApiError && caught.status === 409) {
       return { ok: false, code: "CONFLICT", message: caught.message };
+    }
+    if (caught instanceof RemcardApiError && caught.status === 403) {
+      return { ok: false, code: "ERROR", message: RECEIVING_FORBIDDEN_MESSAGE };
+    }
+    if (caught instanceof RemcardApiError && caught.status === 422) {
+      return {
+        ok: false,
+        code: "ERROR",
+        message: caught.message?.trim() || "Филиал недоступен для этой организации",
+      };
     }
     return {
       ok: false,
