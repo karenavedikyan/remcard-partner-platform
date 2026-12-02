@@ -40,6 +40,10 @@ export type RegistrationDraftFields = {
   city?: string;
   representativeName?: string;
   organizationName?: string;
+  /** Working-profile product categories (company/store); persisted after join finish. */
+  productCategoryIds?: string[];
+  /** Working-profile service specializations; persisted after join finish. */
+  serviceSpecializationIds?: string[];
 };
 
 export type RegistrationDraft = {

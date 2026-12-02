@@ -203,6 +203,7 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
     { methods: new Set(["GET", "PATCH"]), pattern: /^\/api\/pro\/profile$/ },
     { methods: new Set(["GET", "POST"]), pattern: /^\/api\/pro\/partner-type\/switch$/ },
     { methods: new Set(["GET"]), pattern: /^\/api\/pro\/partner-taxonomy$/ },
+    { methods: new Set(["GET"]), pattern: /^\/api\/public\/partner-taxonomy$/ },
     { methods: new Set(["GET", "POST", "PATCH"]), pattern: /^\/api\/pro\/organization$/ },
     { methods: new Set(["GET"]), pattern: /^\/api\/pro\/moderation-notes$/ },
     { methods: new Set(["GET", "PATCH"]), pattern: /^\/api\/pro\/notifications$/ },

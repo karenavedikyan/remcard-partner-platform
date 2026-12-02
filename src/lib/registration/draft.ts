@@ -181,7 +181,7 @@ export function clearDraftOnOwnerMismatch(userId: string): boolean {
 }
 
 export type RegistrationWizardPersisted = {
-  step: "types" | "name" | "city" | "auth";
+  step: "types" | "name" | "city" | "directions" | "auth";
   kind: RegistrationKind | "";
   updatedAt: number;
 };

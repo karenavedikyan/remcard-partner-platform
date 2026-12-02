@@ -579,10 +579,12 @@
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink);
+  font: inherit;
   font-size: var(--text-sm);
   font-weight: 650;
   text-decoration: none;
   width: fit-content;
+  cursor: pointer;
 }
 
 .entryBackButton:hover {

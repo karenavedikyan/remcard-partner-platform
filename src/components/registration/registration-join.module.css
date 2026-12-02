@@ -354,6 +354,32 @@
   margin: 0 0 var(--space-5);
 }
 
+.dataSummary {
+  margin: 0 0 var(--space-5);
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--offset);
+  border-radius: var(--radius-md);
+}
+
+.dataSummary > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.dataSummary dt {
+  color: var(--muted);
+}
+
+.dataSummary dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
 .hint {
   font-size: 0.875rem;
   color: var(--primary);

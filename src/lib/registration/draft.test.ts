@@ -49,6 +49,18 @@ describe("registration draft", () => {
     assert.equal(loadRegistrationDraft("agent"), null);
   });
 
+  it("persists working directions with the draft", () => {
+    mergeRegistrationDraftFields("company", {
+      displayName: "Анна",
+      city: "Краснодар",
+      productCategoryIds: ["doors"],
+      serviceSpecializationIds: ["install"],
+    });
+    const loaded = loadRegistrationDraft("company");
+    assert.deepEqual(loaded?.fields.productCategoryIds, ["doors"]);
+    assert.deepEqual(loaded?.fields.serviceSpecializationIds, ["install"]);
+  });
+
   it("does not apply draft to a different bound owner", () => {
     saveRegistrationDraft("agent", { displayName: "A" }, "user-1");
     assert.equal(loadRegistrationDraft("agent", "user-2"), null);

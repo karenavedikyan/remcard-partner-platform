@@ -78,6 +78,8 @@ type AuthFlowProps = {
   /** Local pre-auth acknowledgement before opening MAX/Telegram (join registration only). */
   registrationMessengerGateReady?: boolean;
   registrationJoinKind?: RegistrationKind | null;
+  /** Join confirmation: return to last registration data step (categories when present). */
+  onRegistrationBackToData?: () => void;
   /** Admin entry must not automatically reuse a partner session. */
   checkSessionOnMount?: boolean;
   layout?: "full" | "embedded";
@@ -114,6 +116,7 @@ export function AuthFlow({
   registrationAgentJoin,
   registrationMessengerGateReady = true,
   registrationJoinKind = null,
+  onRegistrationBackToData,
   checkSessionOnMount = true,
   layout = "full",
   onAuthenticated,
@@ -833,9 +836,19 @@ export function AuthFlow({
           : "Выберите способ, уже привязанный к вашему аккаунту. Повторно проходить регистрацию не нужно."}
       </p>
       <div className={styles.entryNav}>
-        <Link href="/" className={styles.entryBackButton}>
-          Назад
-        </Link>
+        {registrationAgentJoin && onRegistrationBackToData ? (
+          <button
+            type="button"
+            className={styles.entryBackButton}
+            onClick={onRegistrationBackToData}
+          >
+            Вернуться к данным
+          </button>
+        ) : (
+          <Link href="/" className={styles.entryBackButton}>
+            Назад
+          </Link>
+        )}
       </div>
       <div className={styles.entryProviders}>
         <Button
