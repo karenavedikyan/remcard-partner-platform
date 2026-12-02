@@ -15,6 +15,7 @@ import {
   conditionsRows,
   filterCatalogModels,
   sectionChipsFromModels,
+  supplierContactRows,
 } from "@/lib/partner-catalog-suppliers/presentation";
 import { catalogTilesByAddState } from "@/lib/partner-catalog-suppliers/stats";
 import type {
@@ -189,15 +190,27 @@ export function Partner1cSupplierCatalog({ supplierOrganizationId, onBack }: Pro
           </div>
         </div>
         {supplier?.description ? <p className="muted">{supplier.description}</p> : null}
-        {conditions.length ? (
-          <dl className="pc-dl">
-            {conditions.map((c) => (
-              <div key={c.key}>
-                <dt>{c.key}</dt>
-                <dd>{c.value}</dd>
-              </div>
-            ))}
-          </dl>
+        {supplier ? (
+          (() => {
+            const contacts = supplierContactRows(supplier);
+            if (!contacts.length && !conditions.length) return null;
+            return (
+              <dl className="pc-dl" data-testid="pc-sup-card-public">
+                {contacts.map((c) => (
+                  <div key={c.key}>
+                    <dt>{c.key}</dt>
+                    <dd>{c.value}</dd>
+                  </div>
+                ))}
+                {conditions.map((c) => (
+                  <div key={c.key}>
+                    <dt>{c.key}</dt>
+                    <dd>{c.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            );
+          })()
         ) : null}
         {supplier?.approvedCategories?.length ? (
           <div className="row pc-sup-cats">

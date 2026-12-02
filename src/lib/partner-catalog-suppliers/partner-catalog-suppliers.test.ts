@@ -16,7 +16,9 @@ import {
   filterCatalogModels,
   filterSuppliersByCategory,
   freeModelsCount,
+  supplierContactRows,
 } from "./presentation";
+import { partnerPublicHasNoRequisites, toPartnerPublicCard } from "@/lib/partner-supplier-card/form";
 import { catalogTilesByAddState } from "./stats";
 
 describe("partner-catalog-suppliers wire contract", () => {
@@ -32,6 +34,19 @@ describe("partner-catalog-suppliers wire contract", () => {
     expect(tandoor?.supplierRoleLabel).toBeTruthy();
     expect(tandoor?.approvedCategories.length).toBeGreaterThan(0);
     expect(tandoor?.catalogModelsCount).toBeGreaterThan(0);
+  });
+
+  it("partner list shows public card contacts without requisites", () => {
+    const tandoor = fixtureListSuppliers().suppliers.find((s) => s.organizationId === "tandoor")!;
+    expect(tandoor.phone).toBeTruthy();
+    expect(tandoor.address).toBeTruthy();
+    expect(tandoor.hours).toBeTruthy();
+    const contacts = supplierContactRows(tandoor);
+    expect(contacts.some((c) => c.key === "Контакты")).toBe(true);
+    expect(contacts.some((c) => c.key === "Адрес")).toBe(true);
+    const publicCard = toPartnerPublicCard(tandoor);
+    expect(partnerPublicHasNoRequisites(publicCard as unknown as Record<string, unknown>)).toBe(true);
+    expect(JSON.stringify(tandoor)).not.toMatch(/supplierInn|supplierLegalName|supplierVat|"inn"/i);
   });
 
   it("builds category chips client-side", () => {

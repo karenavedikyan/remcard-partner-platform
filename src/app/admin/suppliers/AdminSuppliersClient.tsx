@@ -309,6 +309,99 @@ export function AdminSuppliersClient() {
           {detail.profile.rejectReason ? <p>Причина отказа: {detail.profile.rejectReason}</p> : null}
           {detail.profile.revokeReason ? <p>Причина отзыва: {detail.profile.revokeReason}</p> : null}
 
+          <div className={styles.cardSplit} data-testid="sup-card-admin">
+            <section className="stack" data-testid="sup-card-trade">
+              <h3>Карточка поставщика</h3>
+              <p className="small">Название для партнёров не редактируется здесь.</p>
+              <dl className="pc-dl">
+                <div>
+                  <dt>Название</dt>
+                  <dd>
+                    {(detail.profile.supplierDisplayName ?? listRow.supplierDisplayName)?.trim() ||
+                      "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Описание</dt>
+                  <dd>{detail.profile.supplierAbout?.trim() || "—"}</dd>
+                </div>
+                <div>
+                  <dt>Город / адрес</dt>
+                  <dd>
+                    {[detail.profile.supplierCity, detail.profile.supplierAddress]
+                      .map((x) => x?.trim())
+                      .filter(Boolean)
+                      .join(" · ") || "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Часы</dt>
+                  <dd>{detail.profile.supplierHours?.trim() || "—"}</dd>
+                </div>
+                <div>
+                  <dt>Контакты</dt>
+                  <dd>
+                    {[
+                      detail.profile.supplierContactName,
+                      detail.profile.supplierPhone,
+                      detail.profile.supplierEmail,
+                      detail.profile.supplierSite,
+                    ]
+                      .map((x) => x?.trim())
+                      .filter(Boolean)
+                      .join(" · ") || "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Юрлицо / ИНН / НДС</dt>
+                  <dd>
+                    {[
+                      detail.profile.supplierLegalName,
+                      detail.profile.supplierInn,
+                      detail.profile.supplierVat === "with"
+                        ? "с НДС"
+                        : detail.profile.supplierVat === "without"
+                          ? "без НДС"
+                          : null,
+                    ]
+                      .map((x) => (typeof x === "string" ? x.trim() : x))
+                      .filter(Boolean)
+                      .join(" · ") || "—"}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+            <section className="stack" data-testid="sup-card-org">
+              <h3>Организация</h3>
+              <dl className="pc-dl">
+                <div>
+                  <dt>Название</dt>
+                  <dd>{detail.org.name ?? "—"}</dd>
+                </div>
+                <div>
+                  <dt>Юрлицо / ИНН</dt>
+                  <dd>
+                    {[detail.org.legalName, detail.org.inn].filter(Boolean).join(" · ") || "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Город / адрес</dt>
+                  <dd>
+                    {[detail.org.city, detail.org.address].filter(Boolean).join(" · ") || "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Контакты</dt>
+                  <dd>
+                    {[detail.org.phone, detail.org.email, detail.org.website]
+                      .filter(Boolean)
+                      .join(" · ") || "—"}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          </div>
+
           <h3>Решение по категориям</h3>
           {detail.categories.map((c) => (
             <label key={c.category} className={styles.catRow}>

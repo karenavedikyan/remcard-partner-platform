@@ -23,6 +23,13 @@ export type PartnerSupplierListItemWire = {
   description?: string | null;
   logoUrl?: string | null;
   city?: string | null;
+  /** Карточка поставщика (публичные поля; без реквизитов). */
+  address?: string | null;
+  hours?: string | null;
+  contactName?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  site?: string | null;
   conditions?: SupplierConditionsWire | null;
   catalogModelsCount: number;
   alreadyYoursCount: number;

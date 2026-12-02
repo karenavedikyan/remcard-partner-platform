@@ -86,3 +86,21 @@ export function conditionsRows(
     })
     .filter(Boolean) as { key: string; value: string }[];
 }
+
+/** Контакты/склад из карточки поставщика — без реквизитов. */
+export function supplierContactRows(
+  item: Pick<
+    PartnerSupplierListItemWire,
+    "contactName" | "phone" | "email" | "site" | "address" | "hours"
+  >,
+): { key: string; value: string }[] {
+  const rows: { key: string; value: string }[] = [];
+  const contact = [item.contactName, item.phone, item.email, item.site]
+    .map((x) => x?.trim())
+    .filter(Boolean)
+    .join(" · ");
+  if (contact) rows.push({ key: "Контакты", value: contact });
+  if (item.address?.trim()) rows.push({ key: "Адрес", value: item.address.trim() });
+  if (item.hours?.trim()) rows.push({ key: "Часы", value: item.hours.trim() });
+  return rows;
+}

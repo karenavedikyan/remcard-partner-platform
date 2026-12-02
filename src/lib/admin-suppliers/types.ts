@@ -40,12 +40,41 @@ export type AdminSupplierProfileWire = {
   question?: string | null;
   rejectReason?: string | null;
   revokeReason?: string | null;
+  /** Карточка поставщика (полный набор, включая реквизиты). */
+  supplierAbout?: string | null;
+  supplierLogoUrl?: string | null;
+  supplierCity?: string | null;
+  supplierAddress?: string | null;
+  supplierHours?: string | null;
+  supplierContactName?: string | null;
+  supplierPhone?: string | null;
+  supplierEmail?: string | null;
+  supplierSite?: string | null;
+  supplierLegalName?: string | null;
+  supplierInn?: string | null;
+  supplierVat?: string | null;
+};
+
+export type AdminSupplierOrgWire = {
+  organizationId?: string;
+  id?: string;
+  publicId?: string;
+  name?: string;
+  legalName?: string | null;
+  inn?: string | null;
+  city?: string | null;
+  address?: string | null;
+  description?: string | null;
+  logoUrl?: string | null;
+  website?: string | null;
+  phone?: string | null;
+  email?: string | null;
 };
 
 export type AdminSupplierDetailWire = {
   profile: AdminSupplierProfileWire;
   categories: AdminSupplierCategoryWire[];
-  org: { organizationId?: string; publicId?: string; name?: string; city?: string | null };
+  org: AdminSupplierOrgWire;
   thresholds: Record<string, unknown>;
   audit: { at?: string; action?: string; actor?: string; note?: string }[];
 };

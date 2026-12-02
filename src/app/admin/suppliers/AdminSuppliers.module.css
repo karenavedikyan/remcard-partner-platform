@@ -128,8 +128,42 @@
   border-bottom: 1px solid var(--line);
 }
 
+.cardSplit {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s4, 16px);
+  padding: var(--s4, 16px) 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.cardSplit h3 {
+  margin: 0;
+  font-size: var(--text-md, 1rem);
+}
+
+.cardSplit .pc-dl > div,
+.cardSplit :global(.pc-dl > div) {
+  display: grid;
+  grid-template-columns: minmax(100px, 140px) minmax(0, 1fr);
+  gap: var(--s2, 8px);
+  margin: 0 0 var(--s2, 8px);
+}
+
+.cardSplit dt {
+  color: var(--muted);
+}
+
+.cardSplit dd {
+  margin: 0;
+}
+
 @media (max-width: 900px) {
   .kpis {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .cardSplit {
+    grid-template-columns: 1fr;
   }
 }

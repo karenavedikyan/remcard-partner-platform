@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import styles from "@/components/partner-1c-catalog/Partner1cCatalog.module.css";
+import { PartnerSuppliersApplyFixture } from "./PartnerSuppliersApplyFixture";
 import { PartnerSuppliersCatalogFixture } from "./PartnerSuppliersCatalogFixture";
 import { PartnerSuppliersListFixture } from "./PartnerSuppliersListFixture";
 
@@ -14,6 +15,7 @@ export default async function PartnerSuppliersFixturePage({ searchParams }: Prop
   }
   const { view } = await searchParams;
   const catalog = view === "catalog";
+  const apply = view === "apply";
 
   return (
     <main
@@ -29,7 +31,9 @@ export default async function PartnerSuppliersFixturePage({ searchParams }: Prop
       }}
     >
       <div className={`stack pc-section ${styles.catalogScope}`}>
-        {catalog ? (
+        {apply ? (
+          <PartnerSuppliersApplyFixture />
+        ) : catalog ? (
           <PartnerSuppliersCatalogFixture />
         ) : (
           <PartnerSuppliersListFixture />

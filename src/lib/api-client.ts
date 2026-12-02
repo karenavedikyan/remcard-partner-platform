@@ -6,6 +6,7 @@ export type ApiErrorBody = {
   error?: string;
   message?: string;
   code?: string;
+  errorCode?: string;
   returnTo?: string;
   fields?: Record<string, string>;
 };

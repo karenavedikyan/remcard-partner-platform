@@ -1925,6 +1925,55 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Статус / заявка поставщика (карточка) */
+.catalogScope :global(.pc-me){gap:var(--s4,16px)}
+.catalogScope :global(.pc-me-t){display:flex;align-items:center;gap:var(--s3,12px);min-width:0}
+.catalogScope :global(.pc-me-t>div){display:grid;min-width:0}
+.catalogScope :global(.pc-me-t h3){margin:0}
+.catalogScope :global(.pc-me-t small),
+.catalogScope :global(.pc-me-cap){font-size:var(--text-xs,12px);color:var(--muted)}
+.catalogScope :global(.pc-me-dl>div){display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr);gap:var(--s3,12px)}
+.catalogScope :global(.pc-me-dl dt){color:var(--muted)}
+.catalogScope :global(.pc-me-dl dd){margin:0;font-weight:500}
+.catalogScope :global(.pc-me-prev){display:grid;gap:var(--s2,8px)}
+.catalogScope :global(.pc-sup--prev){max-width:520px}
+.catalogScope :global(.pc-me-page .pc-me-sec h3){display:flex;align-items:center;gap:var(--s3,12px);margin:0}
+.catalogScope :global(.pc-me-n){display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ink,#111);color:var(--surface,#fff);font-size:var(--text-xs,12px);font-weight:800}
+.catalogScope :global(.pc-me-cats){display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:var(--s3,12px);max-height:420px;overflow:auto;padding-right:4px}
+.catalogScope :global(.pc-me-two){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3,12px)}
+.catalogScope :global(.pc-me-page .field){display:grid;gap:4px;font-size:var(--text-sm,14px)}
+.catalogScope :global(.pc-me-page .field>span){font-size:var(--text-xs,12px);font-weight:700;color:var(--muted)}
+.catalogScope :global(.pc-me-page .field input),
+.catalogScope :global(.pc-me-page .field textarea){min-height:44px;padding:8px var(--s3,12px);font-size:var(--text-sm,14px);width:100%;box-sizing:border-box}
+.catalogScope :global(.pc-me-docs){display:grid;gap:var(--s2,8px)}
+.catalogScope :global(.pc-me-doc){display:flex;align-items:center;justify-content:space-between;gap:var(--s3,12px);padding:var(--s3,12px) var(--s4,16px);border:1px solid var(--line);border-radius:12px}
+.catalogScope :global(.pc-me-doc>span){display:flex;align-items:center;gap:var(--s3,12px);min-width:0}
+.catalogScope :global(.pc-me-doc>span>span){display:grid;min-width:0}
+.catalogScope :global(.pc-me-doc small){font-size:var(--text-xs,12px);color:var(--muted)}
+.catalogScope :global(.pc-me-live){display:grid;gap:var(--s3,12px)}
+.catalogScope :global(.pc-me-err){border:1px solid var(--accent);border-radius:12px;padding:var(--s3,12px) var(--s4,16px)}
+.catalogScope :global(.pc-me-err ul){margin:4px 0 0;padding-left:1.2em}
+.catalogScope :global(.pc-me-lead){margin:0;max-width:56ch}
+.catalogScope :global(.pc-me-steps){list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3,12px)}
+.catalogScope :global(.pc-me-steps li){display:flex;gap:var(--s3,12px);align-items:flex-start;padding:var(--s3,12px);border:1px solid var(--line);border-radius:12px;background:var(--offset)}
+.catalogScope :global(.pc-me-steps b){flex:0 0 24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:var(--text-xs,12px);font-weight:600;background:var(--surface,transparent);border:1px solid var(--line);color:var(--muted)}
+.catalogScope :global(.pc-me-steps span){display:grid;font-weight:600;font-size:var(--text-sm,14px);min-width:0}
+.catalogScope :global(.pc-me-steps small){font-weight:400;color:var(--muted);font-size:var(--text-xs,12px)}
+.catalogScope :global(.pc-sup-ico--logo){font-weight:800;font-size:var(--text-lg,18px)}
+.catalogScope :global(.pc-check){display:flex;gap:var(--s3,12px);align-items:flex-start;padding:var(--s2,8px) 0}
+.catalogScope :global(.pc-check span){display:grid;gap:2px}
+.catalogScope :global(.pc-check small){color:var(--muted);font-size:var(--text-xs,12px)}
+@media(max-width:680px){
+  .catalogScope :global(.pc-me-two){grid-template-columns:1fr}
+  .catalogScope :global(.pc-me-dl>div){grid-template-columns:1fr;gap:0}
+  .catalogScope :global(.pc-me .row .btn),
+  .catalogScope :global(.pc-me-page .row .btn){flex:1 1 100%;justify-content:center;min-height:44px}
+  .catalogScope :global(.pc-me-doc){flex-wrap:wrap}
+  .catalogScope :global(.pc-me-doc .btn){flex:1 1 100%;justify-content:center;min-height:44px}
+  .catalogScope :global(.pc-me-steps){grid-template-columns:1fr}
+}
+
 @media (max-width: 680px) {
   .catalogScope :global(.pc-sups) {
     grid-template-columns: 1fr;

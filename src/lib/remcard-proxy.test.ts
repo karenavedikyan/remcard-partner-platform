@@ -440,6 +440,22 @@ describe("remcard proxy transport checks", () => {
       ),
       true,
     );
+    assert.equal(
+      isAllowedProxyRoute("GET", "/api/pro/organization/partner-products/supplier/status"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/organization/partner-products/supplier/application"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("PATCH", "/api/pro/organization/partner-products/supplier/application"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("PATCH", "/api/pro/organization/partner-products/supplier/card"),
+      true,
+    );
     assert.equal(isAllowedProxyRoute("GET", "/api/admin/suppliers"), true);
     assert.equal(isAllowedProxyRoute("GET", "/api/admin/suppliers/sup-app-1"), true);
     assert.equal(isAllowedProxyRoute("POST", "/api/admin/suppliers/sup-app-1/approve"), true);

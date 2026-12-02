@@ -34,6 +34,12 @@ const TANDOOR_SUPPLIER: PartnerSupplierListItemWire = {
   description:
     "Межкомнатные и входные двери, фурнитура и погонаж.",
   city: "Краснодар",
+  address: "ул. Северная, 12, склад 3",
+  hours: "Пн–Пт 9:00–18:00",
+  contactName: "Отдел продаж",
+  phone: "+7 861 000-00-00",
+  email: "opt@example.ru",
+  site: "https://tandoor.example.ru",
   conditions: {
     geography: "Юг России",
     delivery: "3–5 дней",

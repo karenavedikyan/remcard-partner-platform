@@ -93,6 +93,20 @@ const details = new Map<string, AdminSupplierDetailWire>(
           row.status === "REVISED" ? "Приложите договор дистрибуции" : null,
         rejectReason:
           row.status === "REJECTED" ? "Нет подтверждающих документов" : null,
+        supplierAbout:
+          row.organizationId === "tandoor"
+            ? "Межкомнатные двери и фурнитура со склада в Краснодаре."
+            : "Демо-заявка из фикстуры.",
+        supplierCity: row.organizationId === "tandoor" ? "Краснодар" : "Краснодар",
+        supplierAddress: row.organizationId === "tandoor" ? "ул. Северная, 12" : null,
+        supplierHours: "Пн–Пт 9:00–18:00",
+        supplierContactName: "Отдел продаж",
+        supplierPhone: "+7 861 000-00-00",
+        supplierEmail: "opt@example.ru",
+        supplierSite: "https://tandoor.example.ru",
+        supplierLegalName: row.organizationId === "tandoor" ? "ООО «Тандор Опт»" : null,
+        supplierInn: row.organizationId === "tandoor" ? "2300000000" : null,
+        supplierVat: row.organizationId === "tandoor" ? "with" : null,
       },
       categories: Array.isArray(row.categories)
         ? row.categories.map((c) =>
@@ -105,7 +119,12 @@ const details = new Map<string, AdminSupplierDetailWire>(
         organizationId: row.organizationId,
         publicId: row.organizationId.toUpperCase(),
         name: row.name,
-        city: row.supplierGeo ?? null,
+        legalName: row.organizationId === "tandoor" ? "ООО «Оптовик»" : null,
+        inn: row.organizationId === "tandoor" ? "2310000000" : null,
+        city: "Краснодар",
+        address: "ул. Красная, 1",
+        phone: "+7 861 111-11-11",
+        email: "org@example.ru",
       },
       thresholds: {},
       audit: [{ at: row.applicationSubmittedAt, action: "submitted", actor: row.name }],

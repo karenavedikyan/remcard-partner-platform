@@ -168,6 +168,7 @@ export default defineConfig({
       "src/components/doorCalculator/**/*.test.tsx",
       "src/lib/partner-1c-catalog/**/*.test.ts",
       "src/lib/partner-catalog-suppliers/**/*.test.ts",
+      "src/lib/partner-supplier-card/**/*.test.ts",
       "src/lib/admin-suppliers/**/*.test.ts",
       "src/components/partner-1c-catalog/**/*.test.tsx",
       "src/app/admin/suppliers/**/*.test.tsx",
