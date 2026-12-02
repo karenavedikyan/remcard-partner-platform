@@ -89,7 +89,9 @@ describe("PartnerSupplierMe APPROVED conditions save", () => {
     expect((screen.getByRole("radio", { name: /Вся Россия/i }) as HTMLInputElement).checked).toBe(
       true,
     );
-    expect(screen.getByTestId("pc-sme-role-readonly").textContent).toMatch(/Региональный дистрибьютор/);
+    expect(
+      (screen.getByRole("radio", { name: /Региональный дистрибьютор/i }) as HTMLInputElement).checked,
+    ).toBe(true);
 
     await ui.click(screen.getByTestId("pc-sme-back"));
     await waitFor(() => expect(screen.getByTestId("pc-me-edit")).toBeTruthy());

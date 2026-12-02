@@ -94,7 +94,7 @@ describe("application problems include card requirements", () => {
 });
 
 describe("cardProblems for APPROVED card save", () => {
-  it("requires name, city, phone and ignores docs/role/consent", () => {
+  it("requires role, name, city, phone and ignores docs/categories/consent", () => {
     const form = {
       ...blankApplicationForm(),
       supplierDocReq: false,
@@ -108,8 +108,10 @@ describe("cardProblems for APPROVED card save", () => {
       "supplierCity",
       "supplierDisplayName",
       "supplierPhone",
+      "supplierRole",
     ]);
-    expect(problems.some((p) => p.field === "docs" || p.field === "consent" || p.field === "supplierRole")).toBe(
+    expect(problems.find((p) => p.field === "supplierRole")?.message).toBe("Выберите, кем вы работаете");
+    expect(problems.some((p) => p.field === "docs" || p.field === "consent" || p.field === "categories")).toBe(
       false,
     );
   });
@@ -124,15 +126,17 @@ describe("cardProblems for APPROVED card save", () => {
     expect(body).not.toHaveProperty("docReq");
     expect(body).not.toHaveProperty("categories");
     expect(body).not.toHaveProperty("supplierConsent");
+    expect(body.supplierRole).toBe("regional");
     expect(body.supplierDisplayName).toBeTruthy();
   });
 
-  it("includes conditions and excludes role/categories/docs/consent", () => {
+  it("includes conditions and role, excludes categories/docs/consent", () => {
     const form = fixtureExampleApplicationForm();
     const body = cardOnlyApiBody(form);
     expect(body).toEqual(
       expect.objectContaining({
         supplierDisplayName: "Тандор",
+        supplierRole: "regional",
         supplierFlags: ["stock", "delivery"],
         supplierGeo: "south",
         supplierDelivery: ["pickup", "city", "tk"],
@@ -142,7 +146,6 @@ describe("cardProblems for APPROVED card save", () => {
         supplierSource: "1c",
       }),
     );
-    expect(body).not.toHaveProperty("supplierRole");
     expect(body).not.toHaveProperty("categories");
     expect(body).not.toHaveProperty("supplierConsent");
     expect(body).not.toHaveProperty("docReq");

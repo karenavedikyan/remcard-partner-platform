@@ -3,7 +3,6 @@
 import { useMemo, useRef, useState } from "react";
 import {
   categoriesForRole,
-  roleLabel,
   SUPPLIER_DELIVERY,
   SUPPLIER_FLAGS,
   SUPPLIER_GEO,
@@ -155,7 +154,7 @@ export function PartnerSupplierApplicationForm({
         {approvedEdit ? (
           <p className="notice pc-me-note">
             <span>
-              Карточка поставщика сохраняется сразу. Смена роли и категорий уходит на проверку отдельно.
+              Карточка и роль сохраняются сразу. Категории меняются через модерацию RemCard.
             </span>
           </p>
         ) : null}
@@ -167,41 +166,35 @@ export function PartnerSupplierApplicationForm({
           <span className="pc-me-n">1</span>
           Кем вы являетесь
         </h3>
+        <fieldset className="pc-sup-modes">
+          <legend>Роль</legend>
+          {SUPPLIER_ROLES.map((r) => (
+            <Check
+              key={r.id}
+              type="radio"
+              name="supplierRole"
+              value={r.id}
+              checked={form.supplierRole === r.id}
+              label={r.label}
+              hint={r.hint + (r.proof ? " · нужен документ" : "")}
+              onChange={() => {
+                setForm((prev) => ({
+                  ...prev,
+                  supplierRole: r.id,
+                  // APPROVED: категории только через модерацию — не фильтруем при смене роли
+                  ...(approvedEdit
+                    ? {}
+                    : { categories: filterCategoriesForRole(prev.categories, r.id) }),
+                }));
+              }}
+            />
+          ))}
+        </fieldset>
         {approvedEdit ? (
-          <>
-            <dl className="pc-dl pc-me-dl" data-testid="pc-sme-role-readonly">
-              <div>
-                <dt>Роль</dt>
-                <dd>{form.supplierRole ? roleLabel(form.supplierRole) : "—"}</dd>
-              </div>
-            </dl>
-            <p className="small" data-testid="pc-sme-moderation-hint">
-              Роль и категории меняются через модерацию RemCard
-            </p>
-          </>
-        ) : (
-          <fieldset className="pc-sup-modes">
-            <legend>Роль</legend>
-            {SUPPLIER_ROLES.map((r) => (
-              <Check
-                key={r.id}
-                type="radio"
-                name="supplierRole"
-                value={r.id}
-                checked={form.supplierRole === r.id}
-                label={r.label}
-                hint={r.hint + (r.proof ? " · нужен документ" : "")}
-                onChange={() => {
-                  setForm((prev) => ({
-                    ...prev,
-                    supplierRole: r.id,
-                    categories: filterCategoriesForRole(prev.categories, r.id),
-                  }));
-                }}
-              />
-            ))}
-          </fieldset>
-        )}
+          <p className="small" data-testid="pc-sme-moderation-hint">
+            Роль меняется сразу. Категории — через модерацию RemCard
+          </p>
+        ) : null}
         <fieldset className="pc-sup-modes">
           <legend>Особенности</legend>
           {SUPPLIER_FLAGS.map(([id, label]) => (
@@ -249,7 +242,7 @@ export function PartnerSupplierApplicationForm({
               </div>
             </dl>
             <p className="small" data-testid="pc-sme-moderation-hint-cats">
-              Роль и категории меняются через модерацию RemCard
+              Категории меняются через модерацию RemCard
             </p>
           </>
         ) : (

@@ -128,21 +128,29 @@ export function copyCardFromPartnerProfile(
 }
 
 /**
- * Проверки только полей карточки (APPROVED → «Сохранить карточку»).
- * Документы, роль, категории и согласие не входят.
+ * Проверки карточки APPROVED → «Сохранить карточку».
+ * Роль обязательна; документы, категории и согласие не входят.
  */
-export function cardProblems(form: SupplierCardFormFields): FormProblem[] {
-  return validateSupplierCardForm(form);
+export function cardProblems(
+  form: SupplierCardFormFields & { supplierRole?: string },
+): FormProblem[] {
+  const out: FormProblem[] = [];
+  if (!form.supplierRole) {
+    out.push({ field: "supplierRole", message: "Выберите, кем вы работаете" });
+  }
+  out.push(...validateSupplierCardForm(form));
+  return out;
 }
 
 /**
- * Тело PATCH /card для APPROVED: поля карточки + условия.
- * Роль, категории, согласие и документы не входят.
+ * Тело PATCH /card для APPROVED: поля карточки + условия + роль.
+ * Категории, согласие и документы не входят.
  */
 export function cardOnlyApiBody(
   form: SupplierCardFormFields &
     Pick<
       SupplierApplicationFormState,
+      | "supplierRole"
       | "supplierFlags"
       | "supplierGeo"
       | "supplierDelivery"
@@ -158,6 +166,7 @@ export function cardOnlyApiBody(
   };
   const body: Record<string, unknown> = {
     ...cardFieldsToApiBody(form),
+    supplierRole: form.supplierRole || null,
     supplierFlags: form.supplierFlags,
     supplierGeo: form.supplierGeo || null,
     supplierDelivery: form.supplierDelivery,

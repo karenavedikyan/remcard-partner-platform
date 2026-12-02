@@ -56,7 +56,7 @@ describe("PartnerSupplierApplicationForm APPROVED card save", () => {
     Element.prototype.scrollIntoView = vi.fn();
   });
 
-  it("saves card and conditions without role/categories/docs/consent", async () => {
+  it("saves card, conditions and role without categories/docs/consent", async () => {
     const ui = userEvent.setup();
     const { onSaveCard, onSubmit } = renderForm();
 
@@ -70,6 +70,7 @@ describe("PartnerSupplierApplicationForm APPROVED card save", () => {
         supplierDisplayName: "Тандор",
         supplierCity: "Краснодар",
         supplierPhone: "+7 861 000-00-00",
+        supplierRole: "regional",
         supplierFlags: ["stock", "delivery"],
         supplierGeo: "south",
         supplierDelivery: ["pickup", "city", "tk"],
@@ -82,25 +83,32 @@ describe("PartnerSupplierApplicationForm APPROVED card save", () => {
     expect(body).not.toHaveProperty("docReq");
     expect(body).not.toHaveProperty("docProof");
     expect(body).not.toHaveProperty("categories");
-    expect(body).not.toHaveProperty("supplierRole");
     expect(body).not.toHaveProperty("supplierConsent");
     expect(body).not.toHaveProperty("submit");
     expect(screen.queryByTestId("pc-sme-card-errors")).toBeNull();
     expect(screen.queryByTestId("pc-sme-errors")).toBeNull();
   });
 
-  it("shows role and categories as read-only and hides docs/consent", () => {
+  it("allows role radios, keeps categories read-only, hides docs/consent", async () => {
+    const ui = userEvent.setup();
     renderForm();
 
-    expect(screen.getByTestId("pc-sme-role-readonly").textContent).toMatch(/Региональный дистрибьютор/);
+    const maker = screen.getByRole("radio", { name: /Производитель/i }) as HTMLInputElement;
+    const regional = screen.getByRole("radio", { name: /Региональный дистрибьютор/i }) as HTMLInputElement;
+    expect(regional.checked).toBe(true);
+    expect(maker.checked).toBe(false);
+
+    await ui.click(maker);
+    expect(maker.checked).toBe(true);
+    // Смена роли не сбрасывает категории APPROVED
     expect(screen.getByTestId("pc-sme-categories-readonly").textContent).toMatch(/Двери/);
     expect(screen.getByTestId("pc-sme-moderation-hint")).toHaveTextContent(
-      "Роль и категории меняются через модерацию RemCard",
+      "Роль меняется сразу. Категории — через модерацию RemCard",
     );
     expect(screen.getByTestId("pc-sme-moderation-hint-cats")).toHaveTextContent(
-      "Роль и категории меняются через модерацию RemCard",
+      "Категории меняются через модерацию RemCard",
     );
-    expect(screen.queryByRole("radio", { name: /Производитель/i })).toBeNull();
+    expect(screen.queryByTestId("pc-sme-role-readonly")).toBeNull();
     expect(screen.queryByTestId("pc-sme-sec-docs")).toBeNull();
     expect(screen.queryByTestId("pc-sme-sec-consent")).toBeNull();
     expect(screen.queryByTestId("pc-sme-doc-req")).toBeNull();
@@ -116,6 +124,7 @@ describe("PartnerSupplierApplicationForm APPROVED card save", () => {
         supplierDisplayName: "",
         supplierCity: "",
         supplierPhone: "",
+        supplierRole: "",
       }),
     });
 
@@ -123,12 +132,29 @@ describe("PartnerSupplierApplicationForm APPROVED card save", () => {
 
     expect(onSaveCard).not.toHaveBeenCalled();
     const box = screen.getByTestId("pc-sme-card-errors");
+    expect(box.textContent).toMatch(/Выберите, кем вы работаете/);
     expect(box.textContent).toMatch(/Укажите название поставщика/);
     expect(box.textContent).toMatch(/Укажите город склада/);
     expect(box.textContent).toMatch(/Укажите телефон/);
     expect(box.textContent).not.toMatch(/реквизиты|дистрибуции|согласие/i);
     expect(screen.queryByTestId("pc-sme-errors")).toBeNull();
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+  });
+
+  it("saves changed role without filtering categories", async () => {
+    const ui = userEvent.setup();
+    const { onSaveCard } = renderForm({
+      initial: approvedWithoutDocs({ categories: ["doors", "plumbing"] }),
+    });
+
+    await ui.click(screen.getByRole("radio", { name: /Производитель/i }));
+    await ui.click(screen.getByTestId("pc-sme-submit"));
+
+    await waitFor(() => expect(onSaveCard).toHaveBeenCalledTimes(1));
+    const body = (onSaveCard as ReturnType<typeof vi.fn>).mock.calls[0][0] as Record<string, unknown>;
+    expect(body.supplierRole).toBe("maker");
+    expect(body).not.toHaveProperty("categories");
+    expect(screen.getByTestId("pc-sme-categories-readonly").textContent).toMatch(/Двери/);
   });
 
   it("shows server error and success near save button", () => {
@@ -191,6 +217,6 @@ describe("PartnerSupplierApplicationForm non-APPROVED", () => {
     expect(screen.getByTestId("pc-sme-submit")).toHaveTextContent("Отправить на модерацию");
     expect(screen.getByTestId("pc-sme-sec-docs")).toBeTruthy();
     expect(screen.getByTestId("pc-sme-sec-consent")).toBeTruthy();
-    expect(screen.queryByTestId("pc-sme-role-readonly")).toBeNull();
+    expect(screen.getByRole("radio", { name: /Производитель/i })).toBeTruthy();
   });
 });
