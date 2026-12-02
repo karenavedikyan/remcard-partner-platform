@@ -6,6 +6,51 @@ import {
 } from "./partnerCollaborationDisplay";
 import { partnerTypeLabel } from "./partnerRegistryDisplay";
 
+/** Europe/Moscow — registration dates in admin partners registry (no browser-local slicing). */
+export const PARTNER_REGISTRY_MSK_TIME_ZONE = "Europe/Moscow";
+
+const registeredAtDateFmt = new Intl.DateTimeFormat("ru-RU", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  timeZone: PARTNER_REGISTRY_MSK_TIME_ZONE,
+});
+
+const registeredAtDateTimeFmt = new Intl.DateTimeFormat("ru-RU", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: PARTNER_REGISTRY_MSK_TIME_ZONE,
+});
+
+/**
+ * Registry table / card date: `дд.мм.гггг` in Europe/Moscow.
+ * Returns "" when the field is missing or not a valid ISO instant (pre-backend rollout).
+ */
+export function formatPartnerRegisteredAtDate(
+  createdAt: string | null | undefined,
+): string {
+  if (!createdAt) return "";
+  const d = new Date(createdAt);
+  if (Number.isNaN(d.getTime())) return "";
+  return registeredAtDateFmt.format(d);
+}
+
+/**
+ * Partner detail: date and time in Europe/Moscow.
+ * Returns "" when the field is missing or invalid.
+ */
+export function formatPartnerRegisteredAtDateTime(
+  createdAt: string | null | undefined,
+): string {
+  if (!createdAt) return "";
+  const d = new Date(createdAt);
+  if (Number.isNaN(d.getTime())) return "";
+  return registeredAtDateTimeFmt.format(d);
+}
+
 /** Initials for prototype-style avatar (first letters of up to two words). */
 export function partnerInitials(name: string | null | undefined, fallbackId: string): string {
   const source = (name?.trim() || fallbackId).trim();
