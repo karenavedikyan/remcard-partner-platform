@@ -84,6 +84,7 @@ describe("prof responsible wire", () => {
   it("parseProfAppealDetailWire exposes responsibleOptions when writable", () => {
     const state = parseProfAppealDetailWire(detailEnvelope());
     expect(state?.responsibleOptions).toHaveLength(2);
+    expect(state?.branchOptions).toEqual([]);
     expect(state?.appeal.createdByLabel).toBe("Иван П.");
     expect(state?.appeal.receivingBranchLabel).toBe("Филиал Север");
   });
@@ -94,6 +95,7 @@ describe("prof responsible wire", () => {
     );
     expect(state?.detailReadOnly).toBe(true);
     expect(state?.responsibleOptions).toEqual([]);
+    expect(state?.branchOptions).toEqual([]);
   });
 
   it("responsibleSelectOptions includes placeholder and current value", () => {

@@ -50,6 +50,12 @@ export type ReceivingAppealResponsibleWire = {
   displayLabel: string;
 };
 
+/** Select option for «Филиал» — same gate pattern as `responsibleOptions`. */
+export type ReceivingAppealBranchOptionWire = {
+  id: string;
+  label: string;
+};
+
 /** Legacy per-row wire — exactly `{ canManageLeads, canScan }`. */
 export type ReceivingAppealLegacyCapabilitiesWire = ReceivingRowCapabilities;
 
@@ -135,6 +141,8 @@ export type ProfAppealProfilePatchBody = {
   privateNotes?: string | null;
   manualSourceKey?: string | null;
   responsibleUserId?: string | null;
+  /** Target receiving branch; server-gated (owner / head-office). */
+  branchId?: string | null;
   erpDocumentNumber?: string | null;
   externalRefs?: ReceivingAppealExternalRefWire[] | null;
 };
@@ -258,6 +266,8 @@ export type ProfAppealDetailState = {
   refusalReasons: string[];
   detailReadOnly: boolean;
   responsibleOptions: ReceivingAppealResponsibleWire[];
+  /** Writable branch targets from detail wire; empty when actor cannot change branch. */
+  branchOptions: ReceivingAppealBranchOptionWire[];
 };
 
 export function parseResponsibleOptionsWire(raw: unknown): ReceivingAppealResponsibleWire[] {
@@ -274,6 +284,43 @@ export function parseResponsibleOptionsWire(raw: unknown): ReceivingAppealRespon
     }))
     .filter((o) => o.userId.length > 0 && o.displayLabel.length > 0);
 }
+
+export function parseBranchOptionsWire(raw: unknown): ReceivingAppealBranchOptionWire[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item): item is ReceivingAppealBranchOptionWire => {
+      if (!item || typeof item !== "object") return false;
+      const o = item as Record<string, unknown>;
+      return typeof o.id === "string" && typeof o.label === "string";
+    })
+    .map((o) => ({
+      id: o.id.trim(),
+      label: o.label.trim(),
+    }))
+    .filter((o) => o.id.length > 0 && o.label.length > 0);
+}
+
+/**
+ * Whether changing the appeal branch would drop the current responsible from the assignable list.
+ * When next-branch options are unknown, assume a reset (confirm before clearing).
+ */
+export function wouldResetResponsibleOnBranchChange(
+  responsibleUserId: string | null | undefined,
+  nextBranchId: string,
+  currentBranchId: string | null | undefined,
+  responsibleOptionsForNextBranch?: ReceivingAppealResponsibleWire[] | null,
+): boolean {
+  const rid = responsibleUserId?.trim();
+  if (!rid) return false;
+  if (nextBranchId.trim() === (currentBranchId ?? "").trim()) return false;
+  if (responsibleOptionsForNextBranch) {
+    return !responsibleOptionsForNextBranch.some((o) => o.userId === rid);
+  }
+  return true;
+}
+
+export const APPEAL_BRANCH_CHANGE_RESET_RESPONSIBLE_CONFIRM =
+  "Смена филиала сбросит ответственного, если он не работает в выбранном филиале. Продолжить?";
 
 /** Shared assignable staff across bulk-selected appeals (intersection by userId). */
 export function intersectResponsibleOptions(
@@ -390,6 +437,9 @@ export function parseProfAppealDetailWire(
   const responsibleOptions = detailReadOnly
     ? []
     : parseResponsibleOptionsWire((envelope as { responsibleOptions?: unknown }).responsibleOptions);
+  const branchOptions = detailReadOnly
+    ? []
+    : parseBranchOptionsWire((envelope as { branchOptions?: unknown }).branchOptions);
 
   return {
     appeal: {
@@ -411,6 +461,7 @@ export function parseProfAppealDetailWire(
     refusalReasons: envelope.refusalReasons ?? [],
     detailReadOnly,
     responsibleOptions,
+    branchOptions,
   };
 }
 
@@ -495,12 +546,14 @@ export function buildProfProfilePatchBody(
   productQuestion?: ProductQuestionWire | null;
     externalRefs?: ReceivingAppealExternalRefWire[];
     responsibleUserId?: string | null;
+    branchId?: string | null;
   },
   draft: ProfAppealProfilePatchBody & {
     originKind: "CERTIFICATE" | "MANUAL" | "PRODUCT_QUESTION";
   productQuestion?: ProductQuestionWire | null;
     externalRefs?: ReceivingAppealExternalRefWire[];
     responsibleUserId?: string | null;
+    branchId?: string | null;
   },
   revision: string | number,
 ): ProfAppealProfilePatchBody {
@@ -542,6 +595,10 @@ export function buildProfProfilePatchBody(
   }
   if (draft.responsibleUserId !== undefined && draft.responsibleUserId !== baseline.responsibleUserId) {
     put("responsibleUserId", draft.responsibleUserId?.trim() || null);
+  }
+  if (draft.branchId !== undefined && norm(draft.branchId) !== norm(baseline.branchId)) {
+    const next = norm(draft.branchId);
+    if (next) put("branchId", next);
   }
   if (draft.externalRefs && JSON.stringify(draft.externalRefs) !== JSON.stringify(baseline.externalRefs)) {
     put("externalRefs", draft.externalRefs);
@@ -608,6 +665,7 @@ export function profBaselineFromDetailState(
   productQuestion?: ProductQuestionWire | null;
   externalRefs: ReceivingAppealExternalRefWire[];
   responsibleUserId: string | null;
+  branchId: string | null;
 } {
   const a = detail.appeal;
   return {
@@ -624,6 +682,7 @@ export function profBaselineFromDetailState(
     privateNotes: a.privateNotes,
     externalRefs: a.externalRefs.map((ref) => ({ ...ref })),
     responsibleUserId: a.responsible?.userId?.trim() || null,
+    branchId: a.receivingBranchId?.trim() || null,
   };
 }
 
