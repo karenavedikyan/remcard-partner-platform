@@ -12,7 +12,6 @@ import {
   savePreAuthConsentSnapshot,
 } from "./pre-auth-consent.ts";
 import {
-  readOnboardingPrefillFromRegistrationStorage,
   resolvePendingLoginRegistrationFromStorage,
   shouldInspectLocalRegistrationOnLogin,
 } from "./pending-login-registration.ts";
@@ -98,47 +97,42 @@ describe("pending login registration", () => {
     saveRegistrationWizardState({ step: "auth", kind: "specialist", updatedAt: Date.now() });
     saveRegistrationDraft("specialist", { displayName: "Иван", city: "Казань" });
     const pending = resolvePendingLoginRegistrationFromStorage();
-    assert.equal(pending?.mode, "finish");
-    if (pending?.mode === "finish") {
+    assert.equal(pending.mode, "finish");
+    if (pending.mode === "finish") {
       assert.equal(pending.kind, "specialist");
       assert.match(pending.returnTo, /phase=finish/);
       assert.match(pending.returnTo, /role=specialist/);
     }
   });
 
-  it("falls back to onboarding prefill when draft is incomplete", () => {
+  it("restarts the same /join wizard when draft is incomplete", () => {
     saveRegistrationWizardState({ step: "city", kind: "store", updatedAt: Date.now() });
     saveRegistrationDraft("store", { city: "Сочи" });
     const pending = resolvePendingLoginRegistrationFromStorage();
-    assert.equal(pending?.mode, "onboarding");
-    if (pending?.mode === "onboarding") {
-      assert.equal(pending.partnerType, "STORE");
-      assert.equal(pending.city, "Сочи");
-      assert.equal(pending.returnTo, "/onboarding?partnerType=STORE");
+    assert.equal(pending.mode, "join");
+    if (pending.mode === "join") {
+      assert.equal(pending.kind, "store");
+      assert.equal(pending.returnTo, "/join?role=store");
+      assert.doesNotMatch(pending.returnTo, /onboarding/);
+      assert.doesNotMatch(pending.returnTo, /phase=finish/);
     }
   });
 
-  it("returns null without local registration state", () => {
-    assert.equal(resolvePendingLoginRegistrationFromStorage(), null);
-    assert.deepEqual(readOnboardingPrefillFromRegistrationStorage(), {});
-  });
-
-  it("reads soft onboarding prefill from wizard and draft", () => {
-    saveRegistrationWizardState({ step: "name", kind: "company", updatedAt: Date.now() });
-    saveRegistrationDraft("company", { displayName: "ООО Тест", city: "Уфа" });
-    assert.deepEqual(readOnboardingPrefillFromRegistrationStorage(), {
-      partnerType: "COMPANY",
-      city: "Уфа",
-      displayName: "ООО Тест",
-    });
+  it("restarts plain /join when there is no local registration state", () => {
+    const pending = resolvePendingLoginRegistrationFromStorage();
+    assert.equal(pending.mode, "join");
+    if (pending.mode === "join") {
+      assert.equal(pending.kind, null);
+      assert.equal(pending.returnTo, "/join");
+    }
   });
 
   it("can resolve kind from consent snapshot when wizard missing", () => {
     savePreAuthConsentSnapshot("agent", QA_REQUIREMENTS, createPreAuthAttemptId());
     saveRegistrationDraft("agent", { displayName: "Алекс", city: "Москва" });
     const pending = resolvePendingLoginRegistrationFromStorage();
-    assert.equal(pending?.mode, "finish");
-    if (pending?.mode === "finish") {
+    assert.equal(pending.mode, "finish");
+    if (pending.mode === "finish") {
       assert.equal(pending.kind, "agent");
     }
   });

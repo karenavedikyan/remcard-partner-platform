@@ -26,6 +26,7 @@ import {
   messengerCodeResendHint,
   messengerCodeWaitHint,
   messengerLoginUrl,
+  REGISTRATION_CROSS_BROWSER_CODE_HINT,
   resolveAuthFlowFromReadiness,
   resolveDestinationAfterAuth,
   sanitizeReturnTo,
@@ -75,6 +76,11 @@ type AuthFlowProps = {
   loginKey?: string | null;
   /** Agent registration via /join uses finish step instead of legacy onboarding. */
   registrationAgentJoin?: boolean;
+  /**
+   * loginKey without a complete local draft: skip OnboardingForm / consent gate and
+   * continue in /join; ready profiles go to the cabinet.
+   */
+  registrationJoinRestart?: boolean;
   /** Local pre-auth acknowledgement before opening MAX/Telegram (join registration only). */
   registrationMessengerGateReady?: boolean;
   registrationJoinKind?: RegistrationKind | null;
@@ -114,6 +120,7 @@ export function AuthFlow({
   reason,
   loginKey: loginKeyProp = null,
   registrationAgentJoin,
+  registrationJoinRestart = false,
   registrationMessengerGateReady = true,
   registrationJoinKind = null,
   onRegistrationBackToData,
@@ -180,16 +187,21 @@ export function AuthFlow({
       if (!flowActiveRef.current) return;
       const destination = resolveDestinationAfterAuth(r, returnTo ?? null, {
         registrationAgentJoin,
+        registrationJoinRestart,
       });
       router.replace(destination);
       router.refresh();
     },
-    [registrationAgentJoin, returnTo, router],
+    [registrationAgentJoin, registrationJoinRestart, returnTo, router],
   );
 
   const applyReadiness = useCallback(
     (r: CabinetReadiness) => {
       setReadiness(r);
+      if (registrationJoinRestart && r.needsProfileOnboarding) {
+        finishFlow(r);
+        return;
+      }
       if (registrationAgentJoin && hasPendingRegistrationConsents(r)) {
         setStep("consents");
         return;
@@ -216,7 +228,7 @@ export function AuthFlow({
       }
       setStep("consents");
     },
-    [finishFlow, registrationAgentJoin, returnTo, router],
+    [finishFlow, registrationAgentJoin, registrationJoinRestart, returnTo, router],
   );
 
   const handleSessionFailure = useCallback(
@@ -915,6 +927,11 @@ export function AuthFlow({
         входа через кнопку на этом сайте. Код пришёл в чат {provider === "MAX" ? "MAX" : "Telegram"}{" "}
         — откройте его там и вернитесь сюда.
       </p>
+      {registrationAgentJoin ? (
+        <p className={styles.codeHint} data-testid="registration-cross-browser-code-hint">
+          {REGISTRATION_CROSS_BROWSER_CODE_HINT}
+        </p>
+      ) : null}
       <form onSubmit={(event) => void submitCode(event)}>
         <OtpInput
           value={code}

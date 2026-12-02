@@ -1,16 +1,14 @@
 import { loadAuthLoginPending } from "@/lib/auth-login-pending";
 import { sanitizeLoginKey } from "@/lib/auth-login-key";
 import {
+  buildJoinHref,
   loadRegistrationDraft,
   loadRegistrationWizardState,
 } from "./draft";
 import { isJoinRegistrationKind } from "./join-finish";
 import { loadPreAuthConsentSnapshot } from "./pre-auth-consent";
 import { buildJoinFinishHref } from "./routing";
-import {
-  REGISTRATION_KIND_TO_PARTNER_TYPE,
-  type RegistrationKind,
-} from "./types";
+import type { RegistrationKind } from "./types";
 
 const JOIN_KINDS: RegistrationKind[] = ["agent", "specialist", "store", "company"];
 
@@ -20,18 +18,16 @@ export type PendingLoginRegistrationFinish = {
   returnTo: string;
 };
 
-export type PendingLoginRegistrationOnboardingHint = {
-  mode: "onboarding";
-  kind: RegistrationKind;
-  partnerType?: "MASTER" | "STORE" | "COMPANY";
-  city?: string;
+/** No complete draft: continue in the same /join wizard (not OnboardingForm). */
+export type PendingLoginRegistrationJoinRestart = {
+  mode: "join";
+  kind: RegistrationKind | null;
   returnTo: string;
 };
 
 export type PendingLoginRegistrationResolution =
   | PendingLoginRegistrationFinish
-  | PendingLoginRegistrationOnboardingHint
-  | null;
+  | PendingLoginRegistrationJoinRestart;
 
 function draftHasNameAndCity(kind: RegistrationKind): boolean {
   const draft = loadRegistrationDraft(kind);
@@ -71,52 +67,24 @@ export function shouldInspectLocalRegistrationOnLogin(input: {
 }
 
 /**
- * When loginKey / code wait lands on /login without registration query params,
- * continue join finish if a draft has name+city; otherwise keep onboarding and
- * prefill type/city from whatever local state is still available.
+ * When loginKey / code wait lands on /login without registration query params:
+ * - complete draft (name+city) → join finish;
+ * - otherwise → same /join wizard steps (type, name, city, categories, consents),
+ *   never legacy OnboardingForm.
  */
 export function resolvePendingLoginRegistrationFromStorage(): PendingLoginRegistrationResolution {
   const kind = resolveJoinKindFromLocalRegistrationState();
-  if (!kind) return null;
-
-  if (draftHasNameAndCity(kind)) {
+  if (kind && draftHasNameAndCity(kind)) {
     return {
       mode: "finish",
       kind,
       returnTo: buildJoinFinishHref({ kind }),
     };
   }
-
-  const draft = loadRegistrationDraft(kind);
-  const partnerType = REGISTRATION_KIND_TO_PARTNER_TYPE[kind];
-  const city = draft?.fields.city?.trim() || undefined;
-  if (!partnerType && !city) {
-    return null;
-  }
-
-  const params = new URLSearchParams();
-  if (partnerType) params.set("partnerType", partnerType);
+  const joinKind = kind && isJoinRegistrationKind(kind) ? kind : null;
   return {
-    mode: "onboarding",
-    kind,
-    partnerType,
-    city,
-    returnTo: params.size > 0 ? `/onboarding?${params.toString()}` : "/onboarding",
-  };
-}
-
-/** Client-side soft prefill for legacy onboarding when join draft is incomplete. */
-export function readOnboardingPrefillFromRegistrationStorage(): {
-  partnerType?: "MASTER" | "STORE" | "COMPANY";
-  city?: string;
-  displayName?: string;
-} {
-  const kind = resolveJoinKindFromLocalRegistrationState();
-  if (!kind) return {};
-  const draft = loadRegistrationDraft(kind);
-  return {
-    partnerType: REGISTRATION_KIND_TO_PARTNER_TYPE[kind],
-    city: draft?.fields.city?.trim() || undefined,
-    displayName: draft?.fields.displayName?.trim() || undefined,
+    mode: "join",
+    kind: joinKind,
+    returnTo: buildJoinHref({ role: joinKind }),
   };
 }

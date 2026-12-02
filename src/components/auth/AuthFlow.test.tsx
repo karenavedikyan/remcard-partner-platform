@@ -437,6 +437,34 @@ describe("AuthFlow", () => {
     expect(sessionStorage.getItem(AUTH_LOGIN_PENDING_STORAGE_KEY)).toBeTruthy();
   });
 
+  it("shows cross-browser code hint on registration wait screen", async () => {
+    vi.mocked(getAuthMe).mockResolvedValue({ user: null });
+    const ui = userEvent.setup();
+    render(
+      <AuthFlow
+        returnTo="/join?phase=finish&role=agent"
+        registrationAgentJoin
+        registrationJoinKind="agent"
+        registrationMessengerGateReady
+      />,
+    );
+    await screen.findByRole("heading", { name: /осталось подтвердить вход/i });
+    await ui.click(screen.getByRole("button", { name: /у меня уже есть код/i }));
+    expect(await screen.findByTestId("registration-cross-browser-code-hint")).toHaveTextContent(
+      /если ссылка открылась в другом браузере/i,
+    );
+  });
+
+  it("hides cross-browser code hint on ordinary login code step", async () => {
+    vi.mocked(getAuthMe).mockResolvedValue({ user: null });
+    const ui = userEvent.setup();
+    render(<AuthFlow returnTo="/scanner" />);
+    await screen.findByRole("heading", { name: /с возвращением/i });
+    await ui.click(screen.getByRole("button", { name: /у меня уже есть код/i }));
+    await screen.findByRole("heading", { name: /введите одноразовый код/i });
+    expect(screen.queryByTestId("registration-cross-browser-code-hint")).toBeNull();
+  });
+
   it("consumes loginKey from the bot link and finishes login without OTP", async () => {
     let sessionActive = false;
     vi.mocked(getAuthMe).mockImplementation(async () => ({

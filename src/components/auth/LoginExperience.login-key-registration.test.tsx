@@ -41,6 +41,7 @@ const { qaPreAuthConsents, authFlowProps } = vi.hoisted(() => ({
   authFlowProps: {
     current: null as null | {
       registrationAgentJoin?: boolean;
+      registrationJoinRestart?: boolean;
       returnTo?: string | null;
       registrationJoinKind?: string | null;
       loginKey?: string | null;
@@ -66,6 +67,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("./AuthFlow", () => ({
   AuthFlow: (props: {
     registrationAgentJoin?: boolean;
+    registrationJoinRestart?: boolean;
     returnTo?: string | null;
     registrationJoinKind?: string | null;
     loginKey?: string | null;
@@ -75,6 +77,7 @@ vi.mock("./AuthFlow", () => ({
       <div
         data-testid="auth-flow"
         data-registration-join={String(Boolean(props.registrationAgentJoin))}
+        data-join-restart={String(Boolean(props.registrationJoinRestart))}
         data-return-to={props.returnTo ?? ""}
         data-join-kind={props.registrationJoinKind ?? ""}
         data-login-key={props.loginKey ?? ""}
@@ -125,6 +128,7 @@ describe("LoginExperience loginKey registration continuation", () => {
 
     const flow = await screen.findByTestId("auth-flow");
     expect(flow).toHaveAttribute("data-registration-join", "true");
+    expect(flow).toHaveAttribute("data-join-restart", "false");
     expect(flow.getAttribute("data-return-to")).toContain("phase=finish");
     expect(flow.getAttribute("data-return-to")).toContain("role=agent");
     expect(flow).toHaveAttribute("data-join-kind", "agent");
@@ -132,12 +136,13 @@ describe("LoginExperience loginKey registration continuation", () => {
     expect(screen.queryByTestId("registration-pre-auth-consent")).toBeNull();
   });
 
-  it("keeps OnboardingForm path when loginKey has no local draft", async () => {
+  it("routes loginKey without draft to /join wizard restart, not OnboardingForm", async () => {
     renderLogin({ loginKey: "AbCdEfGhIjKlMnOpQrStUvWx" });
 
     const flow = await screen.findByTestId("auth-flow");
     expect(flow).toHaveAttribute("data-registration-join", "false");
-    expect(flow).toHaveAttribute("data-return-to", "");
+    expect(flow).toHaveAttribute("data-join-restart", "true");
+    expect(flow).toHaveAttribute("data-return-to", "/join");
     expect(flow).toHaveAttribute("data-join-kind", "");
     expect(screen.queryByTestId("login-registration-missing-kind")).toBeNull();
   });
@@ -154,7 +159,7 @@ describe("LoginExperience loginKey registration continuation", () => {
     expect(authFlowProps.current?.registrationJoinKind).toBe("company");
   });
 
-  it("prefills onboarding returnTo with partner type when draft is incomplete", async () => {
+  it("keeps /join role when draft is incomplete instead of onboarding", async () => {
     saveRegistrationWizardState({ step: "city", kind: "store", updatedAt: Date.now() });
     saveRegistrationDraft("store", { city: "Сочи" });
 
@@ -162,7 +167,8 @@ describe("LoginExperience loginKey registration continuation", () => {
 
     const flow = await screen.findByTestId("auth-flow");
     expect(flow).toHaveAttribute("data-registration-join", "false");
-    expect(flow).toHaveAttribute("data-return-to", "/onboarding?partnerType=STORE");
+    expect(flow).toHaveAttribute("data-join-restart", "true");
+    expect(flow).toHaveAttribute("data-return-to", "/join?role=store");
   });
 
   it("keeps explicit agent registration URL behavior", async () => {
@@ -174,6 +180,7 @@ describe("LoginExperience loginKey registration continuation", () => {
 
     const flow = await screen.findByTestId("auth-flow");
     expect(flow).toHaveAttribute("data-registration-join", "true");
+    expect(flow).toHaveAttribute("data-join-restart", "false");
     expect(flow).toHaveAttribute("data-return-to", "/join?phase=finish&role=agent");
     expect(flow).toHaveAttribute("data-join-kind", "agent");
   });
@@ -185,6 +192,7 @@ describe("LoginExperience loginKey registration continuation", () => {
       expect(screen.getByTestId("auth-flow")).toBeInTheDocument();
     });
     expect(screen.getByTestId("auth-flow")).toHaveAttribute("data-registration-join", "false");
+    expect(screen.getByTestId("auth-flow")).toHaveAttribute("data-join-restart", "false");
     expect(screen.getByTestId("auth-flow")).toHaveAttribute("data-return-to", "/invite/EMP-1");
     expect(screen.queryByTestId("login-registration-hydrating")).toBeNull();
   });

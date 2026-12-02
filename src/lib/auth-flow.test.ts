@@ -281,6 +281,28 @@ describe("resolveDestinationAfterAuth", () => {
     );
   });
 
+  it("routes loginKey without draft into /join wizard, not OnboardingForm or consents", () => {
+    const profileWithConsents: CabinetReadiness = {
+      ...needsConsents,
+      nextStep: "profile",
+      needsProfileOnboarding: true,
+    };
+    assert.equal(
+      resolveDestinationAfterAuth(profileWithConsents, "/join", { registrationJoinRestart: true }),
+      "/join",
+    );
+    assert.equal(
+      resolveDestinationAfterAuth(profileWithConsents, "/join?role=store&phase=finish", {
+        registrationJoinRestart: true,
+      }),
+      "/join?role=store",
+    );
+    assert.equal(
+      resolveDestinationAfterAuth(ready, "/join", { registrationJoinRestart: true }),
+      "/partners",
+    );
+  });
+
   it("routes unsupported context to role notice instead of login loop", () => {
     const blocked: CabinetReadiness = {
       ...ready,

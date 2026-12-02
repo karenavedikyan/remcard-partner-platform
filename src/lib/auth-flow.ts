@@ -98,7 +98,35 @@ export function mapAccessDeniedMessage(readiness: CabinetReadiness): string {
 export type ResolveDestinationOptions = {
   /** Agent registration join defers legacy onboarding to /join finish step. */
   registrationAgentJoin?: boolean;
+  /**
+   * loginKey / code path without a complete local draft: skip OnboardingForm and
+   * send incomplete profiles into the same /join wizard. Ready profiles → cabinet.
+   */
+  registrationJoinRestart?: boolean;
 };
+
+/** Hint on the registration code-wait screen when the bot link opens elsewhere. */
+export const REGISTRATION_CROSS_BROWSER_CODE_HINT =
+  "Если ссылка открылась в другом браузере, скопируйте код и введите его там, где начали регистрацию";
+
+/** /join wizard entry without forcing phase=finish (no local draft to finish). */
+export function resolveJoinRestartDestination(returnTo: string | null | undefined): string {
+  const safe = sanitizeReturnTo(returnTo);
+  if (!safe || safe === "/join") return "/join";
+  if (!safe.startsWith("/join?")) return "/join";
+  const params = new URLSearchParams(safe.slice(safe.indexOf("?") + 1));
+  const next = new URLSearchParams();
+  const role = params.get("role")?.trim();
+  if (role === "agent" || role === "specialist" || role === "store" || role === "company") {
+    next.set("role", role);
+  }
+  const invite = params.get("invite")?.trim();
+  if (invite) next.set("invite", invite);
+  const nested = sanitizeReturnTo(params.get("returnTo"));
+  if (nested) next.set("returnTo", nested);
+  const qs = next.toString();
+  return qs ? `/join?${qs}` : "/join";
+}
 
 /** Ready account in agent join: preserve invite/nested returnTo; plain join → cabinet. */
 export function resolveReadyRegistrationAgentJoinDestination(returnTo: string | null): string {
@@ -124,7 +152,10 @@ export function resolveDestinationAfterAuth(
   returnTo: string | null,
   options?: ResolveDestinationOptions,
 ): string {
-  if (hasPendingLoginConsents(readiness)) {
+  const joinRestartNeedsWizard =
+    Boolean(options?.registrationJoinRestart) && readiness.needsProfileOnboarding;
+
+  if (hasPendingLoginConsents(readiness) && !joinRestartNeedsWizard) {
     const params = new URLSearchParams({ step: "consents" });
     const safe = sanitizeReturnTo(returnTo);
     if (safe) params.set("returnTo", safe);
@@ -132,6 +163,9 @@ export function resolveDestinationAfterAuth(
   }
   if (readiness.needsProfileOnboarding) {
     const target = sanitizeReturnTo(returnTo);
+    if (options?.registrationJoinRestart) {
+      return resolveJoinRestartDestination(target);
+    }
     if (
       options?.registrationAgentJoin &&
       (target === "/join" || target?.startsWith("/join?"))
@@ -147,7 +181,7 @@ export function resolveDestinationAfterAuth(
   }
   if (readiness.canAccessCabinet) {
     const safe = sanitizeReturnTo(returnTo);
-    if (options?.registrationAgentJoin) {
+    if (options?.registrationAgentJoin || options?.registrationJoinRestart) {
       if (!safe || safe === "/join" || safe.startsWith("/join?")) {
         return resolveReadyRegistrationAgentJoinDestination(safe);
       }

@@ -68,6 +68,7 @@ export function LoginExperience({
   const [preAuthReady, setPreAuthReady] = useState(false);
   const [preAuthConsents, setPreAuthConsents] = useState<PreAuthConsentsCapability | null>(null);
   const [effectiveRegistrationJoin, setEffectiveRegistrationJoin] = useState(registrationFromUrl);
+  const [effectiveJoinRestart, setEffectiveJoinRestart] = useState(false);
   const [effectiveReturnTo, setEffectiveReturnTo] = useState(returnTo ?? null);
 
   useEffect(() => {
@@ -79,20 +80,20 @@ export function LoginExperience({
     let cancelled = false;
     let restoredKind: RegistrationKind | null = urlJoinKind;
     let nextRegistrationJoin = registrationFromUrl;
+    let nextJoinRestart = false;
     let nextReturnTo = returnTo ?? null;
 
     if (!registrationFromUrl && inspectLocalRegistration) {
       const pending = resolvePendingLoginRegistrationFromStorage();
-      if (pending?.mode === "finish") {
+      if (pending.mode === "finish") {
         nextRegistrationJoin = true;
+        nextJoinRestart = false;
         nextReturnTo = pending.returnTo;
         restoredKind = pending.kind;
-      } else if (pending?.mode === "onboarding") {
-        nextRegistrationJoin = false;
-        nextReturnTo = pending.returnTo;
-        restoredKind = null;
       } else {
         nextRegistrationJoin = false;
+        nextJoinRestart = true;
+        nextReturnTo = pending.returnTo;
         restoredKind = null;
       }
     } else if (registrationFromUrl) {
@@ -100,6 +101,7 @@ export function LoginExperience({
     }
 
     setEffectiveRegistrationJoin(nextRegistrationJoin);
+    setEffectiveJoinRestart(nextJoinRestart);
     setEffectiveReturnTo(nextReturnTo);
     setJoinKind(restoredKind);
 
@@ -225,6 +227,7 @@ export function LoginExperience({
         initialStep={initialStep}
         loginKey={loginKey}
         registrationAgentJoin={effectiveRegistrationJoin}
+        registrationJoinRestart={effectiveJoinRestart}
         registrationJoinKind={needsRegistrationPreAuth ? joinKind : null}
         registrationMessengerGateReady={
           needsRegistrationPreAuth ? preAuthReady || bypassLocalPreAuthGate : true
