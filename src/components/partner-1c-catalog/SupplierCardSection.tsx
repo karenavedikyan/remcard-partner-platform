@@ -1,5 +1,11 @@
 "use client";
 
+import { useRef, useState, type ChangeEvent } from "react";
+import {
+  CATALOG_IMAGE_ACCEPT,
+  uploadCatalogImage,
+  validateCatalogImageFile,
+} from "@/lib/catalog-image-upload";
 import { SUPPLIER_CARD_LIMITS } from "@/lib/partner-supplier-card/limits";
 import type { SupplierCardFormFields } from "@/lib/partner-supplier-card/types";
 
@@ -54,10 +60,48 @@ export function SupplierCardSection({
   nameReadOnly,
   sectionNumber = 2,
 }: Props) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+
   const set = <K extends keyof SupplierCardFormFields>(key: K, v: SupplierCardFormFields[K]) => {
     onChange({ ...value, [key]: v });
   };
-  const hasLogo = !!value.supplierLogoUrl.trim();
+
+  const logoUrl = value.supplierLogoUrl.trim();
+  const hasLogo = !!logoUrl;
+  const letter = value.supplierDisplayName.trim().charAt(0) || "П";
+
+  async function onPickImage(file: File | null) {
+    if (!file) return;
+    setUploadError("");
+    const validationError = validateCatalogImageFile(file);
+    if (validationError) {
+      setUploadError(validationError);
+      if (fileRef.current) fileRef.current.value = "";
+      return;
+    }
+    setUploading(true);
+    const result = await uploadCatalogImage(file);
+    setUploading(false);
+    if (fileRef.current) fileRef.current.value = "";
+    if (!result.ok) {
+      setUploadError(result.error);
+      return;
+    }
+    setUploadError("");
+    set("supplierLogoUrl", result.url);
+  }
+
+  function onFileChange(event: ChangeEvent<HTMLInputElement>) {
+    void onPickImage(event.target.files?.[0] ?? null);
+  }
+
+  function onRemoveLogo() {
+    setUploadError("");
+    set("supplierLogoUrl", "");
+    if (fileRef.current) fileRef.current.value = "";
+  }
 
   return (
     <section className="panel stack pc-me-sec" data-testid="pc-sme-card-section">
@@ -115,8 +159,16 @@ export function SupplierCardSection({
           onChange={(e) => set("supplierAbout", e.target.value)}
         />
       </label>
-      <div className="pc-me-doc" data-testid="pc-sme-logo">
-        <span>
+      <div className="pc-me-logo" data-testid="pc-sme-logo">
+        <div className="pc-me-logo-main">
+          <span className="pc-sup-ico pc-sup-ico--logo" aria-hidden data-testid="pc-sme-logo-thumb">
+            {hasLogo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={logoUrl} alt="" width={44} height={44} />
+            ) : (
+              letter
+            )}
+          </span>
           <span>
             <strong>Логотип</strong>
             <small>
@@ -126,20 +178,43 @@ export function SupplierCardSection({
                 : " · без логотипа показывается первая буква названия"}
             </small>
           </span>
-        </span>
-        <button
-          type="button"
-          className="btn pc-btn-sm"
-          data-testid="pc-sme-logo-btn"
-          onClick={() =>
-            set(
-              "supplierLogoUrl",
-              hasLogo ? "" : "https://cdn.example.ru/supplier-logo-demo.png",
-            )
-          }
-        >
-          {hasLogo ? "Убрать" : "Приложить"}
-        </button>
+        </div>
+        <input
+          ref={fileRef}
+          type="file"
+          accept={CATALOG_IMAGE_ACCEPT}
+          className="pc-visually-hidden"
+          data-testid="pc-sme-logo-input"
+          disabled={uploading}
+          onChange={onFileChange}
+        />
+        <div className="pc-me-logo-actions">
+          <button
+            type="button"
+            className="btn pc-btn-sm"
+            data-testid="pc-sme-logo-btn"
+            disabled={uploading}
+            onClick={() => fileRef.current?.click()}
+          >
+            {uploading ? "Загрузка…" : hasLogo ? "Заменить" : "Приложить"}
+          </button>
+          {hasLogo ? (
+            <button
+              type="button"
+              className="btn pc-btn-sm"
+              data-testid="pc-sme-logo-remove"
+              disabled={uploading}
+              onClick={onRemoveLogo}
+            >
+              Убрать
+            </button>
+          ) : null}
+        </div>
+        {uploadError ? (
+          <p className="pc-me-logo-error" role="alert" data-testid="pc-sme-logo-error">
+            {uploadError}
+          </p>
+        ) : null}
       </div>
       <fieldset className="pc-sup-modes">
         <legend>Контакты для партнёров · видны партнёрам сети в карточке</legend>

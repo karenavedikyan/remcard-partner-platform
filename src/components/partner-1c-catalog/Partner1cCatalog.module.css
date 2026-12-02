@@ -1951,6 +1951,13 @@
 .catalogScope :global(.pc-me-doc>span){display:flex;align-items:center;gap:var(--s3,12px);min-width:0}
 .catalogScope :global(.pc-me-doc>span>span){display:grid;min-width:0}
 .catalogScope :global(.pc-me-doc small){font-size:var(--text-xs,12px);color:var(--muted)}
+.catalogScope :global(.pc-me-logo){display:grid;gap:var(--s2,8px);padding:var(--s3,12px) var(--s4,16px);border:1px solid var(--line);border-radius:12px}
+.catalogScope :global(.pc-me-logo-main){display:flex;align-items:center;gap:var(--s3,12px);min-width:0}
+.catalogScope :global(.pc-me-logo-main>span:last-child){display:grid;min-width:0}
+.catalogScope :global(.pc-me-logo-main small){font-size:var(--text-xs,12px);color:var(--muted)}
+.catalogScope :global(.pc-me-logo-actions){display:flex;flex-wrap:wrap;gap:var(--s2,8px)}
+.catalogScope :global(.pc-me-logo-error){margin:0;font-size:var(--text-xs,12px);color:var(--accent,#c0392b)}
+.catalogScope :global(.pc-visually-hidden){position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .catalogScope :global(.pc-me-live){display:grid;gap:var(--s3,12px)}
 .catalogScope :global(.pc-me-err){border:1px solid var(--accent);border-radius:12px;padding:var(--s3,12px) var(--s4,16px)}
 .catalogScope :global(.pc-me-err ul){margin:4px 0 0;padding-left:1.2em}
@@ -1960,7 +1967,8 @@
 .catalogScope :global(.pc-me-steps b){flex:0 0 24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:var(--text-xs,12px);font-weight:600;background:var(--surface,transparent);border:1px solid var(--line);color:var(--muted)}
 .catalogScope :global(.pc-me-steps span){display:grid;font-weight:600;font-size:var(--text-sm,14px);min-width:0}
 .catalogScope :global(.pc-me-steps small){font-weight:400;color:var(--muted);font-size:var(--text-xs,12px)}
-.catalogScope :global(.pc-sup-ico--logo){font-weight:800;font-size:var(--text-lg,18px)}
+.catalogScope :global(.pc-sup-ico--logo){font-weight:800;font-size:var(--text-lg,18px);overflow:hidden}
+.catalogScope :global(.pc-sup-ico--logo img){display:block;width:100%;height:100%;object-fit:cover}
 .catalogScope :global(.pc-check){display:flex;gap:var(--s3,12px);align-items:flex-start;padding:var(--s2,8px) 0}
 .catalogScope :global(.pc-check span){display:grid;gap:2px}
 .catalogScope :global(.pc-check small){color:var(--muted);font-size:var(--text-xs,12px)}
@@ -1971,6 +1979,7 @@
   .catalogScope :global(.pc-me-page .row .btn){flex:1 1 100%;justify-content:center;min-height:44px}
   .catalogScope :global(.pc-me-doc){flex-wrap:wrap}
   .catalogScope :global(.pc-me-doc .btn){flex:1 1 100%;justify-content:center;min-height:44px}
+  .catalogScope :global(.pc-me-logo-actions .btn){flex:1 1 auto;justify-content:center;min-height:44px}
   .catalogScope :global(.pc-me-steps){grid-template-columns:1fr}
 }
 
