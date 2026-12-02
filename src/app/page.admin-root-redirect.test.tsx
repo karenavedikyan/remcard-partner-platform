@@ -115,7 +115,7 @@ describe("server home-page staff redirect", () => {
     vi.mocked(fetchRemcardUpstream).mockResolvedValue({
       ok: true, data: { ...denied, needsProfileOnboarding: true },
     });
-    await expect(HomePage({})).rejects.toThrow("NEXT_REDIRECT:/onboarding?returnTo=%2F");
+    await expect(HomePage({})).rejects.toThrow("NEXT_REDIRECT:/join");
   });
 
   it("keeps ready ordinary and delegated test partners in their cabinet", async () => {

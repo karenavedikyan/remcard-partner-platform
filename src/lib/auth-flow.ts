@@ -29,10 +29,8 @@ export function sanitizeReturnTo(raw: string | null | undefined): string | null 
   if (path === "/login" || path.startsWith("/login/") || path.startsWith("/join/")) {
     return null;
   }
+  /** Legacy alias: /onboarding now only redirects to /join (or cabinet). */
   if (path === "/onboarding") {
-    if (!trimmed.includes("partnerType=")) {
-      return null;
-    }
     return trimmed;
   }
   if (path.startsWith("/onboarding/")) {
@@ -96,10 +94,10 @@ export function mapAccessDeniedMessage(readiness: CabinetReadiness): string {
 }
 
 export type ResolveDestinationOptions = {
-  /** Agent registration join defers legacy onboarding to /join finish step. */
+  /** Registration via /join uses finish step instead of a separate profile form. */
   registrationAgentJoin?: boolean;
   /**
-   * loginKey / code path without a complete local draft: skip OnboardingForm and
+   * loginKey / code path without a complete local draft: skip consent gate and
    * send incomplete profiles into the same /join wizard. Ready profiles → cabinet.
    */
   registrationJoinRestart?: boolean;
@@ -166,18 +164,17 @@ export function resolveDestinationAfterAuth(
     if (options?.registrationJoinRestart) {
       return resolveJoinRestartDestination(target);
     }
-    if (
-      options?.registrationAgentJoin &&
-      (target === "/join" || target?.startsWith("/join?"))
-    ) {
-      return target?.includes("phase=finish") ? target : "/join?phase=finish";
+    if (target === "/join" || target?.startsWith("/join?")) {
+      if (options?.registrationAgentJoin) {
+        return target.includes("phase=finish") ? target : "/join?phase=finish";
+      }
+      return resolveJoinRestartDestination(target);
     }
-    if (target?.startsWith("/onboarding?") && target.includes("partnerType=")) {
-      return target;
+    /** Legacy /onboarding bookmarks collapse into the join wizard. */
+    if (target === "/onboarding" || target?.startsWith("/onboarding?")) {
+      return "/join";
     }
-    return target
-      ? `/onboarding?returnTo=${encodeURIComponent(target)}`
-      : "/onboarding";
+    return "/join";
   }
   if (readiness.canAccessCabinet) {
     const safe = sanitizeReturnTo(returnTo);

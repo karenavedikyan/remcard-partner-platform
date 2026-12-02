@@ -76,7 +76,7 @@ export default async function HomePage(
     redirect("/login?step=consents&returnTo=%2F");
   }
   if (readiness.needsProfileOnboarding) {
-    redirect("/onboarding?returnTo=%2F");
+    redirect("/join");
   }
   if (!readiness.canAccessCabinet) {
     return <SessionGate returnTo="/" />;

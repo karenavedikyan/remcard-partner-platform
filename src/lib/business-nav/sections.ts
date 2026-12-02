@@ -56,6 +56,7 @@ export function businessPageTitle(pathname: string, desktop: BusinessNavItem[]):
     "/profile": "Профиль",
     "/notifications": "Уведомления",
     "/login": "Вход",
+    "/join": "Регистрация",
     "/onboarding": "Регистрация",
   };
   if (exact[pathname]) return exact[pathname]!;

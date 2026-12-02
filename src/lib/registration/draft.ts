@@ -219,9 +219,13 @@ export function buildJoinHref(params: {
   return qs ? `/join?${qs}` : "/join";
 }
 
+/** When join path for a kind is disabled, continue via login → /join with role. */
 export function buildLegacyOnboardingLoginHref(kind: RegistrationKind): string {
-  const partnerType = kind === "specialist" ? "MASTER" : kind === "store" ? "STORE" : "COMPANY";
-  const returnTo = `/onboarding?partnerType=${partnerType}`;
+  const role =
+    kind === "specialist" || kind === "store" || kind === "company" || kind === "agent"
+      ? kind
+      : null;
+  const returnTo = buildJoinHref({ role });
   return `/login?returnTo=${encodeURIComponent(returnTo)}&registration=legacy`;
 }
 

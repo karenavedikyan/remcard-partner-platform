@@ -30,8 +30,9 @@ function loginRedirect(returnTo: string, step?: "consents"): never {
   redirect(`/login?${query.toString()}`);
 }
 
-export function redirectToOnboarding(returnTo: string): never {
-  redirect(`/onboarding?returnTo=${encodeURIComponent(returnTo)}`);
+/** Incomplete partner profile → join wizard (legacy /onboarding URL redirects there too). */
+export function redirectToOnboarding(_returnTo: string): never {
+  redirect("/join");
 }
 
 function isProfCabinetAllowed(readiness: CabinetReadiness, user: AuthUser): boolean {

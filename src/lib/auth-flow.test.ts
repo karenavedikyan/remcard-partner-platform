@@ -57,11 +57,11 @@ describe("sanitizeReturnTo", () => {
     assert.equal(sanitizeReturnTo("/invite/abc123token"), "/invite/abc123token");
   });
 
-  it("rejects external, login loops and onboarding loops", () => {
+  it("rejects external and login loops; allows legacy /onboarding alias", () => {
     assert.equal(sanitizeReturnTo("https://evil.test"), null);
     assert.equal(sanitizeReturnTo("//evil.test"), null);
     assert.equal(sanitizeReturnTo("/login"), null);
-    assert.equal(sanitizeReturnTo("/onboarding"), null);
+    assert.equal(sanitizeReturnTo("/onboarding"), "/onboarding");
     assert.equal(
       sanitizeReturnTo("/onboarding?partnerType=MASTER"),
       "/onboarding?partnerType=MASTER",
@@ -193,14 +193,14 @@ describe("resolveDestinationAfterAuth", () => {
     assert.equal(resolveDestinationAfterAuth(ownerPro, "/scanner"), "/scanner");
   });
 
-  it("routes CLIENT profile need to onboarding", () => {
+  it("routes CLIENT profile need to join wizard", () => {
     const profile: CabinetReadiness = {
       ...needsConsents,
       nextStep: "profile",
       needsProfileOnboarding: true,
       missingConsents: [],
     };
-    assert.equal(resolveDestinationAfterAuth(profile, "/scanner"), "/onboarding?returnTo=%2Fscanner");
+    assert.equal(resolveDestinationAfterAuth(profile, "/scanner"), "/join");
   });
 
   it("routes returning ready user to cabinet when registrationAgentJoin has plain join", () => {
@@ -255,7 +255,7 @@ describe("resolveDestinationAfterAuth", () => {
     );
   });
 
-  it("routes legacy onboarding partnerType directly without returnTo loop", () => {
+  it("collapses legacy /onboarding bookmarks into /join", () => {
     const profile: CabinetReadiness = {
       ...needsConsents,
       nextStep: "profile",
@@ -264,7 +264,7 @@ describe("resolveDestinationAfterAuth", () => {
     };
     assert.equal(
       resolveDestinationAfterAuth(profile, "/onboarding?partnerType=STORE"),
-      "/onboarding?partnerType=STORE",
+      "/join",
     );
   });
 
@@ -366,13 +366,13 @@ describe("buildSessionRecoveryLoginHref", () => {
     );
   });
 
-  it("rejects external and loop-prone returnTo values", () => {
+  it("rejects external and login-loop returnTo values", () => {
     assert.equal(buildSessionRecoveryLoginHref("https://evil.test"), "/login?reason=session");
-    assert.equal(
-      buildSessionRecoveryLoginHref("/onboarding?returnTo=%2Fscanner"),
-      "/login?reason=session",
-    );
     assert.equal(buildSessionRecoveryLoginHref("/login"), "/login?reason=session");
+    assert.equal(
+      buildSessionRecoveryLoginHref("/onboarding"),
+      "/login?reason=session&returnTo=%2Fonboarding",
+    );
   });
 });
 

@@ -77,8 +77,8 @@ type AuthFlowProps = {
   /** Agent registration via /join uses finish step instead of legacy onboarding. */
   registrationAgentJoin?: boolean;
   /**
-   * loginKey without a complete local draft: skip OnboardingForm / consent gate and
-   * continue in /join; ready profiles go to the cabinet.
+   * loginKey without a complete local draft: skip consent gate and continue in /join;
+   * ready profiles go to the cabinet.
    */
   registrationJoinRestart?: boolean;
   /** Local pre-auth acknowledgement before opening MAX/Telegram (join registration only). */

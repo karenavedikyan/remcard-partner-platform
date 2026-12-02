@@ -43,6 +43,7 @@ export function masterPageTitle(pathname: string): string {
     "/profile": "Профиль",
     "/notifications": "Уведомления",
     "/login": "Вход",
+    "/join": "Регистрация",
     "/onboarding": "Регистрация",
   };
   if (exact[pathname]) return exact[pathname]!;

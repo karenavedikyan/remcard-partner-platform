@@ -18,7 +18,7 @@ export type PendingLoginRegistrationFinish = {
   returnTo: string;
 };
 
-/** No complete draft: continue in the same /join wizard (not OnboardingForm). */
+/** No complete draft: continue in the same /join wizard. */
 export type PendingLoginRegistrationJoinRestart = {
   mode: "join";
   kind: RegistrationKind | null;
@@ -67,11 +67,10 @@ export function shouldInspectLocalRegistrationOnLogin(input: {
 }
 
 /**
- * When loginKey / code wait lands on /login without registration query params,
- * or when the bot sets a session and the root sends the user to /onboarding:
+ * Continue registration from local storage:
  * - complete draft (name+city) → join finish;
- * - otherwise → same /join wizard steps (type, name, city, categories, consents),
- *   never legacy OnboardingForm.
+ * - otherwise → same /join wizard steps.
+ * Used from /login (loginKey) and legacy /onboarding redirect.
  */
 export function resolvePendingLoginRegistrationFromStorage(): PendingLoginRegistrationResolution {
   const kind = resolveJoinKindFromLocalRegistrationState();
@@ -88,23 +87,4 @@ export function resolvePendingLoginRegistrationFromStorage(): PendingLoginRegist
     kind: joinKind,
     returnTo: buildJoinHref({ role: joinKind }),
   };
-}
-
-/** Invite / admin returnTo keep the legacy onboarding surface. */
-export function shouldKeepLegacyOnboardingForm(returnTo: string | null | undefined): boolean {
-  const raw = returnTo?.trim() ?? "";
-  if (raw.startsWith("/invite/")) return true;
-  if (raw === "/admin" || raw.startsWith("/admin/")) return true;
-  return false;
-}
-
-/**
- * Client redirect for /onboarding when the bot already created a session and the
- * root sent a new partner here. Returns null only for invite/admin returnTo.
- */
-export function resolveOnboardingClientRedirect(
-  returnTo: string | null | undefined,
-): string | null {
-  if (shouldKeepLegacyOnboardingForm(returnTo)) return null;
-  return resolvePendingLoginRegistrationFromStorage().returnTo;
 }

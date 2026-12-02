@@ -56,6 +56,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/clients": "Клиенты",
   "/notifications": "Уведомления",
   "/login": "Вход",
+  "/join": "Регистрация",
   "/onboarding": "Регистрация",
 };
 
