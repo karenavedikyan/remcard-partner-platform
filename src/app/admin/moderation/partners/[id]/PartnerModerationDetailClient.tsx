@@ -19,6 +19,7 @@ import {
   moderationPartnerPublicVisibility,
   moderationPartnerSubmittedCategoryLabels,
   moderationPartnerSubmittedStageLabels,
+  moderationPartnerWorkingDirectionsDisplay,
   moderationSubmittedString,
   partnerTypeLabel,
   type ModerationPartnerDetail,
@@ -370,6 +371,10 @@ export function PartnerModerationDetailClient({ partnerId }: { partnerId: string
           <dd>{city || "—"}</dd>
           <dt>Категории</dt>
           <dd>{moderationPartnerSubmittedCategoryLabels(partner).join(", ") || "—"}</dd>
+          <dt>Направления из рабочего профиля</dt>
+          <dd data-testid="partner-working-directions">
+            {moderationPartnerWorkingDirectionsDisplay(partner)}
+          </dd>
           <dt>Этапы</dt>
           <dd>{moderationPartnerSubmittedStageLabels(sub.navigatorStageIds).join(", ") || "—"}</dd>
           <dt>Сайт</dt>
