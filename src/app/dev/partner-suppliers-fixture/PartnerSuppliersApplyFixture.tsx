@@ -3,9 +3,16 @@
 import { PartnerSupplierApplicationForm } from "@/components/partner-1c-catalog/PartnerSupplierApplicationForm";
 import { fixtureExampleApplicationForm } from "@/lib/partner-supplier-card/fixtures";
 
+/** Локальный ассет для скринов с загруженным логотипом (не CDN-заглушка). */
+const FIXTURE_SUPPLIER_LOGO = "/catalog-fixture/p001-0.webp";
+
 /** Фикстура формы заявки с разделом «Карточка поставщика» (для скринов). */
 export function PartnerSuppliersApplyFixture() {
-  const initial = { ...fixtureExampleApplicationForm(), supplierConsent: true };
+  const initial = {
+    ...fixtureExampleApplicationForm(),
+    supplierConsent: true,
+    supplierLogoUrl: FIXTURE_SUPPLIER_LOGO,
+  };
   return (
     <PartnerSupplierApplicationForm
       initial={initial}
