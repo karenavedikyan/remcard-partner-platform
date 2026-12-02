@@ -7,6 +7,7 @@ import type { ProProfileResponse } from "@/lib/types";
 import { RemcardApiError, remcardFetch } from "@/lib/api-client";
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
   useSearchParams: vi.fn(() => new URLSearchParams()),
 }));
 vi.mock("@/lib/agent-r04/api", () => ({ patchPartnershipListPreference: vi.fn() }));

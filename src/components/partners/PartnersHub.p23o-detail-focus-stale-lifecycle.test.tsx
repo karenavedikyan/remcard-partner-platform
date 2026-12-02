@@ -48,6 +48,7 @@ let resolveCertA: ((v: unknown) => void) | null = null;
 let certAPending: Promise<unknown> | null = null;
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
 

@@ -54,6 +54,6 @@ describe("mini-cert-blocked helpers", () => {
     expect(isPartnershipAlreadyExistsMessage(PARTNERSHIP_ALREADY_EXISTS_MESSAGE)).toBe(true);
     expect(isPartnershipAlreadyExistsMessage("партнерство уже существует")).toBe(true);
     expect(isPartnershipAlreadyExistsMessage("Другая ошибка")).toBe(false);
-    expect(PARTNERSHIP_ALREADY_EXISTS_GUIDANCE).toMatch(/Кто кого рекомендует/);
+    expect(PARTNERSHIP_ALREADY_EXISTS_GUIDANCE).toMatch(/карточке партнёра/);
   });
 });

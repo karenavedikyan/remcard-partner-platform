@@ -9,6 +9,7 @@ import type { PartnerSearchResult, ProProfileResponse } from "@/lib/types";
 import { installPartnerDirectoryDomMocks } from "./test/installPartnerDirectoryDomMocks";
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
 

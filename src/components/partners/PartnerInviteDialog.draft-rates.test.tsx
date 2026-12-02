@@ -5,6 +5,7 @@ import { PartnerInviteDialog } from "./PartnerInviteDialog";
 import type { PartnerSearchResult, ProProfileResponse } from "@/lib/types";
 
 const api = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/api-client", () => ({
   remcardFetch: api,
   RemcardApiError: class RemcardApiError extends Error {},
@@ -28,8 +29,9 @@ const me = {
     partnerActivities: ["SERVICE", "STORE"],
     storeCategories: ["doors", "flooring", "paint"],
     specializations: [],
+    displayName: "Я",
   },
-  organization: null,
+  organization: { id: "org", name: "Мы", catalogStatus: "APPROVED" },
   programs: [],
 } as unknown as ProProfileResponse;
 
@@ -51,7 +53,10 @@ beforeEach(() => {
   );
 });
 
-function dialog(t: PartnerSearchResult) {
+function dialog(
+  t: PartnerSearchResult,
+  initialDirection: "INVITER_RECEIVES" | "INVITER_ISSUES" = "INVITER_RECEIVES",
+) {
   return (
     <PartnerInviteDialog
       target={t}
@@ -61,6 +66,7 @@ function dialog(t: PartnerSearchResult) {
       onSent={() => undefined}
       showSentState
       audience="business-company-r04"
+      initialDirection={initialDirection}
     />
   );
 }
@@ -71,10 +77,6 @@ async function setPercent(label: string, value: string) {
   const input = percent(label);
   await userEvent.clear(input);
   await userEvent.type(input, value);
-}
-
-async function pickDirection(name: RegExp) {
-  await userEvent.click(screen.getByRole("radio", { name }));
 }
 
 async function fillDraft() {
@@ -88,31 +90,26 @@ async function fillDraft() {
 
 const invitePosts = () => api.mock.calls.filter(([url]) => url === "/api/partnership/invite");
 
-describe("PartnerInviteDialog keeps the receiving-direction draft across direction switches", () => {
-  it("restores 5/0/7, limits and the multiline comment after switching away and back, with no submission", async () => {
+describe("PartnerInviteDialog receiving draft (direction fixed from the card row)", () => {
+  it("keeps 5/0/7, limits and the multiline comment with no switcher", async () => {
     render(dialog(target("t-1")));
+    expect(screen.queryByRole("radio")).toBeNull();
     await fillDraft();
-
-    await pickDirection(/Мы будем рекомендовать/);
-    expect(screen.queryByLabelText(/^Процент: /)).toBeNull();
-    await pickDirection(/Нас будут рекомендовать/);
-
     expect(percent("Двери").value).toBe("5");
     expect(percent("Напольные покрытия").value).toBe("0");
     expect(percent("Краска / ЛКМ").value).toBe("7");
     expect(screen.getByLabelText("Срок скидки, дней")).toHaveValue(30);
     expect(screen.getByLabelText("Число покупок")).toHaveValue(2);
-    expect((screen.getByLabelText(/Комментарий к приглашению/) as HTMLTextAreaElement).value).toBe("Строка 1\nСтрока 2");
+    expect((screen.getByLabelText(/Комментарий к приглашению/) as HTMLTextAreaElement).value).toBe(
+      "Строка 1\nСтрока 2",
+    );
     expect(invitePosts()).toHaveLength(0);
   });
 
-  it("keeps an excluded category excluded, distinct from 0%, and sends exactly the restored draft", async () => {
+  it("keeps an excluded category excluded, distinct from 0%, and sends exactly the draft", async () => {
     render(dialog(target("t-1")));
     await fillDraft();
     await userEvent.click(screen.getByRole("checkbox", { name: "Краска / ЛКМ" }));
-
-    await pickDirection(/Мы будем рекомендовать/);
-    await pickDirection(/Нас будут рекомендовать/);
 
     const doors = screen.getByRole("checkbox", { name: "Двери" }) as HTMLInputElement;
     const flooring = screen.getByRole("checkbox", { name: "Напольные покрытия" }) as HTMLInputElement;
@@ -135,14 +132,9 @@ describe("PartnerInviteDialog keeps the receiving-direction draft across directi
     expect(body.note).toBe("Строка 1\nСтрока 2");
   });
 
-  it("survives several round trips and the dirty cancel guard", async () => {
+  it("guards dirty cancel without a direction switch", async () => {
     render(dialog(target("t-1")));
     await fillDraft();
-    for (let i = 0; i < 2; i += 1) {
-      await pickDirection(/Мы будем рекомендовать/);
-      await pickDirection(/Нас будут рекомендовать/);
-    }
-    expect(percent("Краска / ЛКМ").value).toBe("7");
     await userEvent.keyboard("{Escape}");
     await userEvent.click(await screen.findByRole("button", { name: "Продолжить редактирование" }));
     expect(percent("Двери").value).toBe("5");
@@ -151,9 +143,8 @@ describe("PartnerInviteDialog keeps the receiving-direction draft across directi
   });
 
   it("never lets the issuer direction author or send receiver terms", async () => {
-    render(dialog(target("t-1")));
-    await fillDraft();
-    await pickDirection(/Мы будем рекомендовать/);
+    render(dialog(target("t-1"), "INVITER_ISSUES"));
+    expect(screen.queryByLabelText(/^Процент: /)).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Отправить запрос" }));
     await waitFor(() => expect(invitePosts()).toHaveLength(1));
     const body = invitePosts()[0]![1].body;
@@ -164,9 +155,7 @@ describe("PartnerInviteDialog keeps the receiving-direction draft across directi
   it("does not reuse the draft for a different target", async () => {
     const { rerender } = render(dialog(target("t-1")));
     await fillDraft();
-    await pickDirection(/Мы будем рекомендовать/);
     rerender(dialog(target("t-2")));
-    await pickDirection(/Нас будут рекомендовать/);
     expect(percent("Двери").value).toBe("10");
     expect(percent("Напольные покрытия").value).toBe("10");
     expect(percent("Краска / ЛКМ").value).toBe("10");
@@ -175,8 +164,6 @@ describe("PartnerInviteDialog keeps the receiving-direction draft across directi
   it("starts from defaults in a new invitation after a successful send", async () => {
     const first = render(dialog(target("t-1")));
     await fillDraft();
-    await pickDirection(/Мы будем рекомендовать/);
-    await pickDirection(/Нас будут рекомендовать/);
     await userEvent.click(screen.getByRole("button", { name: "Отправить приглашение" }));
     await waitFor(() => expect(invitePosts()).toHaveLength(1));
     first.unmount();

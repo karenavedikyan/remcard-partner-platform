@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PartnersHub } from "./PartnersHub";
 import type { PartnerSearchResult, ProProfileResponse } from "@/lib/types";
 const api = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/api-client", () => ({ remcardFetch: api, RemcardApiError: class extends Error {} }));
 vi.mock("@/lib/partner-taxonomy", () => ({
   fetchPartnerTaxonomy: async () => ({ products: [], services: [], stages: [] }),

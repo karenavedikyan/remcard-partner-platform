@@ -19,14 +19,14 @@ import type { PartnershipPartnerProfile } from "@/lib/agent-r04/partner-filters"
 import type { PartnerCertProgramState } from "@/lib/partner-certificate-program";
 import { getLegalSiteUrl } from "@/lib/auth-config";
 import type { PartnerSearchResult } from "@/lib/types";
-import { PartnerDirectionBadge } from "@/components/partners/PartnerDirectionBadge";
+import { PartnerCooperationDirections } from "@/components/partners/PartnerCooperationDirections";
 import {
   canReceiveRecommendations,
   searchResultReceivingSide,
-  searchDirectionBadge,
   searchDirectionState,
   type InviteDirection,
 } from "@/lib/partner-directions/direction";
+import type { CooperationSlotDetail } from "@/lib/partner-directions/cooperation-lines";
 import type { PartnersHubAudience } from "@/lib/partners-hub-presentation";
 import type { PartnerSideProfile } from "@/lib/partnership-rules";
 import { searchResultToPartnerSide } from "@/lib/partnership-rules";
@@ -46,11 +46,19 @@ export type PartnerSearchResultCardProps = {
   onDetail?: () => void;
   /** Parent P25t: card public summary state for find→detail snapshot handoff. */
   onPublicSummaryStateChange?: (partnerUserId: string, state: PartnerCertProgramState) => void;
-  /** Directional agreements: per-direction state and a reciprocal invitation for the missing one. */
+  /**
+   * Directional agreements: always two cooperation lines (Нас рекомендуют / Мы рекомендуем).
+   * Direction for the invite dialog comes from the row button — no in-dialog switcher.
+   */
   directionContext?: {
     audience?: PartnersHubAudience;
     viewerSide: PartnerSideProfile;
-    onReciprocalInvite: (direction: InviteDirection) => void;
+    onDirectionInvite: (direction: InviteDirection) => void;
+    onOpenPartnership: (partnershipId: string) => void;
+    slotDetails?: {
+      outgoing: CooperationSlotDetail | null;
+      incoming: CooperationSlotDetail | null;
+    };
   };
 };
 
@@ -412,15 +420,10 @@ export function PartnerSearchResultCard({
     ? (PARTNERSHIP_STATUS_LABELS[status] ?? status)
     : "";
   const inviteFoot = searchResultInviteFoot(partner, { inviteDisabled, inviteBusy });
-  const showOpenHint = searchResultShowOpenHint(partner) && !inviteFoot.disabled;
-  const showStatusInFoot = Boolean(status && status !== "ENDED");
+  const showOpenHint =
+    searchResultShowOpenHint(partner) && !inviteFoot.disabled && !directionContext;
+  const showStatusInFoot = Boolean(status && status !== "ENDED") && !directionContext;
   const detailFoot = searchResultDetailFootTarget(partner, { onDetail });
-  const directionBadge = directionContext
-    ? searchDirectionBadge(partner, directionContext.audience)
-    : null;
-  const reciprocal = directionContext
-    ? searchResultReciprocal(partner, directionContext.viewerSide, directionContext.audience)
-    : null;
   const showDetailControl = detailFoot.mode !== "none";
 
   const coverToneClass =
@@ -525,6 +528,20 @@ export function PartnerSearchResultCard({
             />
           </div>
         ) : null}
+
+        {directionContext ? (
+          <PartnerCooperationDirections
+            partner={partner}
+            audience={directionContext.audience}
+            viewerSide={directionContext.viewerSide}
+            slotDetails={directionContext.slotDetails}
+            compact
+            disabled={inviteDisabled || inviteBusy}
+            onStart={directionContext.onDirectionInvite}
+            onOpen={directionContext.onOpenPartnership}
+            testId="agent-partner-search-result-cooperation"
+          />
+        ) : null}
       </div>
 
       <div
@@ -554,38 +571,15 @@ export function PartnerSearchResultCard({
             </a>
           )
         ) : null}
-        {showStatusInFoot ? (
+        {!directionContext && showStatusInFoot ? (
           <span
             className={styles.modalResultFootStatus}
             data-testid="agent-partner-search-result-status"
           >
-            <span className={styles.modalResultFootStatusRow}>
-              <StatusBadge label={statusLabel} tone={partnershipStatusTone(status)} />
-              {directionBadge ? (
-                <PartnerDirectionBadge
-                  glyph={directionBadge.glyph}
-                  label={directionBadge.label}
-                  description={directionBadge.description}
-                  pending={directionBadge.pending}
-                  testId="agent-partner-search-result-direction"
-                />
-              ) : null}
-            </span>
-            {reciprocal && directionContext ? (
-              <Button
-                type="button"
-                variant="secondary"
-                className={styles.reciprocalAction}
-                disabled={inviteDisabled}
-                aria-label={reciprocal.accessibleLabel}
-                onClick={() => directionContext.onReciprocalInvite(reciprocal.direction)}
-                data-testid="agent-partner-search-result-reciprocal"
-              >
-                {reciprocal.shortLabel}
-              </Button>
-            ) : null}
+            <StatusBadge label={statusLabel} tone={partnershipStatusTone(status)} />
           </span>
-        ) : (
+        ) : null}
+        {!directionContext && !showStatusInFoot ? (
           <div
             className={styles.modalResultFootActions}
             data-testid="agent-partner-search-result-foot-actions"
@@ -609,7 +603,7 @@ export function PartnerSearchResultCard({
               {inviteFoot.label}
             </Button>
           </div>
-        )}
+        ) : null}
       </div>
     </article>
   );

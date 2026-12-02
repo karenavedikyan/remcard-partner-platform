@@ -192,7 +192,7 @@ export function resolveLoadErrorBlocked(message: string): MiniCertBlockedView {
 export const PARTNERSHIP_ALREADY_EXISTS_MESSAGE = "Партнёрство уже существует";
 
 export const PARTNERSHIP_ALREADY_EXISTS_GUIDANCE =
-  "С этим партнёром это направление уже действует. Чтобы изменить условия — откройте партнёрство в списке. Чтобы добавить обратное направление — выберите другой вариант в «Кто кого рекомендует»";
+  "С этим партнёром это направление уже действует. Чтобы изменить условия — откройте партнёрство в списке. Чтобы добавить обратное направление — выберите его в карточке партнёра";
 
 export function isPartnershipAlreadyExistsMessage(message: string): boolean {
   return /партнёрство уже существует|партнерство уже существует/i.test(message.trim());

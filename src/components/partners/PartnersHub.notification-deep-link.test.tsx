@@ -9,6 +9,7 @@ import { remcardFetch } from "@/lib/api-client";
 import type { PartnersHubAudience } from "@/lib/partners-hub-presentation";
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
   useSearchParams: vi.fn(() => new URLSearchParams()),
 }));
 

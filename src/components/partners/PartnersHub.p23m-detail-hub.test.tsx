@@ -14,7 +14,7 @@ describe("PartnersHub P23m detail-hub source contract", () => {
   it("wires onDetail on find cards and hosts PartnerFindDirectoryDetailShell", () => {
     expect(hubSrc).toContain('from "@/components/partners/PartnerFindDirectoryDetailShell"');
     expect(hubSrc).toContain("findDirectoryDetailPartner");
-    expect(hubSrc).toContain("onDetail={() => openFindDirectoryDetail(partner)}");
+    expect(hubSrc).toContain("onDetail={() => openFindDirectoryDetail(cardPartner)}");
     expect(hubSrc).toContain("<PartnerFindDirectoryDetailShell");
     expect(hubSrc).toContain("closeFindDirectoryDetail({ restoreFocus: true })");
     expect(hubSrc).toContain("setInviteTarget(target)");

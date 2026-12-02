@@ -306,39 +306,22 @@
   background: var(--surface);
 }
 
-.directionPicker {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
+.directionContext {
+  display: grid;
+  gap: 6px;
   margin: 0;
-  padding: 0;
-  border: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--offset);
   min-width: 0;
 }
 
-.directionPicker label {
-  min-height: 44px;
-  align-items: center;
-  padding: 6px 0;
-  border-top: 1px solid var(--line);
+.contextLine {
+  margin: 0;
   font-size: 14px;
-  cursor: pointer;
-}
-
-.directionPicker label input {
-  margin: 0;
-}
-
-.directionPicker label small {
-  display: block;
-  font-size: 13px;
   line-height: 1.5;
-}
-
-.directionPicker > p {
-  margin: 0;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
+  color: var(--muted);
 }
 
 .srOnly {
@@ -351,12 +334,6 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
-}
-
-.directionPicker legend {
-  padding: 0 0 8px;
-  font-size: 14px;
-  font-weight: 650;
 }
 
 .fields input,

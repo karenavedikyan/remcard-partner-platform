@@ -10,6 +10,7 @@ const hubPropsLog: Array<Record<string, unknown>> = [];
 let lastLinkProps: Record<string, unknown> | null = null;
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
 

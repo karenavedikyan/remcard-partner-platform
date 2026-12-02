@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { RemcardApiError, remcardFetch } from "@/lib/api-client";
 import { partnersAccessNote } from "@/lib/partners/access-note";
 import { displayCategoryLabel } from "@/lib/category-display";
@@ -153,6 +153,11 @@ import {
   type InviteDirection,
 } from "@/lib/partner-directions/direction";
 import {
+  mergeSearchDirectionsFromList,
+  partnershipSlotsForCounterparty,
+  slotDetailFromPartnership,
+} from "@/lib/partner-directions/cooperation-lines";
+import {
   parsePartnershipListPayload,
   resolvePartnersEmptyPresentation,
   shouldPinOverviewLegacyChrome,
@@ -265,6 +270,7 @@ export function PartnersHub({
   const detailDirectionAudience = isOverview ? partnersAudience : undefined;
   const directionTabTouched = useRef(false);
   const searchParams = useSearchParams();
+  const router = useRouter();
   const termsPartnershipId = searchParams.get("terms")?.trim() || null;
   const discussionInviteId = searchParams.get("discussion")?.trim() || null;
   const [discussionContext, setDiscussionContext] = useState<DiscussionInviteContextDto | null>(null);
@@ -461,6 +467,15 @@ export function PartnersHub({
       setInviteTarget(partner);
     },
     [agentModalSurface, captureInviteReturnFocus],
+  );
+
+  const openPartnershipFromSearch = useCallback(
+    (partnershipId: string) => {
+      setInviteTarget(null);
+      setFindDirectoryDetailPartner(null);
+      router.push(`/partners?terms=${encodeURIComponent(partnershipId)}`);
+    },
+    [router],
   );
 
   const handlePublicSummaryStateChange = useCallback(
@@ -902,6 +917,34 @@ export function PartnersHub({
       meProfile.workingProfile,
     );
   }, [meProfile, organizationReadContext]);
+
+  const cooperationDirectionContext = useCallback(
+    (partner: PartnerSearchResult, opts?: { fromFindDetail?: boolean }) => {
+      if (!audienceHasDirectionTabs(partnersAudience)) return undefined;
+      const enriched = mergeSearchDirectionsFromList(partner, partnerships, subjectUserId);
+      const slots = partnershipSlotsForCounterparty(partnerships, subjectUserId, partner.id);
+      return {
+        audience: partnersAudience,
+        viewerSide: inviterSide,
+        slotDetails: {
+          outgoing: slotDetailFromPartnership(slots.outgoing, subjectUserId),
+          incoming: slotDetailFromPartnership(slots.incoming, subjectUserId),
+        },
+        onDirectionInvite: (direction: InviteDirection) =>
+          beginInviteFromPartner(enriched, { fromFindDetail: opts?.fromFindDetail, direction }),
+        onOpenPartnership: openPartnershipFromSearch,
+      };
+    },
+    [
+      beginInviteFromPartner,
+      inviterSide,
+      openPartnershipFromSearch,
+      partnersAudience,
+      partnerships,
+      subjectUserId,
+    ],
+  );
+
   const defaultSearchRole = useMemo(() => defaultSearchRoleForUser(inviterSide), [inviterSide]);
   const searchMeta = SEARCH_ROLE_OPTIONS.find((item) => item.value === searchRole)!;
   const hasCustomFilters = hasCustomPartnershipSearchFilters(
@@ -2294,30 +2337,25 @@ export function PartnersHub({
                 Загружаем результаты…
               </p>
             ) : null}
-            {searchResults.map((partner) => (
+            {searchResults.map((partner) => {
+              const cardPartner = mergeSearchDirectionsFromList(partner, partnerships, subjectUserId);
+              return (
               <PartnerSearchResultCard
                 key={partner.id}
-                partner={partner}
-                title={partnerTitle(partner)}
+                partner={cardPartner}
+                title={partnerTitle(cardPartner)}
                 showPublishedTerms={showAgentPublishedTerms}
                 showPublicCertificatePolicy={showPublicCertificatePolicy}
                 inviteDisabled={Boolean(inviteTarget) || loadingSearch}
-                onInvite={() => beginInviteFromPartner(partner)}
-                directionContext={
-                  audienceHasDirectionTabs(partnersAudience)
-                    ? {
-                        audience: partnersAudience,
-                        viewerSide: inviterSide,
-                        onReciprocalInvite: (direction) => beginInviteFromPartner(partner, { direction }),
-                      }
-                    : undefined
-                }
-                onDetail={() => openFindDirectoryDetail(partner)}
+                onInvite={() => beginInviteFromPartner(cardPartner)}
+                directionContext={cooperationDirectionContext(cardPartner)}
+                onDetail={() => openFindDirectoryDetail(cardPartner)}
                 onPublicSummaryStateChange={
                   showPartnerSearchInlineTerms ? handlePublicSummaryStateChange : undefined
                 }
               />
-            ))}
+              );
+            })}
             {!loadingSearch && !searchError && searchResults.length === 0 ? (
               <p className={styles.modalResultsState} data-testid="agent-partner-search-empty">
                 По этому запросу партнёров не найдено.
@@ -2445,7 +2483,11 @@ export function PartnersHub({
             {findDirectoryDetailPartner ? (
               <PartnerFindDirectoryDetailShell
                 key={findDirectoryDetailPartner.id}
-                partner={findDirectoryDetailPartner}
+                partner={mergeSearchDirectionsFromList(
+                  findDirectoryDetailPartner,
+                  partnerships,
+                  subjectUserId,
+                )}
                 onBack={() => closeFindDirectoryDetail({ restoreFocus: true })}
                 onInvite={() => {
                   const target = findDirectoryDetailPartner;
@@ -2455,21 +2497,23 @@ export function PartnersHub({
                   beginInviteFromPartner(target, { fromFindDetail: true });
                 }}
                 inviteDisabled={Boolean(inviteTarget) || Boolean(busyId) || loadingSearch}
-                directionContext={
-                  audienceHasDirectionTabs(partnersAudience)
-                    ? {
-                        audience: partnersAudience,
-                        viewerSide: inviterSide,
-                        onReciprocalInvite: (direction) => {
-                          const target = findDirectoryDetailPartner;
-                          if (!target) return;
-                          findDetailLifecycleGenRef.current += 1;
-                          setFindDirectoryDetailPartner(null);
-                          beginInviteFromPartner(target, { fromFindDetail: true, direction });
-                        },
-                      }
-                    : undefined
-                }
+                directionContext={(() => {
+                  const enriched = mergeSearchDirectionsFromList(
+                    findDirectoryDetailPartner,
+                    partnerships,
+                    subjectUserId,
+                  );
+                  const ctx = cooperationDirectionContext(enriched, { fromFindDetail: true });
+                  if (!ctx) return undefined;
+                  return {
+                    ...ctx,
+                    onDirectionInvite: (direction: InviteDirection) => {
+                      findDetailLifecycleGenRef.current += 1;
+                      setFindDirectoryDetailPartner(null);
+                      beginInviteFromPartner(enriched, { fromFindDetail: true, direction });
+                    },
+                  };
+                })()}
                 showAgentTerms={showAgentTermsForFindDetailHandoff(showAgentPublishedTerms)}
                 showPublicCertificatePolicy={
                   showPublicCertificatePolicy && !showAgentPublishedTerms
@@ -2496,8 +2540,25 @@ export function PartnersHub({
                 }}
                 onSent={() => {
                   // POST confirmed creation: retain filters, cursor and every loaded row.
-                  setSearchResults(rows => rows.map(row => row.id === inviteTarget.id
-                    ? { ...row, partnershipStatus: "INVITED" } : row));
+                  const sentDirection = inviteDirection;
+                  setSearchResults((rows) =>
+                    rows.map((row) => {
+                      if (row.id !== inviteTarget.id) return row;
+                      const next = {
+                        ...row,
+                        partnershipStatus: "INVITED",
+                        partnershipDirections: {
+                          outgoing: row.partnershipDirections?.outgoing ?? null,
+                          incoming: row.partnershipDirections?.incoming ?? null,
+                        },
+                      };
+                      const slot = { partnershipId: `pending-${row.id}`, status: "INVITED" };
+                      if (sentDirection === "INVITER_RECEIVES") next.partnershipDirections.incoming = slot;
+                      else if (sentDirection === "INVITER_ISSUES") next.partnershipDirections.outgoing = slot;
+                      else next.partnershipDirections.outgoing = slot;
+                      return next;
+                    }),
+                  );
                   void loadList();
                 }}
               />

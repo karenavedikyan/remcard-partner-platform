@@ -8,6 +8,7 @@ import type { PartnerSearchResult } from "@/lib/types";
 const shellPropsLog: Array<Record<string, unknown>> = [];
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
 

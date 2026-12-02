@@ -6,12 +6,16 @@ import { RemcardApiError, remcardFetch } from "@/lib/api-client";
 import { fetchCertificatePolicyWorkspace } from "@/lib/certificate-policy/api";
 import {
   audienceHasDirectionTabs,
-  directionTabCopy,
   inviteDirectionOptions,
   searchDirectionState,
   searchResultReceivingSide,
   type InviteDirection,
 } from "@/lib/partner-directions/direction";
+import {
+  availableInviteDirections,
+  INVITE_DIRECTION_ONLY_HINT,
+  inviteDirectionContext,
+} from "@/lib/partner-directions/cooperation-lines";
 import {
   isPartnershipAlreadyExistsMessage,
   PARTNERSHIP_ALREADY_EXISTS_GUIDANCE,
@@ -60,11 +64,6 @@ import { PartnerCooperationConfirmDialog } from "./PartnerCooperationConfirmDial
 import { TextAreaField, TextField } from "@/components/ui/FormField";
 import { WorkingDirectionsRequiredNotice } from "./WorkingDirectionsRequiredNotice";
 import styles from "./PartnerInviteDialog.module.css";
-
-const DIRECTION_SUMMARY: Record<InviteDirection, string> = {
-  INVITER_RECEIVES: "Клиенты партнёра → к вам",
-  INVITER_ISSUES: "Ваши клиенты → партнёру",
-};
 
 type PartnerInviteDialogProps = {
   target: PartnerSearchResult;
@@ -166,18 +165,27 @@ export function PartnerInviteDialog({
   const targetSide = searchResultToPartnerSide(target);
   const targetReceivingSide = searchResultReceivingSide(target, targetSide);
   const agentCooperationRequest = isAgentCooperationInviter(inviterSide);
-  const directionOptions = audienceHasDirectionTabs(audience) && !agentCooperationRequest
+  const allDirectionOptions = audienceHasDirectionTabs(audience) && !agentCooperationRequest
     ? inviteDirectionOptions(inviterSide, targetReceivingSide, audience)
     : [];
-  const directional = directionOptions.length > 0;
+  const openDirections = availableInviteDirections(target, allDirectionOptions);
+  const directionOptions = allDirectionOptions.filter((option) =>
+    openDirections.includes(option.value),
+  );
+  const directional = allDirectionOptions.length > 0;
   const [direction, setDirection] = useState<InviteDirection | null>(() => {
     if (!directional) return null;
-    return directionOptions.some((option) => option.value === initialDirection)
-      ? initialDirection
-      : directionOptions[0].value;
+    if (initialDirection && openDirections.includes(initialDirection)) return initialDirection;
+    return openDirections[0] ?? null;
   });
   const issuerRequest = directional && direction === "INVITER_ISSUES";
   const [existingPartnershipId, setExistingPartnershipId] = useState<string | null>(null);
+  const usLabel =
+    audience === "specialist-r04"
+      ? meProfile.user.displayName?.trim() || "я"
+      : meProfile.organization?.name?.trim() ||
+        meProfile.user.displayName?.trim() ||
+        "Мы";
   const [offer, setOffer] = useState<InviteOfferForm>(defaultInviteOfferForm);
   const offerTouched = useRef(false);
   const receivingDraftRef = useRef<InviteFormSnapshot | null>(null);
@@ -463,7 +471,10 @@ export function PartnerInviteDialog({
     : resolved.mode === "store"
       ? `Пригласить ${partnerTitle(target)} к сотрудничеству`
       : `Запрос на сотрудничество: ${partnerTitle(target)}`;
-  const tabCopy = directionTabCopy(audience);
+  const directionContextLine =
+    directional && direction
+      ? inviteDirectionContext(direction, partnerTitle(target), usLabel)
+      : null;
 
   return (
     <div className={styles.backdrop} role="presentation">
@@ -520,43 +531,16 @@ export function PartnerInviteDialog({
           {directions ? <p className={styles.message}>{directions}</p> : null}
           <p className={styles.hint}>Партнёр уже в RemCard. Приглашение адресовано этому профилю.</p>
         </div>
-        {directional ? (
-          <fieldset className={styles.directionPicker} data-testid="partner-invite-direction">
-            <legend>Кто кого рекомендует</legend>
-            {directionOptions.length > 1 ? (
-              directionOptions.map((option) => (
-                <label key={option.value} className={styles.confirmRow}>
-                  <input
-                    type="radio"
-                    name="invite-direction"
-                    value={option.value}
-                    checked={direction === option.value}
-                    disabled={sending || busy}
-                    onChange={() => {
-                      if (direction === "INVITER_RECEIVES" && option.value !== direction) {
-                        receivingDraftRef.current = form;
-                      }
-                      setDirection(option.value);
-                      setExistingPartnershipId(null);
-                      dispatch({ type: "set_error", error: "" });
-                    }}
-                  />
-                  <span>
-                    <strong>{option.label}</strong>
-                    <small className={styles.hint}>{DIRECTION_SUMMARY[option.value]}</small>
-                    <span className={styles.srOnly}>{option.description}</span>
-                  </span>
-                </label>
-              ))
-            ) : (
-              <p className={styles.hint} data-testid="partner-invite-direction-fixed">
-                <strong>{directionOptions[0].label}.</strong> {directionOptions[0].description}
-              </p>
-            )}
-            <p className={styles.hint}>
-              {tabCopy.incoming} и {tabCopy.outgoing.toLowerCase()} — отдельные договорённости со своими условиями.
-            </p>
-          </fieldset>
+        {directional && directionContextLine ? (
+          <div className={styles.directionContext} data-testid="partner-invite-direction-context">
+            <p className={styles.contextLine}>{directionContextLine}</p>
+            <p className={styles.hint}>{INVITE_DIRECTION_ONLY_HINT}</p>
+          </div>
+        ) : null}
+        {directional && !direction ? (
+          <p className={styles.error} role="alert" data-testid="partner-invite-direction-blocked">
+            Оба направления с этим партнёром уже есть. Откройте партнёрство в списке, чтобы изменить условия.
+          </p>
         ) : null}
         {(agentCooperationRequest || issuerRequest) && (showPublishedTerms || issuerRequest) ? (
           <FindDirectoryDetailAgentTermsAccordion
@@ -571,7 +555,7 @@ export function PartnerInviteDialog({
             : agentCooperationRequest
               ? "Общие условия не являются персональной договорённостью. Числовые ставки указывает принимающий партнёр в персональном предложении."
               : directional
-                ? "Укажите процент и ограничения. Партнёр увидит их до принятия приглашения. Ваши общие условия при этом не меняются."
+                ? "Укажите процент и ограничения. Партнёр увидит их до принятия приглашения."
                 : "Укажите процент по каждой категории. Партнёр увидит эти условия перед принятием приглашения."}
         </p>
 
@@ -712,7 +696,7 @@ export function PartnerInviteDialog({
                 >
                   Открыть партнёрство
                 </Button>
-                {directionOptions.length > 1 ? (
+                {directionOptions.some((option) => option.value !== direction) ? (
                   <Button
                     type="button"
                     variant="secondary"
@@ -730,7 +714,16 @@ export function PartnerInviteDialog({
                   >
                     Выбрать другое направление
                   </Button>
-                ) : null}
+                ) : (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    data-testid="partner-invite-pick-other-direction"
+                    onClick={onClose}
+                  >
+                    Выбрать другое направление
+                  </Button>
+                )}
               </div>
             ) : null}
           </div>
@@ -744,6 +737,7 @@ export function PartnerInviteDialog({
               busy ||
               sending ||
               Boolean(resolved.blockedReason) ||
+              (directional && !direction) ||
               (!agentCooperationRequest && !issuerRequest && resolved.categories.length === 0)
             }
           >

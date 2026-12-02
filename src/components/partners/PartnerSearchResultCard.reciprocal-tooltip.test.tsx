@@ -14,6 +14,7 @@ const result = (outgoing: Slot, incoming: Slot, partnerType = "COMPANY"): Partne
   specializations: [], badges: [], storeCategories: [], branches: [], rating: null, ratingCount: 0,
   partnershipStatus: outgoing?.status ?? incoming?.status ?? null,
   partnerType, partnerTypeLabel: "Компания",
+  canReceiveCertificates: true,
   workingProductLabels: ["Двери"], workingServiceLabels: [], workingStageLabels: [],
   partnershipDirections: { outgoing, incoming },
 });
@@ -22,7 +23,8 @@ const agent: PartnerSideProfile = { id: "me", partnerType: "COMPANY", partnerAct
 const slot = (status: string): Slot => ({ partnershipId: "x", status });
 
 function mount(partner: PartnerSearchResult, viewer = business, audience: "business-store-r04" | "specialist-r04" = "business-store-r04") {
-  const onReciprocalInvite = vi.fn();
+  const onDirectionInvite = vi.fn();
+  const onOpenPartnership = vi.fn();
   render(
     <div data-testid="clipping-host" style={{ overflow: "hidden" }}>
       <PartnerSearchResultCard
@@ -31,11 +33,11 @@ function mount(partner: PartnerSearchResult, viewer = business, audience: "busin
         showPublishedTerms={false}
         inviteDisabled={false}
         onInvite={() => undefined}
-        directionContext={{ audience, viewerSide: viewer, onReciprocalInvite }}
+        directionContext={{ audience, viewerSide: viewer, onDirectionInvite, onOpenPartnership }}
       />
     </div>,
   );
-  return onReciprocalInvite;
+  return { onDirectionInvite, onOpenPartnership };
 }
 
 afterEach(() => {
@@ -43,49 +45,49 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("search card reciprocal action text", () => {
-  it("shows a short visible label and keeps the full explanation as the accessible name", async () => {
-    const onReciprocal = mount(result(slot("ACTIVE"), null));
-    const button = screen.getByTestId("agent-partner-search-result-reciprocal");
-    expect(button).toHaveTextContent(/^Предложить условия$/);
-    expect(button).toHaveAccessibleName("Предложить условия: пусть рекомендуют нас");
+describe("search card cooperation actions", () => {
+  it("shows Пригласить for the missing incoming direction when outgoing is agreed", async () => {
+    const { onDirectionInvite } = mount(result(slot("ACTIVE"), null));
+    const button = screen.getByTestId("partner-cooperation-start-incoming");
+    expect(button).toHaveTextContent("Пригласить");
     await userEvent.click(button);
-    expect(onReciprocal).toHaveBeenCalledTimes(1);
-    expect(onReciprocal).toHaveBeenCalledWith("INVITER_RECEIVES");
+    expect(onDirectionInvite).toHaveBeenCalledWith("INVITER_RECEIVES");
   });
 
-  it("uses «Запросить условия» for the issuing direction with the same callback value", async () => {
-    const onReciprocal = mount(result(null, slot("ACTIVE")));
-    const button = screen.getByTestId("agent-partner-search-result-reciprocal");
-    expect(button).toHaveTextContent(/^Запросить условия$/);
-    expect(button).toHaveAccessibleName("Запросить условия: мы будем рекомендовать");
+  it("shows Рекомендовать for the missing outgoing direction when incoming is agreed", async () => {
+    const { onDirectionInvite } = mount(result(null, slot("ACTIVE")));
+    const button = screen.getByTestId("partner-cooperation-start-outgoing");
+    expect(button).toHaveTextContent("Рекомендовать");
     button.focus();
     await userEvent.keyboard("{Enter}");
-    expect(onReciprocal).toHaveBeenCalledWith("INVITER_ISSUES");
+    expect(onDirectionInvite).toHaveBeenCalledWith("INVITER_ISSUES");
   });
 
-  it("keeps specialist wording in the accessible name", () => {
+  it("keeps specialist wording on the lines", () => {
     mount(result(slot("ACTIVE"), null), business, "specialist-r04");
-    expect(screen.getByTestId("agent-partner-search-result-reciprocal")).toHaveAccessibleName(
-      "Предложить условия: пусть рекомендуют меня",
+    expect(screen.getByTestId("agent-partner-search-result-cooperation-incoming")).toHaveTextContent(
+      "Меня рекомендуют",
     );
   });
 
-  it("places the reciprocal action in the card footer next to a single-line status row", () => {
+  it("places cooperation lines inside the card", () => {
     mount(result(slot("ACTIVE"), null));
     const card = screen.getByTestId("agent-partner-search-result-card");
     expect(within(card).getByText(LONG_TITLE)).toBeInTheDocument();
-    expect(card).toContainElement(screen.getByTestId("agent-partner-search-result-reciprocal"));
-    expect(card).toContainElement(screen.getByTestId("agent-partner-search-result-direction"));
+    expect(card).toContainElement(screen.getByTestId("agent-partner-search-result-cooperation"));
+    expect(card).toContainElement(screen.getByTestId("agent-partner-search-result-cooperation-badge"));
   });
 
-  it("leaves INVITED single-invite cards and agent viewers without a reciprocal action", () => {
+  it("still shows cooperation lines for INVITED and omits incoming for an agent viewer", () => {
     mount(result(slot("INVITED"), null));
-    expect(screen.queryByTestId("agent-partner-search-result-reciprocal")).toBeNull();
-    expect(screen.getByTestId("agent-partner-search-result-direction")).toBeInTheDocument();
+    expect(screen.getByTestId("agent-partner-search-result-cooperation-outgoing")).toHaveAttribute(
+      "data-phase",
+      "waiting",
+    );
     cleanup();
     mount(result(slot("ACTIVE"), null), agent);
-    expect(screen.queryByTestId("agent-partner-search-result-reciprocal")).toBeNull();
+    expect(screen.queryByTestId("agent-partner-search-result-cooperation-incoming")).toBeNull();
+    expect(screen.getByTestId("agent-partner-search-result-cooperation-outgoing")).toBeInTheDocument();
   });
 });
 
@@ -95,7 +97,7 @@ describe("direction explanation tooltip", () => {
     vi.stubGlobal("innerHeight", viewport.height);
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
       const base = { x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0, toJSON: () => ({}) };
-      if (this.getAttribute("data-testid") === "agent-partner-search-result-direction") {
+      if (this.getAttribute("data-testid") === "agent-partner-search-result-cooperation-badge") {
         return { ...base, ...buttonRect } as DOMRect;
       }
       return base as DOMRect;
@@ -106,7 +108,7 @@ describe("direction explanation tooltip", () => {
 
   it("renders in a body-level layer so the card cannot clip it, and links it with aria-describedby", async () => {
     mount(result(slot("ACTIVE"), null));
-    const badge = screen.getByTestId("agent-partner-search-result-direction");
+    const badge = screen.getByTestId("agent-partner-search-result-cooperation-badge");
     expect(screen.queryByRole("tooltip")).toBeNull();
     await userEvent.click(badge);
     const tooltip = screen.getByRole("tooltip");
@@ -118,7 +120,7 @@ describe("direction explanation tooltip", () => {
 
   it("opens on keyboard focus, closes on Escape and on an outside tap, but not on a tap inside", async () => {
     mount(result(slot("ACTIVE"), null));
-    const badge = screen.getByTestId("agent-partner-search-result-direction");
+    const badge = screen.getByTestId("agent-partner-search-result-cooperation-badge");
     await userEvent.tab();
     badge.focus();
     fireEvent.focus(badge);
@@ -136,7 +138,7 @@ describe("direction explanation tooltip", () => {
   it("clamps the layer into the viewport horizontally (marker near the right edge of a 320px screen)", async () => {
     stubViewport({ left: 290, right: 314, top: 300, bottom: 324, width: 24, height: 24 }, { width: 280, height: 92 });
     mount(result(slot("ACTIVE"), null));
-    await userEvent.click(screen.getByTestId("agent-partner-search-result-direction"));
+    await userEvent.click(screen.getByTestId("agent-partner-search-result-cooperation-badge"));
     const tooltip = screen.getByRole("tooltip");
     const left = parseFloat(tooltip.style.left);
     expect(left).toBeGreaterThanOrEqual(8);
@@ -147,14 +149,14 @@ describe("direction explanation tooltip", () => {
   it("flips above the marker when there is no room below and scrolls when taller than the room", async () => {
     stubViewport({ left: 20, right: 44, top: 590, bottom: 614, width: 24, height: 24 }, { width: 280, height: 92 });
     mount(result(slot("ACTIVE"), null));
-    await userEvent.click(screen.getByTestId("agent-partner-search-result-direction"));
+    await userEvent.click(screen.getByTestId("agent-partner-search-result-cooperation-badge"));
     let tooltip = screen.getByRole("tooltip");
     expect(parseFloat(tooltip.style.top)).toBeLessThan(590);
     cleanup();
 
     stubViewport({ left: 20, right: 44, top: 90, bottom: 114, width: 24, height: 24 }, { width: 280, height: 900 }, { width: 320, height: 300 });
     mount(result(slot("ACTIVE"), null));
-    await userEvent.click(screen.getByTestId("agent-partner-search-result-direction"));
+    await userEvent.click(screen.getByTestId("agent-partner-search-result-cooperation-badge"));
     tooltip = screen.getByRole("tooltip");
     const top = parseFloat(tooltip.style.top);
     const maxHeight = parseFloat(tooltip.style.maxHeight);
@@ -166,13 +168,10 @@ describe("direction explanation tooltip", () => {
 describe("search card layout contract", () => {
   const css = (name: string) => readFileSync(join(__dirname, name), "utf8");
 
-  it("does not rely on hidden overflow, ellipsis or smaller fonts for the footer action", () => {
-    const card = css("PartnerSearchResultCard.module.css");
-    const rule = /\.modalResultFootStatus \.reciprocalAction \{[^}]*\}/.exec(card)?.[0] ?? "";
-    expect(rule).toMatch(/white-space:\s*normal/);
-    expect(rule).not.toMatch(/text-overflow|overflow:\s*hidden/);
-    expect(Number(/font-size:\s*(\d+)px/.exec(rule)?.[1])).toBeGreaterThanOrEqual(12);
-    expect(/\.modalResultFoot \{[^}]*\}/.exec(card)?.[0]).toMatch(/flex-wrap:\s*wrap/);
+  it("keeps cooperation action buttons wrapping and readable", () => {
+    const coop = css("PartnerCooperationDirections.module.css");
+    expect(coop).toMatch(/\.action \{[^}]*white-space:\s*normal/);
+    expect(coop).toMatch(/min-height:\s*40px/);
   });
 
   it("positions the tooltip against the viewport instead of inside the card", () => {

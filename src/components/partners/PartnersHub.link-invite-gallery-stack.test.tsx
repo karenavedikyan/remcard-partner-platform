@@ -7,6 +7,7 @@ import { resolvePartnersHubPresentation } from "@/lib/partners-hub-presentation"
 import type { ProProfileResponse } from "@/lib/types";
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
 

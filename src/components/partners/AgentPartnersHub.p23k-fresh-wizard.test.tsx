@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 const hubPropsLog: Array<Record<string, unknown>> = [];
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
 

@@ -4,6 +4,7 @@ import { PartnersHub } from "./PartnersHub";
 import type { Partnership } from "@/lib/types";
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
 

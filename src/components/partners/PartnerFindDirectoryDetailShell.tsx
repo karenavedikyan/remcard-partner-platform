@@ -3,8 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { PartnerDirectionBadge } from "@/components/partners/PartnerDirectionBadge";
-import { searchDirectionBadge } from "@/lib/partner-directions/direction";
+import { PartnerCooperationDirections } from "@/components/partners/PartnerCooperationDirections";
 import {
   PARTNERSHIP_STATUS_LABELS,
   partnershipStatusTone,
@@ -18,7 +17,6 @@ import {
   searchResultDetailCatalogLine,
   searchResultDetailStagesLine,
   searchResultInviteFoot,
-  searchResultReciprocal,
   type PartnerSearchResultCardProps,
   searchResultTypeLabel,
 } from "@/components/partners/PartnerSearchResultCard";
@@ -291,11 +289,6 @@ export function PartnerFindDirectoryDetailShell({
   const statusLabel = status ? (PARTNERSHIP_STATUS_LABELS[status] ?? status) : "";
   const inviteFoot = searchResultInviteFoot(partner, { inviteDisabled, inviteBusy });
   const inviteLabel = findDirectoryDetailInviteLabel(partner, { inviteDisabled, inviteBusy });
-
-  const directionBadge = directionContext ? searchDirectionBadge(partner, directionContext.audience) : null;
-  const reciprocal = directionContext
-    ? searchResultReciprocal(partner, directionContext.viewerSide, directionContext.audience)
-    : null;
   const hasProfileDirections = Boolean(catalogLine) || detailStagesLine !== "не указаны";
 
   return (
@@ -363,22 +356,26 @@ export function PartnerFindDirectoryDetailShell({
           Партнёр уже зарегистрирован в RemCard. Повторная регистрация для сотрудничества не нужна.
         </p>
 
-        {status && status !== "ENDED" ? (
+        {status && status !== "ENDED" && !directionContext ? (
           <p className={styles.statusRow} data-testid="partner-find-directory-detail-status">
             <StatusBadge label={statusLabel} tone={partnershipStatusTone(status)} />
-            {directionBadge ? (
-              <PartnerDirectionBadge
-                glyph={directionBadge.glyph}
-                label={directionBadge.label}
-                description={directionBadge.description}
-                pending={directionBadge.pending}
-                testId="partner-find-directory-detail-direction"
-              />
-            ) : null}
           </p>
         ) : null}
 
-        {inviteFoot.blockedReason && inviteFoot.blockedReason !== statusLabel ? (
+        {directionContext ? (
+          <PartnerCooperationDirections
+            partner={partner}
+            audience={directionContext.audience}
+            viewerSide={directionContext.viewerSide}
+            slotDetails={directionContext.slotDetails}
+            disabled={inviteDisabled || inviteBusy}
+            onStart={directionContext.onDirectionInvite}
+            onOpen={directionContext.onOpenPartnership}
+            testId="partner-find-directory-detail-cooperation"
+          />
+        ) : null}
+
+        {inviteFoot.blockedReason && inviteFoot.blockedReason !== statusLabel && !directionContext ? (
           <p className={styles.notice} data-testid="partner-find-directory-detail-invite-blocked">
             {inviteFoot.blockedReason}
           </p>
@@ -386,18 +383,7 @@ export function PartnerFindDirectoryDetailShell({
       </div>
 
       <footer className={styles.foot}>
-        {reciprocal && directionContext ? (
-          <Button
-            type="button"
-            variant="primary"
-            className={styles.footInvite}
-            disabled={inviteDisabled}
-            onClick={() => directionContext.onReciprocalInvite(reciprocal.direction)}
-            data-testid="partner-find-directory-detail-reciprocal"
-          >
-            {reciprocal.label}
-          </Button>
-        ) : (
+        {!directionContext ? (
           <Button
             type="button"
             variant="primary"
@@ -409,7 +395,7 @@ export function PartnerFindDirectoryDetailShell({
           >
             {inviteLabel}
           </Button>
-        )}
+        ) : null}
         <button
           type="button"
           className={`${styles.backButton} ${styles.footBack}`}

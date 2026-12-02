@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import { PartnerSearchResultCard, searchResultReciprocal } from "./PartnerSearchResultCard";
 import type { PartnerSearchResult } from "@/lib/types";
 import type { PartnerSideProfile } from "@/lib/partnership-rules";
+import { slotDetailFromPartnership } from "@/lib/partner-directions/cooperation-lines";
+import type { Partnership } from "@/lib/types";
 
 type Slot = { partnershipId: string; status: string } | null;
 const result = (outgoing: Slot, incoming: Slot, partnerType = "COMPANY"): PartnerSearchResult => ({
@@ -11,6 +13,7 @@ const result = (outgoing: Slot, incoming: Slot, partnerType = "COMPANY"): Partne
   specializations: [], badges: [], storeCategories: [], branches: [], rating: null, ratingCount: 0,
   partnershipStatus: outgoing?.status ?? incoming?.status ?? null,
   partnerType, partnerTypeLabel: "Компания",
+  canReceiveCertificates: true,
   workingProductLabels: ["Двери"], workingServiceLabels: [], workingStageLabels: [],
   partnershipDirections: { outgoing, incoming },
 });
@@ -49,8 +52,14 @@ describe("searchResultReciprocal", () => {
   });
 });
 
-describe("PartnerSearchResultCard direction state", () => {
-  function mount(partner: PartnerSearchResult, onReciprocalInvite = vi.fn()) {
+describe("PartnerSearchResultCard cooperation lines", () => {
+  function mount(
+    partner: PartnerSearchResult,
+    handlers: { onDirectionInvite?: ReturnType<typeof vi.fn>; onOpenPartnership?: ReturnType<typeof vi.fn> } = {},
+    slotDetails?: PartnerSearchResultCardPropsSlot,
+  ) {
+    const onDirectionInvite = handlers.onDirectionInvite ?? vi.fn();
+    const onOpenPartnership = handlers.onOpenPartnership ?? vi.fn();
     render(
       <PartnerSearchResultCard
         partner={partner}
@@ -58,31 +67,94 @@ describe("PartnerSearchResultCard direction state", () => {
         showPublishedTerms={false}
         inviteDisabled={false}
         onInvite={() => undefined}
-        directionContext={{ audience: "business-store-r04", viewerSide: business, onReciprocalInvite }}
+        directionContext={{
+          audience: "business-store-r04",
+          viewerSide: business,
+          onDirectionInvite,
+          onOpenPartnership,
+          slotDetails,
+        }}
       />,
     );
-    return onReciprocalInvite;
+    return { onDirectionInvite, onOpenPartnership };
   }
 
-  it("shows a direction badge and the reciprocal action which reports the direction", async () => {
-    const onReciprocal = mount(result(active("o"), null));
-    expect(screen.getByTestId("agent-partner-search-result-direction")).toHaveAttribute("data-direction-glyph", "↑");
-    await userEvent.click(screen.getByTestId("agent-partner-search-result-reciprocal"));
-    expect(onReciprocal).toHaveBeenCalledWith("INVITER_RECEIVES");
+  type PartnerSearchResultCardPropsSlot = {
+    outgoing: ReturnType<typeof slotDetailFromPartnership>;
+    incoming: ReturnType<typeof slotDetailFromPartnership>;
+  };
+
+  it("always shows both direction rows when disconnected", () => {
+    mount(result(null, null));
+    expect(screen.getByTestId("agent-partner-search-result-cooperation-incoming")).toHaveAttribute(
+      "data-phase",
+      "missing",
+    );
+    expect(screen.getByTestId("agent-partner-search-result-cooperation-outgoing")).toHaveAttribute(
+      "data-phase",
+      "missing",
+    );
+    expect(screen.getByTestId("partner-cooperation-start-incoming")).toHaveTextContent("Пригласить");
+    expect(screen.getByTestId("partner-cooperation-start-outgoing")).toHaveTextContent("Рекомендовать");
+    expect(screen.queryByTestId("agent-partner-search-result-invite")).toBeNull();
   });
 
-  it("shows the mutual state without a reciprocal action", () => {
-    mount(result(active("o"), active("i")));
-    expect(screen.getByTestId("agent-partner-search-result-direction")).toHaveAttribute("data-direction-glyph", "↑↓");
-    expect(screen.queryByTestId("agent-partner-search-result-reciprocal")).toBeNull();
+  it("maps button labels by status", async () => {
+    const agreedOutgoing = {
+      id: "o",
+      status: "ACTIVE",
+      initiatedBy: "me",
+      storeUserId: "p-1",
+      proUserId: "me",
+      terms: [{ id: "t", category: "doors", categoryLabel: "Двери", storePercent: 12, isExcluded: false }],
+      directionInfo: { direction: "outgoing", counterpartyUserId: "p-1" },
+    } as unknown as Partnership;
+
+    const { onDirectionInvite, onOpenPartnership } = mount(
+      result(active("o"), null),
+      {},
+      {
+        outgoing: slotDetailFromPartnership(agreedOutgoing, "me"),
+        incoming: null,
+      },
+    );
+    expect(screen.getByTestId("agent-partner-search-result-cooperation-outgoing")).toHaveAttribute(
+      "data-phase",
+      "agreed",
+    );
+    expect(screen.getByTestId("partner-cooperation-terms-outgoing")).toHaveTextContent("Условия партнёра");
+    await userEvent.click(screen.getByTestId("partner-cooperation-start-incoming"));
+    expect(onDirectionInvite).toHaveBeenCalledWith("INVITER_RECEIVES");
+    await userEvent.click(screen.getByTestId("partner-cooperation-terms-outgoing"));
+    expect(onOpenPartnership).toHaveBeenCalledWith("o");
   });
 
-  it("renders without direction elements when no directionContext is passed", () => {
+  it("shows waiting and review actions", async () => {
+    const waiting = {
+      id: "i",
+      status: "INVITED",
+      initiatedBy: "me",
+      storeUserId: "me",
+      proUserId: "p-1",
+      terms: [],
+      directionInfo: { direction: "incoming", counterpartyUserId: "p-1" },
+    } as unknown as Partnership;
+    const { onOpenPartnership } = mount(
+      result(null, { partnershipId: "i", status: "INVITED" }),
+      {},
+      { outgoing: null, incoming: slotDetailFromPartnership(waiting, "me") },
+    );
+    expect(screen.getByTestId("partner-cooperation-open-incoming")).toHaveTextContent("Приглашение");
+    await userEvent.click(screen.getByTestId("partner-cooperation-open-incoming"));
+    expect(onOpenPartnership).toHaveBeenCalledWith("i");
+  });
+
+  it("renders without cooperation lines when no directionContext is passed", () => {
     render(
-      <PartnerSearchResultCard partner={result(active("o"), null)} title="Опт" showPublishedTerms={false}
+      <PartnerSearchResultCard partner={result(null, null)} title="Опт" showPublishedTerms={false}
         inviteDisabled={false} onInvite={() => undefined} />,
     );
-    expect(screen.queryByTestId("agent-partner-search-result-direction")).toBeNull();
-    expect(screen.queryByTestId("agent-partner-search-result-reciprocal")).toBeNull();
+    expect(screen.queryByTestId("agent-partner-search-result-cooperation")).toBeNull();
+    expect(screen.getByTestId("agent-partner-search-result-invite")).toBeInTheDocument();
   });
 });
