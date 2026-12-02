@@ -37,7 +37,11 @@ export function JoinProgress({
       ? `${styles.entryProgress} ${styles.entryProgressTypesRegistration}`
       : styles.entryProgress;
   return (
-    <ol className={listClass} aria-label="Этапы регистрации">
+    <ol
+      className={listClass}
+      aria-label="Этапы регистрации"
+      data-stages={stages.length}
+    >
       {stages.map((stage, index) => (
         <li key={stage.id} aria-current={index === currentIndex ? "step" : undefined}>
           <span>{index + 1}</span>

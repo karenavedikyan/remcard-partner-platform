@@ -219,6 +219,13 @@
   color: var(--muted);
 }
 
+/* Five stages (company/store/specialist): keep one row at wizard width. */
+.entryProgress[data-stages="5"] {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+  font-size: 0.6875rem;
+}
+
 .entryProgress li {
   display: flex;
   flex-direction: column;
@@ -226,6 +233,10 @@
   gap: var(--space-2);
   text-align: center;
   min-width: 0;
+}
+
+.entryProgress[data-stages="5"] li {
+  gap: var(--space-1);
 }
 
 .entryProgress li > span {
@@ -238,6 +249,12 @@
   flex-shrink: 0;
   font-size: 0.6875rem;
   font-weight: 700;
+}
+
+.entryProgress[data-stages="5"] li > span {
+  width: 26px;
+  height: 26px;
+  font-size: 0.625rem;
 }
 
 .entryProgress [aria-current="step"] {
@@ -260,10 +277,21 @@
   grid-template-columns: unset;
 }
 
+.entryProgress.entryProgressTypesRegistration[data-stages="5"] {
+  flex-wrap: nowrap;
+  gap: var(--space-3);
+  font-size: 0.6875rem;
+}
+
 .entryProgress.entryProgressTypesRegistration li {
   flex-direction: row;
   align-items: center;
   text-align: left;
+}
+
+.entryProgress.entryProgressTypesRegistration[data-stages="5"] li {
+  min-width: 0;
+  gap: var(--space-1);
 }
 
 .typeCardIcon {
@@ -452,6 +480,12 @@
     font-size: var(--text-xs);
   }
 
+  .entryProgress.entryProgressTypesRegistration[data-stages="5"] {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-2);
+    font-size: 0.625rem;
+  }
+
   .entryProgress.entryProgressTypesRegistration li {
     flex-direction: column;
     align-items: center;
@@ -463,6 +497,11 @@
   .entryProgress.entryProgressTypesRegistration li > span {
     width: 28px;
     height: 28px;
+  }
+
+  .entryProgress.entryProgressTypesRegistration[data-stages="5"] li > span {
+    width: 24px;
+    height: 24px;
   }
 }
 
@@ -476,6 +515,18 @@
   .entryProgress:not(.entryProgressTypesRegistration) li > span {
     width: 24px;
     height: 24px;
+  }
+
+  .entryProgress[data-stages="5"]:not(.entryProgressTypesRegistration) {
+    gap: 0.25rem;
+    font-size: 0.5625rem;
+    line-height: 1.15;
+  }
+
+  .entryProgress[data-stages="5"]:not(.entryProgressTypesRegistration) li > span {
+    width: 22px;
+    height: 22px;
+    font-size: 0.5625rem;
   }
 }
 
