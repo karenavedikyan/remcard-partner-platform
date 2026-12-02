@@ -31,6 +31,7 @@ import {
   type MiniAppEmbeddedContext,
 } from "@/lib/mini-app/embedded-context";
 import { setMiniAppLaunchPayload, clearMiniAppLaunchPayload } from "@/lib/mini-app/launch-session";
+import { clearMiniAppSessionToken } from "@/lib/mini-app/session-token";
 import { MiniAppSessionProvider } from "@/lib/mini-app/MiniAppSessionContext";
 import type { MiniAppBootstrap, MiniAppPlatform } from "@/lib/mini-app/types";
 import type { WalletDirection } from "@/lib/wallet-accruals/types";
@@ -226,7 +227,10 @@ export function MiniAppRoot({
         setLoading(false);
       }
     })();
-    return () => clearMiniAppLaunchPayload();
+    return () => {
+      clearMiniAppLaunchPayload();
+      clearMiniAppSessionToken();
+    };
   }, [fixtureBootstrap, completeSession]);
 
   useEffect(() => {
