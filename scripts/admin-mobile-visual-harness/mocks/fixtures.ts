@@ -180,6 +180,10 @@ export const samplePartnerDetail: ModerationPartnerDetail = {
     specializations: ["plumbing"],
     storeCategories: ["wallpaper"],
   },
+  working: {
+    productCategoryIds: ["doors", "flooring"],
+    serviceSpecializationIds: ["plumbing", "tiles"],
+  },
   live: { displayName: "Старое имя", city: "Краснодар", isPublic: false },
   portfolioItems: [],
   services: [],

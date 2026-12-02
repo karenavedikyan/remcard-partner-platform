@@ -43,6 +43,12 @@ export type ModerationPartnerLive = {
   specializations?: { key: string; label: string }[];
 };
 
+/** Working-profile directions from registration (optional — older backends omit this). */
+export type ModerationPartnerWorking = {
+  productCategoryIds: string[];
+  serviceSpecializationIds: string[];
+};
+
 export type ModerationPartnerDetail = {
   id: string;
   publicId: string;
@@ -58,6 +64,8 @@ export type ModerationPartnerDetail = {
   updatedAt?: string;
   submitted: ModerationPartnerSubmitted;
   live: ModerationPartnerLive;
+  /** Directions chosen in the working profile at registration. Optional for backward compatibility. */
+  working?: ModerationPartnerWorking | null;
   portfolioItems: { id: string; title: string | null; description: string | null; images: string[] }[];
   services: {
     id: string;
@@ -86,6 +94,25 @@ export function moderationPartnerSubmittedCategoryLabels(partner: ModerationPart
     return (s.specializations ?? []).map((k) => masterDirectionLabel(k) || displayCategoryLabel(k));
   }
   return (s.storeCategories ?? []).map((k) => displayCategoryLabel(k));
+}
+
+/** Product + service labels from optional `partner.working`; empty when missing or both lists empty. */
+export function moderationPartnerWorkingDirectionLabels(
+  partner: Pick<ModerationPartnerDetail, "working">,
+): string[] {
+  const w = partner.working;
+  if (!w) return [];
+  const products = moderationStringIds(w.productCategoryIds).map((id) => displayCategoryLabel(id));
+  const services = moderationStringIds(w.serviceSpecializationIds).map((id) => masterDirectionLabel(id));
+  return [...products, ...services];
+}
+
+/** Display line for the admin card: joined labels, or «Не указаны» when absent/empty. */
+export function moderationPartnerWorkingDirectionsDisplay(
+  partner: Pick<ModerationPartnerDetail, "working">,
+): string {
+  const labels = moderationPartnerWorkingDirectionLabels(partner);
+  return labels.length > 0 ? labels.join(", ") : "Не указаны";
 }
 
 export function moderationPartnerChangeBlock(partner: ModerationPartnerDetail): string | null {

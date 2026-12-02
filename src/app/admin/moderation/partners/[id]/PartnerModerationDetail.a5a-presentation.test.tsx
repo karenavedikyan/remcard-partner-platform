@@ -50,6 +50,10 @@ const partner = {
     whatsapp: null,
     navigatorStageIds: [],
   },
+  working: {
+    productCategoryIds: ["doors", "flooring"],
+    serviceSpecializationIds: ["plumbing"],
+  },
   live: {
     displayName: "Старое имя",
     city: "Москва",
@@ -90,9 +94,21 @@ describe("Partner moderation detail A5a presentation", () => {
     expect(screen.getByRole("heading", { name: "Ожидает проверки" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Отправленная заявка" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Опубликовано сейчас (live)" })).toBeInTheDocument();
+    expect(screen.getByText("Направления из рабочего профиля")).toBeInTheDocument();
+    expect(screen.getByTestId("partner-working-directions")).toHaveTextContent(
+      "Двери, Напольные покрытия, Сантехника",
+    );
     const reviewLead = screen.getByRole("heading", { name: "Ожидает проверки" }).parentElement;
     expect(reviewLead?.textContent || "").toMatch(/не меняет видимость в каталоге/);
     expect(reviewLead?.textContent || "").not.toMatch(/Cancel|Escape|контракт/i);
+  });
+
+  it("shows Не указаны when working directions are absent", async () => {
+    const { working: _omit, ...withoutWorking } = partner;
+    api.fetchModerationPartner.mockResolvedValue({ partner: withoutWorking });
+    render(<PartnerModerationDetailClient partnerId="u1" />);
+    await screen.findByRole("heading", { level: 1, name: /Очень длинное название партнёра/ });
+    expect(screen.getByTestId("partner-working-directions")).toHaveTextContent("Не указаны");
   });
 
   it("does not POST when canceling approve confirmation", async () => {
