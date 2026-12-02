@@ -1961,6 +1961,9 @@
 .catalogScope :global(.pc-me-live){display:grid;gap:var(--s3,12px)}
 .catalogScope :global(.pc-me-err){border:1px solid var(--accent);border-radius:12px;padding:var(--s3,12px) var(--s4,16px)}
 .catalogScope :global(.pc-me-err ul){margin:4px 0 0;padding-left:1.2em}
+.catalogScope :global(.pc-me-actions){display:grid;gap:var(--s3,12px)}
+.catalogScope :global(.pc-me-actions-msg){display:grid;gap:var(--s2,8px)}
+.catalogScope :global(.pc-me-actions-msg:empty){display:none}
 .catalogScope :global(.pc-me-lead){margin:0;max-width:56ch}
 .catalogScope :global(.pc-me-steps){list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3,12px)}
 .catalogScope :global(.pc-me-steps li){display:flex;gap:var(--s3,12px);align-items:flex-start;padding:var(--s3,12px);border:1px solid var(--line);border-radius:12px;background:var(--offset)}

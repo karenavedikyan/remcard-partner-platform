@@ -48,9 +48,11 @@ export function PartnerSupplierMe({ onFormOpenChange }: Props = {}) {
   const [categories, setCategories] = useState<SupplierCategoryDecisionWire[]>([]);
   const [pageOpen, setPageOpen] = useState(false);
   const [formInitial, setFormInitial] = useState<SupplierApplicationFormState>(blankApplicationForm());
+  const [formKey, setFormKey] = useState(0);
   const [profileSeed, setProfileSeed] = useState<PartnerProfileSeed>({});
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [cardSavedNotice, setCardSavedNotice] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -86,6 +88,7 @@ export function PartnerSupplierMe({ onFormOpenChange }: Props = {}) {
 
   const openForm = () => {
     setFormError(null);
+    setCardSavedNotice(false);
     setPageOpen(true);
     onFormOpenChange?.(true);
     if (typeof window !== "undefined") window.scrollTo({ top: 0 });
@@ -97,7 +100,7 @@ export function PartnerSupplierMe({ onFormOpenChange }: Props = {}) {
     setFormError(null);
   };
 
-  const afterSave = async () => {
+  const afterApplicationSave = async () => {
     await load();
     closeForm();
   };
@@ -107,19 +110,22 @@ export function PartnerSupplierMe({ onFormOpenChange }: Props = {}) {
   if (pageOpen) {
     return (
       <PartnerSupplierApplicationForm
+        key={formKey}
         initial={formInitial}
         status={profile?.status ?? null}
         profileSeed={profileSeed}
         question={profile?.moderationReason}
         saving={saving}
         error={formError}
+        saveSuccess={cardSavedNotice}
         onCancel={closeForm}
         onSaveDraft={async (body) => {
           setSaving(true);
           setFormError(null);
+          setCardSavedNotice(false);
           try {
             await submitSupplierApplication(body);
-            await afterSave();
+            await afterApplicationSave();
           } catch (e) {
             setFormError(parseSupplierCardApiError(e));
           } finally {
@@ -129,13 +135,14 @@ export function PartnerSupplierMe({ onFormOpenChange }: Props = {}) {
         onSubmit={async (body) => {
           setSaving(true);
           setFormError(null);
+          setCardSavedNotice(false);
           try {
             if (profile?.status === "REVISED") {
               await patchSupplierApplication(body);
             } else {
               await submitSupplierApplication(body);
             }
-            await afterSave();
+            await afterApplicationSave();
           } catch (e) {
             setFormError(parseSupplierCardApiError(e));
           } finally {
@@ -145,9 +152,13 @@ export function PartnerSupplierMe({ onFormOpenChange }: Props = {}) {
         onSaveCard={async (body) => {
           setSaving(true);
           setFormError(null);
+          setCardSavedNotice(false);
           try {
             await patchSupplierCard(body);
-            await afterSave();
+            // Свежий GET status → initial; форму не закрываем молча.
+            await load();
+            setFormKey((k) => k + 1);
+            setCardSavedNotice(true);
           } catch (e) {
             setFormError(parseSupplierCardApiError(e));
           } finally {
@@ -167,6 +178,11 @@ export function PartnerSupplierMe({ onFormOpenChange }: Props = {}) {
           <button type="button" className="btn pc-btn-sm" onClick={() => void load()}>
             Повторить
           </button>
+        </p>
+      ) : null}
+      {cardSavedNotice ? (
+        <p className="notice pc-sup-ok" role="status" data-testid="pc-me-card-saved">
+          Карточка сохранена
         </p>
       ) : null}
       {!loading && !error ? (

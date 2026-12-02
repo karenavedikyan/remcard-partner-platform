@@ -18,7 +18,13 @@ import type {
   SupplierProfileWire,
   SupplierRoleCode,
 } from "./types";
-import { assertSupplierCardReady, normalizeVat, validateSupplierCardFormats } from "./validation";
+import {
+  assertSupplierCardReady,
+  cardFieldsToApiBody,
+  normalizeVat,
+  validateSupplierCardForm,
+  validateSupplierCardFormats,
+} from "./validation";
 
 export function blankCardFields(): SupplierCardFormFields {
   return {
@@ -119,6 +125,19 @@ export function copyCardFromPartnerProfile(
     supplierAbout: form.supplierAbout || str(seed.about),
     supplierSite: form.supplierSite || str(seed.website),
   };
+}
+
+/**
+ * Проверки только полей карточки (APPROVED → «Сохранить карточку»).
+ * Документы, роль, категории и согласие не входят.
+ */
+export function cardProblems(form: SupplierCardFormFields): FormProblem[] {
+  return validateSupplierCardForm(form);
+}
+
+/** Тело PATCH /card — только поля карточки, без заявки. */
+export function cardOnlyApiBody(form: SupplierCardFormFields): Record<string, unknown> {
+  return cardFieldsToApiBody(form);
 }
 
 export function applicationProblems(form: SupplierApplicationFormState): FormProblem[] {

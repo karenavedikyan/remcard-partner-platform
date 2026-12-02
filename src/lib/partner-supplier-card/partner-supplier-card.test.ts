@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   applicationProblems,
   blankApplicationForm,
+  cardOnlyApiBody,
+  cardProblems,
   copyCardFromPartnerProfile,
   partnerPreviewFromForm,
   partnerPublicHasNoRequisites,
@@ -88,6 +90,41 @@ describe("application problems include card requirements", () => {
     expect(applicationProblems(form).some((p) => p.field === "consent")).toBe(true);
     form.supplierConsent = true;
     expect(applicationProblems(form)).toEqual([]);
+  });
+});
+
+describe("cardProblems for APPROVED card save", () => {
+  it("requires name, city, phone and ignores docs/role/consent", () => {
+    const form = {
+      ...blankApplicationForm(),
+      supplierDocReq: false,
+      supplierDocProof: false,
+      supplierConsent: false,
+      supplierRole: "" as const,
+      categories: [],
+    };
+    const problems = cardProblems(form);
+    expect(problems.map((p) => p.field).sort()).toEqual([
+      "supplierCity",
+      "supplierDisplayName",
+      "supplierPhone",
+    ]);
+    expect(problems.some((p) => p.field === "docs" || p.field === "consent" || p.field === "supplierRole")).toBe(
+      false,
+    );
+  });
+
+  it("accepts filled card without documents", () => {
+    const form = fixtureExampleApplicationForm();
+    form.supplierDocReq = false;
+    form.supplierDocProof = false;
+    form.supplierConsent = false;
+    expect(cardProblems(form)).toEqual([]);
+    const body = cardOnlyApiBody(form);
+    expect(body).not.toHaveProperty("docReq");
+    expect(body).not.toHaveProperty("categories");
+    expect(body).not.toHaveProperty("supplierConsent");
+    expect(body.supplierDisplayName).toBeTruthy();
   });
 });
 
