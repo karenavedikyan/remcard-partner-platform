@@ -147,6 +147,26 @@ export function fixturePatchSupplierCard(body: Record<string, unknown>): {
       : {}),
     ...(body.supplierInn !== undefined ? { supplierInn: body.supplierInn as string | null } : {}),
     ...(body.supplierVat !== undefined ? { supplierVat: body.supplierVat as string | null } : {}),
+    ...(body.supplierFlags !== undefined ? { supplierFlags: body.supplierFlags as string[] } : {}),
+    ...(body.supplierGeo !== undefined ? { supplierGeo: body.supplierGeo as string | null } : {}),
+    ...(body.supplierDelivery !== undefined
+      ? { supplierDelivery: body.supplierDelivery as string[] }
+      : {}),
+    ...(body.supplierPayment !== undefined
+      ? { supplierPayment: body.supplierPayment as string[] }
+      : {}),
+    ...(body.supplierMinOrder !== undefined
+      ? { supplierMinOrder: body.supplierMinOrder as string | null }
+      : {}),
+    ...(body.supplierDeliveryDays !== undefined
+      ? { supplierDeliveryDays: body.supplierDeliveryDays as string | null }
+      : {}),
+    ...(body.supplierBrands !== undefined
+      ? { supplierBrands: body.supplierBrands as string | null }
+      : {}),
+    ...(body.supplierSource !== undefined
+      ? { supplierSource: body.supplierSource as string | null }
+      : {}),
   };
   return { profile: { ...fixtureProfile } };
 }

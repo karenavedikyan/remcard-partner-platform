@@ -56,7 +56,7 @@ describe("PartnerSupplierApplicationForm APPROVED card save", () => {
     Element.prototype.scrollIntoView = vi.fn();
   });
 
-  it("saves card without documents via patch body of card fields only", async () => {
+  it("saves card and conditions without role/categories/docs/consent", async () => {
     const ui = userEvent.setup();
     const { onSaveCard, onSubmit } = renderForm();
 
@@ -70,6 +70,13 @@ describe("PartnerSupplierApplicationForm APPROVED card save", () => {
         supplierDisplayName: "Тандор",
         supplierCity: "Краснодар",
         supplierPhone: "+7 861 000-00-00",
+        supplierFlags: ["stock", "delivery"],
+        supplierGeo: "south",
+        supplierDelivery: ["pickup", "city", "tk"],
+        supplierPayment: ["invoice", "defer"],
+        supplierMinOrder: "от 5 000 ₽",
+        supplierBrands: "Tandoor, Профильдорс",
+        supplierSource: "1c",
       }),
     );
     expect(body).not.toHaveProperty("docReq");
@@ -80,6 +87,26 @@ describe("PartnerSupplierApplicationForm APPROVED card save", () => {
     expect(body).not.toHaveProperty("submit");
     expect(screen.queryByTestId("pc-sme-card-errors")).toBeNull();
     expect(screen.queryByTestId("pc-sme-errors")).toBeNull();
+  });
+
+  it("shows role and categories as read-only and hides docs/consent", () => {
+    renderForm();
+
+    expect(screen.getByTestId("pc-sme-role-readonly").textContent).toMatch(/Региональный дистрибьютор/);
+    expect(screen.getByTestId("pc-sme-categories-readonly").textContent).toMatch(/Двери/);
+    expect(screen.getByTestId("pc-sme-moderation-hint")).toHaveTextContent(
+      "Роль и категории меняются через модерацию RemCard",
+    );
+    expect(screen.getByTestId("pc-sme-moderation-hint-cats")).toHaveTextContent(
+      "Роль и категории меняются через модерацию RemCard",
+    );
+    expect(screen.queryByRole("radio", { name: /Производитель/i })).toBeNull();
+    expect(screen.queryByTestId("pc-sme-sec-docs")).toBeNull();
+    expect(screen.queryByTestId("pc-sme-sec-consent")).toBeNull();
+    expect(screen.queryByTestId("pc-sme-doc-req")).toBeNull();
+    // Условия остаются редактируемыми
+    expect(screen.getByDisplayValue("от 5 000 ₽")).toBeTruthy();
+    expect(screen.getByLabelText(/Есть склад/i)).toBeTruthy();
   });
 
   it("shows required card field errors near save button", async () => {
@@ -162,5 +189,8 @@ describe("PartnerSupplierApplicationForm non-APPROVED", () => {
     expect(box.textContent).toMatch(/дистрибуции|письмо производителя/i);
     expect(screen.queryByTestId("pc-sme-card-errors")).toBeNull();
     expect(screen.getByTestId("pc-sme-submit")).toHaveTextContent("Отправить на модерацию");
+    expect(screen.getByTestId("pc-sme-sec-docs")).toBeTruthy();
+    expect(screen.getByTestId("pc-sme-sec-consent")).toBeTruthy();
+    expect(screen.queryByTestId("pc-sme-role-readonly")).toBeNull();
   });
 });

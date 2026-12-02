@@ -135,9 +135,41 @@ export function cardProblems(form: SupplierCardFormFields): FormProblem[] {
   return validateSupplierCardForm(form);
 }
 
-/** Тело PATCH /card — только поля карточки, без заявки. */
-export function cardOnlyApiBody(form: SupplierCardFormFields): Record<string, unknown> {
-  return cardFieldsToApiBody(form);
+/**
+ * Тело PATCH /card для APPROVED: поля карточки + условия.
+ * Роль, категории, согласие и документы не входят.
+ */
+export function cardOnlyApiBody(
+  form: SupplierCardFormFields &
+    Pick<
+      SupplierApplicationFormState,
+      | "supplierFlags"
+      | "supplierGeo"
+      | "supplierDelivery"
+      | "supplierPayment"
+      | "supplierMinOrder"
+      | "supplierBrands"
+      | "supplierSource"
+    > & { supplierDeliveryDays?: string },
+): Record<string, unknown> {
+  const cut = (v: string, max: number) => {
+    const t = v.trim();
+    return t ? t.slice(0, max) : null;
+  };
+  const body: Record<string, unknown> = {
+    ...cardFieldsToApiBody(form),
+    supplierFlags: form.supplierFlags,
+    supplierGeo: form.supplierGeo || null,
+    supplierDelivery: form.supplierDelivery,
+    supplierPayment: form.supplierPayment,
+    supplierMinOrder: cut(form.supplierMinOrder, 120),
+    supplierBrands: cut(form.supplierBrands, 500),
+    supplierSource: form.supplierSource || null,
+  };
+  if (form.supplierDeliveryDays !== undefined) {
+    body.supplierDeliveryDays = cut(form.supplierDeliveryDays, 120);
+  }
+  return body;
 }
 
 export function applicationProblems(form: SupplierApplicationFormState): FormProblem[] {

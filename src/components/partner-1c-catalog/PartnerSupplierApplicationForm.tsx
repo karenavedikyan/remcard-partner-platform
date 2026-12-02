@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import {
   categoriesForRole,
+  roleLabel,
   SUPPLIER_DELIVERY,
   SUPPLIER_FLAGS,
   SUPPLIER_GEO,
@@ -161,32 +162,46 @@ export function PartnerSupplierApplicationForm({
         {copyNotice ? <p className="small">{copyNotice}</p> : null}
       </section>
 
-      <section className="panel stack pc-me-sec">
+      <section className="panel stack pc-me-sec" data-testid="pc-sme-sec-role">
         <h3>
           <span className="pc-me-n">1</span>
           Кем вы являетесь
         </h3>
-        <fieldset className="pc-sup-modes">
-          <legend>Роль</legend>
-          {SUPPLIER_ROLES.map((r) => (
-            <Check
-              key={r.id}
-              type="radio"
-              name="supplierRole"
-              value={r.id}
-              checked={form.supplierRole === r.id}
-              label={r.label}
-              hint={r.hint + (r.proof ? " · нужен документ" : "")}
-              onChange={() => {
-                setForm((prev) => ({
-                  ...prev,
-                  supplierRole: r.id,
-                  categories: filterCategoriesForRole(prev.categories, r.id),
-                }));
-              }}
-            />
-          ))}
-        </fieldset>
+        {approvedEdit ? (
+          <>
+            <dl className="pc-dl pc-me-dl" data-testid="pc-sme-role-readonly">
+              <div>
+                <dt>Роль</dt>
+                <dd>{form.supplierRole ? roleLabel(form.supplierRole) : "—"}</dd>
+              </div>
+            </dl>
+            <p className="small" data-testid="pc-sme-moderation-hint">
+              Роль и категории меняются через модерацию RemCard
+            </p>
+          </>
+        ) : (
+          <fieldset className="pc-sup-modes">
+            <legend>Роль</legend>
+            {SUPPLIER_ROLES.map((r) => (
+              <Check
+                key={r.id}
+                type="radio"
+                name="supplierRole"
+                value={r.id}
+                checked={form.supplierRole === r.id}
+                label={r.label}
+                hint={r.hint + (r.proof ? " · нужен документ" : "")}
+                onChange={() => {
+                  setForm((prev) => ({
+                    ...prev,
+                    supplierRole: r.id,
+                    categories: filterCategoriesForRole(prev.categories, r.id),
+                  }));
+                }}
+              />
+            ))}
+          </fieldset>
+        )}
         <fieldset className="pc-sup-modes">
           <legend>Особенности</legend>
           {SUPPLIER_FLAGS.map(([id, label]) => (
@@ -214,26 +229,46 @@ export function PartnerSupplierApplicationForm({
         }}
       />
 
-      <section className="panel stack pc-me-sec">
+      <section className="panel stack pc-me-sec" data-testid="pc-sme-sec-categories">
         <h3>
           <span className="pc-me-n">3</span>
           Что вы поставляете
         </h3>
-        <fieldset className="pc-sup-modes">
-          <legend>Категории</legend>
-          <div className="pc-me-cats">
-            {cats.map((c) => (
-              <Check
-                key={c.id}
-                name="categories"
-                value={c.id}
-                checked={form.categories.includes(c.id)}
-                label={c.label}
-                onChange={() => toggleIn("categories", c.id)}
-              />
-            ))}
-          </div>
-        </fieldset>
+        {approvedEdit ? (
+          <>
+            <dl className="pc-dl pc-me-dl" data-testid="pc-sme-categories-readonly">
+              <div>
+                <dt>Категории</dt>
+                <dd>
+                  {form.categories.length
+                    ? form.categories
+                        .map((id) => cats.find((c) => c.id === id)?.label ?? id)
+                        .join(", ")
+                    : "—"}
+                </dd>
+              </div>
+            </dl>
+            <p className="small" data-testid="pc-sme-moderation-hint-cats">
+              Роль и категории меняются через модерацию RemCard
+            </p>
+          </>
+        ) : (
+          <fieldset className="pc-sup-modes">
+            <legend>Категории</legend>
+            <div className="pc-me-cats">
+              {cats.map((c) => (
+                <Check
+                  key={c.id}
+                  name="categories"
+                  value={c.id}
+                  checked={form.categories.includes(c.id)}
+                  label={c.label}
+                  onChange={() => toggleIn("categories", c.id)}
+                />
+              ))}
+            </div>
+          </fieldset>
+        )}
         <label className="field">
           <span>Бренды и производители</span>
           <input
@@ -328,64 +363,68 @@ export function PartnerSupplierApplicationForm({
         </fieldset>
       </section>
 
-      <section className="panel stack pc-me-sec">
-        <h3>
-          <span className="pc-me-n">6</span>
-          Документы
-        </h3>
-        <div className="pc-me-docs">
-          {(
-            [
-              ["req", "Реквизиты организации", true, form.supplierDocReq, () => setFormField("supplierDocReq", !form.supplierDocReq)],
+      {!approvedEdit ? (
+        <section className="panel stack pc-me-sec" data-testid="pc-sme-sec-docs">
+          <h3>
+            <span className="pc-me-n">6</span>
+            Документы
+          </h3>
+          <div className="pc-me-docs">
+            {(
               [
-                "proof",
-                "Договор дистрибуции или письмо производителя",
-                needProof,
-                form.supplierDocProof,
-                () => setFormField("supplierDocProof", !form.supplierDocProof),
-              ],
-              [
-                "price",
-                "Прайс-лист",
-                false,
-                form.supplierDocPrice,
-                () => setFormField("supplierDocPrice", !form.supplierDocPrice),
-              ],
-            ] as const
-          ).map(([id, label, required, on, toggle]) => (
-            <div className="pc-me-doc" key={id} data-testid={`pc-sme-doc-${id}`}>
-              <span>
+                ["req", "Реквизиты организации", true, form.supplierDocReq, () => setFormField("supplierDocReq", !form.supplierDocReq)],
+                [
+                  "proof",
+                  "Договор дистрибуции или письмо производителя",
+                  needProof,
+                  form.supplierDocProof,
+                  () => setFormField("supplierDocProof", !form.supplierDocProof),
+                ],
+                [
+                  "price",
+                  "Прайс-лист",
+                  false,
+                  form.supplierDocPrice,
+                  () => setFormField("supplierDocPrice", !form.supplierDocPrice),
+                ],
+              ] as const
+            ).map(([id, label, required, on, toggle]) => (
+              <div className="pc-me-doc" key={id} data-testid={`pc-sme-doc-${id}`}>
                 <span>
-                  <strong>{label}</strong>
-                  <small>
-                    {required ? "обязательно" : "по желанию"}
-                    {on ? " · приложен (демо)" : ""}
-                  </small>
+                  <span>
+                    <strong>{label}</strong>
+                    <small>
+                      {required ? "обязательно" : "по желанию"}
+                      {on ? " · приложен (демо)" : ""}
+                    </small>
+                  </span>
                 </span>
-              </span>
-              <button type="button" className="btn pc-btn-sm" onClick={toggle}>
-                {on ? "Убрать" : "Приложить"}
-              </button>
-            </div>
-          ))}
-        </div>
-        <p className="small">Файлы видны только администрации RemCard.</p>
-      </section>
+                <button type="button" className="btn pc-btn-sm" onClick={toggle}>
+                  {on ? "Убрать" : "Приложить"}
+                </button>
+              </div>
+            ))}
+          </div>
+          <p className="small">Файлы видны только администрации RemCard.</p>
+        </section>
+      ) : null}
 
-      <section className="panel stack pc-me-sec">
-        <h3>
-          <span className="pc-me-n">7</span>
-          Согласие
-        </h3>
-        <Check
-          name="consent"
-          value="1"
-          checked={form.supplierConsent}
-          label="Согласен показывать условия партнёрам"
-          hint="Название, категории, география, сроки и оплата будут видны партнёрам в списке «Поставщики»."
-          onChange={() => setFormField("supplierConsent", !form.supplierConsent)}
-        />
-      </section>
+      {!approvedEdit ? (
+        <section className="panel stack pc-me-sec" data-testid="pc-sme-sec-consent">
+          <h3>
+            <span className="pc-me-n">7</span>
+            Согласие
+          </h3>
+          <Check
+            name="consent"
+            value="1"
+            checked={form.supplierConsent}
+            label="Согласен показывать условия партнёрам"
+            hint="Название, категории, география, сроки и оплата будут видны партнёрам в списке «Поставщики»."
+            onChange={() => setFormField("supplierConsent", !form.supplierConsent)}
+          />
+        </section>
+      ) : null}
 
       <div className="pc-me-live" data-testid="pc-sme-live">
         {!approvedEdit && problems.length ? (

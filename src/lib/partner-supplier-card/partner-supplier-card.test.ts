@@ -126,6 +126,30 @@ describe("cardProblems for APPROVED card save", () => {
     expect(body).not.toHaveProperty("supplierConsent");
     expect(body.supplierDisplayName).toBeTruthy();
   });
+
+  it("includes conditions and excludes role/categories/docs/consent", () => {
+    const form = fixtureExampleApplicationForm();
+    const body = cardOnlyApiBody(form);
+    expect(body).toEqual(
+      expect.objectContaining({
+        supplierDisplayName: "Тандор",
+        supplierFlags: ["stock", "delivery"],
+        supplierGeo: "south",
+        supplierDelivery: ["pickup", "city", "tk"],
+        supplierPayment: ["invoice", "defer"],
+        supplierMinOrder: "от 5 000 ₽",
+        supplierBrands: "Tandoor, Профильдорс",
+        supplierSource: "1c",
+      }),
+    );
+    expect(body).not.toHaveProperty("supplierRole");
+    expect(body).not.toHaveProperty("categories");
+    expect(body).not.toHaveProperty("supplierConsent");
+    expect(body).not.toHaveProperty("docReq");
+    expect(body).not.toHaveProperty("docProof");
+    expect(body).not.toHaveProperty("docPrice");
+    expect(body).not.toHaveProperty("submit");
+  });
 });
 
 describe("partner public card hides requisites", () => {
