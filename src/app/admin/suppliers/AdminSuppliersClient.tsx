@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RemcardApiError } from "@/lib/api-client";
 import {
   approveAdminSupplier,
@@ -62,6 +62,7 @@ export function AdminSuppliersClient() {
   const [detailOrgId, setDetailOrgId] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [categoryDraft, setCategoryDraft] = useState<Record<string, boolean>>({});
+  const detailDialogRef = useRef<HTMLDialogElement>(null);
 
   const counts = useMemo(() => {
     return {
@@ -113,6 +114,28 @@ export function AdminSuppliersClient() {
   };
 
   const listRow = allItems.find((i) => i.organizationId === detailOrgId);
+  const detailOpen = Boolean(detail && listRow);
+
+  useEffect(() => {
+    const dialog = detailDialogRef.current;
+    if (!dialog) return;
+    if (!detailOpen) {
+      if (dialog.open) dialog.close();
+      return;
+    }
+    if (dialog.open) return;
+    try {
+      dialog.showModal();
+    } catch {
+      dialog.setAttribute("open", "");
+    }
+  }, [detailOpen]);
+
+  const closeDetail = () => {
+    detailDialogRef.current?.close();
+    setDetail(null);
+    setDetailOrgId(null);
+  };
 
   const runAction = async (
     action: "approve" | "revise" | "reject" | "revoke" | "restore",
@@ -163,8 +186,7 @@ export function AdminSuppliersClient() {
       if (action === "restore") {
         await restoreAdminSupplier(detailOrgId);
       }
-      setDetail(null);
-      setDetailOrgId(null);
+      closeDetail();
       await load();
     } catch (e) {
       setError(e instanceof RemcardApiError ? e.message : "Действие не выполнено");
@@ -287,8 +309,17 @@ export function AdminSuppliersClient() {
       </section>
 
       {detail && listRow ? (
-        <dialog open className="panel stack" data-testid="sup-detail-dialog">
-          <h2>
+        <dialog
+          ref={detailDialogRef}
+          className={styles.detailDialog}
+          data-testid="sup-detail-dialog"
+          aria-labelledby="sup-detail-title"
+          onCancel={(event) => {
+            event.preventDefault();
+            closeDetail();
+          }}
+        >
+          <h2 id="sup-detail-title">
             {(detail.profile.supplierDisplayName ?? listRow.supplierDisplayName)?.trim() ||
               detail.profile.name ||
               listRow.name}
@@ -474,7 +505,7 @@ export function AdminSuppliersClient() {
                 Вернуть статус
               </Button>
             ) : null}
-            <Button type="button" variant="secondary" onClick={() => setDetail(null)}>
+            <Button type="button" variant="secondary" onClick={closeDetail}>
               Закрыть
             </Button>
           </div>

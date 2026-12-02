@@ -135,11 +135,14 @@
   padding: var(--s4, 16px) 0;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
+  min-width: 0;
 }
 
 .cardSplit h3 {
   margin: 0;
   font-size: var(--text-md, 1rem);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .cardSplit .pc-dl > div,
@@ -148,6 +151,7 @@
   grid-template-columns: minmax(100px, 140px) minmax(0, 1fr);
   gap: var(--s2, 8px);
   margin: 0 0 var(--s2, 8px);
+  min-width: 0;
 }
 
 .cardSplit dt {
@@ -156,6 +160,70 @@
 
 .cardSplit dd {
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Modal card: top-layer over sidebar with dimmed backdrop (showModal). */
+.detailDialog {
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 1.125rem;
+  box-shadow: 0 12px 48px #28251d12;
+  color: var(--ink);
+  background: var(--surface);
+  padding: var(--s5, 20px);
+  width: min(720px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  display: grid;
+  gap: var(--s4, 16px);
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.detailDialog::backdrop {
+  background: #14181d66;
+  backdrop-filter: blur(3px);
+}
+
+:global(html[data-theme="dark"]) .detailDialog {
+  box-shadow: 0 12px 48px #00000066;
+}
+
+:global(html[data-theme="dark"]) .detailDialog::backdrop {
+  background: #00000088;
+}
+
+.detailDialog h2,
+.detailDialog h3 {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.detailDialog :global(.row) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3, 12px);
+  align-items: center;
+  min-width: 0;
+}
+
+.detailDialog :global(.field) {
+  display: grid;
+  gap: var(--s2, 8px);
+  min-width: 0;
+}
+
+.detailDialog :global(textarea) {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
 }
 
 @media (max-width: 900px) {
@@ -165,5 +233,20 @@
 
   .cardSplit {
     grid-template-columns: 1fr;
+  }
+
+  .cardSplit .pc-dl > div,
+  .cardSplit :global(.pc-dl > div) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .detailDialog {
+    width: min(100vw - 24px, 100%);
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    padding: var(--s4, 16px);
+    border-radius: 1rem;
   }
 }
