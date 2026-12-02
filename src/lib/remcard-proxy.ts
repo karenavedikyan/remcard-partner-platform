@@ -27,6 +27,8 @@ export const MINI_APP_EMBEDDED_TOKEN_COOKIE = "remcard-mini-app-embedded-token";
 export const MINI_APP_EMBEDDED_BIND_COOKIE = "remcard-mini-app-embedded-bind";
 export const MINI_APP_LAUNCH_HEADER = "x-remcard-mini-app-launch";
 export const MINI_APP_EMBEDDED_HEADER = "x-remcard-mini-app-embedded";
+/** Cookie-independent signed session token (fallback when third-party cookies are blocked). */
+export const MINI_APP_SESSION_TOKEN_HEADER = "x-remcard-mini-app-token";
 
 const ALLOWED_COOKIE_NAMES = new Set([
   SESSION_COOKIE,
@@ -619,6 +621,7 @@ export type ProxyRequestInput = {
   miniAppCertificateCreateHeader?: string | null;
   miniAppLaunchHeader?: string | null;
   miniAppEmbeddedHeader?: string | null;
+  miniAppSessionTokenHeader?: string | null;
 };
 
 export type ProxyResponseResult =
@@ -1064,6 +1067,9 @@ export async function proxyRemcardRequest(
   }
   if (input.miniAppEmbeddedHeader === "1" && pathname.startsWith("/api/pro/mini-app/")) {
     headers.set(MINI_APP_EMBEDDED_HEADER, "1");
+  }
+  if (input.miniAppSessionTokenHeader?.trim() && pathname.startsWith("/api/pro/mini-app/")) {
+    headers.set(MINI_APP_SESSION_TOKEN_HEADER, input.miniAppSessionTokenHeader.trim());
   }
   if (input.csrfHeader) {
     headers.set(CSRF_HEADER, input.csrfHeader);

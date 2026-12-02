@@ -13,6 +13,7 @@ import {
   isAllowedMutatingOrigin,
   isAllowedProxyRoute,
   MINI_APP_SESSION_COOKIE,
+  MINI_APP_SESSION_TOKEN_HEADER,
   normalizeProxyPath,
   proxyRemcardRequest,
   responseMustNotIncludeBody,
@@ -28,6 +29,7 @@ type StubState = {
   lastMiniPlatform: string | null;
   lastMiniCreate: string | null;
   lastXIdempotency: string | null;
+  lastMiniSessionToken: string | null;
   hang: boolean;
 };
 
@@ -39,6 +41,7 @@ const stubState: StubState = {
   lastMiniPlatform: null,
   lastMiniCreate: null,
   lastXIdempotency: null,
+  lastMiniSessionToken: null,
   hang: false,
 };
 
@@ -51,6 +54,7 @@ const stubServer = createServer(async (request, response) => {
   stubState.lastMiniPlatform = request.headers["x-remcard-mini-app-platform"] ?? null;
   stubState.lastMiniCreate = request.headers["x-remcard-mini-app-certificate-create"] ?? null;
   stubState.lastXIdempotency = request.headers["x-idempotency-key"] ?? null;
+  stubState.lastMiniSessionToken = request.headers[MINI_APP_SESSION_TOKEN_HEADER] ?? null;
 
   if (stubState.hang) {
     return;
@@ -125,13 +129,22 @@ const stubServer = createServer(async (request, response) => {
         "unexpected_cookie=evil; Path=/",
       ],
     });
-    response.end(JSON.stringify({ status: "ok", platform: "telegram" }));
+    response.end(
+      JSON.stringify({
+        status: "ok",
+        platform: "telegram",
+        sessionToken: "mini-header-tok",
+        sessionTokenExpiresAt: "2099-01-01T00:00:00.000Z",
+      }),
+    );
     return;
   }
 
   if (url.pathname === "/api/pro/mini-app/bootstrap" && request.method === "GET") {
     const cookie = request.headers.cookie ?? "";
-    const ok = cookie.includes(`${MINI_APP_SESSION_COOKIE}=mini-pilot`);
+    const token = request.headers[MINI_APP_SESSION_TOKEN_HEADER];
+    const ok =
+      cookie.includes(`${MINI_APP_SESSION_COOKIE}=mini-pilot`) || token === "mini-header-tok";
     response.writeHead(ok ? 200 : 401, { "content-type": "application/json" });
     response.end(JSON.stringify({ role: ok ? "agent" : null }));
     return;
@@ -139,7 +152,9 @@ const stubServer = createServer(async (request, response) => {
 
   if (url.pathname === "/api/pro/mini-app/scan" && request.method === "GET") {
     const cookie = request.headers.cookie ?? "";
-    const ok = cookie.includes(`${MINI_APP_SESSION_COOKIE}=mini-pilot`);
+    const token = request.headers[MINI_APP_SESSION_TOKEN_HEADER];
+    const ok =
+      cookie.includes(`${MINI_APP_SESSION_COOKIE}=mini-pilot`) || token === "mini-header-tok";
     response.writeHead(ok ? 200 : 403, { "content-type": "application/json" });
     response.end(JSON.stringify({ state: ok ? "unknown" : "forbidden" }));
     return;
@@ -712,6 +727,64 @@ describe("remcard proxy transport checks", () => {
     if (blocked.ok) {
       assert.equal(blocked.status, 401);
     }
+  });
+
+  it("mini-app bootstrap without cookie succeeds via x-remcard-mini-app-token", async () => {
+    const bootstrap = await proxyRemcardRequest({
+      method: "GET",
+      pathname: "/api/pro/mini-app/bootstrap",
+      search: "?host=max",
+      contentType: null,
+      cookieHeader: null,
+      origin: null,
+      miniAppPlatformHeader: "max",
+      miniAppSessionTokenHeader: "mini-header-tok",
+    });
+    assert.equal(bootstrap.ok, true);
+    if (bootstrap.ok) {
+      assert.equal(bootstrap.status, 200);
+    }
+    assert.equal(stubState.lastMiniSessionToken, "mini-header-tok");
+    assert.equal(stubState.lastCookie, null);
+
+    const rejected = await proxyRemcardRequest({
+      method: "GET",
+      pathname: "/api/pro/mini-app/bootstrap",
+      search: "?host=max",
+      contentType: null,
+      cookieHeader: null,
+      origin: null,
+      miniAppPlatformHeader: "max",
+      miniAppSessionTokenHeader: "forged-or-expired",
+    });
+    assert.equal(rejected.ok, true);
+    if (rejected.ok) {
+      assert.equal(rejected.status, 401);
+    }
+    assert.equal(stubState.lastMiniSessionToken, "forged-or-expired");
+  });
+
+  it("HTTP BFF forwards x-remcard-mini-app-token from client request", async () => {
+    const segments = ["api", "pro", "mini-app", "bootstrap"];
+    const request = new NextRequest(
+      `http://localhost:3000/api/remcard/${segments.join("/")}?host=max`,
+      {
+        method: "GET",
+        headers: {
+          "x-remcard-mini-app-platform": "max",
+          [MINI_APP_SESSION_TOKEN_HEADER]: "mini-header-tok",
+        },
+      },
+    );
+    const input = await buildRemcardProxyRequestInput(request, segments);
+    assert.ok(input);
+    assert.equal(input.miniAppSessionTokenHeader, "mini-header-tok");
+    const result = await proxyRemcardRequest(input);
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.equal(result.status, 200);
+    }
+    assert.equal(stubState.lastMiniSessionToken, "mini-header-tok");
   });
 
   it("HTTP /api/remcard/* mini-app session cookie and store/certificate headers end-to-end", async () => {
