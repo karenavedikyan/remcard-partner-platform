@@ -14,7 +14,7 @@ export default async function OnboardingPage(
   }
 ) {
   const searchParams = await props.searchParams;
-  const initialPartnerType =
+  const partnerTypeFromQuery =
     searchParams?.partnerType === "MASTER" ||
     searchParams?.partnerType === "STORE" ||
     searchParams?.partnerType === "COMPANY"
@@ -49,12 +49,19 @@ export default async function OnboardingPage(
     }
   }
 
+  const partnerTypeFromUser =
+    auth.data.user.partnerType === "MASTER" ||
+    auth.data.user.partnerType === "STORE" ||
+    auth.data.user.partnerType === "COMPANY"
+      ? auth.data.user.partnerType
+      : undefined;
+
   return (
     <OnboardingForm
       returnTo={sanitizeReturnTo(searchParams?.returnTo)}
       initialCity={auth.data.user.city}
       initialDisplayName={auth.data.user.displayName}
-      initialPartnerType={initialPartnerType}
+      initialPartnerType={partnerTypeFromQuery ?? partnerTypeFromUser}
     />
   );
 }

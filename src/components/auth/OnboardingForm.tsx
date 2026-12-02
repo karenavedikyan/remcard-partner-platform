@@ -30,6 +30,7 @@ import {
   verifyOnboardingComplete,
   type OnboardingSaveProgress,
 } from "@/lib/onboarding-save";
+import { readOnboardingPrefillFromRegistrationStorage } from "@/lib/registration/pending-login-registration";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/FormField";
 import { ProfileDirectionsPicker } from "@/components/profile/ProfileDirectionsPicker";
@@ -120,6 +121,15 @@ export function OnboardingForm({
   useEffect(() => {
     void loadReadiness();
   }, [loadReadiness]);
+
+  useEffect(() => {
+    const hint = readOnboardingPrefillFromRegistrationStorage();
+    setPartnerType((current) => current || hint.partnerType || "");
+    setCity((current) => current.trim() || hint.city || "");
+    if (!displayNameDirtyRef.current) {
+      setRepresentativeName((current) => current.trim() || hint.displayName || "");
+    }
+  }, []);
 
   useEffect(() => {
     progressRef.current.profileSaved = false;
