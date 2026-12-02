@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
 import { OnboardingJoinRedirect } from "@/components/auth/OnboardingJoinRedirect";
 import { sanitizeReturnTo } from "@/lib/auth-flow";
+import { resolveOnboardingPageAction } from "@/lib/registration/onboarding-page-route";
 import { fetchRemcardUpstream, getAuthMeServer } from "@/lib/remcard-server";
 import type { CabinetReadiness } from "@/lib/cabinet-readiness";
-import { hasPendingLoginConsents } from "@/lib/cabinet-readiness";
 import { headers } from "next/headers";
 
 export const dynamic = "force-dynamic";
@@ -11,8 +11,9 @@ export const dynamic = "force-dynamic";
 /**
  * Legacy /onboarding URL: never renders the old partner registration form.
  * - no session → /login
+ * - needs profile → client redirect to /join or join finish (local draft + consent handoff)
+ * - profile ready + pending login consents → /login?step=consents
  * - ready profile → cabinet / safe returnTo
- * - needs profile → client redirect to /join or join finish (local draft)
  */
 export default async function OnboardingPage(
   props: {
@@ -36,21 +37,22 @@ export default async function OnboardingPage(
   );
 
   if (readinessResult.ok) {
-    const readiness = readinessResult.data;
-    if (hasPendingLoginConsents(readiness)) {
+    const action = resolveOnboardingPageAction(readinessResult.data, safeReturn);
+    if (action.type === "join_redirect") {
+      return <OnboardingJoinRedirect />;
+    }
+    if (action.type === "consents") {
       redirect(
         `/login?${new URLSearchParams({
           step: "consents",
-          returnTo: safeReturn ?? "/join",
+          returnTo: action.returnTo,
         }).toString()}`,
       );
     }
-    if (!readiness.needsProfileOnboarding) {
-      if (readiness.canAccessCabinet) {
-        redirect(safeReturn ?? "/");
-      }
-      redirect("/");
+    if (action.type === "cabinet") {
+      redirect(action.href);
     }
+    redirect("/");
   }
 
   return <OnboardingJoinRedirect />;
