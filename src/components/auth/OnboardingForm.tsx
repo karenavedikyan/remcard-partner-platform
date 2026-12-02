@@ -30,6 +30,10 @@ import {
   verifyOnboardingComplete,
   type OnboardingSaveProgress,
 } from "@/lib/onboarding-save";
+import {
+  resolveOnboardingClientRedirect,
+  shouldKeepLegacyOnboardingForm,
+} from "@/lib/registration/pending-login-registration";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/FormField";
 import { ProfileDirectionsPicker } from "@/components/profile/ProfileDirectionsPicker";
@@ -60,6 +64,10 @@ export function OnboardingForm({
     profileSaved: false,
     organizationSaved: false,
   });
+  const keepLegacyForm = shouldKeepLegacyOnboardingForm(returnTo);
+  const [joinGate, setJoinGate] = useState<"pending" | "show" | "redirecting">(() =>
+    keepLegacyForm ? "show" : "pending",
+  );
 
   const [partnerType, setPartnerType] = useState<PartnerTypeOption | "">(
     initialPartnerType ?? "",
@@ -118,8 +126,23 @@ export function OnboardingForm({
   }, [offerKey]);
 
   useEffect(() => {
+    if (keepLegacyForm) {
+      setJoinGate("show");
+      return;
+    }
+    const destination = resolveOnboardingClientRedirect(returnTo);
+    if (destination) {
+      setJoinGate("redirecting");
+      router.replace(destination);
+      return;
+    }
+    setJoinGate("show");
+  }, [keepLegacyForm, returnTo, router]);
+
+  useEffect(() => {
+    if (joinGate !== "show") return;
     void loadReadiness();
-  }, [loadReadiness]);
+  }, [joinGate, loadReadiness]);
 
   useEffect(() => {
     progressRef.current.profileSaved = false;
@@ -401,6 +424,16 @@ export function OnboardingForm({
     retryKind !== "session_lost";
 
   const showSessionLost = retryKind === "session_lost";
+
+  if (joinGate !== "show") {
+    return (
+      <main className={styles.page} data-testid="onboarding-join-redirecting">
+        <section className={styles.card}>
+          <p className={styles.lead}>Продолжаем регистрацию…</p>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className={styles.page}>

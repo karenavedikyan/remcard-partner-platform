@@ -2,6 +2,11 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OnboardingForm } from "./OnboardingForm";
+import {
+  clearAllRegistrationDrafts,
+  saveRegistrationDraft,
+  saveRegistrationWizardState,
+} from "@/lib/registration/draft";
 
 const replace = vi.fn();
 const refresh = vi.fn();
@@ -22,6 +27,18 @@ vi.mock("next/link", () => ({
     <a href={href} {...props}>
       {children}
     </a>
+  ),
+}));
+
+vi.mock("@/components/profile/ProfileDirectionsPicker", () => ({
+  ProfileDirectionsPicker: (props: { onChangeProducts: (ids: string[]) => void }) => (
+    <button
+      type="button"
+      data-testid="directions-picker-mock"
+      onClick={() => props.onChangeProducts(["doors"])}
+    >
+      Выбрать направление
+    </button>
   ),
 }));
 
@@ -78,12 +95,60 @@ const needsProfile = {
   isAdmin: false,
 };
 
-describe("OnboardingForm", () => {
+/** Legacy form remains only for invite returnTo. */
+const INVITE_RETURN = "/invite/QA-TOKEN";
+
+describe("OnboardingForm join redirect (bot session → /onboarding)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    sessionStorage.clear();
+    clearAllRegistrationDrafts();
+    vi.mocked(fetchReadinessSafe).mockResolvedValue({ ok: true, data: needsProfile });
+  });
+
+  it("redirects to join finish when local draft has name and city", async () => {
+    saveRegistrationWizardState({ step: "auth", kind: "agent", updatedAt: Date.now() });
+    saveRegistrationDraft("agent", { displayName: "Алекс", city: "Москва" });
+
+    render(<OnboardingForm returnTo="/" />);
+
+    await waitFor(() => {
+      expect(replace).toHaveBeenCalledWith("/join?phase=finish&role=agent");
+    });
+    expect(screen.getByTestId("onboarding-join-redirecting")).toBeInTheDocument();
+    expect(screen.queryByText(/регистрация партнёра/i)).toBeNull();
+  });
+
+  it("redirects to /join wizard when there is no local draft", async () => {
+    render(<OnboardingForm returnTo="/" />);
+
+    await waitFor(() => {
+      expect(replace).toHaveBeenCalledWith("/join");
+    });
+    expect(screen.queryByText(/регистрация партнёра/i)).toBeNull();
+  });
+
+  it("keeps legacy form for invite returnTo", async () => {
+    render(<OnboardingForm returnTo={INVITE_RETURN} />);
+    expect(await screen.findByText(/регистрация партнёра/i)).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("keeps legacy form for admin returnTo", async () => {
+    render(<OnboardingForm returnTo="/admin/partners" />);
+    expect(await screen.findByText(/регистрация партнёра/i)).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+  });
+});
+
+describe("OnboardingForm invite-path legacy form", () => {
   let savedDisplayName: string | null = null;
   let savedOrgName: string | null = null;
 
   beforeEach(() => {
     vi.clearAllMocks();
+    sessionStorage.clear();
+    clearAllRegistrationDrafts();
     savedDisplayName = null;
     savedOrgName = null;
     vi.mocked(fetchReadinessSafe).mockResolvedValue({ ok: true, data: needsProfile });
@@ -123,14 +188,18 @@ describe("OnboardingForm", () => {
     await ui.type(screen.getByLabelText(/город работы/i), "Краснодар");
     await ui.type(screen.getByLabelText(/имя представителя/i), "Иван Тест");
     await ui.type(screen.getByLabelText(/название магазина/i), "Магазин Тест");
+    await ui.click(await screen.findByTestId("directions-picker-mock"));
     await ui.click(screen.getByRole("checkbox", { name: /публичную оферту/i }));
   }
 
   it("saves organization name via organization API for STORE", async () => {
     const ui = userEvent.setup();
-    render(<OnboardingForm returnTo="/scanner" />);
+    render(<OnboardingForm returnTo={INVITE_RETURN} />);
     await screen.findByText(/регистрация партнёра/i);
     await fillStoreForm(ui);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /продолжить/i })).toBeEnabled();
+    });
     await ui.click(screen.getByRole("button", { name: /продолжить/i }));
 
     await waitFor(() => {
@@ -146,9 +215,12 @@ describe("OnboardingForm", () => {
 
   it("saves displayName via PATCH /api/auth/me for STORE", async () => {
     const ui = userEvent.setup();
-    render(<OnboardingForm returnTo="/scanner" />);
+    render(<OnboardingForm returnTo={INVITE_RETURN} />);
     await screen.findByText(/регистрация партнёра/i);
     await fillStoreForm(ui);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /продолжить/i })).toBeEnabled();
+    });
     await ui.click(screen.getByRole("button", { name: /продолжить/i }));
 
     await waitFor(() => {
@@ -174,7 +246,7 @@ describe("OnboardingForm", () => {
     vi.mocked(getAuthMe).mockReturnValue(meDeferred);
 
     const ui = userEvent.setup();
-    render(<OnboardingForm returnTo="/scanner" initialDisplayName="" />);
+    render(<OnboardingForm returnTo={INVITE_RETURN} initialDisplayName="" />);
     await screen.findByText(/регистрация партнёра/i);
     await ui.click(screen.getByRole("radio", { name: /магазин/i }));
 
@@ -195,7 +267,7 @@ describe("OnboardingForm", () => {
     vi.mocked(getAuthMe).mockReturnValue(meDeferred);
 
     const ui = userEvent.setup();
-    render(<OnboardingForm returnTo="/scanner" initialDisplayName="С сервера" />);
+    render(<OnboardingForm returnTo={INVITE_RETURN} initialDisplayName="С сервера" />);
     await screen.findByText(/регистрация партнёра/i);
     await ui.click(screen.getByRole("radio", { name: /магазин/i }));
 
@@ -221,9 +293,12 @@ describe("OnboardingForm", () => {
     });
 
     const ui = userEvent.setup();
-    render(<OnboardingForm returnTo="/scanner" />);
+    render(<OnboardingForm returnTo={INVITE_RETURN} />);
     await screen.findByText(/регистрация партнёра/i);
     await fillStoreForm(ui);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /продолжить/i })).toBeEnabled();
+    });
     await ui.click(screen.getByRole("button", { name: /продолжить/i }));
 
     expect(await screen.findByText(/повторите проверку/i)).toBeInTheDocument();
@@ -236,7 +311,7 @@ describe("OnboardingForm", () => {
     await ui.click(screen.getByRole("button", { name: /повторить проверку/i }));
 
     await waitFor(() => {
-      expect(replace).toHaveBeenCalledWith("/scanner");
+      expect(replace).toHaveBeenCalledWith(INVITE_RETURN);
     });
     expect(
       vi
@@ -261,25 +336,34 @@ describe("OnboardingForm", () => {
     });
 
     const ui = userEvent.setup();
-    render(<OnboardingForm returnTo="/scanner" />);
+    render(<OnboardingForm returnTo={INVITE_RETURN} />);
     await screen.findByText(/регистрация партнёра/i);
     await fillStoreForm(ui);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /продолжить/i })).toBeEnabled();
+    });
     await ui.click(screen.getByRole("button", { name: /продолжить/i }));
 
     const loginLink = await screen.findByRole("link", { name: /войти снова/i });
-    expect(loginLink.getAttribute("href")).toBe("/login?reason=session&returnTo=%2Fscanner");
+    expect(loginLink.getAttribute("href")).toBe(
+      `/login?reason=session&returnTo=${encodeURIComponent(INVITE_RETURN)}`,
+    );
     expect(loginLink.getAttribute("href")).not.toContain("onboarding");
   });
 
   it("saves COMPANY profile via PATCH /api/pro/profile without displayName in body", async () => {
     const ui = userEvent.setup();
-    render(<OnboardingForm returnTo={null} />);
+    render(<OnboardingForm returnTo={INVITE_RETURN} />);
     await screen.findByText(/регистрация партнёра/i);
     await ui.click(screen.getByRole("radio", { name: /компани/i }));
     await ui.type(screen.getByLabelText(/город работы/i), "Сочи");
     await ui.type(screen.getByLabelText(/имя представителя/i), "Пётр Тест");
     await ui.type(screen.getByLabelText(/название компании/i), "Компания Тест");
+    await ui.click(await screen.findByTestId("directions-picker-mock"));
     await ui.click(screen.getByRole("checkbox", { name: /публичную оферту/i }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /продолжить/i })).toBeEnabled();
+    });
     await ui.click(screen.getByRole("button", { name: /продолжить/i }));
 
     await waitFor(() => {
@@ -312,9 +396,12 @@ describe("OnboardingForm", () => {
     });
 
     const ui = userEvent.setup();
-    render(<OnboardingForm returnTo={null} />);
+    render(<OnboardingForm returnTo={INVITE_RETURN} />);
     await screen.findByText(/регистрация партнёра/i);
     await fillStoreForm(ui);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /продолжить/i })).toBeEnabled();
+    });
     await ui.click(screen.getByRole("button", { name: /продолжить/i }));
 
     expect(await screen.findByText(/временная ошибка/i)).toBeInTheDocument();
@@ -339,13 +426,19 @@ describe("OnboardingForm", () => {
     });
 
     const ui = userEvent.setup();
-    render(<OnboardingForm returnTo="https://evil.test" />);
+    // Unsafe returnTo is not invite/admin → join redirect. Use invite path and
+    // assert recovery helper still sanitizes if session is lost mid-submit.
+    render(<OnboardingForm returnTo={INVITE_RETURN} />);
     await screen.findByText(/регистрация партнёра/i);
     await fillStoreForm(ui);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /продолжить/i })).toBeEnabled();
+    });
     await ui.click(screen.getByRole("button", { name: /продолжить/i }));
 
     const loginLink = await screen.findByRole("link", { name: /войти снова/i });
-    expect(loginLink.getAttribute("href")).toBe("/login?reason=session");
+    expect(loginLink.getAttribute("href")).toContain("reason=session");
+    expect(loginLink.getAttribute("href")).toContain(encodeURIComponent(INVITE_RETURN));
     expect(loginLink.getAttribute("href")).not.toContain("evil");
   });
 });

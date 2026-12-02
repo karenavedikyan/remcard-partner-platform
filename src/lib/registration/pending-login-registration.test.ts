@@ -12,8 +12,10 @@ import {
   savePreAuthConsentSnapshot,
 } from "./pre-auth-consent.ts";
 import {
+  resolveOnboardingClientRedirect,
   resolvePendingLoginRegistrationFromStorage,
   shouldInspectLocalRegistrationOnLogin,
+  shouldKeepLegacyOnboardingForm,
 } from "./pending-login-registration.ts";
 
 class MemorySession implements Storage {
@@ -135,5 +137,23 @@ describe("pending login registration", () => {
     if (pending.mode === "finish") {
       assert.equal(pending.kind, "agent");
     }
+  });
+
+  it("keeps legacy onboarding only for invite and admin returnTo", () => {
+    assert.equal(shouldKeepLegacyOnboardingForm("/invite/ABC"), true);
+    assert.equal(shouldKeepLegacyOnboardingForm("/admin/partners"), true);
+    assert.equal(shouldKeepLegacyOnboardingForm("/"), false);
+    assert.equal(shouldKeepLegacyOnboardingForm(null), false);
+  });
+
+  it("maps /onboarding client redirect to finish or /join", () => {
+    assert.equal(resolveOnboardingClientRedirect("/invite/ABC"), null);
+    assert.equal(resolveOnboardingClientRedirect("/"), "/join");
+    saveRegistrationWizardState({ step: "auth", kind: "company", updatedAt: Date.now() });
+    saveRegistrationDraft("company", { displayName: "Анна", city: "Уфа" });
+    assert.equal(
+      resolveOnboardingClientRedirect("/"),
+      "/join?phase=finish&role=company",
+    );
   });
 });
