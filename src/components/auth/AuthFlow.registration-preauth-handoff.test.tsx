@@ -73,6 +73,7 @@ describe("AuthFlow registration pre-auth handoff", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     sessionStorage.clear();
+    localStorage.clear();
     replace.mockReset();
     vi.stubGlobal("open", vi.fn());
     vi.mocked(fetchAuthMeSafe).mockResolvedValue({ ok: false, kind: "unauthorized" });
@@ -80,6 +81,8 @@ describe("AuthFlow registration pre-auth handoff", () => {
 
   it("records server consents after verify without second consent form", async () => {
     savePreAuthConsentSnapshot("agent", QA_PRE_AUTH_CONSENTS.requirements, createPreAuthAttemptId());
+    // New cabinet tab: sessionStorage empty, consent must still come from localStorage.
+    sessionStorage.clear();
     let sessionActive = false;
     const recorded: string[] = [];
     let readinessCalls = 0;

@@ -27,7 +27,6 @@ import {
   createInitialInviteFormState,
   setInviteFormError,
   syncInviteFormState,
-  updateInviteGeneralConfirmed,
   updateInviteNote,
   updateInviteRowExcluded,
   updateInviteRowPercent,
@@ -35,10 +34,10 @@ import {
 } from "@/lib/invite-form-state";
 import { categoryLabel } from "@/lib/partnership-labels";
 import {
-  DEFAULT_GENERAL_PERCENT,
-  GENERAL_PARTNERSHIP_CATEGORY,
   inviteRowsToTerms,
   isAgentCooperationInviter,
+  NO_WORKING_DIRECTIONS_CODE,
+  NO_WORKING_DIRECTIONS_MESSAGE,
   profileUserToPartnerSide,
   resolveInviteTradeSideCategories,
   searchResultToPartnerSide,
@@ -53,6 +52,7 @@ import { searchResultDirectionGroups, searchResultTypeLabel } from "./PartnerSea
 import { Button } from "@/components/ui/Button";
 import { PartnerCooperationConfirmDialog } from "./PartnerCooperationConfirmDialog";
 import { TextAreaField, TextField } from "@/components/ui/FormField";
+import { WorkingDirectionsRequiredNotice } from "./WorkingDirectionsRequiredNotice";
 import styles from "./PartnerInviteDialog.module.css";
 
 const DIRECTION_SUMMARY: Record<InviteDirection, string> = {
@@ -104,7 +104,6 @@ type InviteFormAction =
   | { type: "set_percent"; index: number; percent: string }
   | { type: "set_excluded"; index: number; excluded: boolean }
   | { type: "set_note"; note: string }
-  | { type: "set_general_confirmed"; generalConfirmed: boolean }
   | { type: "set_error"; error: string };
 
 function inviteFormReducer(state: InviteFormSnapshot, action: InviteFormAction): InviteFormSnapshot {
@@ -122,8 +121,6 @@ function inviteFormReducer(state: InviteFormSnapshot, action: InviteFormAction):
       return updateInviteRowExcluded(state, action.index, action.excluded);
     case "set_note":
       return updateInviteNote(state, action.note);
-    case "set_general_confirmed":
-      return updateInviteGeneralConfirmed(state, action.generalConfirmed);
     case "set_error":
       return setInviteFormError(state, action.error);
     default:
@@ -145,7 +142,8 @@ export function PartnerInviteDialog({
   audience,
 }: PartnerInviteDialogProps) {
   const inviterSide =
-    inviterSideProp ?? profileUserToPartnerSide(meProfile.user, meProfile.organization);
+    inviterSideProp ??
+    profileUserToPartnerSide(meProfile.user, meProfile.organization, meProfile.workingProfile);
   const targetSide = searchResultToPartnerSide(target);
   const targetReceivingSide = searchResultReceivingSide(target, targetSide);
   const agentCooperationRequest = isAgentCooperationInviter(inviterSide);
@@ -330,11 +328,8 @@ export function PartnerInviteDialog({
           dispatch({ type: "set_error", error: validationError });
           return;
         }
-        if (form.useGeneralFallback && !form.generalConfirmed) {
-          dispatch({
-            type: "set_error",
-            error: `Подтвердите отправку с общими условиями: «${categoryLabel(GENERAL_PARTNERSHIP_CATEGORY)}» — ${DEFAULT_GENERAL_PERCENT}%`,
-          });
+        if (resolved.categories.length === 0) {
+          dispatch({ type: "set_error", error: NO_WORKING_DIRECTIONS_MESSAGE });
           return;
         }
       }
@@ -360,11 +355,8 @@ export function PartnerInviteDialog({
         dispatch({ type: "set_error", error: validationError });
         return;
       }
-      if (form.useGeneralFallback && !form.generalConfirmed) {
-        dispatch({
-          type: "set_error",
-          error: `Подтвердите отправку с общими условиями: «${categoryLabel(GENERAL_PARTNERSHIP_CATEGORY)}» — ${DEFAULT_GENERAL_PERCENT}%`,
-        });
+      if (resolved.categories.length === 0) {
+        dispatch({ type: "set_error", error: NO_WORKING_DIRECTIONS_MESSAGE });
         return;
       }
     } else if (!form.note.trim()) {
@@ -417,9 +409,18 @@ export function PartnerInviteDialog({
       if (!showSentState) onClose();
     } catch (caught) {
       if (!mounted.current) return;
+      const apiCode =
+        caught instanceof RemcardApiError
+          ? (caught.body as { errorCode?: string } | null)?.errorCode
+          : undefined;
       dispatch({
         type: "set_error",
-        error: caught instanceof RemcardApiError ? caught.message : "Не удалось отправить приглашение",
+        error:
+          apiCode === NO_WORKING_DIRECTIONS_CODE
+            ? NO_WORKING_DIRECTIONS_MESSAGE
+            : caught instanceof RemcardApiError
+              ? caught.message
+              : "Не удалось отправить приглашение",
       });
     } finally {
       inFlight.current = false;
@@ -552,63 +553,56 @@ export function PartnerInviteDialog({
         ) : null}
 
         {!agentCooperationRequest && !issuerRequest && !resolved.blockedReason && resolved.categories.length === 0 ? (
-          <div className={styles.notice}>
-            <p>
-              Категории для условий не заполнены. Можно отправить упрощённое приглашение с категорией «
-              {categoryLabel(GENERAL_PARTNERSHIP_CATEGORY)}» и {DEFAULT_GENERAL_PERCENT}%.
-            </p>
-            <label className={styles.confirmRow}>
-              <input
-                type="checkbox"
-                checked={form.generalConfirmed}
-                onChange={(event) =>
-                  editForm({ type: "set_general_confirmed", generalConfirmed: event.target.checked })
-                }
-              />
-              <span>
-                Подтверждаю отправку с общими условиями {DEFAULT_GENERAL_PERCENT}% (
-                {categoryLabel(GENERAL_PARTNERSHIP_CATEGORY)})
-              </span>
-            </label>
-          </div>
+          <WorkingDirectionsRequiredNotice
+            returnTo="/partners"
+            testId="partner-invite-directions-required"
+          />
         ) : null}
 
         {!agentCooperationRequest && !issuerRequest && !resolved.blockedReason && resolved.categories.length > 0 ? (
-          <div className={styles.termsList}>
-            {form.rows.map((row, index) => (
-              <div key={row.category} className={styles.termRow}>
-                <div className={styles.termHeader}>
-                  <strong>{categoryLabel(row.category)}</strong>
-                  <label className={styles.exclude}>
+          <div className={styles.publishedTerms} data-testid="partner-invite-published-terms">
+            {form.rows.map((row, index) => {
+              const label = categoryLabel(row.category);
+              return (
+                <div
+                  key={row.category}
+                  className={styles.publishedTerm}
+                  data-included={row.excluded ? undefined : "true"}
+                >
+                  <label className={styles.termInclude}>
                     <input
                       type="checkbox"
-                      checked={row.excluded}
+                      checked={!row.excluded}
                       onChange={(event) =>
                         editForm({
                           type: "set_excluded",
                           index,
-                          excluded: event.target.checked,
+                          excluded: !event.target.checked,
                         })
                       }
                     />
-                    Исключить
+                    <span>{label}</span>
                   </label>
+                  {!row.excluded ? (
+                    <div className={styles.termPercent}>
+                      <TextField
+                        id={`invite-percent-${index}-${row.category.replace(/[^A-Za-z0-9_-]/g, "_")}`}
+                        label={`Процент: ${label}`}
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={row.percent}
+                        onChange={(event) =>
+                          editForm({ type: "set_percent", index, percent: event.target.value })
+                        }
+                      />
+                    </div>
+                  ) : (
+                    <span className={styles.termIdle}>не участвует</span>
+                  )}
                 </div>
-                {!row.excluded ? (
-                  <TextField
-                    id={`invite-percent-${index}-${row.category.replace(/[^A-Za-z0-9_-]/g, "_")}`}
-                    label={`Процент: ${categoryLabel(row.category)}`}
-                    type="number"
-                    min={0}
-                    max={100}
-                    value={row.percent}
-                    onChange={(event) =>
-                      editForm({ type: "set_percent", index, percent: event.target.value })
-                    }
-                  />
-                ) : null}
-              </div>
-            ))}
+              );
+            })}
           </div>
         ) : null}
 
@@ -680,7 +674,12 @@ export function PartnerInviteDialog({
         <div className={styles.actions}>
           <Button
             type="submit"
-            disabled={busy || sending || Boolean(resolved.blockedReason)}
+            disabled={
+              busy ||
+              sending ||
+              Boolean(resolved.blockedReason) ||
+              (!agentCooperationRequest && !issuerRequest && resolved.categories.length === 0)
+            }
           >
             {sending ? "Отправка…" : resolved.mode === "store" && !issuerRequest ? "Отправить приглашение" : "Отправить запрос"}
           </Button>

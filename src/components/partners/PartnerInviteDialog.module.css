@@ -98,7 +98,8 @@
 }
 
 :global([data-theme="dark"]) .dialog .hint,
-:global([data-theme="dark"]) .dialog .exclude {
+:global([data-theme="dark"]) .dialog .termIdle,
+:global([data-theme="dark"]) .dialog .termInclude {
   color: #c5c7c9;
 }
 
@@ -152,18 +153,82 @@
   align-items: center;
 }
 
-.exclude {
-  display: flex;
+/* Prototype .pr-published-terms: include-checkbox rows with lines and tint when selected */
+.publishedTerms {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.publishedTerm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-2);
   align-items: center;
-  font-size: 12px;
+  min-height: 48px;
+  padding: var(--space-3);
+}
+
+.publishedTerm + .publishedTerm {
+  border-top: 1px solid var(--line);
+}
+
+.publishedTerm[data-included="true"] {
+  background: var(--tint, var(--soft));
+}
+
+.termInclude {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: center;
+  font-size: var(--text-sm, 0.875rem);
   font-weight: 400;
-  white-space: nowrap;
-  color: #5c605a;
+  color: var(--ink);
   min-height: 44px;
-  padding-block: 0;
-  box-sizing: border-box;
   cursor: pointer;
+  min-width: 0;
+}
+
+.termInclude input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary, var(--accent, #bb3035));
+  margin: 0;
+}
+
+.termInclude span {
+  overflow-wrap: anywhere;
+}
+
+.termIdle {
+  font-size: var(--text-sm, 0.875rem);
+  color: var(--muted);
+  white-space: nowrap;
+  justify-self: end;
+}
+
+.termPercent {
+  min-width: 5.5rem;
+  justify-self: end;
+}
+
+.termPercent label {
+  margin: 0;
+  gap: 2px;
+}
+
+.termPercent label > span:first-child {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.termPercent input[type="number"] {
+  min-height: 40px;
+  max-width: 6.5rem;
+  font-weight: 500;
 }
 
 .error {

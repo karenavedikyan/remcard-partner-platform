@@ -27,4 +27,6 @@ export type CabinetPresentationSnapshot = {
   workspaceOrganizationName: string | null;
   sessionRoleLabel: string;
   navMode: import("@/lib/cabinet-nav/mode").CabinetNavMode;
+  /** Server-resolved: catalog nav item visibility (does not read env on the client). */
+  partner1cCatalogNavVisible: boolean;
 };

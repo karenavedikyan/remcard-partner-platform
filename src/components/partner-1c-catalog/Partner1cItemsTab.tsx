@@ -2,10 +2,8 @@
 
 import Image from "next/image";
 import { useMemo, useState } from "react";
+import { branchCountCaption, type CatalogBranch } from "@/lib/partner-1c-catalog/branches";
 import {
-  BRANCH_IDS,
-  BRANCH_SHORT,
-  BRANCHES,
   FULL_SNAPSHOT,
   LOW_MARKUP,
   MARKS,
@@ -17,6 +15,7 @@ import {
   activeCount,
   apply,
   blank,
+  catalogSectionFilterChoices,
   chips,
   copy,
   parseSection,
@@ -34,14 +33,20 @@ import {
   mkPct,
   mkTone,
   modelIssues,
+  clientVisibleCountFromMeta,
+  modelOnlyIssueNophoto,
   modelStatus,
+  modelVisibleOnSite,
   presentIn,
   priceIn,
   stockOf,
   type PublicationState,
 } from "@/lib/partner-1c-catalog/models";
+import type { PartnerCatalogListMeta } from "@/lib/partner-1c-catalog/api";
+import type { PartnerCatalogSource } from "@/lib/partner-1c-catalog/snapshot-load";
 import type { FilterState, ModelStatusCode, PartnerCatalogModel } from "@/lib/partner-1c-catalog/types";
-import { num, plural, rub } from "@/lib/partner-1c-catalog/text";
+import type { CatalogListUiAccess } from "@/lib/partner-1c-catalog/catalog-access";
+import { num, plural, rub, signedRubDelta } from "@/lib/partner-1c-catalog/text";
 import { Partner1cFilterPanel } from "./Partner1cFilterPanel";
 import {
   PcIconEye,
@@ -75,12 +80,22 @@ export type ItemsUiState = {
 type Props = {
   models: PartnerCatalogModel[];
   publication: PublicationState;
+  catalogBranches: CatalogBranch[];
   manage: boolean;
   priceType: string;
+  access?: CatalogListUiAccess;
   ui: ItemsUiState;
   onUi: (next: ItemsUiState) => void;
   onPublication: (pub: PublicationState) => void;
   onOpenModel: (id: string) => void;
+  listMeta?: PartnerCatalogListMeta | null;
+  dataSource?: PartnerCatalogSource;
+  serverPaging?: boolean;
+  listLoading?: boolean;
+  onLoadMore?: () => void;
+  onShowWithoutPhoto?: (modelIds: string[], enable: boolean) => Promise<void>;
+  actionNotice?: string | null;
+  onDismissActionNotice?: () => void;
 };
 
 function filterState(ui: ItemsUiState): FilterState {
@@ -96,25 +111,41 @@ function inScope(
 ): boolean {
   const st = modelStatus(pub, m);
   if (ui.status && st !== ui.status) return false;
-  if (ui.branch !== "" && pub.branchOff.get(m.id)?.has(Number(ui.branch))) return false;
+  if (ui.branch !== "" && pub.branchOff.get(m.id)?.has(ui.branch)) return false;
   if (ui.low && manage && !isLowMarkup(pub, m, ui.branch)) return false;
   return true;
 }
 
-function branchesText(n: number) {
-  return n === BRANCHES.length ? `Все ${n}` : `${n} из ${BRANCHES.length}`;
+function branchesText(n: number, total: number) {
+  return branchCountCaption(n, total, "filter-all");
 }
 
 export function Partner1cItemsTab({
   models: all,
   publication: pub,
+  catalogBranches,
   manage,
   priceType,
+  access,
   ui,
   onUi,
   onPublication,
   onOpenModel,
+  listMeta,
+  dataSource = "fixture",
+  serverPaging = false,
+  listLoading = false,
+  onLoadMore,
+  onShowWithoutPhoto,
+  actionNotice,
+  onDismissActionNotice,
 }: Props) {
+  const branchTotal = catalogBranches.length;
+  const branchById = useMemo(
+    () => new Map(catalogBranches.map((b) => [b.id, b])),
+    [catalogBranches],
+  );
+  const catalogBranchIds = useMemo(() => catalogBranches.map((b) => b.id), [catalogBranches]);
   const [panelOpen, setPanelOpen] = useState(false);
   const st = filterState(ui);
   const pool = useMemo(
@@ -126,10 +157,11 @@ export function Partner1cItemsTab({
     return apply(
       all.map((m) => m.item),
       st,
+      serverPaging ? { trustServerSectionFilter: true } : undefined,
     )
       .map((r) => ({ m: byId.get(r.item.id)!, matched: r.matched, item: r.item, index: r.index }))
       .filter((r) => r.m && inScope(pub, ui, r.m, manage));
-  }, [all, st, byId, pub, ui, manage]);
+  }, [all, st, serverPaging, byId, pub, ui, manage]);
   const summaryRows = useMemo(
     () => found.map(({ item, index, matched }) => ({ item, index, matched })),
     [found],
@@ -137,6 +169,10 @@ export function Partner1cItemsTab({
   const list = found.map((r) => r.m);
   const opts = options(pool, st);
   const money = manage && ui.showCost;
+  const showRetailPrices =
+    !access?.publicationPricesBlocked &&
+    access?.branchHint !== "pick-active-branch" &&
+    (access?.showBranchRetailPrices !== false || ui.branch !== "");
   const partial = skuLevel(st);
   const active = activeCount(st);
 
@@ -164,14 +200,36 @@ export function Partner1cItemsTab({
   };
 
   const count = (code: ModelStatusCode) => all.filter((m) => modelStatus(pub, m) === code).length;
-  const attention = count("nophoto") + count("noprice");
+  const attentionFromMeta = listMeta
+    ? (listMeta.counts.nophoto ?? 0) + (listMeta.counts.noprice ?? 0)
+    : null;
+  const attention = attentionFromMeta ?? count("nophoto") + count("noprice");
+  const liveTotal = listMeta
+    ? clientVisibleCountFromMeta(listMeta.counts)
+    : all.filter((m) => modelVisibleOnSite(modelStatus(pub, m))).length;
+  const modelTotal = listMeta?.totalModels ?? all.length;
+  const variantTotal =
+    listMeta?.totalVariants ??
+    all.reduce((a, m) => a + m.skus.length, 0);
+  const variantsCaption =
+    dataSource === "fixture"
+      ? `${variantTotal} вариантов · демо-выборка`
+      : `${variantTotal} вариантов`;
+
+  const foundSummaryText =
+    serverPaging && listMeta && ui.sectionPath.trim()
+      ? `${listMeta.totalModels} ${plural(listMeta.totalModels, "модель", "модели", "моделей")}`
+      : summary(summaryRows).text;
 
   const chipList = [
     ui.q.trim() ? { id: "q", text: `Поиск: ${ui.q.trim()}` } : null,
     ...chips(st, "partner"),
     ui.status ? { id: "status", text: `Статус: ${MODEL_STATUS[ui.status]![0]}` } : null,
     ui.branch !== ""
-      ? { id: "branch", text: `Филиал: ${BRANCH_SHORT[Number(ui.branch)]}` }
+      ? {
+          id: "branch",
+          text: `Филиал: ${branchById.get(ui.branch)?.shortLabel ?? ui.branch}`,
+        }
       : null,
     ui.low && manage ? { id: "low", text: `Наценка ниже ${LOW_MARKUP} %` } : null,
     st.sort
@@ -209,6 +267,10 @@ export function Partner1cItemsTab({
   const allPicked = list.length > 0 && picked.length === list.length;
   const canHide = picked.filter((m) => modelStatus(pub, m) === "live").length;
   const canShow = picked.filter((m) => modelStatus(pub, m) === "hidden").length;
+  const canShowWithoutPhoto = picked.filter(
+    (m) => modelOnlyIssueNophoto(m) && modelStatus(pub, m) !== "placeholder",
+  ).length;
+  const canHideWithoutPhoto = picked.filter((m) => modelStatus(pub, m) === "placeholder").length;
 
   const priced = all.filter((m) => m.price != null && m.cost != null);
   const avg =
@@ -233,17 +295,31 @@ export function Partner1cItemsTab({
 
   return (
   <div className={styles.catalogScope}>
+      {actionNotice ? (
+        <p className="notice" role="status" data-testid="pc-action-notice">
+          {actionNotice}
+          {onDismissActionNotice ? (
+            <button type="button" className="linkbtn" onClick={onDismissActionNotice}>
+              Закрыть
+            </button>
+          ) : null}
+        </p>
+      ) : null}
+      {access?.branchHint === "pick-active-branch" ? (
+        <p className="notice" role="status" data-testid="pc-branch-hint">
+          Выберите рабочий филиал в шапке кабинета, чтобы видеть цены по точке. Это не отказ в доступе к
+          каталогу.
+        </p>
+      ) : null}
       <div className={`stats pc-stats ${money && avg ? "pc-stats--4" : ""}`}>
         <div className="stat" data-testid="pc-stat-models">
           <span className="small">Моделей из 1С</span>
-          <strong>{all.length}</strong>
-          <small>
-            {all.reduce((a, m) => a + m.skus.length, 0)} вариантов · демо-выборка
-          </small>
+          <strong>{modelTotal}</strong>
+          <small>{variantsCaption}</small>
         </div>
         <div className="stat">
           <span className="small">На сайте remcard.ru</span>
-          <strong>{count("live")}</strong>
+          <strong>{liveTotal}</strong>
           <small>видят клиенты</small>
         </div>
         <div className="stat">
@@ -269,7 +345,7 @@ export function Partner1cItemsTab({
         <div className="pc-full-title">
           <strong>Товары из 1С</strong>
           <span>
-            «{SELLER_NAME}» · на сайте {count("live")} из {all.length}
+            «{SELLER_NAME}» · на сайте {liveTotal} из {modelTotal}
           </span>
         </div>
       ) : null}
@@ -298,15 +374,10 @@ export function Partner1cItemsTab({
             }}
           >
             <option value="">Все разделы</option>
-            {opts.sections.map((s) => (
-              <optgroup key={s.name} label={s.name}>
-                <option value={s.name}>{`${s.name} · ${s.count}`}</option>
-                {s.groups.map((g) => (
-                  <option key={g.name} value={`${s.name}/${g.name}`}>
-                    {`— ${g.name} · ${g.count}`}
-                  </option>
-                ))}
-              </optgroup>
+            {catalogSectionFilterChoices().map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
             ))}
           </select>
         </label>
@@ -325,21 +396,23 @@ export function Partner1cItemsTab({
             ))}
           </select>
         </label>
-        <label className="field">
-          <span className="pc-flabel">Филиал</span>
-          <select
-            data-testid="pc-branch-filter"
-            value={ui.branch}
-            onChange={(e) => setUi({ branch: e.target.value })}
-          >
-            <option value="">Все филиалы</option>
-            {BRANCH_IDS.map((i) => (
-              <option key={i} value={String(i)}>
-                {BRANCH_SHORT[i]}
-              </option>
-            ))}
-          </select>
-        </label>
+        {manage ? (
+          <label className="field">
+            <span className="pc-flabel">Филиал</span>
+            <select
+              data-testid="pc-branch-filter"
+              value={ui.branch}
+              onChange={(e) => setUi({ branch: e.target.value })}
+            >
+              <option value="">Все филиалы</option>
+              {catalogBranches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.shortLabel}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <button
           type="button"
           className={`btn pc-filter-btn ${active ? "is-on" : ""} ${panelOpen ? "is-open" : ""}`}
@@ -397,7 +470,7 @@ export function Partner1cItemsTab({
 
       {chipList.length ? (
         <div className="pc-found" data-testid="pc-found">
-          <span className="pc-found-n">Найдено: {summary(summaryRows).text}</span>
+          <span className="pc-found-n">Найдено: {foundSummaryText}</span>
           <div className="pc-fchips">
             {chipList.map((c) => (
               <button
@@ -483,6 +556,28 @@ export function Partner1cItemsTab({
             >
               <PcIconEye /> Показать на сайте{canShow ? ` · ${canShow}` : ""}
             </button>
+            {manage && onShowWithoutPhoto ? (
+              <>
+                <button
+                  type="button"
+                  className="btn pc-btn-sm pc-bulk-nophoto"
+                  data-testid="pc-bulk-show-without-photo"
+                  disabled={!canShowWithoutPhoto}
+                  onClick={() => void onShowWithoutPhoto(picked.map((m) => m.id), true)}
+                >
+                  <PcIconImageOff /> Показать без фото{canShowWithoutPhoto ? ` · ${canShowWithoutPhoto}` : ""}
+                </button>
+                <button
+                  type="button"
+                  className="btn pc-btn-sm pc-bulk-nophoto"
+                  data-testid="pc-bulk-hide-without-photo"
+                  disabled={!canHideWithoutPhoto}
+                  onClick={() => void onShowWithoutPhoto(picked.map((m) => m.id), false)}
+                >
+                  <PcIconEyeOff /> Убрать без фото{canHideWithoutPhoto ? ` · ${canHideWithoutPhoto}` : ""}
+                </button>
+              </>
+            ) : null}
             <button
               type="button"
               className="linkbtn pc-bulk-clear"
@@ -560,8 +655,9 @@ export function Partner1cItemsTab({
           {list.map((m) => {
             const code = modelStatus(pub, m);
             const stock = stockOf(m);
-            const mk = money ? markup(priceIn(pub, m, ui.branch), m.cost) : null;
-            const n = presentIn(pub, m).length;
+            const mk =
+              money && showRetailPrices ? markup(priceIn(pub, m, ui.branch), m.cost) : null;
+            const n = presentIn(pub, m, catalogBranchIds).length;
             return (
               <article
                 key={m.id}
@@ -603,8 +699,8 @@ export function Partner1cItemsTab({
                     </small>
                   </button>
                   <div className="pc-card-nums">
-                    {m.price == null ? (
-                      <span className="muted">не задана</span>
+                    {m.price == null || !showRetailPrices ? (
+                      <span className="muted">{m.price == null ? "не задана" : "—"}</span>
                     ) : (
                       <strong>{rub(priceIn(pub, m, ui.branch)!)}</strong>
                     )}
@@ -616,7 +712,10 @@ export function Partner1cItemsTab({
                         <>
                           <span>закупка {rub(m.cost)}</span>
                           {mk ? (
-                            <b className={`pc-mk pc-mk--${mkTone(mk)}`}>{mkPct(mk)}</b>
+                            <>
+                              <b className={`pc-mk pc-mk--${mkTone(mk)}`}>{mkPct(mk)}</b>
+                              <small>{signedRubDelta(mk.rub)} с шт.</small>
+                            </>
                           ) : null}
                         </>
                       ) : (
@@ -624,13 +723,23 @@ export function Partner1cItemsTab({
                       )}
                     </div>
                   ) : null}
-                  <div className="pc-card-br">
-                    <PcIconMapPin />
-                    {n === BRANCHES.length ? "во всех филиалах" : `в ${n} из ${BRANCHES.length} филиалов`}
-                  </div>
+                  {manage ? (
+                    <div className="pc-card-br">
+                      <PcIconMapPin />
+                      {branchTotal === 0
+                        ? "нет филиалов"
+                        : branchCountCaption(n, branchTotal, "card")}
+                    </div>
+                  ) : null}
                   <div className="pc-card-foot">
                     <StatusPill code={code} />
-                    <RowAction pub={pub} m={m} onOpen={onOpenModel} onToggle={toggleHidden} />
+                    <RowAction
+                      pub={pub}
+                      m={m}
+                      onOpen={onOpenModel}
+                      onToggle={toggleHidden}
+                      onShowWithoutPhoto={onShowWithoutPhoto}
+                    />
                   </div>
                 </div>
               </article>
@@ -639,7 +748,7 @@ export function Partner1cItemsTab({
         </section>
       ) : (
         <section
-          className={`pc-list ${money ? "pc-list--money" : ""}`}
+          className={`pc-list ${money ? "pc-list--money" : ""} ${!manage ? "pc-list--staff" : ""}`}
           data-testid="pc-list"
           aria-label="Товары каталога"
         >
@@ -660,7 +769,11 @@ export function Partner1cItemsTab({
               pub={pub}
               ui={ui}
               money={money}
+              manage={manage}
+              showRetailPrices={showRetailPrices}
               branch={ui.branch}
+              branchTotal={branchTotal}
+              catalogBranchIds={catalogBranchIds}
               note={variantsNote(m)}
               selected={ui.selected.has(m.id)}
               onSelect={(on) => {
@@ -671,10 +784,25 @@ export function Partner1cItemsTab({
               }}
               onOpen={() => onOpenModel(m.id)}
               onToggle={() => toggleHidden([m.id], modelStatus(pub, m) === "live")}
+              onShowWithoutPhoto={onShowWithoutPhoto}
             />
           ))}
         </section>
       )}
+
+      {serverPaging && onLoadMore ? (
+        <div className="row" style={{ justifyContent: "center", marginTop: "1rem" }}>
+          <button
+            type="button"
+            className="btn"
+            data-testid="pc-load-more"
+            disabled={listLoading}
+            onClick={onLoadMore}
+          >
+            {listLoading ? "Загрузка…" : "Загрузить ещё"}
+          </button>
+        </div>
+      ) : null}
 
       <p className="small pc-foot">
         Название, цена и остаток приходят из 1С и меняются только там.{" "}
@@ -693,11 +821,13 @@ function RowAction({
   m,
   onOpen,
   onToggle,
+  onShowWithoutPhoto,
 }: {
   pub: PublicationState;
   m: PartnerCatalogModel;
   onOpen: (id: string) => void;
   onToggle: (ids: string[], hide: boolean) => void;
+  onShowWithoutPhoto?: (modelIds: string[], enable: boolean) => Promise<void>;
 }) {
   const code = modelStatus(pub, m);
   if (code === "live" || code === "hidden") {
@@ -708,6 +838,18 @@ function RowAction({
         onClick={() => onToggle([m.id], code === "live")}
       >
         {code === "live" ? "Скрыть" : "Показать"}
+      </button>
+    );
+  }
+  if (code === "placeholder") {
+    return (
+      <button
+        type="button"
+        className="btn pc-btn-sm"
+        data-testid={`pc-row-remove-placeholder-${m.id}`}
+        onClick={() => void onShowWithoutPhoto?.([m.id], false)}
+      >
+        Убрать с сайта
       </button>
     );
   }
@@ -723,30 +865,40 @@ function ModelRow({
   pub,
   ui,
   money,
+  manage,
+  showRetailPrices,
   branch,
+  branchTotal,
+  catalogBranchIds,
   note,
   selected,
   onSelect,
   onOpen,
   onToggle,
+  onShowWithoutPhoto,
 }: {
   m: PartnerCatalogModel;
   pub: PublicationState;
   ui: ItemsUiState;
   money: boolean;
+  manage: boolean;
+  showRetailPrices: boolean;
   branch: string;
+  branchTotal: number;
+  catalogBranchIds: string[];
   note: string;
   selected: boolean;
   onSelect: (on: boolean) => void;
   onOpen: () => void;
   onToggle: () => void;
+  onShowWithoutPhoto?: (modelIds: string[], enable: boolean) => Promise<void>;
 }) {
   const code = modelStatus(pub, m);
   const stock = stockOf(m);
-  const p = priceIn(pub, m, branch);
-  const range = branch === "" ? branchRange(pub, m) : null;
+  const p = showRetailPrices ? priceIn(pub, m, branch) : null;
+  const range = showRetailPrices && branch === "" ? branchRange(pub, m, catalogBranchIds) : null;
   const mk = money ? markup(p, m.cost) : null;
-  const n = presentIn(pub, m).length;
+  const n = presentIn(pub, m, catalogBranchIds).length;
 
   return (
     <article className={`pc-row ${selected ? "is-picked" : ""}`} data-testid={`pc-model-${m.id}`}>
@@ -770,12 +922,14 @@ function ModelRow({
           <strong>{m.name}</strong>
           <small>{m.variant}</small>
           <small className="pc-row-var">{note}</small>
-          {code !== "live" ? <small className="pc-row-flag">{MODEL_STATUS[code]![0]}</small> : null}
+          {code === "nophoto" || code === "noprice" ? (
+            <small className="pc-row-flag">{MODEL_STATUS[code]![0]}</small>
+          ) : null}
         </span>
       </button>
       <span className="pc-cell pc-cell--price" data-label="Цена">
-        {m.price == null ? (
-          <span className="muted">не задана</span>
+        {m.price == null || !showRetailPrices ? (
+          <span className="muted">{m.price == null ? "не задана" : "—"}</span>
         ) : (
           <>
             <strong>{rub(p!)}</strong>
@@ -797,6 +951,7 @@ function ModelRow({
           {mk ? (
             <>
               <strong className={`pc-mk pc-mk--${mkTone(mk)}`}>{mkPct(mk)}</strong>
+              <small>{signedRubDelta(mk.rub)} с шт.</small>
             </>
           ) : (
             <span className="muted">—</span>
@@ -806,9 +961,27 @@ function ModelRow({
       <span className="pc-cell pc-cell--stock" data-label="Остаток">
         <span>{stock.text}</span>
         <small className="pc-stock-sub">{stock.sub}</small>
+        <small className="pc-stock-br">
+          {branchCountCaption(n, branchTotal, "list-stock")}
+        </small>
       </span>
       <span className="pc-cell pc-cell--br" data-label="Филиалы">
-        {branchesText(n)}
+        {manage ? (
+          <button
+            type="button"
+            className={`pc-brbtn ${branchTotal > 0 && n < branchTotal ? "is-part" : ""}`}
+            data-testid={`pc-branches-${m.id}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpen();
+            }}
+          >
+            <PcIconMapPin />
+            <span>{branchesText(n, branchTotal)}</span>
+          </button>
+        ) : (
+          <span>{branchesText(n, branchTotal)}</span>
+        )}
       </span>
       <span className="pc-cell pc-cell--status">
         <StatusPill code={code} />
@@ -817,6 +990,14 @@ function ModelRow({
         {code === "live" || code === "hidden" ? (
           <button type="button" className="btn pc-btn-sm" onClick={onToggle}>
             {code === "live" ? "Скрыть" : "Показать"}
+          </button>
+        ) : code === "placeholder" ? (
+          <button
+            type="button"
+            className="btn pc-btn-sm"
+            onClick={() => void onShowWithoutPhoto?.([m.id], false)}
+          >
+            Убрать с сайта
           </button>
         ) : (
           <button type="button" className="btn pc-btn-sm" onClick={onOpen}>

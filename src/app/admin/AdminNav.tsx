@@ -21,6 +21,7 @@ export const ADMIN_NAV_ITEMS: readonly NavItem[] = [
   { href: "/admin/overview", label: "Обзор", icon: "overview", group: "primary" },
   { href: "/admin/moderation", label: "Модерация", icon: "moderation", group: "primary" },
   { href: "/admin/partners", label: "Партнёры", icon: "partners", group: "primary" },
+  { href: "/admin/suppliers", label: "Поставщики", icon: "factory", group: "primary" },
   { href: "/admin/clients", label: "Клиенты", icon: "clients", group: "primary" },
   { href: "/admin/analytics", label: "Аналитика", icon: "analytics", group: "primary" },
   { href: "/admin/team", label: "Команда", icon: "team", group: "primary" },
@@ -80,6 +81,18 @@ function NavIcon({ name }: { name: string }) {
             strokeWidth="2"
             strokeLinecap="round"
           />
+        </svg>
+      );
+    case "factory":
+      return (
+        <svg {...common}>
+          <path
+            d="M2 20V10l5 2V8l5 2V6l7 3v11H2Z"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <path d="M6 20v-4M10 20v-6M14 20v-8M18 20v-3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         </svg>
       );
     case "clients":

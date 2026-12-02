@@ -8,6 +8,7 @@ import { RegistrationPreAuthConsent } from "./RegistrationPreAuthConsent";
 describe("RegistrationPreAuthConsent", () => {
   beforeEach(() => {
     sessionStorage.clear();
+    localStorage.clear();
   });
 
   it("keeps continue disabled until all required boxes are checked", async () => {
@@ -42,35 +43,38 @@ describe("RegistrationPreAuthConsent", () => {
       "href",
       expect.stringContaining("/privacy"),
     );
-    expect(sessionStorage.getItem("remcard.registration.preAuthConsent.snapshot.v2:agent")).toBeTruthy();
+    expect(localStorage.getItem("remcard.registration.preAuthConsent.snapshot.v2:agent")).toBeTruthy();
+    expect(sessionStorage.getItem("remcard.registration.preAuthConsent.snapshot.v2:agent")).toBeNull();
   });
 
   it("does not continue to messenger when session storage is unavailable", async () => {
     const onContinue = vi.fn();
-    const original = Storage.prototype.setItem;
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("quota");
     });
-    const user = userEvent.setup();
-    render(
-      <CookieConsentProvider>
-        <RegistrationPreAuthConsent
-          kind="store"
-          preAuthConsents={QA_PRE_AUTH_CONSENTS}
-          onContinue={onContinue}
-        />
-      </CookieConsentProvider>,
-    );
-  const legalBoxes = [
-    screen.getByRole("checkbox", { name: /персональных данных/i }),
-    screen.getByRole("checkbox", { name: /пользовательское соглашение/i }),
-    screen.getByRole("checkbox", { name: /публичную оферту/i }),
-  ];
-    for (const box of legalBoxes) await user.click(box);
-    await user.click(screen.getByRole("button", { name: /продолжить к max/i }));
-    expect(onContinue).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert")).toHaveTextContent(/сохранить подтверждение в браузере/i);
-    Storage.prototype.setItem = original;
+    try {
+      const user = userEvent.setup();
+      render(
+        <CookieConsentProvider>
+          <RegistrationPreAuthConsent
+            kind="store"
+            preAuthConsents={QA_PRE_AUTH_CONSENTS}
+            onContinue={onContinue}
+          />
+        </CookieConsentProvider>,
+      );
+      const legalBoxes = [
+        screen.getByRole("checkbox", { name: /персональных данных/i }),
+        screen.getByRole("checkbox", { name: /пользовательское соглашение/i }),
+        screen.getByRole("checkbox", { name: /публичную оферту/i }),
+      ];
+      for (const box of legalBoxes) await user.click(box);
+      await user.click(screen.getByRole("button", { name: /продолжить к max/i }));
+      expect(onContinue).not.toHaveBeenCalled();
+      expect(screen.getByRole("alert")).toHaveTextContent(/сохранить подтверждение в браузере/i);
+    } finally {
+      setItemSpy.mockRestore();
+    }
   });
 
   it("blocks submit when capabilities report unavailable documents", async () => {

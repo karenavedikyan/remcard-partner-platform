@@ -28,13 +28,12 @@ describe("invite-profile-completion", () => {
     expect(sanitizeInternalPath("/\tevil", "/partners")).toBe("/partners");
   });
 
-  it("allows login/onboarding only on auth continuation sanitizer", () => {
+  it("allows login/join/onboarding alias on auth continuation sanitizer", () => {
     expect(sanitizeInviteAuthContinuationPath("/login?returnTo=%2Finvite%2Fx")).toBe(
       "/login?returnTo=%2Finvite%2Fx",
     );
-    expect(sanitizeInviteAuthContinuationPath("/onboarding?partnerType=AGENT")).toBe(
-      "/onboarding?partnerType=AGENT",
-    );
+    expect(sanitizeInviteAuthContinuationPath("/join?role=agent")).toBe("/join?role=agent");
+    expect(sanitizeInviteAuthContinuationPath("/onboarding")).toBe("/onboarding");
     expect(sanitizeInviteAuthContinuationPath("/invite/tok")).toBe(null);
     expect(sanitizeInviteAuthContinuationPath("/\\evil")).toBe(null);
   });

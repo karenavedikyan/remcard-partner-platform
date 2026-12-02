@@ -1,3 +1,5 @@
+import type { NavigatorCabinetModelBranch } from "./navigator-types";
+
 export type CatalogAvail = "in" | "soon" | "order";
 
 export type CatalogProductRaw = {
@@ -18,9 +20,23 @@ export type CatalogProductRaw = {
   desc?: string;
   brand?: string;
   supplierOnly?: boolean;
+  /** When set (navigator API), overrides client section heuristic. */
+  catalogSection?: string;
+  catalogGroup?: string;
+  cabinetStatus?: ModelStatusCode;
+  showWithoutPhoto?: boolean;
 };
 
 export type SkuStockState = "in" | "zero" | "unknown";
+
+export type BranchStockKind = "KNOWN" | "ZERO" | "UNKNOWN";
+
+/** Per branchId when model detail API supplies branches[]. */
+export type BranchApiStock = {
+  stockKind: BranchStockKind | null;
+  stockQuantity: number | null;
+  excluded?: boolean;
+};
 
 export type CatalogSku = {
   key: string;
@@ -61,7 +77,7 @@ export type FilterState = {
   facets: Record<string, string[]>;
 };
 
-export type ModelStatusCode = "live" | "hidden" | "nophoto" | "noprice";
+export type ModelStatusCode = "live" | "hidden" | "nophoto" | "noprice" | "placeholder";
 
 export type PartnerCatalogModel = {
   id: string;
@@ -82,6 +98,13 @@ export type PartnerCatalogModel = {
   item: CatalogItem;
   onSite: boolean;
   supplier: null;
+  /** Cabinet list/detail status from navigator when present. */
+  cabinetStatus?: ModelStatusCode;
+  showWithoutPhoto?: boolean;
+  /** Set when detail response includes branches[] (fixture stock must not be used). */
+  branchStocksFromApi?: Record<string, BranchApiStock> | null;
+  /** Raw detail branches[] for labels when a row is not in meta.branches. */
+  detailBranches?: NavigatorCabinetModelBranch[];
 };
 
 export type CatalogAudience = "partner" | "client";

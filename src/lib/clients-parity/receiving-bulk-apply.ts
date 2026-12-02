@@ -19,6 +19,7 @@ import {
 import {
   RECEIVING_SYSTEM_STAGE,
   fetchReceivingAppealDetailWire,
+  isProductQuestionAppealRow,
   patchReceivingAppealProfileCas,
   patchReceivingAppealStageCas,
   type ReceivingAppealDetailWire,
@@ -33,6 +34,7 @@ export const RECEIVING_BULK_STAGE_OK_NOTE_REFRESH_FAILED =
   "Этап сохранён; заметку не обновили — не удалось перечитать карточку после смены этапа." as const;
 
 export function isReceivingAppealLockedForBulkStage(row: ReceivingAppealListRow): boolean {
+  if (isProductQuestionAppealRow(row)) return true;
   const locked = new Set<string>([
     RECEIVING_SYSTEM_STAGE.PAID,
     RECEIVING_SYSTEM_STAGE.SHIPPED,

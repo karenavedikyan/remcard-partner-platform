@@ -579,14 +579,24 @@
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink);
+  font: inherit;
   font-size: var(--text-sm);
   font-weight: 650;
   text-decoration: none;
   width: fit-content;
+  cursor: pointer;
 }
 
 .entryBackButton:hover {
   background: var(--offset);
+}
+
+.alreadyHaveCode {
+  width: 100%;
+  margin-top: var(--space-2);
+  justify-content: center;
+  min-height: 2.75rem;
+  font-size: var(--text-sm);
 }
 
 .entryRegistrationCta {

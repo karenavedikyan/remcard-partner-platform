@@ -151,6 +151,15 @@ export const PcIconExternal = (p: P) => (
   </Ic>
 );
 
+export const PcIconFactory = (p: P) => (
+  <Ic {...p}>
+    <path d="M3 21h18" />
+    <path d="M5 21V7l7-4 7 4v14" />
+    <path d="M9 21v-6h6v6" />
+    <path d="M9 11h.01M15 11h.01M9 15h.01M15 15h.01" />
+  </Ic>
+);
+
 export const PcIconCalc = (p: P) => (
   <Ic {...p}>
     <rect width="16" height="20" x="4" y="2" rx="2" />

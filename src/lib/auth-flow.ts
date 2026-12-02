@@ -29,10 +29,8 @@ export function sanitizeReturnTo(raw: string | null | undefined): string | null 
   if (path === "/login" || path.startsWith("/login/") || path.startsWith("/join/")) {
     return null;
   }
+  /** Legacy alias: /onboarding now only redirects to /join (or cabinet). */
   if (path === "/onboarding") {
-    if (!trimmed.includes("partnerType=")) {
-      return null;
-    }
     return trimmed;
   }
   if (path.startsWith("/onboarding/")) {
@@ -50,6 +48,8 @@ export type AuthFlowStep =
   | "checking_session"
   | "provider"
   | "code"
+  | "login_key"
+  | "login_key_invalid"
   | "loading_readiness"
   | "consents"
   | "access_denied"
@@ -94,9 +94,37 @@ export function mapAccessDeniedMessage(readiness: CabinetReadiness): string {
 }
 
 export type ResolveDestinationOptions = {
-  /** Agent registration join defers legacy onboarding to /join finish step. */
+  /** Registration via /join uses finish step instead of a separate profile form. */
   registrationAgentJoin?: boolean;
+  /**
+   * loginKey / code path without a complete local draft: skip consent gate and
+   * send incomplete profiles into the same /join wizard. Ready profiles → cabinet.
+   */
+  registrationJoinRestart?: boolean;
 };
+
+/** Hint on the registration code-wait screen when the bot link opens elsewhere. */
+export const REGISTRATION_CROSS_BROWSER_CODE_HINT =
+  "Если ссылка открылась в другом браузере, скопируйте код и введите его там, где начали регистрацию";
+
+/** /join wizard entry without forcing phase=finish (no local draft to finish). */
+export function resolveJoinRestartDestination(returnTo: string | null | undefined): string {
+  const safe = sanitizeReturnTo(returnTo);
+  if (!safe || safe === "/join") return "/join";
+  if (!safe.startsWith("/join?")) return "/join";
+  const params = new URLSearchParams(safe.slice(safe.indexOf("?") + 1));
+  const next = new URLSearchParams();
+  const role = params.get("role")?.trim();
+  if (role === "agent" || role === "specialist" || role === "store" || role === "company") {
+    next.set("role", role);
+  }
+  const invite = params.get("invite")?.trim();
+  if (invite) next.set("invite", invite);
+  const nested = sanitizeReturnTo(params.get("returnTo"));
+  if (nested) next.set("returnTo", nested);
+  const qs = next.toString();
+  return qs ? `/join?${qs}` : "/join";
+}
 
 /** Ready account in agent join: preserve invite/nested returnTo; plain join → cabinet. */
 export function resolveReadyRegistrationAgentJoinDestination(returnTo: string | null): string {
@@ -122,7 +150,10 @@ export function resolveDestinationAfterAuth(
   returnTo: string | null,
   options?: ResolveDestinationOptions,
 ): string {
-  if (hasPendingLoginConsents(readiness)) {
+  const joinRestartNeedsWizard =
+    Boolean(options?.registrationJoinRestart) && readiness.needsProfileOnboarding;
+
+  if (hasPendingLoginConsents(readiness) && !joinRestartNeedsWizard) {
     const params = new URLSearchParams({ step: "consents" });
     const safe = sanitizeReturnTo(returnTo);
     if (safe) params.set("returnTo", safe);
@@ -130,22 +161,24 @@ export function resolveDestinationAfterAuth(
   }
   if (readiness.needsProfileOnboarding) {
     const target = sanitizeReturnTo(returnTo);
-    if (
-      options?.registrationAgentJoin &&
-      (target === "/join" || target?.startsWith("/join?"))
-    ) {
-      return target?.includes("phase=finish") ? target : "/join?phase=finish";
+    if (options?.registrationJoinRestart) {
+      return resolveJoinRestartDestination(target);
     }
-    if (target?.startsWith("/onboarding?") && target.includes("partnerType=")) {
-      return target;
+    if (target === "/join" || target?.startsWith("/join?")) {
+      if (options?.registrationAgentJoin) {
+        return target.includes("phase=finish") ? target : "/join?phase=finish";
+      }
+      return resolveJoinRestartDestination(target);
     }
-    return target
-      ? `/onboarding?returnTo=${encodeURIComponent(target)}`
-      : "/onboarding";
+    /** Legacy /onboarding bookmarks collapse into the join wizard. */
+    if (target === "/onboarding" || target?.startsWith("/onboarding?")) {
+      return "/join";
+    }
+    return "/join";
   }
   if (readiness.canAccessCabinet) {
     const safe = sanitizeReturnTo(returnTo);
-    if (options?.registrationAgentJoin) {
+    if (options?.registrationAgentJoin || options?.registrationJoinRestart) {
       if (!safe || safe === "/join" || safe.startsWith("/join?")) {
         return resolveReadyRegistrationAgentJoinDestination(safe);
       }
@@ -168,6 +201,10 @@ export function mapVerifyCodeError(
     return "Слишком много попыток. Подождите и повторите.";
   }
   if (status === 401) {
+    const detail = body?.error ?? body?.message ?? "";
+    if (/другого кабинета|другого сайта|entrySite|другой сайт/i.test(detail)) {
+      return detail || "Код выдан для другого кабинета. Запросите новый код на этом сайте.";
+    }
     return "Неверный или просроченный код. Запросите новый в боте.";
   }
   if (status === 404) {
@@ -183,6 +220,16 @@ export function mapVerifyCodeError(
     return "Временная ошибка сервера. Попробуйте позже.";
   }
   return body?.error ?? body?.message ?? "Не удалось выполнить вход.";
+}
+
+export function messengerCodeWaitHint(provider: AuthLoginProvider): string {
+  const name = provider === "MAX" ? "MAX" : "Telegram";
+  return `Код пришёл в чат ${name} — откройте его там и вернитесь сюда.`;
+}
+
+export function messengerCodeResendHint(provider: AuthLoginProvider): string {
+  const name = provider === "MAX" ? "MAX" : "Telegram";
+  return `Снова открыли ${name}. Код пришёл в чат — откройте его там и вернитесь сюда.`;
 }
 
 export function mapPostLoginBlocked(user: AuthUser | null): string | null {

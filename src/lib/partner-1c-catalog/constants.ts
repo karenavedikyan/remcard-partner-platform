@@ -21,18 +21,6 @@ export const STOCK_MODES: [string, string][] = [
   ["none", "Не показывать"],
 ];
 
-export const BRANCHES = [
-  "Краснодар, Ростовское шоссе, 30/3",
-  "Краснодар, ул. 40 лет Победы, 168",
-  "Краснодар, ул. Красных Партизан, 235",
-  "Краснодар, ул. Новороссийская, 216/5",
-  "Краснодар, ул. Российская, 414",
-  "Новороссийск, ул. Исаева, 19",
-];
-
-export const BRANCH_IDS = BRANCHES.map((_, i) => i);
-export const BRANCH_SHORT = BRANCHES.map((b) => b.replace(/^Краснодар, /, ""));
-
 export const LOW_MARKUP = 25;
 export const DISCOUNTS = [5, 10, 15, 20];
 
@@ -41,6 +29,7 @@ export const MODEL_STATUS: Record<
   [label: string, tone: string, icon: string]
 > = {
   live: ["На сайте", "good", "eye"],
+  placeholder: ["На сайте, без фото", "good", "image-off"],
   hidden: ["Скрыт вами", "", "eye-off"],
   nophoto: ["Нет фото", "accent", "image-off"],
   noprice: ["Нет цены", "accent", "circle-alert"],
@@ -100,6 +89,7 @@ export const SECTION_ORDER = [
   "Входные двери",
   "Фурнитура",
   "Погонаж и плинтус",
+  "Напольные покрытия",
 ];
 
 /** Feature flag: partner 1C catalog (default off — prod unchanged). */

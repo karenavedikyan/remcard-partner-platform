@@ -18,7 +18,7 @@ export function sanitizeInternalPath(path: string, fallback: string): string {
   return sanitizeReturnTo(path) ?? fallback;
 }
 
-/** Auth/session continuation after non-ok POST (may include /login, /onboarding). Not invite returnTo. */
+/** Auth/session continuation after non-ok POST (may include /login, /join). Not invite returnTo. */
 export function sanitizeInviteAuthContinuationPath(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return null;
@@ -38,16 +38,12 @@ export function sanitizeInviteAuthContinuationPath(raw: string): string | null {
     pathname === "/join" ||
     pathname.startsWith("/join/") ||
     pathname === "/onboarding" ||
-    pathname.startsWith("/onboarding/") ||
     pathname === "/profile" ||
     pathname.startsWith("/profile/") ||
     pathname === "/partners" ||
     pathname.startsWith("/partners/") ||
     pathname === "/";
   if (!allowed) return null;
-  if (pathname === "/onboarding" || pathname.startsWith("/onboarding/")) {
-    if (!trimmed.includes("partnerType=")) return null;
-  }
   return trimmed;
 }
 

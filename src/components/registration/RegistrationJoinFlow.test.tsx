@@ -105,6 +105,7 @@ vi.mock("@/components/auth/AuthFlow", () => ({
 
 import {
   bindRegistrationDraftOwner,
+  clearAllRegistrationDrafts,
   mergeRegistrationDraftFields,
   saveRegistrationWizardState,
 } from "@/lib/registration/draft";
@@ -146,6 +147,12 @@ describe("RegistrationJoinFlow", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     sessionStorage.clear();
+    localStorage.clear();
+    clearAllRegistrationDrafts();
+    clearPreAuthConsentSnapshot("agent");
+    clearPreAuthConsentSnapshot("specialist");
+    clearPreAuthConsentSnapshot("store");
+    clearPreAuthConsentSnapshot("company");
     navigation.joinSearchParams = new URLSearchParams("");
     fetchAuthMeSafeMock.mockResolvedValue({ ok: false });
     postFinishMock.mockReset();

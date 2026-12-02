@@ -19,6 +19,7 @@ Stable string IDs match the accepted prototype (`team-flex.js`). Each maps to on
 | `catalog` | Edit branch catalog | `canManageCatalog` | |
 | `terms` | Edit partnership terms | `canManagePartnerships` | |
 | `team` | Manage staff in allowed branches | `canManageEmployees` | Cannot exceed actor's own grants |
+| `appeal-branch` | Change appeal receiving branch | `canChangeAppealBranch` | Org owner always; MANAGER role preset on; SELLER/VIEWER off |
 
 Legacy columns unchanged: `canManageCrossRequests`, `BranchRole` presets (used only when invite snapshot absent).
 
@@ -46,6 +47,7 @@ Legacy columns unchanged: `canManageCrossRequests`, `BranchRole` presets (used o
 ```typescript
 type ProfIPermissionFlags = {
   canManageLeads: boolean;
+  canChangeAppealBranch: boolean;
   canManageCertificates: boolean;
   canActivateCertificates: boolean;
   canViewOwnOperations: boolean;
@@ -147,3 +149,4 @@ Team permission changes: `AuditLog` action `PROF_I_TEAM_PERMISSIONS_CHANGED` wit
 | Version | Change |
 |---------|--------|
 | 2026-10-14.1 | Initial I2 contract for parallel D start |
+| 2026-12-02 | Additive `canChangeAppealBranch` / action `appeal-branch` (cabinet label: «Менять филиал у обращений») |

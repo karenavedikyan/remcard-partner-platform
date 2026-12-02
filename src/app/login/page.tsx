@@ -1,5 +1,6 @@
 import { LoginExperience } from "@/components/auth/LoginExperience";
 import { sanitizeReturnTo } from "@/lib/auth-flow";
+import { sanitizeLoginKey } from "@/lib/auth-login-key";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,7 @@ export default async function LoginPage(
       step?: string;
       mode?: string;
       registration?: string;
+      loginKey?: string;
     }>;
   }
 ) {
@@ -27,6 +29,7 @@ export default async function LoginPage(
       initialStep={initialStep}
       initialMode={initialMode}
       registrationAgentJoin={registrationAgentJoin}
+      loginKey={sanitizeLoginKey(searchParams?.loginKey)}
     />
   );
 }

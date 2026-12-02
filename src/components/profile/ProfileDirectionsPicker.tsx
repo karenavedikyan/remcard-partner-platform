@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RemcardApiError } from "@/lib/api-client";
 import { fetchPartnerTaxonomy } from "@/lib/partner-taxonomy";
-import type { PartnerTaxonomyItem, WorkingPrimaryDirection } from "@/lib/types";
+import type {
+  PartnerTaxonomyItem,
+  PartnerTaxonomyResponse,
+  WorkingPrimaryDirection,
+} from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { directionMatchesFilter, orderedVisibleItems } from "@/lib/profile-directions-order";
 import { TaxonomyProposalSection } from "./TaxonomyProposalSection";
@@ -15,6 +19,11 @@ type ProfileDirectionsPickerProps = {
   navigatorStageIds: string[];
   primaryDirection: WorkingPrimaryDirection;
   disabled?: boolean;
+  /**
+   * Override taxonomy loader (registration uses public endpoint before session).
+   * Profile keeps the default `fetchPartnerTaxonomy`.
+   */
+  loadTaxonomy?: () => Promise<PartnerTaxonomyResponse>;
   /** Catalog publication: no working-profile stage/primary editors. */
   catalogMode?: boolean;
   /** R06 specialist: services + stages only, no products. */
@@ -67,6 +76,7 @@ export function ProfileDirectionsPicker({
   navigatorStageIds,
   primaryDirection,
   disabled,
+  loadTaxonomy,
   catalogMode,
   specialistMode,
   compactSpecialistGrid = true,
@@ -133,7 +143,7 @@ export function ProfileDirectionsPicker({
     setLoadState("loading");
     setLoadError("");
     try {
-      const data = await fetchPartnerTaxonomy();
+      const data = await (loadTaxonomy ?? fetchPartnerTaxonomy)();
       if (gen !== loadGenerationRef.current) return;
       setFullTaxonomy({
         products: data.products ?? [],
@@ -148,7 +158,7 @@ export function ProfileDirectionsPicker({
         caught instanceof RemcardApiError ? caught.message : "Не удалось загрузить справочник",
       );
     }
-  }, []);
+  }, [loadTaxonomy]);
 
   useEffect(() => {
     void load();

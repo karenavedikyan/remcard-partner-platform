@@ -27,6 +27,8 @@ export const MINI_APP_EMBEDDED_TOKEN_COOKIE = "remcard-mini-app-embedded-token";
 export const MINI_APP_EMBEDDED_BIND_COOKIE = "remcard-mini-app-embedded-bind";
 export const MINI_APP_LAUNCH_HEADER = "x-remcard-mini-app-launch";
 export const MINI_APP_EMBEDDED_HEADER = "x-remcard-mini-app-embedded";
+/** Cookie-independent signed session token (fallback when third-party cookies are blocked). */
+export const MINI_APP_SESSION_TOKEN_HEADER = "x-remcard-mini-app-token";
 
 const ALLOWED_COOKIE_NAMES = new Set([
   SESSION_COOKIE,
@@ -201,6 +203,7 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
     { methods: new Set(["GET", "PATCH"]), pattern: /^\/api\/pro\/profile$/ },
     { methods: new Set(["GET", "POST"]), pattern: /^\/api\/pro\/partner-type\/switch$/ },
     { methods: new Set(["GET"]), pattern: /^\/api\/pro\/partner-taxonomy$/ },
+    { methods: new Set(["GET"]), pattern: /^\/api\/public\/partner-taxonomy$/ },
     { methods: new Set(["GET", "POST", "PATCH"]), pattern: /^\/api\/pro\/organization$/ },
     { methods: new Set(["GET"]), pattern: /^\/api\/pro\/moderation-notes$/ },
     { methods: new Set(["GET", "PATCH"]), pattern: /^\/api\/pro\/notifications$/ },
@@ -268,6 +271,11 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
       pattern:
         /^\/api\/pro\/client-appeals\/(?!batch(?:\/|$)|working-stages(?:\/|$)|certificate-entry(?:\/|$)|funnel(?:\/|$))[\w-]+\/order-link$/,
     },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/client-appeals\/(?!batch(?:\/|$)|working-stages(?:\/|$)|certificate-entry(?:\/|$)|funnel(?:\/|$))[\w-]+\/question-reply$/,
+    },
     { methods: new Set(["GET"]), pattern: /^\/api\/pro\/referred-appeals$/ },
     {
       methods: new Set(["GET"]),
@@ -323,6 +331,90 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
     { methods: new Set(["POST"]), pattern: /^\/api\/pro\/notification-bind\/start$/ },
     { methods: new Set(["GET"]), pattern: /^\/api\/pro\/notification-bind\/status$/ },
     { methods: new Set(["GET", "POST", "PATCH"]), pattern: /^\/api\/pro\/organization\/branches$/ },
+    { methods: new Set(["GET"]), pattern: /^\/api\/pro\/organization\/partner-products\/access$/ },
+    {
+      methods: new Set(["GET", "PATCH"]),
+      pattern: /^\/api\/pro\/organization\/partner-products$/,
+    },
+    {
+      methods: new Set(["GET", "PATCH"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/models\/[\w.-]+$/,
+    },
+    {
+      methods: new Set(["PATCH"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/show-without-photo$/,
+    },
+    {
+      methods: new Set(["GET", "PATCH"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/branch-rules$/,
+    },
+    {
+      methods: new Set(["GET", "PATCH"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/branch-prices$/,
+    },
+    {
+      methods: new Set(["PATCH", "POST"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/publication$/,
+    },
+    { methods: new Set(["GET"]), pattern: /^\/api\/pro\/organization\/partner-products\/preview$/ },
+    {
+      methods: new Set(["GET"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/suppliers$/,
+    },
+    {
+      methods: new Set(["GET"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/suppliers\/[\w-]+\/catalog$/,
+    },
+    {
+      methods: new Set(["GET"]),
+      pattern:
+        /^\/api\/pro\/organization\/partner-products\/suppliers\/[\w-]+\/catalog\/[\w.-]+$/,
+    },
+    {
+      methods: new Set(["GET"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/supplier\/status$/,
+    },
+    {
+      methods: new Set(["POST", "PATCH"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/supplier\/application$/,
+    },
+    {
+      methods: new Set(["PATCH"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/supplier\/card$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/supplier-listings$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/supplier-listings\/batch$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/supplier-listings\/by-category$/,
+    },
+    {
+      methods: new Set(["DELETE"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/supplier-listings\/[\w-]+$/,
+    },
+    { methods: new Set(["GET"]), pattern: /^\/api\/admin\/suppliers$/ },
+    {
+      methods: new Set(["GET"]),
+      pattern: /^\/api\/admin\/suppliers\/[\w-]+$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/admin\/suppliers\/[\w-]+\/(approve|revise|reject|revoke|restore)$/,
+    },
+    {
+      methods: new Set(["GET"]),
+      pattern: /^\/api\/catalog\/org\/[\w-]+\/partner-products$/,
+    },
+    {
+      methods: new Set(["GET"]),
+      pattern: /^\/api\/catalog\/org\/[\w-]+\/partner-products\/[\w.-]+$/,
+    },
     { methods: new Set(["GET", "PATCH"]), pattern: branchByIdPath() },
     { methods: new Set(["GET"]), pattern: /^\/api\/pro\/organization\/employees-overview$/ },
     { methods: new Set(["GET"]), pattern: /^\/api\/pro\/business-home\/metrics$/ },
@@ -542,6 +634,7 @@ export type ProxyRequestInput = {
   miniAppCertificateCreateHeader?: string | null;
   miniAppLaunchHeader?: string | null;
   miniAppEmbeddedHeader?: string | null;
+  miniAppSessionTokenHeader?: string | null;
 };
 
 export type ProxyResponseResult =
@@ -987,6 +1080,9 @@ export async function proxyRemcardRequest(
   }
   if (input.miniAppEmbeddedHeader === "1" && pathname.startsWith("/api/pro/mini-app/")) {
     headers.set(MINI_APP_EMBEDDED_HEADER, "1");
+  }
+  if (input.miniAppSessionTokenHeader?.trim() && pathname.startsWith("/api/pro/mini-app/")) {
+    headers.set(MINI_APP_SESSION_TOKEN_HEADER, input.miniAppSessionTokenHeader.trim());
   }
   if (input.csrfHeader) {
     headers.set(CSRF_HEADER, input.csrfHeader);

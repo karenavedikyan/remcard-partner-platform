@@ -22,12 +22,15 @@ function isEntry(p: CatalogProductRaw) {
 }
 
 function sectionOf(p: CatalogProductRaw): string {
+  const fromApi = p.catalogSection?.trim();
+  if (fromApi) return fromApi;
   if (p.cat === "doors") return isEntry(p) ? "Входные двери" : "Межкомнатные двери";
   if (/^(Плинтус|Наличник|Добор)/.test(p.name)) return "Погонаж и плинтус";
   return "Фурнитура";
 }
 
 function groupOf(p: CatalogProductRaw): string {
+  if (p.catalogGroup != null) return p.catalogGroup.trim();
   if (p.cat === "doors") return "";
   const rules: [RegExp, string][] = [
     [/^Ручка/, "Ручки"],

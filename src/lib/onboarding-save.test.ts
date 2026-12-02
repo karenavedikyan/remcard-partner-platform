@@ -56,6 +56,22 @@ describe("onboarding-save", () => {
     assert.equal("displayName" in body, false);
   });
 
+  it("buildProfilePatchBody includes working directions when set", () => {
+    const body = buildProfilePatchBody({
+      partnerType: "STORE",
+      city: "Краснодар",
+      displayName: "Иван",
+      organizationName: "Магазин",
+      allStages: false,
+      selectedStages: [],
+      storeCategories: [],
+      productCategoryIds: ["doors", "flooring"],
+      serviceSpecializationIds: ["install"],
+    });
+    assert.deepEqual(body.productCategoryIds, ["doors", "flooring"]);
+    assert.deepEqual(body.serviceSpecializationIds, ["install"]);
+  });
+
   it("displayNameMatchesSaved compares trimmed values", () => {
     assert.equal(displayNameMatchesSaved("  Shop  ", "Shop"), true);
     assert.equal(displayNameMatchesSaved("Shop A", "Shop B"), false);

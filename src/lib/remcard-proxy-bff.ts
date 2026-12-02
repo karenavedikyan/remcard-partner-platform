@@ -94,5 +94,6 @@ export async function buildRemcardProxyRequestInput(
     miniAppCertificateCreateHeader: miniCreate,
     miniAppLaunchHeader: request.headers.get("x-remcard-mini-app-launch"),
     miniAppEmbeddedHeader: request.headers.get("x-remcard-mini-app-embedded"),
+    miniAppSessionTokenHeader: request.headers.get("x-remcard-mini-app-token"),
   };
 }

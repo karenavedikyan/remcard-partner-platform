@@ -6,7 +6,6 @@ import {
   createInitialInviteFormState,
   setInviteFormError,
   syncInviteFormState,
-  updateInviteGeneralConfirmed,
   updateInviteNote,
   updateInviteRowExcluded,
   updateInviteRowPercent,
@@ -54,17 +53,11 @@ describe("invite form state", () => {
     assert.match(afterError.error, /Не удалось/);
   });
 
-  it("uses general fallback rows only when categories are empty", () => {
+  it("does not use general fallback when categories are empty", () => {
     const resetKey = buildInviteFormResetKey("partner-1", []);
     const state = createInitialInviteFormState(resetKey, []);
-    assert.equal(state.useGeneralFallback, true);
-    assert.equal(activeInviteRows(state)[0]?.category, "general");
-  });
-
-  it("requires explicit general confirmation state", () => {
-    const resetKey = buildInviteFormResetKey("partner-1", []);
-    let state = createInitialInviteFormState(resetKey, []);
-    state = updateInviteGeneralConfirmed(state, true);
-    assert.equal(state.generalConfirmed, true);
+    assert.equal(state.useGeneralFallback, false);
+    assert.equal(state.rows.length, 0);
+    assert.deepEqual(activeInviteRows(state), []);
   });
 });

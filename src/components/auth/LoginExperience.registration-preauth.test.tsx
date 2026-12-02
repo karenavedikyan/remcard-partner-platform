@@ -80,6 +80,7 @@ function renderRegistrationLogin(returnTo: string) {
 describe("LoginExperience registration pre-auth", () => {
   beforeEach(() => {
     sessionStorage.clear();
+    localStorage.clear();
     clearPreAuthConsentSnapshot("agent");
   });
 

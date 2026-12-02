@@ -1,29 +1,31 @@
 import { redirect } from "next/navigation";
-import { OnboardingForm } from "@/components/auth/OnboardingForm";
+import { OnboardingJoinRedirect } from "@/components/auth/OnboardingJoinRedirect";
 import { sanitizeReturnTo } from "@/lib/auth-flow";
+import { resolveOnboardingPageAction } from "@/lib/registration/onboarding-page-route";
 import { fetchRemcardUpstream, getAuthMeServer } from "@/lib/remcard-server";
 import type { CabinetReadiness } from "@/lib/cabinet-readiness";
-import { hasPendingLoginConsents } from "@/lib/cabinet-readiness";
 import { headers } from "next/headers";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * Legacy /onboarding URL: never renders the old partner registration form.
+ * - no session → /login
+ * - needs profile → client redirect to /join or join finish (local draft + consent handoff)
+ * - profile ready + pending login consents → /login?step=consents
+ * - ready profile → cabinet / safe returnTo
+ */
 export default async function OnboardingPage(
   props: {
     searchParams?: Promise<{ returnTo?: string; partnerType?: string }>;
-  }
+  },
 ) {
   const searchParams = await props.searchParams;
-  const initialPartnerType =
-    searchParams?.partnerType === "MASTER" ||
-    searchParams?.partnerType === "STORE" ||
-    searchParams?.partnerType === "COMPANY"
-      ? searchParams.partnerType
-      : undefined;
+  const safeReturn = sanitizeReturnTo(searchParams?.returnTo);
   const cookieHeader = (await headers()).get("cookie");
   const auth = await getAuthMeServer(cookieHeader);
   if (!auth.ok || !auth.data.user) {
-    redirect(`/login?returnTo=${encodeURIComponent("/onboarding")}`);
+    redirect(`/login?returnTo=${encodeURIComponent("/join")}`);
   }
   if (auth.data.user.isBlocked) {
     redirect("/?reason=blocked");
@@ -35,26 +37,23 @@ export default async function OnboardingPage(
   );
 
   if (readinessResult.ok) {
-    const readiness = readinessResult.data;
-    if (hasPendingLoginConsents(readiness)) {
+    const action = resolveOnboardingPageAction(readinessResult.data, safeReturn);
+    if (action.type === "join_redirect") {
+      return <OnboardingJoinRedirect />;
+    }
+    if (action.type === "consents") {
       redirect(
-        `/login?${new URLSearchParams({ step: "consents", returnTo: sanitizeReturnTo(searchParams?.returnTo) ?? "/" }).toString()}`,
+        `/login?${new URLSearchParams({
+          step: "consents",
+          returnTo: action.returnTo,
+        }).toString()}`,
       );
     }
-    if (!readiness.needsProfileOnboarding) {
-      if (readiness.canAccessCabinet) {
-        redirect(sanitizeReturnTo(searchParams?.returnTo) ?? "/");
-      }
-      redirect("/");
+    if (action.type === "cabinet") {
+      redirect(action.href);
     }
+    redirect("/");
   }
 
-  return (
-    <OnboardingForm
-      returnTo={sanitizeReturnTo(searchParams?.returnTo)}
-      initialCity={auth.data.user.city}
-      initialDisplayName={auth.data.user.displayName}
-      initialPartnerType={initialPartnerType}
-    />
-  );
+  return <OnboardingJoinRedirect />;
 }

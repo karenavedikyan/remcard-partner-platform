@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   filterReceivingAppeals,
   formatReceivingPaidRubFromKopecks,
+  isProductQuestionAppealRow,
   receivingStageLabelsFromSettings,
   receivingStatusFilterOptions,
   RECEIVING_LIST_SOURCE_OPTIONS,
@@ -12,10 +13,18 @@ import {
   type ReceivingListBucket,
   type ReceivingListFilters,
 } from "@/lib/clients-parity/receiving-appeals-api";
+import {
+  PRODUCT_QUESTION_SITE_SOURCE_LABEL,
+  PRODUCT_QUESTION_STATUS_LABELS,
+  productQuestionStatusPillClass,
+} from "@/lib/clients-parity/product-question-contract";
 import { ReceivingBulkActions, type ReceivingBulkAction, type ReceivingBulkContractState } from "./ReceivingBulkActions";
 import { stageBadgeClassName } from "./receiving-display";
 import { ReceivingIcon } from "./ReceivingIcons";
 import styles from "./receiving.module.css";
+
+const pqStatusClass = (tone: "new" | "answered") =>
+  tone === "new" ? styles.pqStatusNew : styles.pqStatusAnswered;
 
 /** P5 toolbar wired by P6 workspace — K1 batch via `postReceivingAppealsBatch`. */
 export type ReceivingBulkCallbacks = {
@@ -89,9 +98,30 @@ function formatAgeSince(iso: string): string {
 
 /** Prototype `rowMetaSource`: who referred the client, never an internal certificate id. */
 function rowSourceMeta(row: ReceivingAppealListRow): string {
+  if (isProductQuestionAppealRow(row)) return PRODUCT_QUESTION_SITE_SOURCE_LABEL;
   if (row.manualEntry) return "Добавлен вручную";
   const referrer = row.referrerDisplayName?.trim();
   return referrer ? `Направил: ${referrer}` : "По сертификату";
+}
+
+function rowStatusBadge(row: ReceivingAppealListRow, stageLabelById: (row: ReceivingAppealListRow) => string) {
+  if (row.productQuestion) {
+    const status = row.productQuestion.status;
+    const tone = productQuestionStatusPillClass(status);
+    return (
+      <span className={`pill ${pqStatusClass(tone)}`} data-testid="ca-pq-list-status">
+        {PRODUCT_QUESTION_STATUS_LABELS[status]}
+      </span>
+    );
+  }
+  return (
+    <span className={stageBadgeClassName(row.stageId, stageLabelById(row))}>{stageLabelById(row)}</span>
+  );
+}
+
+function rowPaidLabel(row: ReceivingAppealListRow): string | null {
+  if (isProductQuestionAppealRow(row)) return null;
+  return paidLabel(row);
 }
 
 function paidLabel(row: ReceivingAppealListRow): string | null {
@@ -396,7 +426,7 @@ export function ReceivingAppealsList({
             <span className="ca-chev" aria-hidden="true" />
           </div>
           {filtered.map((row) => {
-            const paid = paidLabel(row);
+            const paid = rowPaidLabel(row);
             const checked = selected.has(row.id);
             const branchLabel = branchLabelOf?.(row) ?? null;
             return (
@@ -432,9 +462,7 @@ export function ReceivingAppealsList({
                   </span>
                   <span className="ca-row-request muted small">{row.interest?.trim() || "—"}</span>
                   <span className="ca-row-meta muted small">{rowSourceMeta(row)}</span>
-                  <span className="ca-row-status">
-                    <span className={stageBadgeClassName(row.stageId, stageLabelById(row))}>{stageLabelById(row)}</span>
-                  </span>
+                  <span className="ca-row-status">{rowStatusBadge(row, stageLabelById)}</span>
                   <span className={`ca-row-amount${paid ? "" : " ca-amount--empty"}`}>{paid ?? "—"}</span>
                   <span className="ca-row-age muted small">{formatAgeSince(row.createdAt)}</span>
                   <span className="ca-chev" aria-hidden="true">

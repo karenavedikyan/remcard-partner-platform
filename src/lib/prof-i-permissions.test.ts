@@ -27,4 +27,12 @@ describe("prof-i-permissions (client)", () => {
     const back = actionIdsFromFlags(flagsFromActionIds([...ids]));
     assert.deepEqual(back, ids);
   });
+
+  it("round-trips canChangeAppealBranch via appeal-branch action", () => {
+    const flags = flagsFromActionIds(["appeal-branch"]);
+    assert.equal(flags.canChangeAppealBranch, true);
+    assert.deepEqual(actionIdsFromFlags(flags), ["appeal-branch"]);
+    assert.equal(normalizePermissionFlags({ canChangeAppealBranch: true }).canChangeAppealBranch, true);
+    assert.equal(normalizePermissionFlags({}).canChangeAppealBranch, false);
+  });
 });

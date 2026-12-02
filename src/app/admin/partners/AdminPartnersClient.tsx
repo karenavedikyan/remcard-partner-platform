@@ -22,7 +22,7 @@ import {
 } from "@/app/admin/partners/adminPartnersRegistryConstants";
 import { countActiveRegistryFilters } from "@/app/admin/partners/adminPartnersFilterHelpers";
 import { usePartnersRegistryViewMode } from "@/app/admin/partners/adminPartnersViewMode";
-import type { PartnerRegistryItem } from "@/lib/prof-admin-partners-api";
+import type { PartnerRegistryItem, PartnerRegistrySort } from "@/lib/prof-admin-partners-api";
 import {
   clearAllSelection,
   clearPageSelection,
@@ -77,6 +77,8 @@ export function AdminPartnersClient() {
   const [city, setCity] = useState("");
   const [catalog, setCatalog] = useState("");
   const [archived, setArchived] = useState("");
+  /** Empty = server default order (updatedAt/id); registered_* after backend rollout. */
+  const [sort, setSort] = useState<PartnerRegistrySort | "">("");
   const [pageLimit, setPageLimit] = useState<RegistryPageSize>(25);
   const [cursorStack, setCursorStack] = useState<(string | null)[]>([null]);
   const [stackIndex, setStackIndex] = useState(0);
@@ -180,8 +182,10 @@ export function AdminPartnersClient() {
 
   const filterSignature = useMemo(
     () =>
-      [q, registration, partnerType, city, catalog, archived, pageLimit, urlFilterKey].join("|"),
-    [q, registration, partnerType, city, catalog, archived, pageLimit, urlFilterKey],
+      [q, registration, partnerType, city, catalog, archived, sort, pageLimit, urlFilterKey].join(
+        "|",
+      ),
+    [q, registration, partnerType, city, catalog, archived, sort, pageLimit, urlFilterKey],
   );
 
   const interactionsDisabled = bulkApplying || isApplyingSingle || bulkPreviewLoading;
@@ -268,6 +272,7 @@ export function AdminPartnersClient() {
         if (catalog === "hidden") params.set("catalogHidden", "true");
         if (catalog === "not_public") params.set("catalogVisibility", "not_public");
         if (archived) params.set("projectArchived", archived);
+        if (sort) params.set("sort", sort);
         if (cursor) params.set("cursor", cursor);
         const data = await fetchPartnerRegistry(params);
         if (version !== loadVersion.current || !mountedRef.current) return null;
@@ -285,7 +290,7 @@ export function AdminPartnersClient() {
         if (version === loadVersion.current) setLoading(false);
       }
     },
-    [q, registration, partnerType, city, catalog, archived, pageLimit],
+    [q, registration, partnerType, city, catalog, archived, sort, pageLimit],
   );
 
   const prevFilterSignature = useRef(filterSignature);
@@ -718,6 +723,26 @@ export function AdminPartnersClient() {
               disabled={interactionsDisabled}
             />
           </label>
+          <select
+            className={styles.filterSelect}
+            aria-label="Сортировка по дате регистрации"
+            data-testid="partner-registry-sort"
+            value={sort}
+            disabled={interactionsDisabled}
+            onChange={(e) => {
+              if (interactionsDisabled) return;
+              const v = e.target.value;
+              if (v === "registered_desc" || v === "registered_asc" || v === "") {
+                setSort(v);
+                resetPagination();
+                resetWorkflowForFilterChange();
+              }
+            }}
+          >
+            <option value="">По умолчанию</option>
+            <option value="registered_desc">Сначала новые</option>
+            <option value="registered_asc">Сначала старые</option>
+          </select>
           <select
             className={styles.filterSelect}
             aria-label="Записей на странице"

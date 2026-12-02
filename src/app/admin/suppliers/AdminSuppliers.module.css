@@ -1,0 +1,169 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s5, 20px);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-xl, 1.25rem);
+}
+
+.summary {
+  margin: 0;
+  color: var(--muted);
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s4, 16px);
+}
+
+.statTile {
+  border: 1px solid var(--line);
+  border-radius: var(--radius, 12px);
+  background: var(--surface);
+  padding: var(--s4, 16px);
+  display: grid;
+  gap: var(--s2, 8px);
+}
+
+.statTile strong {
+  font-size: var(--text-lg, 1.125rem);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3, 12px);
+  align-items: center;
+}
+
+.filterSelect {
+  min-height: 44px;
+  padding: 0 var(--s3, 12px);
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.tableWrap {
+  border: 1px solid var(--line);
+  border-radius: var(--radius, 12px);
+  overflow: auto;
+  background: var(--surface);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.table th,
+.table td {
+  padding: var(--s3, 12px) var(--s4, 16px);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table th {
+  font-size: var(--text-xs, 0.75rem);
+  color: var(--muted);
+  background: var(--offset);
+}
+
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 700;
+  background: var(--offset);
+}
+
+.statusPill[data-status="PENDING"] {
+  background: var(--tint);
+  color: var(--ink);
+}
+
+.statusPill[data-status="APPROVED"] {
+  background: color-mix(in srgb, var(--good) 18%, var(--surface));
+}
+
+.statusPill[data-status="REVISED"] {
+  background: color-mix(in srgb, var(--warn, #f59e0b) 18%, var(--surface));
+}
+
+.statusPill[data-status="REVOKED"] {
+  background: var(--offset);
+}
+
+.statusPill[data-status="REJECTED"] {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+}
+
+.flow {
+  margin: 0;
+  padding-left: var(--s5, 20px);
+  display: grid;
+  gap: var(--s3, 12px);
+}
+
+.flow li {
+  display: grid;
+  gap: 4px;
+}
+
+.catRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3, 12px);
+  padding: var(--s2, 8px) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.cardSplit {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s4, 16px);
+  padding: var(--s4, 16px) 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.cardSplit h3 {
+  margin: 0;
+  font-size: var(--text-md, 1rem);
+}
+
+.cardSplit .pc-dl > div,
+.cardSplit :global(.pc-dl > div) {
+  display: grid;
+  grid-template-columns: minmax(100px, 140px) minmax(0, 1fr);
+  gap: var(--s2, 8px);
+  margin: 0 0 var(--s2, 8px);
+}
+
+.cardSplit dt {
+  color: var(--muted);
+}
+
+.cardSplit dd {
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .kpis {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .cardSplit {
+    grid-template-columns: 1fr;
+  }
+}

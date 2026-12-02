@@ -72,10 +72,17 @@ describe("PartnerInviteDialog directions", () => {
   it("sends the receiving offer with exact per-category percents, 0% kept distinct from exclusion, and restrictions", async () => {
     mount();
     await waitFor(() => expect(screen.getByLabelText("Число покупок")).toHaveValue(4));
+    const doorsToggle = screen.getByRole("checkbox", { name: "Двери" }) as HTMLInputElement;
+    const flooringToggle = screen.getByRole("checkbox", { name: "Напольные покрытия" }) as HTMLInputElement;
+    expect(doorsToggle.checked).toBe(true);
+    expect(flooringToggle.checked).toBe(true);
     const doorsPercent = screen.getByLabelText("Процент: Двери");
     await userEvent.clear(doorsPercent);
     await userEvent.type(doorsPercent, "0");
-    await userEvent.click(screen.getAllByLabelText("Исключить")[1]);
+    await userEvent.click(flooringToggle);
+    expect(flooringToggle.checked).toBe(false);
+    expect(screen.queryByLabelText("Процент: Напольные покрытия")).toBeNull();
+    expect(screen.getByText("не участвует")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Срок скидки, дней"), { target: { value: "14" } });
     await userEvent.type(screen.getByLabelText(/Комментарий к приглашению/), "Первая строка{enter}Вторая строка");
     await userEvent.click(screen.getByRole("button", { name: "Отправить приглашение" }));
@@ -96,6 +103,19 @@ describe("PartnerInviteDialog directions", () => {
     expect(doors.isExcluded).toBeFalsy();
     expect(flooring).toMatchObject({ isExcluded: true });
     expect(await screen.findByTestId("partner-direct-invite-ready")).toBeInTheDocument();
+  });
+
+  it("blocks send when every direction is turned off", async () => {
+    mount();
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: "Двери" })).toBeInTheDocument());
+    for (const name of ["Двери", "Напольные покрытия"]) {
+      await userEvent.click(screen.getByRole("checkbox", { name }));
+    }
+    await userEvent.click(screen.getByRole("button", { name: "Отправить приглашение" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Отметьте хотя бы одну категорию без исключения",
+    );
+    expect(inviteCall()).toBeUndefined();
   });
 
   it("gives every per-category percent input a unique id and an accessible name carrying its category", () => {

@@ -22,6 +22,9 @@ export type PartnerRegistryPartnershipCounts = {
   total: number;
 };
 
+/** Server registry sort by User.createdAt; omit for default updatedAt/id order. */
+export type PartnerRegistrySort = "registered_desc" | "registered_asc";
+
 export type PartnerRegistryItem = {
   id: string;
   publicId: string | null;
@@ -34,6 +37,11 @@ export type PartnerRegistryItem = {
   organizations?: { id: string; name: string }[];
   city: string | null;
   registrationLabel: "ACTIVE" | "DEMO";
+  /**
+   * Partner account registration instant (User.createdAt ISO).
+   * Optional until backend rollout — UI must show an empty cell when absent.
+   */
+  createdAt?: string | null;
   lifecycle: {
     catalogHiddenAt: string | null;
     projectArchivedAt: string | null;

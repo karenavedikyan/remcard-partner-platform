@@ -6,6 +6,7 @@ import {
 } from "./embedded-context";
 import { getMiniAppLaunchPayload } from "./launch-session";
 import { miniAppUsesEmbeddedSession } from "./embedded-context";
+import { getMiniAppSessionToken, MINI_APP_SESSION_TOKEN_HEADER } from "./session-token";
 
 export function buildMiniAppExtraHeaders(
   platform: MiniAppPlatform,
@@ -20,6 +21,10 @@ export function buildMiniAppExtraHeaders(
     if (launch) {
       headers[MINI_APP_LAUNCH_HEADER] = launch;
     }
+  }
+  const sessionToken = getMiniAppSessionToken();
+  if (sessionToken) {
+    headers[MINI_APP_SESSION_TOKEN_HEADER] = sessionToken;
   }
   return headers;
 }

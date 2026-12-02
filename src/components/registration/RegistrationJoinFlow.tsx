@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AuthFlow } from "@/components/auth/AuthFlow";
+import { ProfileDirectionsPicker } from "@/components/profile/ProfileDirectionsPicker";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/FormField";
 import { useScrollToStepTop } from "@/hooks/useScrollToStepTop";
+import { fetchPublicPartnerTaxonomy } from "@/lib/partner-taxonomy";
 import { fetchRegistrationCapabilitiesClient } from "@/lib/registration/capabilities";
 import {
   bindRegistrationDraftOwner,
@@ -14,13 +16,23 @@ import {
   buildLegacyOnboardingLoginHref,
   clearAllRegistrationDrafts,
   clearDraftOnOwnerMismatch,
+  clearRegistrationInviteContext,
   getRegistrationDraftOwner,
   loadRegistrationDraft,
   loadRegistrationWizardState,
   maybeStorageRecoveryNotice,
   mergeRegistrationDraftFields,
+  resolveRegistrationInviteContext,
+  saveRegistrationInviteContext,
   saveRegistrationWizardState,
 } from "@/lib/registration/draft";
+import {
+  REGISTRATION_DIRECTIONS_REQUIRED_MESSAGE,
+  REGISTRATION_DIRECTIONS_SAVE_FAILED_MESSAGE,
+  persistRegistrationWorkingDirections,
+  registrationDirectionsSelected,
+  registrationKindHasDirectionsStep,
+} from "@/lib/registration/join-directions";
 import {
   buildEmployeeLegacyJoinHref,
   buildEmployeeLoginHref,
@@ -61,7 +73,7 @@ const ALL_KINDS: RegistrationKind[] = [
   "employee",
 ];
 
-type WizardStep = "types" | "name" | "city" | "auth" | "finish";
+type WizardStep = "types" | "name" | "city" | "directions" | "auth" | "finish";
 
 function parseRoleLanding(searchParams: URLSearchParams): RegistrationKind | null {
   const role = searchParams.get("role")?.trim().toLowerCase();
@@ -80,10 +92,19 @@ export function RegistrationJoinFlow() {
   const inviteToken = searchParams.get("invite");
   const contextReturnTo = searchParams.get("returnTo");
 
-  const joinContext = useMemo(
-    () => ({ invite: inviteToken, returnTo: contextReturnTo }),
-    [inviteToken, contextReturnTo],
-  );
+  useEffect(() => {
+    if (inviteToken || contextReturnTo) {
+      saveRegistrationInviteContext({ invite: inviteToken, returnTo: contextReturnTo });
+    }
+  }, [inviteToken, contextReturnTo]);
+
+  const joinContext = useMemo(() => {
+    const resolved = resolveRegistrationInviteContext({
+      invite: inviteToken,
+      returnTo: contextReturnTo,
+    });
+    return { invite: resolved.invite, returnTo: resolved.returnTo };
+  }, [inviteToken, contextReturnTo]);
 
   const [caps, setCaps] = useState<RegistrationCapabilities | null>(null);
   const [storageNotice] = useState(() => maybeStorageRecoveryNotice());
@@ -92,12 +113,17 @@ export function RegistrationJoinFlow() {
   const [step, setStep] = useState<WizardStep>(phase === "finish" ? "finish" : "types");
   const [displayName, setDisplayName] = useState("");
   const [city, setCity] = useState("");
+  const [productCategoryIds, setProductCategoryIds] = useState<string[]>([]);
+  const [serviceSpecializationIds, setServiceSpecializationIds] = useState<string[]>([]);
+  const [directionLabelById, setDirectionLabelById] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
+  const [directionsSaveError, setDirectionsSaveError] = useState("");
   const [busy, setBusy] = useState(false);
   const flowRef = useRef<HTMLDivElement>(null);
   useScrollToStepTop(flowRef, step);
   const finishLock = useRef(false);
   const phaseFinishAppliedKeyRef = useRef<string | null>(null);
+  const postFinishHrefRef = useRef<string | null>(null);
   const idempotencyKey = useRef(`join-reg-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
   const finishHref = useMemo(
@@ -171,7 +197,33 @@ export function RegistrationJoinFlow() {
     const draft = loadRegistrationDraft(kind);
     if (draft?.fields.displayName) setDisplayName(draft.fields.displayName);
     if (draft?.fields.city) setCity(draft.fields.city);
+    setProductCategoryIds(draft?.fields.productCategoryIds ?? []);
+    setServiceSpecializationIds(draft?.fields.serviceSpecializationIds ?? []);
   }, [kind]);
+
+  const includeDirections = registrationKindHasDirectionsStep(kind);
+
+  useEffect(() => {
+    if (!includeDirections) {
+      setDirectionLabelById({});
+      return;
+    }
+    let cancelled = false;
+    void fetchPublicPartnerTaxonomy()
+      .then((data) => {
+        if (cancelled) return;
+        const map: Record<string, string> = {};
+        for (const item of data.products ?? []) map[item.id] = item.label;
+        for (const item of data.services ?? []) map[item.id] = item.label;
+        setDirectionLabelById(map);
+      })
+      .catch(() => {
+        if (!cancelled) setDirectionLabelById({});
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [includeDirections]);
 
   const agentPathActive = Boolean(caps?.agentRegistrationPathEnabled);
   const joinPathActive = Boolean(caps?.joinRegistrationPathEnabled ?? caps?.agentRegistrationPathEnabled);
@@ -200,6 +252,9 @@ export function RegistrationJoinFlow() {
     (nextStep: Exclude<WizardStep, "finish">, message?: string) => {
       setDisplayName("");
       setCity("");
+      setProductCategoryIds([]);
+      setServiceSpecializationIds([]);
+      setDirectionsSaveError("");
       setPreAuthReady(false);
       const restartKind = isJoinRegistrationKind(kind)
         ? kind
@@ -246,8 +301,18 @@ export function RegistrationJoinFlow() {
 
   useEffect(() => {
     if (phase === "finish" || step === "finish") return;
-    saveRegistrationWizardState({ step, kind, updatedAt: Date.now() });
+    const persistStep =
+      step === "directions" && !registrationKindHasDirectionsStep(kind) ? "city" : step;
+    if (persistStep === "types" || persistStep === "name" || persistStep === "city" || persistStep === "directions" || persistStep === "auth") {
+      saveRegistrationWizardState({ step: persistStep, kind, updatedAt: Date.now() });
+    }
   }, [step, kind, phase]);
+
+  useEffect(() => {
+    if (step === "directions" && !registrationKindHasDirectionsStep(kind)) {
+      setStep("city");
+    }
+  }, [kind, step]);
 
   const onContinueFromTypes = () => {
     if (!kind) return;
@@ -298,8 +363,35 @@ export function RegistrationJoinFlow() {
     setError("");
     if (!isJoinRegistrationKind(kind)) return;
     mergeRegistrationDraftFields(kind, { city: trimmedCity });
+    setStep(registrationKindHasDirectionsStep(kind) ? "directions" : "auth");
+  };
+
+  const onContinueDirections = () => {
+    if (!isJoinRegistrationKind(kind) || !registrationKindHasDirectionsStep(kind)) return;
+    const products = kind === "specialist" ? [] : productCategoryIds;
+    const services = serviceSpecializationIds;
+    if (!registrationDirectionsSelected({ productCategoryIds: products, serviceSpecializationIds: services })) {
+      setError(REGISTRATION_DIRECTIONS_REQUIRED_MESSAGE);
+      return;
+    }
+    setError("");
+    mergeRegistrationDraftFields(kind, {
+      productCategoryIds: products,
+      serviceSpecializationIds: services,
+    });
     setStep("auth");
   };
+
+  const selectedDirectionLabels = useMemo(() => {
+    const products = kind === "specialist" ? [] : productCategoryIds;
+    const ids = [...products, ...serviceSpecializationIds];
+    return ids.map((id) => directionLabelById[id] ?? id);
+  }, [directionLabelById, kind, productCategoryIds, serviceSpecializationIds]);
+
+  const goBackFromAuth = useCallback(() => {
+    setError("");
+    setStep(registrationKindHasDirectionsStep(kind) ? "directions" : "city");
+  }, [kind]);
 
   const runJoinFinish = useCallback(async () => {
     if (finishLock.current) return;
@@ -377,8 +469,44 @@ export function RegistrationJoinFlow() {
         setBusy(false);
         return;
       }
+
+      let directionsPersistFailed = false;
+      if (registrationKindHasDirectionsStep(finishKind)) {
+        const products =
+          finishKind === "specialist"
+            ? []
+            : (draft?.fields.productCategoryIds ?? productCategoryIds);
+        const services = draft?.fields.serviceSpecializationIds ?? serviceSpecializationIds;
+        if (registrationDirectionsSelected({ productCategoryIds: products, serviceSpecializationIds: services })) {
+          try {
+            await persistRegistrationWorkingDirections({
+              productCategoryIds: products,
+              serviceSpecializationIds: services,
+            });
+          } catch {
+            directionsPersistFailed = true;
+          }
+        }
+      }
+
+      const completeHref = resolveAgentRegistrationCompleteHref(joinContext);
+      postFinishHrefRef.current = completeHref;
       clearAllRegistrationDrafts();
-      router.replace(resolveAgentRegistrationCompleteHref(joinContext));
+      if (directionsPersistFailed) {
+        // Keep finishLock so the finish effect does not retry and wipe the soft error.
+        // Re-stash invite so «В кабинет» still reaches /invite after draft wipe.
+        if (joinContext.invite) {
+          saveRegistrationInviteContext({
+            invite: joinContext.invite,
+            returnTo: joinContext.returnTo,
+          });
+        }
+        setDirectionsSaveError(REGISTRATION_DIRECTIONS_SAVE_FAILED_MESSAGE);
+        setBusy(false);
+        return;
+      }
+      router.replace(completeHref);
+      clearRegistrationInviteContext();
       router.refresh();
     } catch (e) {
       setError(mapJoinFinishError(e));
@@ -394,8 +522,10 @@ export function RegistrationJoinFlow() {
     joinKindPathEnabled,
     leaveFinishForProfileRestart,
     onFinishPhase,
+    productCategoryIds,
     roleLanding,
     router,
+    serviceSpecializationIds,
   ]);
 
   useEffect(() => {
@@ -487,8 +617,30 @@ export function RegistrationJoinFlow() {
     return (
       <RegistrationPublicShell loginHref={loginRecovery}>
         <div className={styles.joinPage} ref={flowRef} data-step-scroll-root>
-          <JoinProgress current="auth" />
+          <JoinProgress current="auth" includeDirections={includeDirections} />
           {storageNotice ? <p className={styles.notice}>{storageNotice}</p> : null}
+          {includeDirections ? (
+            <dl className={styles.dataSummary} data-testid="registration-auth-summary">
+              {displayName.trim() ? (
+                <div>
+                  <dt>Имя</dt>
+                  <dd>{displayName.trim()}</dd>
+                </div>
+              ) : null}
+              {city.trim() ? (
+                <div>
+                  <dt>Город</dt>
+                  <dd>{city.trim()}</dd>
+                </div>
+              ) : null}
+              {selectedDirectionLabels.length > 0 ? (
+                <div>
+                  <dt>Категории</dt>
+                  <dd>{selectedDirectionLabels.join(", ")}</dd>
+                </div>
+              ) : null}
+            </dl>
+          ) : null}
           {!preAuthReady ? (
             <RegistrationPreAuthConsent
               kind={kind}
@@ -505,12 +657,13 @@ export function RegistrationJoinFlow() {
               registrationMessengerGateReady={preAuthReady}
               layout="embedded"
               onAuthenticated={handleAuthenticated}
+              onRegistrationBackToData={goBackFromAuth}
             />
           )}
           {!preAuthReady ? (
             <div className={styles.footerActions}>
-              <Button type="button" variant="secondary" onClick={() => setStep("city")}>
-                Назад
+              <Button type="button" variant="secondary" onClick={goBackFromAuth}>
+                {includeDirections ? "Вернуться к данным" : "Назад"}
               </Button>
             </div>
           ) : (
@@ -553,10 +706,40 @@ export function RegistrationJoinFlow() {
     return (
       <RegistrationPublicShell loginHref={loginRecovery}>
         <div className={styles.finishWrap} ref={flowRef} data-step-scroll-root>
-          <JoinProgress current="done" />
+          <JoinProgress
+            current="done"
+            includeDirections={registrationKindHasDirectionsStep(activeJoinKind || kind)}
+          />
           <h1 data-step-heading tabIndex={-1}>Завершение регистрации</h1>
           {error ? <p className={styles.error}>{error}</p> : null}
-          {busy && !error ? <p className={styles.status}>Сохраняем профиль…</p> : null}
+          {directionsSaveError ? (
+            <p className={styles.error} data-testid="registration-directions-save-error">
+              {directionsSaveError}
+            </p>
+          ) : null}
+          {busy && !error && !directionsSaveError ? (
+            <p className={styles.status}>Сохраняем профиль…</p>
+          ) : null}
+          {!busy && directionsSaveError ? (
+            <div className={styles.footerActions}>
+              <Link href="/profile" className={styles.primaryLink}>
+                Открыть профиль
+              </Link>
+              <Button
+                type="button"
+                onClick={() => {
+                  const href =
+                    postFinishHrefRef.current ??
+                    resolveAgentRegistrationCompleteHref(joinContext);
+                  router.replace(href);
+                  clearRegistrationInviteContext();
+                  router.refresh();
+                }}
+              >
+                В кабинет
+              </Button>
+            </div>
+          ) : null}
           {!busy && error ? (
             <div className={styles.footerActions}>
               <Link href={loginRecovery} className={styles.secondaryLink}>
@@ -621,9 +804,15 @@ export function RegistrationJoinFlow() {
       {storageNotice ? <p className={styles.notice}>{storageNotice}</p> : null}
       {step === "types" ? (
         <div className={styles.typesRegistration} ref={flowRef} data-step-scroll-root>
-          <JoinProgress current="types" layout="typesRegistration" />
+          <JoinProgress
+            current="types"
+            layout="typesRegistration"
+            includeDirections={includeDirections}
+          />
           <div className={styles.typesIntro}>
-            <p className={styles.typesEyebrow}>Регистрация · шаг 1 из 4</p>
+            <p className={styles.typesEyebrow}>
+              Регистрация · шаг 1 из {includeDirections ? 5 : 4}
+            </p>
             <h1 data-step-heading tabIndex={-1}>Какой тип партнёрства вам подходит?</h1>
             <p className={styles.workspaceNote}>
               Сравните варианты и выберите, как планируете работать. Затем начнём заполнять данные
@@ -693,7 +882,7 @@ export function RegistrationJoinFlow() {
       <div className={styles.joinPage} ref={flowRef} data-step-scroll-root>
         {step === "name" && isJoinNewPath ? (
           <>
-            <JoinProgress current="data" />
+            <JoinProgress current="data" includeDirections={includeDirections} />
             <h1 data-step-heading tabIndex={-1}>Ваши данные</h1>
             <p className={styles.muted}>Как к вам обращаться?</p>
             <TextField
@@ -717,7 +906,7 @@ export function RegistrationJoinFlow() {
 
         {step === "city" && isJoinNewPath ? (
           <>
-            <JoinProgress current="data" />
+            <JoinProgress current="data" includeDirections={includeDirections} />
             <h1 data-step-heading tabIndex={-1}>Ваши данные</h1>
             <p className={styles.muted}>В каком городе вы работаете?</p>
             <TextField
@@ -733,6 +922,61 @@ export function RegistrationJoinFlow() {
                 Назад
               </Button>
               <Button type="button" onClick={onContinueCity}>
+                Продолжить
+              </Button>
+            </div>
+          </>
+        ) : null}
+
+        {step === "directions" && isJoinNewPath && includeDirections ? (
+          <>
+            <JoinProgress current="directions" includeDirections />
+            <h1 data-step-heading tabIndex={-1}>
+              Чем вы занимаетесь?
+            </h1>
+            <p className={styles.muted}>
+              Отметьте товары и услуги, которые предлагаете. Можно несколько. По ним создаются
+              сертификаты и приглашения, поэтому после входа заходить в профиль не придётся.
+            </p>
+            <div data-testid="registration-directions-picker">
+              <ProfileDirectionsPicker
+                loadTaxonomy={fetchPublicPartnerTaxonomy}
+                omitLead
+                omitNavigatorStagesAndPrimary
+                tileLayout
+                specialistMode={kind === "specialist"}
+                businessTabbedPick={kind === "store" || kind === "company"}
+                compactSpecialistGrid={false}
+                productCategoryIds={kind === "specialist" ? [] : productCategoryIds}
+                serviceSpecializationIds={serviceSpecializationIds}
+                navigatorStageIds={[]}
+                primaryDirection={null}
+                onChangeProducts={(ids) => {
+                  if (kind === "specialist") return;
+                  setProductCategoryIds(ids);
+                  if (isJoinRegistrationKind(kind)) {
+                    mergeRegistrationDraftFields(kind, { productCategoryIds: ids });
+                  }
+                }}
+                onChangeServices={(ids) => {
+                  setServiceSpecializationIds(ids);
+                  if (isJoinRegistrationKind(kind)) {
+                    mergeRegistrationDraftFields(kind, {
+                      serviceSpecializationIds: ids,
+                      productCategoryIds: kind === "specialist" ? [] : productCategoryIds,
+                    });
+                  }
+                }}
+                onChangeStages={() => {}}
+                onChangePrimary={() => {}}
+              />
+            </div>
+            {error ? <p className={styles.error}>{error}</p> : null}
+            <div className={styles.footerActions}>
+              <Button type="button" variant="secondary" onClick={() => setStep("city")}>
+                Назад
+              </Button>
+              <Button type="button" onClick={onContinueDirections}>
                 Продолжить
               </Button>
             </div>

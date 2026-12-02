@@ -1,4 +1,4 @@
-import { AVAIL, FACETS, MARKS, SORTS } from "./constants";
+import { AVAIL, FACETS, MARKS, SECTION_ORDER, SORTS } from "./constants";
 import { catalogItemsFromProducts, itemOf, sectionRank } from "./lk-items";
 import { cmp, norm, num, plural } from "./text";
 import type { CatalogAudience, CatalogItem, CatalogProductRaw, FilterState } from "./types";
@@ -54,9 +54,21 @@ export const skuLevel = (st: FilterState) =>
   st.avail.length > 0 ||
   Object.keys(st.facets).length > 0;
 
-function modelPass(it: CatalogItem, st: FilterState, skip?: string): boolean {
-  if (st.section && it.section !== st.section) return false;
-  if (st.group && it.group !== st.group) return false;
+export type ApplyOptions = {
+  /** Server already filtered by section/group (cabinet list paging). */
+  trustServerSectionFilter?: boolean;
+};
+
+function modelPass(
+  it: CatalogItem,
+  st: FilterState,
+  skip?: string,
+  trustServerSectionFilter?: boolean,
+): boolean {
+  if (!trustServerSectionFilter) {
+    if (st.section && it.section !== st.section) return false;
+    if (st.group && it.group !== st.group) return false;
+  }
   if (skip !== "brand" && st.brand.length && !st.brand.includes(it.brand)) return false;
   return st.marks.every((m) => (skip === `mark:${m}` ? true : it.flags.has(m)));
 }
@@ -76,17 +88,23 @@ function skuPass(sku: CatalogItem["skus"][0], st: FilterState, skip: string | un
   );
 }
 
-export function matched(it: CatalogItem, st: FilterState, skip?: string) {
-  if (!modelPass(it, st, skip)) return [];
+export function matched(
+  it: CatalogItem,
+  st: FilterState,
+  skip?: string,
+  trustServerSectionFilter?: boolean,
+) {
+  if (!modelPass(it, st, skip, trustServerSectionFilter)) return [];
   const w = words(st.q);
   return it.skus.filter((k) => skuPass(k, st, skip, w));
 }
 
 export type ApplyRow = { item: CatalogItem; index: number; matched: CatalogItem["skus"] };
 
-export function apply(list: CatalogItem[], st: FilterState): ApplyRow[] {
+export function apply(list: CatalogItem[], st: FilterState, opts?: ApplyOptions): ApplyRow[] {
+  const trust = opts?.trustServerSectionFilter;
   const rows = list
-    .map((it, index) => ({ item: it, index, matched: matched(it, st) }))
+    .map((it, index) => ({ item: it, index, matched: matched(it, st, undefined, trust) }))
     .filter((r) => r.matched.length);
   const inStock = (r: ApplyRow) =>
     r.matched.some((k) => k.state === "in")
@@ -269,6 +287,11 @@ export function sectionValue(st: FilterState) {
 export function parseSection(v: string) {
   const [section, group = ""] = String(v || "").split("/");
   return { section, group };
+}
+
+/** Fixed section list for server-backed catalog (meta has no sectionCounts yet). */
+export function catalogSectionFilterChoices(): { value: string; label: string }[] {
+  return SECTION_ORDER.map((name) => ({ value: name, label: name }));
 }
 
 export function sectionOptions(

@@ -12,6 +12,10 @@ import { buildMiniAppExtraHeaders } from "./mini-app-request-headers";
 import { miniAppUsesEmbeddedSession } from "./embedded-context";
 import { isLaunchContextError, miniAppCabinetBlockedMessage } from "./auth-copy";
 import { parseCabinetBlockedBody } from "./parse-auth-errors";
+import {
+  clearMiniAppSessionToken,
+  rememberMiniAppSessionTokenFromBody,
+} from "./session-token";
 
 type MiniAppCallOptions = {
   embeddedContext?: MiniAppEmbeddedContext;
@@ -37,12 +41,15 @@ export async function miniAppExchangeSession(
       profLoginUrl?: string;
       nextStep?: string;
       code?: string;
+      sessionToken?: string;
+      sessionTokenExpiresAt?: string;
     }>("/api/pro/mini-app/session", {
       method: "POST",
       body: { platform, initData, embedded },
       extraHeaders: miniHeaders(platform, opts),
     });
     if (body.status === "ok" && body.platform) {
+      rememberMiniAppSessionTokenFromBody(body);
       return { status: "ok", platform: body.platform };
     }
     return { status: "error", message: "Неожиданный ответ сервера" };
@@ -65,6 +72,7 @@ export async function miniAppExchangeSession(
         return { status: "launch_invalid", message: err.message };
       }
       if (code === "MINI_SESSION_MISSING" || code === "MINI_EMBEDDED_SESSION_REQUIRED") {
+        clearMiniAppSessionToken();
         return {
           status: "session_missing",
           message: err.message,
@@ -104,6 +112,7 @@ export function classifyMiniAppBootstrapFailure(err: unknown): MiniAppSessionRes
   }
   const code = err.body && typeof err.body === "object" ? (err.body as { code?: string }).code : undefined;
   if (code === "MINI_SESSION_MISSING" || code === "MINI_EMBEDDED_SESSION_REQUIRED") {
+    clearMiniAppSessionToken();
     return { status: "session_missing", message: err.message, retryable: true };
   }
   const blocked = parseCabinetBlockedBody(err.body, err.message);
@@ -153,15 +162,19 @@ export async function miniAppVerifyLoginCode(
 ): Promise<MiniAppAuthVerifyResult> {
   const embedded = miniAppUsesEmbeddedSession(opts?.embeddedContext ?? "default");
   try {
-    const body = await remcardFetch<{ status: string; platform?: MiniAppPlatform; nextStep?: string }>(
-      "/api/pro/mini-app/auth/verify-code",
-      {
-        method: "POST",
-        body: { platform, initData, code, embedded, entrySite: "prof" },
-        extraHeaders: miniHeaders(platform, opts),
-      },
-    );
+    const body = await remcardFetch<{
+      status: string;
+      platform?: MiniAppPlatform;
+      nextStep?: string;
+      sessionToken?: string;
+      sessionTokenExpiresAt?: string;
+    }>("/api/pro/mini-app/auth/verify-code", {
+      method: "POST",
+      body: { platform, initData, code, embedded, entrySite: "prof" },
+      extraHeaders: miniHeaders(platform, opts),
+    });
     if (body.status === "ok" && body.platform) {
+      rememberMiniAppSessionTokenFromBody(body);
       return { status: "ok", platform: body.platform };
     }
     return { status: "error", message: "Неожиданный ответ сервера" };

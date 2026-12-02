@@ -14,6 +14,7 @@ import {
   catalogDetailCopy,
   catalogVisibilityToken,
   cooperationVisibilityToken,
+  formatPartnerRegisteredAtDateTime,
   partnerIdentitySubtitle,
   partnerInitials,
   partnerPublicIdLine,
@@ -119,6 +120,7 @@ export function AdminPartnersPartnerDetailDialog({
   const partnershipStat = hasPartnershipCounts(row)
     ? formatRegistryCount(row.partnershipCounts.total)
     : "—";
+  const registeredAtLabel = formatPartnerRegisteredAtDateTime(row.createdAt);
   const catalogSwitchChecked: boolean | "mixed" =
     catalog.visible === null ? "mixed" : catalog.visible;
   const searchSwitchChecked: boolean | "mixed" =
@@ -308,6 +310,17 @@ export function AdminPartnersPartnerDetailDialog({
           <span className={styles.regPillDot} aria-hidden="true" />
           {registrationPillLabel(row)}
         </span>
+
+        <dl className={styles.detailFacts} aria-label="Сведения о партнёре">
+          <div>
+            <dt>Дата регистрации</dt>
+            <dd data-testid="partner-detail-registered-at">
+              {registeredAtLabel ? (
+                <time dateTime={row.createdAt ?? undefined}>{registeredAtLabel}</time>
+              ) : null}
+            </dd>
+          </div>
+        </dl>
 
         <div className={styles.detailStats}>
           <div>

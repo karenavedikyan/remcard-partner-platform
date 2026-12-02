@@ -2305,6 +2305,64 @@
 .sourcesDialog :global(form > .row) {
   align-items: end;
 }
+
+/* П7 — вопрос по товару */
+.pqDetailLayout {
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+.pqStatusNew {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+.pqStatusAnswered {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+.pqThread {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+.pqMsgClient {
+  align-self: flex-start;
+  max-width: min(100%, 520px);
+  padding: 10px 12px;
+  border-radius: 12px 12px 12px 4px;
+  background: var(--surface-2, #f4f6f5);
+  border: 1px solid var(--line);
+}
+.pqMsgPartner {
+  align-self: flex-end;
+  max-width: min(100%, 520px);
+  padding: 10px 12px;
+  border-radius: 12px 12px 4px 12px;
+  background: #e8f4ee;
+  border: 1px solid #b7dcc8;
+}
+.pqMsgText {
+  margin: 0 0 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pqMsgMeta {
+  margin: 0;
+}
+@media (max-width: 480px) {
+  .pqDetailLayout :global(.ca-detail-layout) {
+    overflow-x: hidden;
+  }
+  .pqMsgClient,
+  .pqMsgPartner {
+    max-width: 100%;
+  }
+  .pqDetailLayout :global(.ca-form-actions .btn.primary) {
+    width: 100%;
+    margin-bottom: calc(56px + env(safe-area-inset-bottom));
+  }
+}
 .sourcesDialog :global(.field) {
   min-width: 0;
 }

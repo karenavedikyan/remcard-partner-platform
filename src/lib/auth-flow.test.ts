@@ -5,6 +5,8 @@ import {
   isAuthFlowComplete,
   mapAccessDeniedMessage,
   mapVerifyCodeError,
+  messengerCodeResendHint,
+  messengerCodeWaitHint,
   resolveAuthFlowFromReadiness,
   resolveDestinationAfterAuth,
   resolveReadyRegistrationAgentJoinDestination,
@@ -55,11 +57,11 @@ describe("sanitizeReturnTo", () => {
     assert.equal(sanitizeReturnTo("/invite/abc123token"), "/invite/abc123token");
   });
 
-  it("rejects external, login loops and onboarding loops", () => {
+  it("rejects external and login loops; allows legacy /onboarding alias", () => {
     assert.equal(sanitizeReturnTo("https://evil.test"), null);
     assert.equal(sanitizeReturnTo("//evil.test"), null);
     assert.equal(sanitizeReturnTo("/login"), null);
-    assert.equal(sanitizeReturnTo("/onboarding"), null);
+    assert.equal(sanitizeReturnTo("/onboarding"), "/onboarding");
     assert.equal(
       sanitizeReturnTo("/onboarding?partnerType=MASTER"),
       "/onboarding?partnerType=MASTER",
@@ -191,14 +193,14 @@ describe("resolveDestinationAfterAuth", () => {
     assert.equal(resolveDestinationAfterAuth(ownerPro, "/scanner"), "/scanner");
   });
 
-  it("routes CLIENT profile need to onboarding", () => {
+  it("routes CLIENT profile need to join wizard", () => {
     const profile: CabinetReadiness = {
       ...needsConsents,
       nextStep: "profile",
       needsProfileOnboarding: true,
       missingConsents: [],
     };
-    assert.equal(resolveDestinationAfterAuth(profile, "/scanner"), "/onboarding?returnTo=%2Fscanner");
+    assert.equal(resolveDestinationAfterAuth(profile, "/scanner"), "/join");
   });
 
   it("routes returning ready user to cabinet when registrationAgentJoin has plain join", () => {
@@ -253,7 +255,7 @@ describe("resolveDestinationAfterAuth", () => {
     );
   });
 
-  it("routes legacy onboarding partnerType directly without returnTo loop", () => {
+  it("collapses legacy /onboarding bookmarks into /join", () => {
     const profile: CabinetReadiness = {
       ...needsConsents,
       nextStep: "profile",
@@ -262,7 +264,7 @@ describe("resolveDestinationAfterAuth", () => {
     };
     assert.equal(
       resolveDestinationAfterAuth(profile, "/onboarding?partnerType=STORE"),
-      "/onboarding?partnerType=STORE",
+      "/join",
     );
   });
 
@@ -276,6 +278,28 @@ describe("resolveDestinationAfterAuth", () => {
     assert.equal(
       resolveDestinationAfterAuth(profile, "/join", { registrationAgentJoin: true }),
       "/join?phase=finish",
+    );
+  });
+
+  it("routes loginKey without draft into /join wizard, not OnboardingForm or consents", () => {
+    const profileWithConsents: CabinetReadiness = {
+      ...needsConsents,
+      nextStep: "profile",
+      needsProfileOnboarding: true,
+    };
+    assert.equal(
+      resolveDestinationAfterAuth(profileWithConsents, "/join", { registrationJoinRestart: true }),
+      "/join",
+    );
+    assert.equal(
+      resolveDestinationAfterAuth(profileWithConsents, "/join?role=store&phase=finish", {
+        registrationJoinRestart: true,
+      }),
+      "/join?role=store",
+    );
+    assert.equal(
+      resolveDestinationAfterAuth(ready, "/join", { registrationJoinRestart: true }),
+      "/partners",
     );
   });
 
@@ -342,13 +366,13 @@ describe("buildSessionRecoveryLoginHref", () => {
     );
   });
 
-  it("rejects external and loop-prone returnTo values", () => {
+  it("rejects external and login-loop returnTo values", () => {
     assert.equal(buildSessionRecoveryLoginHref("https://evil.test"), "/login?reason=session");
-    assert.equal(
-      buildSessionRecoveryLoginHref("/onboarding?returnTo=%2Fscanner"),
-      "/login?reason=session",
-    );
     assert.equal(buildSessionRecoveryLoginHref("/login"), "/login?reason=session");
+    assert.equal(
+      buildSessionRecoveryLoginHref("/onboarding"),
+      "/login?reason=session&returnTo=%2Fonboarding",
+    );
   });
 });
 
@@ -357,5 +381,18 @@ describe("sessionRetryMessage", () => {
     assert.doesNotMatch(sessionRetryMessage("network"), /неверный/i);
     assert.doesNotMatch(sessionRetryMessage("server"), /неверный/i);
     assert.match(sessionRetryMessage("session_lost"), /войдите/i);
+  });
+});
+
+describe("messenger code hints and verify errors", () => {
+  it("points users back to the messenger chat", () => {
+    assert.match(messengerCodeWaitHint("MAX"), /код пришёл в чат max/i);
+    assert.match(messengerCodeResendHint("TELEGRAM"), /telegram/i);
+    assert.match(
+      mapVerifyCodeError(401, {
+        error: "Код выдан для другого кабинета. Запросите новый код, начав вход на нужном сайте.",
+      }),
+      /другого кабинета/i,
+    );
   });
 });

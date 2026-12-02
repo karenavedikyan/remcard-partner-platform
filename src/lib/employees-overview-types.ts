@@ -119,6 +119,7 @@ export const EMPLOYEES_OVERVIEW_FIXTURE: EmployeesOverviewResponse = {
             canManagePartnerships: true,
             canManageCatalog: true,
             canManageLeads: true,
+            canChangeAppealBranch: true,
             canViewWallet: true,
             canManageEmployees: false,
             canManageCrossRequests: true,
