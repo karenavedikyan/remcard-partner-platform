@@ -225,8 +225,18 @@ export function AdminSuppliersClient() {
                 {filteredItems.map((row) => (
                   <tr key={row.organizationId} data-testid={`sup-row-${row.organizationId}`}>
                     <td>
-                      <strong>{row.name}</strong>
-                      <small>{row.organizationId}</small>
+                      <strong>
+                        {row.supplierDisplayName?.trim()
+                          ? row.supplierDisplayName.trim()
+                          : row.name}
+                      </strong>
+                      {row.supplierDisplayName?.trim() ? (
+                        <small>
+                          Организация: {row.name} · {row.organizationId}
+                        </small>
+                      ) : (
+                        <small>{row.organizationId}</small>
+                      )}
                     </td>
                     <td>{row.supplierRoleLabel}</td>
                     <td>{categoryLabels(row.categories)}</td>
@@ -278,8 +288,18 @@ export function AdminSuppliersClient() {
 
       {detail && listRow ? (
         <dialog open className="panel stack" data-testid="sup-detail-dialog">
-          <h2>{detail.profile.name ?? listRow.name}</h2>
+          <h2>
+            {(detail.profile.supplierDisplayName ?? listRow.supplierDisplayName)?.trim() ||
+              detail.profile.name ||
+              listRow.name}
+          </h2>
           <p className="small">
+            Организация:{" "}
+            {detail.org.name ?? detail.profile.name ?? listRow.name}
+            {(detail.profile.supplierDisplayName ?? listRow.supplierDisplayName)?.trim()
+              ? ` · Торговое название: ${(detail.profile.supplierDisplayName ?? listRow.supplierDisplayName)?.trim()}`
+              : ""}
+            {" · "}
             {detail.org.publicId ?? listRow.organizationId} · {detail.org.city ?? listRow.supplierGeo} ·{" "}
             {SUPPLIER_STATUS_LABELS[listRow.status]}
             {listRow.isBootstrapSupplier ? " · Без проверки" : ""}

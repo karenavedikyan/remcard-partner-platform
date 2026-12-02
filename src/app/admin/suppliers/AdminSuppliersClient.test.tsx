@@ -12,6 +12,9 @@ describe("AdminSuppliersClient", () => {
       true,
     );
     await waitFor(() => expect(screen.getByTestId("sup-row-tandoor")).toBeTruthy());
+    const row = screen.getByTestId("sup-row-tandoor");
+    expect(row.textContent).toContain("Тандор");
+    expect(row.textContent).toContain("Организация: Оптовик");
   });
 
   it("opens detail for pending application", async () => {

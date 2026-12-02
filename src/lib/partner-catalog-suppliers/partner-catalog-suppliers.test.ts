@@ -113,4 +113,13 @@ describe("partner-catalog-suppliers wire contract", () => {
     const err = new RemcardApiError(400, "x", { error: "BATCH_TOO_LARGE" });
     expect(parseSupplierApiError(err)).toContain("200");
   });
+
+  it("parseSupplierApiError maps SELF_SUPPLIER from errorCode", () => {
+    const err = new RemcardApiError(422, "x", {
+      code: "BAD_REQUEST",
+      error: "Нельзя подключить позиции собственного каталога",
+      errorCode: "SELF_SUPPLIER",
+    });
+    expect(parseSupplierApiError(err)).toBe("Нельзя подключить позиции собственного каталога");
+  });
 });

@@ -12,6 +12,7 @@ const list: AdminSupplierListItemWire[] = [
   {
     organizationId: "org-optovik",
     name: "Оптовик",
+    supplierDisplayName: null,
     status: "PENDING",
     applicationSubmittedAt: "2026-10-28T10:12:00Z",
     isBootstrapSupplier: false,
@@ -25,7 +26,8 @@ const list: AdminSupplierListItemWire[] = [
   },
   {
     organizationId: "tandoor",
-    name: "Тандор",
+    name: "Оптовик",
+    supplierDisplayName: "Тандор",
     status: "APPROVED",
     applicationSubmittedAt: "2026-09-12T08:00:00Z",
     isBootstrapSupplier: true,
@@ -79,6 +81,7 @@ const details = new Map<string, AdminSupplierDetailWire>(
     {
       profile: {
         name: row.name,
+        supplierDisplayName: row.supplierDisplayName ?? null,
         supplierRoleLabel: row.supplierRoleLabel,
         supplierRole: row.supplierRole,
         city: row.supplierGeo ?? null,
