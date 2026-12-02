@@ -99,6 +99,9 @@
     const out = [];
     if (!f.role) out.push(["role", "Выберите, кем вы работаете"]);
     if (!f.cats.length) out.push(["cats", "Отметьте хотя бы одну категорию"]);
+    if (!(f.tName || "").trim()) out.push(["tName", "Укажите название поставщика для партнёров"]);
+    if (!(f.tCity || "").trim()) out.push(["tCity", "Укажите город склада"]);
+    if (!(f.tPhone || "").trim()) out.push(["tPhone", "Укажите телефон для партнёров"]);
     if (!f.geo) out.push(["geo", "Укажите, куда поставляете"]);
     if (!f.source) out.push(["source", "Укажите, откуда берётся ассортимент"]);
     if (!f.docs.req) out.push(["docs", "Приложите реквизиты организации"]);
@@ -106,8 +109,8 @@
     if (!f.consent) out.push(["consent", "Нужно согласие на показ условий партнёрам"]);
     return out;
   }
-  const blank = () => ({ role: "", flags: [], cats: [], brands: "", geo: "", deliv: [], pay: ["invoice"], min: "", days: "", source: "", docs: { req: false, proof: false, price: false }, consent: false });
-  const example = () => ({ role: "regional", flags: ["stock", "delivery"], cats: ["doors", "hardware"], brands: "Tandoor, Профильдорс", geo: "south", deliv: ["pickup", "city", "tk"], pay: ["invoice", "defer"], min: "от 5 000 ₽", days: "2–4 дня", source: "1c", docs: { req: true, proof: false, price: true }, consent: false });
+  const blank = () => ({ tName: "", tAbout: "", logo: false, tCity: "", tAddr: "", tHours: "", tPerson: "", tPhone: "", tEmail: "", tSite: "", tLegal: "", tInn: "", tVat: "", role: "", flags: [], cats: [], brands: "", geo: "", deliv: [], pay: ["invoice"], min: "", days: "", source: "", docs: { req: false, proof: false, price: false }, consent: false });
+  const example = () => ({ tName: "Тандор", tAbout: "Межкомнатные двери и фурнитура со склада в Краснодаре. Дилерские цены, отгрузка в день оплаты.", logo: true, tCity: "Краснодар", tAddr: "ул. Северная, 12, склад 3", tHours: "Пн–Пт 9:00–18:00", tPerson: "Отдел продаж", tPhone: "+7 861 000-00-00", tEmail: "opt@example.ru", tSite: "tandoor.example.ru", tLegal: "ООО «Тандор Опт»", tInn: "2300000000", tVat: "with", role: "regional", flags: ["stock", "delivery"], cats: ["doors", "hardware"], brands: "Tandoor, Профильдорс", geo: "south", deliv: ["pickup", "city", "tk"], pay: ["invoice", "defer"], min: "от 5 000 ₽", days: "2–4 дня", source: "1c", docs: { req: true, proof: false, price: true }, consent: false });
   /* Условия Тандора для партнёров (демо, общие для кабинета покупателя и кабинета поставщика).
      base — базовая закупочная цена одна для всех; disc — индивидуальная скидка партнёра в процентах, бессрочная, меняется вручную;
      thresholds — пороги остатка, их задаёт сам поставщик; bump — демо-рост базовой цены на 60 %, чтобы показать предупреждение. */

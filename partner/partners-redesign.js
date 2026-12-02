@@ -83,7 +83,7 @@ function agentInviteProposal() {
 }
 
 function resetInviteTerms() {
-  Object.assign(inviteDraft, { termsMode: "published", selectedTerms: [], partnerAction: "", partnerBenefit: "", ownTerms: "", terms: "" });
+  Object.assign(inviteDraft, { termsMode: "published", selectedTerms: [], termPercents: {}, partnerAction: "", partnerBenefit: "", ownTerms: "", terms: "" });
 }
 
 function updateInviteTerms() {
@@ -96,7 +96,7 @@ function updateInviteTerms() {
       draft.partnerBenefit?.trim() ? `Желаемые условия: ${draft.partnerBenefit.trim()}` : "",
     ].filter(Boolean).join("\n\n");
   } else {
-    const terms = invitePublishedTerms().filter((term, index) => draft.selectedTerms?.includes(index));
+    const terms = invitePublishedTerms().map((term, index) => ({ ...term, limit: draft.termPercents?.[index] ?? term.limit, index })).filter(term => draft.selectedTerms?.includes(term.index));
     partnerTerms = terms.length
         ? `Хочу сотрудничать по вашим опубликованным условиям:\n${terms.map(term => `${term.name}: общий процент ${term.limit}%`).join("\n")}\nОбщий процент включает скидку клиенту и бонус агенту. Это не размер гарантированного вознаграждения.`
         : "Прошу предложить условия сотрудничества.";
@@ -118,7 +118,7 @@ function inviteTermsEditor() {
   const agent = isAgentInvite();
   const custom = draft.termsMode === "custom";
   const selection = terms.length
-    ? `<p class="small">Опубликованные демоусловия «${r(partner.name)}». Выберите подходящие категории.</p><div class="pr-published-terms">${terms.map((term, index) => `<label><input type="checkbox" data-invite-published="${index}" ${draft.selectedTerms?.includes(index) ? "checked" : ""}><span>${r(term.name)}</span><b>${r(term.limit)}%</b></label>`).join("")}</div><p class="small">Общий процент: скидка клиенту + бонус агенту. Не гарантированный доход.</p>`
+    ? `<p class="small">Опубликованные демоусловия «${r(partner.name)}». Выберите подходящие категории.</p><div class="pr-published-terms">${terms.map((term, index) => { const on = draft.selectedTerms?.includes(index); const pct = draft.termPercents?.[index] ?? term.limit; return `<div class="pr-term-row"><label><input type="checkbox" data-invite-published="${index}" ${on ? "checked" : ""}><span>${r(term.name)}</span></label>${on ? `<span class="pr-term-percent"><input type="number" min="0" max="100" step="0.5" inputmode="decimal" data-invite-percent="${index}" value="${r(pct)}" aria-label="Процент: ${r(term.name)}">%</span>` : `<span class="small">не участвует</span>`}</div>`; }).join("")}</div><p class="small">Общий процент: скидка клиенту + бонус агенту. Не гарантированный доход.</p>`
     : `<p class="small pr-invite-no-terms">${partner ? `У «${r(draft.partner)}» нет опубликованных условий.` : `«${r(draft.partner)}» пока нет в демокаталоге, опубликованные условия недоступны.`} ${agent ? "В приглашении попросим партнёра предложить условия." : "Можно написать свой вариант или согласовать условия позже."}</p>`;
   const partnerEditor = `${agent && !custom ? `<div class="pr-agent-proposal"><span class="eyebrow">Что я предлагаю</span><p>${r(agentInviteProposal())}</p></div>` : ""}<div class="pr-invite-term-modes" role="group" aria-label="Источник условий"><button type="button" data-invite-terms-mode="published" aria-pressed="${!custom}">Условия партнёра</button><button type="button" data-invite-terms-mode="custom" aria-pressed="${custom}">Свой вариант</button></div>${custom ? `<div class="pr-invite-term-fields"><label class="field" for="partner-invite-action">${agent ? "Что я предлагаю партнёру" : "Как предлагаю рекомендовать партнёра"}<textarea id="partner-invite-action" data-invite-term="partnerAction" maxlength="250" rows="2" placeholder="Например, рекомендовать ваши товары своим клиентам">${r(draft.partnerAction || "")}</textarea></label><label class="field" for="partner-invite-benefit">${agent ? "На каких условиях хочу работать" : "На каких условиях хочу рекомендовать партнёра"}<textarea id="partner-invite-benefit" data-invite-term="partnerBenefit" maxlength="250" rows="2" placeholder="Напишите пожелания или оставьте пустым">${r(draft.partnerBenefit || "")}</textarea></label></div>` : selection}`;
   const ownEditor = !agent ? `<label class="field pr-invite-own" for="partner-invite-own">Что предлагаю партнёру за рекомендации<textarea id="partner-invite-own" data-invite-term="ownTerms" maxlength="250" rows="2" placeholder="Напишите свои условия или согласуйте их позже">${r(draft.ownTerms || "")}</textarea></label>` : "";
@@ -206,9 +206,20 @@ export function initPartnersRedesign(context) {
       markInviteDirty();
       return;
     }
+    if (event.target.matches("[data-invite-percent]")) {
+      const i = Number(event.target.dataset.invitePercent);
+      const max = Number(event.target.max);
+      let v = parseFloat(event.target.value);
+      if (!Number.isFinite(v) || v < 0) v = 0;
+      inviteDraft.termPercents = { ...(inviteDraft.termPercents || {}), [i]: Math.min(v, max) };
+      updateInviteTerms();
+      markInviteDirty();
+      return;
+    }
     if (event.target.matches("[data-invite-published]")) {
       inviteDraft.selectedTerms = [...api.se.querySelectorAll("[data-invite-published]:checked")].map(input => Number(input.dataset.invitePublished));
       updateInviteTerms();
+      paintPartnerInviteStep();
       markInviteDirty();
       return;
     }

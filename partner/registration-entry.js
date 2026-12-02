@@ -11,8 +11,17 @@ export const entryState = {
   dataDone: false,
   source: null,
   chosen: false,
+  dirs: { products: [], services: [] },
+  dirGroup: "products",
+  dirQuery: "",
+  dirError: false,
+  withDirs: false,
 };
-const screens = new Set(["welcome", "entry-login", "entry-data", "entry-code", "entry-consents", "entry-ready"]);
+const dirRoles = ["company", "store", "specialist"];
+const needsDirs = (role) => dirRoles.includes(role);
+const dirGroupsFor = (role) => (role === "specialist" ? ["services"] : ["products", "services"]);
+const dirGroupNames = { products: "Товары", services: "Услуги" };
+const screens = new Set(["welcome", "entry-directions", "entry-login", "entry-data", "entry-code", "entry-consents", "entry-ready"]);
 export const isEntryScreen = (screen) => screens.has(screen);
 const rolePlans = {
   agent: {
@@ -92,6 +101,9 @@ export function beginRegistration(state, role = null) {
   entryState.accepted = false;
   entryState.dataStep = 0;
   entryState.dataDone = false;
+  entryState.dirs = { products: [], services: [] };
+  entryState.dirQuery = "";
+  entryState.dirError = false;
   entryState.source = role;
   entryState.chosen = Boolean(role);
   if (role && rolePlans[role]) state.role = role;
@@ -105,16 +117,19 @@ const button = (text, action, primary = false) =>
   `<button type="button" class="btn${primary ? " primary" : ""}" data-entry="${action}">${text}</button>`;
 
 function progress(step) {
-  return `<ol class="entry-progress" aria-label="Этапы регистрации">${["Тип партнёра", "Ваши данные", "Подтверждение", "Кабинет"].map((name, index) =>
+  const names = entryState.withDirs ? ["Тип партнёра", "Ваши данные", "Категории", "Подтверждение", "Кабинет"] : ["Тип партнёра", "Ваши данные", "Подтверждение", "Кабинет"];
+  return `<ol class="entry-progress" aria-label="Этапы регистрации">${names.map((name, index) =>
     `<li${index + 1 === step ? ' aria-current="step"' : ""}><span>${index + 1 < step ? "✓" : index + 1}</span>${name}</li>`).join("")}</ol>`;
 }
-function main(content, step = 1, wide = false) {
+function main(content, step = 1, wide = false, noMap = false) {
+  if (entryState.withDirs && step >= 3 && !noMap) step += 1;
   return `<main id="main" class="registration entry-page${wide ? " entry-wide" : ""}" tabindex="-1">${step ? progress(step) : ""}${content}<p class="entry-disclaimer">Интерактивный прототип. Вход, согласия и регистрация демонстрационные: сообщения не отправляются, рабочие аккаунты не создаются.</p></main>`;
 }
-export function renderEntry(screen, { role, roleLabel, name, draft = {}, employeeInvited, employerName, escape: esc }) {
+export function renderEntry(screen, { directions = {}, role, roleLabel, name, draft = {}, employeeInvited, employerName, escape: esc }) {
   const plan = rolePlans[role] || rolePlans.agent;
   const employee = role === "employee";
   const partnershipInvite = entryState.invite && !employee;
+  entryState.withDirs = needsDirs(role);
   if (screen === "welcome") return renderWelcome({ entryState, roleLabels, button });
   if (screen === "entry-data") {
     const fields = roleFields[role] || roleFields.agent;
@@ -137,12 +152,36 @@ export function renderEntry(screen, { role, roleLabel, name, draft = {}, employe
         <aside class="panel stack"><span class="eyebrow">${esc(roleLabel)}</span><h2>Без лишних вопросов на старте</h2><p class="muted">${plan.intro}</p><ol class="entry-role-roadmap">${plan.steps.map((step) => `<li>${step}</li>`).join("")}</ol><p class="small">${plan.later}</p></aside>
       </div>`, 2);
   }
+  if (screen === "entry-directions") {
+    const groups = dirGroupsFor(role);
+    if (!groups.includes(entryState.dirGroup)) entryState.dirGroup = groups[0];
+    const g = entryState.dirGroup;
+    const q = entryState.dirQuery.toLocaleLowerCase("ru");
+    const picked = entryState.dirs[g] || [];
+    const list = (directions[g] || []).filter((i) => i.label.toLocaleLowerCase("ru").includes(q)).sort((a, b) => Number(picked.includes(b.id)) - Number(picked.includes(a.id)));
+    const chips = groups.flatMap((gr) => (entryState.dirs[gr] || []).map((id) => { const it = (directions[gr] || []).find((x) => x.id === id); return it ? `<span class="pw-chip pw-static">${gr === "products" ? "Товар" : "Услуга"}: ${esc(it.label)}</span>` : ""; })).join("");
+    return main(`
+    <div class="pw"><section class="panel stack entry-single">
+      <span class="eyebrow">Регистрация · ${esc(roleLabel)}</span>
+      <h1>Чем вы занимаетесь?</h1>
+      <p class="muted">${role === "specialist" ? "Отметьте работы, которые выполняете." : "Отметьте товары и услуги, которые предлагаете."} Можно несколько. По ним создаются сертификаты и приглашения, поэтому после входа заходить в профиль не придётся.</p>
+      <form id="entry-dirs-form" class="stack" novalidate>
+        <div class="pw-picked" aria-label="Выбранные направления">${chips || '<span class="pw-muted">Пока ничего не выбрано</span>'}</div>
+        ${groups.length > 1 ? `<div class="pw-group-tabs" role="group" aria-label="Вид направления">${groups.map((x) => `<button type="button" class="pw-btn ${entryState.dirGroup === x ? "active" : ""}" aria-pressed="${entryState.dirGroup === x}" data-entry="dir-group-${x}">${dirGroupNames[x]}</button>`).join("")}</div>` : ""}
+        <label class="pw-search-label" for="entry-dir-search">Найти направление</label>
+        <input type="search" id="entry-dir-search" value="${esc(entryState.dirQuery)}" placeholder="Например, двери или плитка">
+        <div class="pw-choices">${list.length ? list.map((i) => `<label class="pw-choice ${picked.includes(i.id) ? "is-selected" : ""}"><input type="checkbox" data-entry-dir="${g}" value="${esc(i.id)}" ${picked.includes(i.id) ? "checked" : ""}><span>${esc(i.label)}</span></label>`).join("") : '<p class="pw-empty">Ничего не найдено. Попробуйте другое слово.</p>'}</div>
+        <p class="field-error" role="alert">${entryState.dirError ? "Выберите хотя бы одно направление, чтобы продолжить." : ""}</p>
+        <div class="entry-actions"><button class="btn primary" type="submit">Продолжить</button>${button("Назад", "dirs-back")}</div>
+      </form>
+    </section></div>`, 3, false, true);
+  }
   if (screen === "entry-login") return main(`
     <section class="panel stack entry-single">
       <span class="eyebrow">${entryState.returning ? "Вход в кабинет" : `Регистрация · ${esc(roleLabel)}`}</span>
       <h1>${entryState.returning ? "С возвращением" : "Осталось подтвердить вход"}</h1>
       <p class="muted">${entryState.returning ? "Выберите способ, уже привязанный к вашему аккаунту. Повторно проходить регистрацию не нужно." : "Ваши данные сохранены в этом прототипе. Подтвердите вход через MAX или Telegram, затем примите условия."}</p>
-      ${entryState.returning ? "" : `<dl class="entry-data-summary">${(roleFields[role] || []).filter(f => draft[f.key]).map(f => `<div><dt>${f.label}</dt><dd>${esc(draft[f.key])}</dd></div>`).join("")}</dl>`}
+      ${entryState.returning ? "" : `<dl class="entry-data-summary">${(roleFields[role] || []).filter(f => draft[f.key]).map(f => `<div><dt>${f.label}</dt><dd>${esc(draft[f.key])}</dd></div>`).join("")}${entryState.withDirs ? `<div><dt>Категории</dt><dd>${esc(["products", "services"].flatMap((gr) => (entryState.dirs[gr] || []).map((id) => (directions[gr] || []).find((x) => x.id === id)?.label).filter(Boolean)).join(", "))}</dd></div>` : ""}</dl>`}
       <div class="entry-providers">
         <button class="btn primary" type="button" data-entry="provider-max"><span class="entry-provider-mark" aria-hidden="true">M</span>Продолжить с MAX<span aria-hidden="true">↗</span></button>
         <button class="btn" type="button" data-entry="provider-telegram"><span class="entry-provider-mark" aria-hidden="true">T</span>Продолжить с Telegram<span aria-hidden="true">↗</span></button>
@@ -278,7 +317,14 @@ export function hydrateEntry({ root, state, render, dialog }) {
       saveData();
       if (entryState.dataStep > 0) entryState.dataStep--;
       else state.screen = "choose";
+    } else if (action.startsWith("dir-group-")) {
+      entryState.dirGroup = action.slice(10);
+    } else if (action === "dirs-back") {
+      entryState.dirError = false;
+      entryState.dataStep = (roleFields[state.role] || roleFields.agent).length - 1;
+      state.screen = "entry-data";
     } else if (action === "back-data") {
+      if (needsDirs(state.role)) { state.screen = "entry-directions"; render(); return; }
       entryState.dataStep = (roleFields[state.role] || roleFields.agent).length - 1;
       state.screen = "entry-data";
     } else if (action === "skip-invite") {
@@ -337,8 +383,29 @@ export function hydrateEntry({ root, state, render, dialog }) {
       entryState.dataStep++;
     } else {
       entryState.dataDone = true;
-      state.screen = entryState.accepted ? "entry-ready" : "entry-login";
+      state.screen = needsDirs(state.role) ? "entry-directions" : entryState.accepted ? "entry-ready" : "entry-login";
     }
+    render();
+  });
+  root.querySelectorAll("[data-entry-dir]").forEach((box) => box.addEventListener("change", () => {
+    const g = box.dataset.entryDir;
+    const set = new Set(entryState.dirs[g] || []);
+    box.checked ? set.add(box.value) : set.delete(box.value);
+    entryState.dirs[g] = [...set];
+    entryState.dirError = false;
+    render();
+  }));
+  root.querySelector("#entry-dir-search")?.addEventListener("input", (event) => {
+    entryState.dirQuery = event.target.value;
+    render();
+    const el = root.querySelector("#entry-dir-search");
+    if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  });
+  root.querySelector("#entry-dirs-form")?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!(entryState.dirs.products.length + entryState.dirs.services.length)) { entryState.dirError = true; render(); return; }
+    state.drafts[state.role] = { ...state.drafts[state.role], products: [...entryState.dirs.products], services: [...entryState.dirs.services] };
+    state.screen = entryState.accepted ? "entry-ready" : "entry-login";
     render();
   });
   root.querySelector("#entry-code-form")?.addEventListener("submit", (event) => {

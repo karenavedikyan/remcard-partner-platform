@@ -344,10 +344,13 @@ dialog.pr-invite-dialog{width:min(620px,calc(100% - 32px));max-height:94dvh}
 .pr-invite-term-modes button[aria-pressed="true"]{background:var(--tint);color:var(--accent);border-color:var(--accent);font-weight:700}
 .pr-invite-term-modes button:focus-visible,.pr-published-terms input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .pr-published-terms{display:grid;margin-top:var(--s3);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.pr-published-terms label{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:var(--s2);align-items:center;min-height:48px;padding:var(--s3);font-size:var(--text-sm);cursor:pointer}
-.pr-published-terms label+label{border-top:1px solid var(--line)}
-.pr-published-terms label:has(input:checked){background:var(--tint)}
-.pr-published-terms input{width:18px;height:18px;accent-color:var(--accent)}
+.pr-term-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s2);align-items:center;padding-right:var(--s3)}
+.pr-term-row+.pr-term-row{border-top:1px solid var(--line)}
+.pr-term-row:has(input[data-invite-published]:checked){background:var(--tint)}
+.pr-term-percent{display:inline-flex;align-items:center;gap:4px;font-size:var(--text-sm)}
+.pr-published-terms .pr-term-percent input{width:76px;min-width:76px;height:36px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface,transparent);color:inherit;text-align:right}
+.pr-published-terms label{display:grid;grid-template-columns:20px minmax(0,1fr);gap:var(--s2);align-items:center;min-height:48px;padding:var(--s3);font-size:var(--text-sm);cursor:pointer}
+.pr-published-terms input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
 .pr-published-terms b{font-size:var(--text-sm);white-space:nowrap}
 .pr-invite-own{display:grid;gap:var(--s2);margin-top:var(--s4);font-size:var(--text-sm)}
 .pr-invite-simple{gap:var(--s5)}

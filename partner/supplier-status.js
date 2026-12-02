@@ -4,7 +4,7 @@
    после одобрения, запросы на сотрудничество и заказы от партнёров-покупателей.
    Всё демонстрационное и хранится в памяти страницы. Расчёт с покупателем — по счёту поставщика напрямую, вне RemCard:
    кошелёк, вознаграждения и взаиморасчёты RemCard не затрагиваются. Только владелец кабинета; сотрудникам вкладка недоступна. */
-import "./supplier-core.js?v=sa13";
+import "./supplier-core.js?v=sa14";
 
 const api = () => globalThis.RCSupplierApp;
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -90,14 +90,17 @@ export function supStatusBlock(s, icon) {
 function supPreview(icon) {
   const A = api(); const f = form();
   const role = A.roleOf(f.role);
+  const pName = (f.tName || "").trim() || "Название поставщика"; const pCity = (f.tCity || "").trim() || CITY;
   const facts = [
+    ...(f.tPhone || f.tHours ? [["Контакты", [f.tPhone, f.tHours].filter(Boolean).join(" · ")]] : []),
     ["Минимальный заказ", f.min || "не ограничен"],
     ["Оплата", f.pay.map((p) => A.label(A.PAY, p)).join(", ") || "по счёту"],
     ["География", `${A.label(A.GEO, f.geo || "city")}${f.deliv.length ? ` · ${f.deliv.map((d) => A.label(A.DELIV, d).toLowerCase()).join(", ")}` : ""}`],
   ];
   const flags = f.flags.map((x) => `<span class="pill">${esc(A.label(A.FLAGS, x))}</span>`).join("");
-  return `<div class="pc-me-prev" data-testid="pc-me-preview"><small class="pc-me-cap">Так вас видят партнёры в списке «Поставщики»</small>
-      <article class="panel pc-sup pc-sup--prev"><div class="pc-sup-h"><span class="pc-sup-ico pc-sup-ico--logo">${NAME[0]}</span><div><strong>${NAME}</strong><small>${esc(role?.label || "Поставщик")} · ${CITY}</small></div>${SME.st === "approved" || SME.st === "partial" ? `<span class="pill good pc-status">${icon("badge-check")}Проверен RemCard</span>` : ""}</div>
+  return `<div class="pc-me-prev" data-testid="pc-me-preview"><small class="pc-me-cap">Так вас видят партнёры в списке «Поставщики». Название организации в карточке не показывается.</small>
+      <article class="panel pc-sup pc-sup--prev"><div class="pc-sup-h"><span class="pc-sup-ico pc-sup-ico--logo">${esc(pName[0])}</span><div><strong>${esc(pName)}</strong><small>${esc(role?.label || "Поставщик")} · ${esc(pCity)}</small></div>${SME.st === "approved" || SME.st === "partial" ? `<span class="pill good pc-status">${icon("badge-check")}Проверен RemCard</span>` : ""}</div>
+        ${f.tAbout ? `<p class="small">${esc(f.tAbout)}</p>` : ""}
         <div class="row pc-sup-cats">${f.cats.filter((c) => !SME.decisions[c] || SME.decisions[c] === "ok").map((c) => `<span class="pill">${esc(A.catName(c))}</span>`).join("")}${flags}</div>
         <dl class="pc-dl">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></article></div>`;
 }
@@ -198,15 +201,24 @@ export function supApplyPage(s, icon) {
       <div class="row"><button type="button" class="linkbtn" data-pc-action="sme-example" data-testid="pc-sme-example">Заполнить примером (демо)</button></div></section>
     ${sec(1, "Кем вы являетесь", `<fieldset class="pc-sup-modes"><legend>Роль</legend>${A.ROLES.map((r) => chk("role", r.id, f.role === r.id, r.label, esc(r.hint) + (r.proof ? " · нужен документ" : ""), "radio")).join("")}</fieldset>
       <fieldset class="pc-sup-modes"><legend>Особенности</legend>${A.FLAGS.map(([id, label]) => chk("flags", id, f.flags.includes(id), label, "")).join("")}</fieldset>`)}
-    ${sec(2, "Что вы поставляете", `<fieldset class="pc-sup-modes"><legend>Категории · как при регистрации · сколько партнёров сети их ведут</legend><div class="pc-me-cats">${catsHtml(f)}</div></fieldset>
+    ${sec(2, "Карточка поставщика", `<p class="notice pc-me-note">${icon("info")}<span>Отдельная карточка: название, описание, контакты и склад партнёры видят только как поставщика. Данные профиля партнёра на сайте и в «Найти партнёра» не меняются, и название организации в карточке не показывается.</span></p>
+      <div class="row"><button type="button" class="linkbtn" data-pc-action="sme-copy-profile" data-testid="pc-sme-copy">${icon("copy")} Взять из профиля партнёра</button></div>
+      <div class="pc-me-two">${txt("tName", "Название для партнёров", f.tName, "Например: Тандор")}${txt("tCity", "Город склада", f.tCity, "Краснодар")}</div>
+      <label class="field"><span>Описание, до 300 знаков</span><textarea name="tAbout" rows="3" maxlength="300" data-pc-sme="tAbout" data-testid="pc-sme-about" placeholder="Чем занимаетесь, что поставляете, чем удобны партнёрам">${esc(f.tAbout)}</textarea></label>
+      <div class="pc-me-doc" data-testid="pc-sme-logo"><span>${icon(f.logo ? "file-check" : "image")}<span><strong>Логотип</strong><small>по желанию${f.logo ? " · приложен" : " · без логотипа показывается первая буква названия"}</small></span></span><button type="button" class="btn pc-btn-sm" data-pc-action="sme-logo" data-testid="pc-sme-logo-btn">${f.logo ? "Убрать" : "Приложить"}</button></div>
+      <fieldset class="pc-sup-modes"><legend>Контакты для партнёров · видны партнёрам сети в карточке</legend><div class="pc-me-two">${txt("tPerson", "Контактное лицо или отдел", f.tPerson, "Отдел продаж")}${txt("tPhone", "Телефон", f.tPhone, "+7 …")}${txt("tEmail", "Почта", f.tEmail, "opt@…")}${txt("tSite", "Сайт", f.tSite, "tandoor.…")}</div></fieldset>
+      <fieldset class="pc-sup-modes"><legend>Склад и самовывоз</legend><div class="pc-me-two">${txt("tAddr", "Адрес склада", f.tAddr, "Улица, дом, склад")}${txt("tHours", "Часы работы и отгрузки", f.tHours, "Пн–Пт 9:00–18:00")}</div></fieldset>
+      <fieldset class="pc-sup-modes"><legend>Реквизиты для счетов · видны партнёру только в его счёте</legend><div class="pc-me-two">${txt("tLegal", "Юридическое лицо", f.tLegal, "ООО «…»")}${txt("tInn", "ИНН", f.tInn, "10 или 12 цифр")}</div>
+        ${chk("tVat", "with", f.tVat === "with", "Работаю с НДС", "", "radio")}${chk("tVat", "without", f.tVat === "without", "Без НДС", "", "radio")}</fieldset>`)}
+    ${sec(3, "Что вы поставляете", `<fieldset class="pc-sup-modes"><legend>Категории · как при регистрации · сколько партнёров сети их ведут</legend><div class="pc-me-cats">${catsHtml(f)}</div></fieldset>
       ${txt("brands", "Бренды и производители", f.brands, "Например: Tandoor, Профильдорс")}
       <fieldset class="pc-sup-modes"><legend>Откуда ассортимент</legend>${A.SOURCE.map(([id, label]) => chk("source", id, f.source === id, label, id === "1c" ? "Каталог выгружается из вашей 1С, как для клиентов" : id === "none" ? "Партнёры увидят карточку без каталога и смогут запросить условия" : "", "radio")).join("")}</fieldset>`)}
-    ${sec(3, "Куда и как поставляете", `<fieldset class="pc-sup-modes"><legend>География</legend>${A.GEO.map(([id, label]) => chk("geo", id, f.geo === id, label, "", "radio")).join("")}</fieldset>
+    ${sec(4, "Куда и как поставляете", `<fieldset class="pc-sup-modes"><legend>География</legend>${A.GEO.map(([id, label]) => chk("geo", id, f.geo === id, label, "", "radio")).join("")}</fieldset>
       <fieldset class="pc-sup-modes"><legend>Получение</legend>${A.DELIV.map(([id, label]) => chk("deliv", id, f.deliv.includes(id), label, "")).join("")}</fieldset>`)}
-    ${sec(4, "Условия для партнёров", `<div class="pc-me-two">${txt("min", "Минимальный заказ", f.min, "Например: от 5 000 ₽")}</div>
+    ${sec(5, "Условия для партнёров", `<div class="pc-me-two">${txt("min", "Минимальный заказ", f.min, "Например: от 5 000 ₽")}</div>
       <fieldset class="pc-sup-modes"><legend>Оплата</legend>${A.PAY.map(([id, label]) => chk("pay", id, f.pay.includes(id), label, "")).join("")}</fieldset>`)}
-    ${sec(5, "Документы", `<div class="pc-me-docs">${A.DOCS.map(doc).join("")}</div><p class="small">Файлы видны только администрации RemCard. В прототипе вложения условные.</p>`)}
-    ${sec(6, "Согласие", chk("consent", "1", f.consent, "Согласен показывать условия партнёрам", "Название, категории, география, сроки и оплата будут видны партнёрам в списке «Поставщики». Дилерские цены — по выбранному правилу."))}
+    ${sec(6, "Документы", `<div class="pc-me-docs">${A.DOCS.map(doc).join("")}</div><p class="small">Файлы видны только администрации RemCard. В прототипе вложения условные.</p>`)}
+    ${sec(7, "Согласие", chk("consent", "1", f.consent, "Согласен показывать условия партнёрам", "Название, категории, география, сроки и оплата будут видны партнёрам в списке «Поставщики». Дилерские цены — по выбранному правилу."))}
     <div class="pc-me-live" data-pc-sme-live data-testid="pc-sme-live">${liveHtml(noIcon)}</div>
     <div class="row"><button type="button" class="btn primary" data-pc-action="sme-submit" data-testid="pc-sme-submit">${icon("send")} ${supMeVisible() && SME.st !== "moderation" ? "Сохранить и отправить" : "Отправить на модерацию"}</button><button type="button" class="btn" data-pc-action="sme-draft" data-testid="pc-sme-draft">Сохранить черновик</button><button type="button" class="btn" data-pc-action="sme-back">Отмена</button></div>
     <p class="small">Отправка заявки ничего не меняет в вашем каталоге для клиентов, ценах и заявках. Данные демонстрационные.</p></div>`;
@@ -223,6 +235,8 @@ export function handleSupMeAction(ctx, kind, id, el) {
   if (kind === "sme-goto") { to(false); rerender("pc-me"); window.scrollTo({ top: 0 }); return true; }
   if (kind === "sme-back") { SME.page = false; rerender("pc-me-apply"); window.scrollTo({ top: 0 }); return true; }
   if (kind === "sme-example") { const keep = form().consent; SME.form = A.example(); SME.form.consent = keep; rerender("pc-sme-example"); return true; }
+  if (kind === "sme-logo") { const f = form(); f.logo = !f.logo; rerender("pc-sme-logo-btn"); return true; }
+  if (kind === "sme-copy-profile") { const f = form(); Object.assign(f, { tName: NAME, tCity: CITY, tPhone: "+7 861 000-00-00", tEmail: "info@example.ru", tAbout: f.tAbout || "" }); config.notify("Скопировано из профиля один раз. Отредактируйте под поставщика: профиль партнёра не изменится."); rerender("pc-sme-copy"); return true; }
   if (kind === "sme-doc") { const f = form(); f.docs[id] = !f.docs[id]; rerender(`pc-sme-doc-btn-${id}`); return true; }
   if (kind === "sme-draft") { if (!["approved", "partial", "moderation"].includes(SME.st)) SME.st = "draft"; SME.page = false; config.notify("Черновик заявки сохранён."); rerender(); return true; }
   if (kind === "sme-submit") {
@@ -317,7 +331,7 @@ const catsHtml = (f) => api().catsFor(f.role).map(([id, label, n]) => chk("cats"
 export function handleSupMeInput(e) {
   const el = e.target.closest?.("[data-pc-sme]"); if (!el) return false;
   const f = form(); const k = el.dataset.pcSme;
-  if (el.type === "text") { if (e.type !== "input") return true; f[k] = String(el.value).slice(0, 80); }
+  if (el.type === "text" || el.tagName === "TEXTAREA") { if (e.type !== "input") return true; f[k] = String(el.value).slice(0, el.tagName === "TEXTAREA" ? 300 : 80); }
   else if (e.type === "change") {
     if (k === "consent") f.consent = el.checked;
     else if (el.type === "radio") {
