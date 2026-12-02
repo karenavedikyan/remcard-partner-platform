@@ -4,7 +4,12 @@ import type {
   RegistrationKind,
   RegistrationPreAuthConsentKind,
 } from "./types";
-import { readPersisted, removePersisted, writePersisted } from "./browser-persistence";
+import {
+  readPersisted,
+  registrationBrowserStorageDegraded,
+  removePersisted,
+  writePersisted,
+} from "./browser-persistence";
 
 export const REGISTRATION_PRE_AUTH_CONSENT_KINDS = [
   "PERSONAL_DATA",
@@ -186,12 +191,12 @@ export function savePreAuthConsentSnapshot(
   };
   const validated = validateSnapshotShape(snapshot, kind);
   if (!validated) return false;
+  // Consent handoff needs durable browser storage (local or session), not memory-only.
+  if (registrationBrowserStorageDegraded()) return false;
   const persisted = writePersisted(snapshotKey(kind), JSON.stringify(validated));
-  if (persisted) {
-    memorySnapshotByKind.delete(kind);
-    return true;
-  }
-  return false;
+  if (!persisted) return false;
+  memorySnapshotByKind.delete(kind);
+  return true;
 }
 
 export function clearPreAuthConsentSnapshot(kind: RegistrationKind): void {
@@ -279,6 +284,7 @@ export function bindPreAuthSnapshotToVerifiedUser(kind: RegistrationKind, userId
     return false;
   }
   if (snapshot.verifiedForUserId === userId) return true;
+  if (registrationBrowserStorageDegraded()) return false;
   const next: PreAuthConsentSnapshot = { ...snapshot, verifiedForUserId: userId };
   const persisted = writePersisted(snapshotKey(kind), JSON.stringify(next));
   if (!persisted) return false;

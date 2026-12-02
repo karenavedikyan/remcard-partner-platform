@@ -60,4 +60,33 @@ describe("registration browser persistence", () => {
     assert.equal(sessionStorage.getItem("gone"), null);
     assert.equal(readPersisted("gone"), null);
   });
+
+  it("memory-only write returns false (not durable)", () => {
+    (globalThis as { localStorage?: Storage }).localStorage = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("blocked");
+      },
+      removeItem: () => {
+        throw new Error("blocked");
+      },
+      clear: () => undefined,
+      key: () => null,
+      length: 0,
+    };
+    (globalThis as { sessionStorage?: Storage }).sessionStorage = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("blocked");
+      },
+      removeItem: () => {
+        throw new Error("blocked");
+      },
+      clear: () => undefined,
+      key: () => null,
+      length: 0,
+    };
+    assert.equal(writePersisted("mem-only", "v"), false);
+    assert.equal(readPersisted("mem-only"), "v");
+  });
 });

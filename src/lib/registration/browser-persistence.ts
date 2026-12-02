@@ -89,6 +89,7 @@ export function readPersisted(key: string): string | null {
 /**
  * Prefer localStorage; else sessionStorage; else memory.
  * Clears the sibling browser store so stale copies do not diverge.
+ * Returns true only when local or session accepted the write (not memory-only).
  */
 export function writePersisted(key: string, value: string): boolean {
   const local = getLocalStorageBackend();
@@ -122,7 +123,7 @@ export function writePersisted(key: string, value: string): boolean {
   }
 
   memoryStore.set(key, value);
-  return true;
+  return false;
 }
 
 /** Remove from localStorage, sessionStorage, and memory. */
