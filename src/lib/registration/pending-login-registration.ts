@@ -4,6 +4,7 @@ import {
   buildJoinHref,
   loadRegistrationDraft,
   loadRegistrationWizardState,
+  resolveRegistrationInviteContext,
 } from "./draft";
 import { isJoinRegistrationKind } from "./join-finish";
 import { loadPreAuthConsentSnapshot } from "./pre-auth-consent";
@@ -74,17 +75,26 @@ export function shouldInspectLocalRegistrationOnLogin(input: {
  */
 export function resolvePendingLoginRegistrationFromStorage(): PendingLoginRegistrationResolution {
   const kind = resolveJoinKindFromLocalRegistrationState();
+  const inviteContext = resolveRegistrationInviteContext();
   if (kind && draftHasNameAndCity(kind)) {
     return {
       mode: "finish",
       kind,
-      returnTo: buildJoinFinishHref({ kind }),
+      returnTo: buildJoinFinishHref({
+        kind,
+        invite: inviteContext.invite,
+        returnTo: inviteContext.returnTo,
+      }),
     };
   }
   const joinKind = kind && isJoinRegistrationKind(kind) ? kind : null;
   return {
     mode: "join",
     kind: joinKind,
-    returnTo: buildJoinHref({ role: joinKind }),
+    returnTo: buildJoinHref({
+      role: joinKind,
+      invite: inviteContext.invite,
+      returnTo: inviteContext.returnTo,
+    }),
   };
 }

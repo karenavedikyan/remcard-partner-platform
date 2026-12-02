@@ -2,15 +2,20 @@ import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 import { clearPersistedMemoryForTests } from "./browser-persistence.ts";
 import {
+  buildJoinHref,
   clearAllRegistrationDrafts,
+  clearDraftOnOwnerMismatch,
   loadRegistrationDraft,
+  loadRegistrationInviteContext,
   loadRegistrationWizardState,
   mergeRegistrationDraftFields,
   REGISTRATION_DRAFT_TTL_MS,
   saveRegistrationDraft,
+  saveRegistrationInviteContext,
   saveRegistrationWizardState,
 } from "./draft.ts";
 import { resolvePendingLoginRegistrationFromStorage } from "./pending-login-registration.ts";
+import { resolveAgentRegistrationCompleteHref } from "./routing.ts";
 
 class MemoryStorage implements Storage {
   private map = new Map<string, string>();
@@ -100,5 +105,42 @@ describe("registration draft", () => {
     assert.equal(loadRegistrationDraft("store")?.fields.displayName, "Магазин");
     assert.ok(localStorage.getItem("remcard.registration.draft.v1:store"));
     assert.equal(sessionStorage.getItem("remcard.registration.draft.v1:store"), null);
+  });
+
+  it("persists invite from returnTo and survives a new tab without query", () => {
+    saveRegistrationInviteContext({ returnTo: "/invite/INVITE-QA" });
+    saveRegistrationWizardState({ step: "auth", kind: "agent", updatedAt: Date.now() });
+    saveRegistrationDraft("agent", { displayName: "Алекс", city: "Москва" }, "user-a");
+    sessionStorage.clear();
+    assert.equal(loadRegistrationInviteContext()?.invite, "INVITE-QA");
+    assert.equal(resolveAgentRegistrationCompleteHref({}), "/invite/INVITE-QA");
+    assert.match(buildJoinHref({ role: "agent" }), /invite=INVITE-QA/);
+    assert.match(buildJoinHref({ role: "agent" }), /returnTo=%2Finvite%2FINVITE-QA/);
+    const pending = resolvePendingLoginRegistrationFromStorage();
+    assert.equal(pending.mode, "finish");
+    if (pending.mode === "finish") {
+      assert.match(pending.returnTo, /invite=INVITE-QA/);
+      assert.match(pending.returnTo, /returnTo=%2Finvite%2FINVITE-QA/);
+    }
+  });
+
+  it("falls back to /partners when invite is absent", () => {
+    assert.equal(resolveAgentRegistrationCompleteHref({}), "/partners");
+    assert.equal(buildJoinHref({ role: "agent" }), "/join?role=agent");
+  });
+
+  it("clears invite when draft owner mismatches", () => {
+    saveRegistrationDraft("agent", { displayName: "Алекс", city: "Москва" }, "user-a");
+    saveRegistrationInviteContext({ invite: "INVITE-QA", returnTo: "/invite/INVITE-QA" });
+    assert.equal(clearDraftOnOwnerMismatch("user-b"), true);
+    assert.equal(loadRegistrationInviteContext(), null);
+    assert.equal(resolveAgentRegistrationCompleteHref({}), "/partners");
+  });
+
+  it("clears invite with clearAllRegistrationDrafts", () => {
+    saveRegistrationInviteContext({ invite: "TOK-1" });
+    assert.ok(loadRegistrationInviteContext()?.invite);
+    clearAllRegistrationDrafts();
+    assert.equal(loadRegistrationInviteContext(), null);
   });
 });

@@ -16,11 +16,14 @@ import {
   buildLegacyOnboardingLoginHref,
   clearAllRegistrationDrafts,
   clearDraftOnOwnerMismatch,
+  clearRegistrationInviteContext,
   getRegistrationDraftOwner,
   loadRegistrationDraft,
   loadRegistrationWizardState,
   maybeStorageRecoveryNotice,
   mergeRegistrationDraftFields,
+  resolveRegistrationInviteContext,
+  saveRegistrationInviteContext,
   saveRegistrationWizardState,
 } from "@/lib/registration/draft";
 import {
@@ -89,10 +92,19 @@ export function RegistrationJoinFlow() {
   const inviteToken = searchParams.get("invite");
   const contextReturnTo = searchParams.get("returnTo");
 
-  const joinContext = useMemo(
-    () => ({ invite: inviteToken, returnTo: contextReturnTo }),
-    [inviteToken, contextReturnTo],
-  );
+  useEffect(() => {
+    if (inviteToken || contextReturnTo) {
+      saveRegistrationInviteContext({ invite: inviteToken, returnTo: contextReturnTo });
+    }
+  }, [inviteToken, contextReturnTo]);
+
+  const joinContext = useMemo(() => {
+    const resolved = resolveRegistrationInviteContext({
+      invite: inviteToken,
+      returnTo: contextReturnTo,
+    });
+    return { invite: resolved.invite, returnTo: resolved.returnTo };
+  }, [inviteToken, contextReturnTo]);
 
   const [caps, setCaps] = useState<RegistrationCapabilities | null>(null);
   const [storageNotice] = useState(() => maybeStorageRecoveryNotice());
@@ -111,6 +123,7 @@ export function RegistrationJoinFlow() {
   useScrollToStepTop(flowRef, step);
   const finishLock = useRef(false);
   const phaseFinishAppliedKeyRef = useRef<string | null>(null);
+  const postFinishHrefRef = useRef<string | null>(null);
   const idempotencyKey = useRef(`join-reg-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
   const finishHref = useMemo(
@@ -476,14 +489,24 @@ export function RegistrationJoinFlow() {
         }
       }
 
+      const completeHref = resolveAgentRegistrationCompleteHref(joinContext);
+      postFinishHrefRef.current = completeHref;
       clearAllRegistrationDrafts();
       if (directionsPersistFailed) {
         // Keep finishLock so the finish effect does not retry and wipe the soft error.
+        // Re-stash invite so «В кабинет» still reaches /invite after draft wipe.
+        if (joinContext.invite) {
+          saveRegistrationInviteContext({
+            invite: joinContext.invite,
+            returnTo: joinContext.returnTo,
+          });
+        }
         setDirectionsSaveError(REGISTRATION_DIRECTIONS_SAVE_FAILED_MESSAGE);
         setBusy(false);
         return;
       }
-      router.replace(resolveAgentRegistrationCompleteHref(joinContext));
+      router.replace(completeHref);
+      clearRegistrationInviteContext();
       router.refresh();
     } catch (e) {
       setError(mapJoinFinishError(e));
@@ -705,7 +728,11 @@ export function RegistrationJoinFlow() {
               <Button
                 type="button"
                 onClick={() => {
-                  router.replace(resolveAgentRegistrationCompleteHref(joinContext));
+                  const href =
+                    postFinishHrefRef.current ??
+                    resolveAgentRegistrationCompleteHref(joinContext);
+                  router.replace(href);
+                  clearRegistrationInviteContext();
                   router.refresh();
                 }}
               >

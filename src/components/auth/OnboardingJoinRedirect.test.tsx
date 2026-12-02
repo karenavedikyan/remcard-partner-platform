@@ -4,6 +4,7 @@ import { OnboardingJoinRedirect } from "./OnboardingJoinRedirect";
 import {
   clearAllRegistrationDrafts,
   saveRegistrationDraft,
+  saveRegistrationInviteContext,
   saveRegistrationWizardState,
 } from "@/lib/registration/draft";
 import {
@@ -87,6 +88,25 @@ describe("OnboardingJoinRedirect", () => {
     render(<OnboardingJoinRedirect />);
     await waitFor(() => {
       expect(replace).toHaveBeenCalledWith("/join?phase=finish&role=agent");
+    });
+  });
+
+  it("new tab: finish redirect keeps stored invite without query", async () => {
+    saveRegistrationWizardState({ step: "auth", kind: "agent", updatedAt: Date.now() });
+    saveRegistrationDraft("agent", { displayName: "Алекс", city: "Москва" });
+    saveRegistrationInviteContext({
+      invite: "INVITE-BOT",
+      returnTo: "/invite/INVITE-BOT",
+    });
+    sessionStorage.clear();
+
+    render(<OnboardingJoinRedirect />);
+    await waitFor(() => {
+      expect(replace).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /\/join\?phase=finish&role=agent&invite=INVITE-BOT&returnTo=%2Finvite%2FINVITE-BOT/,
+        ),
+      );
     });
   });
 });

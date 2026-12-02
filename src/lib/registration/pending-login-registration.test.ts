@@ -4,6 +4,7 @@ import { saveAuthLoginPending, clearAuthLoginPending } from "../auth-login-pendi
 import {
   clearAllRegistrationDrafts,
   saveRegistrationDraft,
+  saveRegistrationInviteContext,
   saveRegistrationWizardState,
 } from "./draft.ts";
 import {
@@ -147,6 +148,24 @@ describe("pending login registration", () => {
     if (pending.mode === "finish") {
       assert.equal(pending.kind, "agent");
       assert.match(pending.returnTo, /phase=finish/);
+    }
+  });
+
+  it("new tab finish href keeps stored invite without query", () => {
+    saveRegistrationWizardState({ step: "auth", kind: "specialist", updatedAt: Date.now() });
+    saveRegistrationDraft("specialist", { displayName: "Иван", city: "Казань" });
+    saveRegistrationInviteContext({
+      invite: "INVITE-TAB",
+      returnTo: "/invite/INVITE-TAB",
+    });
+    sessionStorage.clear();
+    const pending = resolvePendingLoginRegistrationFromStorage();
+    assert.equal(pending.mode, "finish");
+    if (pending.mode === "finish") {
+      assert.match(pending.returnTo, /phase=finish/);
+      assert.match(pending.returnTo, /role=specialist/);
+      assert.match(pending.returnTo, /invite=INVITE-TAB/);
+      assert.match(pending.returnTo, /returnTo=%2Finvite%2FINVITE-TAB/);
     }
   });
 });

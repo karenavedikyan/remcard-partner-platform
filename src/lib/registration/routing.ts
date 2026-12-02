@@ -1,4 +1,5 @@
 import { sanitizeReturnTo } from "@/lib/auth-flow";
+import { resolveRegistrationInviteContext } from "./draft";
 import type { RegistrationKind } from "./types";
 import { isJoinRegistrationKind } from "./join-finish";
 
@@ -41,13 +42,22 @@ export function buildJoinAuthReturnTo(input: {
 export function resolveAgentRegistrationCompleteHref(input: {
   invite?: string | null;
   returnTo?: string | null;
+  /** When false, skip persisted invite fallback (default true). */
+  useStoredInvite?: boolean;
 }): string {
-  const invite = input.invite?.trim();
+  const resolved =
+    input.useStoredInvite === false
+      ? { invite: input.invite?.trim() || null, returnTo: input.returnTo ?? null }
+      : resolveRegistrationInviteContext({
+          invite: input.invite,
+          returnTo: input.returnTo,
+        });
+  const invite = resolved.invite?.trim();
   if (invite && /^[\w-]+$/.test(invite)) {
     const invitePath = `/invite/${invite}`;
     if (sanitizeReturnTo(invitePath)) return invitePath;
   }
-  const safe = sanitizeReturnTo(input.returnTo);
+  const safe = sanitizeReturnTo(resolved.returnTo);
   if (safe && !safe.startsWith("/join")) return safe;
   return "/partners";
 }
