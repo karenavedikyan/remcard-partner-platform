@@ -109,15 +109,18 @@ describe("PartnerInviteDialog keeps the receiving-direction draft across directi
   it("keeps an excluded category excluded, distinct from 0%, and sends exactly the restored draft", async () => {
     render(dialog(target("t-1")));
     await fillDraft();
-    const exclude = screen.getAllByLabelText("Исключить");
-    await userEvent.click(exclude[2]!);
+    await userEvent.click(screen.getByRole("checkbox", { name: "Краска / ЛКМ" }));
 
     await pickDirection(/Мы будем рекомендовать/);
     await pickDirection(/Нас будут рекомендовать/);
 
-    const toggles = screen.getAllByLabelText("Исключить") as HTMLInputElement[];
-    expect(toggles.map((t) => t.checked)).toEqual([false, false, true]);
+    const doors = screen.getByRole("checkbox", { name: "Двери" }) as HTMLInputElement;
+    const flooring = screen.getByRole("checkbox", { name: "Напольные покрытия" }) as HTMLInputElement;
+    const paint = screen.getByRole("checkbox", { name: "Краска / ЛКМ" }) as HTMLInputElement;
+    expect([doors.checked, flooring.checked, paint.checked]).toEqual([true, true, false]);
     expect(percent("Напольные покрытия").value).toBe("0");
+    expect(screen.getByText("не участвует")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Процент: Краска / ЛКМ")).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: "Отправить приглашение" }));
     await waitFor(() => expect(invitePosts()).toHaveLength(1));
