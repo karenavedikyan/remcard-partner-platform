@@ -5,6 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthFlow } from "./AuthFlow";
 import { CookieConsentProvider } from "@/contexts/CookieConsentContext";
 import { COOKIE_CONSENT_HTTP, COOKIE_CONSENT_KEY } from "@/lib/cookie-consent";
+import {
+  AUTH_LOGIN_PENDING_STORAGE_KEY,
+  clearAuthLoginPending,
+  saveAuthLoginPending,
+} from "@/lib/auth-login-pending";
 
 function render(ui: ReactElement) {
   return rtlRender(ui, { wrapper: CookieConsentProvider });
@@ -49,6 +54,7 @@ const readyReadiness = {
 describe("AuthFlow", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearAuthLoginPending();
     localStorage.removeItem(COOKIE_CONSENT_KEY);
     document.cookie = `${COOKIE_CONSENT_HTTP}=;path=/;max-age=0`;
     vi.stubGlobal("open", vi.fn());
@@ -386,7 +392,7 @@ describe("AuthFlow", () => {
     await ui.click(screen.getByRole("button", { name: /получить код повторно/i }));
     expect(openSpy).toHaveBeenCalledTimes(2);
     await waitFor(() => {
-      expect(screen.getByRole("status")).toHaveTextContent(/дождитесь кода/i);
+      expect(screen.getByRole("status")).toHaveTextContent(/снова открыли max/i);
     });
   });
 
@@ -401,5 +407,106 @@ describe("AuthFlow", () => {
     expect(maxBtn).toBeDisabled();
     await ui.click(maxBtn);
     expect(openSpy).not.toHaveBeenCalled();
+  });
+
+  it("persists waiting-for-code step and restores it after remount", async () => {
+    vi.mocked(getAuthMe).mockResolvedValue({ user: null });
+    const ui = userEvent.setup();
+    const { unmount } = render(<AuthFlow returnTo="/scanner" />);
+    await screen.findByRole("heading", { name: /с возвращением/i });
+    await ui.click(screen.getByRole("button", { name: /продолжить с telegram/i }));
+    await screen.findByRole("heading", { name: /введите одноразовый код/i });
+    expect(screen.getByRole("status")).toHaveTextContent(/код пришёл в чат telegram/i);
+    expect(sessionStorage.getItem(AUTH_LOGIN_PENDING_STORAGE_KEY)).toBeTruthy();
+    unmount();
+
+    render(<AuthFlow returnTo="/scanner" />);
+    expect(await screen.findByRole("heading", { name: /введите одноразовый код/i })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(/telegram/i);
+  });
+
+  it("opens code step via «У меня уже есть код» without opening messenger", async () => {
+    vi.mocked(getAuthMe).mockResolvedValue({ user: null });
+    const openSpy = vi.mocked(window.open);
+    const ui = userEvent.setup();
+    render(<AuthFlow returnTo="/scanner" />);
+    await screen.findByRole("heading", { name: /с возвращением/i });
+    await ui.click(screen.getByRole("button", { name: /у меня уже есть код/i }));
+    expect(await screen.findByRole("heading", { name: /введите одноразовый код/i })).toBeInTheDocument();
+    expect(openSpy).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(AUTH_LOGIN_PENDING_STORAGE_KEY)).toBeTruthy();
+  });
+
+  it("consumes loginKey from the bot link and finishes login without OTP", async () => {
+    let sessionActive = false;
+    vi.mocked(getAuthMe).mockImplementation(async () => ({
+      user: sessionActive ? { id: "store-1", role: "PRO" } : null,
+    }));
+    vi.mocked(remcardFetch).mockImplementation(async (path, init) => {
+      if (path === "/api/auth/verify-code") {
+        expect(init?.body).toEqual({
+          loginKey: "AbCdEfGhIjKlMnOpQrStUvWx",
+          entrySite: "prof",
+        });
+        sessionActive = true;
+        return { ok: true };
+      }
+      if (path === "/api/account/cabinet-readiness") {
+        return readyReadiness;
+      }
+      return { ok: true };
+    });
+
+    render(<AuthFlow returnTo="/scanner" loginKey="AbCdEfGhIjKlMnOpQrStUvWx" />);
+
+    await waitFor(() => {
+      expect(remcardFetch).toHaveBeenCalledWith("/api/auth/verify-code", {
+        method: "POST",
+        body: { loginKey: "AbCdEfGhIjKlMnOpQrStUvWx", entrySite: "prof" },
+      });
+    });
+    await waitFor(() => {
+      expect(replace).toHaveBeenCalledWith("/scanner");
+    });
+    expect(screen.queryByPlaceholderText("000000")).not.toBeInTheDocument();
+  });
+
+  it("shows get-new-code screen for expired or used loginKey", async () => {
+    vi.mocked(getAuthMe).mockResolvedValue({ user: null });
+    vi.mocked(remcardFetch).mockImplementation(async (path) => {
+      if (path === "/api/auth/verify-code") {
+        throw new RemcardApiError(401, "gone", { error: "Неверный или просроченный код" });
+      }
+      return { ok: true };
+    });
+    const ui = userEvent.setup();
+    render(<AuthFlow loginKey="AbCdEfGhIjKlMnOpQrStUvWx" checkSessionOnMount={false} />);
+
+    expect(await screen.findByRole("heading", { name: /ссылка больше не действует/i })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/недействительна|уже использована/i);
+    await ui.click(screen.getByRole("button", { name: /получить новый код/i }));
+    expect(await screen.findByRole("heading", { name: /с возвращением/i })).toBeInTheDocument();
+  });
+
+  it("shows wrong-site message for loginKey bound to another cabinet", async () => {
+    vi.mocked(remcardFetch).mockImplementation(async (path) => {
+      if (path === "/api/auth/verify-code") {
+        throw new RemcardApiError(401, "site", {
+          error: "Код выдан для другого кабинета. Запросите новый код, начав вход на нужном сайте.",
+        });
+      }
+      return { ok: true };
+    });
+    render(<AuthFlow loginKey="AbCdEfGhIjKlMnOpQrStUvWx" checkSessionOnMount={false} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/другого кабинета/i);
+    expect(screen.getByRole("button", { name: /получить новый код/i })).toBeInTheDocument();
+  });
+
+  it("keeps restoring pending TELEGRAM provider after saveAuthLoginPending", async () => {
+    vi.mocked(getAuthMe).mockResolvedValue({ user: null });
+    saveAuthLoginPending("TELEGRAM");
+    render(<AuthFlow returnTo="/scanner" />);
+    expect(await screen.findByRole("heading", { name: /введите одноразовый код/i })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(/telegram/i);
   });
 });

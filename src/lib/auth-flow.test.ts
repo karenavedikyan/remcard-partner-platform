@@ -5,6 +5,8 @@ import {
   isAuthFlowComplete,
   mapAccessDeniedMessage,
   mapVerifyCodeError,
+  messengerCodeResendHint,
+  messengerCodeWaitHint,
   resolveAuthFlowFromReadiness,
   resolveDestinationAfterAuth,
   resolveReadyRegistrationAgentJoinDestination,
@@ -357,5 +359,18 @@ describe("sessionRetryMessage", () => {
     assert.doesNotMatch(sessionRetryMessage("network"), /неверный/i);
     assert.doesNotMatch(sessionRetryMessage("server"), /неверный/i);
     assert.match(sessionRetryMessage("session_lost"), /войдите/i);
+  });
+});
+
+describe("messenger code hints and verify errors", () => {
+  it("points users back to the messenger chat", () => {
+    assert.match(messengerCodeWaitHint("MAX"), /код пришёл в чат max/i);
+    assert.match(messengerCodeResendHint("TELEGRAM"), /telegram/i);
+    assert.match(
+      mapVerifyCodeError(401, {
+        error: "Код выдан для другого кабинета. Запросите новый код, начав вход на нужном сайте.",
+      }),
+      /другого кабинета/i,
+    );
   });
 });

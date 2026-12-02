@@ -50,6 +50,8 @@ export type AuthFlowStep =
   | "checking_session"
   | "provider"
   | "code"
+  | "login_key"
+  | "login_key_invalid"
   | "loading_readiness"
   | "consents"
   | "access_denied"
@@ -168,6 +170,10 @@ export function mapVerifyCodeError(
     return "Слишком много попыток. Подождите и повторите.";
   }
   if (status === 401) {
+    const detail = body?.error ?? body?.message ?? "";
+    if (/другого кабинета|другого сайта|entrySite|другой сайт/i.test(detail)) {
+      return detail || "Код выдан для другого кабинета. Запросите новый код на этом сайте.";
+    }
     return "Неверный или просроченный код. Запросите новый в боте.";
   }
   if (status === 404) {
@@ -183,6 +189,16 @@ export function mapVerifyCodeError(
     return "Временная ошибка сервера. Попробуйте позже.";
   }
   return body?.error ?? body?.message ?? "Не удалось выполнить вход.";
+}
+
+export function messengerCodeWaitHint(provider: AuthLoginProvider): string {
+  const name = provider === "MAX" ? "MAX" : "Telegram";
+  return `Код пришёл в чат ${name} — откройте его там и вернитесь сюда.`;
+}
+
+export function messengerCodeResendHint(provider: AuthLoginProvider): string {
+  const name = provider === "MAX" ? "MAX" : "Telegram";
+  return `Снова открыли ${name}. Код пришёл в чат — откройте его там и вернитесь сюда.`;
 }
 
 export function mapPostLoginBlocked(user: AuthUser | null): string | null {

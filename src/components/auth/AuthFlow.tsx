@@ -23,6 +23,8 @@ import {
   mapAccessDeniedMessage,
   mapPostLoginBlocked,
   mapVerifyCodeError,
+  messengerCodeResendHint,
+  messengerCodeWaitHint,
   messengerLoginUrl,
   resolveAuthFlowFromReadiness,
   resolveDestinationAfterAuth,
@@ -31,6 +33,18 @@ import {
   type AuthFlowStep,
   type AuthLoginProvider,
 } from "@/lib/auth-flow";
+import {
+  buildVerifyCodeBody,
+  buildVerifyLoginKeyBody,
+  mapLoginKeyError,
+  sanitizeLoginKey,
+  stripLoginKeyFromSearch,
+} from "@/lib/auth-login-key";
+import {
+  clearAuthLoginPending,
+  loadAuthLoginPending,
+  saveAuthLoginPending,
+} from "@/lib/auth-login-pending";
 import { getMaxBotLoginUrl, getTelegramBotLoginUrl } from "@/lib/auth-config";
 import {
   applyRegistrationPreAuthConsentHandoff,
@@ -57,6 +71,8 @@ type AuthFlowProps = {
   reason?: string;
   /** Legacy hint only; session is always checked on mount. */
   initialStep?: AuthFlowStep;
+  /** One-time key from bot «Войти в кабинет» deep link (`/login?loginKey=`). */
+  loginKey?: string | null;
   /** Agent registration via /join uses finish step instead of legacy onboarding. */
   registrationAgentJoin?: boolean;
   /** Local pre-auth acknowledgement before opening MAX/Telegram (join registration only). */
@@ -84,19 +100,17 @@ function openMessengerForLogin(url: string) {
   window.open(url, "_blank", "noopener,noreferrer");
 }
 
-function messengerWaitHint(provider: AuthLoginProvider): string {
-  const name = provider === "MAX" ? "MAX" : "Telegram";
-  return `Откройте ${name}, дождитесь кода и вернитесь к этой форме.`;
-}
-
-function messengerResendHint(provider: AuthLoginProvider): string {
-  const name = provider === "MAX" ? "MAX" : "Telegram";
-  return `Снова открыли ${name} с входом для кабинета партнёра. Дождитесь кода и введите его здесь.`;
+function stripLoginKeyFromAddressBar() {
+  if (typeof window === "undefined") return;
+  const nextSearch = stripLoginKeyFromSearch(window.location.search);
+  const next = `${window.location.pathname}${nextSearch}${window.location.hash}`;
+  window.history.replaceState(window.history.state, "", next);
 }
 
 export function AuthFlow({
   returnTo,
   reason,
+  loginKey: loginKeyProp = null,
   registrationAgentJoin,
   registrationMessengerGateReady = true,
   registrationJoinKind = null,
@@ -109,12 +123,17 @@ export function AuthFlow({
   const codeConsumedRef = useRef(false);
   const flowActiveRef = useRef(true);
   const preAuthHandoffLock = useRef(false);
-  const [step, setStep] = useState<AuthFlowStep>(checkSessionOnMount ? "checking_session" : "provider");
+  const loginKeyConsumedRef = useRef(false);
+  const sanitizedLoginKey = sanitizeLoginKey(loginKeyProp);
+  const [step, setStep] = useState<AuthFlowStep>(() => {
+    if (sanitizedLoginKey) return "login_key";
+    return checkSessionOnMount ? "checking_session" : "provider";
+  });
   const [provider, setProvider] = useState<AuthLoginProvider>("MAX");
   const [code, setCode] = useState("");
   const [readiness, setReadiness] = useState<CabinetReadiness | null>(null);
   const [error, setError] = useState("");
-  const [booting, setBooting] = useState(checkSessionOnMount);
+  const [booting, setBooting] = useState(() => Boolean(sanitizedLoginKey) || checkSessionOnMount);
   const [loading, setLoading] = useState(false);
   const [retryKind, setRetryKind] = useState<RetryKind>("network");
   const [consentResetToken, setConsentResetToken] = useState(0);
@@ -122,6 +141,36 @@ export function AuthFlow({
 
   const telegramBotUrl = getTelegramBotLoginUrl();
   const maxBotUrl = getMaxBotLoginUrl();
+
+  const showProviderStep = useCallback(() => {
+    setError("");
+    setResendStatus("");
+    setStep("provider");
+  }, []);
+
+  const showCodeStep = useCallback(
+    (nextProvider: AuthLoginProvider, hint: string, options?: { openMessenger?: boolean }) => {
+      setProvider(nextProvider);
+      setError("");
+      setResendStatus(hint);
+      saveAuthLoginPending(nextProvider);
+      setStep("code");
+      if (options?.openMessenger) {
+        openMessengerForLogin(messengerLoginUrl(nextProvider, maxBotUrl, telegramBotUrl));
+      }
+    },
+    [maxBotUrl, telegramBotUrl],
+  );
+
+  const restorePendingCodeStep = useCallback((): boolean => {
+    const pending = loadAuthLoginPending();
+    if (!pending) return false;
+    setProvider(pending.provider);
+    setError("");
+    setResendStatus(messengerCodeWaitHint(pending.provider));
+    setStep("code");
+    return true;
+  }, []);
 
   const finishFlow = useCallback(
     (r: CabinetReadiness) => {
@@ -176,6 +225,7 @@ export function AuthFlow({
           setStep("session_retry");
           return;
         }
+        if (restorePendingCodeStep()) return;
         setStep("provider");
         return;
       }
@@ -194,7 +244,7 @@ export function AuthFlow({
       setError(sessionRetryMessage(kind === "network" ? "network" : "server"));
       setStep("session_retry");
     },
-    [],
+    [restorePendingCodeStep],
   );
 
   const reloadReadiness = useCallback(async (): Promise<CabinetReadiness | null> => {
@@ -273,6 +323,94 @@ export function AuthFlow({
     [registrationAgentJoin, registrationJoinKind, reloadReadiness, surfacePreAuthHandoffError],
   );
 
+  const completeAfterVerify = useCallback(
+    async (userId: string | undefined) => {
+      clearAuthLoginPending();
+      const meResult = await fetchAuthMeSafe();
+      if (!meResult.ok) {
+        handleSessionFailure(meResult.kind, meResult.status);
+        return;
+      }
+      const verifiedUserId = meResult.data.user?.id ?? userId;
+      if (verifiedUserId) {
+        onAuthenticated?.(verifiedUserId);
+      }
+      const blocked = mapPostLoginBlocked(meResult.data.user ?? null);
+      if (blocked) {
+        setError(blocked);
+        setStep("blocked");
+        return;
+      }
+
+      const snapshot =
+        registrationJoinKind != null ? loadPreAuthConsentSnapshot(registrationJoinKind) : null;
+      if (snapshot && verifiedUserId) {
+        markPreAuthHandoffPending(snapshot.registrationKind, snapshot.attemptId);
+        bindPreAuthSnapshotToVerifiedUser(snapshot.registrationKind, verifiedUserId);
+      }
+
+      setStep("loading_readiness");
+      const readinessResult = await fetchReadinessSafe();
+      if (!readinessResult.ok) {
+        handleSessionFailure(readinessResult.kind, readinessResult.status);
+        return;
+      }
+      let readinessData = readinessResult.data;
+      if (verifiedUserId && registrationAgentJoin && registrationJoinKind) {
+        const handoff = await maybeApplyPreAuthHandoff(verifiedUserId, readinessData);
+        if (handoff.action === "stop") {
+          return;
+        }
+        readinessData = handoff.readiness;
+      }
+      applyReadiness(readinessData);
+    },
+    [
+      applyReadiness,
+      handleSessionFailure,
+      maybeApplyPreAuthHandoff,
+      onAuthenticated,
+      registrationAgentJoin,
+      registrationJoinKind,
+    ],
+  );
+
+  const consumeLoginKey = useCallback(
+    async (key: string, isActive: () => boolean) => {
+      if (loginKeyConsumedRef.current) return;
+      loginKeyConsumedRef.current = true;
+      setBooting(true);
+      setStep("login_key");
+      setError("");
+      stripLoginKeyFromAddressBar();
+      try {
+        await remcardFetch("/api/auth/verify-code", {
+          method: "POST",
+          body: buildVerifyLoginKeyBody(key),
+        });
+        if (!isActive()) return;
+        codeConsumedRef.current = true;
+        await completeAfterVerify(undefined);
+      } catch (caught) {
+        if (!isActive()) return;
+        if (caught instanceof RemcardApiError) {
+          if (caught.status === 403) {
+            setError(mapLoginKeyError(caught.status, caught.body));
+            setStep("blocked");
+            return;
+          }
+          setError(mapLoginKeyError(caught.status, caught.body));
+        } else {
+          setError("Не удалось выполнить вход по ссылке.");
+        }
+        setStep("login_key_invalid");
+      } finally {
+        if (isActive()) setBooting(false);
+      }
+    },
+    [completeAfterVerify],
+  );
+
   const runSessionCheck = useCallback(
     async (isActive: () => boolean) => {
       setError("");
@@ -338,22 +476,35 @@ export function AuthFlow({
   const runSessionCheckRef = useRef(runSessionCheck);
   runSessionCheckRef.current = runSessionCheck;
 
+  const consumeLoginKeyRef = useRef(consumeLoginKey);
+  consumeLoginKeyRef.current = consumeLoginKey;
+
   useEffect(() => {
     flowActiveRef.current = true;
     let active = true;
     const isActive = () => active && flowActiveRef.current;
+    const key = sanitizeLoginKey(loginKeyProp);
+    if (key) {
+      void consumeLoginKeyRef.current(key, isActive);
+      return () => {
+        active = false;
+        flowActiveRef.current = false;
+      };
+    }
     if (checkSessionOnMount) {
       setBooting(true);
       void runSessionCheckRef.current(isActive);
-    } else {
+    } else if (!restorePendingCodeStep()) {
       setStep("provider");
+      setBooting(false);
+    } else {
       setBooting(false);
     }
     return () => {
       active = false;
       flowActiveRef.current = false;
     };
-  }, [checkSessionOnMount]);
+  }, [checkSessionOnMount, loginKeyProp, restorePendingCodeStep]);
 
   const retrySessionCheck = useCallback(async () => {
     if (submitLock.current || loading || booting) return;
@@ -374,14 +525,20 @@ export function AuthFlow({
         setError("Сначала примите обязательные соглашения на предыдущем шаге.");
         return;
       }
-      setProvider(next);
-      setError("");
-      setResendStatus(messengerWaitHint(next));
-      setStep("code");
-      openMessengerForLogin(messengerLoginUrl(next, maxBotUrl, telegramBotUrl));
+      showCodeStep(next, messengerCodeWaitHint(next), { openMessenger: true });
     },
-    [maxBotUrl, registrationAgentJoin, registrationMessengerGateReady, telegramBotUrl],
+    [registrationAgentJoin, registrationMessengerGateReady, showCodeStep],
   );
+
+  const alreadyHaveCode = useCallback(() => {
+    if (registrationAgentJoin && !registrationMessengerGateReady) {
+      setError("Сначала примите обязательные соглашения на предыдущем шаге.");
+      return;
+    }
+    const pending = loadAuthLoginPending();
+    const next = pending?.provider ?? provider;
+    showCodeStep(next, messengerCodeWaitHint(next));
+  }, [provider, registrationAgentJoin, registrationMessengerGateReady, showCodeStep]);
 
   const resendCode = useCallback(() => {
     if (registrationAgentJoin && !registrationMessengerGateReady) {
@@ -389,8 +546,9 @@ export function AuthFlow({
       return;
     }
     setError("");
+    saveAuthLoginPending(provider);
     openMessengerForLogin(messengerLoginUrl(provider, maxBotUrl, telegramBotUrl));
-    setResendStatus(messengerResendHint(provider));
+    setResendStatus(messengerCodeResendHint(provider));
   }, [maxBotUrl, provider, registrationAgentJoin, registrationMessengerGateReady, telegramBotUrl]);
 
   const submitCode = useCallback(
@@ -409,49 +567,11 @@ export function AuthFlow({
       try {
         await remcardFetch("/api/auth/verify-code", {
           method: "POST",
-          body: { code, entrySite: "prof" },
+          body: buildVerifyCodeBody(code),
         });
         codeConsumedRef.current = true;
         setCode("");
-
-        const meResult = await fetchAuthMeSafe();
-        if (!meResult.ok) {
-          handleSessionFailure(meResult.kind, meResult.status);
-          return;
-        }
-        const userId = meResult.data.user?.id;
-        if (userId) {
-          onAuthenticated?.(userId);
-        }
-        const blocked = mapPostLoginBlocked(meResult.data.user ?? null);
-        if (blocked) {
-          setError(blocked);
-          setStep("blocked");
-          return;
-        }
-
-        const snapshot =
-          registrationJoinKind != null ? loadPreAuthConsentSnapshot(registrationJoinKind) : null;
-        if (snapshot && userId) {
-          markPreAuthHandoffPending(snapshot.registrationKind, snapshot.attemptId);
-          bindPreAuthSnapshotToVerifiedUser(snapshot.registrationKind, userId);
-        }
-
-        setStep("loading_readiness");
-        const readinessResult = await fetchReadinessSafe();
-        if (!readinessResult.ok) {
-          handleSessionFailure(readinessResult.kind, readinessResult.status);
-          return;
-        }
-        let readinessData = readinessResult.data;
-        if (userId && registrationAgentJoin && registrationJoinKind) {
-          const handoff = await maybeApplyPreAuthHandoff(userId, readinessData);
-          if (handoff.action === "stop") {
-            return;
-          }
-          readinessData = handoff.readiness;
-        }
-        applyReadiness(readinessData);
+        await completeAfterVerify(undefined);
       } catch (caught) {
         if (caught instanceof RemcardApiError) {
           setError(mapVerifyCodeError(caught.status, caught.body));
@@ -463,16 +583,7 @@ export function AuthFlow({
         submitLock.current = false;
       }
     },
-    [
-      applyReadiness,
-      code,
-      handleSessionFailure,
-      loading,
-      maybeApplyPreAuthHandoff,
-      onAuthenticated,
-      registrationAgentJoin,
-      registrationJoinKind,
-    ],
+    [code, completeAfterVerify, loading],
   );
 
   const submitConsents = useCallback(
@@ -558,13 +669,53 @@ export function AuthFlow({
       : loginConsentRequirements(readiness)
     : [];
 
-  if (booting || step === "checking_session" || step === "loading_readiness") {
+  if (
+    booting ||
+    step === "checking_session" ||
+    step === "loading_readiness" ||
+    step === "login_key"
+  ) {
     return (
       <main className={styles.centerPage}>
         <section className={styles.card}>
           <p className={styles.lead}>
-            {step === "checking_session" ? "Проверяем сессию…" : "Проверяем статус…"}
+            {step === "login_key"
+              ? "Выполняем вход по ссылке…"
+              : step === "checking_session"
+                ? "Проверяем сессию…"
+                : "Проверяем статус…"}
           </p>
+        </section>
+      </main>
+    );
+  }
+
+  if (step === "login_key_invalid") {
+    return (
+      <main className={styles.centerPage}>
+        <section className={styles.card}>
+          <BrandMark />
+          <span className={styles.eyebrow}>RemCard PROF</span>
+          <h1 className={styles.title}>Ссылка больше не действует</h1>
+          <p className={styles.error} role="alert">
+            {error || "Ссылка для входа недействительна или уже использована."}
+          </p>
+          <p className={styles.lead}>
+            Запросите новый код через MAX или Telegram и вернитесь на этот экран.
+          </p>
+          <div className={styles.actions}>
+            <Button
+              type="button"
+              onClick={() => {
+                clearAuthLoginPending();
+                loginKeyConsumedRef.current = false;
+                showProviderStep();
+              }}
+              disabled={loading}
+            >
+              Получить новый код
+            </Button>
+          </div>
         </section>
       </main>
     );
@@ -590,7 +741,7 @@ export function AuthFlow({
             {error}
           </p>
           {retryKind === "session_lost" ? (
-            <Button type="button" onClick={() => setStep("provider")} disabled={loading}>
+            <Button type="button" onClick={() => showProviderStep()} disabled={loading}>
               Войти снова
             </Button>
           ) : (
@@ -650,9 +801,9 @@ export function AuthFlow({
                   // ignore logout errors; user can still re-enter code
                 }
                 codeConsumedRef.current = false;
+                clearAuthLoginPending();
                 setReadiness(null);
-                setError("");
-                setStep("provider");
+                showProviderStep();
               }}
               disabled={loading}
             >
@@ -667,6 +818,11 @@ export function AuthFlow({
   const providerStep = (
     <>
       {reasonMessage ? <p className={styles.error}>{reasonMessage}</p> : null}
+      {error ? (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      ) : null}
       <span className={styles.eyebrow}>Вход в кабинет</span>
       <h1 className={styles.title}>
         {registrationAgentJoin ? "Осталось подтвердить вход" : "С возвращением"}
@@ -712,6 +868,15 @@ export function AuthFlow({
           </span>
         </Button>
       </div>
+      <Button
+        type="button"
+        variant="text"
+        className={styles.alreadyHaveCode}
+        disabled={registrationAgentJoin && !registrationMessengerGateReady}
+        onClick={alreadyHaveCode}
+      >
+        У меня уже есть код
+      </Button>
       {!registrationAgentJoin ? (
         <Link href="/join" className={styles.entryRegistrationCta}>
           Нет аккаунта? Регистрация
@@ -734,8 +899,8 @@ export function AuthFlow({
       <h1 className={styles.title}>Введите одноразовый код</h1>
       <p className={styles.lead}>
         Одноразовый код приходит от бота RemCard в {provider === "MAX" ? "MAX" : "Telegram"} после
-        входа через кнопку на этом сайте. Сайт не подтверждает доставку — дождитесь сообщения в
-        мессенджере и введите код ниже.
+        входа через кнопку на этом сайте. Код пришёл в чат {provider === "MAX" ? "MAX" : "Telegram"}{" "}
+        — откройте его там и вернитесь сюда.
       </p>
       <form onSubmit={(event) => void submitCode(event)}>
         <OtpInput
@@ -754,9 +919,8 @@ export function AuthFlow({
           type="button"
           variant="text"
           onClick={() => {
-            setError("");
-            setResendStatus("");
-            setStep("provider");
+            clearAuthLoginPending();
+            showProviderStep();
           }}
           disabled={loading}
         >
@@ -767,8 +931,7 @@ export function AuthFlow({
         </Button>
       </div>
       <p className={styles.codeHint} role="status">
-        {resendStatus ||
-          "Код подтверждает вход, а не создаёт новый аккаунт при каждом посещении."}
+        {resendStatus || messengerCodeWaitHint(provider)}
       </p>
     </>
   );

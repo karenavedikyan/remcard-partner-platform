@@ -589,6 +589,14 @@
   background: var(--offset);
 }
 
+.alreadyHaveCode {
+  width: 100%;
+  margin-top: var(--space-2);
+  justify-content: center;
+  min-height: 2.75rem;
+  font-size: var(--text-sm);
+}
+
 .entryRegistrationCta {
   display: flex;
   align-items: center;

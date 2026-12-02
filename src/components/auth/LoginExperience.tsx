@@ -25,6 +25,8 @@ type Props = {
   initialStep?: AuthFlowStep;
   initialMode?: "partner" | "admin";
   registrationAgentJoin?: boolean;
+  /** One-time key from bot «Войти в кабинет» (`/login?loginKey=`). */
+  loginKey?: string | null;
 };
 
 export function resolveRegistrationJoinKindAfterHydration(
@@ -43,6 +45,7 @@ export function LoginExperience({
   initialStep,
   initialMode = "partner",
   registrationAgentJoin,
+  loginKey = null,
 }: Props) {
   const urlJoinKind = registrationAgentJoin ? parseJoinKindFromFinishReturnTo(returnTo) : null;
   const [hydrated, setHydrated] = useState(() => !registrationAgentJoin);
@@ -81,6 +84,7 @@ export function LoginExperience({
           returnTo={null}
           reason={reason}
           initialStep={initialStep}
+          loginKey={loginKey}
           checkSessionOnMount={false}
           layout="full"
         />
@@ -143,6 +147,7 @@ export function LoginExperience({
         returnTo={returnTo}
         reason={reason}
         initialStep={initialStep}
+        loginKey={loginKey}
         registrationAgentJoin={registrationAgentJoin}
         registrationJoinKind={needsRegistrationPreAuth ? joinKind : null}
         registrationMessengerGateReady={needsRegistrationPreAuth ? preAuthReady : true}
