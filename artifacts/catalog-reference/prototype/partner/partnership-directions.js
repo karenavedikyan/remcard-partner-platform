@@ -251,9 +251,50 @@ function review() {
     ${p.active ? `<p class="small">До согласования действуют прежние условия. Выпущенные сертификаты не изменятся.</p>` : `<p class="small">После принятия вы сможете выпускать сертификаты к этому партнёру.</p>`}
     <div class="cp-actions">${button("Принять условия","accept",true)}${button("Отклонить","decline")}${button("Решить позже","close")}</div>`);
 }
+function pickMonogram(name) {
+  const letters = String(name || "").replace(/[«»"']/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toLocaleUpperCase("ru-RU")).join("");
+  return letters || "?";
+}
+function pickChip(p) {
+  if (p.active) return { label: "Условия согласованы", kind: "ready" };
+  if (p.pending) return { label: "Ждёт вашего решения", kind: "decide" };
+  if (p.status === "requested") return { label: "Ждём ответа", kind: "waiting" };
+  return { label: "Условий нет", kind: "missing" };
+}
+function pickerOffer(p) {
+  if (p.active) return "";
+  if (p.pending) return button("Посмотреть условия", `review:${p.id}`);
+  if (p.status === "requested") return button("Открыть приглашение", `detail:${p.id}`);
+  return button("Предложить условия", `request:${p.id}`);
+}
+function pickRow(p, mode) {
+  const chip = pickChip(p);
+  const meta = `${esc(p.type || "")}${p.city ? ` · ${esc(p.city)}` : ""}`;
+  const body = `<span class="dp-pick-avatar" aria-hidden="true">${esc(pickMonogram(p.name))}</span><div class="dp-pick-body"><b>${esc(p.name)}</b>${meta ? `<p class="small">${meta}</p>` : ""}${p.active ? `<p class="small">${summary(p.active)}</p>` : ""}<span class="dp-pick-chip dp-pick-chip--${chip.kind}">${chip.label}</span></div>`;
+  if (mode === "ready") {
+    return `<label class="dp-pick-ready"><input type="checkbox" data-dp-pick="${esc(p.id)}">${body}</label>`;
+  }
+  return `<div class="dp-pick-need">${body}${pickerOffer(p)}</div>`;
+}
 function picker() {
   dirty = false;
-  show("К кому направить клиента?",`<p>Выберите принимающего партнёра.</p><div class="dp-picker">${current().partners.map(p=>`<div class="dp-picker-row"><div><b>${esc(p.name)}</b><p class="small">${p.active ? summary(p.active) : status(p)}</p></div>${button("Выбрать",`create:${p.id}`,true,p.active ? "" : 'disabled aria-disabled="true"')}${!p.active ? button(p.pending ? "Посмотреть условия" : p.status === "requested" ? "Запрос отправлен" : "Запросить условия",`${p.pending ? "review" : p.status === "requested" ? "detail" : "request"}:${p.id}`) : ""}</div>`).join("")}</div>`);
+  const list = current().partners.filter(p => p.name && p.name !== "Удалённый пользователь");
+  const ready = list.filter(p => p.active);
+  const need = list.filter(p => !p.active);
+  const preview = need.slice(0, 3);
+  const rest = need.length - preview.length;
+  show("Создать сертификат", `<div class="dp-pick" data-testid="dp-cert-partner-picker">
+    <label class="dp-pick-search">Найти партнёра<input type="search" placeholder="Имя, город или специализация" data-dp-pick-search autocomplete="off"></label>
+    <section class="dp-pick-section" data-testid="dp-pick-ready"><header><h3>Можно выдать сейчас</h3><span>${ready.length}</span></header>
+      ${ready.length ? `<div class="dp-pick-ready-list">${ready.map(p => pickRow(p, "ready")).join("")}</div>` : `<p class="small">Нет партнёров с согласованными условиями для выдачи.</p>`}
+    </section>
+    <section class="dp-pick-section" data-testid="dp-pick-need"><header><h3>Нужны условия партнёра</h3><span>${need.length}</span></header>
+      <p class="small">Отправьте предложение условий, и после ответа партнёра вы сможете направлять ему клиентов.</p>
+      <div class="dp-pick-need-list">${preview.map(p => pickRow(p, "need")).join("")}</div>
+      ${rest > 0 ? `<button type="button" class="dp-pick-more" data-dp-action="pick-more" data-hidden="${esc(need.slice(3).map(p => p.id).join(","))}">Показать ещё ${rest}</button>` : ""}
+    </section>
+    <div class="invite-inline"><div><strong>Нужен новый партнёр?</strong><small>Найдите его в RemCard или отправьте ссылку знакомому.</small></div>${button("Найти или пригласить","partner-hub-choose")}</div>
+  </div>`);
 }
 function create() {
   const p = partner();
@@ -377,6 +418,16 @@ export function initDirectionalPartners(context) {
     if (action==="offer") return offer();
     if (action==="review") return review();
     if (action==="picker") return picker();
+    if (action==="pick-more") {
+      const list = document.querySelector(".dp-pick-need-list");
+      const ids = (el.dataset.hidden || "").split(",").filter(Boolean);
+      const more = current().partners.filter(p => ids.includes(p.id));
+      if (list && more.length) list.insertAdjacentHTML("beforeend", more.map(p => pickRow(p, "need")).join(""));
+      el.textContent = "Свернуть";
+      el.dataset.dpAction = "pick-less";
+      return;
+    }
+    if (action==="pick-less") return picker();
     if (action==="create") return create();
     if (action==="issued") return issued(Number(index));
     if (action==="withdraw") {

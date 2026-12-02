@@ -1,8 +1,9 @@
 "use client";
 
 import { notFound } from "next/navigation";
-import { BlockedPartnersNotice } from "@/components/recommendations/BlockedPartnersNotice";
-import type { BlockedPartner } from "@/lib/certificate-types";
+import { useState } from "react";
+import { CertificatePartnerPicker } from "@/components/recommendations/CertificatePartnerPicker";
+import type { AvailablePartner, BlockedPartner } from "@/lib/certificate-types";
 import {
   PARTNERSHIP_ALREADY_EXISTS_GUIDANCE,
   resolveNeedsBranchBlocked,
@@ -10,6 +11,7 @@ import {
 } from "@/lib/mini-app/mini-cert-blocked";
 import miniStyles from "@/components/mini-app/mini-app.module.css";
 import inviteStyles from "@/components/partners/PartnerInviteDialog.module.css";
+import { partnerSelectionKey } from "@/lib/specialist-certificate-create-ui";
 
 const blocked: BlockedPartner[] = [
   {
@@ -68,6 +70,54 @@ function MiniBlockedCard({
   );
 }
 
+const readyDemo: AvailablePartner = {
+  partnershipId: "row-ready",
+  storeUserId: "ready-1",
+  storeName: "Готовый Магазин",
+  city: "Москва",
+  isSelfScan: false,
+  programReady: true,
+  categories: [
+    {
+      category: "doors",
+      categoryLabel: "Двери",
+      poolPercent: 10,
+      discountPercent: 5,
+      issuerPercent: 5,
+      issuable: true,
+    },
+  ],
+};
+
+function BlockedPartnersFixture() {
+  const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
+  const [query, setQuery] = useState("");
+  return (
+    <CertificatePartnerPicker
+      readyPartners={[readyDemo]}
+      blockedPartners={blocked}
+      programIncomplete={[
+        {
+          storeUserId: "store-ghost",
+          storeName: "Удалённый пользователь",
+          programMissing: ["city", "categories"],
+          city: null,
+        },
+      ]}
+      selectedKeys={selectedKeys}
+      onTogglePartner={(partner) => {
+        const key = partnerSelectionKey(partner);
+        setSelectedKeys((prev) =>
+          prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
+        );
+      }}
+      searchQuery={query}
+      onSearchChange={setQuery}
+      inviteHref="/partners"
+    />
+  );
+}
+
 export default function BlockedActionsFixturePage() {
   if (process.env.NODE_ENV === "production") notFound();
 
@@ -99,17 +149,7 @@ export default function BlockedActionsFixturePage() {
 
       <section data-testid="fixture-blocked-partners">
         <h2 style={{ margin: 0, fontSize: 16, marginBottom: 12 }}>Blocked partners</h2>
-        <BlockedPartnersNotice
-          partners={blocked}
-          programIncomplete={[
-            {
-              storeUserId: "store-ghost",
-              storeName: "Удалённый пользователь",
-              programMissing: ["city", "categories"],
-            },
-          ]}
-          inviteHref="/partners"
-        />
+        <BlockedPartnersFixture />
       </section>
 
       <section data-testid="fixture-invite-already-exists">

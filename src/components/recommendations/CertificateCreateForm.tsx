@@ -53,15 +53,50 @@ import { TextField } from "@/components/ui/FormField";
 import { storeCertificateDisplayCode } from "@/lib/certificate-url";
 import {
   defaultCategoryDiscountDraft,
-  partnerMatchesSearch,
   partnerSelectionKey,
 } from "@/lib/specialist-certificate-create-ui";
 import agentStyles from "@/components/agent-r03/agent-r03.module.css";
 import { CertificateResultView } from "./CertificateResultView";
 import { formatPurchaseLimit, formatValidityDays } from "@/lib/partner-directions/direction";
 import { CertificatePolicyRecipientTerms } from "@/components/certificate-policy/CertificatePolicyRecipientTerms";
-import { BlockedPartnersNotice } from "./BlockedPartnersNotice";
+import { PartnerInviteDialog } from "@/components/partners/PartnerInviteDialog";
+import type { PartnerSearchResult, ProProfileResponse } from "@/lib/types";
+import { CertificatePartnerPicker } from "./CertificatePartnerPicker";
 import styles from "./recommendations.module.css";
+
+function blockedToInviteTarget(partner: {
+  partnerUserId: string;
+  storeName: string;
+  partnerType?: string | null;
+  partnershipId: string | null;
+  reversePartnershipId: string | null;
+  status: string | null;
+}): PartnerSearchResult {
+  return {
+    id: partner.partnerUserId,
+    displayName: partner.storeName,
+    city: null,
+    photoUrl: null,
+    description: null,
+    specializations: [],
+    badges: [],
+    storeCategories: [],
+    partnerType: partner.partnerType ?? null,
+    branches: [],
+    rating: null,
+    ratingCount: 0,
+    partnershipStatus: partner.status,
+    canReceiveCertificates: true,
+    partnershipDirections: {
+      outgoing: partner.partnershipId
+        ? { partnershipId: partner.partnershipId, status: partner.status ?? "ACTIVE" }
+        : null,
+      incoming: partner.reversePartnershipId
+        ? { partnershipId: partner.reversePartnershipId, status: partner.status ?? "ACTIVE" }
+        : null,
+    },
+  };
+}
 
 type ValidityPreset = "1" | "3" | "6" | "12" | "unlimited";
 
@@ -213,6 +248,9 @@ export function CertificateCreateForm({
   const [blockedPartners, setBlockedPartners] = useState<BlockedPartner[]>([]);
   const [staffBranches, setStaffBranches] = useState<StaffIssuerBranchOption[] | null>(null);
   const [issuerBranchId, setIssuerBranchId] = useState("");
+  const [inviteTarget, setInviteTarget] = useState<PartnerSearchResult | null>(null);
+  const [inviteProfile, setInviteProfile] = useState<ProProfileResponse | null>(null);
+  const [inviteBusy, setInviteBusy] = useState(false);
 
   const loadPartners = useCallback(async () => {
     setLoadState("loading");
@@ -376,11 +414,6 @@ export function CertificateCreateForm({
     return selectedPartners.every((partner) => partner.recipientPolicy != null);
   }, [selectedPartners]);
 
-  const filteredSelectablePartners = useMemo(
-    () => selectablePartners.filter((p) => partnerMatchesSearch(p, partnerSearchQuery)),
-    [partnerSearchQuery, selectablePartners],
-  );
-
   function ensurePartnerCategoryDefaults(partner: AvailablePartner) {
     for (const cat of partner.categories) {
       const fieldKey = categoryFieldKey(partner.storeUserId, cat.category);
@@ -475,6 +508,25 @@ export function CertificateCreateForm({
     const qs = params.toString();
     return qs ? `/partners?${qs}` : "/partners";
   }, [agentClientId]);
+
+  const openProposeConditions = useCallback(async (partner: BlockedPartner) => {
+    setInviteBusy(true);
+    setSubmitError("");
+    try {
+      const profile =
+        inviteProfile ?? (await remcardFetch<ProProfileResponse>("/api/pro/profile"));
+      setInviteProfile(profile);
+      setInviteTarget(blockedToInviteTarget(partner));
+    } catch (caught) {
+      setSubmitError(
+        caught instanceof RemcardApiError
+          ? caught.message
+          : "Не удалось открыть приглашение",
+      );
+    } finally {
+      setInviteBusy(false);
+    }
+  }, [inviteProfile]);
 
   async function submit() {
     if (submitting || created) {
@@ -802,77 +854,18 @@ export function CertificateCreateForm({
                   <p className={styles.meta}>
                     Выберите одного или нескольких партнёров с уже согласованными условиями.
                   </p>
-                  <label className={styles.partnerSearchField}>
-                    Найти партнёра
-                    <input
-                      type="search"
-                      value={partnerSearchQuery}
-                      data-testid="specialist-cert-partner-search"
-                      placeholder="Название, город, товар или услуга"
-                      onChange={(event) => setPartnerSearchQuery(event.target.value)}
-                    />
-                  </label>
-                  {selectablePartners.length === 0 ? (
-                    <p className={styles.meta}>
-                      Нет доступных партнёрств для создания документа. Сначала оформите активное
-                      партнёрство.
-                    </p>
-                  ) : filteredSelectablePartners.length === 0 ? (
-                    <div className={styles.notice}>
-                      <strong>Такого партнёра пока нет</strong>
-                      <p className={styles.meta}>
-                        Пригласите знакомую компанию. После принятия приглашения и согласования
-                        условий она станет доступна для сертификата.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className={styles.partnerPick}>
-                      {filteredSelectablePartners.map((partner) => {
-                        const key = partnerSelectionKey(partner);
-                        const selected = selectedKeys.includes(key);
-                        return (
-                          <label
-                            key={key}
-                            className={`${styles.partnerOption} ${selected ? styles.partnerOptionSelected : ""}`}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={selected}
-                              onChange={() => togglePartner(partner)}
-                            />
-                            <span className={styles.partnerCardText}>
-                              <strong className={styles.partnerCardName}>{partner.storeName}</strong>
-                              <small className={styles.partnerCardMeta}>
-                                {partner.city ? `${partner.city} · ` : ""}
-                                {partner.categories
-                                  .map((c) => displayCategoryLabel(c.category, c.categoryLabel))
-                                  .join(", ")}
-                              </small>
-                              <span className={styles.partnerReadyChip}>Условия согласованы</span>
-                            </span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  )}
-                  <BlockedPartnersNotice
-                    partners={blockedPartners}
+                  <CertificatePartnerPicker
+                    readyPartners={selectablePartners}
+                    blockedPartners={blockedPartners}
                     programIncomplete={programIncompletePartners}
+                    selectedKeys={selectedKeys}
+                    onTogglePartner={togglePartner}
+                    searchQuery={partnerSearchQuery}
+                    onSearchChange={setPartnerSearchQuery}
                     inviteHref={partnersInviteHref}
+                    onProposeConditions={(partner) => void openProposeConditions(partner)}
+                    emptyReadyMessage="Нет доступных партнёрств для создания документа. Сначала оформите активное партнёрство."
                   />
-                  <div className={styles.inviteInline}>
-                    <div>
-                      <strong>Нужен новый партнёр?</strong>
-                      <p className={styles.meta}>
-                        Найдите его в RemCard или отправьте ссылку знакомому.
-                      </p>
-                    </div>
-                    <Link href={partnersInviteHref}>
-                      <Button variant="secondary" type="button">
-                        Найти или пригласить
-                      </Button>
-                    </Link>
-                  </div>
                   <div className={styles.createFormFooter}>
                     <small data-testid="specialist-cert-selected-count">
                       Выбрано: {selectedPartners.length}
@@ -1087,39 +1080,18 @@ export function CertificateCreateForm({
             <>
               <section className={styles.formSection}>
                 <h3>Партнёры</h3>
-                {selectablePartners.length === 0 ? (
-                  <p className={styles.meta}>
-                    Нет доступных партнёрств для создания документа. Сначала оформите активное
-                    партнёрство.
-                  </p>
-                ) : (
-                  <div className={styles.partnerPick}>
-                    {selectablePartners.map((partner) => {
-                      const key = partnerSelectionKey(partner);
-                      const selected = selectedKeys.includes(key);
-                      return (
-                        <label
-                          key={key}
-                          className={`${styles.partnerOption} ${selected ? styles.partnerOptionSelected : ""}`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={selected}
-                            onChange={() => togglePartner(partner)}
-                          />
-                          <span>
-                            <strong>{partner.storeName}</strong>
-                            {partner.city ? ` · ${partner.city}` : ""}
-                          </span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                )}
-                <BlockedPartnersNotice
-                  partners={blockedPartners}
+                <CertificatePartnerPicker
+                  readyPartners={selectablePartners}
+                  blockedPartners={blockedPartners}
                   programIncomplete={programIncompletePartners}
+                  selectedKeys={selectedKeys}
+                  onTogglePartner={togglePartner}
+                  searchQuery={partnerSearchQuery}
+                  onSearchChange={setPartnerSearchQuery}
                   inviteHref={partnersInviteHref}
+                  onProposeConditions={(partner) => void openProposeConditions(partner)}
+                  showInviteCta
+                  emptyReadyMessage="Нет доступных партнёрств для создания документа. Сначала оформите активное партнёрство."
                 />
               </section>
 
@@ -1295,5 +1267,36 @@ export function CertificateCreateForm({
     </>
   );
 
-  return specialistWizard ? wrapSpecialistShell(formBody) : formBody;
+  const inviteAudience = (() => {
+    const type = (inviteProfile?.user.partnerType ?? "").toUpperCase();
+    if (type === "MASTER" || specialistWizard) return "specialist-r04" as const;
+    if (type === "COMPANY") return "business-company-r04" as const;
+    if (type === "AGENT") return "agent-r04" as const;
+    return "business-store-r04" as const;
+  })();
+
+  const inviteDialog =
+    inviteTarget && inviteProfile ? (
+      <PartnerInviteDialog
+        target={inviteTarget}
+        meProfile={inviteProfile}
+        busy={inviteBusy}
+        initialDirection="INVITER_ISSUES"
+        audience={inviteAudience}
+        onClose={() => setInviteTarget(null)}
+        onSent={() => {
+          setInviteTarget(null);
+          void loadPartners();
+        }}
+      />
+    ) : null;
+
+  const body = (
+    <>
+      {formBody}
+      {inviteDialog}
+    </>
+  );
+
+  return specialistWizard ? wrapSpecialistShell(body) : body;
 }

@@ -141,10 +141,9 @@ describe("CertificateCreateForm selectable partners only", () => {
     expect(screen.getByText("Specialist Partner")).toBeVisible();
     expect(screen.getAllByRole("checkbox")).toHaveLength(4);
     expect(screen.queryByRole("checkbox", { name: /disabled/i })).not.toBeInTheDocument();
-    const notice = screen.getByTestId("certificate-blocked-partners");
-    expect(within(notice).getByTestId("certificate-blocked-program-store-ghost")).toHaveTextContent(
-      /Партнёр не заполнил: город\/категории/,
-    );
+    // Deleted ghosts stay out of «Нужны условия» (and out of the counter).
+    expect(screen.queryByTestId("certificate-blocked-program-store-ghost")).toBeNull();
+    expect(screen.queryByText("Удалённый пользователь")).toBeNull();
   });
 
   it("specialist dialog lists only eligible partners from the same mixed payload", async () => {
