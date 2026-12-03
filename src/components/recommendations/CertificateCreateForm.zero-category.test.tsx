@@ -175,6 +175,10 @@ describe("C1.2: a 0% category does not block the other categories (specialist wi
     const user = userEvent.setup();
     render(<CertificateCreateForm issuerUi="specialist" />);
 
+    // Legacy specialistStep=2 is ignored: always reopen on partners step.
+    await waitFor(() => expect(screen.getByTestId("specialist-certificate-create-step-1")).toBeVisible());
+    expect(screen.getByTestId("specialist-cert-selected-count")).toHaveTextContent("Выбрано: 1");
+    await user.click(screen.getByRole("button", { name: "Далее: скидки" }));
     await waitFor(() => expect(screen.getByTestId("specialist-certificate-create-step-2")).toBeVisible());
     const flooring = await screen.findByTestId(`specialist-cert-category-${FLOORING}`);
     await waitFor(() => expect((flooring as HTMLInputElement).checked).toBe(false));

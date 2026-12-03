@@ -56,12 +56,12 @@ export function CertificatePolicyStats({
     <div className={styles.cpStats} data-testid="cp-stats">
       <div className={styles.cpStat}>
         <span className={styles.cpEyebrow}>Срок скидки</span>
-        <strong>
+        <strong className={styles.cpStatValue}>
           {legacyIssued && terms.validityDays == null ? (
             <span data-testid="cp-stats-legacy-expiry">По сроку сертификата</span>
           ) : terms.validityDays != null ? (
             <>
-              {terms.validityDays}{" "}
+              <span className={styles.cpStatNumber}>{terms.validityDays}</span>
               <small>{certificatePolicyDaysWord(terms.validityDays)}</small>
             </>
           ) : (
@@ -80,12 +80,12 @@ export function CertificatePolicyStats({
       </div>
       <div className={styles.cpStat}>
         <span className={styles.cpEyebrow}>Покупок</span>
-        <strong>
+        <strong className={styles.cpStatValue}>
           {legacyIssued && terms.purchaseLimit == null ? (
             <span data-testid="cp-stats-legacy-unlimited">Без лимита</span>
           ) : terms.purchaseLimit != null ? (
             <>
-              {terms.purchaseLimit}{" "}
+              <span className={styles.cpStatNumber}>{terms.purchaseLimit}</span>
               <small>{certificatePolicyPurchaseMode(terms.purchaseLimit)}</small>
             </>
           ) : (

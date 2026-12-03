@@ -360,7 +360,8 @@ export function CertificateCreateForm({
       setDiscountDrafts(reconciled.discountDrafts);
       setSelectedCategoryKeys(reconciled.selectedCategoryKeys);
       setPartnerSearchQuery(saved.partnerSearchQuery ?? "");
-      setSpecialistStep(saved.specialistStep === 2 ? 2 : 1);
+      // Always reopen on partners step; ignore legacy saved.specialistStep.
+      setSpecialistStep(1);
       setValidityPreset(saved.validityPreset as ValidityPreset);
       setPrivateAlias(saved.privateAlias ?? "");
       setStalePartnerKeys(reconciled.stalePartnerKeys);
@@ -385,7 +386,6 @@ export function CertificateCreateForm({
       discountDrafts,
       validityPreset,
       partnerSearchQuery: specialistWizard ? partnerSearchQuery : undefined,
-      specialistStep: specialistWizard ? specialistStep : undefined,
       selectedCategoryKeys: specialistWizard ? selectedCategoryKeys : undefined,
       privateAlias: specialistWizard ? privateAlias.slice(0, 100) : undefined,
     });
@@ -399,7 +399,6 @@ export function CertificateCreateForm({
     privateAlias,
     selectedCategoryKeys,
     selectedKeys,
-    specialistStep,
     specialistWizard,
     validityPreset,
   ]);
@@ -953,6 +952,8 @@ export function CertificateCreateForm({
                                   type="number"
                                   inputMode="decimal"
                                   step="0.1"
+                                  min={pool != null ? 0 : undefined}
+                                  max={pool != null ? pool : undefined}
                                   disabled={!categorySelected || rowBlocked || submitting}
                                   value={draftValue}
                                   error={fieldErrors[key]}
@@ -1151,6 +1152,9 @@ export function CertificateCreateForm({
                               label="Скидка клиенту, %"
                               type="number"
                               inputMode="decimal"
+                              step="0.1"
+                              min={pool != null ? 0 : undefined}
+                              max={pool != null ? pool : undefined}
                               disabled={rowBlocked || submitting}
                               value={draftValue}
                               error={fieldErrors[key]}

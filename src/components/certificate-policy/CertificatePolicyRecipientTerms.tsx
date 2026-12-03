@@ -80,32 +80,34 @@ export function CertificatePolicyRecipientTerms({
 
   return (
     <div
-      className={styles.cpBlock}
+      className={styles.cpRecipientTerms}
       data-testid={`cp-recipient-detail-${partnerUserId}`}
     >
       <span className={styles.cpEyebrow}>
         Условия получателя · {policySourceLabel}
       </span>
-      <CertificatePolicyStats
-        terms={{
-          validityDays: policy.validityDays,
-          purchaseLimit: policy.purchaseLimit,
-          promotionsCompatible: policy.promotionsCompatible,
-        }}
-        legacyIssued={showLegacy}
-        frozenValidUntil={frozenValidUntil ?? ("validUntil" in policy ? policy.validUntil : null)}
-        remainingPurchases={remaining ?? undefined}
-        consumedUses={consumed}
-      />
-      {!showLegacy && policy.promotionsCompatible != null ? (
-        <CertificatePolicyChips
+      <div className={styles.cpRecipientTiles}>
+        <CertificatePolicyStats
           terms={{
+            validityDays: policy.validityDays,
+            purchaseLimit: policy.purchaseLimit,
             promotionsCompatible: policy.promotionsCompatible,
-            minimumPurchaseAmount: policy.minimumPurchaseAmount,
-            exclusionsText: policy.exclusionsText,
           }}
+          legacyIssued={showLegacy}
+          frozenValidUntil={frozenValidUntil ?? ("validUntil" in policy ? policy.validUntil : null)}
+          remainingPurchases={remaining ?? undefined}
+          consumedUses={consumed}
         />
-      ) : null}
+        {!showLegacy && policy.promotionsCompatible != null ? (
+          <CertificatePolicyChips
+            terms={{
+              promotionsCompatible: policy.promotionsCompatible,
+              minimumPurchaseAmount: policy.minimumPurchaseAmount,
+              exclusionsText: policy.exclusionsText,
+            }}
+          />
+        ) : null}
+      </div>
       {!showLegacy ? (
         <p className={styles.cpFine}>
           Срок и число покупок задаёт принимающий партнёр; изменить при выпуске нельзя.
