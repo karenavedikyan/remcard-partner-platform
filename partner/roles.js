@@ -2673,9 +2673,10 @@ function partnerListStatus(p, key, status) {
 function partnerIncomingDetail(_type, p) {
   const policy = receivingPolicySnapshot(p.id);
   const rates = policy?.rates || [];
-  const active = rates.filter(rate => !rate.isExcluded);
-  const excluded = rates.filter(rate => rate.isExcluded);
-  return `<div class="pr-partner-terms"><span>${r([p.city, p.topics.join(", ")].filter(Boolean).join(" · ") || "Город не указан")}</span>${active.length ? `<p class="sr-only">Условия</p><strong>${active.slice(0, 3).map(rate => `${r(rate.name)} ${r(rateLabel(rate))}`).join(" · ")}${active.length > 3 ? ` · ещё ${active.length - 3}` : ""}</strong>` : ""}${policy ? `<small>Срок скидки: ${Ce(policy.days, ["день", "дня", "дней"])} · ${Ce(policy.operations, ["покупка", "покупки", "покупок"])}</small>` : ""}${excluded.length ? `<small>Не участвуют: ${excluded.map(rate => r(rate.name)).join(", ")}</small>` : ""}</div>`;
+  const where = r([p.city, p.topics.join(", ")].filter(Boolean).join(" · ") || "Город не указан");
+  const rows = rates.map(rate => `<div><dt>${r(rate.name)}</dt><dd>${rate.isExcluded ? "<span>Не участвует</span>" : `<strong>${r(rate.rate)}</strong><span>%</span>`}</dd></div>`).join("");
+  const meta = policy ? `<p class="dp-rate-meta">${r(policy.days)} дн. <span aria-hidden="true">·</span> ${policy.operations === 1 ? "1 покупка" : `Покупок: ${r(policy.operations)}`}</p>` : "";
+  return `<div class="pr-partner-terms"><span>${where}</span><div class="dp-rate-details"><dl class="dp-category-rates" aria-label="Проценты по категориям">${rows}</dl>${meta}</div></div>`;
 }
 function partnerPencilForm(p) {
   return `<form id="record-rename-form" class="stack pr-partner-rename">

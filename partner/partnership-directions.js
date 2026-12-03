@@ -251,9 +251,48 @@ function review() {
     ${p.active ? `<p class="small">До согласования действуют прежние условия. Выпущенные сертификаты не изменятся.</p>` : `<p class="small">После принятия вы сможете выпускать сертификаты к этому партнёру.</p>`}
     <div class="cp-actions">${button("Принять условия","accept",true)}${button("Отклонить","decline")}${button("Решить позже","close")}</div>`);
 }
+const pickerExtras=[
+  {name:"Артём",type:"Специалист",city:"Краснодар",wait:false},
+  {name:"Рафаэль",type:"Специалист",city:"Краснодар",wait:false},
+  {name:"Кристина",type:"Специалист",city:"Новороссийск",wait:true},
+  {name:"Александр",type:"Специалист",city:"Краснодар",wait:false},
+  {name:"Светлана",type:"Специалист",city:"Сочи",wait:false},
+  {name:"Антон",type:"Агент",city:"Краснодар",wait:false},
+  {name:"Аведикян Сергей",type:"Специалист",city:"Краснодар",wait:false},
+  {name:"Мастер дверей",type:"Специалист",city:"Новороссийск",wait:false},
+];
+const initials=name=>name.split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+function pickRow(o){
+  return `<div class="dp-pick-row ${o.ready ? "is-ready" : ""}" data-pick-name="${esc(o.name.toLowerCase())}"><span class="dp-pick-avatar" aria-hidden="true">${esc(initials(o.name))}</span><div class="dp-pick-main"><b>${esc(o.name)}</b><span class="small">${esc(o.type)} · ${esc(o.city)}</span>${o.ready ? `<span class="dp-pick-terms">${o.terms}</span>` : ""}</div><div class="dp-pick-side"><span class="dp-pick-chip ${o.ready ? "is-ok" : o.wait ? "is-wait" : ""}">${o.ready ? "Условия согласованы" : o.wait ? "Ждём ответа" : "Условий нет"}</span>${o.button}</div></div>`;
+}
 function picker() {
   dirty = false;
-  show("К кому направить клиента?",`<p>Выберите принимающего партнёра.</p><div class="dp-picker">${current().partners.map(p=>`<div class="dp-picker-row"><div><b>${esc(p.name)}</b><p class="small">${p.active ? summary(p.active) : status(p)}</p></div>${button("Выбрать",`create:${p.id}`,true,p.active ? "" : 'disabled aria-disabled="true"')}${!p.active ? button(p.pending ? "Посмотреть условия" : p.status === "requested" ? "Запрос отправлен" : "Запросить условия",`${p.pending ? "review" : p.status === "requested" ? "detail" : "request"}:${p.id}`) : ""}</div>`).join("")}</div>`);
+  const list=current().partners;
+  const ready=list.filter(p=>p.active).map(p=>({name:p.name,type:p.type,city:p.city,ready:true,terms:summary(p.active),button:button("Выбрать",`create:${p.id}`,true)}));
+  const notReady=[
+    ...list.filter(p=>!p.active).map(p=>({name:p.name,type:p.type,city:p.city,wait:p.status==="requested"||!!p.incomingPending,button:p.pending ? button("Посмотреть условия",`review:${p.id}`) : p.incomingPending ? button("Открыть приглашение",`directory-in:${p.id}`) : button("Предложить условия",`directory-in:${p.id}`)})),
+    ...pickerExtras.map((x,i)=>({...x,button:x.wait ? button("Открыть приглашение",`pickoffer-${i}`) : button("Предложить условия",`pickoffer-${i}`)})),
+  ];
+  const visible=notReady.slice(0,3), hidden=notReady.slice(3);
+  show("Кому направить клиента?",`<p class="dp-pick-lead">Выберите партнёра, у которого уже согласованы условия для ваших клиентов.</p>
+  <input class="dp-pick-search" type="search" placeholder="Имя, город или специализация" aria-label="Поиск партнёра" data-dp-pick-search>
+  <h3 class="dp-pick-title">Можно выдать сейчас <span class="dp-pick-count">${ready.length}</span></h3>
+  <div class="dp-pick-list">${ready.map(pickRow).join("") || '<p class="small">Пока нет партнёров с согласованными условиями.</p>'}</div>
+  <section class="dp-pick-more"><div class="dp-pick-more-head"><div><h3 class="dp-pick-title">Нужны условия партнёра <span class="dp-pick-count">${notReady.length}</span></h3><p class="small">Отправьте предложение условий, и после ответа партнёра вы сможете направлять ему клиентов.</p></div></div>
+  <div class="dp-pick-list" data-pick-notready>${visible.map(pickRow).join("")}<div class="dp-pick-hidden" hidden>${hidden.map(pickRow).join("")}</div></div>
+  ${hidden.length ? `<button type="button" class="dp-pick-toggle" data-dp-action="picker-more" aria-expanded="false" data-label="Показать ещё ${hidden.length}">Показать ещё ${hidden.length}</button>` : ""}</section>
+  <div class="dp-pick-foot"><div><b>Нужен новый партнёр?</b><p class="small">Найдите его в RemCard или отправьте ссылку знакомому.</p></div>${button("Найти или пригласить","picker-find")}</div>`);
+  const input=document.querySelector("[data-dp-pick-search]");
+  input?.addEventListener("input",()=>{
+    const q=input.value.trim().toLowerCase();
+    const hid=document.querySelector(".dp-pick-hidden");
+    if(q&&hid) hid.hidden=false;
+    document.querySelectorAll(".dp-pick-row").forEach(r=>{r.hidden=!!q&&!r.dataset.pickName.includes(q);});
+  });
+}
+function pickerOffer(i) {
+  const x=pickerExtras[i];
+  show(x.wait ? "Приглашение отправлено" : `Предложить условия: ${x.name}`,`<p class="dp-context">Ваши клиенты → «${esc(x.name)}»</p>${x.wait ? `<p>Ждём ответа партнёра. Пока условия не согласованы, выдать ему сертификат нельзя.</p>` : `<p>Партнёр получит запрос и укажет, какую скидку даёт вашим клиентам. Сертификат станет доступен после принятия условий.</p><p class="small">Условия только для этого приглашения. Общие условия не изменятся.</p>`}<div class="cp-actions">${x.wait ? "" : button("Отправить запрос","pickersent-"+i,true)}${button("Назад к выбору","back-picker")}</div>`);
 }
 function create() {
   const p = partner();
@@ -367,6 +406,10 @@ export function initDirectionalPartners(context) {
     if (action==="close") {guard(()=>api.close());return;}
     if (action==="cancel-offer") {guard(counterparty);return;}
     if (action==="back-picker") {guard(picker);return;}
+    if (action==="picker-more") {const h=document.querySelector(".dp-pick-hidden");if(h){h.hidden=!h.hidden;el.textContent=h.hidden?el.dataset.label:"Свернуть";el.setAttribute("aria-expanded",String(!h.hidden));}return;}
+    if (action==="picker-find") {current().directoryOrigin=false;api.close();api.openDirectory?.();return;}
+    if (action.startsWith("pickoffer-")) return pickerOffer(Number(action.slice(10)));
+    if (action.startsWith("pickersent-")) {const x=pickerExtras[Number(action.slice(11))];x.wait=true;return pickerOffer(Number(action.slice(11)));}
     if (action==="return") {guard(()=>{api.close();api.refresh();if(current().directoryOrigin) api.openDirectory?.();});return;}
     if (action==="request") return request();
     if (action==="detail") return details();
