@@ -375,3 +375,5 @@ dialog.proto-page-dialog-host.cp-policy-dialog>.proto-page-flow { display:none; 
 .invite-share h3 { margin:var(--s2) 0 0; font-size:var(--text-sm); }
 .invite-share p { margin:0; }
 .invite-share textarea { width:100%; box-sizing:border-box; resize:vertical; }
+.dp-reminder { border:1px solid var(--line); border-radius:var(--r-md,12px); padding:var(--s3); background:var(--surface-2,transparent); }
+.dp-reminder-note { margin:0 0 var(--s3); padding:var(--s2) var(--s3); border-radius:var(--r-md,12px); background:rgba(214,69,69,.12); font-size:var(--text-sm); }

@@ -179,16 +179,21 @@ function show(title, html) {
 }
 function shareBlock(p) {
   const t=p.requestedTerms;
-  const lines=t.rates.filter(x=>!x.isExcluded).map(x=>`${x.name}: ${x.rate}%`).join("\n");
-  const text=`Здравствуйте! ${me()} предлагает вам условия для рекомендаций в RemCard.\n${lines}\nСрок скидки: ${t.days} дн. Покупок: ${t.operations}.\n\nОткройте ссылку, посмотрите условия и подтвердите или предложите свои. Повторная регистрация не нужна.\nhttps://prof.remcard.ru/partners?terms=${p.id}`;
+  const lines=t ? t.rates.filter(x=>!x.isExcluded).map(x=>`${x.name}: ${x.rate}%`).join("\n") : "";
+  const text=t ? `Здравствуйте! ${me()} предлагает вам условия для рекомендаций в RemCard.\n${lines}\nСрок скидки: ${t.days} дн. Покупок: ${t.operations}.\n\nОткройте ссылку, посмотрите условия и подтвердите или предложите свои. Повторная регистрация не нужна.\nhttps://prof.remcard.ru/partners?terms=${p.id}` : `Здравствуйте! ${me()} хочет рекомендовать вас клиентам в RemCard и ждёт, какие условия вы дадите.\n\nОткройте ссылку, укажите условия и подтвердите. Повторная регистрация не нужна.\nhttps://prof.remcard.ru/partners?terms=${p.id}`;
   return `<section class="invite-share" data-testid="invite-share"><h3>Партнёр получит уведомление</h3><p class="small">В кабинете RemCard, а также в MAX или Telegram, если мессенджер подключён в его профиле.</p><h3>Отправьте ссылку сами</h3><p class="small">Скопируйте готовый текст и вставьте в мессенджер. Партнёр откроет ссылку, увидит ваши условия и сможет подтвердить их или изменить.</p><label class="field">Готовый текст<textarea id="share-copy" rows="8" readonly>${esc(text)}</textarea></label><button type="button" class="btn primary" data-action="copy-link-message">Скопировать текст</button><p class="small" id="copy-result" role="status"></p></section>`;
+}
+function reminderBlock(p) {
+  const days=p.sentDays ?? 3;
+  const word=days===1?"день":days<5?"дня":"дней";
+  return `<section class="invite-share dp-reminder" data-testid="request-reminder"><h3>Партнёр ещё не ответил</h3><p class="small">Запрос отправлен ${days} ${word} назад.</p>${p.reminded ? `<p class="small" role="status">Напоминание отправлено: уведомление в кабинете RemCard и сообщение в MAX или Telegram, если мессенджер подключён. Повторно напомнить можно через 24 часа.</p><button type="button" class="btn" disabled>Напоминание отправлено</button>` : `<p class="small">Напомнить: партнёр получит уведомление в кабинете и сообщение в MAX или Telegram.</p><button type="button" class="btn primary" data-dp-action="remind-request">Напомнить партнёру</button>`}</section>`;
 }
 function details() {
   const p = partner();
   dirty = false;
   show(p.name,`${partnerTabs("terms")}<div id="dp-partner-content" role="tabpanel" aria-labelledby="dp-partner-tab-terms"><p class="dp-context">Условия, которые ${esc(p.name)} дал вам</p><span class="dp-status ${p.active ? "dp-status-active" : ""}">${status(p)}</span>
     ${directoryCooperationHtml({id:p.id})}
-    ${p.active ? terms(p.active) : `${p.status === "requested" && p.requestedTerms ? `<div class="cp-pending"><h3>Ваш запрос отправлен с вашими условиями</h3>${terms(p.requestedTerms)}<p class="small">Партнёр может принять их как есть или изменить и предложить свои. Финально согласуете вы.</p></div>${shareBlock(p)}` : ""}<p>${p.status === "requested" ? "Ждём ответа партнёра." : "Без согласованных условий сертификат к этому партнёру создать нельзя."}</p>`}
+    ${p.active ? terms(p.active) : `${p.status === "requested" && p.requestedTerms ? `<div class="cp-pending"><h3>Ваш запрос отправлен с вашими условиями</h3>${terms(p.requestedTerms)}<p class="small">Партнёр может принять их как есть или изменить и предложить свои. Финально согласуете вы.</p></div>${reminderBlock(p)}${shareBlock(p)}` : p.status === "requested" ? `${reminderBlock(p)}${shareBlock(p)}` : ""}<p>${p.status === "requested" ? "Ждём ответа партнёра." : "Без согласованных условий сертификат к этому партнёру создать нельзя."}</p>`}
     ${p.pending ? `<div class="cp-pending"><h3>Есть новое предложение</h3>${button("Посмотреть условия","review",true)}</div>` : ""}
     <div class="cp-actions">${p.active ? button("Создать сертификат","create",true) : !p.pending && p.status !== "requested" ? button("Запросить со своими условиями","request",true) : ""}${current().directoryOrigin ? button("Назад к поиску","directory-back") : ""}${button("Закрыть","close")}</div>
     <details class="dp-demo-tools"><summary>Проверить другую сторону · демо</summary><p class="small">Посмотреть, что видит партнёр, когда открывает ссылку из сообщения: ваши условия и кнопки «Принять как есть» или «Изменить и предложить».</p>${button("Кабинет партнёра","counterparty")}</details></div>`);
@@ -234,7 +239,7 @@ function counterparty() {
   dirty = false;
   show("Кабинет партнёра · демо",`<p class="dp-context">Вы смотрите от имени «${esc(p.name)}»</p>
     <h3>${["Магазин","Компания"].includes(p.type) ? "Нас рекомендуют" : "Меня рекомендуют"}</h3><div class="dp-counterparty"><b>${esc(me())}</b><p>${p.active ? "Рекомендует вас по согласованным условиям." : p.pending ? "Рассматривает ваше предложение. Принять его может только другая сторона." : "Запрашивает условия, чтобы направлять к вам своих клиентов."}</p></div>
-    ${p.active ? terms(p.active) : ""}${p.requestedTerms && !p.active && !p.pending ? `<div class="cp-pending"><h3>Рекомендатель предлагает свои условия</h3>${terms(p.requestedTerms)}<p class="small">Можно принять как есть или изменить и предложить свои. Финально согласует рекомендатель.</p></div>` : ""}${p.pending ? `<div class="cp-pending"><h3>Ожидает ответа</h3>${terms(p.pending)}</div>` : ""}
+    ${p.active ? terms(p.active) : ""}${p.reminded && !p.active ? `<p class="dp-reminder-note" role="status" data-testid="partner-reminder-note"><b>Напоминание:</b> рекомендатель ждёт вашего ответа на приглашение.</p>` : ""}${p.requestedTerms && !p.active && !p.pending ? `<div class="cp-pending"><h3>Рекомендатель предлагает свои условия</h3>${terms(p.requestedTerms)}<p class="small">Можно принять как есть или изменить и предложить свои. Финально согласует рекомендатель.</p></div>` : ""}${p.pending ? `<div class="cp-pending"><h3>Ожидает ответа</h3>${terms(p.pending)}</div>` : ""}
     <div class="cp-actions">${p.requestedTerms && !p.active && !p.pending ? button("Принять как есть","cp-accept",true) : ""}${!p.pending ? button(p.active ? "Предложить новые условия" : p.requestedTerms ? "Изменить и предложить" : "Предложить условия","offer",!(p.requestedTerms && !p.active)) : button("Отозвать предложение","withdraw")}${button("Вернуться в мой кабинет","return")}</div>`);
 }
 function offer() {
@@ -418,6 +423,7 @@ export function initDirectionalPartners(context) {
     if (action.startsWith("pickersent-")) {const x=pickerExtras[Number(action.slice(11))];x.wait=true;return pickerOffer(Number(action.slice(11)));}
     if (action==="return") {guard(()=>{api.close();api.refresh();if(current().directoryOrigin) api.openDirectory?.();});return;}
     if (action==="request") return request();
+    if (action==="remind-request") {const p=partner();p.reminded=true;current().notice=`Напоминание отправлено «${p.name}» · демо`;api.refresh();return details();}
     if (action==="cp-accept") {const p=partner();if(!p.requestedTerms)return;p.active=clone(p.requestedTerms);p.requestedTerms=null;p.status="active";p.pending=null;api.refresh();return counterparty();}
     if (action==="detail") return details();
     if (action==="clients") return referredClients();
