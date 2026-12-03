@@ -1,12 +1,10 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { useId, useRef } from "react";
+import { CopyButton } from "@/components/ui/CopyButton";
 import styles from "./PartnerInviteDialog.module.css";
 
 const SHARE_COPY_OK = "Скопировано. Можно вставить в сообщение.";
-const SHARE_COPY_FAIL =
-  "Не удалось скопировать. Выделите текст и скопируйте вручную.";
 
 export type PartnerInviteShareBlockProps = {
   shareText: string;
@@ -34,25 +32,6 @@ export function PartnerInviteShareBlock({
 }: PartnerInviteShareBlockProps) {
   const autoId = useId();
   const shareTextareaRef = useRef<HTMLTextAreaElement>(null);
-  const [shareStatus, setShareStatus] = useState("");
-
-  async function copyShareText() {
-    if (!shareText) return;
-    try {
-      if (!navigator.clipboard?.writeText) {
-        throw new Error("clipboard unavailable");
-      }
-      await navigator.clipboard.writeText(shareText);
-      setShareStatus(SHARE_COPY_OK);
-    } catch {
-      const field = shareTextareaRef.current;
-      if (field) {
-        field.focus({ preventScroll: true });
-        field.select();
-      }
-      setShareStatus(SHARE_COPY_FAIL);
-    }
-  }
 
   return (
     <div className={styles.inviteShare} data-testid={testId}>
@@ -96,19 +75,16 @@ export function PartnerInviteShareBlock({
           data-testid={textareaTestId}
         />
       </label>
-      <Button
-        type="button"
+      <CopyButton
         className={styles.inviteShareCopy}
-        onClick={() => void copyShareText()}
+        value={shareText}
+        label="Скопировать текст"
+        successMessage={SHARE_COPY_OK}
+        fallbackTarget={shareTextareaRef}
+        disabled={!shareText}
         data-testid={copyTestId}
-      >
-        Скопировать текст
-      </Button>
-      {shareStatus ? (
-        <p className={styles.inviteShareStatus} role="status" data-testid={statusTestId}>
-          {shareStatus}
-        </p>
-      ) : null}
+        statusTestId={statusTestId}
+      />
     </div>
   );
 }

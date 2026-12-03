@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useId, useRef, useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { useId, useRef } from "react";
+import { CopyButton } from "@/components/ui/CopyButton";
 import {
   buildCounterpartyProfileView,
   counterpartyContactKindLabel,
@@ -35,26 +35,6 @@ export function CounterpartyProfile({ partnership, listPrincipalId }: Props) {
   const view = buildCounterpartyProfileView(partnership, listPrincipalId);
   const inputId = useId();
   const idInputRef = useRef<HTMLInputElement>(null);
-  const [copyStatus, setCopyStatus] = useState<"" | "ok" | "fail">("");
-
-  const copyPublicId = useCallback(async () => {
-    if (!view.publicId) return;
-    setCopyStatus("");
-    try {
-      if (!navigator.clipboard?.writeText) {
-        throw new Error("clipboard unavailable");
-      }
-      await navigator.clipboard.writeText(view.publicId);
-      setCopyStatus("ok");
-    } catch {
-      setCopyStatus("fail");
-      const field = idInputRef.current;
-      if (field) {
-        field.focus();
-        field.select();
-      }
-    }
-  }, [view.publicId]);
 
   const idFieldValue = view.publicId ?? "ID недоступен";
 
@@ -100,29 +80,18 @@ export function CounterpartyProfile({ partnership, listPrincipalId }: Props) {
               data-testid="counterparty-profile-public-id"
               aria-label="ID партнёра"
             />
-            <Button
-              type="button"
+            <CopyButton
               variant="secondary"
               className={styles.copyBtn}
               disabled={!view.publicId}
-              onClick={() => void copyPublicId()}
+              value={view.publicId ?? ""}
+              label="Копировать"
+              successMessage="ID скопирован"
+              fallbackTarget={idInputRef}
               data-testid="counterparty-profile-copy-id"
-            >
-              Копировать
-            </Button>
+              statusTestId="counterparty-profile-copy-status"
+            />
           </div>
-          <p
-            className={`${styles.copyStatus} ${copyStatus === "ok" ? styles.copyStatusOk : ""}`}
-            role="status"
-            aria-live="polite"
-            data-testid="counterparty-profile-copy-status"
-          >
-            {copyStatus === "ok"
-              ? "ID скопирован"
-              : copyStatus === "fail"
-                ? "Не удалось скопировать — выделите ID и скопируйте вручную"
-                : ""}
-          </p>
         </div>
       </section>
 

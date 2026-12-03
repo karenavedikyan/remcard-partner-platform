@@ -30,7 +30,7 @@ import type { ReceivingBulkCallbacks } from "./ReceivingAppealsList";
 import type { AppealQuickEditField } from "./ReceivingAppealProfSidePanel";
 import { ReceivingBulkActions } from "./ReceivingBulkActions";
 import { ReceivingIcon } from "./ReceivingIcons";
-import { useCopyDisplayedValue } from "./useCopyDisplayedValue";
+import { CopyButton } from "@/components/ui/CopyButton";
 import styles from "./receiving.module.css";
 
 const createdDate = new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium", timeZone: "Europe/Moscow" });
@@ -66,17 +66,11 @@ export type ReceivingAppealsProfTableProps = {
 function NumberCopy({
   label,
   value,
-  copyId,
-  onCopy,
-  copiedKey,
   tone,
   cellClass,
 }: {
   label: string;
   value: string | null;
-  copyId: string;
-  onCopy: (key: string, text: string) => void;
-  copiedKey: string | null;
   tone?: "green";
   cellClass?: string;
 }) {
@@ -89,17 +83,25 @@ function NumberCopy({
       <div className="prof-number-content">
         <NumberValueDisplay value={display} />
         {display !== "—" ? (
-          <button
-            type="button"
-            className="number-copy btn ghost"
-            aria-label={`Копировать ${label}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              onCopy(copyId, display);
-            }}
+          <span
+            className="number-copy-wrap"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
           >
-            {copiedKey === copyId ? "✓" : <ReceivingIcon name="copy" />}
-          </button>
+            <CopyButton
+              compact
+              variant="ghost"
+              size="sm"
+              hideStatus
+              className="number-copy btn ghost"
+              label=""
+              copiedLabel="Скопировано"
+              value={display}
+              aria-label={`Копировать ${label}`}
+              title={`Копировать ${label}`}
+              idleIcon={<ReceivingIcon name="copy" />}
+            />
+          </span>
         ) : null}
       </div>
     </div>
@@ -204,8 +206,6 @@ export function ReceivingAppealsProfTable({
   const writableRows = filtered.filter(isWritable);
   const bulkOn = !readOnly && Boolean(bulk) && (writableRows.length > 0 || (bulk?.selectedIds.size ?? 0) > 0);
   const selected = bulk?.selectedIds ?? new Set<string>();
-  const { copy, copiedKey } = useCopyDisplayedValue();
-
   const headCheckRef = useRef<HTMLInputElement | null>(null);
   const allChecked =
     bulkOn && writableRows.length > 0 && writableRows.every((a) => selected.has(a.id));
@@ -555,18 +555,12 @@ export function ReceivingAppealsProfTable({
                   <NumberCopy
                     label="№ сертификата"
                     value={row.certificatePromoCode}
-                    copyId={`${row.id}:cert`}
-                    onCopy={copy}
-                    copiedKey={copiedKey}
                     tone="green"
                     cellClass="certificate-cell"
                   />
                   <NumberCopy
                     label="Номер заказа в 1С"
                     value={row.erpDocumentNumber}
-                    copyId={`${row.id}:1c`}
-                    onCopy={copy}
-                    copiedKey={copiedKey}
                     cellClass="one-c-cell"
                   />
                   <div className="row-source prof-quick-cell muted small">

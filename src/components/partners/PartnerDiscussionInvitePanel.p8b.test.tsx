@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PartnerDiscussionInvitePanel } from "./PartnerDiscussionInvitePanel";
 
 vi.mock("next/navigation", () => ({
@@ -35,6 +35,10 @@ async function walkToCreate() {
 }
 
 describe("PartnerDiscussionInvitePanel P8b ready / hand-off", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   beforeEach(() => {
     remcardFetch.mockReset();
     remcardFetch.mockImplementation(async (url: string, init?: { method?: string; body?: unknown }) => {
@@ -160,15 +164,15 @@ describe("PartnerDiscussionInvitePanel P8b ready / hand-off", () => {
       expect(writeText).toHaveBeenCalledWith(
         "Обсудим свет для клиентов\n\nhttps://app.test/invite/discussion/tok-1",
       );
-      expect(screen.getByTestId("agent-discussion-invite-share-status")).toHaveTextContent(
-        "Текст и ссылка скопированы",
+      expect(screen.getByTestId("agent-discussion-invite-copy-message-status")).toHaveTextContent(
+        "Скопировано. Можно вставить в сообщение.",
       );
     });
 
     await userEvent.click(screen.getByTestId("agent-discussion-invite-copy-url"));
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledWith("https://app.test/invite/discussion/tok-1");
-      expect(screen.getByTestId("agent-discussion-invite-share-status")).toHaveTextContent(
+      expect(screen.getByTestId("agent-discussion-invite-copy-url-status")).toHaveTextContent(
         "Ссылка скопирована",
       );
     });
@@ -188,6 +192,7 @@ describe("PartnerDiscussionInvitePanel P8b ready / hand-off", () => {
         writeText: vi.fn().mockRejectedValue(new Error("denied")),
       },
     });
+    vi.spyOn(document, "execCommand").mockReturnValue(false);
 
     render(<PartnerDiscussionInvitePanel showSectionTitle={false} presentationWizard />);
     await walkToCreate();
@@ -195,8 +200,8 @@ describe("PartnerDiscussionInvitePanel P8b ready / hand-off", () => {
     await userEvent.click(screen.getByTestId("agent-discussion-invite-share"));
     await userEvent.click(screen.getByTestId("agent-discussion-invite-copy-url"));
     await waitFor(() => {
-      expect(screen.getByTestId("agent-discussion-invite-share-status")).toHaveTextContent(
-        /вручную/i,
+      expect(screen.getByTestId("agent-discussion-invite-copy-url-status")).toHaveTextContent(
+        "Не удалось скопировать автоматически. Текст выделен: скопируйте его вручную.",
       );
     });
   });

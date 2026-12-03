@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProProfileResponse } from "@/lib/types";
 import { PartnerLinkInvitePanel } from "./PartnerLinkInvitePanel";
 
@@ -24,6 +24,11 @@ function review(type = "STORE", message = "Проверенные условия
   fireEvent.change(screen.getByRole("textbox", { name: /^Текст приглашения/ }), { target: { value: message } });
   fireEvent.click(screen.getByRole("button", { name: "Далее: проверить" }));
 }
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 
 beforeEach(() => {
   api.mockReset().mockImplementation(async (_path, options) =>
@@ -111,8 +116,11 @@ describe("terms link uses the prototype ready composition without changing accep
     await screen.findByTestId("partner-link-invite-ready");
     fireEvent.click(screen.getByRole("button", { name: "Поделиться приглашением" }));
     vi.mocked(navigator.clipboard.writeText).mockRejectedValue(new Error("Clipboard denied"));
+    vi.spyOn(document, "execCommand").mockReturnValue(false);
     fireEvent.click(screen.getByRole("button", { name: "Скопировать текст" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Скопируйте текст приглашения вручную");
+    expect(await screen.findByTestId("agent-discussion-invite-copy-message-status")).toHaveTextContent(
+      "Не удалось скопировать автоматически. Текст выделен: скопируйте его вручную.",
+    );
     expect((screen.getByRole("textbox", { name: "Готовый текст" }) as HTMLTextAreaElement).value).toContain("/invite/owned-only");
     fireEvent.click(screen.getByRole("button", { name: "Скрыть текст для передачи" }));
     expect(screen.queryByRole("textbox", { name: "Готовый текст" })).not.toBeInTheDocument();

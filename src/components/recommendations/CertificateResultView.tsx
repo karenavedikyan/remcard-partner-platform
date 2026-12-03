@@ -12,6 +12,8 @@ import {
 import type { StoreCertificate } from "@/lib/certificate-types";
 import { buildIssuedCertificatePreview } from "@/lib/certificate-issued-preview";
 import { Button } from "@/components/ui/Button";
+import { CopyButton } from "@/components/ui/CopyButton";
+import { useCopyToClipboard } from "@/components/ui/useCopyToClipboard";
 import { PartnerClientCertificateCard } from "./PartnerClientCertificateCard";
 import { CertificateResultIssuedRecipientPolicies } from "./CertificateResultIssuedRecipientPolicies";
 import styles from "./recommendations.module.css";
@@ -43,8 +45,7 @@ export function CertificateResultView({
   privateAlias = null,
 }: CertificateResultViewProps) {
   const shownCode = displayCode?.trim() || certificate.promoCode;
-  const [linkCopyState, setLinkCopyState] = useState<"idle" | "ok" | "error">("idle");
-  const [codeCopyState, setCodeCopyState] = useState<"idle" | "ok" | "error">("idle");
+  const { status: shareFallbackStatus, copy: copyForShareFallback } = useCopyToClipboard();
   const [pdfError, setPdfError] = useState("");
   const [pdfLoading, setPdfLoading] = useState(false);
 
@@ -57,31 +58,9 @@ export function CertificateResultView({
     [certificate, shownCode, pageUrl],
   );
 
-  async function copyText(value: string, kind: "link" | "code") {
-    const setState = kind === "link" ? setLinkCopyState : setCodeCopyState;
-    if (!value.trim()) {
-      setState("error");
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(value);
-      setState("ok");
-    } catch {
-      setState("error");
-    }
-  }
-
-  async function copyLink() {
-    await copyText(pageUrl, "link");
-  }
-
-  async function copyCode() {
-    await copyText(shownCode, "code");
-  }
-
   async function shareLink() {
     if (!pageUrl || !navigator.share) {
-      await copyLink();
+      await copyForShareFallback(pageUrl);
       return;
     }
     try {
@@ -92,7 +71,7 @@ export function CertificateResultView({
       });
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
-      await copyLink();
+      await copyForShareFallback(pageUrl);
     }
   }
 
@@ -184,12 +163,19 @@ export function CertificateResultView({
       </div>
 
       <div className={styles.specialistCertActionRow}>
-        <Button onClick={() => void copyCode()}>
-          {codeCopyState === "ok" ? "Код скопирован" : "Скопировать код"}
-        </Button>
-        <Button onClick={() => void copyLink()} disabled={!pageUrl}>
-          Скопировать ссылку
-        </Button>
+        <CopyButton
+          label="Скопировать код"
+          copiedLabel="Код скопирован"
+          value={shownCode}
+          errorMessage="Не удалось скопировать код"
+        />
+        <CopyButton
+          label="Скопировать ссылку"
+          copiedLabel="Ссылка скопирована"
+          value={pageUrl}
+          disabled={!pageUrl}
+          errorMessage="Не удалось скопировать ссылку"
+        />
         <Button variant="secondary" onClick={() => void shareLink()} disabled={!pageUrl}>
           Поделиться
         </Button>
@@ -198,13 +184,8 @@ export function CertificateResultView({
         </Button>
       </div>
 
-      {codeCopyState === "error" ? (
-        <p className={styles.errorText} role="alert">
-          Не удалось скопировать код
-        </p>
-      ) : null}
-      {linkCopyState === "ok" ? <p className={styles.copyOk}>Ссылка скопирована</p> : null}
-      {linkCopyState === "error" ? (
+      {shareFallbackStatus === "copied" ? <p className={styles.copyOk}>Ссылка скопирована</p> : null}
+      {shareFallbackStatus === "error" ? (
         <p className={styles.errorText} role="alert">
           Не удалось скопировать ссылку
         </p>

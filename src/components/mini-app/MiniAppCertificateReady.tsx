@@ -16,7 +16,8 @@ import { buildIssuedCertificatePreview } from "@/lib/certificate-issued-preview"
 import { PartnerClientCertificateCard } from "@/components/recommendations/PartnerClientCertificateCard";
 import { CertificateResultIssuedRecipientPolicies } from "@/components/recommendations/CertificateResultIssuedRecipientPolicies";
 import { MiniAppSubpage } from "./MiniAppSubpage";
-import { MiniIconCopy } from "./MiniAppIcons";
+import { CopyButton } from "@/components/ui/CopyButton";
+import { useCopyToClipboard } from "@/components/ui/useCopyToClipboard";
 import styles from "./mini-app.module.css";
 
 type Props = {
@@ -46,8 +47,10 @@ export function MiniAppCertificateReady({ certificate, onBack }: Props) {
     [certificate, shownCode, pageUrl],
   );
 
-  const [copyState, setCopyState] = useState<"idle" | "ok" | "error">("idle");
-  const [linkCopyState, setLinkCopyState] = useState<"idle" | "ok" | "error">("idle");
+  const hostCopyFn = detectMiniAppHost()?.copyToClipboard;
+  const { status: shareFallbackStatus, copy: copyForShareFallback } = useCopyToClipboard({
+    copyFn: hostCopyFn,
+  });
   const [pdfError, setPdfError] = useState("");
   const [pdfLoading, setPdfLoading] = useState(false);
 
@@ -55,20 +58,6 @@ export function MiniAppCertificateReady({ certificate, onBack }: Props) {
     const host = detectMiniAppHost();
     if (host) host.openExternalLink(url);
     else window.open(url, "_blank", "noopener,noreferrer");
-  }
-
-  async function copyText(value: string, kind: "code" | "link") {
-    const setState = kind === "code" ? setCopyState : setLinkCopyState;
-    if (!value.trim()) {
-      setState("error");
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(value);
-      setState("ok");
-    } catch {
-      setState("error");
-    }
   }
 
   async function shareLink() {
@@ -85,7 +74,7 @@ export function MiniAppCertificateReady({ certificate, onBack }: Props) {
         if (error instanceof DOMException && error.name === "AbortError") return;
       }
     }
-    await copyText(pageUrl, "link");
+    await copyForShareFallback(pageUrl);
   }
 
   async function downloadPdf() {
@@ -164,18 +153,20 @@ export function MiniAppCertificateReady({ certificate, onBack }: Props) {
           {shownCode}
         </p>
         <div className={styles.lkCertActions}>
-          <button type="button" className={styles.primaryBtn} onClick={() => void copyText(shownCode, "code")}>
-            <MiniIconCopy />
-            {copyState === "ok" ? "Скопировано" : "Скопировать код"}
-          </button>
-          <button
-            type="button"
-            className={styles.secondaryBtn}
+          <CopyButton
+            label="Скопировать код"
+            copiedLabel="Скопировано"
+            value={shownCode}
+            copyFn={hostCopyFn}
+          />
+          <CopyButton
+            variant="secondary"
+            label="Скопировать ссылку"
+            copiedLabel="Ссылка скопирована"
+            value={pageUrl}
             disabled={!pageUrl}
-            onClick={() => void copyText(pageUrl, "link")}
-          >
-            {linkCopyState === "ok" ? "Ссылка скопирована" : "Скопировать ссылку"}
-          </button>
+            copyFn={hostCopyFn}
+          />
           <button type="button" className={styles.secondaryBtn} disabled={!pageUrl} onClick={() => void shareLink()}>
             Поделиться
           </button>
@@ -183,6 +174,16 @@ export function MiniAppCertificateReady({ certificate, onBack }: Props) {
             {pdfLoading ? "Загрузка PDF…" : "Скачать PDF"}
           </button>
         </div>
+        {shareFallbackStatus === "copied" ? (
+          <p className={styles.scanNotice} role="status">
+            Ссылка скопирована
+          </p>
+        ) : null}
+        {shareFallbackStatus === "error" ? (
+          <p className={styles.scanBad} role="alert">
+            Не удалось скопировать ссылку
+          </p>
+        ) : null}
         {pdfError ? (
           <p className={styles.scanBad} role="alert">
             {pdfError}

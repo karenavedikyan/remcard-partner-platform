@@ -33,6 +33,8 @@ import {
 } from "@/lib/mini-app/invite-wizard";
 import type { ProProfileResponse } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
+import { CopyButton } from "@/components/ui/CopyButton";
+import { copyToClipboard } from "@/components/ui/copyToClipboard";
 import { Panel } from "@/components/ui/Panel";
 import { TextAreaField, TextField } from "@/components/ui/FormField";
 import {
@@ -424,24 +426,6 @@ export function PartnerLinkInvitePanel({
     });
   }
 
-  async function copyUrl(url: string) {
-    try {
-      await navigator.clipboard.writeText(url);
-      setShareHint("Ссылка скопирована");
-    } catch {
-      setShareHint("Скопируйте ссылку вручную из поля «Ссылка»");
-    }
-  }
-
-  async function copyInviteMessage(url: string) {
-    try {
-      await navigator.clipboard.writeText(inviteShareText(url));
-      setShareHint("Текст приглашения скопирован");
-    } catch {
-      setShareHint("Скопируйте текст приглашения вручную из поля «Готовый текст»");
-    }
-  }
-
   async function shareUrl(url: string) {
     const text = inviteShareText(url);
     if (navigator.share) {
@@ -453,7 +437,12 @@ export function PartnerLinkInvitePanel({
         // fallback to copy
       }
     }
-    await copyInviteMessage(url);
+    const result = await copyToClipboard(text);
+    setShareHint(
+      result === "error"
+        ? "Скопируйте текст приглашения вручную из поля «Готовый текст»"
+        : "Текст приглашения скопирован",
+    );
   }
 
   const previewTerms = activeInviteRows(form);
@@ -860,8 +849,6 @@ export function PartnerLinkInvitePanel({
               shareOpen={shareOpen}
               status={shareHint}
               onToggleShare={() => setShareOpen((open) => !open)}
-              onCopyUrl={() => void copyUrl(createdSnapshot.url)}
-              onCopyMessageAndUrl={() => void copyInviteMessage(createdSnapshot.url)}
               onOpenInviteCard={() => window.open(createdSnapshot.url, "_blank", "noopener,noreferrer")}
               formatExpiry={formatExpiry}
             />
@@ -882,12 +869,18 @@ export function PartnerLinkInvitePanel({
             />
             <TextAreaField label="Готовый текст" value={inviteShareText(createdUrl)} readOnly />
             <div className={styles.actions}>
-              <Button variant="secondary" onClick={() => void copyUrl(createdUrl)}>
-                Скопировать ссылку
-              </Button>
-              <Button variant="secondary" onClick={() => void copyInviteMessage(createdUrl)}>
-                Скопировать приглашение
-              </Button>
+              <CopyButton
+                variant="secondary"
+                value={createdUrl}
+                label="Скопировать ссылку"
+                successMessage="Ссылка скопирована"
+              />
+              <CopyButton
+                variant="secondary"
+                value={() => inviteShareText(createdUrl)}
+                label="Скопировать приглашение"
+                successMessage="Текст приглашения скопирован"
+              />
               <Button variant="secondary" onClick={() => void shareUrl(createdUrl)}>
                 Поделиться
               </Button>

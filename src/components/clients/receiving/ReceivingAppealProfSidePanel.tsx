@@ -21,7 +21,7 @@ import { ReceivingAppealDetailHost } from "./ReceivingAppealDetailHost";
 import { ReceivingAppealProfDrawerForm } from "./ReceivingAppealProfDrawerForm";
 import { ReceivingAppealTimeline } from "./ReceivingAppealTimeline";
 import { ReceivingCommercialOfferDialog } from "./ReceivingCommercialOfferDialog";
-import { useCopyDisplayedValue } from "./useCopyDisplayedValue";
+import { CopyButton } from "@/components/ui/CopyButton";
 import styles from "./receiving.module.css";
 
 const quickEditFields = {
@@ -73,7 +73,6 @@ export function ReceivingAppealProfSidePanel({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleInputRef = useRef<HTMLInputElement | null>(null);
   const titleId = useId();
-  const { copy, copiedKey } = useCopyDisplayedValue();
   const open = Boolean(appealId);
   const [detailPhase, setDetailPhase] = useState<DetailPhase>("loading");
   const [profDetail, setProfDetail] = useState<ProfAppealDetailState | null>(null);
@@ -234,10 +233,17 @@ export function ReceivingAppealProfSidePanel({
                       <span>ID клиента RemCard</span>
                       <strong>{publicId ?? "Нет ID"}</strong>
                       {publicId ? (
-                        <CopyIconButton
-                          caption="ID клиента RemCard"
-                          copied={copiedKey === "client-public-id"}
-                          onCopy={() => void copy("client-public-id", publicId)}
+                        <CopyButton
+                          compact
+                          variant="ghost"
+                          size="sm"
+                          hideStatus
+                          className="btn ghost icon copy-btn number-copy"
+                          label=""
+                          copiedLabel="Скопировано"
+                          value={publicId}
+                          aria-label="Скопировать: ID клиента RemCard"
+                          title="Скопировать: ID клиента RemCard"
                         />
                       ) : null}
                     </div>
@@ -253,9 +259,16 @@ export function ReceivingAppealProfSidePanel({
                           onSend={() => onOfferOpenChange(true)}
                         />
                       ) : (
-                        <InviteClientButton
-                          copied={copiedKey === "registration"}
-                          onCopy={() => copy("registration", inviteUrl)}
+                        <CopyButton
+                          variant="secondary"
+                          className="btn secondary"
+                          wrapClassName="invite-client"
+                          value={inviteUrl}
+                          label="Пригласить клиента"
+                          copiedLabel="Ссылка скопирована"
+                          title="Скопировать ссылку на регистрацию"
+                          data-testid="ca-prof-invite-client"
+                          errorMessage="Не удалось скопировать ссылку. Попробуйте ещё раз."
                         />
                       )
                     ) : null}
@@ -266,11 +279,17 @@ export function ReceivingAppealProfSidePanel({
                   <span>Номер сертификата RemCard</span>
                   <strong>{certificate ?? "Не привязан"}</strong>
                   {certificate ? (
-                    <CopyIconButton
-                      caption="Номер сертификата RemCard"
-                      withLabel
-                      copied={copiedKey === "certificate"}
-                      onCopy={() => void copy("certificate", certificate)}
+                    <CopyButton
+                      compact
+                      variant="ghost"
+                      size="sm"
+                      hideStatus
+                      className="btn ghost small-btn copy-btn"
+                      label="Копировать"
+                      copiedLabel="Скопировано"
+                      value={certificate}
+                      aria-label="Скопировать: Номер сертификата RemCard"
+                      title="Скопировать: Номер сертификата RemCard"
                     />
                   ) : null}
                 </div>
@@ -444,72 +463,6 @@ function ProfSidePanelHeader({
         ×
       </button>
     </header>
-  );
-}
-
-function CopyIconButton({
-  caption,
-  copied,
-  withLabel = false,
-  onCopy,
-}: {
-  caption: string;
-  copied: boolean;
-  withLabel?: boolean;
-  onCopy: () => void;
-}) {
-  return (
-    <>
-      <button
-        type="button"
-        className={withLabel ? "btn ghost small-btn copy-btn" : "btn ghost icon copy-btn number-copy"}
-        aria-label={`Скопировать: ${caption}`}
-        title={`Скопировать: ${caption}`}
-        onClick={onCopy}
-      >
-        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
-          <rect x="9" y="9" width="11" height="11" rx="2" />
-          <path d="M5 15V6a2 2 0 0 1 2-2h9" />
-        </svg>
-        {withLabel ? (copied ? "Скопировано" : "Копировать") : null}
-      </button>
-      <span className="sr-only" role="status">
-        {copied ? "Скопировано" : ""}
-      </span>
-    </>
-  );
-}
-
-function InviteClientButton({
-  copied,
-  onCopy,
-}: {
-  copied: boolean;
-  onCopy: () => Promise<boolean>;
-}) {
-  const [copyFailed, setCopyFailed] = useState(false);
-  const label = copied ? "Ссылка скопирована" : "Пригласить клиента";
-  return (
-    <div className="invite-client">
-      <button
-        type="button"
-        className="btn secondary"
-        data-testid="ca-prof-invite-client"
-        title="Скопировать ссылку на регистрацию"
-        onClick={async () => setCopyFailed(!(await onCopy()))}
-      >
-        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
-          {copied ? <path d="m5 12 4 4L19 6" /> : <>
-            <rect x="9" y="9" width="11" height="11" rx="2" />
-            <path d="M5 15V6a2 2 0 0 1 2-2h9" />
-          </>}
-        </svg>
-        {label}
-      </button>
-      <span className={copyFailed && !copied ? "invite-client-error" : "sr-only"} role="status">
-        {copied ? label : copyFailed ? "Не удалось скопировать ссылку. Попробуйте ещё раз." : ""}
-      </span>
-    </div>
   );
 }
 

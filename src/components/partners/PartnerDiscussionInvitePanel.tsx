@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { RemcardApiError, remcardFetch } from "@/lib/api-client";
 import { getAppUrl } from "@/lib/config";
 import { Button } from "@/components/ui/Button";
+import { CopyButton } from "@/components/ui/CopyButton";
 import { Panel } from "@/components/ui/Panel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TextAreaField, TextField } from "@/components/ui/FormField";
@@ -13,7 +14,6 @@ import { AgentDiscussionInviteWizard } from "@/components/partners/AgentDiscussi
 import {
   AgentDiscussionInviteResult,
   type AgentDiscussionInviteCreatedSnapshot,
-  buildDiscussionInviteShareText,
 } from "@/components/partners/AgentDiscussionInviteResult";
 import styles from "./PartnerInviteDialog.module.css";
 
@@ -207,24 +207,6 @@ export function PartnerDiscussionInvitePanel({
     }
   }, [createdSnapshot, invites]);
 
-  async function copyUrl(url: string) {
-    try {
-      await navigator.clipboard.writeText(url);
-      setShareHint("Ссылка скопирована");
-    } catch {
-      setShareHint("Скопируйте ссылку вручную из поля ниже");
-    }
-  }
-
-  async function copyMessageAndUrl(snapshot: AgentDiscussionInviteCreatedSnapshot) {
-    try {
-      await navigator.clipboard.writeText(buildDiscussionInviteShareText(snapshot));
-      setShareHint("Текст и ссылка скопированы");
-    } catch {
-      setShareHint("Скопируйте текст вручную из поля ниже");
-    }
-  }
-
   function openInviteCard() {
     setHistoryRevealed(true);
     requestAnimationFrame(() => {
@@ -287,8 +269,6 @@ export function PartnerDiscussionInvitePanel({
             status={shareHint}
             proposedTerms={null}
             onToggleShare={() => setShareOpen((open) => !open)}
-            onCopyUrl={() => void copyUrl(createdSnapshot.url)}
-            onCopyMessageAndUrl={() => void copyMessageAndUrl(createdSnapshot)}
             onOpenInviteCard={openInviteCard}
             formatExpiry={formatExpiry}
           />
@@ -349,9 +329,12 @@ export function PartnerDiscussionInvitePanel({
             <TextField label="Ссылка" value={createdUrl} readOnly data-testid="discussion-invite-created-url" />
             {shareHint ? <p className={styles.hint}>{shareHint}</p> : null}
             <div className={styles.actions}>
-              <Button variant="secondary" onClick={() => void copyUrl(createdUrl)}>
-                Скопировать ссылку
-              </Button>
+              <CopyButton
+                variant="secondary"
+                value={createdUrl}
+                label="Скопировать ссылку"
+                successMessage="Ссылка скопирована"
+              />
             </div>
           </div>
         ) : null}

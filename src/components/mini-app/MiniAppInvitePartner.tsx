@@ -12,6 +12,7 @@ import {
 import { AgentDiscussionInviteResult } from "@/components/partners/AgentDiscussionInviteResult";
 import { RemcardApiError } from "@/lib/api-client";
 import { getAppUrl } from "@/lib/config";
+import { detectMiniAppHost } from "@/lib/mini-app/host";
 import { categoryLabel } from "@/lib/partnership-labels";
 import {
   activeInviteRows,
@@ -41,7 +42,6 @@ import {
 import type { MiniAppEmbeddedContext } from "@/lib/mini-app/embedded-context";
 import type { MiniAppPlatform } from "@/lib/mini-app/types";
 import {
-  buildInviteShareText,
   DEFAULT_MINI_INVITE_LINK_DIRECTION,
   DISCUSSION_MESSAGE_TEMPLATES,
   armMiniInviteRecoveryGuard,
@@ -203,7 +203,6 @@ export function MiniAppInvitePartner({
     fixtureInviteContext && fixtureType ? `${fixtureType}|${fixtureDirection}` : null,
   );
   const [created, setCreated] = useState<MiniInviteCreateResult | null>(null);
-  const [statusText, setStatusText] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
 
   const kind = inviteContext?.kind ?? "terms";
@@ -544,7 +543,6 @@ export function MiniAppInvitePartner({
     if (!validateCurrentStep(3)) return;
     setCreateError("");
     setUnknownOutcome(false);
-    setStatusText("");
     setShareOpen(false);
     if (!armMiniInviteRecoveryGuard(recoveryKey)) {
       setCreateError("Не удалось сохранить состояние отправки. Создайте приглашение в полном кабинете.");
@@ -628,18 +626,6 @@ export function MiniAppInvitePartner({
     }
   }
 
-  async function copyInvitation(mode: "message" | "link") {
-    if (!created) return;
-    try {
-      await navigator.clipboard.writeText(mode === "link" ? created.url : buildInviteShareText(created));
-      setStatusText(mode === "link" ? "Ссылка скопирована" : "Текст приглашения скопирован");
-    } catch {
-      setStatusText(mode === "link"
-        ? "Скопируйте ссылку вручную из поля «Ссылка»."
-        : "Не удалось скопировать. Выделите текст вручную.");
-    }
-  }
-
   if (contextLoading) {
     return (
       <MiniAppSubpage title="Пригласить партнёра" onBack={requestBack} backDisabled={creating}>
@@ -711,10 +697,8 @@ export function MiniAppInvitePartner({
             inviteKind={created.kind}
             proposedTerms={terms}
             shareOpen={shareOpen}
-            status={statusText}
+            copyFn={detectMiniAppHost(platform)?.copyToClipboard}
             onToggleShare={() => setShareOpen((open) => !open)}
-            onCopyUrl={() => void copyInvitation("link")}
-            onCopyMessageAndUrl={() => void copyInvitation("message")}
             onOpenInviteCard={() => onOpenLink(created.url)}
             formatExpiry={formatInviteExpiry}
           />
