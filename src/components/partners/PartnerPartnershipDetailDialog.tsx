@@ -41,6 +41,7 @@ import {
   cooperationActionLabel,
   termChangeActionLabel,
 } from "@/components/partners/partner-cooperation-c1";
+import { REQUEST_WITH_TERMS_PARTNER_HINT } from "@/lib/partner-directions/request-with-terms";
 import sheetStyles from "./PartnerPersonalAliasDialog.module.css";
 import styles from "./PartnerPartnershipDetailDialog.module.css";
 import outgoingSheetStyles from "./PartnerOutgoingSheet.module.css";
@@ -112,6 +113,15 @@ function isEmptyAgentInviteRequest(partnership: Partnership, meId: string): bool
   if (partnership.initiatedBy === meId) return false;
   const partner = partnershipPartnerProfile(partnership, meId);
   return resolvePublicPartnerType(partner) === "agent";
+}
+
+/** Receiving side sees recommender-authored terms on INVITER_ISSUES. */
+function isRecommenderTermsInvite(partnership: Partnership, meId: string): boolean {
+  if (partnership.status !== "INVITED" || partnershipInviteTermsEmpty(partnership)) {
+    return false;
+  }
+  if (partnership.initiatedBy === meId) return false;
+  return partnership.storeUserId === meId;
 }
 
 export function PartnerPartnershipDetailDialog({
@@ -259,6 +269,7 @@ export function PartnerPartnershipDetailDialog({
   const hasActionCallbacks = Boolean(onRunAction || onOpenTermChange);
   const termsLines = partnerTermsFullDetail(partnership);
   const showAgentEmptyExplain = isEmptyAgentInviteRequest(partnership, meId);
+  const showRecommenderTerms = isRecommenderTermsInvite(partnership, listPrincipalId);
   const directional = Boolean(directionAudience && partnership.directionInfo);
   const direction = rowDirection(partnership, listPrincipalId);
   const badge = directional ? directionBadgeModel(partnership, listPrincipalId, directionAudience) : null;
@@ -269,6 +280,9 @@ export function PartnerPartnershipDetailDialog({
   const policyRow = rowPolicy.status === "loaded" ? rowPolicy.row : null;
   const canOpenPolicy = directional && certificatePolicyEntry != null &&
     (partnership.status === "ACTIVE" || partnership.status === "PAUSED");
+  const showDecideLater =
+    partnership.status === "PENDING" &&
+    runnable.some((action) => action.kind === "accept_pending");
 
   const existingBody = (
     <>
@@ -311,14 +325,22 @@ export function PartnerPartnershipDetailDialog({
             </p>
           ) : null}
 
+          {showRecommenderTerms ? (
+            <p className={styles.explain} data-testid="partner-detail-recommender-terms-hint">
+              {REQUEST_WITH_TERMS_PARTNER_HINT}
+            </p>
+          ) : null}
+
           <p className={styles.sectionTitle}>
-            {directional
-              ? direction === "incoming"
-                ? "Ваши условия получения"
-                : "Условия партнёра для ваших рекомендаций"
-              : compactCooperation
-                ? "Ваши условия по категориям"
-                : "Персональные условия"}
+            {showRecommenderTerms
+              ? "Рекомендатель предлагает свои условия"
+              : directional
+                ? direction === "incoming"
+                  ? "Ваши условия получения"
+                  : "Условия партнёра для ваших рекомендаций"
+                : compactCooperation
+                  ? "Ваши условия по категориям"
+                  : "Персональные условия"}
           </p>
           {termsLines.length ? (
             <ul className={`${styles.list} ${styles.termsList}`} data-testid="partner-detail-terms-list">
@@ -447,6 +469,17 @@ export function PartnerPartnershipDetailDialog({
                     {cooperationActionLabel(action.kind) ?? action.label}
                   </Button>
                 ))}
+                {showDecideLater ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={busy}
+                    data-testid="partner-detail-decide-later"
+                    onClick={onClose}
+                  >
+                    Решить позже
+                  </Button>
+                ) : null}
                 {partnership.status === "ACTIVE" && onOpenTermChange ? (
                   <Button
                     type="button"

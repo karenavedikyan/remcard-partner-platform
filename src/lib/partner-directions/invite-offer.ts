@@ -116,6 +116,14 @@ export type DirectionalInviteBody =
       direction: "INVITER_ISSUES";
       cooperationRequest: true;
       terms: [];
+    }
+  | {
+      targetUserId: string;
+      note: string | null;
+      direction: "INVITER_ISSUES";
+      cooperationRequest: true;
+      terms: InviteTermInput[];
+      certificatePolicy: InviteOfferRestrictions;
     };
 
 export function buildDirectionalInviteBody(input: {
@@ -124,8 +132,23 @@ export function buildDirectionalInviteBody(input: {
   note: string | null;
   terms: InviteTermInput[];
   restrictions: InviteOfferRestrictions | null;
+  /** When true, INVITER_ISSUES carries terms + certificatePolicy (needs backend support). */
+  issuerWithTerms?: boolean;
 }): DirectionalInviteBody {
   if (input.direction === "INVITER_ISSUES") {
+    if (input.issuerWithTerms) {
+      if (!input.restrictions) {
+        throw new Error("Issuer term requests require certificate restrictions");
+      }
+      return {
+        targetUserId: input.targetUserId,
+        note: input.note,
+        direction: "INVITER_ISSUES",
+        cooperationRequest: true,
+        terms: input.terms,
+        certificatePolicy: input.restrictions,
+      };
+    }
     return {
       targetUserId: input.targetUserId,
       note: input.note,

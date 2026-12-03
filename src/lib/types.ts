@@ -329,5 +329,7 @@ export type InviteTermInput = {
 /** POST /api/partnership/invite — cabinetUrl is added by newer backends. */
 export type PartnershipInviteResponse = {
   ok?: boolean;
+  success?: boolean;
+  partnershipId?: string;
   cabinetUrl?: string;
 };

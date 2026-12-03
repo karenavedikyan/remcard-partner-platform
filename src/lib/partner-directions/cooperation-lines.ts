@@ -303,11 +303,13 @@ export function inviteDirectionContext(
   direction: InviteDirection,
   partnerTitle: string,
   usLabel: string,
+  opts?: { issuerOffersTerms?: boolean },
 ): string {
   if (direction === "INVITER_RECEIVES") {
     return `Клиенты «${partnerTitle}» → «${usLabel}»`;
   }
-  return `Ваши клиенты → «${partnerTitle}»`;
+  const base = `Ваши клиенты → «${partnerTitle}»`;
+  return opts?.issuerOffersTerms ? `${base} · вы предлагаете свои условия` : base;
 }
 
 export const INVITE_DIRECTION_ONLY_HINT =

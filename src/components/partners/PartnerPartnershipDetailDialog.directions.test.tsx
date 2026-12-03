@@ -153,6 +153,32 @@ describe("PartnerPartnershipDetailDialog directions", () => {
     expect(screen.queryByTestId("partner-detail-restrictions")).toBeNull();
   });
 
+  it("shows recommender terms with accept-as-is and change-and-propose", () => {
+    const onRunAction = vi.fn();
+    render(
+      <PartnerPartnershipDetailDialog
+        partnership={make({
+          direction: "incoming",
+          status: "INVITED",
+          initiatedBy: "other",
+          storeUserId: ME,
+          proUserId: "other",
+        })}
+        meId={ME}
+        open
+        onClose={() => undefined}
+        onRunAction={onRunAction}
+        directionAudience="business-store-r04"
+      />,
+    );
+    expect(screen.getByText("Рекомендатель предлагает свои условия")).toBeInTheDocument();
+    expect(screen.getByTestId("partner-detail-recommender-terms-hint")).toBeInTheDocument();
+    expect(screen.getByTestId("partner-detail-action-accept")).toHaveTextContent("Принять как есть");
+    expect(screen.getByTestId("partner-detail-action-counter_offer")).toHaveTextContent(
+      "Изменить и предложить",
+    );
+  });
+
   it("shows a retryable error when restrictions cannot be loaded", async () => {
     fetchWorkspace.mockResolvedValueOnce({ ok: false, code: "ERROR", message: "x" });
     mount(make({ direction: "incoming" }));

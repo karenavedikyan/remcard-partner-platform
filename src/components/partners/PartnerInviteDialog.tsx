@@ -63,8 +63,14 @@ import type {
 import type { PartnerCertProgramState } from "@/lib/partner-certificate-program";
 import {
   buildPartnershipInviteShareText,
-  resolvePartnershipInviteCabinetUrl,
+  buildPartnershipRequestTermsShareText,
+  resolvePartnershipTermsCabinetUrl,
 } from "@/lib/partner-directions/invite-share-text";
+import {
+  REQUEST_WITH_TERMS_HINT,
+  REQUEST_WITH_TERMS_SENT_NOTICE,
+  requestWithTermsFeatureEnabled,
+} from "@/lib/partner-directions/request-with-terms";
 import { FindDirectoryDetailAgentTermsAccordion } from "./PartnerFindDirectoryDetailShell";
 import { searchResultDirectionGroups, searchResultTypeLabel } from "./PartnerSearchResultCard";
 import { Button } from "@/components/ui/Button";
@@ -101,13 +107,16 @@ function partnerTitle(partner: PartnerSearchResult) {
 function inviteDialogTitle(opts: {
   directional: boolean;
   issuerRequest: boolean;
+  issuerWithTerms: boolean;
   agentCooperationRequest: boolean;
   audience?: PartnersHubAudience;
   mode: "store" | "pro";
   partnerName: string;
 }): string {
   if (opts.directional) {
-    if (opts.issuerRequest) return "Запросить условия у партнёра";
+    if (opts.issuerRequest) {
+      return opts.issuerWithTerms ? "Запросить условия" : "Запросить условия у партнёра";
+    }
     return opts.audience === "specialist-r04"
       ? "Пригласить рекомендовать меня"
       : "Пригласить рекомендовать нас";
@@ -212,6 +221,7 @@ export function PartnerInviteDialog({
     return openDirections[0] ?? null;
   });
   const issuerRequest = directional && direction === "INVITER_ISSUES";
+  const issuerWithTerms = issuerRequest && requestWithTermsFeatureEnabled();
   const [existingPartnershipId, setExistingPartnershipId] = useState<string | null>(null);
   const usLabel =
     audience === "specialist-r04"
@@ -231,7 +241,15 @@ export function PartnerInviteDialog({
   const resolved: typeof legacyResolved = !directional
     ? legacyResolved
     : issuerRequest
-      ? { categories: [], mode: "pro" }
+      ? issuerWithTerms
+        ? {
+            categories: tradeSideTermCategories(targetSide),
+            mode: "store" as const,
+            ...(tradeSideTermCategories(targetSide).length === 0
+              ? { blockedReason: NO_WORKING_DIRECTIONS_MESSAGE }
+              : {}),
+          }
+        : { categories: [], mode: "pro" }
       : { categories: tradeSideTermCategories(inviterSide), mode: "store" };
   const resetKey = buildInviteFormResetKey(target.id, resolved.categories);
 
@@ -264,6 +282,7 @@ export function PartnerInviteDialog({
     note: string;
     inviterName: string;
     cabinetUrl: string;
+    requestWithTerms?: boolean;
     terms: Array<{
       category: string;
       categoryLabel?: string;
@@ -353,16 +372,29 @@ export function PartnerInviteDialog({
 
 
   useEffect(() => {
-    if (!directional || direction !== "INVITER_RECEIVES") return;
-    let cancelled = false;
-    void fetchCertificatePolicyWorkspace(inviterSide.id).then((res) => {
-      if (cancelled || !res.ok || offerTouched.current) return;
-      setOffer(inviteOfferFormFromTerms(res.workspace.general.effective));
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [directional, direction, inviterSide.id]);
+    if (!directional) return;
+    if (direction === "INVITER_RECEIVES") {
+      let cancelled = false;
+      void fetchCertificatePolicyWorkspace(inviterSide.id).then((res) => {
+        if (cancelled || !res.ok || offerTouched.current) return;
+        setOffer(inviteOfferFormFromTerms(res.workspace.general.effective));
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+    if (direction === "INVITER_ISSUES" && issuerWithTerms) {
+      let cancelled = false;
+      void fetchCertificatePolicyWorkspace(targetSide.id).then((res) => {
+        if (cancelled || !res.ok || offerTouched.current) return;
+        setOffer(inviteOfferFormFromTerms(res.workspace.general.effective));
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+    return undefined;
+  }, [directional, direction, inviterSide.id, issuerWithTerms, targetSide.id]);
 
   useEffect(() => {
     let stash = receivingDraftRef.current;
@@ -398,8 +430,9 @@ export function PartnerInviteDialog({
     }
     let directionalBody: ReturnType<typeof buildDirectionalInviteBody> | null = null;
     if (directional && direction) {
-      const activeRows = issuerRequest ? [] : activeInviteRows(form);
-      if (!issuerRequest) {
+      const skipTerms = issuerRequest && !issuerWithTerms;
+      const activeRows = skipTerms ? [] : activeInviteRows(form);
+      if (!skipTerms) {
         const validationError = validateInviteRows(activeRows);
         if (validationError) {
           dispatch({ type: "set_error", error: validationError });
@@ -411,7 +444,7 @@ export function PartnerInviteDialog({
         }
       }
       const restrictions = parseInviteOfferForm(offer);
-      if (!restrictions.ok && !issuerRequest) {
+      if (!restrictions.ok && (!issuerRequest || issuerWithTerms)) {
         dispatch({ type: "set_error", error: restrictions.message });
         return;
       }
@@ -424,6 +457,7 @@ export function PartnerInviteDialog({
           categoryLabel: categoryLabel(term.category),
         })),
         restrictions: restrictions.ok ? restrictions.restrictions : null,
+        issuerWithTerms,
       });
     } else if (!agentCooperationRequest) {
       const activeRows = activeInviteRows(form);
@@ -452,12 +486,17 @@ export function PartnerInviteDialog({
       note: form.note.trim(),
       inviterName: inviterShareName,
       terms:
-        agentCooperationRequest || issuerRequest ? [] : inviteRowsToTerms(activeInviteRows(form)),
+        agentCooperationRequest || (issuerRequest && !issuerWithTerms)
+          ? []
+          : inviteRowsToTerms(activeInviteRows(form)),
       restrictions:
-        directional && !issuerRequest ? (() => {
-          const parsed = parseInviteOfferForm(offer);
-          return parsed.ok ? parsed.restrictions : null;
-        })() : null,
+        directional && (!issuerRequest || issuerWithTerms)
+          ? (() => {
+              const parsed = parseInviteOfferForm(offer);
+              return parsed.ok ? parsed.restrictions : null;
+            })()
+          : null,
+      requestWithTerms: issuerWithTerms,
     };
     try {
       const activeRows = activeInviteRows(form);
@@ -488,7 +527,10 @@ export function PartnerInviteDialog({
       if (showSentState) {
         setSent({
           ...submittedBase,
-          cabinetUrl: resolvePartnershipInviteCabinetUrl(inviteResponse?.cabinetUrl),
+          cabinetUrl: resolvePartnershipTermsCabinetUrl({
+            cabinetUrl: inviteResponse?.cabinetUrl,
+            partnershipId: inviteResponse?.partnershipId,
+          }),
         });
       }
       onSent();
@@ -526,6 +568,7 @@ export function PartnerInviteDialog({
   const title = inviteDialogTitle({
     directional,
     issuerRequest,
+    issuerWithTerms,
     agentCooperationRequest,
     audience,
     mode: resolved.mode,
@@ -533,11 +576,17 @@ export function PartnerInviteDialog({
   });
   const directionContextLine =
     directional && direction
-      ? inviteDirectionContext(direction, partnerTitle(target), usLabel)
+      ? inviteDirectionContext(direction, partnerTitle(target), usLabel, {
+          issuerOffersTerms: issuerWithTerms,
+        })
       : null;
   const showRates =
-    !agentCooperationRequest && !issuerRequest && !resolved.blockedReason && resolved.categories.length > 0;
-  const showOfferFields = directional && !issuerRequest && !resolved.blockedReason;
+    !agentCooperationRequest &&
+    (!issuerRequest || issuerWithTerms) &&
+    !resolved.blockedReason &&
+    resolved.categories.length > 0;
+  const showOfferFields =
+    directional && (!issuerRequest || issuerWithTerms) && !resolved.blockedReason;
   const submitLabel =
     sending
       ? "Отправка…"
@@ -555,19 +604,31 @@ export function PartnerInviteDialog({
             ? "exclusionsText"
             : null;
   const shareText = sent
-    ? buildPartnershipInviteShareText({
-        partnerName: sent.title,
-        inviterName: sent.inviterName,
-        terms: sent.terms,
-        restrictions: sent.restrictions
-          ? {
-              validityDays: sent.restrictions.validityDays,
-              purchaseLimit: sent.restrictions.purchaseLimit,
-            }
-          : null,
-        note: sent.note,
-        cabinetUrl: sent.cabinetUrl,
-      })
+    ? sent.requestWithTerms
+      ? buildPartnershipRequestTermsShareText({
+          inviterName: sent.inviterName,
+          terms: sent.terms,
+          restrictions: sent.restrictions
+            ? {
+                validityDays: sent.restrictions.validityDays,
+                purchaseLimit: sent.restrictions.purchaseLimit,
+              }
+            : null,
+          cabinetUrl: sent.cabinetUrl,
+        })
+      : buildPartnershipInviteShareText({
+          partnerName: sent.title,
+          inviterName: sent.inviterName,
+          terms: sent.terms,
+          restrictions: sent.restrictions
+            ? {
+                validityDays: sent.restrictions.validityDays,
+                purchaseLimit: sent.restrictions.purchaseLimit,
+              }
+            : null,
+          note: sent.note,
+          cabinetUrl: sent.cabinetUrl,
+        })
     : "";
 
   async function copyShareText() {
@@ -607,12 +668,15 @@ export function PartnerInviteDialog({
             <strong>{sent.title}</strong>
             {sent.meta ? <p className={styles.hint}>{sent.meta}</p> : null}
             <p className={styles.notice}>
-              Приглашение адресовано выбранному профилю RemCard. Повторная регистрация не нужна.
-              Сотрудничество начнётся после согласования и принятия условий, не после отправки.
+              {sent.requestWithTerms
+                ? REQUEST_WITH_TERMS_SENT_NOTICE
+                : "Приглашение адресовано выбранному профилю RemCard. Повторная регистрация не нужна. Сотрудничество начнётся после согласования и принятия условий, не после отправки."}
             </p>
             <p role="status" className={styles.waiting}>Ожидает ответа</p>
-            <details className={styles.sentCard}>
-              <summary>Карточка приглашения</summary>
+            <details className={styles.sentCard} open={sent.requestWithTerms || undefined}>
+              <summary>
+                {sent.requestWithTerms ? "Ваши условия в запросе" : "Карточка приглашения"}
+              </summary>
               <div className={styles.sentDetails}>
                 <strong>{sent.title}</strong>
                 <p className={styles.message} style={{ whiteSpace: "pre-wrap" }}>{sent.note || "Без комментария"}</p>
@@ -642,10 +706,13 @@ export function PartnerInviteDialog({
                 </p>
               </div>
               <div className={styles.inviteShareBlock}>
-                <h4 className={styles.inviteShareTitle}>Знаете партнёра лично?</h4>
+                <h4 className={styles.inviteShareTitle}>
+                  {sent.requestWithTerms ? "Отправьте ссылку сами" : "Знаете партнёра лично?"}
+                </h4>
                 <p className={styles.inviteShareHint}>
-                  Отправьте ему то же предложение сами: скопируйте готовый текст и вставьте в
-                  мессенджер.
+                  {sent.requestWithTerms
+                    ? "Скопируйте готовый текст и вставьте в мессенджер — в нём уже есть ссылка на запрос."
+                    : "Отправьте ему то же предложение сами: скопируйте готовый текст и вставьте в мессенджер."}
                 </p>
               </div>
               <label className={styles.inviteShareField} htmlFor={`${headingId}-share-text`}>
@@ -685,7 +752,9 @@ export function PartnerInviteDialog({
         {directional && directionContextLine ? (
           <div className={styles.directionContext} data-testid="partner-invite-direction-context">
             <p className={styles.contextLine}>{directionContextLine}</p>
-            <p className={styles.hint}>{INVITE_DIRECTION_ONLY_HINT}</p>
+            <p className={styles.hint}>
+              {issuerWithTerms ? REQUEST_WITH_TERMS_HINT : INVITE_DIRECTION_ONLY_HINT}
+            </p>
           </div>
         ) : (
           <div
@@ -702,16 +771,21 @@ export function PartnerInviteDialog({
             Оба направления с этим партнёром уже есть. Откройте партнёрство в списке, чтобы изменить условия.
           </p>
         ) : null}
-        {(agentCooperationRequest || issuerRequest) && (showPublishedTerms || issuerRequest) ? (
+        {(agentCooperationRequest || (issuerRequest && !issuerWithTerms)) &&
+        (showPublishedTerms || (issuerRequest && !issuerWithTerms)) ? (
           <FindDirectoryDetailAgentTermsAccordion
             partnerUserId={target.id}
             snapshot={publishedTermsSnapshot}
-            title={issuerRequest ? "Опубликованные условия партнёра (только просмотр)" : undefined}
+            title={
+              issuerRequest && !issuerWithTerms
+                ? "Опубликованные условия партнёра (только просмотр)"
+                : undefined
+            }
           />
         ) : null}
-        {!directional || issuerRequest || agentCooperationRequest ? (
+        {!directional || (issuerRequest && !issuerWithTerms) || agentCooperationRequest ? (
           <p className={styles.hint}>
-            {issuerRequest
+            {issuerRequest && !issuerWithTerms
               ? "Условия получения задаёт сам партнёр: ставки и ограничения вы не редактируете. Он подтвердит их, когда ответит на запрос. Опубликованные условия не являются персональной договорённостью."
               : agentCooperationRequest
                 ? "Общие условия не являются персональной договорённостью. Числовые ставки указывает принимающий партнёр в персональном предложении."
@@ -770,7 +844,11 @@ export function PartnerInviteDialog({
         ) : null}
 
         <form
-          className={directional && !issuerRequest ? styles.invitationForm : styles.fields}
+          className={
+            directional && (!issuerRequest || issuerWithTerms)
+              ? styles.invitationForm
+              : styles.fields
+          }
           onSubmit={(event) => { event.preventDefault(); void submit(); }}
         >
         <fieldset className={styles.fields} disabled={sending || busy}>
@@ -780,7 +858,10 @@ export function PartnerInviteDialog({
           </p>
         ) : null}
 
-        {!agentCooperationRequest && !issuerRequest && !resolved.blockedReason && resolved.categories.length === 0 ? (
+        {!agentCooperationRequest &&
+        (!issuerRequest || issuerWithTerms) &&
+        !resolved.blockedReason &&
+        resolved.categories.length === 0 ? (
           <WorkingDirectionsRequiredNotice
             returnTo="/partners"
             testId="partner-invite-directions-required"
@@ -964,7 +1045,9 @@ export function PartnerInviteDialog({
               sending ||
               Boolean(resolved.blockedReason) ||
               (directional && !direction) ||
-              (!agentCooperationRequest && !issuerRequest && resolved.categories.length === 0)
+              (!agentCooperationRequest &&
+                (!issuerRequest || issuerWithTerms) &&
+                resolved.categories.length === 0)
             }
           >
             {submitLabel}

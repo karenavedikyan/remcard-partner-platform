@@ -75,3 +75,65 @@ export function buildPartnershipInviteShareText(
 
   return parts.join("\n\n");
 }
+
+/** Absolute deep link `/partners?terms=<id>` for a request/invite. */
+export function partnershipTermsCabinetUrl(partnershipId: string): string {
+  const id = partnershipId.trim();
+  if (!id) return partnershipInvitePartnersUrl();
+  return `${getAppUrl()}/partners?terms=${encodeURIComponent(id)}`;
+}
+
+export function resolvePartnershipTermsCabinetUrl(opts: {
+  cabinetUrl?: string | null;
+  partnershipId?: string | null;
+}): string {
+  const trimmed = opts.cabinetUrl?.trim();
+  if (trimmed) return trimmed;
+  const id = opts.partnershipId?.trim();
+  if (id) return partnershipTermsCabinetUrl(id);
+  return partnershipInvitePartnersUrl();
+}
+
+export type BuildPartnershipRequestTermsShareTextInput = {
+  inviterName: string;
+  terms: readonly InviteShareTerm[];
+  restrictions?: InviteShareRestrictions | null;
+  cabinetUrl?: string | null;
+};
+
+/**
+ * Ready-to-copy message after «Рекомендовать» with own terms
+ * (link `/partners?terms=<id>`).
+ */
+export function buildPartnershipRequestTermsShareText(
+  input: BuildPartnershipRequestTermsShareTextInput,
+): string {
+  const inviter = input.inviterName.trim() || "RemCard";
+  const link = resolvePartnershipInviteCabinetUrl(input.cabinetUrl);
+  const offered = input.terms.filter((term) => term.category && !term.isExcluded);
+
+  const parts: string[] = [
+    `Здравствуйте! ${inviter} предлагает вам условия для рекомендаций в RemCard.`,
+  ];
+
+  if (offered.length > 0) {
+    const rateLines = offered.map((term) => {
+      const label = term.categoryLabel?.trim() || categoryLabel(term.category);
+      return `${label}: ${term.storePercent}%`;
+    });
+    const rateBlock = [...rateLines];
+    if (input.restrictions) {
+      rateBlock.push(
+        `Срок скидки: ${input.restrictions.validityDays} дн. Покупок: ${input.restrictions.purchaseLimit}.`,
+      );
+    }
+    parts.push(rateBlock.join("\n"));
+  }
+
+  parts.push(
+    "Откройте ссылку, посмотрите условия и подтвердите или предложите свои. Повторная регистрация не нужна.",
+  );
+  parts.push(link);
+
+  return parts.join("\n\n");
+}
