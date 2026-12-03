@@ -254,12 +254,41 @@
   background: var(--offset);
 }
 
-.cpStat strong {
+.cpStat strong,
+.cpStatValue {
   font-size: 32px;
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
+}
+
+.cpStatValue {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.cpStatNumber {
+  display: block;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.cpStatValue small,
+.cpStat strong small {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
+  color: var(--muted);
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .cpBlock {
@@ -280,7 +309,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  align-items: stretch;
+  align-items: start;
   min-width: 0;
 }
 
@@ -291,29 +320,27 @@
 
 .cpRecipientTiles .cpStat {
   min-width: 0;
-  height: 100%;
-  align-self: stretch;
+  height: auto;
+  align-self: start;
   align-content: start;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
+.cpRecipientTiles .cpStatValue,
 .cpRecipientTiles .cpStat strong {
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-.cpRecipientTiles .cpStat strong small {
-  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .cpRecipientTiles .cpChip {
   box-sizing: border-box;
   display: grid;
   align-content: start;
-  align-self: stretch;
+  align-self: start;
   gap: 2px;
   min-width: 0;
-  min-height: 100%;
+  height: auto;
   padding: var(--space-4);
   border-radius: 12px;
   background: var(--offset);
@@ -321,7 +348,8 @@
   font-weight: 700;
   line-height: 1.35;
   color: var(--ink);
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .cpRecipientTiles > .cpFine {
@@ -339,6 +367,7 @@
     grid-template-columns: 1fr;
   }
 
+  .cpRecipientTiles .cpStatValue,
   .cpRecipientTiles .cpStat strong {
     font-size: 27px;
   }
