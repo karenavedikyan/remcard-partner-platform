@@ -1,22 +1,205 @@
-.wizard { max-width: 680px; margin-inline: auto; width: 100%; min-width: 0; }
-.wizard .paper { padding: 0; border: 0; background: transparent; box-shadow: none; }
-.steps { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin: 0 0 var(--space-5); padding: 0; }
-.steps li { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--muted); }
-.steps li > span { display: grid; place-items: center; width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; background: var(--offset); border: 1px solid var(--line); }
-.steps li[aria-current="step"] { color: var(--primary); font-weight: 700; }
-.steps li[aria-current="step"] > span { color: var(--primary-fg); border-color: var(--accent-fill); background: var(--accent-fill); }
-.steps li[data-complete="true"] > span { color: var(--primary); background: var(--soft); }
-.eyebrow { font-size: var(--text-xs); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 0; }
-.title { margin: var(--space-1) 0 var(--space-3); font-size: var(--text-xl); letter-spacing: -.035em; }
-.templates { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
-.templates button, .historyToggle {
-  border: 1px solid var(--line);
-  background: var(--surface);
+/* Prototype .pr-invite-wizard / dialog.pr-invite-dialog (620) */
+.wizard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 620px;
+  margin-inline: auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.wizard .paper {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  min-height: 0;
+}
+
+.scroll {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Prototype .pr-invite-progress */
+.steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+}
+
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--muted);
+  border-top: 2px solid var(--line);
+  padding-top: var(--space-3);
+  min-width: 0;
+}
+
+.steps li > span {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--offset);
+}
+
+.steps li > span svg {
+  width: 12px;
+  height: 12px;
+}
+
+.steps li[aria-current="step"] {
+  border-color: var(--accent-fill, var(--primary, #bb3035));
   color: var(--ink);
-  border-radius: 99px;
-  font: inherit;
+  font-weight: 700;
+}
+
+.steps li[aria-current="step"] > span {
+  color: var(--primary-fg, #fff);
+  background: var(--accent-fill, var(--primary, #bb3035));
+}
+
+.steps li[data-complete="true"] {
+  color: var(--good, #2f7a4a);
+}
+
+.steps li[data-complete="true"] > span {
+  color: var(--good, #2f7a4a);
+  background: var(--offset);
+}
+
+/* Prototype .pr-invite-step-head */
+.stepHead {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.eyebrow {
+  font-size: 10px;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.intro {
+  margin: 0;
   font-size: var(--text-sm);
-  padding: var(--space-2) var(--space-3);
+  line-height: 1.55;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.form {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Prototype .pr-invite-direction / term-modes segment */
+.direction {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.directionLabel {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.directionSeg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--offset);
+}
+
+.directionSeg button {
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  padding: 8px;
+  min-height: 44px;
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.directionSeg button[aria-pressed="true"] {
+  background: var(--soft, var(--tint, color-mix(in srgb, var(--accent-fill, #bb3035) 12%, transparent)));
+  border-color: var(--accent-fill, var(--primary, #bb3035));
+  color: var(--accent-fill, var(--primary, #bb3035));
+  font-weight: 700;
+}
+
+.directionSeg button:focus-visible {
+  outline: 2px solid var(--accent-fill, var(--primary, #bb3035));
+  outline-offset: 3px;
+}
+
+.directionHint {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* Prototype .pr-invite-templates */
+.templates {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--offset);
+}
+
+.templates button,
+.historyToggle {
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  padding: 9px 5px;
   cursor: pointer;
   min-height: 44px;
   min-width: 44px;
@@ -24,20 +207,42 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  text-align: center;
 }
-.templates button[aria-pressed="true"] { color: var(--primary); border-color: var(--primary); background: var(--soft); }
 
-/* Prototype .pr-invite-terms: 1px frame, radius 12 */
+.templates button[aria-pressed="true"] {
+  background: var(--soft, var(--tint, color-mix(in srgb, var(--accent-fill, #bb3035) 12%, transparent)));
+  border-color: var(--accent-fill, var(--primary, #bb3035));
+  color: var(--accent-fill, var(--primary, #bb3035));
+  font-weight: 700;
+}
+
+.templates button:focus-visible {
+  outline: 2px solid var(--accent-fill, var(--primary, #bb3035));
+  outline-offset: 3px;
+}
+
+.historyToggle {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 10px;
+  font-size: var(--text-sm);
+  padding: var(--space-2) var(--space-3);
+}
+
+/* Prototype .pr-invite-terms */
 .terms {
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: var(--space-3);
-  margin-top: var(--space-4);
-  margin-bottom: var(--space-2);
+  margin: 0;
+  min-width: 0;
 }
+
 .terms summary {
   font-weight: 600;
-  color: var(--ink);
+  color: var(--muted);
   cursor: pointer;
   font-size: var(--text-sm);
   min-height: 44px;
@@ -45,15 +250,23 @@
   padding-block: 10px;
   align-content: center;
 }
-.wizard textarea { min-height: 140px; }
+
+.terms[open] summary {
+  margin-bottom: var(--space-3);
+  color: var(--ink);
+}
+
+.wizard textarea {
+  min-height: 124px;
+}
 
 /* Prototype .pr-invite-review */
 .review {
   display: grid;
   gap: var(--space-5);
   min-width: 0;
-  margin-top: var(--space-3);
 }
+
 .reviewBlock {
   position: relative;
   display: grid;
@@ -62,28 +275,34 @@
   padding: 0 80px var(--space-5) 0;
   min-width: 0;
 }
+
 .reviewLabel {
   font-size: var(--text-xs);
   color: var(--muted);
 }
+
 .reviewValue {
   font-size: 1.125rem;
   font-weight: 700;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
+
 .reviewMeta {
   color: var(--muted);
   font-size: var(--text-xs);
+  line-height: 1.45;
 }
+
 .reviewMessage {
   margin: 0;
-  font-size: var(--text-sm);
+  font-size: var(--text-base, 1rem);
   line-height: 1.55;
   color: var(--ink);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
 .editLink {
   position: absolute;
   right: 0;
@@ -99,12 +318,13 @@
   padding: 8px;
   text-align: right;
 }
+
 .editLink:focus-visible {
   outline: 2px solid var(--primary, var(--accent, #bb3035));
   outline-offset: 2px;
 }
 
-/* Prototype .pr-invite-footer */
+/* Prototype .pr-invite-footer — sticky so chrome stays while body scrolls */
 .footer {
   display: flex;
   justify-content: space-between;
@@ -112,26 +332,73 @@
   gap: var(--space-3);
   border-top: 1px solid var(--line);
   padding-top: var(--space-5);
+  margin-top: 0;
   flex-wrap: wrap;
-  margin-top: var(--space-4);
+  flex-shrink: 0;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--surface);
 }
+
 .footer :global(button) {
   min-height: 44px;
 }
 
+.footerGhost {
+  padding-left: 0 !important;
+  font-weight: 500 !important;
+}
+
+.footerPrimary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.footerPrimary svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
 .historyRow {
-  margin-top: var(--space-5);
+  margin-top: 0;
   display: grid;
   justify-items: start;
 }
-.historyToggle { justify-self: start; }
 
-@media (max-width: 680px) {
-  .review { gap: var(--space-4); }
+.historyToggle {
+  justify-self: start;
+}
+
+@media (max-width: 640px) {
+  .steps {
+    gap: var(--space-2);
+  }
+
+  .steps li {
+    font-size: 10px;
+    gap: 4px;
+  }
+
+  .title {
+    font-size: 23px;
+  }
+
+  .templates {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .review {
+    gap: var(--space-4);
+  }
+
   .reviewBlock {
     padding-right: 0;
     padding-bottom: var(--space-4);
   }
+
   .editLink {
     position: static;
     justify-self: start;
@@ -139,18 +406,38 @@
     text-align: left;
     padding-left: 0;
   }
-  .footer :global(button:last-child) {
+
+  .footer {
+    flex-wrap: wrap;
+  }
+
+  .footer :global(button:last-child),
+  .footerPrimary {
     width: 100%;
     order: -1;
   }
+
+  .footerGhost {
+    margin-inline: auto;
+  }
 }
 
-@media (max-width: 480px) {
-  .reviewBlock { padding-bottom: var(--space-4); }
-}
+/* 390px capture / narrow phones — full-width column buttons */
+@media (max-width: 390px) {
+  .footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
 
-@media (max-width: 420px) {
-  .steps { gap: var(--space-1); }
-  .steps li { gap: var(--space-1); font-size: var(--text-xs); }
-  .steps li > span { width: 24px; height: 24px; flex-basis: 24px; }
+  .footer :global(button),
+  .footerPrimary,
+  .footerGhost {
+    width: 100%;
+    margin-inline: 0;
+    order: 0;
+  }
+
+  .footerPrimary {
+    order: -1;
+  }
 }

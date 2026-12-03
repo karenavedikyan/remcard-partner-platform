@@ -26,6 +26,11 @@ import {
   validateInviteRows,
   type PartnerSideProfile,
 } from "@/lib/partnership-rules";
+import {
+  DEFAULT_MINI_INVITE_LINK_DIRECTION,
+  normalizeMiniInviteLinkDirection,
+  type MiniInviteLinkDirection,
+} from "@/lib/mini-app/invite-wizard";
 import type { ProProfileResponse } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
@@ -39,6 +44,7 @@ import styles from "./PartnerInviteDialog.module.css";
 import wizardStyles from "./PartnerLinkInviteWizard.module.css";
 import { AgentDiscussionInviteResult } from "./AgentDiscussionInviteResult";
 import { WorkingDirectionsRequiredNotice } from "./WorkingDirectionsRequiredNotice";
+
 type InviterBusinessSideDto = {
   principalUserId: string;
   partnerType: string | null;
@@ -61,6 +67,37 @@ function partnerSideFromInviterBusinessSide(dto: InviterBusinessSideDto): Partne
   };
 }
 
+/** Cabinet copy: «на последнем шаге» (mini-app uses «ниже»). */
+const LINK_INVITE_DIRECTIONS = [
+  {
+    value: "incoming" as const,
+    label: "Нас рекомендуют",
+    hint: "Партнёр выдаёт сертификаты своим клиентам у вас. Проценты на последнем шаге — условия, которые вы для него задаёте.",
+    reviewLine: "Нас рекомендуют · клиенты партнёра → вы",
+  },
+  {
+    value: "outgoing" as const,
+    label: "Мы рекомендуем",
+    hint: "Вы выдаёте сертификаты своим клиентам у партнёра. Проценты на последнем шаге — условия для ваших клиентов.",
+    reviewLine: "Мы рекомендуем · ваши клиенты → партнёр",
+  },
+] as const;
+
+type LinkInviteDirection = MiniInviteLinkDirection;
+
+function linkInviteDirectionMeta(direction: LinkInviteDirection) {
+  return LINK_INVITE_DIRECTIONS.find((row) => row.value === direction) ?? LINK_INVITE_DIRECTIONS[0];
+}
+
+type IntendedType = "" | "AGENT" | "MASTER" | "STORE" | "COMPANY";
+
+type PartnerLinkInviteFixtureSeed = {
+  step?: 1 | 2 | 3;
+  recipientName?: string;
+  intendedType?: IntendedType;
+  direction?: LinkInviteDirection;
+  note?: string;
+};
 
 type PartnerLinkInvitePanelProps = {
   meProfile: ProProfileResponse;
@@ -75,9 +112,9 @@ type PartnerLinkInvitePanelProps = {
   onAnotherWay?: () => void;
   onOpenInvitesGallery?: (opener?: HTMLElement | null) => void;
   onInvitesGalleryRefresh?: () => void;
+  /** Dev/fixture only: seed wizard step state without network. */
+  fixtureSeed?: PartnerLinkInviteFixtureSeed;
 };
-
-type IntendedType = "" | "AGENT" | "MASTER" | "STORE" | "COMPANY";
 
 type CreatedLinkSnapshot = {
   url: string;
@@ -86,6 +123,7 @@ type CreatedLinkSnapshot = {
   cooperationSubject: string;
   terms: string;
   shareText: string;
+  direction?: LinkInviteDirection;
 };
 
 type InviteFormAction =
@@ -119,8 +157,32 @@ const INTENDED_OPTIONS: { value: IntendedType; label: string }[] = [
   { value: "COMPANY", label: "Компания" },
 ];
 
+const MESSAGE_TEMPLATES: { kind: string; label: string }[] = [
+  { kind: "short", label: "Коротко" },
+  { kind: "business", label: "По-деловому" },
+  { kind: "friendly", label: "По-дружески" },
+  { kind: "", label: "Свой текст" },
+];
+
 function formatExpiry(iso: string) {
   return formatInviteListDate(iso);
+}
+
+function ArrowRightIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 12h14" />
+      <path d="m13 5 7 7-7 7" />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+  );
 }
 
 export function PartnerLinkInvitePanel({
@@ -134,11 +196,16 @@ export function PartnerLinkInvitePanel({
   onAnotherWay,
   onOpenInvitesGallery,
   onInvitesGalleryRefresh,
+  fixtureSeed,
 }: PartnerLinkInvitePanelProps) {
   const categoryPercentFieldIdPrefix = useId();
-  const [step, setStep] = useState(1);
-  const [recipientName, setRecipientName] = useState("");
-  const [tone, setTone] = useState("short");
+  const seededDirection = normalizeMiniInviteLinkDirection(
+    fixtureSeed?.direction ?? DEFAULT_MINI_INVITE_LINK_DIRECTION,
+  );
+  const [step, setStep] = useState<1 | 2 | 3>(fixtureSeed?.step ?? 1);
+  const [recipientName, setRecipientName] = useState(fixtureSeed?.recipientName ?? "");
+  const [tone, setTone] = useState(fixtureSeed?.note ? "" : "short");
+  const [direction, setDirection] = useState<LinkInviteDirection>(seededDirection);
   const [apiInviterSide, setApiInviterSide] = useState<PartnerSideProfile | null>(null);
   const inviterSide = useMemo(
     () =>
@@ -147,19 +214,33 @@ export function PartnerLinkInvitePanel({
       profileUserToPartnerSide(meProfile.user, meProfile.organization, meProfile.workingProfile),
     [apiInviterSide, inviterSideProp, meProfile],
   );
-  const [intendedType, setIntendedType] = useState<IntendedType>("");
+  const [intendedType, setIntendedType] = useState<IntendedType>(fixtureSeed?.intendedType ?? "");
+  /** Terms wizard always has direction; discussion invite (agent hub tab) has none. */
+  const showDirection = wizard;
+  const directionMeta = linkInviteDirectionMeta(direction);
   const resolved = useMemo(
     () => resolveLinkInviteCreateCategories(inviterSide, intendedType),
     [inviterSide, intendedType],
   );
-  const formTargetKey = `link:${resolved.error ? "blocked" : "ready"}`;
+  // Direction in the key so switching it re-syncs the terms form (recalculate rows).
+  const formTargetKey = `link:${resolved.error ? "blocked" : "ready"}${
+    showDirection ? `:${direction}` : ""
+  }`;
   const resetKey = buildInviteFormResetKey(formTargetKey, resolved.categories);
 
   const [form, dispatch] = useReducer(
     inviteFormReducer,
-    { resetKey, categories: resolved.categories, blockedReason: resolved.error },
+    {
+      resetKey,
+      categories: resolved.categories,
+      blockedReason: resolved.error,
+      note: fixtureSeed?.note ?? "",
+    },
     (initial) =>
-      createInitialInviteFormState(initial.resetKey, initial.categories, initial.blockedReason),
+      updateInviteNote(
+        createInitialInviteFormState(initial.resetKey, initial.categories, initial.blockedReason),
+        initial.note,
+      ),
   );
   const [creating, setCreating] = useState(false);
   useLayoutEffect(() => {
@@ -173,9 +254,17 @@ export function PartnerLinkInvitePanel({
   const [shareOpen, setShareOpen] = useState(false);
   const [shareHint, setShareHint] = useState("");
   useEffect(() => {
-    onDirtyChange?.(!createdUrl && Boolean(recipientName.trim() || intendedType || form.note.trim()));
+    onDirtyChange?.(
+      !createdUrl &&
+        Boolean(
+          recipientName.trim() ||
+            intendedType ||
+            form.note.trim() ||
+            (showDirection && direction !== DEFAULT_MINI_INVITE_LINK_DIRECTION),
+        ),
+    );
     onReadyChange?.(Boolean(createdUrl));
-  }, [createdUrl, recipientName, intendedType, form.note, onDirtyChange, onReadyChange]);
+  }, [createdUrl, recipientName, intendedType, form.note, direction, showDirection, onDirtyChange, onReadyChange]);
   useEffect(() => () => { onDirtyChange?.(false); onReadyChange?.(false); }, [onDirtyChange, onReadyChange]);
 
   function template(kind: string) {
@@ -247,6 +336,7 @@ export function PartnerLinkInvitePanel({
       note: form.note.trim(),
       inviterName: inviterShareName(),
       inviterType: meProfile.user.partnerType,
+      direction: showDirection ? direction : undefined,
       terms: inviteRowsToTerms(activeRows).map((term) => ({
         ...term,
         categoryLabel: categoryLabel(term.category),
@@ -259,6 +349,7 @@ export function PartnerLinkInvitePanel({
         token: string;
         expiresAt: string;
         previewPath: string;
+        direction?: string | null;
       }>("/api/partnership/link-invite", {
         method: "POST",
         body: {
@@ -266,14 +357,19 @@ export function PartnerLinkInvitePanel({
           note: submitted.note || null,
           terms: submitted.terms,
           recipientLabel: submitted.recipientLabel || null,
+          ...(submitted.direction ? { direction: submitted.direction } : {}),
         },
       });
       const url = `${getAppUrl()}${result.previewPath}`;
+      const readyDirection = submitted.direction
+        ? normalizeMiniInviteLinkDirection(result.direction ?? submitted.direction)
+        : undefined;
       setCreatedSnapshot({
         url,
         expiresAt: result.expiresAt,
         recipientLabel: submitted.recipientLabel,
         cooperationSubject: submitted.note,
+        direction: readyDirection,
         terms: submitted.terms.map((term) =>
           `${term.categoryLabel}: ${term.isExcluded ? "не участвует" : `${term.storePercent}%`}`,
         ).join("\n"),
@@ -361,104 +457,73 @@ export function PartnerLinkInvitePanel({
   }
 
   const previewTerms = activeInviteRows(form);
+  const stepTitle =
+    step === 1 ? "Кого хотите пригласить?" : step === 2 ? "Что напишем партнёру?" : "Проверьте приглашение";
+  const stepIntro =
+    step === 1
+      ? "Укажите, кому отправите ссылку на сотрудничество. Контакты пока не нужны."
+      : step === 2
+        ? `Выберите, как пригласить «${recipientName.trim() || "партнёра"}», или напишите по-своему.`
+        : "Проверьте получателя, направление и текст. Затем создайте приглашение со ссылкой.";
 
-  return (
-    <div className={`${styles.linkPanel} ${wizard ? wizardStyles.wizard : ""}`} data-testid={wizard ? "partner-link-invite-wizard" : undefined}>
-      <Panel
-        title={showSectionTitle ? "Пригласить партнёра" : undefined}
-        className={wizard ? wizardStyles.paper : undefined}
-        hint={wizard ? undefined : "Для знакомого, которого ещё нет на платформе. Он пройдёт обычную регистрацию и увидит ваше предложение сотрудничества."}
-      >
-        {wizard && !createdUrl ? <>
-          <ol className={wizardStyles.steps} aria-label={`Шаг ${step} из 3`}>
-            {["Партнёр", "Сообщение", "Проверка"].map((label, index) => <li key={label} aria-current={step === index + 1 ? "step" : undefined} data-complete={step > index + 1}><span>{index + 1}</span>{label}</li>)}
-          </ol>
-          <p className={wizardStyles.eyebrow}>Шаг {step} из 3</p>
-          <h3 className={wizardStyles.title}>{step === 1 ? "Кого хотите пригласить?" : step === 2 ? "Что напишем партнёру?" : "Проверьте приглашение"}</h3>
-          {step === 1 ? <><p className={styles.hint}>Укажите, кому отправите ссылку на сотрудничество. Контакты пока не нужны.</p>
-            <TextField label="Имя или название партнёра" value={recipientName} maxLength={80} required
-              onChange={event => setRecipientName(event.target.value)} /></> : null}
-          {step === 3 ? (
-            <div className={wizardStyles.review} data-testid="link-invite-review">
-              <div className={wizardStyles.reviewBlock}>
-                <span className={wizardStyles.reviewLabel}>Кого приглашаете</span>
-                <strong className={wizardStyles.reviewValue}>{recipientName}</strong>
-                <small className={wizardStyles.reviewMeta}>
-                  {INTENDED_OPTIONS.find((option) => option.value === intendedType)?.label}
-                </small>
-                <button
-                  type="button"
-                  className={wizardStyles.editLink}
-                  aria-label="Изменить имя партнёра"
-                  onClick={() => setStep(1)}
-                >
-                  Изменить
-                </button>
-              </div>
-              <div className={wizardStyles.reviewBlock}>
-                <span className={wizardStyles.reviewLabel}>Пригласительное сообщение</span>
-                <p className={wizardStyles.reviewMessage}>{form.note}</p>
-                <button
-                  type="button"
-                  className={wizardStyles.editLink}
-                  aria-label="Изменить сообщение"
-                  onClick={() => setStep(2)}
-                >
-                  Изменить
-                </button>
-              </div>
-            </div>
-          ) : null}
-        </> : null}
-        {(!wizard || (step === 3 && !createdUrl)) ? (
-        <p className={styles.hint}>
-          Создание ссылки не активирует сотрудничество автоматически. После входа партнёр увидит
-          указанные условия и сможет принять их. Новая ссылка активна до первого принятия или отзыва;
-          условия фиксируются при создании.
-        </p>
-        ) : null}
-        {(!wizard || (step === 1 && !createdUrl)) ? (
-          <label className={styles.roleField}>
-            <span>Предполагаемый тип партнёра</span>
-            <select
-              value={intendedType}
-              disabled={creating}
-              onChange={(event) => {
-                setIntendedType(event.target.value as IntendedType);
-                setCreatedSnapshot(null);
-                setShareOpen(false);
-                setShareHint("");
-              }}
-            >
-              <option value="">Выберите тип</option>
-              {INTENDED_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
+  const footerButtons = !createdUrl || !wizard ? (
+    <div className={wizard ? wizardStyles.footer : styles.actions}>
+      {wizard && step > 1 ? (
+        <Button
+          variant="text"
+          className={wizardStyles.footerGhost}
+          disabled={creating}
+          onClick={() => setStep((step - 1) as 1 | 2 | 3)}
+        >
+          Назад
+        </Button>
+      ) : null}
+      {wizard && step === 1 && onAnotherWay ? (
+        <Button variant="text" className={wizardStyles.footerGhost} onClick={onAnotherWay}>
+          Другой способ
+        </Button>
+      ) : null}
+      {wizard && step < 3 ? (
+        <Button
+          className={wizardStyles.footerPrimary}
+          disabled={step === 1 ? !recipientName.trim() || !intendedType : !form.note.trim()}
+          onClick={() => {
+            if (step === 1 && !form.note.trim() && tone) {
+              dispatch({ type: "set_note", note: template(tone) });
+            }
+            setStep((step + 1) as 1 | 2 | 3);
+          }}
+        >
+          {step === 1 ? "Далее: сообщение" : "Далее: проверить"}
+          <ArrowRightIcon />
+        </Button>
+      ) : (
+        <Button
+          className={wizard ? wizardStyles.footerPrimary : undefined}
+          disabled={
+            creating ||
+            Boolean(resolved.error) ||
+            (resolved.categories.length === 0 && Boolean(intendedType))
+          }
+          onClick={() => void createLink()}
+        >
+          {creating ? "Создаём…" : wizard ? "Создать приглашение" : "Создать ссылку"}
+          {wizard && !creating ? <ArrowRightIcon /> : null}
+        </Button>
+      )}
+    </div>
+  ) : null;
 
-        {(!wizard || (step === 2 && !createdUrl)) ? <>
-        {wizard ? <div className={wizardStyles.templates} role="group" aria-label="Варианты приглашения">
-          {[["short", "Коротко"], ["business", "По-деловому"], ["friendly", "По-дружески"]].map(([kind, label]) =>
-            <button type="button" key={kind} aria-pressed={tone === kind} onClick={() => {
-              setTone(kind); dispatch({ type: "set_note", note: template(kind) });
-            }}>{label}</button>)}
-        </div> : null}
-        {wizard ? <TextAreaField label="Текст приглашения" maxLength={400} required value={form.note}
-          onChange={event => dispatch({ type: "set_note", note: event.target.value })} /> : null}
-        </> : null}
-        {(!wizard || (step === 3 && !createdUrl)) ? <>
-        <details open className={wizardStyles.terms}>
-          <summary>
-            {resolved.categories.length > 0
-              ? `Условия сотрудничества · ${resolved.categories.length} ${
-                  resolved.categories.length === 1 ? "направление" : "направления"
-                }`
-              : "Условия сотрудничества"}
-          </summary>
+  const termsEditor = (!wizard || (step === 3 && !createdUrl)) ? (
+    <>
+      <details open className={wizard ? wizardStyles.terms : undefined}>
+        <summary>
+          {resolved.categories.length > 0
+            ? `Условия сотрудничества · ${resolved.categories.length} ${
+                resolved.categories.length === 1 ? "направление" : "направления"
+              }`
+            : "Условия сотрудничества"}
+        </summary>
         <p className={styles.hint}>
           Общий процент по категории — это условие между вами и партнёром. При рекомендации клиенту
           часть идёт на скидку, остальное — ваше вознаграждение PROF.
@@ -480,61 +545,281 @@ export function PartnerLinkInvitePanel({
         ) : null}
 
         {!resolved.error && form.rows.length > 0 ? (
-          <div className={styles.publishedTerms} data-testid="link-invite-published-terms">
+          <div className={styles.categoryRates} data-testid="link-invite-published-terms">
             {form.rows.map((row, index) => {
               const label = categoryLabel(row.category);
+              const percentId = `${categoryPercentFieldIdPrefix}-${row.category}`;
               return (
                 <div
                   key={row.category}
-                  className={styles.publishedTerm}
+                  className={styles.categoryCard}
+                  data-excluded={row.excluded ? "true" : "false"}
                   data-included={row.excluded ? undefined : "true"}
                   data-testid={`link-invite-category-${row.category}`}
                 >
-                  <label className={styles.termInclude}>
-                    <input
-                      type="checkbox"
-                      checked={!row.excluded}
-                      onChange={(event) =>
-                        dispatch({
-                          type: "set_excluded",
-                          index,
-                          excluded: !event.target.checked,
-                        })
-                      }
-                    />
-                    <span>{label}</span>
-                  </label>
-                  {!row.excluded ? (
-                    <div className={styles.termPercent}>
-                      <TextField
-                        id={`${categoryPercentFieldIdPrefix}-${row.category}`}
-                        label="Общий процент по категории"
-                        type="number"
-                        min={0}
-                        max={100}
-                        value={row.percent}
+                  <div className={styles.categoryHead}>
+                    <span className={styles.categoryName}>{label}</span>
+                    <label className={styles.excludeToggle}>
+                      <input
+                        type="checkbox"
+                        checked={row.excluded}
+                        aria-label={`${label}: Исключить`}
                         onChange={(event) =>
-                          dispatch({ type: "set_percent", index, percent: event.target.value })
+                          dispatch({
+                            type: "set_excluded",
+                            index,
+                            excluded: event.target.checked,
+                          })
                         }
                       />
-                    </div>
+                      <span>Исключить</span>
+                    </label>
+                  </div>
+                  {!row.excluded ? (
+                    <label className={styles.percentField} htmlFor={percentId}>
+                      <span>Процент</span>
+                      <span className={styles.percentInput}>
+                        <input
+                          id={percentId}
+                          type="number"
+                          inputMode="decimal"
+                          min={0}
+                          max={100}
+                          step={0.1}
+                          value={row.percent}
+                          aria-label={`Процент: ${label}`}
+                          onChange={(event) =>
+                            dispatch({ type: "set_percent", index, percent: event.target.value })
+                          }
+                        />
+                        <span className={styles.percentSuffix} aria-hidden="true">%</span>
+                      </span>
+                    </label>
                   ) : (
-                    <span className={styles.termIdle}>не участвует</span>
+                    <span className={styles.excludedCaption}>Категория не участвует</span>
                   )}
                 </div>
               );
             })}
           </div>
         ) : null}
-
-        </details>
-        {!wizard ? <TextAreaField
+      </details>
+      {!wizard ? (
+        <TextAreaField
           label="Комментарий или исключения"
           value={form.note}
           onChange={(event) => dispatch({ type: "set_note", note: event.target.value })}
           hint="Необязательно. Получатель увидит этот текст на странице приглашения."
-        /> : null}
-        </> : null}
+        />
+      ) : null}
+    </>
+  ) : null;
+
+  return (
+    <div className={`${styles.linkPanel} ${wizard ? wizardStyles.wizard : ""}`} data-testid={wizard ? "partner-link-invite-wizard" : undefined}>
+      <Panel
+        title={showSectionTitle ? "Пригласить партнёра" : undefined}
+        className={wizard ? wizardStyles.paper : undefined}
+        hint={wizard ? undefined : "Для знакомого, которого ещё нет на платформе. Он пройдёт обычную регистрацию и увидит ваше предложение сотрудничества."}
+      >
+        {wizard && !createdUrl ? (
+          <div className={wizardStyles.scroll}>
+            <ol className={wizardStyles.steps} aria-label={`Шаг ${step} из 3`}>
+              {["Партнёр", "Сообщение", "Проверка"].map((label, index) => {
+                const complete = step > index + 1;
+                return (
+                  <li
+                    key={label}
+                    aria-current={step === index + 1 ? "step" : undefined}
+                    data-complete={complete ? "true" : undefined}
+                  >
+                    <span>{complete ? <CheckIcon /> : index + 1}</span>
+                    {label}
+                  </li>
+                );
+              })}
+            </ol>
+
+            {step !== 2 ? (
+              <div className={wizardStyles.stepHead}>
+                <p className={wizardStyles.eyebrow}>Шаг {step} из 3</p>
+                <h3 className={wizardStyles.title}>{stepTitle}</h3>
+                <p className={wizardStyles.intro}>{stepIntro}</p>
+              </div>
+            ) : null}
+
+            {step === 1 ? (
+              <div className={wizardStyles.form}>
+                <TextField
+                  label="Имя или название партнёра"
+                  value={recipientName}
+                  maxLength={80}
+                  required
+                  onChange={(event) => setRecipientName(event.target.value)}
+                />
+                <label className={styles.roleField}>
+                  <span>Предполагаемый тип партнёра</span>
+                  <select
+                    value={intendedType}
+                    disabled={creating}
+                    onChange={(event) => {
+                      setIntendedType(event.target.value as IntendedType);
+                      setCreatedSnapshot(null);
+                      setShareOpen(false);
+                      setShareHint("");
+                    }}
+                  >
+                    <option value="">Выберите тип</option>
+                    {INTENDED_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {showDirection ? (
+                  <div
+                    className={wizardStyles.direction}
+                    data-testid="link-invite-direction"
+                    data-dir={direction}
+                  >
+                    <p className={wizardStyles.directionLabel}>Кто кого рекомендует</p>
+                    <div className={wizardStyles.directionSeg} role="group" aria-label="Кто кого рекомендует">
+                      {LINK_INVITE_DIRECTIONS.map((opt) => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          aria-pressed={direction === opt.value}
+                          data-testid={`link-invite-direction-${opt.value}`}
+                          onClick={() => {
+                            if (direction === opt.value) return;
+                            setDirection(opt.value);
+                          }}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                    <p className={wizardStyles.directionHint} data-testid="link-invite-direction-hint">
+                      {directionMeta.hint}
+                    </p>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            {step === 3 ? (
+              <div className={wizardStyles.review} data-testid="link-invite-review">
+                <div className={wizardStyles.reviewBlock}>
+                  <span className={wizardStyles.reviewLabel}>Кого приглашаете</span>
+                  <strong className={wizardStyles.reviewValue}>{recipientName}</strong>
+                  <small className={wizardStyles.reviewMeta}>
+                    {INTENDED_OPTIONS.find((option) => option.value === intendedType)?.label}
+                    {showDirection ? (
+                      <>
+                        <br />
+                        <span data-testid="invite-review-direction" data-dir={direction}>
+                          {directionMeta.reviewLine}
+                        </span>
+                      </>
+                    ) : null}
+                  </small>
+                  <button
+                    type="button"
+                    className={wizardStyles.editLink}
+                    aria-label="Изменить имя партнёра"
+                    onClick={() => setStep(1)}
+                  >
+                    Изменить
+                  </button>
+                </div>
+                <div className={wizardStyles.reviewBlock}>
+                  <span className={wizardStyles.reviewLabel}>Пригласительное сообщение</span>
+                  <p className={wizardStyles.reviewMessage}>{form.note}</p>
+                  <button
+                    type="button"
+                    className={wizardStyles.editLink}
+                    aria-label="Изменить сообщение"
+                    onClick={() => setStep(2)}
+                  >
+                    Изменить
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
+            {step === 3 ? (
+              <p className={styles.hint}>
+                Создание ссылки не активирует сотрудничество автоматически. После входа партнёр увидит
+                указанные условия и сможет принять их. Новая ссылка активна до первого принятия или отзыва;
+                условия фиксируются при создании.
+              </p>
+            ) : null}
+
+            {step === 2 ? (
+              <div className={wizardStyles.form}>
+                <div className={wizardStyles.templates} role="group" aria-label="Варианты приглашения">
+                  {MESSAGE_TEMPLATES.map(({ kind, label }) => (
+                    <button
+                      type="button"
+                      key={kind || "custom"}
+                      aria-pressed={tone === kind}
+                      onClick={() => {
+                        setTone(kind);
+                        if (kind) dispatch({ type: "set_note", note: template(kind) });
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <TextAreaField
+                  label="Текст приглашения"
+                  maxLength={400}
+                  required
+                  value={form.note}
+                  onChange={(event) => {
+                    setTone("");
+                    dispatch({ type: "set_note", note: event.target.value });
+                  }}
+                />
+              </div>
+            ) : null}
+
+            {step === 3 ? termsEditor : null}
+          </div>
+        ) : null}
+
+        {!wizard ? (
+          <>
+            <p className={styles.hint}>
+              Создание ссылки не активирует сотрудничество автоматически. После входа партнёр увидит
+              указанные условия и сможет принять их. Новая ссылка активна до первого принятия или отзыва;
+              условия фиксируются при создании.
+            </p>
+            <label className={styles.roleField}>
+              <span>Предполагаемый тип партнёра</span>
+              <select
+                value={intendedType}
+                disabled={creating}
+                onChange={(event) => {
+                  setIntendedType(event.target.value as IntendedType);
+                  setCreatedSnapshot(null);
+                  setShareOpen(false);
+                  setShareHint("");
+                }}
+              >
+                <option value="">Выберите тип</option>
+                {INTENDED_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {termsEditor}
+          </>
+        ) : null}
 
         {previewTerms.length > 0 && (!wizard || (step === 3 && !createdUrl)) ? (
           <div className={styles.notice}>
@@ -557,42 +842,8 @@ export function PartnerLinkInvitePanel({
           </p>
         ) : null}
 
-        {!createdUrl || !wizard ? (
-          <div className={wizard && step === 3 ? wizardStyles.footer : styles.actions}>
-            {wizard && step > 1 ? (
-              <Button variant="secondary" disabled={creating} onClick={() => setStep(step - 1)}>
-                Назад
-              </Button>
-            ) : null}
-            {wizard && step === 1 && onAnotherWay ? (
-              <Button variant="secondary" onClick={onAnotherWay}>
-                Другой способ
-              </Button>
-            ) : null}
-            {wizard && step < 3 ? (
-              <Button
-                disabled={step === 1 ? !recipientName.trim() || !intendedType : !form.note.trim()}
-                onClick={() => {
-                  if (step === 1 && !form.note.trim()) dispatch({ type: "set_note", note: template(tone) });
-                  setStep(step + 1);
-                }}
-              >
-                {step === 1 ? "Далее: сообщение" : "Далее: проверить"}
-              </Button>
-            ) : (
-              <Button
-                disabled={
-                  creating ||
-                  Boolean(resolved.error) ||
-                  (resolved.categories.length === 0 && Boolean(intendedType))
-                }
-                onClick={() => void createLink()}
-              >
-                {creating ? "Создаём…" : wizard ? "Создать приглашение" : "Создать ссылку"}
-              </Button>
-            )}
-          </div>
-        ) : null}
+        {wizard && !createdUrl ? footerButtons : null}
+        {!wizard ? footerButtons : null}
 
         {wizard && createdSnapshot ? (
           <div data-testid="link-invite-created">
@@ -600,6 +851,12 @@ export function PartnerLinkInvitePanel({
               snapshot={createdSnapshot}
               inviteKind="terms"
               proposedTerms={createdSnapshot.terms}
+              direction={createdSnapshot.direction ?? null}
+              directionLine={
+                createdSnapshot.direction
+                  ? linkInviteDirectionMeta(createdSnapshot.direction).reviewLine
+                  : null
+              }
               shareOpen={shareOpen}
               status={shareHint}
               onToggleShare={() => setShareOpen((open) => !open)}
