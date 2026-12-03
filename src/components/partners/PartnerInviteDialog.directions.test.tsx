@@ -6,6 +6,7 @@ import type { PartnerSearchResult, ProProfileResponse } from "@/lib/types";
 import { PARTNERSHIP_ALREADY_EXISTS_GUIDANCE } from "@/lib/mini-app/mini-cert-blocked";
 import { RemcardApiError } from "@/lib/api-client";
 import { INVITE_DIRECTION_ONLY_HINT } from "@/lib/partner-directions/cooperation-lines";
+import { REQUEST_WITH_TERMS_HINT } from "@/lib/partner-directions/request-with-terms";
 
 const api = vi.hoisted(() => vi.fn());
 const routerPush = vi.hoisted(() => vi.fn());
@@ -99,10 +100,10 @@ describe("PartnerInviteDialog directions", () => {
 
   it("shows the issuing context when opened from «Мы рекомендуем»", () => {
     mount({ initialDirection: "INVITER_ISSUES" });
-    expect(screen.getByRole("heading", { name: "Запросить условия у партнёра" })).toBeInTheDocument();
-    expect(screen.getByTestId("partner-invite-direction-context")).toHaveTextContent(
-      'Ваши клиенты → «Опт Групп»',
-    );
+    expect(screen.getByRole("heading", { name: "Запросить условия" })).toBeInTheDocument();
+    const context = screen.getByTestId("partner-invite-direction-context");
+    expect(context).toHaveTextContent('Ваши клиенты → «Опт Групп» · вы предлагаете свои условия');
+    expect(context).toHaveTextContent(REQUEST_WITH_TERMS_HINT);
   });
 
   it("orders blocks like the prototype: tiles, rates with Исключить, collapsed Ограничения, comment", () => {
@@ -221,16 +222,32 @@ describe("PartnerInviteDialog directions", () => {
     expect(within(restrictions).getByLabelText("Исключения")).toBeInTheDocument();
   });
 
-  it("sends a terms-less request when the inviter will recommend, without editable foreign terms", async () => {
+  it("sends a request with own terms when the inviter will recommend", async () => {
     mount({ initialDirection: "INVITER_ISSUES" });
-    expect(screen.queryByTestId("partner-invite-restrictions")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("partner-invite-offer-tiles")).not.toBeInTheDocument();
-    expect(screen.queryAllByLabelText(/^Процент/)).toHaveLength(0);
+    expect(screen.getByTestId("partner-invite-offer-tiles")).toBeInTheDocument();
+    expect(screen.getByTestId("partner-invite-published-terms")).toBeInTheDocument();
+    expect(screen.getByTestId("partner-invite-restrictions")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText("Количество покупок")).toHaveValue(4));
+    const doors = screen.getByLabelText("Процент: Двери");
+    await userEvent.clear(doors);
+    await userEvent.type(doors, "12");
+    fireEvent.change(screen.getByLabelText("Срок скидки, дней"), { target: { value: "14" } });
     await userEvent.click(screen.getByRole("button", { name: "Отправить запрос" }));
     await waitFor(() => expect(inviteCall()).toBeTruthy());
-    expect(inviteCall()![1].body).toEqual({
-      targetUserId: "t-company", note: null, direction: "INVITER_ISSUES", cooperationRequest: true, terms: [],
+    const body = inviteCall()![1].body;
+    expect(body).toMatchObject({
+      targetUserId: "t-company",
+      direction: "INVITER_ISSUES",
+      cooperationRequest: true,
+      note: null,
+      certificatePolicy: {
+        validityDays: 14,
+        purchaseLimit: 4,
+      },
     });
+    expect(body.terms).toEqual(
+      expect.arrayContaining([expect.objectContaining({ category: "doors", storePercent: 12 })]),
+    );
   });
 
   it("limits the note to 1000 characters", () => {

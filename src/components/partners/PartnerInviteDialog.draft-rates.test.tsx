@@ -144,14 +144,28 @@ describe("PartnerInviteDialog receiving draft (direction fixed from the card row
     expect(percent("Краска / ЛКМ").value).toBe("7");
   });
 
-  it("never lets the issuer direction author or send receiver terms", async () => {
+  it("lets the issuer direction author and send own terms for the partner categories", async () => {
     render(dialog(target("t-1"), "INVITER_ISSUES"));
-    expect(screen.queryByLabelText(/^Процент: /)).toBeNull();
+    expect(screen.getByRole("heading", { name: "Запросить условия" })).toBeInTheDocument();
+    // Partner (receiver) categories only — not the inviter's full store catalog.
+    expect(screen.getByLabelText("Процент: Двери")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Процент: Напольные покрытия")).toBeNull();
+    expect(screen.queryByLabelText("Процент: Краска / ЛКМ")).toBeNull();
+    await waitFor(() => expect(screen.getByLabelText("Количество покупок")).toHaveValue(2));
+    await setPercent("Двери", "9");
+    fireEvent.change(screen.getByLabelText("Срок скидки, дней"), { target: { value: "21" } });
     await userEvent.click(screen.getByRole("button", { name: "Отправить запрос" }));
     await waitFor(() => expect(invitePosts()).toHaveLength(1));
     const body = invitePosts()[0]![1].body;
     expect(body.direction).toBe("INVITER_ISSUES");
-    expect(body.terms).toEqual([]);
+    expect(body.cooperationRequest).toBe(true);
+    expect(body.terms).toEqual(
+      expect.arrayContaining([expect.objectContaining({ category: "doors", storePercent: 9 })]),
+    );
+    expect(body.certificatePolicy).toMatchObject({
+      validityDays: 21,
+      purchaseLimit: 2,
+    });
   });
 
   it("does not reuse the draft for a different target", async () => {
