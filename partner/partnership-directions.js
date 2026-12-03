@@ -5,7 +5,7 @@ const clone = value => JSON.parse(JSON.stringify(value));
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const roles = new Set(["store","company","specialist","agent"]);
 const views = new Map();
-let api, draft, dirty = false, pendingExit;
+let api, draft, dirty = false, pendingExit, mode = "";
 const button = (text, action, primary = false, extra = "") => `<button type="button" class="btn ${primary ? "primary" : ""}" data-dp-action="${action}" ${extra}>${text}</button>`;
 const factoryTerms = () => ({days:30,operations:1,minimum:0,promotions:false,exclusions:"Не действует на акционные товары.",rates:[{name:"Мебель",rate:10},{name:"Кухни",rate:10}]});
 function current() {
@@ -182,9 +182,9 @@ function details() {
   dirty = false;
   show(p.name,`${partnerTabs("terms")}<div id="dp-partner-content" role="tabpanel" aria-labelledby="dp-partner-tab-terms"><p class="dp-context">Условия, которые ${esc(p.name)} дал вам</p><span class="dp-status ${p.active ? "dp-status-active" : ""}">${status(p)}</span>
     ${directoryCooperationHtml({id:p.id})}
-    ${p.active ? terms(p.active) : `<p>${p.status === "requested" ? "Запрос условий подготовлен в макете. Партнёр должен предложить свои условия приёма." : "Без согласованных условий сертификат к этому партнёру создать нельзя."}</p>`}
+    ${p.active ? terms(p.active) : `${p.status === "requested" && p.requestedTerms ? `<div class="cp-pending"><h3>Ваш запрос отправлен с вашими условиями</h3>${terms(p.requestedTerms)}<p class="small">Партнёр может принять их как есть или изменить и предложить свои. Финально согласуете вы.</p></div>` : ""}<p>${p.status === "requested" ? "Ждём ответа партнёра." : "Без согласованных условий сертификат к этому партнёру создать нельзя."}</p>`}
     ${p.pending ? `<div class="cp-pending"><h3>Есть новое предложение</h3>${button("Посмотреть условия","review",true)}</div>` : ""}
-    <div class="cp-actions">${p.active ? button("Создать сертификат","create",true) : !p.pending && p.status !== "requested" ? button("Запросить условия","request",true) : ""}${current().directoryOrigin ? button("Назад к поиску","directory-back") : ""}${button("Закрыть","close")}</div>
+    <div class="cp-actions">${p.active ? button("Создать сертификат","create",true) : !p.pending && p.status !== "requested" ? button("Запросить со своими условиями","request",true) : ""}${current().directoryOrigin ? button("Назад к поиску","directory-back") : ""}${button("Закрыть","close")}</div>
     <details class="dp-demo-tools"><summary>Проверить другую сторону · демо</summary><p class="small">Посмотреть, как партнёр получает запрос и предлагает свои условия.</p>${button("Кабинет партнёра","counterparty")}</details></div>`);
 }
 function referralSnapshot() {
@@ -220,29 +220,28 @@ function referredClient(id) {
 function request() {
   const p = partner();
   if (p.active || p.pending) return details();
-  p.status = "requested";
-  current().notice = `Условия у «${p.name}» запрошены · демо`;
-  api.refresh();
-  details();
+  mode = "request";
+  offer();
 }
 function counterparty() {
   const p = partner();
   dirty = false;
   show("Кабинет партнёра · демо",`<p class="dp-context">Вы смотрите от имени «${esc(p.name)}»</p>
     <h3>${["Магазин","Компания"].includes(p.type) ? "Нас рекомендуют" : "Меня рекомендуют"}</h3><div class="dp-counterparty"><b>${esc(me())}</b><p>${p.active ? "Рекомендует вас по согласованным условиям." : p.pending ? "Рассматривает ваше предложение. Принять его может только другая сторона." : "Запрашивает условия, чтобы направлять к вам своих клиентов."}</p></div>
-    ${p.active ? terms(p.active) : ""}${p.pending ? `<div class="cp-pending"><h3>Ожидает ответа</h3>${terms(p.pending)}</div>` : ""}
-    <div class="cp-actions">${!p.pending ? button(p.active ? "Предложить новые условия" : "Предложить условия","offer",true) : button("Отозвать предложение","withdraw")}${button("Вернуться в мой кабинет","return")}</div>`);
+    ${p.active ? terms(p.active) : ""}${p.requestedTerms && !p.active && !p.pending ? `<div class="cp-pending"><h3>Рекомендатель предлагает свои условия</h3>${terms(p.requestedTerms)}<p class="small">Можно принять как есть или изменить и предложить свои. Финально согласует рекомендатель.</p></div>` : ""}${p.pending ? `<div class="cp-pending"><h3>Ожидает ответа</h3>${terms(p.pending)}</div>` : ""}
+    <div class="cp-actions">${p.requestedTerms && !p.active && !p.pending ? button("Принять как есть","cp-accept",true) : ""}${!p.pending ? button(p.active ? "Предложить новые условия" : p.requestedTerms ? "Изменить и предложить" : "Предложить условия","offer",!(p.requestedTerms && !p.active)) : button("Отозвать предложение","withdraw")}${button("Вернуться в мой кабинет","return")}</div>`);
 }
 function offer() {
   const p = partner();
-  draft = clone(p.active || p.offered || factoryTerms());
+  const asking = mode === "request";
+  draft = clone(asking ? (p.requestedTerms || p.offered || factoryTerms()) : (p.active || p.requestedTerms || p.offered || factoryTerms()));
   dirty = false;
-  show("Условия приёма клиентов",`<p class="dp-context">Принимает ${esc(p.name)} · предлагает ${esc(p.name)}</p><form id="dp-offer-form" novalidate>
+  show(asking ? "Запросить условия" : "Условия приёма клиентов",`<p class="dp-context">${asking ? `Ваши клиенты → ${esc(p.name)} · вы предлагаете свои условия` : `Принимает ${esc(p.name)} · предлагает ${esc(p.name)}`}</p>${asking ? `<p class="small">Укажите условия, на которых хотите направлять клиентов. Партнёр сможет принять их, изменить и предложить свои, а итоговое согласование за вами.</p>` : p.requestedTerms ? `<p class="small">Подставлены условия, которые предложил рекомендатель. Измените, что нужно.</p>` : ""}<form id="dp-offer-form" novalidate>
     <div class="dp-form-grid"><label>Срок скидки, дней<input name="days" type="number" min="1" max="3650" step="1" required value="${draft.days}"></label><label>Покупок<input name="operations" type="number" min="1" max="10000" step="1" required value="${draft.operations}"></label></div>
     <h3>Общий процент по категориям</h3><p class="small">На скидку клиенту и бонус рекомендателю.</p>
     ${invitationRates(draft.rates,"dp-offer")}
     <details class="dp-restrictions"><summary>Ограничения</summary><label>Минимальная покупка, ₽<input name="minimum" type="number" min="0" step="1" value="${draft.minimum}"></label><label class="dp-check"><input type="checkbox" name="promotions" ${draft.promotions ? "checked" : ""}> Суммируется с другими скидками</label><label>Исключения<textarea name="exclusions" maxlength="500" rows="2">${esc(draft.exclusions)}</textarea></label></details>
-    <p class="dp-error" id="dp-error" role="alert"></p><div class="cp-actions"><button class="btn primary" type="submit">Предложить условия</button>${button("Отмена","cancel-offer")}</div></form>`);
+    <p class="dp-error" id="dp-error" role="alert"></p><div class="cp-actions"><button class="btn primary" type="submit">${asking ? "Отправить запрос" : "Предложить условия"}</button>${asking ? button("Отмена","detail") : button("Отмена","cancel-offer")}</div></form>`);
 }
 function review() {
   const p = partner();
@@ -413,6 +412,7 @@ export function initDirectionalPartners(context) {
     if (action.startsWith("pickersent-")) {const x=pickerExtras[Number(action.slice(11))];x.wait=true;return pickerOffer(Number(action.slice(11)));}
     if (action==="return") {guard(()=>{api.close();api.refresh();if(current().directoryOrigin) api.openDirectory?.();});return;}
     if (action==="request") return request();
+    if (action==="cp-accept") {const p=partner();if(!p.requestedTerms)return;p.active=clone(p.requestedTerms);p.requestedTerms=null;p.status="active";p.pending=null;api.refresh();return counterparty();}
     if (action==="detail") return details();
     if (action==="clients") return referredClients();
     if (action==="client") return referredClient(index);
@@ -465,7 +465,8 @@ export function initDirectionalPartners(context) {
         error.textContent=`Проверьте срок, число покупок, сумму и проценты от ${incoming ? "0" : "0,1"} до 100.`;return;
       }
       if(incoming) {p.incomingPending=clone(next);p.incomingInvitationComment=String(data.get("invitationComment")||"").trim();dirty=false;api.refresh();incomingInvitation();return;}
-      p.pending=clone(next);p.offered=clone(next);p.status="proposed";dirty=false;api.refresh();counterparty();
+      if(mode==="request") {p.requestedTerms=clone(next);p.status="requested";mode="";dirty=false;current().notice=`Запрос с вашими условиями отправлен «${p.name}» · демо`;api.refresh();details();return;}
+      p.pending=clone(next);p.offered=clone(next);p.requestedTerms=null;p.status="proposed";dirty=false;api.refresh();counterparty();
     } else {
       if (!p.active) return details();
       const client=String(data.get("client")||"").trim();
