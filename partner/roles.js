@@ -6,6 +6,7 @@ import { initCertificatePolicy, openCertificatePolicy, certificatePolicyEntry, c
 import { invitationRates, invitationComment, invitationSnapshot, readInvitationRates, validInvitationRates, rateLabel } from "./invitation-fields.js";
 import { initDirectionalPartners, renderDirectionalPartners, directoryDirectionState, directoryCooperationHtml, incomingDirectoryPartners, openDirectionalCertificate, openDirectionalPartner } from "./partnership-directions.js";
 import { currentSiteCooperationHtml, directoryProspectHtml } from "./cooperation-site-view.js";
+import { partnerProfileHtml } from "./partner-profile.js";
 import { initPartnersRedesign, renderPartnersRedesign, markOutgoingFocus, scrollToZone, hubChoose, hubFindShell, showcaseResults, compactPartnerCollection, openPartnerInviteWizard, showPartnerInviteReady, recipientInvitationSummary, partnerInviteIsDirty, showPartnerInviteDiscardConfirm, clearPartnerInviteDraft } from "./partners-redesign.js?v=partners-review";
 import { initAgentPartnersHub, closeAgentPartnersHub } from "./agent-partners-hub.js";
 import { initCooperationControls, cooperationHasUnsavedDraft, requestClose } from "./cooperation-controls.js?v=coop8";
@@ -3721,6 +3722,14 @@ function openPartnerCooperationEmbed(partner, collectionKey) {
   close.className="btn";close.textContent="Закрыть";
   return true;
 }
+function openPartnerProfile(id) {
+  let a = P.find((x) => x.id === id);
+  if (!a) return;
+  const connected = directoryDirectionState(a)?.connected;
+  const actions = `${connected ? "" : Ve(id) ? '<p class="prospect-hint">Приглашение ожидает ответа</p>' : d("Рекомендовать", `directory-invite:${id}`, "primary")}${d("Закрыть", "close-dialog", "ghost")}`;
+  E(a.name, partnerProfileHtml({ partner: a, dictionary: Le, typeLabel: ee[a.type].label, policy: certificatePolicySnapshot(a).policy, actions, escape: r }));
+  se.classList.add("site-cooperation-dialog", "prospect-dialog");
+}
 function Ht(e, t = !1) {
   let a = P.find((s) => s.id === e);
   if (!a) return;
@@ -5715,6 +5724,7 @@ document.addEventListener("click", (e) => {
     a === "external-partner" && it("partner", !0),
     a === "open-invitations-preview" && openPrototypeInvitations(),
     a === "directory-detail" && Ht(s, !0),
+    a === "partner-profile" && openPartnerProfile(s),
     a === "site-coop-certificate" && !coop.isPaused(s) && openDirectionalCertificate(s),
     a === "site-coop-back" && (_(), $t()),
     a === "directory-invite" && Ht(s),

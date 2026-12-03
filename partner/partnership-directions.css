@@ -377,3 +377,28 @@ dialog.proto-page-dialog-host.cp-policy-dialog>.proto-page-flow { display:none; 
 .invite-share textarea { width:100%; box-sizing:border-box; resize:vertical; }
 .dp-reminder { border:1px solid var(--line); border-radius:var(--r-md,12px); padding:var(--s3); background:var(--surface-2,transparent); }
 .dp-reminder-note { margin:0 0 var(--s3); padding:var(--s2) var(--s3); border-radius:var(--r-md,12px); background:rgba(214,69,69,.12); font-size:var(--text-sm); }
+
+/* Профиль партнёра */
+.pp-profile{display:grid;gap:18px}
+.pp-head{display:flex;gap:14px;align-items:center}
+.pp-head h3{margin:2px 0;font-size:1.25rem}
+.pp-head p{margin:0;color:var(--muted)}
+.pp-kicker{font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.pp-avatar{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:var(--offset);font-weight:700;flex:none}
+.pp-own{margin:0;padding:10px 12px;border-radius:12px;background:var(--offset)}
+.pp-profile section{display:grid;gap:8px}
+.pp-profile h4{margin:0;font-size:1rem}
+.pp-profile p{margin:0}
+.pp-label{color:var(--muted);font-size:.85rem}
+.pp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.pp-chips span{padding:6px 10px;border-radius:999px;background:var(--offset);font-size:.9rem}
+.pp-facts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pp-facts div{padding:10px 12px;border-radius:12px;background:var(--offset);display:grid;gap:2px}
+.pp-facts span{color:var(--muted);font-size:.85rem}
+.pp-muted{color:var(--muted);font-size:.85rem}
+.pp-site{display:grid;gap:8px;padding:12px;border-radius:12px;border:1px solid var(--border,rgba(128,128,128,.3))}
+.pp-site.is-on{border-color:var(--good)}
+.pp-site small{color:var(--muted)}
+.pp-actions{display:flex;gap:10px;flex-wrap:wrap}
+.pp-actions .btn{min-height:44px}
+@media (max-width:480px){.pp-facts{grid-template-columns:1fr}.pp-actions .btn{flex:1 1 100%}}

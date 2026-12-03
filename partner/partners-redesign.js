@@ -579,7 +579,7 @@ export function showcaseResults(options) {
           : "<small>Общие условия пока не опубликованы. Можно запросить персональное предложение.</small>"
       }</div>
       ${certificatePolicyCompact(p)}`}
-      <div class="pr-card-foot">${d("Подробнее", `directory-detail:${p.id}`, "ghost")}${status}</div>
+      <div class="pr-card-foot">${connected ? d("Подробнее", `directory-detail:${p.id}`, "ghost") : d("Профиль партнёра", `partner-profile:${p.id}`, "ghost")}${status}</div>
     </article>`;
   };
 
