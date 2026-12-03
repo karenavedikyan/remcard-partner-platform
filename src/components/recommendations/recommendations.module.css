@@ -895,3 +895,206 @@
   display: flex;
   align-items: center;
 }
+
+/* Выбор партнёра при выдаче (dp-pick-*) */
+.dpPick {
+  display: grid;
+  gap: 1.15rem;
+}
+
+.dpPickSection {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.dpPickSectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.dpPickSectionTitle {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+.dpPickCount {
+  font-size: var(--text-sm);
+  font-weight: 650;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dpPickHint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.dpPickReadyList,
+.dpPickNeedList {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.dpPickReady {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 0.75rem 0.85rem;
+  align-items: flex-start;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.dpPickReady input {
+  margin-top: 0.55rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--primary-fill);
+  flex-shrink: 0;
+}
+
+.dpPickReadySelected {
+  border-color: color-mix(in srgb, var(--primary-fill) 45%, var(--line));
+  background: color-mix(in srgb, var(--soft) 70%, var(--surface));
+}
+
+.dpPickNeed {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.65rem 0.75rem;
+  align-items: center;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+}
+
+.dpPickNeed:last-child {
+  border-bottom: 0;
+}
+
+.dpPickAvatar {
+  display: inline-grid;
+  place-items: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 999px;
+  background: var(--offset);
+  color: var(--ink, inherit);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+
+.dpPickBody {
+  display: grid;
+  gap: 0.18rem;
+  min-width: 0;
+}
+
+.dpPickName {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.dpPickMeta,
+.dpPickSummary {
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.dpPickChip {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  margin-top: 0.2rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 650;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.dpPickChipReady {
+  border-color: color-mix(in srgb, #2f6b4f 35%, var(--line));
+  color: color-mix(in srgb, #2f6b4f 80%, var(--muted));
+}
+
+.dpPickChipMissing,
+.dpPickChipWaiting,
+.dpPickChipDecide {
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.dpPickAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--primary-fill) 35%, var(--line));
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--primary-fill);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dpPickAction:hover {
+  background: var(--soft);
+}
+
+.dpPickMore {
+  justify-self: start;
+  margin-top: 0.15rem;
+  border: 0;
+  padding: 0.35rem 0;
+  background: none;
+  color: var(--primary-fill);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+@media (max-width: 420px) {
+  .dpPickNeed {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .dpPickAction {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+:global([data-theme="dark"]) .dpPickChipReady {
+  border-color: color-mix(in srgb, #7dba97 40%, var(--line));
+  color: color-mix(in srgb, #7dba97 85%, var(--muted));
+}
+
+:global([data-theme="dark"]) .dpPickReadySelected {
+  background: color-mix(in srgb, var(--offset) 80%, var(--surface));
+}
