@@ -26,6 +26,9 @@ export type AgentDiscussionInviteResultProps = {
   proposedTerms?: string | null;
   /** Shared prototype ready composition, with acceptance-only copy for terms links. */
   inviteKind?: "discussion" | "terms";
+  /** Terms link-invite direction line on the ready screen (omit when unknown / agent). */
+  direction?: "incoming" | "outgoing" | null;
+  directionLine?: string | null;
   onToggleShare: () => void;
   onCopyUrl: () => void;
   onCopyMessageAndUrl: () => void;
@@ -51,6 +54,8 @@ export function AgentDiscussionInviteResult({
   status,
   proposedTerms = null,
   inviteKind = "discussion",
+  direction = null,
+  directionLine = null,
   onToggleShare,
   onCopyUrl,
   onCopyMessageAndUrl,
@@ -129,6 +134,15 @@ export function AgentDiscussionInviteResult({
           Для «{snapshot.recipientLabel}» всё подготовлено. Нажмите «Поделиться», скопируйте текст и
           передайте знакомому.
         </p>
+        {directionLine ? (
+          <p
+            className={styles.intro}
+            data-testid="invite-ready-direction"
+            data-dir={direction ?? undefined}
+          >
+            {directionLine}
+          </p>
+        ) : null}
       </div>
 
       <div className={styles.messageBlock}>

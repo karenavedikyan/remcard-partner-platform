@@ -61,7 +61,11 @@ describe("PartnerLinkInvitePanel category percent fields", () => {
     await user.click(screen.getByRole("button", { name: /Далее: сообщение/i }));
     await user.click(screen.getByRole("button", { name: /Далее: проверить/i }));
 
-    const inputs = screen.getAllByLabelText("Общий процент по категории");
+    const inputs = [
+      screen.getByLabelText("Процент: Двери"),
+      screen.getByLabelText("Процент: Напольные покрытия"),
+      screen.getByLabelText("Процент: Фурнитура и замки"),
+    ];
     expect(inputs).toHaveLength(3);
     const ids = inputs.map((el) => el.id);
     expect(new Set(ids).size).toBe(3);
@@ -69,7 +73,7 @@ describe("PartnerLinkInvitePanel category percent fields", () => {
       expect(input.id.length).toBeGreaterThan(0);
       const label = document.querySelector(`label[for="${input.id}"]`);
       expect(label).toBeTruthy();
-      expect(label?.textContent).toMatch(/Общий процент по категории/);
+      expect(label?.textContent).toMatch(/Процент/);
     }
   });
 });

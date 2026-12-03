@@ -21,7 +21,8 @@
 }
 
 .methodChoices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
-.sheetLink { width: min(720px, calc(100vw - 2 * var(--space-4))); }
+/* Match dialog.pr-invite-dialog — same width on every wizard step and ready. */
+.sheetLink { width: min(620px, calc(100vw - 2 * var(--space-4))); }
 .sheetChoice { width: min(780px, calc(100vw - 2 * var(--space-4))); }
 .methodChoices button { display: grid; align-content: start; gap: var(--space-3); padding: var(--space-5); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
 .methodChoices button:hover { border-color: var(--primary); background: var(--soft); }

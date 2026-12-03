@@ -54,25 +54,27 @@ describe("PartnerLinkInvitePanel include-checkbox terms", () => {
     );
   });
 
-  it("toggles include checkbox, percent field, and recipient preview label", async () => {
+  it("toggles exclude checkbox, percent field, and recipient preview label", async () => {
     const user = userEvent.setup();
     render(<PartnerLinkInvitePanel meProfile={profile()} wizard />);
     await goToReview();
 
     const doorsRow = screen.getByTestId("link-invite-category-doors");
-    const doorsToggle = within(doorsRow).getByRole("checkbox", { name: "Двери" }) as HTMLInputElement;
-    expect(doorsToggle.checked).toBe(true);
-    expect(within(doorsRow).getByLabelText("Общий процент по категории")).toBeInTheDocument();
+    const doorsToggle = within(doorsRow).getByRole("checkbox", {
+      name: "Двери: Исключить",
+    }) as HTMLInputElement;
+    expect(doorsToggle.checked).toBe(false);
+    expect(within(doorsRow).getByLabelText("Процент: Двери")).toBeInTheDocument();
 
     await user.click(doorsToggle);
-    expect(doorsToggle.checked).toBe(false);
-    expect(within(doorsRow).queryByLabelText("Общий процент по категории")).toBeNull();
-    expect(within(doorsRow).getByText("не участвует")).toBeInTheDocument();
+    expect(doorsToggle.checked).toBe(true);
+    expect(within(doorsRow).queryByLabelText("Процент: Двери")).toBeNull();
+    expect(within(doorsRow).getByText("Категория не участвует")).toBeInTheDocument();
     expect(screen.getByText("Двери: не участвует")).toBeInTheDocument();
 
     await user.click(doorsToggle);
-    expect(doorsToggle.checked).toBe(true);
-    expect(within(doorsRow).getByLabelText("Общий процент по категории")).toBeInTheDocument();
+    expect(doorsToggle.checked).toBe(false);
+    expect(within(doorsRow).getByLabelText("Процент: Двери")).toBeInTheDocument();
   });
 
   it("posts isExcluded for a turned-off direction and keeps the review edit links", async () => {
@@ -83,7 +85,7 @@ describe("PartnerLinkInvitePanel include-checkbox terms", () => {
     expect(screen.getByRole("button", { name: "Изменить имя партнёра" })).toHaveTextContent("Изменить");
     expect(screen.getByRole("button", { name: "Изменить сообщение" })).toHaveTextContent("Изменить");
 
-    await user.click(screen.getByRole("checkbox", { name: "Напольные покрытия" }));
+    await user.click(screen.getByRole("checkbox", { name: "Напольные покрытия: Исключить" }));
     await user.click(screen.getByRole("button", { name: "Создать приглашение" }));
     await screen.findByTestId("link-invite-created");
 
@@ -101,8 +103,8 @@ describe("PartnerLinkInvitePanel include-checkbox terms", () => {
     render(<PartnerLinkInvitePanel meProfile={profile()} wizard />);
     await goToReview();
 
-    await user.click(screen.getByRole("checkbox", { name: "Двери" }));
-    await user.click(screen.getByRole("checkbox", { name: "Напольные покрытия" }));
+    await user.click(screen.getByRole("checkbox", { name: "Двери: Исключить" }));
+    await user.click(screen.getByRole("checkbox", { name: "Напольные покрытия: Исключить" }));
     await user.click(screen.getByRole("button", { name: "Создать приглашение" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -111,15 +113,15 @@ describe("PartnerLinkInvitePanel include-checkbox terms", () => {
     expect(fetchMock.mock.calls.some(([, options]) => options?.method === "POST")).toBe(false);
   });
 
-  it("uses include checkboxes in the non-wizard panel too", async () => {
+  it("uses exclude checkboxes in the non-wizard panel too", async () => {
     render(<PartnerLinkInvitePanel meProfile={profile()} />);
     fireEvent.change(screen.getByLabelText("Предполагаемый тип партнёра"), {
       target: { value: "AGENT" },
     });
-    const doors = await screen.findByRole("checkbox", { name: "Двери" });
-    expect(doors).toBeChecked();
-    fireEvent.click(doors);
+    const doors = await screen.findByRole("checkbox", { name: "Двери: Исключить" });
     expect(doors).not.toBeChecked();
-    await waitFor(() => expect(screen.getByText("не участвует")).toBeInTheDocument());
+    fireEvent.click(doors);
+    expect(doors).toBeChecked();
+    await waitFor(() => expect(screen.getByText("Категория не участвует")).toBeInTheDocument());
   });
 });
