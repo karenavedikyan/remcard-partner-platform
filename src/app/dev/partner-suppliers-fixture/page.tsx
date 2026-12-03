@@ -6,7 +6,7 @@ import { PartnerSuppliersListFixture } from "./PartnerSuppliersListFixture";
 import type { SupplierModerationStatus } from "@/lib/partner-supplier-card/types";
 
 type Props = {
-  searchParams: Promise<{ view?: string; status?: string; scenario?: string }>;
+  searchParams: Promise<{ view?: string; status?: string; scenario?: string; theme?: string }>;
 };
 
 function asStatus(raw: string | undefined): SupplierModerationStatus {
@@ -28,18 +28,24 @@ function asScenario(raw: string | undefined): "default" | "error" | "success" | 
   return "default";
 }
 
+function asTheme(raw: string | undefined): "light" | "dark" {
+  return raw === "dark" ? "dark" : "light";
+}
+
 /** Превью вкладки «Поставщики» и каталога поставщика на фикстурах (только dev). */
 export default async function PartnerSuppliersFixturePage({ searchParams }: Props) {
   if (process.env.NODE_ENV === "production") {
     notFound();
   }
-  const { view, status, scenario } = await searchParams;
+  const { view, status, scenario, theme: themeRaw } = await searchParams;
   const catalog = view === "catalog";
   const apply = view === "apply";
+  const theme = asTheme(themeRaw);
 
   return (
     <main
-      data-theme="light"
+      data-theme={theme}
+      data-testid={`partner-suppliers-fixture-${theme}`}
       style={{
         boxSizing: "border-box",
         width: "100%",
@@ -48,6 +54,9 @@ export default async function PartnerSuppliersFixturePage({ searchParams }: Prop
         margin: "0 auto",
         padding: "16px",
         overflowX: "clip",
+        background: theme === "dark" ? "#171a17" : "#f6f5f3",
+        color: theme === "dark" ? "#f0f1ec" : "#252923",
+        minHeight: "100vh",
       }}
     >
       <div className={`stack pc-section ${styles.catalogScope}`}>

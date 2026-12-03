@@ -3,6 +3,22 @@
   gap: var(--s5, 20px);
   min-width: 0;
   overflow-x: clip;
+  /* Prototype tokens used by .btn.primary / chips / pills (globals expose --primary). */
+  --accent: var(--primary, #c12b2f);
+  --onaccent: var(--primary-fg, #fff);
+  --tint: var(--soft, #fcf0ed);
+  --good: var(--green, #35684b);
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --radius: 12px;
+}
+
+:global([data-theme="dark"]) .catalogScope {
+  --onaccent: #271b1a;
 }
 
 .catalogScope :global(.stack) {
@@ -94,8 +110,8 @@
 }
 
 .catalogScope :global(.btn.primary) {
-  background: var(--accent);
-  color: var(--onaccent, #fff);
+  background: var(--accent, var(--primary, #c12b2f));
+  color: var(--onaccent, var(--primary-fg, #fff));
   border-color: transparent;
 }
 
@@ -728,6 +744,56 @@
   background: var(--surface);
   font-size: var(--text-xs, 0.75rem);
   font-weight: 700;
+}
+
+/* Category filter chips on «Поставщики» — pills like «Товары» quick filters */
+.catalogScope :global(.pc-chips) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2, 8px);
+  min-width: 0;
+}
+
+.catalogScope :global(.pc-chips button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  max-width: 100%;
+  padding: 4px 10px 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 700;
+  cursor: pointer;
+  color: inherit;
+}
+
+.catalogScope :global(.pc-chips button.selected) {
+  background: var(--accent, var(--primary, #c12b2f));
+  color: var(--onaccent, var(--primary-fg, #fff));
+  border-color: transparent;
+}
+
+.catalogScope :global(.pc-chips em) {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-style: normal;
+  font-weight: 700;
+  font-size: var(--text-xs, 0.75rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.catalogScope :global(.pc-chips button.selected em) {
+  background: var(--onaccent, var(--primary-fg, #fff));
+  color: var(--accent, var(--primary, #c12b2f));
 }
 
 .catalogScope :global(.pc-nophoto-offer) {
@@ -1688,6 +1754,12 @@
   color: var(--muted);
   line-height: 1.25;
 }
+.catalogScope :global(.pc-sup-actions) {
+  width: 100%;
+}
+.catalogScope :global(.pc-sup-actions > .btn) {
+  min-width: 0;
+}
 .catalogScope :global(.pc-supplier-head .notice),
 .catalogScope :global(.pc-sup-ok) {
   display: flex;
@@ -1997,5 +2069,13 @@
   .catalogScope :global(.pc-supplier-head .pc-dl > div) {
     grid-template-columns: 1fr;
     gap: 0;
+  }
+  .catalogScope :global(.pc-sup .row .btn),
+  .catalogScope :global(.pc-sup-actions .btn),
+  .catalogScope :global(.pc-supplier-head .row .btn) {
+    flex: 1 1 100%;
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
   }
 }

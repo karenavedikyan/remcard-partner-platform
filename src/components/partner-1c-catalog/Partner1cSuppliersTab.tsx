@@ -8,12 +8,13 @@ import {
   conditionsRows,
   filterSuppliersByCategory,
   freeModelsCount,
+  supplierCategoryDisplayLabel,
+  supplierContactRows,
 } from "@/lib/partner-catalog-suppliers/presentation";
 import type { PartnerSupplierListItemWire } from "@/lib/partner-catalog-suppliers/types";
 import { plural } from "@/lib/partner-1c-catalog/text";
 import { PcIconFactory } from "./Partner1cIcons";
 import { PartnerSupplierMe } from "./PartnerSupplierMe";
-import { supplierContactRows } from "@/lib/partner-catalog-suppliers/presentation";
 
 type Props = {
   onOpenCatalog: (supplierOrganizationId: string) => void;
@@ -126,7 +127,7 @@ export function Partner1cSuppliersTab({ onOpenCatalog }: Props) {
                   <div className="row pc-sup-cats">
                     {x.approvedCategories.map((c) => (
                       <span className="pill" key={c}>
-                        {c}
+                        {supplierCategoryDisplayLabel(c)}
                       </span>
                     ))}
                   </div>
@@ -168,8 +169,8 @@ export function Partner1cSuppliersTab({ onOpenCatalog }: Props) {
                       </div>
                     </div>
                   ) : null}
-                  <div className="row">
-                    {x.catalogModelsCount > 0 ? (
+                  {x.catalogModelsCount > 0 ? (
+                    <div className="row pc-sup-actions">
                       <button
                         type="button"
                         className="btn primary"
@@ -178,8 +179,8 @@ export function Partner1cSuppliersTab({ onOpenCatalog }: Props) {
                       >
                         Открыть каталог
                       </button>
-                    ) : null}
-                  </div>
+                    </div>
+                  ) : null}
                 </article>
               );
             })}

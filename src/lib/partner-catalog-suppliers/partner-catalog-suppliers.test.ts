@@ -16,6 +16,7 @@ import {
   filterCatalogModels,
   filterSuppliersByCategory,
   freeModelsCount,
+  supplierCategoryDisplayLabel,
   supplierContactRows,
 } from "./presentation";
 import { partnerPublicHasNoRequisites, toPartnerPublicCard } from "@/lib/partner-supplier-card/form";
@@ -49,12 +50,17 @@ describe("partner-catalog-suppliers wire contract", () => {
     expect(JSON.stringify(tandoor)).not.toMatch(/supplierInn|supplierLegalName|supplierVat|"inn"/i);
   });
 
-  it("builds category chips client-side", () => {
+  it("builds category chips client-side with Russian labels", () => {
     const res = fixtureListSuppliers();
     const chips = categoryChipsFromSuppliers(res.suppliers);
     expect(chips[0]?.label).toBe("Все");
-    expect(filterSuppliersByCategory(res.suppliers, "Двери").every((s) =>
-      s.approvedCategories.includes("Двери"),
+    const doors = chips.find((c) => c.id === "doors");
+    expect(doors?.label).toBe("Двери");
+    const handles = chips.find((c) => c.id === "handles");
+    expect(handles?.label).toBe("Фурнитура и замки");
+    expect(supplierCategoryDisplayLabel("unknown_code")).toBe("Другое");
+    expect(filterSuppliersByCategory(res.suppliers, "doors").every((s) =>
+      s.approvedCategories.includes("doors"),
     )).toBe(true);
   });
 

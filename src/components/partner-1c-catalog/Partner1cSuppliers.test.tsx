@@ -29,6 +29,23 @@ describe("Partner suppliers UI", () => {
     expect(screen.getByTestId("pc-sup-how").textContent).not.toMatch(/Заказ поставщику/i);
   });
 
+  it("shows Open catalog button and Russian category labels when models exist", async () => {
+    render(<Partner1cSuppliersTab onOpenCatalog={() => undefined} />);
+    const openBtn = await screen.findByTestId("pc-sup-open-tandoor");
+    expect(openBtn.textContent).toMatch(/Открыть каталог/);
+    expect(openBtn.className).toMatch(/btn/);
+    expect(openBtn.className).toMatch(/primary/);
+    const cats = screen.getByTestId("pc-sup-cats");
+    expect(cats.textContent).toMatch(/Двери/);
+    expect(cats.textContent).toMatch(/Фурнитура и замки/);
+    expect(cats.textContent).not.toMatch(/\bdoors\b/);
+    expect(cats.textContent).not.toMatch(/\bhandles\b/);
+    const card = screen.getByTestId("pc-sup-tandoor");
+    expect(card.textContent).toMatch(/Двери/);
+    expect(card.textContent).toMatch(/Фурнитура и замки/);
+    expect(card.textContent).not.toMatch(/\bdoors\b/);
+  });
+
   it("shows suppliers tab only for manage when suppliers API is available", async () => {
     const snap = fetchPartnerCatalogSnapshot(fixtureOptovikOwnerProContext());
     render(<Partner1cCatalogWorkspace snapshot={snap} canReload={false} />);

@@ -15,6 +15,7 @@ import {
   conditionsRows,
   filterCatalogModels,
   sectionChipsFromModels,
+  supplierCategoryDisplayLabel,
   supplierContactRows,
 } from "@/lib/partner-catalog-suppliers/presentation";
 import { catalogTilesByAddState } from "@/lib/partner-catalog-suppliers/stats";
@@ -216,7 +217,7 @@ export function Partner1cSupplierCatalog({ supplierOrganizationId, onBack }: Pro
           <div className="row pc-sup-cats">
             {supplier.approvedCategories.map((c) => (
               <span className="pill" key={c}>
-                {c}
+                {supplierCategoryDisplayLabel(c)}
               </span>
             ))}
           </div>
@@ -408,7 +409,7 @@ export function Partner1cSupplierCatalog({ supplierOrganizationId, onBack }: Pro
                     className="btn pc-btn-sm"
                     data-testid={`pc-sup-remove-${it.modelId}`}
                     disabled={!it.listingId}
-                    title={!it.listingId ? "Идентификатор позиции появится после шага 4 бэкенда" : undefined}
+                    title={!it.listingId ? "Сейчас эту позицию убрать нельзя" : undefined}
                     onClick={() => void removeRow(it)}
                   >
                     Убрать

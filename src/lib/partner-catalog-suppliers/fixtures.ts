@@ -30,7 +30,7 @@ const TANDOOR_SUPPLIER: PartnerSupplierListItemWire = {
   organizationId: "tandoor",
   name: "Тандор",
   supplierRoleLabel: "Производитель",
-  approvedCategories: ["Двери", "Фурнитура", "Погонаж"],
+  approvedCategories: ["doors", "handles"],
   description:
     "Межкомнатные и входные двери, фурнитура и погонаж.",
   city: "Краснодар",
@@ -56,7 +56,7 @@ const OTHER_SUPPLIERS: PartnerSupplierListItemWire[] = [
     organizationId: "dubrava",
     name: "Фабрика дверей «Дубрава»",
     supplierRoleLabel: "Производитель",
-    approvedCategories: ["Двери"],
+    approvedCategories: ["doors"],
     description: "Собственное производство межкомнатных и входных дверей.",
     city: "Усть-Лабинск",
     catalogModelsCount: 0,

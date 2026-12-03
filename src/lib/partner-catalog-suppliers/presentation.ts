@@ -1,3 +1,4 @@
+import { STORE_CATEGORY_LABELS } from "@/lib/store-categories";
 import type {
   PartnerSupplierListItemWire,
   SupplierCatalogModelWire,
@@ -11,26 +12,42 @@ export type CategoryChip = {
   count: number;
 };
 
+const FALLBACK_CATEGORY_LABEL = "Другое";
+
+/** Русское название категории из справочника; код без названия не показываем. */
+export function supplierCategoryDisplayLabel(category: string): string {
+  const key = (typeof category === "string" ? category : String(category ?? "")).trim();
+  if (!key) return FALLBACK_CATEGORY_LABEL;
+  const fromDict = STORE_CATEGORY_LABELS[key];
+  if (fromDict) return fromDict;
+  if (/[а-яА-ЯёЁ]/.test(key)) return key;
+  return FALLBACK_CATEGORY_LABEL;
+}
+
 export function categoryChipsFromSuppliers(suppliers: PartnerSupplierListItemWire[]): CategoryChip[] {
   const counts = new Map<string, number>();
   for (const s of suppliers) {
     for (const cat of s.approvedCategories) {
-      counts.set(cat, (counts.get(cat) ?? 0) + 1);
+      const id = cat.trim();
+      if (!id) continue;
+      counts.set(id, (counts.get(id) ?? 0) + 1);
     }
   }
   const chips: CategoryChip[] = [{ id: "", label: "Все", count: suppliers.length }];
-  for (const [label, count] of [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], "ru"))) {
-    chips.push({ id: label, label, count });
+  for (const [id, count] of [...counts.entries()].sort((a, b) =>
+    supplierCategoryDisplayLabel(a[0]).localeCompare(supplierCategoryDisplayLabel(b[0]), "ru"),
+  )) {
+    chips.push({ id, label: supplierCategoryDisplayLabel(id), count });
   }
   return chips;
 }
 
 export function filterSuppliersByCategory(
   suppliers: PartnerSupplierListItemWire[],
-  categoryLabel: string,
+  categoryId: string,
 ): PartnerSupplierListItemWire[] {
-  if (!categoryLabel) return suppliers;
-  return suppliers.filter((s) => s.approvedCategories.includes(categoryLabel));
+  if (!categoryId) return suppliers;
+  return suppliers.filter((s) => s.approvedCategories.includes(categoryId));
 }
 
 export function freeModelsCount(item: PartnerSupplierListItemWire): number {
