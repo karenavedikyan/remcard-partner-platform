@@ -347,6 +347,12 @@
   font-weight: 500;
 }
 
+/* Keep a single focus ring on the wrapper; suppress the global :focus-visible on the nested input. */
+.percentInput input:focus,
+.percentInput input:focus-visible {
+  outline: none;
+}
+
 .percentInput input::-webkit-inner-spin-button,
 .percentInput input::-webkit-outer-spin-button {
   appearance: none;

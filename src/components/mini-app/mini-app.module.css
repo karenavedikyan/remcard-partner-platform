@@ -936,6 +936,12 @@
   outline-offset: 2px;
 }
 
+/* Keep a single focus ring on the wrapper; suppress the global :focus-visible on the nested input. */
+.branchCheck input:focus,
+.branchCheck input:focus-visible {
+  outline: none;
+}
+
 .branchOptionActive {
   border-color: #9f1239;
   box-shadow: 0 0 0 1px #9f1239;
