@@ -49,6 +49,14 @@ import outgoingSheetStyles from "./PartnerOutgoingSheet.module.css";
 import { PartnerOutgoingClientsTab } from "./PartnerOutgoingClientsTab";
 import { PartnerRowTerms } from "./PartnerRowTerms";
 import { useOutgoingPartnerClients } from "./useOutgoingPartnerClients";
+import {
+  PartnerIncomingReminderBanner,
+  PartnerRequestReminderBlock,
+} from "./PartnerRequestReminderBlock";
+import {
+  partnershipIncomingReminderBannerVisible,
+  partnershipReminderVisible,
+} from "@/lib/partner-directions/request-reminder";
 
 type Props = {
   partnership: Partnership | null;
@@ -284,10 +292,21 @@ export function PartnerPartnershipDetailDialog({
   const showDecideLater =
     partnership.status === "PENDING" &&
     runnable.some((action) => action.kind === "accept_pending");
+  const showOutgoingReminder = partnershipReminderVisible(partnership, listPrincipalId);
+  const showIncomingReminderBanner = partnershipIncomingReminderBannerVisible(
+    partnership,
+    listPrincipalId,
+  );
 
   const existingBody = (
     <>
+          {showIncomingReminderBanner ? <PartnerIncomingReminderBanner /> : null}
+
           <CounterpartyProfile partnership={partnership} listPrincipalId={listPrincipalId} />
+
+          {showOutgoingReminder ? (
+            <PartnerRequestReminderBlock partnership={partnership} meId={listPrincipalId} />
+          ) : null}
 
           {directional && badge ? (
             <section className={styles.directionBlock} data-testid="partner-detail-direction" data-direction={direction}>

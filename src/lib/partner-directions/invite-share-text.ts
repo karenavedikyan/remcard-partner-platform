@@ -137,3 +137,23 @@ export function buildPartnershipRequestTermsShareText(
 
   return parts.join("\n\n");
 }
+
+export type BuildPartnershipRequestAwaitingTermsShareTextInput = {
+  inviterName: string;
+  cabinetUrl?: string | null;
+};
+
+/**
+ * Ready-to-copy message for an outgoing request that waits for the partner’s terms
+ * (no rates on our side yet; link `/partners?terms=<id>`).
+ */
+export function buildPartnershipRequestAwaitingTermsShareText(
+  input: BuildPartnershipRequestAwaitingTermsShareTextInput,
+): string {
+  const inviter = input.inviterName.trim() || "RemCard";
+  const link = resolvePartnershipInviteCabinetUrl(input.cabinetUrl);
+  return [
+    `Здравствуйте! ${inviter} хочет рекомендовать вас клиентам в RemCard и ждёт, какие условия вы дадите. Откройте ссылку, укажите условия и подтвердите. Повторная регистрация не нужна.`,
+    link,
+  ].join(" ");
+}

@@ -522,6 +522,8 @@ describe("remcard proxy transport checks", () => {
     assert.equal(isAllowedProxyRoute("POST", "/api/pro/geocode/resolve"), false);
     assert.equal(isAllowedProxyRoute("GET", "/api/partnership/incoming-count"), true);
     assert.equal(isAllowedProxyRoute("POST", "/api/partnership/remind"), true);
+    assert.equal(isAllowedProxyRoute("POST", "/api/partnership/part-123/remind"), true);
+    assert.equal(isAllowedProxyRoute("GET", "/api/partnership/part-123/remind"), false);
     assert.equal(isAllowedProxyRoute("PATCH", "/api/partnership/part-123"), true);
     assert.equal(isAllowedProxyRoute("GET", "/api/pro/limits/org"), true);
     assert.equal(isAllowedProxyRoute("POST", "/api/pro/limits/org"), true);

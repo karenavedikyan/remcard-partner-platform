@@ -9,6 +9,13 @@ export type ApiErrorBody = {
   errorCode?: string;
   returnTo?: string;
   fields?: Record<string, string>;
+  /** Additive: partnership remind cooldown / limit payloads. */
+  nextRemindAt?: string;
+  remindCount?: number;
+  delivery?: {
+    cabinet?: boolean;
+    messenger?: boolean;
+  };
 };
 
 export type { AuthMeResponse };
@@ -209,6 +216,11 @@ export const remcardApiPaths = {
   proWalletBalance: "/api/pro/wallet/balance",
   proWalletTransactions: "/api/pro/wallet/transactions",
 } as const;
+
+/** POST /api/partnership/[id]/remind */
+export function partnershipRemindPath(partnershipId: string): string {
+  return `/api/partnership/${encodeURIComponent(partnershipId.trim())}/remind`;
+}
 
 export function getRemcardApiBaseUrl() {
   return appConfig.remcardApiBaseUrl ?? "(not configured)";

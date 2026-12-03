@@ -213,6 +213,17 @@ export type PartnershipPendingOffer = {
   categoryRates: Array<{ category: string; categoryLabel?: string; poolPercent: number }>;
 };
 
+/** Additive GET /api/partnership/list: initiator reminder state for INVITED rows. */
+export type PartnershipReminder = {
+  /** When the request/invite was sent (or last recorded send time). */
+  sentAt: string;
+  canRemind: boolean;
+  /** ISO timestamp when the next remind is allowed; null when limited out. */
+  nextRemindAt?: string | null;
+  /** How many reminders already sent (limit is 3). */
+  remindCount?: number | null;
+};
+
 export type Partnership = {
   id: string;
   status: string;
@@ -237,6 +248,15 @@ export type Partnership = {
   linkCode?: string | null;
   directionInfo?: PartnershipDirectionInfo | null;
   pendingOffer?: PartnershipPendingOffer | null;
+  /**
+   * Additive: initiator-only reminder controls for unanswered INVITED requests.
+   * Absent/null while the backend ships in parallel — UI still shows the block.
+   */
+  reminder?: PartnershipReminder | null;
+  /**
+   * Additive: receiver sees a banner when the initiator recently reminded them.
+   */
+  incomingReminderAt?: string | null;
 };
 
 export type PartnershipListResponse = {
@@ -336,4 +356,18 @@ export type PartnershipInviteResponse = {
   success?: boolean;
   partnershipId?: string;
   cabinetUrl?: string;
+};
+
+/** POST /api/partnership/[id]/remind */
+export type PartnershipRemindDelivery = {
+  cabinet?: boolean;
+  messenger?: boolean;
+};
+
+export type PartnershipRemindResponse = {
+  ok?: boolean;
+  success?: boolean;
+  delivery?: PartnershipRemindDelivery | null;
+  reminder?: PartnershipReminder | null;
+  nextRemindAt?: string | null;
 };
