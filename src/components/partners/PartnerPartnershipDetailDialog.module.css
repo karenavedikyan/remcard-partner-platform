@@ -32,6 +32,11 @@
   border-bottom: 1px solid var(--line);
 }
 
+.headerTitleBlock {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
 .headerRow h2 {
   margin: 0;
   font-size: 1.125rem;
@@ -40,7 +45,15 @@
   overflow-wrap: anywhere;
   word-break: break-word;
   min-width: 0;
-  flex: 1 1 auto;
+}
+
+.linkCodeCaption {
+  margin: 0.15rem 0 0;
+  font-size: var(--text-xs, 12px);
+  line-height: 1.35;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .closeTop {

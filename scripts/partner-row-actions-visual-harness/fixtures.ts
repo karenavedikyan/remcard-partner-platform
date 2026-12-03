@@ -87,6 +87,7 @@ export const longActivePartnership: Partnership = {
   ...activePartnership,
   id: "p-long-active",
   note: "Комментарий_с_очень_длинным_непрерывным_текстом_для_проверки_горизонтального_переноса_в_модальном_окне",
+  linkCode: "AB12CD",
   listPreference: {
     personalAlias: "Мой поставщик с очень длинным названием для проверки переноса текста",
     archivedAt: null,

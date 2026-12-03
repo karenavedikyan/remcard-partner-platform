@@ -666,6 +666,15 @@
   font-weight: 400;
 }
 
+.inviteLinkCode {
+  margin: 4px 0 0;
+  font-size: 0.72rem;
+  color: #aeb6c2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .inviteRecipient {
   margin: 4px 0 0;
   font-size: 0.72rem;
@@ -1115,6 +1124,14 @@
   margin: 6px 0 0;
   overflow-wrap: anywhere;
   color: var(--ink);
+}
+
+.listLinkCode {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--muted, #8a9188);
+  overflow-wrap: anywhere;
 }
 
 .recordMeta {

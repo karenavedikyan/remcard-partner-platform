@@ -151,6 +151,13 @@ export function partnerRowTitle(partnership: Partnership, meId: string): string 
   return alias ?? official;
 }
 
+/** Creator-only caption when the partnership came from a numbered invite link. */
+export function partnerLinkCodeCaption(partnership: Partnership): string | null {
+  const code = partnership.linkCode?.trim();
+  if (!code) return null;
+  return `Ссылка №${code}`;
+}
+
 export function partnerRowOfficialLine(partnership: Partnership, meId: string): string | null {
   const { alias, official } = partnerDisplayTitle(partnership, meId);
   return alias ? official : null;

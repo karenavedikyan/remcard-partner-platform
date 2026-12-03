@@ -69,7 +69,6 @@ import {
 import {
   REQUEST_WITH_TERMS_HINT,
   REQUEST_WITH_TERMS_SENT_NOTICE,
-  requestWithTermsFeatureEnabled,
 } from "@/lib/partner-directions/request-with-terms";
 import { FindDirectoryDetailAgentTermsAccordion } from "./PartnerFindDirectoryDetailShell";
 import { searchResultDirectionGroups, searchResultTypeLabel } from "./PartnerSearchResultCard";
@@ -221,7 +220,8 @@ export function PartnerInviteDialog({
     return openDirections[0] ?? null;
   });
   const issuerRequest = directional && direction === "INVITER_ISSUES";
-  const issuerWithTerms = issuerRequest && requestWithTermsFeatureEnabled();
+  /** «Рекомендовать» always proposes own terms (backend accepts issuer-authored offers). */
+  const issuerWithTerms = issuerRequest;
   const [existingPartnershipId, setExistingPartnershipId] = useState<string | null>(null);
   const usLabel =
     audience === "specialist-r04"

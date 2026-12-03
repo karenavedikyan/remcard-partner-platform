@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PartnerInviteDialog } from "./PartnerInviteDialog";
 import type { PartnerSearchResult, ProProfileResponse } from "@/lib/types";
 import { REQUEST_WITH_TERMS_HINT } from "@/lib/partner-directions/request-with-terms";
@@ -62,10 +62,8 @@ const workspace = {
   },
 };
 
-const prevFlag = process.env.NEXT_PUBLIC_REQUEST_WITH_TERMS_ENABLED;
-
 beforeEach(() => {
-  process.env.NEXT_PUBLIC_REQUEST_WITH_TERMS_ENABLED = "1";
+  delete process.env.NEXT_PUBLIC_REQUEST_WITH_TERMS_ENABLED;
   process.env.NEXT_PUBLIC_APP_URL = "https://prof.example";
   routerPush.mockReset();
   api.mockReset().mockImplementation(async (url: string) => {
@@ -75,11 +73,6 @@ beforeEach(() => {
     }
     return { ok: true };
   });
-});
-
-afterEach(() => {
-  if (prevFlag === undefined) delete process.env.NEXT_PUBLIC_REQUEST_WITH_TERMS_ENABLED;
-  else process.env.NEXT_PUBLIC_REQUEST_WITH_TERMS_ENABLED = prevFlag;
 });
 
 function mount() {
@@ -148,7 +141,8 @@ describe("PartnerInviteDialog request-with-terms", () => {
     expect(inviteCall()).toBeUndefined();
   });
 
-  it("sends INVITER_ISSUES body with terms and certificatePolicy", async () => {
+  it("sends INVITER_ISSUES body with terms without NEXT_PUBLIC_REQUEST_WITH_TERMS_ENABLED", async () => {
+    expect(process.env.NEXT_PUBLIC_REQUEST_WITH_TERMS_ENABLED).toBeUndefined();
     mount();
     await waitFor(() => expect(screen.getByLabelText("Количество покупок")).toHaveValue(4));
     const doors = screen.getByLabelText("Процент: Двери");

@@ -231,6 +231,10 @@ export type Partnership = {
     archivedAt: string | null;
     hiddenAt?: string | null;
   } | null;
+  /**
+   * Short invite-link code (6 chars) for the partnership creator only; null for others / non-link rows.
+   */
+  linkCode?: string | null;
   directionInfo?: PartnershipDirectionInfo | null;
   pendingOffer?: PartnershipPendingOffer | null;
 };

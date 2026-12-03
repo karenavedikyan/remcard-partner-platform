@@ -12,6 +12,8 @@ export type LinkInviteListRow = {
   personalLabel?: string | null;
   /** Server capability: current actor may PATCH personalLabel on this invite. */
   canEditPersonalLabel?: boolean;
+  /** Short invite-link code (6 chars) for the creator; null/omitted when unavailable. */
+  linkCode?: string | null;
   intendedPartnerType: string | null;
   note: string | null;
   partnershipId: string | null;
@@ -93,6 +95,7 @@ function legacyRowToListRow(row: LegacyInviteRow, phase: "active" | "archive"): 
     previewPath: null,
     canCopyLink: false,
     canReissue: false,
+    linkCode: null,
     createdBy: { userId: null, displayName: "Не указано", at: row.createdAt },
     acceptedBy: null,
     terms: row.terms ?? [],

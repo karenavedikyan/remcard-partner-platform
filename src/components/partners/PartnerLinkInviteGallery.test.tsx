@@ -95,6 +95,19 @@ describe("PartnerLinkInviteGallery", () => {
     });
   }
 
+  it("shows linkCode on active cards and omits it when null", async () => {
+    const list = { ...emptyLinkInviteList(), resurfaceEnabled: true };
+    list.active.items.push(activeInviteRow({ id: "inv-code", linkCode: "LINK01" }));
+    list.active.items.push(activeInviteRow({ id: "inv-plain", linkCode: null, previewPath: "/invite/plain" }));
+    remcardFetch.mockResolvedValue(list);
+
+    render(<PartnerLinkInviteGallery open onClose={() => {}} meProfile={storeSenderProfile()} />);
+
+    await screen.findByTestId("link-invite-card-inv-code");
+    expect(screen.getByTestId("link-invite-link-code-inv-code")).toHaveTextContent("Ссылка №LINK01");
+    expect(screen.queryByTestId("link-invite-link-code-inv-plain")).toBeNull();
+  });
+
   it("shows selectable public url when clipboard is denied", async () => {
     const writeText = vi.fn().mockRejectedValue(new Error("denied"));
     Object.assign(navigator, { clipboard: { writeText } });

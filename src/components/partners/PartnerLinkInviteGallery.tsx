@@ -1060,6 +1060,11 @@ function InviteCardChrome({
         <h3 className={styles.inviteFaceTitle} title={title}>
           {title}
         </h3>
+        {invite.linkCode?.trim() ? (
+          <p className={styles.inviteLinkCode} data-testid={`link-invite-link-code-${invite.id}`}>
+            Ссылка №{invite.linkCode.trim()}
+          </p>
+        ) : null}
         {showRecipient ? <p className={styles.inviteRecipient}>Для: {recipient}</p> : null}
       </div>
       <div className={styles.authorBlock}>
@@ -1139,6 +1144,11 @@ function InviteListRecord({
           <summary>Полное название</summary>
           <p className={styles.titleDisclosureBody}>{title}</p>
         </details>
+      ) : null}
+      {invite.linkCode?.trim() ? (
+        <p className={styles.listLinkCode} data-testid={`link-invite-link-code-${invite.id}`}>
+          Ссылка №{invite.linkCode.trim()}
+        </p>
       ) : null}
       <p className={styles.recordMeta}>
         {invite.createdBy.displayName} · {formatInviteListDate(invite.createdAt)}

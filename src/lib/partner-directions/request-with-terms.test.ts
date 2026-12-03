@@ -1,21 +1,16 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { requestWithTermsFeatureEnabled } from "./request-with-terms";
+import { describe, expect, it } from "vitest";
+import {
+  REQUEST_WITH_TERMS_CONTEXT_SUFFIX,
+  REQUEST_WITH_TERMS_HINT,
+  REQUEST_WITH_TERMS_PARTNER_HINT,
+  REQUEST_WITH_TERMS_SENT_NOTICE,
+} from "./request-with-terms";
 
-describe("requestWithTermsFeatureEnabled", () => {
-  const prev = process.env.NEXT_PUBLIC_REQUEST_WITH_TERMS_ENABLED;
-
-  afterEach(() => {
-    if (prev === undefined) delete process.env.NEXT_PUBLIC_REQUEST_WITH_TERMS_ENABLED;
-    else process.env.NEXT_PUBLIC_REQUEST_WITH_TERMS_ENABLED = prev;
-  });
-
-  it("is off by default", () => {
-    delete process.env.NEXT_PUBLIC_REQUEST_WITH_TERMS_ENABLED;
-    expect(requestWithTermsFeatureEnabled()).toBe(false);
-  });
-
-  it("turns on with NEXT_PUBLIC_REQUEST_WITH_TERMS_ENABLED=1", () => {
-    process.env.NEXT_PUBLIC_REQUEST_WITH_TERMS_ENABLED = "1";
-    expect(requestWithTermsFeatureEnabled()).toBe(true);
+describe("request-with-terms copy", () => {
+  it("keeps recommender-facing hints without a feature flag", () => {
+    expect(REQUEST_WITH_TERMS_CONTEXT_SUFFIX).toMatch(/условия/);
+    expect(REQUEST_WITH_TERMS_HINT).toMatch(/направлять клиентов/);
+    expect(REQUEST_WITH_TERMS_PARTNER_HINT).toMatch(/рекомендатель/);
+    expect(REQUEST_WITH_TERMS_SENT_NOTICE).toMatch(/условиями/);
   });
 });

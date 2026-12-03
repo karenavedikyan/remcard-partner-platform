@@ -123,6 +123,31 @@ describe("PartnerPartnershipDetailDialog a11y", () => {
     expect(document.body.style.overflow).toBe("hidden");
   });
 
+  it("shows link-code caption when present and hides when null", () => {
+    const { rerender } = render(
+      <PartnerPartnershipDetailDialog
+        partnership={{ ...partnership, linkCode: "AB12CD" }}
+        meId="store-1"
+        open
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getByTestId("partner-detail-link-code")).toHaveTextContent("Ссылка №AB12CD");
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
+      partnership.listPreference!.personalAlias!,
+    );
+
+    rerender(
+      <PartnerPartnershipDetailDialog
+        partnership={{ ...partnership, linkCode: null }}
+        meId="store-1"
+        open
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.queryByTestId("partner-detail-link-code")).toBeNull();
+  });
+
   it("C1: wires real pause and term-change buttons when callbacks are provided", async () => {
     const onRunAction = vi.fn();
     const onOpenTermChange = vi.fn();

@@ -56,6 +56,11 @@ describe("link-invite gallery helpers", () => {
     assert.equal(matchesLinkInviteSearch(row(), "zzz"), false);
   });
 
+  it("search matches linkCode", () => {
+    assert.equal(matchesLinkInviteSearch(row({ linkCode: "AB12CD" }), "ab12"), true);
+    assert.equal(matchesLinkInviteSearch(row({ linkCode: null }), "ab12"), false);
+  });
+
   it("search matches archive acceptor name", () => {
     assert.equal(
       matchesLinkInviteSearch(

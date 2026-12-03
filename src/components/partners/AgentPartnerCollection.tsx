@@ -11,6 +11,7 @@ import type { AgentListViewMode } from "@/components/partners/AgentR04ListToolba
 import {
   partnerCollectionListDetail,
   partnerCollectionOfficialLine,
+  partnerLinkCodeCaption,
   partnerListSubtitle,
   partnerRowTitle,
   partnerSpecializationHint,
@@ -576,6 +577,7 @@ export function AgentPartnerCollection(props: Props) {
           {partnerships.map((partnership) => {
             const partner = partnershipPartnerProfile(partnership, listPrincipalId);
             const officialLine = partnerCollectionOfficialLine(partnership, listPrincipalId);
+            const linkCodeCaption = partnerLinkCodeCaption(partnership);
             const activeMeta = isActiveSkin ? partnerCollectionActiveRowLines(partner) : null;
             const typeCaption = activeMeta ? activeMeta.typeCityLine : partnerTypeLabel(partner);
             const detail = activeMeta
@@ -650,6 +652,11 @@ export function AgentPartnerCollection(props: Props) {
                   {officialLine ? (
                     <p className={cardMetaClass} data-testid="partner-row-official-line">
                       Официально: {officialLine}
+                    </p>
+                  ) : null}
+                  {linkCodeCaption ? (
+                    <p className={cardMetaClass} data-testid="partner-row-link-code">
+                      {linkCodeCaption}
                     </p>
                   ) : null}
                   <p
@@ -771,6 +778,7 @@ export function AgentPartnerCollection(props: Props) {
             const partner = partnershipPartnerProfile(partnership, listPrincipalId);
             const needsResponse = partnershipNeedsMyResponse(partnership, listPrincipalId);
             const officialLine = partnerCollectionOfficialLine(partnership, listPrincipalId);
+            const linkCodeCaption = partnerLinkCodeCaption(partnership);
             const activeMeta = isActiveSkin ? partnerCollectionActiveRowLines(partner) : null;
             const typeCaption = activeMeta ? activeMeta.typeCityLine : partnerTypeLabel(partner);
             const detail = activeMeta
@@ -805,6 +813,11 @@ export function AgentPartnerCollection(props: Props) {
                     {officialLine ? (
                       <p className={r03.meta} data-testid="partner-row-official-line">
                         Официально: {officialLine}
+                      </p>
+                    ) : null}
+                    {linkCodeCaption ? (
+                      <p className={r03.meta} data-testid="partner-row-link-code">
+                        {linkCodeCaption}
                       </p>
                     ) : null}
                     <p className={r03.meta} data-testid="partner-row-type-caption">
@@ -892,6 +905,7 @@ export function AgentPartnerCollection(props: Props) {
               {partnerships.map((partnership) => {
                 const partner = partnershipPartnerProfile(partnership, listPrincipalId);
                 const officialLine = partnerCollectionOfficialLine(partnership, listPrincipalId);
+                const linkCodeCaption = partnerLinkCodeCaption(partnership);
                 const activeMeta = isActiveSkin ? partnerCollectionActiveRowLines(partner) : null;
                 const typeCaption = activeMeta && !isCompact ? activeMeta.typeCityLine : partnerTypeLabel(partner);
                 const detail = isCompact
@@ -925,6 +939,11 @@ export function AgentPartnerCollection(props: Props) {
                         {officialLine ? (
                           <small className={captionClass} data-testid="partner-row-official-line">
                             Официально: {officialLine}
+                          </small>
+                        ) : null}
+                        {linkCodeCaption ? (
+                          <small className={captionClass} data-testid="partner-row-link-code">
+                            {linkCodeCaption}
                           </small>
                         ) : null}
                         <small className={captionClass} data-testid="partner-row-type-caption">

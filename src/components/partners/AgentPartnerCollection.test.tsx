@@ -105,6 +105,38 @@ describe("general cabinet compact cooperation presentation", () => {
   });
 });
 
+describe("AgentPartnerCollection linkCode caption", () => {
+  it("shows Ссылка № when linkCode is set and hides it when null", () => {
+    const withCode = basePartnership({
+      id: "p-link",
+      status: "ACTIVE",
+      linkCode: "QWERTY",
+      listPreference: { personalAlias: "Название ссылки", archivedAt: null, hiddenAt: null },
+    });
+    const { rerender } = render(
+      <AgentPartnerCollection
+        {...defaultProps}
+        partnerships={[withCode]}
+        presentationVariant="active"
+      />,
+    );
+    const table = screen.getByTestId("agent-r04-partners-table");
+    expect(within(table).getByTestId("partner-row-link-code")).toHaveTextContent("Ссылка №QWERTY");
+    expect(within(table).getByTestId("partner-row-official-line")).toHaveTextContent(
+      "Официально: Seda Rallis",
+    );
+
+    rerender(
+      <AgentPartnerCollection
+        {...defaultProps}
+        partnerships={[{ ...withCode, linkCode: null }]}
+        presentationVariant="active"
+      />,
+    );
+    expect(within(screen.getByTestId("agent-r04-partners-table")).queryByTestId("partner-row-link-code")).toBeNull();
+  });
+});
+
 describe("AgentPartnerCollection row actions", () => {
   it("shows inline workflow for empty incoming agent request without eye toggle", async () => {
     const onRunAction = vi.fn();

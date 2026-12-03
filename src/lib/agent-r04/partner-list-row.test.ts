@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   partnerCollectionListDetail,
   partnerCollectionOfficialLine,
+  partnerLinkCodeCaption,
   partnerListDetail,
   partnerListSubtitle,
   partnerRowOfficialLine,
@@ -163,6 +164,22 @@ describe("partner-list-row labels", () => {
         partnerActivities: ["STORE", "AGENT"],
       } as never),
     ).toBe("Компания");
+  });
+
+  it("formats link-code caption only when linkCode is present", () => {
+    const withCode = {
+      id: "ps-code",
+      storeUserId: "store",
+      proUserId: "me",
+      linkCode: "AB12CD",
+      storeUser: { id: "store", displayName: "Shop" },
+      proUser: { id: "me", displayName: "Me" },
+      terms: [],
+    } as Partnership;
+    expect(partnerLinkCodeCaption(withCode)).toBe("Ссылка №AB12CD");
+    expect(partnerLinkCodeCaption({ ...withCode, linkCode: null })).toBeNull();
+    expect(partnerLinkCodeCaption({ ...withCode, linkCode: "  " })).toBeNull();
+    expect(partnerLinkCodeCaption({ ...withCode, linkCode: undefined })).toBeNull();
   });
 
   it("terms preview keeps rates (including 0%) apart from excluded categories and counts the rest", () => {

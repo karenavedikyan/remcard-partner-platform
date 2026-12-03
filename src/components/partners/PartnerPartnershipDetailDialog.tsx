@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { getPartnershipUiActions, partnershipInviteTermsEmpty } from "@/lib/partnership-rules";
 import {
+  partnerLinkCodeCaption,
   partnerRowTitle,
   partnerTermsFullDetail,
   partnershipPartnerProfile,
@@ -526,6 +527,7 @@ export function PartnerPartnershipDetailDialog({
   );
 
   const partnerTitle = partnerRowTitle(partnership, listPrincipalId);
+  const linkCodeCaption = partnerLinkCodeCaption(partnership);
   const receiverClientsHref = sheetMode ? directionClientsHref(partnership, listPrincipalId) : null;
   const clientsCountLabel =
     outgoingClients.state.phase === "ready" ? ` ${outgoingClients.state.appeals.length}` : "";
@@ -736,7 +738,14 @@ export function PartnerPartnershipDetailDialog({
           }}
         />
         <div className={`${styles.headerRow}${sheetMode ? ` ${outgoingSheetStyles.header}` : ""}`}>
-          <h2 id={titleId}>{partnerTitle}</h2>
+          <div className={styles.headerTitleBlock}>
+            <h2 id={titleId}>{partnerTitle}</h2>
+            {linkCodeCaption ? (
+              <p className={styles.linkCodeCaption} data-testid="partner-detail-link-code">
+                {linkCodeCaption}
+              </p>
+            ) : null}
+          </div>
           {sheetMode ? (
             <button
               ref={closeRef}

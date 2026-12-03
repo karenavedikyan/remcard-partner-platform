@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
  * Screenshots for request-with-terms: form + share block at 390 and 1280.
- * Requires NEXT_PUBLIC_REQUEST_WITH_TERMS_ENABLED=1 on the Next server.
  */
 import { mkdir } from "node:fs/promises";
 import path from "node:path";

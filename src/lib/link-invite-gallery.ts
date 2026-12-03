@@ -117,8 +117,11 @@ export function matchesLinkInviteSearch(
   const author = invite.createdBy.displayName.toLowerCase();
   const accepted = invite.acceptedBy?.displayName.toLowerCase() ?? "";
   const note = invite.note?.toLowerCase() ?? "";
+  const linkCode = invite.linkCode?.trim().toLowerCase() ?? "";
 
-  return [title, personal, recipient, type, author, accepted, note].some((part) => part.includes(q));
+  return [title, personal, recipient, type, author, accepted, note, linkCode].some((part) =>
+    part.includes(q),
+  );
 }
 
 /** Append a fetched page without duplicate ids (stale cursor / race safe). */

@@ -3175,6 +3175,11 @@ export function PartnersHub({
                       {titles.alias ? (
                         <p className={styles.partnerMeta}>Официально: {titles.official}</p>
                       ) : null}
+                      {partnership.linkCode?.trim() ? (
+                        <p className={styles.partnerMeta} data-testid="partner-row-link-code">
+                          Ссылка №{partnership.linkCode.trim()}
+                        </p>
+                      ) : null}
                       <p className={styles.partnerMeta}>
                         {partner.city ?? "Город не указан"}
                         {needsResponse ? " · ожидает вашего решения" : ""}

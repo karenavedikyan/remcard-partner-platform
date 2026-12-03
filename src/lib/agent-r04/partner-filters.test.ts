@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildPartnerShareText } from "./partner-filters";
+import { matchesActivePartnerSearch } from "@/lib/partners-prototype-v1/active-list-filters";
 import type { Partnership } from "@/lib/types";
 
 function samplePartnership(overrides: Partial<Partnership> = {}): Partnership {
@@ -53,5 +54,20 @@ describe("buildPartnerShareText", () => {
     expect(text).not.toContain("secret");
     expect(text).not.toContain("alias");
     expect(text).not.toContain("Двери");
+  });
+});
+
+describe("matchesActivePartnerSearch linkCode", () => {
+  it("matches by linkCode when present", () => {
+    const row = samplePartnership({ linkCode: "ZX9K2M" });
+    expect(matchesActivePartnerSearch(row, "me", "zx9k2m")).toBe(true);
+    expect(matchesActivePartnerSearch(row, "me", "Ссылка")).toBe(false);
+  });
+
+  it("does not match missing or null linkCode", () => {
+    expect(matchesActivePartnerSearch(samplePartnership({ linkCode: null }), "me", "zx9k2m")).toBe(
+      false,
+    );
+    expect(matchesActivePartnerSearch(samplePartnership({}), "me", "zx9k2m")).toBe(false);
   });
 });

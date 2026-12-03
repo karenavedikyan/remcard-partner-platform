@@ -146,6 +146,7 @@ export function matchesActivePartnerSearch(
     partner.organizationName ?? "",
     partner.city ?? "",
     (partner as PartnershipPartnerProfile & { publicId?: string | null }).publicId ?? "",
+    partnership.linkCode?.trim() ?? "",
     ...partnerDirectionLabels(partner, taxonomy),
   ];
   const haystack = normalizePartnerSearchText(parts.filter(Boolean).join(" "));
