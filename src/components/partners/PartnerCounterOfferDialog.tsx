@@ -33,12 +33,11 @@ type PartnerCounterOfferDialogProps = {
 };
 
 function rowsFromPartnershipTerms(partnership: Partnership): InviteTermRow[] {
-  const active = partnership.terms.filter((t) => !t.isExcluded);
-  if (!active.length) return [];
-  return active.map((t) => ({
+  if (!partnership.terms.length) return [];
+  return partnership.terms.map((t) => ({
     category: t.category,
-    percent: String(t.storePercent),
-    excluded: false,
+    percent: t.isExcluded ? "" : String(t.storePercent),
+    excluded: Boolean(t.isExcluded),
   }));
 }
 
@@ -66,7 +65,11 @@ export function PartnerCounterOfferDialog({
   const [error, setError] = useState("");
 
   const title =
-    patchAction === "counter_offer_back" ? "Запросить другие условия" : "Предложение агенту";
+    patchAction === "counter_offer_back"
+      ? "Запросить другие условия"
+      : partnership.status === "INVITED" && !partnershipInviteTermsEmpty(partnership)
+        ? "Изменить и предложить"
+        : "Предложение агенту";
 
   const pendingTerms = useMemo(() => rowsFromPartnershipTerms(partnership), [partnership]);
 
@@ -75,7 +78,10 @@ export function PartnerCounterOfferDialog({
     setLoadState("loading");
     setLoadError("");
 
-    if (partnership.status === "PENDING" && pendingTerms.length > 0) {
+    if (
+      (partnership.status === "PENDING" || partnership.status === "INVITED") &&
+      pendingTerms.length > 0
+    ) {
       setRows(pendingTerms);
       setLoadState("ready");
       return () => {
@@ -161,9 +167,12 @@ export function PartnerCounterOfferDialog({
         <p className={styles.hint}>
           {patchAction === "counter_offer_back"
             ? "Скорректируйте предложенные категории и общий процент."
-            : "Укажите персональные категории и общий процент. Это не меняет опубликованные общие условия для агентов."}
+            : partnership.status === "INVITED" && !partnershipInviteTermsEmpty(partnership)
+              ? "Форма предзаполнена условиями рекомендателя. Можно изменить и отправить свои."
+              : "Укажите персональные категории и общий процент. Это не меняет опубликованные общие условия для агентов."}
         </p>
-        {partnership.status === "PENDING" && !partnershipInviteTermsEmpty(partnership) ? (
+        {(partnership.status === "PENDING" || partnership.status === "INVITED") &&
+        !partnershipInviteTermsEmpty(partnership) ? (
           <p className={styles.hint}>Текущее предложение предзаполнено из персональных условий.</p>
         ) : null}
         {loadState === "loading" ? <p className={styles.hint}>Загрузка…</p> : null}

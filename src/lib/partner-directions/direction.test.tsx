@@ -175,4 +175,42 @@ describe("invite offer", () => {
       buildDirectionalInviteBody({ targetUserId: "t", direction: "INVITER_RECEIVES", note: null, terms, restrictions: null }),
     ).toThrow();
   });
+
+  it("builds INVITER_ISSUES with terms and certificatePolicy when issuerWithTerms", () => {
+    const restrictions = {
+      validityDays: 14,
+      purchaseLimit: 3,
+      minimumPurchaseAmount: 1000,
+      promotionsCompatible: false,
+      exclusionsText: null,
+    };
+    const terms = [{ category: "doors", storePercent: 12, categoryLabel: "Двери" }] as never;
+    expect(
+      buildDirectionalInviteBody({
+        targetUserId: "t",
+        direction: "INVITER_ISSUES",
+        note: null,
+        terms,
+        restrictions,
+        issuerWithTerms: true,
+      }),
+    ).toEqual({
+      targetUserId: "t",
+      note: null,
+      direction: "INVITER_ISSUES",
+      cooperationRequest: true,
+      terms,
+      certificatePolicy: restrictions,
+    });
+    expect(() =>
+      buildDirectionalInviteBody({
+        targetUserId: "t",
+        direction: "INVITER_ISSUES",
+        note: null,
+        terms,
+        restrictions: null,
+        issuerWithTerms: true,
+      }),
+    ).toThrow();
+  });
 });

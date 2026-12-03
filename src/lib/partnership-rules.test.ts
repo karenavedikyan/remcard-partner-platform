@@ -332,7 +332,7 @@ describe("shouldShowAgentPublishedTermsForSearch", () => {
 });
 
 describe("partnership action rules", () => {
-  it("shows accept/reject to invite receiver when terms present", () => {
+  it("shows accept/reject to invite receiver when terms present (classic INVITER_RECEIVES)", () => {
     const actions = getPartnershipUiActions(
       basePartnership({
         status: "INVITED",
@@ -353,6 +353,34 @@ describe("partnership action rules", () => {
       actions.map((item) => item.kind),
       ["accept", "reject"],
     );
+  });
+
+  it("shows accept-as-is and change-and-propose when receiving recommender terms", () => {
+    const actions = getPartnershipUiActions(
+      basePartnership({
+        status: "INVITED",
+        initiatedBy: "master-1",
+        storeUserId: "store-1",
+        proUserId: "master-1",
+        terms: [
+          {
+            id: "t1",
+            category: "doors",
+            categoryLabel: "Двери",
+            storePercent: 10,
+            isExcluded: false,
+            minMargin: null,
+          },
+        ],
+      }),
+      "store-1",
+    );
+    assert.deepEqual(
+      actions.map((item) => item.kind),
+      ["accept", "counter_offer", "reject"],
+    );
+    assert.equal(actions[0] && "label" in actions[0] ? actions[0].label : null, "Принять как есть");
+    assert.equal(actions[1] && "label" in actions[1] ? actions[1].label : null, "Изменить и предложить");
   });
 
   it("shows counter_offer to receiver for agent request without terms", () => {

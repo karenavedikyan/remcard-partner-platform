@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   buildPartnershipInviteShareText,
+  buildPartnershipRequestTermsShareText,
   partnershipInvitePartnersUrl,
+  partnershipTermsCabinetUrl,
   resolvePartnershipInviteCabinetUrl,
+  resolvePartnershipTermsCabinetUrl,
 } from "./invite-share-text";
 
 describe("buildPartnershipInviteShareText", () => {
@@ -62,5 +65,39 @@ describe("buildPartnershipInviteShareText", () => {
       "https://prof.example/partners",
     );
     expect(text.endsWith("https://prof.example/partners")).toBe(true);
+  });
+
+  it("builds request-with-terms share text and /partners?terms= link", () => {
+    process.env.NEXT_PUBLIC_APP_URL = "https://prof.example";
+    const link = partnershipTermsCabinetUrl("row-42");
+    expect(link).toBe("https://prof.example/partners?terms=row-42");
+    expect(
+      resolvePartnershipTermsCabinetUrl({ partnershipId: "row-42" }),
+    ).toBe(link);
+    expect(
+      resolvePartnershipTermsCabinetUrl({
+        cabinetUrl: "https://prof.example/partners?terms=from-api",
+        partnershipId: "ignored",
+      }),
+    ).toBe("https://prof.example/partners?terms=from-api");
+
+    const text = buildPartnershipRequestTermsShareText({
+      inviterName: "Студия дверей",
+      terms: [
+        { category: "doors", storePercent: 12 },
+        { category: "flooring", storePercent: 5, isExcluded: true },
+      ],
+      restrictions: { validityDays: 14, purchaseLimit: 2 },
+      cabinetUrl: link,
+    });
+    expect(text).toBe(
+      [
+        "Здравствуйте! Студия дверей предлагает вам условия для рекомендаций в RemCard.",
+        ["Двери: 12%", "Срок скидки: 14 дн. Покупок: 2."].join("\n"),
+        "Откройте ссылку, посмотрите условия и подтвердите или предложите свои. Повторная регистрация не нужна.",
+        link,
+      ].join("\n\n"),
+    );
+    expect(text).not.toContain("flooring");
   });
 });

@@ -172,6 +172,9 @@ describe("cooperation lines", () => {
   it("formats invite context and merges list slots into search", () => {
     expect(inviteDirectionContext("INVITER_RECEIVES", "Опт", "Мы")).toBe('Клиенты «Опт» → «Мы»');
     expect(inviteDirectionContext("INVITER_ISSUES", "Опт", "Мы")).toBe('Ваши клиенты → «Опт»');
+    expect(inviteDirectionContext("INVITER_ISSUES", "Опт", "Мы", { issuerOffersTerms: true })).toBe(
+      'Ваши клиенты → «Опт» · вы предлагаете свои условия',
+    );
     expect(cooperationTermsSummary([])).toBeNull();
 
     const slots = partnershipSlotsForCounterparty(

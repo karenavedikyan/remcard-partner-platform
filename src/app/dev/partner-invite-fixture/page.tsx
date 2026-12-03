@@ -9,7 +9,15 @@ type Props = {
 };
 
 function asScene(raw: string | undefined): InviteFixtureScene {
-  if (raw === "issue" || raw === "error" || raw === "restrictions") return raw;
+  if (
+    raw === "issue" ||
+    raw === "issue-terms" ||
+    raw === "issue-terms-sent" ||
+    raw === "error" ||
+    raw === "restrictions"
+  ) {
+    return raw;
+  }
   return "receive";
 }
 

@@ -402,6 +402,14 @@ export function getPartnershipUiActions(
         { kind: "reject", label: "Отклонить", variant: "secondary" },
       ];
     }
+    // Receiving side on INVITER_ISSUES with recommender-authored terms.
+    if (partnership.storeUserId === meId) {
+      return [
+        { kind: "accept", label: "Принять как есть", variant: "primary" },
+        { kind: "counter_offer", label: "Изменить и предложить", variant: "secondary" },
+        { kind: "reject", label: "Отклонить", variant: "secondary" },
+      ];
+    }
     return [
       { kind: "accept", label: "Принять", variant: "primary" },
       { kind: "reject", label: "Отклонить", variant: "secondary" },

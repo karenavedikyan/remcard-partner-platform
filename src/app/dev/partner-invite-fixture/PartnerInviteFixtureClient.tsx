@@ -11,9 +11,10 @@ const target = {
   displayName: "Опт Групп",
   partnerType: "COMPANY",
   city: "Казань",
-  storeCategories: ["doors"],
+  storeCategories: ["doors", "flooring"],
   specializations: [],
   organizationName: null,
+  canReceiveCertificates: true,
 } as unknown as PartnerSearchResult;
 
 function meProfile(): ProProfileResponse {
@@ -26,12 +27,18 @@ function meProfile(): ProProfileResponse {
       storeCategories: ["doors", "flooring"],
       specializations: [],
     },
-    organization: { id: "org", name: "Мы", catalogStatus: "APPROVED" },
+    organization: { id: "org", name: "Студия дверей", catalogStatus: "APPROVED" },
     programs: [],
   } as unknown as ProProfileResponse;
 }
 
-export type InviteFixtureScene = "receive" | "issue" | "error" | "restrictions";
+export type InviteFixtureScene =
+  | "receive"
+  | "issue"
+  | "issue-terms"
+  | "issue-terms-sent"
+  | "error"
+  | "restrictions";
 
 type Props = {
   scene: InviteFixtureScene;
@@ -40,7 +47,9 @@ type Props = {
 
 export function PartnerInviteFixtureClient({ scene, theme }: Props) {
   const direction: InviteDirection =
-    scene === "issue" ? "INVITER_ISSUES" : "INVITER_RECEIVES";
+    scene === "issue" || scene === "issue-terms" || scene === "issue-terms-sent"
+      ? "INVITER_ISSUES"
+      : "INVITER_RECEIVES";
   const audience: PartnersHubAudience = "business-store-r04";
   const key = useMemo(() => `${scene}-${theme}-${direction}`, [scene, theme, direction]);
 
