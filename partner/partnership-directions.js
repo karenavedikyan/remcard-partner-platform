@@ -181,6 +181,7 @@ function details() {
   const p = partner();
   dirty = false;
   show(p.name,`${partnerTabs("terms")}<div id="dp-partner-content" role="tabpanel" aria-labelledby="dp-partner-tab-terms"><p class="dp-context">Условия, которые ${esc(p.name)} дал вам</p><span class="dp-status ${p.active ? "dp-status-active" : ""}">${status(p)}</span>
+    ${directoryCooperationHtml({id:p.id})}
     ${p.active ? terms(p.active) : `<p>${p.status === "requested" ? "Запрос условий подготовлен в макете. Партнёр должен предложить свои условия приёма." : "Без согласованных условий сертификат к этому партнёру создать нельзя."}</p>`}
     ${p.pending ? `<div class="cp-pending"><h3>Есть новое предложение</h3>${button("Посмотреть условия","review",true)}</div>` : ""}
     <div class="cp-actions">${p.active ? button("Создать сертификат","create",true) : !p.pending && p.status !== "requested" ? button("Запросить условия","request",true) : ""}${current().directoryOrigin ? button("Назад к поиску","directory-back") : ""}${button("Закрыть","close")}</div>
