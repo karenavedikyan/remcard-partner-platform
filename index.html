@@ -89,132 +89,105 @@
     </button>
   </header>
   <main id="main">
-    <a class="proto-launch proto-launch--reward" href="./door-calc/wizard.html?ctx=site" style="border-color:var(--brand,#c12b2f)" data-testid="launch-door-calc">
-      <span class="proto-launch__kicker">Калькулятор дверей · сайт для клиентов · на согласование</span>
-      <span class="proto-launch__title">Калькулятор дверей на сайте: раздел «Калькулятор»</span>
-      <span class="proto-launch__sub">Одно действие на экран: сколько проёмов, размеры и отметки на большом проёме, модель из каталога или своя, расчёт со скидкой и предложение в PDF. Только демонстрационные данные.</span>
-    </a>
-    <a class="proto-launch proto-launch--reward" href="./door-calc/wizard.html?ctx=lk" style="border-color:var(--brand,#c12b2f)" data-testid="launch-door-calc-lk">
-      <span class="proto-launch__kicker">Калькулятор дверей · кабинет партнёра · на согласование</span>
-      <span class="proto-launch__title">Калькулятор дверей в кабинете партнёра</span>
-      <span class="proto-launch__sub">Тот же расчёт в меню кабинета для партнёров с категорией «Двери»: продавец считает заказ для своего клиента. Только демонстрационные данные.</span>
-    </a>
-    <a class="proto-launch proto-launch--reward" href="./partner/index.html?role=company&amp;open=goods&amp;dataset=demo" style="border-color:var(--brand,#c12b2f)" data-testid="launch-partner-goods">
-      <span class="proto-launch__kicker">Страницы 160–164 · Каталог · на согласование</span>
-      <span class="proto-launch__title">Каталог партнёра из 1С: товары, заявки, обмен</span>
-      <span class="proto-launch__sub">Кабинет «Оптовика»: товары из 1С на сайте RemCard, заявки клиентов и состояние ежедневного обмена. Только демонстрационные данные.</span>
-    </a>
-    <a class="proto-launch proto-launch--reward" href="./catalog-reference.html" style="border-color:var(--brand,#c12b2f)" data-testid="launch-catalog-reference">
-      <span class="proto-launch__kicker">Справочник для реализации · новое</span>
-      <span class="proto-launch__title">Каталог: карточки и сетки</span>
-      <span class="proto-launch__sub">Карточки товара, услуги, мастера, компании и магазина, сетки и размеры на 1280, 768 и 390 px, «Где купить», фильтры и открытые вопросы по дизайну. Справа живые экраны прототипа.</span>
-    </a>
-    <a class="proto-launch proto-launch--reward" href="./client/index.html#/catalog?sec=goods" style="border-color:var(--brand,#c12b2f)" data-testid="launch-common-catalog">
+    <section class="lead"><p class="eyebrow">Единый вход</p><h1>Три стороны одной платформы</h1><p>Выберите сторону: внутри собраны все макеты на согласование, сгруппированные по темам.</p></section>
+    <div class="tabs" role="tablist" aria-label="Стороны платформы"><button type="button" class="tab client" role="tab" id="tab-client" aria-controls="panel-client" aria-selected="false" data-tab="client"><span class="badge client">Клиент</span><b>Сайт для клиентов</b><small>remcard.ru</small></button><button type="button" class="tab partner" role="tab" id="tab-partner" aria-controls="panel-partner" aria-selected="false" data-tab="partner"><span class="badge partner">Партнёр</span><b>Кабинет партнёра</b><small>prof.remcard.ru</small></button><button type="button" class="tab admin" role="tab" id="tab-admin" aria-controls="panel-admin" aria-selected="false" data-tab="admin"><span class="badge admin">Администратор</span><b>Кабинет администратора</b><small>управление проектом</small></button></div>
+    <section class="tab-panel" id="panel-client" role="tabpanel" aria-labelledby="tab-client" hidden><div class="panel-open"><a class="open-main" href="./client/index.html">Открыть сайт для клиентов →</a></div><details class="grp" open><summary><b>Каталог</b><span class="cnt">4</span></summary><div class="grp-body"><a class="proto-launch proto-launch--reward" href="./client/index.html#/catalog?sec=goods" data-testid="launch-common-catalog">
       <span class="proto-launch__kicker">Сайт клиента · Каталог → Товары · новое · на согласование</span>
       <span class="proto-launch__title">Общий каталог: один товар, несколько продавцов</span>
       <span class="proto-launch__sub">Цена «от», «Только в наличии», сортировка «сначала в наличии, затем дешевле», выбор города в шапке, «Показать ещё», блок «Где купить» в карточке товара. Только демонстрационные данные.</span>
-    </a>
-    <a class="proto-launch proto-launch--reward" href="./client/index.html#/catalog?sec=goods&f=%D0%9F%D1%80%D0%BE%D0%B4%D0%B0%D0%B2%D0%B5%D1%86~%D0%9E%D0%BF%D1%82%D0%BE%D0%B2%D0%B8%D0%BA" style="border-color:var(--brand,#c12b2f)" data-testid="launch-common-seller-filters">
+    </a><a class="proto-launch proto-launch--reward" href="./client/index.html#/catalog?sec=goods&f=%D0%9F%D1%80%D0%BE%D0%B4%D0%B0%D0%B2%D0%B5%D1%86~%D0%9E%D0%BF%D1%82%D0%BE%D0%B2%D0%B8%D0%BA" data-testid="launch-common-seller-filters">
       <span class="proto-launch__kicker">Сайт клиента · Каталог → Товары → Продавец · новое · на согласование</span>
       <span class="proto-launch__title">Фильтры продавца в общем каталоге</span>
       <span class="proto-launch__sub">Выбран продавец «Оптовик»: под общими фильтрами показаны его свойства из 1С, затем его собственные фильтры (список, да/нет, диапазон). На телефоне всё в одной шторке «Фильтры».</span>
-    </a>
-    <a class="proto-launch proto-launch--reward" href="./partner/index.html?role=company&amp;open=goods&amp;dataset=demo&amp;pc_tab=filters" style="border-color:var(--brand,#c12b2f)" data-testid="launch-partner-own-filters">
-      <span class="proto-launch__kicker">Каталог → Фильтры · новое · на согласование</span>
-      <span class="proto-launch__title">Кабинет продавца: собственные фильтры каталога</span>
-      <span class="proto-launch__sub">Создание фильтра (список, да/нет, диапазон), до 10 фильтров и до 30 значений, порядок, значения у товаров, «Как это видит клиент». Только демонстрационные данные.</span>
-    </a>
-    <a class="proto-launch proto-launch--reward" href="./partner/index.html?role=company&amp;open=goods&amp;dataset=demo&amp;pc_tab=suppliers" style="border-color:var(--brand,#c12b2f)" data-testid="launch-partner-suppliers">
-      <span class="proto-launch__kicker">Каталог → Поставщики · новое · на согласование</span>
-      <span class="proto-launch__title">Поставщик: свой статус, добавление позиций, остаток по позиции</span>
-      <span class="proto-launch__sub">Кабинет партнёра: заявка на статус поставщика, каталог Тандора, диалог «Добавить в каталог» с выбором остатка (поставщика или свой), блок «Поставщик» в карточке модели и демо отзыва статуса. Только демонстрационные данные.</span>
-    </a>
-    <a class="proto-launch proto-launch--reward" href="./admin/index.html#suppliers" style="border-color:var(--brand,#c12b2f)" data-testid="launch-admin-suppliers">
-      <span class="proto-launch__kicker">Кабинет администратора · Поставщики · новое · на согласование</span>
-      <span class="proto-launch__title">Администратор: заявки поставщиков и отзыв статуса</span>
-      <span class="proto-launch__sub">Решение по категориям, «Отозвать статус» и «Вернуть статус», фильтр «Статус отозван». Только демонстрационные данные.</span>
-    </a>
-    <a class="proto-launch proto-launch--reward" href="./client/index.html#/catalog/p/p004" data-testid="launch-client-goods-order">
+    </a><a class="proto-launch proto-launch--reward" href="./client/index.html#/catalog/p/p004" data-testid="launch-client-goods-order">
       <span class="proto-launch__kicker">Страницы 19, 22, 158 · Сайт для клиентов · на согласование</span>
       <span class="proto-launch__title">Заявка продавцу из каталога</span>
       <span class="proto-launch__sub">Клиент выбирает размер и цвет, собирает список покупок, отправляет заявку продавцу и видит её статус в «Моих заявках».</span>
-    </a>
-    <a class="proto-launch proto-launch--reward" href="./certificate/pdf.html" data-testid="launch-certificate-pdf">
+    </a><a class="proto-launch proto-launch--reward" href="./catalog-reference.html" data-testid="launch-catalog-reference">
+      <span class="proto-launch__kicker">Справочник для реализации · новое</span>
+      <span class="proto-launch__title">Каталог: карточки и сетки</span>
+      <span class="proto-launch__sub">Карточки товара, услуги, мастера, компании и магазина, сетки и размеры на 1280, 768 и 390 px, «Где купить», фильтры и открытые вопросы по дизайну. Справа живые экраны прототипа.</span>
+    </a></div></details><details class="grp" open><summary><b>Калькуляторы</b><span class="cnt">1</span></summary><div class="grp-body"><a class="proto-launch proto-launch--reward" href="./door-calc/wizard.html?ctx=site" data-testid="launch-door-calc">
+      <span class="proto-launch__kicker">Калькулятор дверей · сайт для клиентов · на согласование</span>
+      <span class="proto-launch__title">Калькулятор дверей на сайте: раздел «Калькулятор»</span>
+      <span class="proto-launch__sub">Одно действие на экран: сколько проёмов, размеры и отметки на большом проёме, модель из каталога или своя, расчёт со скидкой и предложение в PDF. Только демонстрационные данные.</span>
+    </a></div></details><details class="grp" open><summary><b>Сертификат</b><span class="cnt">2</span></summary><div class="grp-body"><a class="proto-launch proto-launch--reward" href="./certificate/pdf.html" data-testid="launch-certificate-pdf">
       <span class="proto-launch__kicker">Сертификат · новый макет на согласование</span>
       <span class="proto-launch__title">PDF сертификата</span>
       <span class="proto-launch__sub">Файл, который получает клиент: скидка, код и QR, срок, партнёры с категориями и шаги получения скидки на листе A4.</span>
-    </a>
-    <a class="proto-launch proto-launch--reward" href="./invite/recipient.html" data-testid="launch-invite-recipient">
-      <span class="proto-launch__kicker">Приглашения · новый экран на согласование</span>
-      <span class="proto-launch__title">Приглашение глазами партнёра</span>
-      <span class="proto-launch__sub">Что видит получатель по ссылке из ЛК, MAX или Telegram: механика, условия, три шага и взаимные рекомендации.</span>
-    </a>
-    <a class="proto-launch proto-launch--reward" href="./partner/mini-app/index.html" style="border-color:var(--brand,#c12b2f)" data-testid="launch-mini-app">
-      <span class="proto-launch__kicker">Страницы 150–157 · Telegram и MAX</span>
-      <span class="proto-launch__title">Мини-кабинет партнёра в ботах</span>
-      <span class="proto-launch__sub">Дизайн рабочего мини-кабинета · приглашение по ссылке, создание сертификата и кошелёк «Мне должны / Я должен» как в личном кабинете.</span>
-    </a>
-    <a class="proto-launch proto-launch--reward" href="./clients-edit-prototype/index.html?variant=A">
-      <span class="proto-launch__kicker">Страница 149 · Клиенты · на согласование</span>
-      <span class="proto-launch__title">Редактирование обращений</span>
-      <span class="proto-launch__sub">Редактирование и поиск · ID клиента RemCard · номера сертификатов и заказов в 1С.</span>
-    </a>
-    <a class="proto-launch proto-launch--reward" href="./partner/index.html?role=company&amp;open=partners">
+    </a><a class="cert-demo" id="many-partners-demo" href="./client/index.html?demo=partners#/cert/RC-CITY-M8V2">
+      <div><strong>Сертификат с большим количеством партнёров</strong><small>18 партнёров · скидки по категориям · дневной и ночной режим</small></div>
+      <span>Посмотреть сертификат →</span>
+    </a></div></details></section><section class="tab-panel" id="panel-partner" role="tabpanel" aria-labelledby="tab-partner" hidden><div class="panel-open"><a class="open-main" href="./partner/index.html">Открыть кабинет партнёра →</a></div><details class="grp" open><summary><b>Партнёры и приглашения</b><span class="cnt">6</span></summary><div class="grp-body"><a class="proto-launch proto-launch--reward" href="./partner/index.html?role=store&amp;open=partners"><span class="proto-launch__kicker">Партнёры · на согласование</span><span class="proto-launch__title">Найти партнёра: приглашение и готовый текст для мессенджера</span><span class="proto-launch__sub">После отправки приглашения: кто получит уведомление, где принять, текст для копирования.</span></a><a class="proto-launch proto-launch--reward" href="./partner/index.html?role=company&amp;open=partners"><span class="proto-launch__kicker">Партнёры · на согласование</span><span class="proto-launch__title">Нас рекомендуют и Мы рекомендуем</span><span class="proto-launch__sub">Два встречных направления сотрудничества: список, подробности, условия.</span></a><a class="proto-launch proto-launch--reward" href="./partner/index.html?role=company&amp;open=partners">
       <span class="proto-launch__kicker">Партнёры · на согласование</span>
       <span class="proto-launch__title">Партнёры: поиск и название для команды</span>
       <span class="proto-launch__sub">Внутренние названия, RemCard ID и условия прямо в списке. Только демонстрационные данные.</span>
-    </a>
-    <a class="proto-launch proto-launch--reward" href="./partner/index.html?role=store&amp;open=partners&amp;proto_standalone=148">
+    </a><a class="proto-launch proto-launch--reward" href="./partner/index.html?role=store&amp;open=partners&amp;proto_standalone=148">
       <span class="proto-launch__kicker">Страница 148 · Партнёры</span>
       <span class="proto-launch__title">Ссылки-приглашения</span>
       <span class="proto-launch__sub">Активные ссылки, условия и архив принятых приглашений · светлая и тёмная тема.</span>
-    </a>
-    <a class="proto-launch proto-launch--reward" href="./partner/index.html?role=store&amp;open=certificate-policy">
+    </a><a class="proto-launch proto-launch--reward" href="./partner/index.html?role=store&amp;open=certificate-policy">
       <span class="proto-launch__kicker">На согласование · условия сертификатов</span>
       <span class="proto-launch__title">Срок, число покупок и индивидуальные условия партнёров</span>
       <span class="proto-launch__sub">Настройка Оптовика · условия для Ивана · каталог · выпуск сертификата клиенту</span>
-    </a>
-    <section aria-label="Клиенты без данных">
-      <a class="proto-launch proto-launch--reward" href="./partner/index.html?role=store&amp;open=clients&amp;dataset=empty"><span class="proto-launch__kicker">Страница 88 · Клиенты без данных · магазин</span><span class="proto-launch__title">Магазин: первые обращения и клиенты у партнёров</span><span class="proto-launch__sub">Два направления. Переключение вкладок и действующие кнопки прототипа.</span></a>
-      <a class="proto-launch proto-launch--reward" href="./partner/index.html?role=company&amp;open=clients&amp;dataset=empty"><span class="proto-launch__kicker">Страница 97 · Клиенты без данных · компания</span><span class="proto-launch__title">Компания: первые обращения и клиенты у партнёров</span><span class="proto-launch__sub">Приём сертификата, ручное обращение и направление к партнёру.</span></a>
-      <a class="proto-launch proto-launch--reward" href="./partner/index.html?role=specialist&amp;open=clients&amp;dataset=empty"><span class="proto-launch__kicker">Страница 79 · Клиенты без данных · специалист</span><span class="proto-launch__title">Специалист: свои обращения и клиенты у партнёров</span><span class="proto-launch__sub">Работа с обращением у себя или наблюдение за направленным клиентом.</span></a>
-      <a class="proto-launch proto-launch--reward" href="./partner/index.html?role=agent&amp;open=clients&amp;dataset=empty"><span class="proto-launch__kicker">Страница 106 · Клиенты без данных · агент</span><span class="proto-launch__title">Агент: только мои клиенты у партнёров</span><span class="proto-launch__sub">Создать сертификат, передать клиенту и следить за обращением у партнёра.</span></a>
-    </section>
-    <a class="proto-launch proto-launch--reward" href="./partner/index.html?open=clients&role=store" style="border-color:var(--brand,#c12b2f)">
+    </a><a class="proto-launch proto-launch--reward" href="./invite/recipient.html" data-testid="launch-invite-recipient">
+      <span class="proto-launch__kicker">Приглашения · новый экран на согласование</span>
+      <span class="proto-launch__title">Приглашение глазами партнёра</span>
+      <span class="proto-launch__sub">Что видит получатель по ссылке из ЛК, MAX или Telegram: механика, условия, три шага и взаимные рекомендации.</span>
+    </a></div></details><details class="grp" open><summary><b>Мини-приложение в MAX и Telegram</b><span class="cnt">2</span></summary><div class="grp-body"><a class="proto-launch proto-launch--reward" href="./partner/mini-app/index.html#screen=invite&amp;role=store&amp;host=max&amp;theme=light"><span class="proto-launch__kicker">Мини-приложение · на согласование</span><span class="proto-launch__title">Приглашение партнёра: кто кого рекомендует</span><span class="proto-launch__sub">Выбор направления приглашения в MAX и Telegram.</span></a><a class="proto-launch proto-launch--reward" href="./partner/mini-app/index.html" data-testid="launch-mini-app">
+      <span class="proto-launch__kicker">Страницы 150–157 · Telegram и MAX</span>
+      <span class="proto-launch__title">Мини-кабинет партнёра в ботах</span>
+      <span class="proto-launch__sub">Дизайн рабочего мини-кабинета · приглашение по ссылке, создание сертификата и кошелёк «Мне должны / Я должен» как в личном кабинете.</span>
+    </a></div></details><details class="grp" open><summary><b>Каталог и поставщики</b><span class="cnt">4</span></summary><div class="grp-body"><a class="proto-launch proto-launch--reward" href="./partner/index.html?role=company&amp;open=goods&amp;dataset=demo" data-testid="launch-partner-goods">
+      <span class="proto-launch__kicker">Страницы 160–164 · Каталог · на согласование</span>
+      <span class="proto-launch__title">Каталог партнёра из 1С: товары, заявки, обмен</span>
+      <span class="proto-launch__sub">Кабинет «Оптовика»: товары из 1С на сайте RemCard, заявки клиентов и состояние ежедневного обмена. Только демонстрационные данные.</span>
+    </a><a class="proto-launch proto-launch--reward" href="./partner/index.html?role=company&amp;open=goods&amp;dataset=demo&amp;pc_tab=filters" data-testid="launch-partner-own-filters">
+      <span class="proto-launch__kicker">Каталог → Фильтры · новое · на согласование</span>
+      <span class="proto-launch__title">Кабинет продавца: собственные фильтры каталога</span>
+      <span class="proto-launch__sub">Создание фильтра (список, да/нет, диапазон), до 10 фильтров и до 30 значений, порядок, значения у товаров, «Как это видит клиент». Только демонстрационные данные.</span>
+    </a><a class="proto-launch proto-launch--reward" href="./partner/index.html?role=company&amp;open=goods&amp;dataset=demo&amp;pc_tab=suppliers" data-testid="launch-partner-suppliers">
+      <span class="proto-launch__kicker">Каталог → Поставщики · новое · на согласование</span>
+      <span class="proto-launch__title">Поставщик: свой статус, добавление позиций, остаток по позиции</span>
+      <span class="proto-launch__sub">Кабинет партнёра: заявка на статус поставщика, каталог Тандора, диалог «Добавить в каталог» с выбором остатка (поставщика или свой), блок «Поставщик» в карточке модели и демо отзыва статуса. Только демонстрационные данные.</span>
+    </a><a class="proto-launch proto-launch--reward" href="./door-calc/wizard.html?ctx=lk" data-testid="launch-door-calc-lk">
+      <span class="proto-launch__kicker">Калькулятор дверей · кабинет партнёра · на согласование</span>
+      <span class="proto-launch__title">Калькулятор дверей в кабинете партнёра</span>
+      <span class="proto-launch__sub">Тот же расчёт в меню кабинета для партнёров с категорией «Двери»: продавец считает заказ для своего клиента. Только демонстрационные данные.</span>
+    </a></div></details><details class="grp" open><summary><b>Клиенты и обращения</b><span class="cnt">7</span></summary><div class="grp-body"><a class="proto-launch proto-launch--reward" href="./partner/index.html?open=clients&role=store">
       <span class="proto-launch__kicker">Новый дизайн · на согласование</span>
       <span class="proto-launch__title">Клиенты и обращения: путь клиента от сертификата до покупки</span>
       <span class="proto-launch__sub">Обращения по сертификату, ручной ввод, этапы и демо-покупка в кошельке</span>
-    </a>
-    <a class="proto-launch proto-launch--reward" href="./partner/index.html?role=store&amp;open=wallet&amp;proto_standalone=147" style="border-color:var(--brand,#c12b2f)">
-      <span class="proto-launch__kicker">Новый дизайн · на согласование</span>
-      <span class="proto-launch__title">Покупки и начисления: главное с первого взгляда</span>
-      <span class="proto-launch__sub">История покупок · начисления · детали. Кошелёк без изменений.</span>
-    </a>
-    <a class="proto-launch proto-launch--reward" href="./partner/index.html?role=store&amp;open=wallet&amp;proto_standalone=144" style="border-color:var(--brand,#c12b2f)">
-      <span class="proto-launch__kicker">Новый дизайн · на согласование</span>
-      <span class="proto-launch__title">Детали операции: покупка и вознаграждение</span>
-      <span class="proto-launch__sub">162 000 ₽ к оплате · 5 400 ₽ начисления · понятная разбивка по категориям</span>
-    </a>
-    <a class="proto-launch proto-launch--reward" href="./partner/index.html?role=store&amp;open=partners&amp;proto_standalone=143" style="border-color:var(--brand,#c12b2f)">
-      <span class="proto-launch__kicker">Новый дизайн · на согласование</span>
-      <span class="proto-launch__title">Карточка партнёра: условия и сотрудничество</span>
-      <span class="proto-launch__sub">Артем · заметные проценты по категориям, компактная карточка и ясные действия</span>
-    </a>
-    <section class="lead">
-      <p class="eyebrow">Единый вход</p>
-      <h1>Три стороны одной платформы</h1>
-      <p>Клиент ищет и покупает, партнёр размещает товары и услуги, администратор модерирует и управляет. Все три части работают на одной схеме данных: что партнёр заполнит в кабинете, то клиент увидит в каталоге.</p>
-    </section>
-    <a class="cert-demo" id="many-partners-demo" href="./client/index.html?demo=partners#/cert/RC-CITY-M8V2">
-      <div><strong>Сертификат с большим количеством партнёров</strong><small>18 партнёров · скидки по категориям · дневной и ночной режим</small></div>
-      <span>Посмотреть сертификат →</span>
-    </a>
-<a class="proto-launch proto-launch--scanner" href="./partner/index.html?role=store&amp;open=clients&amp;proto_standalone=146">
+    </a><a class="proto-launch proto-launch--scanner" href="./partner/index.html?role=store&amp;open=clients&amp;proto_standalone=146">
   <span class="proto-launch__kicker">На согласование</span>
   <span class="proto-launch__title">Сканер: оформление покупки</span>
   <span class="proto-launch__sub">Новый дизайн сертификата и формы операции</span>
-</a>
-<style>
+</a><a class="proto-launch proto-launch--reward" href="./clients-edit-prototype/index.html?variant=A">
+      <span class="proto-launch__kicker">Страница 149 · Клиенты · на согласование</span>
+      <span class="proto-launch__title">Редактирование обращений</span>
+      <span class="proto-launch__sub">Редактирование и поиск · ID клиента RemCard · номера сертификатов и заказов в 1С.</span>
+    </a><a class="proto-launch proto-launch--reward" href="./partner/index.html?role=store&amp;open=clients&amp;dataset=empty"><span class="proto-launch__kicker">Страница 88 · Клиенты без данных · магазин</span><span class="proto-launch__title">Магазин: первые обращения и клиенты у партнёров</span><span class="proto-launch__sub">Два направления. Переключение вкладок и действующие кнопки прототипа.</span></a><a class="proto-launch proto-launch--reward" href="./partner/index.html?role=company&amp;open=clients&amp;dataset=empty"><span class="proto-launch__kicker">Страница 97 · Клиенты без данных · компания</span><span class="proto-launch__title">Компания: первые обращения и клиенты у партнёров</span><span class="proto-launch__sub">Приём сертификата, ручное обращение и направление к партнёру.</span></a><a class="proto-launch proto-launch--reward" href="./partner/index.html?role=specialist&amp;open=clients&amp;dataset=empty"><span class="proto-launch__kicker">Страница 79 · Клиенты без данных · специалист</span><span class="proto-launch__title">Специалист: свои обращения и клиенты у партнёров</span><span class="proto-launch__sub">Работа с обращением у себя или наблюдение за направленным клиентом.</span></a><a class="proto-launch proto-launch--reward" href="./partner/index.html?role=agent&amp;open=clients&amp;dataset=empty"><span class="proto-launch__kicker">Страница 106 · Клиенты без данных · агент</span><span class="proto-launch__title">Агент: только мои клиенты у партнёров</span><span class="proto-launch__sub">Создать сертификат, передать клиенту и следить за обращением у партнёра.</span></a></div></details><details class="grp" open><summary><b>Кошелёк, покупки, начисления</b><span class="cnt">4</span></summary><div class="grp-body"><a class="proto-launch proto-launch--reward" href="./partner/index.html?role=store&amp;open=wallet&amp;proto_standalone=147">
+      <span class="proto-launch__kicker">Новый дизайн · на согласование</span>
+      <span class="proto-launch__title">Покупки и начисления: главное с первого взгляда</span>
+      <span class="proto-launch__sub">История покупок · начисления · детали. Кошелёк без изменений.</span>
+    </a><a class="proto-launch proto-launch--reward" href="./partner/index.html?role=store&amp;open=wallet&amp;proto_standalone=144">
+      <span class="proto-launch__kicker">Новый дизайн · на согласование</span>
+      <span class="proto-launch__title">Детали операции: покупка и вознаграждение</span>
+      <span class="proto-launch__sub">162 000 ₽ к оплате · 5 400 ₽ начисления · понятная разбивка по категориям</span>
+    </a><a class="proto-launch proto-launch--reward" href="./partner/index.html?role=store&amp;open=partners&amp;proto_standalone=143">
+      <span class="proto-launch__kicker">Новый дизайн · на согласование</span>
+      <span class="proto-launch__title">Карточка партнёра: условия и сотрудничество</span>
+      <span class="proto-launch__sub">Артем · заметные проценты по категориям, компактная карточка и ясные действия</span>
+    </a><a class="proto-launch proto-launch--reward" href="./partner/partner-reward-receipt.html">
+  <span class="proto-launch__kicker">На согласование</span>
+  <span class="proto-launch__title">Партнёр: начисление по покупке</span>
+  <span class="proto-launch__sub">Экран вознаграждения вместо узкого модального окна</span>
+</a></div></details></section><section class="tab-panel" id="panel-admin" role="tabpanel" aria-labelledby="tab-admin" hidden><div class="panel-open"><a class="open-main" href="./admin/index.html">Открыть кабинет администратора →</a></div><details class="grp" open><summary><b>Поставщики</b><span class="cnt">1</span></summary><div class="grp-body"><a class="proto-launch proto-launch--reward" href="./admin/index.html#suppliers" data-testid="launch-admin-suppliers">
+      <span class="proto-launch__kicker">Кабинет администратора · Поставщики · новое · на согласование</span>
+      <span class="proto-launch__title">Администратор: заявки поставщиков и отзыв статуса</span>
+      <span class="proto-launch__sub">Решение по категориям, «Отозвать статус» и «Вернуть статус», фильтр «Статус отозван». Только демонстрационные данные.</span>
+    </a></div></details><p class="small-note">Остальные разделы администратора открываются внутри кабинета.</p></section>
+    <style>
   a.proto-launch.proto-launch--scanner {
     display: flex;
     flex-direction: column;
@@ -267,13 +240,7 @@
   [data-theme="dark"] a.proto-launch.proto-launch--scanner {
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
   }
-</style>
-<a class="proto-launch proto-launch--reward" href="./partner/partner-reward-receipt.html">
-  <span class="proto-launch__kicker">На согласование</span>
-  <span class="proto-launch__title">Партнёр: начисление по покупке</span>
-  <span class="proto-launch__sub">Экран вознаграждения вместо узкого модального окна</span>
-</a>
-<style>
+</style><style>
   a.proto-launch.proto-launch--reward {
     display: flex;
     flex-direction: column;
@@ -319,45 +286,28 @@
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
   }
 </style>
-    <section class="roles" aria-label="Части прототипа">
-      <a class="role" href="./client/index.html">
-        <div class="role-head"><span class="role-ico client"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg></span><span class="badge client">Клиент</span></div>
-        <h2>Сайт для клиентов</h2>
-        <p class="dom">remcard.ru</p>
-        <p>Навигатор ремонта с маршрутом по этапам, калькулятор и каталог-маркетплейс товаров, услуг, мастеров и магазинов.</p>
-        <ul>
-          <li>Объём: Релиз 1 · 2 в шапке — <span style="color:var(--brand)">что в каком релизе</span></li>
-          <li>Калькулятор: одно действие на экране</li>
-          <li>Навигатор как маршрут с шагами и чек-листами</li>
-          <li>Каталог с фильтрами по категориям, районам, стилю</li>
-        </ul>
-        <span class="cta">Открыть сайт <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-      <a class="role" href="./partner/index.html">
-        <div class="role-head"><span class="role-ico partner"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1-5h16l1 5"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v9h14v-9"/><path d="M9 21v-6h6v6"/></svg></span><span class="badge partner">Партнёр</span></div>
-        <h2>Кабинет партнёра</h2>
-        <p class="dom">prof.remcard.ru</p>
-        <p>Регистрация и выбор роли, профиль и каталог, сертификаты, поручения исполнителю, кошелёк и наблюдение за объектом.</p>
-        <ul>
-          <li>Агент, специалист, магазин, компания</li>
-          <li>Товары и услуги для публичного каталога</li>
-          <li>Скидочный сертификат и рекомендации</li>
-        </ul>
-        <span class="cta">Войти как партнёр <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-      <a class="role" href="./admin/index.html">
-        <div class="role-head"><span class="role-ico admin"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg></span><span class="badge admin">Администратор</span></div>
-        <h2>Кабинет администратора</h2>
-        <p class="dom">управление проектом</p>
-        <p>Реестр и карточка партнёра, модерация товаров и отзывов, клиенты, команда, аналитика и результативность партнёров.</p>
-        <ul>
-          <li>Объём: Релиз 1 · 2 · 3 в шапке</li>
-          <li>Сертификаты, сделки, отзывы, рейтинг</li>
-          <li>Видимость партнёра в каталоге remcard.ru</li>
-        </ul>
-        <span class="cta">Войти как администратор <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-    </section>
+    <style>
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;margin:0 0 1.25rem}
+.tab{display:flex;flex-direction:column;align-items:flex-start;gap:.35rem;text-align:left;padding:1rem 1.1rem;min-height:44px;border:1px solid var(--line);border-radius:1rem;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;box-shadow:var(--shadow)}
+.tab b{font-size:1.1rem;font-weight:800;letter-spacing:-.02em}
+.tab small{color:var(--muted);font-weight:600}
+.tab[aria-selected=true]{border-color:var(--brand);outline:2px solid var(--brand);outline-offset:-1px}
+.tab:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+.tab-panel[hidden]{display:none}
+.panel-open{margin-bottom:1.25rem}
+.open-main{display:inline-flex;align-items:center;min-height:44px;padding:.6rem 1.1rem;border-radius:.75rem;background:var(--brand);color:#fff;font-weight:800;text-decoration:none}[data-theme=dark] .open-main{color:#1c1e20}.open-main:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+.grp{border:1px solid var(--line);border-radius:1rem;background:var(--surface-2);margin:0 0 .9rem;padding:0 1rem}
+.grp>summary{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:48px;cursor:pointer;list-style:none;font-size:1.02rem}
+.grp>summary::-webkit-details-marker{display:none}
+.grp>summary:before{content:"";width:.5rem;height:.5rem;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);margin-right:.75rem;transition:transform .15s;flex-shrink:0}
+.grp[open]>summary:before{transform:rotate(45deg)}
+.grp>summary b{flex:1}
+.cnt{min-width:1.75rem;text-align:center;padding:.1rem .5rem;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:.8rem;font-weight:800;color:var(--muted)}
+.grp-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;padding:.25rem 0 1rem}
+.grp-body a.proto-launch,.grp-body .cert-demo{margin:0!important;min-width:0}
+.small-note{color:var(--muted);font-size:.875rem;margin:.5rem 0 1rem}
+@media(max-width:900px){.tabs{grid-template-columns:1fr}.grp-body{grid-template-columns:1fr}}
+</style>
     <section class="flow">
       <h3>Как части связаны между собой</h3>
       <div class="steps">
@@ -372,7 +322,24 @@
       <strong>Как это связано с рабочей системой</strong>
       <span>Это макет для обсуждения и постановки задач. Он не меняет рабочий сайт и не является согласованным заданием на перенос. Из любой части можно вернуться сюда: в клиентском сайте — ссылка «Все кабинеты» в подвале, в кабинетах — ссылка на единый вход в меню.</span>
     </div>
-  </main>
+  <script>
+(function(){
+  var names=["client","partner","admin"];
+  function show(n){
+    if(names.indexOf(n)<0)n="client";
+    names.forEach(function(x){
+      var on=x===n;
+      document.getElementById("panel-"+x).hidden=!on;
+      document.getElementById("tab-"+x).setAttribute("aria-selected",on?"true":"false");
+    });
+    try{history.replaceState(null,"","#"+n)}catch(e){}
+  }
+  document.querySelectorAll(".tab").forEach(function(b){b.addEventListener("click",function(){show(b.dataset.tab)})});
+  show((location.hash||"").replace("#",""));
+  window.addEventListener("hashchange",function(){show((location.hash||"").replace("#",""))});
+})();
+</script>
+</main>
   <footer>RemCard · общий прототип · демонстрационные данные</footer>
   <script>
     (function(){
