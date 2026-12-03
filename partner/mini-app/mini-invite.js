@@ -114,7 +114,7 @@
   /* Вид ссылки задаёт роль, как в ЛК: агент — без процентов, остальные — с условиями. Переключателя нет. */
   function newDraft(ctx) {
     const a = actorOf(ctx);
-    return { key: `${ctx.role}|${sc() || ''}`, kind: a.kinds[0], step: 1, name: '', type: '', note: '', template: '', cats: {}, general: false,
+    return { key: `${ctx.role}|${sc() || ''}`, kind: a.kinds[0], dir: 'in', step: 1, name: '', type: '', note: '', template: '', cats: {}, general: false,
       touched: false, errors: {}, error: '', busy: false, failedOnce: false, exitConfirm: false };
   }
   function getDraft(ctx) {
@@ -161,6 +161,9 @@
       </label>
       ${terms ? '' : '<p class="footnote">Название магазина, компании или имя. Контакты пока не нужны.</p>'}
       ${d.errors.name ? `<p class="rcmi-error" id="rcmi-e-name">${esc(d.errors.name)}</p>` : ''}
+      ${terms ? `<div class="miniField" role="group" aria-label="Кто кого рекомендует"><span class="miniFieldLabel">Кто кого рекомендует</span>
+        <div class="rcmi-chips"><button type="button" class="rcmi-chip" data-dir="in" aria-pressed="${d.dir !== 'out'}">Нас рекомендуют</button><button type="button" class="rcmi-chip" data-dir="out" aria-pressed="${d.dir === 'out'}">Мы рекомендуем</button></div>
+        <p class="footnote">${d.dir === 'out' ? 'Вы выдаёте сертификаты своим клиентам у партнёра. Проценты ниже — условия для ваших клиентов.' : 'Партнёр выдаёт сертификаты своим клиентам у вас. Проценты ниже — условия, которые вы для него задаёте.'}</p></div>` : ''}
       ${terms ? `<label class="miniField"><span class="miniFieldLabel">Предполагаемый тип партнёра</span>
         <select class="miniSelect" data-f="type"><option value="">Выберите тип</option>${TYPE_OPTIONS.map((v) => `<option value="${v}" ${d.type === v ? 'selected' : ''}>${TYPE_LABELS[v]}</option>`).join('')}</select></label>` : ''}
       <button type="button" class="primaryBtn" data-wz="next" ${terms && !step1Ok(d) ? 'disabled' : ''}>Далее: сообщение</button>`;
@@ -181,7 +184,7 @@
 
   function reviewBlocks(d) {
     return `<div class="infoCard rcmi-review"><p class="fieldLabel">Кого приглашаете</p><p class="rcmi-strong">${esc(d.name.trim())}</p>
-        ${d.kind === 'terms' ? `<p class="infoCardText">${esc(TYPE_LABELS[d.type] || '')}</p>` : ''}
+        ${d.kind === 'terms' ? `<p class="infoCardText">${esc(TYPE_LABELS[d.type] || '')}</p><p class="infoCardText"><b>${d.dir === 'out' ? 'Мы рекомендуем' : 'Нас рекомендуют'}</b> · ${d.dir === 'out' ? 'ваши клиенты → партнёр' : 'клиенты партнёра → вы'}</p>` : ''}
         <button type="button" class="rcmi-link" data-wz="goto" data-step="1">Изменить имя партнёра</button></div>
       <div class="infoCard rcmi-review"><p class="fieldLabel">Пригласительное сообщение</p><p class="rcmi-note">${esc(d.note.trim())}</p>
         <button type="button" class="rcmi-link" data-wz="goto" data-step="2">Изменить сообщение</button></div>`;
@@ -298,6 +301,8 @@
       if (e.target.hasAttribute('data-general')) { d.general = e.target.checked; d.validation = ''; M.rerender(); }
     });
     scope.addEventListener('click', (e) => {
+      const dirBtn = e.target.closest('[data-dir]');
+      if (dirBtn) { d.dir = dirBtn.getAttribute('data-dir'); M.rerender(); return; }
       const tpl = e.target.closest('[data-tpl]');
       if (tpl) {
         const list = d.kind === 'terms' ? TERMS_TEMPLATES : DISCUSSION_TEMPLATES;
