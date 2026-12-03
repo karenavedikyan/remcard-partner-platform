@@ -25,6 +25,7 @@ import type {
   SupplierPriceMode,
   SupplierStockMode,
 } from "@/lib/partner-catalog-suppliers/types";
+import { resolveCatalogMediaUrl } from "@/lib/partner-1c-catalog/catalog-media-url";
 import { plural, rub } from "@/lib/partner-1c-catalog/text";
 import { Partner1cSupplierAddDialog } from "./Partner1cSupplierAddDialog";
 import { PcIconFactory } from "./Partner1cIcons";
@@ -33,6 +34,33 @@ type Props = {
   supplierOrganizationId: string;
   onBack: () => void;
 };
+
+/** Thumbnail for supplier catalog rows: absolute media URL + neutral placeholder on load error. */
+export function SupplierCatalogModelThumb({ photoUrl }: { photoUrl?: string | null }) {
+  const src = resolveCatalogMediaUrl(photoUrl);
+  const [broken, setBroken] = useState(false);
+
+  useEffect(() => {
+    setBroken(false);
+  }, [src]);
+
+  if (!src || broken) {
+    return <span className="pc-thumb pc-thumb--none" aria-hidden data-testid="pc-sup-thumb-none" />;
+  }
+
+  return (
+    <Image
+      className="pc-thumb"
+      src={src}
+      alt=""
+      width={48}
+      height={48}
+      unoptimized
+      data-testid="pc-sup-thumb"
+      onError={() => setBroken(true)}
+    />
+  );
+}
 
 export function Partner1cSupplierCatalog({ supplierOrganizationId, onBack }: Props) {
   const [section, setSection] = useState("");
@@ -362,11 +390,7 @@ export function Partner1cSupplierCatalog({ supplierOrganizationId, onBack }: Pro
                 <span className="pc-pick" aria-hidden />
               )}
               <div className="pc-srow-main">
-                {it.photoUrl ? (
-                  <Image className="pc-thumb" src={it.photoUrl} alt="" width={48} height={48} unoptimized />
-                ) : (
-                  <span className="pc-thumb pc-thumb--none" aria-hidden />
-                )}
+                <SupplierCatalogModelThumb photoUrl={it.photoUrl} />
                 <span className="pc-row-title">
                   <strong>{it.name}</strong>
                   {it.variantLabel ? <small>{it.variantLabel}</small> : null}
