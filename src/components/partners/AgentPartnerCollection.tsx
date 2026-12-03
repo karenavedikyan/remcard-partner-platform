@@ -47,6 +47,13 @@ function partnerCollectionActiveRowLines(partner: PartnershipPartnerProfile) {
   };
 }
 
+/** Incoming «Подробности» lead: city · topics (proto `pr-partner-terms` span). */
+function partnerCollectionTermsLead(partner: PartnershipPartnerProfile): string {
+  const city = partner.city?.trim();
+  const topics = partnerSpecializationHint(partner);
+  return [city, topics].filter(Boolean).join(" · ") || "Город не указан";
+}
+
 /** Readonly avatar from partnership profile props only (no Hub synthesis). */
 function partnerCollectionAvatarUrl(partner: PartnershipPartnerProfile): string | null {
   const photo = partner.photoUrl?.trim();
@@ -331,9 +338,18 @@ export function AgentPartnerCollection(props: Props) {
   const isInvitations = presentationVariant === "invitations";
   const isActiveSkin = resolveActivePartnerPresentation(presentationVariant, partnerships);
   const isCompact = compactCooperation && isActiveSkin;
-  const termsVariant = (partnership: Partnership) =>
-    partnership.directionInfo?.direction === "outgoing" ? "rates" : "inline";
-  const outgoingOnly =
+  /** Shared rates layout for directed tabs (proto `dp-category-rates`); undirected keeps inline. */
+  const termsVariant = (partnership: Partnership): "rates" | "inline" => {
+    if (!isActiveSkin) return "inline";
+    const direction = partnership.directionInfo?.direction;
+    return direction === "outgoing" || direction === "incoming" ? "rates" : "inline";
+  };
+  const termsLeadFor = (partnership: Partnership): string | null => {
+    if (termsVariant(partnership) !== "rates") return null;
+    if (partnership.directionInfo?.direction !== "incoming") return null;
+    return partnerCollectionTermsLead(partnershipPartnerProfile(partnership, listPrincipalId));
+  };
+  const ratesLayout =
     isActiveSkin && partnerships.length > 0 && partnerships.every((p) => termsVariant(p) === "rates");
 
   const [detailPartnershipId, setDetailPartnershipId] = useState<string | null>(null);
@@ -565,6 +581,10 @@ export function AgentPartnerCollection(props: Props) {
             const detail = activeMeta
               ? activeMeta.specLine
               : partnerCollectionListDetail(partnership, listPrincipalId);
+            const rowTermsVariant = termsVariant(partnership);
+            const rowTermsLead = termsLeadFor(partnership);
+            // Rates cards: city/topics live in PartnerRowTerms lead (incoming) or stay omitted (outgoing).
+            const hideExternalDetail = rowTermsVariant === "rates";
             const avatarUrl = isActiveSkin ? partnerCollectionAvatarUrl(partner) : null;
             const isSelected = selectedIds.has(partnership.id);
             return (
@@ -642,7 +662,7 @@ export function AgentPartnerCollection(props: Props) {
                   >
                     {typeCaption}
                   </p>
-                  {isActiveSkin && termsVariant(partnership) === "rates" ? null : (
+                  {hideExternalDetail ? null : (
                     <p
                       className={
                         isActiveSkin
@@ -655,7 +675,12 @@ export function AgentPartnerCollection(props: Props) {
                     </p>
                   )}
                   {isActiveSkin ? (
-                    <PartnerRowTerms partnership={partnership} restrictions={rowRestrictions?.[partnership.id]} variant={termsVariant(partnership)} />
+                    <PartnerRowTerms
+                      partnership={partnership}
+                      restrictions={rowRestrictions?.[partnership.id]}
+                      variant={rowTermsVariant}
+                      lead={rowTermsLead}
+                    />
                   ) : null}
                   {isActiveSkin ? null : isCompact ? (
                     <CompactCooperationActions partnership={partnership} busyId={busyId}
@@ -751,6 +776,10 @@ export function AgentPartnerCollection(props: Props) {
             const detail = activeMeta
               ? activeMeta.specLine
               : partnerCollectionListDetail(partnership, listPrincipalId);
+            const rowTermsVariant = termsVariant(partnership);
+            const rowTermsLead = termsLeadFor(partnership);
+            // Incoming lead lives inside PartnerRowTerms; outgoing keeps the external detail line.
+            const hideExternalDetail = Boolean(rowTermsLead) && rowTermsVariant === "rates";
             return (
               <article
                 key={partnership.id}
@@ -781,14 +810,21 @@ export function AgentPartnerCollection(props: Props) {
                     <p className={r03.meta} data-testid="partner-row-type-caption">
                       {typeCaption}
                     </p>
+                    {hideExternalDetail ? null : (
                     <p
                       className={isActiveSkin ? `${r03.meta} ${activeStyles.specLine}` : r03.meta}
                       data-testid="partner-row-detail"
                     >
                       {detail}
                     </p>
+                    )}
                     {isActiveSkin ? (
-                    <PartnerRowTerms partnership={partnership} restrictions={rowRestrictions?.[partnership.id]} variant={termsVariant(partnership)} />
+                    <PartnerRowTerms
+                      partnership={partnership}
+                      restrictions={rowRestrictions?.[partnership.id]}
+                      variant={rowTermsVariant}
+                      lead={rowTermsLead}
+                    />
                   ) : null}
                     {needsResponse && !isActiveSkin ? (
                       <p className={r03.meta}>Ожидает вашего решения</p>
@@ -828,7 +864,7 @@ export function AgentPartnerCollection(props: Props) {
         </div>
         {selectPageRow}
         <div className={tableWrapClass} data-partner-surface="desktop">
-          <table className={`${dataTableClass} ${isCompact ? activeStyles.compactTable : ""} ${isCompact && outgoingOnly ? activeStyles.compactTableOutgoing : ""}`} data-testid="agent-r04-partners-table">
+          <table className={`${dataTableClass} ${isCompact ? activeStyles.compactTable : ""} ${isCompact && ratesLayout ? activeStyles.compactTableOutgoing : ""}`} data-testid="agent-r04-partners-table">
             <colgroup>
               <col className={styles.colSelect} />
               <col className={styles.colName} />
@@ -863,6 +899,9 @@ export function AgentPartnerCollection(props: Props) {
                   : activeMeta
                   ? activeMeta.specLine
                   : partnerCollectionListDetail(partnership, listPrincipalId);
+                const rowTermsVariant = termsVariant(partnership);
+                const rowTermsLead = termsLeadFor(partnership);
+                const hideExternalDetail = Boolean(rowTermsLead) && rowTermsVariant === "rates";
                 return (
                   <Fragment key={partnership.id}>
                     <tr
@@ -893,9 +932,16 @@ export function AgentPartnerCollection(props: Props) {
                         </small>
                       </td>
                       <td className={detailCellClass}>
-                        <span data-testid="partner-row-detail">{detail}</span>
+                        {hideExternalDetail ? null : (
+                          <span data-testid="partner-row-detail">{detail}</span>
+                        )}
                         {isActiveSkin ? (
-                          <PartnerRowTerms partnership={partnership} restrictions={rowRestrictions?.[partnership.id]} variant={termsVariant(partnership)} />
+                          <PartnerRowTerms
+                            partnership={partnership}
+                            restrictions={rowRestrictions?.[partnership.id]}
+                            variant={rowTermsVariant}
+                            lead={rowTermsLead}
+                          />
                         ) : null}
                       </td>
                       <td className={statusCellClass}>
