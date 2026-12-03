@@ -26,6 +26,7 @@ export default defineConfig({
       "src/lib/specialist-r06/presets.test.ts",
       "src/lib/profile-working-areas.test.ts",
       "src/lib/partnership-search-ui.test.ts",
+      "src/lib/partner-directions/**/*.test.ts",
       "src/lib/partners-return-path.test.ts",
       "src/lib/partners-hub-presentation.test.ts",
       "src/lib/dialog-focus.test.ts",

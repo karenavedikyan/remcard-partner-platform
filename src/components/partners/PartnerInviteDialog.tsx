@@ -55,8 +55,16 @@ import {
   validateInviteRows,
   type PartnerSideProfile,
 } from "@/lib/partnership-rules";
-import type { PartnerSearchResult, ProProfileResponse } from "@/lib/types";
+import type {
+  PartnerSearchResult,
+  PartnershipInviteResponse,
+  ProProfileResponse,
+} from "@/lib/types";
 import type { PartnerCertProgramState } from "@/lib/partner-certificate-program";
+import {
+  buildPartnershipInviteShareText,
+  resolvePartnershipInviteCabinetUrl,
+} from "@/lib/partner-directions/invite-share-text";
 import { FindDirectoryDetailAgentTermsAccordion } from "./PartnerFindDirectoryDetailShell";
 import { searchResultDirectionGroups, searchResultTypeLabel } from "./PartnerSearchResultCard";
 import { Button } from "@/components/ui/Button";
@@ -64,6 +72,10 @@ import { PartnerCooperationConfirmDialog } from "./PartnerCooperationConfirmDial
 import { TextAreaField } from "@/components/ui/FormField";
 import { WorkingDirectionsRequiredNotice } from "./WorkingDirectionsRequiredNotice";
 import styles from "./PartnerInviteDialog.module.css";
+
+const SHARE_COPY_OK = "Скопировано. Можно вставить в сообщение.";
+const SHARE_COPY_FAIL =
+  "Не удалось скопировать. Выделите текст и скопируйте вручную.";
 
 type PartnerInviteDialogProps = {
   target: PartnerSearchResult;
@@ -207,6 +219,11 @@ export function PartnerInviteDialog({
       : meProfile.organization?.name?.trim() ||
         meProfile.user.displayName?.trim() ||
         "Мы";
+  /** Share-text sender name (like PartnerLinkInvitePanel.inviterShareName); not usLabel. */
+  const inviterShareName =
+    meProfile.organization?.name?.trim() ||
+    meProfile.user.displayName?.trim() ||
+    "RemCard";
   const [offer, setOffer] = useState<InviteOfferForm>(defaultInviteOfferForm);
   const offerTouched = useRef(false);
   const receivingDraftRef = useRef<InviteFormSnapshot | null>(null);
@@ -245,7 +262,14 @@ export function PartnerInviteDialog({
     title: string;
     meta: string;
     note: string;
-    terms: Array<{ category: string; storePercent: number; isExcluded?: boolean }>;
+    inviterName: string;
+    cabinetUrl: string;
+    terms: Array<{
+      category: string;
+      categoryLabel?: string;
+      storePercent: number;
+      isExcluded?: boolean;
+    }>;
     restrictions: {
       validityDays: number;
       purchaseLimit: number;
@@ -254,10 +278,12 @@ export function PartnerInviteDialog({
       exclusionsText: string | null;
     } | null;
   } | null>(null);
+  const [shareStatus, setShareStatus] = useState("");
   const inFlight = useRef(false);
   const mounted = useRef(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const shareTextareaRef = useRef<HTMLTextAreaElement>(null);
   const closeCallback = useRef(onClose);
   closeCallback.current = onClose;
   const sentRef = useRef(false);
@@ -320,6 +346,7 @@ export function PartnerInviteDialog({
     sentRef.current = sent !== null;
     if (sent) {
       receivingDraftRef.current = null;
+      setShareStatus("");
       headingRef.current?.focus({ preventScroll: true });
     }
   }, [sent]);
@@ -419,10 +446,11 @@ export function PartnerInviteDialog({
 
     inFlight.current = true;
     setSending(true);
-    const submitted = {
+    const submittedBase = {
       title: partnerTitle(target),
       meta: targetMeta,
       note: form.note.trim(),
+      inviterName: inviterShareName,
       terms:
         agentCooperationRequest || issuerRequest ? [] : inviteRowsToTerms(activeInviteRows(form)),
       restrictions:
@@ -433,28 +461,36 @@ export function PartnerInviteDialog({
     };
     try {
       const activeRows = activeInviteRows(form);
-      await remcardFetch("/api/partnership/invite", {
-        method: "POST",
-        body: directionalBody
-          ? directionalBody
-          : agentCooperationRequest
-          ? {
-              targetUserId: target.id,
-              note: form.note.trim() || null,
-              cooperationRequest: true,
-              terms: [],
-            }
-          : {
-              targetUserId: target.id,
-              note: form.note.trim() || null,
-              terms: inviteRowsToTerms(activeRows).map((term) => ({
-                ...term,
-                categoryLabel: categoryLabel(term.category),
-              })),
-            },
-      });
+      const inviteResponse = await remcardFetch<PartnershipInviteResponse>(
+        "/api/partnership/invite",
+        {
+          method: "POST",
+          body: directionalBody
+            ? directionalBody
+            : agentCooperationRequest
+            ? {
+                targetUserId: target.id,
+                note: form.note.trim() || null,
+                cooperationRequest: true,
+                terms: [],
+              }
+            : {
+                targetUserId: target.id,
+                note: form.note.trim() || null,
+                terms: inviteRowsToTerms(activeRows).map((term) => ({
+                  ...term,
+                  categoryLabel: categoryLabel(term.category),
+                })),
+              },
+        },
+      );
       if (!mounted.current) return;
-      if (showSentState) setSent(submitted);
+      if (showSentState) {
+        setSent({
+          ...submittedBase,
+          cabinetUrl: resolvePartnershipInviteCabinetUrl(inviteResponse?.cabinetUrl),
+        });
+      }
       onSent();
       if (!showSentState) onClose();
     } catch (caught) {
@@ -518,6 +554,39 @@ export function PartnerInviteDialog({
           : form.error.startsWith("Исключения:")
             ? "exclusionsText"
             : null;
+  const shareText = sent
+    ? buildPartnershipInviteShareText({
+        partnerName: sent.title,
+        inviterName: sent.inviterName,
+        terms: sent.terms,
+        restrictions: sent.restrictions
+          ? {
+              validityDays: sent.restrictions.validityDays,
+              purchaseLimit: sent.restrictions.purchaseLimit,
+            }
+          : null,
+        note: sent.note,
+        cabinetUrl: sent.cabinetUrl,
+      })
+    : "";
+
+  async function copyShareText() {
+    if (!shareText) return;
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("clipboard unavailable");
+      }
+      await navigator.clipboard.writeText(shareText);
+      if (mounted.current) setShareStatus(SHARE_COPY_OK);
+    } catch {
+      const field = shareTextareaRef.current;
+      if (field) {
+        field.focus({ preventScroll: true });
+        field.select();
+      }
+      if (mounted.current) setShareStatus(SHARE_COPY_FAIL);
+    }
+  }
 
   return (
     <div className={styles.backdrop} role="presentation">
@@ -564,6 +633,51 @@ export function PartnerInviteDialog({
                 )) : <p className={styles.hint}>Запрос к обсуждению, без числовых условий.</p>}
               </div>
             </details>
+            <div className={styles.inviteShare} data-testid="partner-direct-invite-share">
+              <div className={styles.inviteShareBlock}>
+                <h4 className={styles.inviteShareTitle}>Партнёр получит уведомление</h4>
+                <p className={styles.inviteShareHint}>
+                  В кабинете RemCard, а также в MAX или Telegram, если мессенджер подключён в его
+                  профиле. Принять приглашение он сможет в разделе «Партнёры» → «Входящие».
+                </p>
+              </div>
+              <div className={styles.inviteShareBlock}>
+                <h4 className={styles.inviteShareTitle}>Знаете партнёра лично?</h4>
+                <p className={styles.inviteShareHint}>
+                  Отправьте ему то же предложение сами: скопируйте готовый текст и вставьте в
+                  мессенджер.
+                </p>
+              </div>
+              <label className={styles.inviteShareField} htmlFor={`${headingId}-share-text`}>
+                <span>Готовый текст</span>
+                <textarea
+                  id={`${headingId}-share-text`}
+                  ref={shareTextareaRef}
+                  className={styles.inviteShareTextarea}
+                  readOnly
+                  rows={8}
+                  value={shareText}
+                  data-testid="partner-direct-invite-share-text"
+                />
+              </label>
+              <Button
+                type="button"
+                className={styles.inviteShareCopy}
+                onClick={() => void copyShareText()}
+                data-testid="partner-direct-invite-copy-text"
+              >
+                Скопировать текст
+              </Button>
+              {shareStatus ? (
+                <p
+                  className={styles.inviteShareStatus}
+                  role="status"
+                  data-testid="partner-direct-invite-share-status"
+                >
+                  {shareStatus}
+                </p>
+              ) : null}
+            </div>
             <Button type="button" onClick={onClose}>Назад к поиску</Button>
           </section>
         ) : (

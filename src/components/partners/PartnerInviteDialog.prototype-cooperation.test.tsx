@@ -72,7 +72,8 @@ describe("found partner cooperation dialog", () => {
     expect(view.onClose).not.toHaveBeenCalled();
     await userEvent.click(screen.getByText("Карточка приглашения"));
     expect(ready).toHaveTextContent("Хочу рекомендовать свет клиентам");
-    expect(ready.querySelectorAll("textarea,input")).toHaveLength(0);
+    expect(screen.getByTestId("partner-direct-invite-share")).toBeInTheDocument();
+    expect(screen.getByTestId("partner-direct-invite-share-text")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Назад к поиску" }));
     expect(view.onClose).toHaveBeenCalledOnce();
   });

@@ -325,3 +325,9 @@ export type InviteTermInput = {
   minMargin?: number;
   isExcluded?: boolean;
 };
+
+/** POST /api/partnership/invite — cabinetUrl is added by newer backends. */
+export type PartnershipInviteResponse = {
+  ok?: boolean;
+  cabinetUrl?: string;
+};
