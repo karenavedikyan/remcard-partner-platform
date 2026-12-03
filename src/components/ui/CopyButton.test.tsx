@@ -2,8 +2,14 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useRef, useState } from "react";
-import { CopyButton } from "./CopyButton";
-import { COPY_SUCCESS_HOLD_MS, DEFAULT_COPY_ERROR_MESSAGE } from "./useCopyToClipboard";
+import { CopyButton, COMPACT_COPY_FAILED_LABEL } from "./CopyButton";
+import styles from "./CopyButton.module.css";
+import {
+  COPY_SUCCESS_HOLD_MS,
+  DEFAULT_COPY_ERROR_MESSAGE,
+  DEFAULT_COPY_ERROR_MESSAGE_NO_SELECTION,
+  resolveCopyErrorMessage,
+} from "./useCopyToClipboard";
 
 function stubClipboard(clipboard: { writeText: (text: string) => Promise<void> } | undefined) {
   Object.defineProperty(navigator, "clipboard", {
@@ -28,6 +34,22 @@ function HostWithFallback() {
     </div>
   );
 }
+
+describe("resolveCopyErrorMessage", () => {
+  it("picks the selected-text wording when a fallback field exists", () => {
+    const ref = { current: document.createElement("textarea") };
+    expect(resolveCopyErrorMessage(ref)).toBe(DEFAULT_COPY_ERROR_MESSAGE);
+  });
+
+  it("picks the manual-select wording when there is no fallback field", () => {
+    expect(resolveCopyErrorMessage(undefined)).toBe(DEFAULT_COPY_ERROR_MESSAGE_NO_SELECTION);
+    expect(resolveCopyErrorMessage({ current: null })).toBe(DEFAULT_COPY_ERROR_MESSAGE_NO_SELECTION);
+  });
+
+  it("keeps an explicit override", () => {
+    expect(resolveCopyErrorMessage(undefined, "custom")).toBe("custom");
+  });
+});
 
 describe("CopyButton", () => {
   beforeEach(() => {
@@ -76,7 +98,7 @@ describe("CopyButton", () => {
     });
   });
 
-  it("shows error guidance and selects fallback when clipboard fails", async () => {
+  it("shows selected-text error guidance and selects fallback when clipboard fails", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     stubClipboard({ writeText: vi.fn().mockRejectedValue(new Error("denied")) });
     vi.spyOn(document, "execCommand").mockReturnValue(false);
@@ -93,6 +115,23 @@ describe("CopyButton", () => {
     expect(selectSpy).toHaveBeenCalled();
     expect(document.activeElement).toBe(field);
     expect(screen.getByTestId("copy-btn")).toHaveTextContent("Скопировать");
+  });
+
+  it("shows manual-select error guidance when no fallbackTarget is passed", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    stubClipboard({ writeText: vi.fn().mockRejectedValue(new Error("denied")) });
+    vi.spyOn(document, "execCommand").mockReturnValue(false);
+
+    render(
+      <CopyButton value="payload" data-testid="copy-btn" statusTestId="copy-status" />,
+    );
+    await user.click(screen.getByTestId("copy-btn"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("copy-status")).toHaveTextContent(
+        DEFAULT_COPY_ERROR_MESSAGE_NO_SELECTION,
+      );
+    });
   });
 
   it("calls onCopyFailed with the text and shows resolver error messages", async () => {
@@ -182,6 +221,43 @@ describe("CopyButton", () => {
     );
     await user.click(screen.getByTestId("copy-btn"));
     await waitFor(() => expect(screen.getByTestId("copy-btn")).toHaveTextContent("Скопировано"));
+  });
+
+  it("compact hideStatus shows «Не скопировано» for 3s and keeps full text for screen readers", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    stubClipboard({ writeText: vi.fn().mockRejectedValue(new Error("denied")) });
+    vi.spyOn(document, "execCommand").mockReturnValue(false);
+
+    render(
+      <CopyButton
+        compact
+        hideStatus
+        value="payload"
+        label=""
+        data-testid="copy-btn"
+        statusTestId="copy-status"
+      />,
+    );
+
+    await user.click(screen.getByTestId("copy-btn"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("copy-btn")).toHaveTextContent(COMPACT_COPY_FAILED_LABEL);
+      expect(screen.getByTestId("copy-compact-failed")).toBeVisible();
+      expect(screen.getByTestId("copy-status")).toHaveTextContent(
+        DEFAULT_COPY_ERROR_MESSAGE_NO_SELECTION,
+      );
+      expect(screen.getByTestId("copy-status")).toHaveClass(styles.srOnly);
+    });
+
+    await act(async () => {
+      vi.advanceTimersByTime(COPY_SUCCESS_HOLD_MS);
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("copy-btn")).not.toHaveTextContent(COMPACT_COPY_FAILED_LABEL);
+      expect(screen.queryByTestId("copy-compact-failed")).not.toBeInTheDocument();
+    });
   });
 });
 

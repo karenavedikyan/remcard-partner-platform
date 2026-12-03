@@ -70,6 +70,7 @@ export function PartnerDiscussionInvitePanel({
   const [creating, setCreating] = useState(false);
   const createInFlight = useRef(false);
   const mounted = useRef(false);
+  const createdUrlFieldRef = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; };
@@ -326,7 +327,13 @@ export function PartnerDiscussionInvitePanel({
               <strong>Ссылка создана</strong>
             </p>
             <p>Действует до {createdExpires ? formatExpiry(createdExpires) : "—"}</p>
-            <TextField label="Ссылка" value={createdUrl} readOnly data-testid="discussion-invite-created-url" />
+            <TextField
+              ref={createdUrlFieldRef}
+              label="Ссылка"
+              value={createdUrl}
+              readOnly
+              data-testid="discussion-invite-created-url"
+            />
             {shareHint ? <p className={styles.hint}>{shareHint}</p> : null}
             <div className={styles.actions}>
               <CopyButton
@@ -334,6 +341,7 @@ export function PartnerDiscussionInvitePanel({
                 value={createdUrl}
                 label="Скопировать ссылку"
                 successMessage="Ссылка скопирована"
+                fallbackTarget={createdUrlFieldRef}
               />
             </div>
           </div>

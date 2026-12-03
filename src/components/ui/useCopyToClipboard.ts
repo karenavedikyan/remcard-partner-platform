@@ -11,16 +11,33 @@ export type CopyStatus = "idle" | "copying" | "copied" | "error";
 
 export const COPY_SUCCESS_HOLD_MS = 3000;
 
+/** When a fallback field was focused and selected. */
 export const DEFAULT_COPY_ERROR_MESSAGE =
   "Не удалось скопировать автоматически. Текст выделен: скопируйте его вручную.";
 
+/** When there is no fallback field to select. */
+export const DEFAULT_COPY_ERROR_MESSAGE_NO_SELECTION =
+  "Не удалось скопировать автоматически. Выделите текст и скопируйте его вручную.";
+
+export type FallbackFieldRef = RefObject<HTMLInputElement | HTMLTextAreaElement | null>;
+
+export function resolveCopyErrorMessage(
+  fallbackTarget: FallbackFieldRef | undefined,
+  explicit?: string,
+): string {
+  if (explicit) return explicit;
+  if (fallbackTarget?.current) return DEFAULT_COPY_ERROR_MESSAGE;
+  return DEFAULT_COPY_ERROR_MESSAGE_NO_SELECTION;
+}
+
 export type UseCopyToClipboardOptions = CopyToClipboardOptions & {
-  /** Hold «copied» feedback before returning to idle (default 3000). */
+  /** Hold «copied» / «error» feedback before returning to idle (default 3000). */
   holdMs?: number;
-  fallbackTarget?: RefObject<HTMLInputElement | HTMLTextAreaElement | null>;
+  fallbackTarget?: FallbackFieldRef;
   onCopied?: (text: string) => void;
   /** Called after a failed copy (empty text, clipboard denied, host copyFn rejected). */
   onCopyFailed?: (text: string) => void;
+  /** Overrides the default guidance (which depends on whether a fallback field exists). */
   errorMessage?: string;
 };
 
@@ -45,7 +62,7 @@ export function useCopyToClipboard(
     fallbackTarget,
     onCopied,
     onCopyFailed,
-    errorMessage = DEFAULT_COPY_ERROR_MESSAGE,
+    errorMessage,
   } = options;
 
   const [status, setStatus] = useState<CopyStatus>("idle");
@@ -63,21 +80,43 @@ export function useCopyToClipboard(
 
   useEffect(() => () => clearTimer(), [clearTimer]);
 
+  const scheduleIdle = useCallback(() => {
+    clearTimer();
+    timerRef.current = setTimeout(() => {
+      setStatus("idle");
+      setStatusMessage("");
+      timerRef.current = null;
+    }, optionsRef.current.holdMs);
+  }, [clearTimer]);
+
   const reset = useCallback(() => {
     clearTimer();
     setStatus("idle");
     setStatusMessage("");
   }, [clearTimer]);
 
+  const fail = useCallback(
+    (text: string, callErrorMessage?: string) => {
+      const field = optionsRef.current.fallbackTarget?.current ?? null;
+      focusAndSelectFallback(field);
+      const message = resolveCopyErrorMessage(
+        optionsRef.current.fallbackTarget,
+        callErrorMessage || optionsRef.current.errorMessage,
+      );
+      setStatus("error");
+      setStatusMessage(message);
+      optionsRef.current.onCopyFailed?.(text);
+      scheduleIdle();
+      return false as const;
+    },
+    [scheduleIdle],
+  );
+
   const copy = useCallback(
     async (text: string, copyOptions: CopyCallOptions = {}) => {
       const trimmed = text;
       if (!trimmed) {
-        setStatus("error");
-        setStatusMessage(copyOptions.errorMessage || optionsRef.current.errorMessage);
-        focusAndSelectFallback(optionsRef.current.fallbackTarget?.current);
-        optionsRef.current.onCopyFailed?.(trimmed);
-        return false;
+        return fail(trimmed, copyOptions.errorMessage);
       }
 
       clearTimer();
@@ -92,22 +131,13 @@ export function useCopyToClipboard(
         setStatus("copied");
         setStatusMessage("");
         optionsRef.current.onCopied?.(trimmed);
-        clearTimer();
-        timerRef.current = setTimeout(() => {
-          setStatus("idle");
-          setStatusMessage("");
-          timerRef.current = null;
-        }, optionsRef.current.holdMs);
+        scheduleIdle();
         return true;
       }
 
-      setStatus("error");
-      setStatusMessage(optionsRef.current.errorMessage);
-      focusAndSelectFallback(optionsRef.current.fallbackTarget?.current);
-      optionsRef.current.onCopyFailed?.(trimmed);
-      return false;
+      return fail(trimmed, copyOptions.errorMessage);
     },
-    [clearTimer],
+    [clearTimer, fail, scheduleIdle],
   );
 
   return { status, statusMessage, copy, reset };

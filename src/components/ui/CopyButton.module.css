@@ -107,6 +107,15 @@
   border-color: var(--good, #2f7a4a);
 }
 
+.failed {
+  color: var(--ink, inherit);
+}
+
+.compact.failed .compactLabel {
+  color: var(--muted, #667085);
+  font-weight: 600;
+}
+
 .labelStack {
   position: relative;
   display: inline-grid;

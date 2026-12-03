@@ -250,6 +250,8 @@ export function PartnerLinkInvitePanel({
     return () => onSubmittingChange?.(false);
   }, [creating, onSubmittingChange]);
   const createInFlight = useRef(false);
+  const createdUrlFieldRef = useRef<HTMLInputElement>(null);
+  const createdShareTextRef = useRef<HTMLTextAreaElement>(null);
   const [createdSnapshot, setCreatedSnapshot] = useState<CreatedLinkSnapshot | null>(null);
   const createdUrl = createdSnapshot?.url ?? null;
   const createdExpires = createdSnapshot?.expiresAt ?? null;
@@ -862,24 +864,32 @@ export function PartnerLinkInvitePanel({
                 : `Действует до ${createdExpires ? formatExpiry(createdExpires) : "—"}`}
             </p>
             <TextField
+              ref={createdUrlFieldRef}
               label="Ссылка"
               value={createdUrl}
               readOnly
               data-testid="link-invite-created-url"
             />
-            <TextAreaField label="Готовый текст" value={inviteShareText(createdUrl)} readOnly />
+            <TextAreaField
+              ref={createdShareTextRef}
+              label="Готовый текст"
+              value={inviteShareText(createdUrl)}
+              readOnly
+            />
             <div className={styles.actions}>
               <CopyButton
                 variant="secondary"
                 value={createdUrl}
                 label="Скопировать ссылку"
                 successMessage="Ссылка скопирована"
+                fallbackTarget={createdUrlFieldRef}
               />
               <CopyButton
                 variant="secondary"
                 value={() => inviteShareText(createdUrl)}
                 label="Скопировать приглашение"
                 successMessage="Текст приглашения скопирован"
+                fallbackTarget={createdShareTextRef}
               />
               <Button variant="secondary" onClick={() => void shareUrl(createdUrl)}>
                 Поделиться

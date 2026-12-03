@@ -14,7 +14,6 @@ import {
   type RefObject,
 } from "react";
 import {
-  DEFAULT_COPY_ERROR_MESSAGE,
   useCopyToClipboard,
   type CopyStatus,
 } from "./useCopyToClipboard";
@@ -22,6 +21,8 @@ import styles from "./CopyButton.module.css";
 
 export type CopyButtonVariant = "primary" | "ghost" | "secondary";
 export type CopyButtonSize = "sm" | "md" | "lg";
+
+export const COMPACT_COPY_FAILED_LABEL = "Не скопировано";
 
 export type CopyButtonProps = Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
@@ -34,6 +35,8 @@ export type CopyButtonProps = Omit<
   label?: string;
   copiedLabel?: string;
   copyingLabel?: string;
+  /** Compact error label next to the icon (default «Не скопировано»). */
+  failedLabel?: string;
   variant?: CopyButtonVariant;
   size?: CopyButtonSize;
   /** Icon/row compact mode: icon → check + nearby «Скопировано». */
@@ -98,13 +101,18 @@ function CopyIcon() {
   );
 }
 
-function buttonLabel(status: CopyStatus, labels: {
-  label: string;
-  copiedLabel: string;
-  copyingLabel: string;
-}): string {
+function buttonLabel(
+  status: CopyStatus,
+  labels: {
+    label: string;
+    copiedLabel: string;
+    copyingLabel: string;
+    failedLabel: string;
+  },
+): string {
   if (status === "copying") return labels.copyingLabel;
   if (status === "copied") return labels.copiedLabel;
+  if (status === "error") return labels.failedLabel;
   return labels.label;
 }
 
@@ -116,11 +124,12 @@ export const CopyButton = forwardRef<HTMLButtonElement, CopyButtonProps>(
       label = "Скопировать",
       copiedLabel = "Скопировано",
       copyingLabel = "Копируем…",
+      failedLabel = COMPACT_COPY_FAILED_LABEL,
       variant = "primary",
       size = "md",
       compact = false,
       successMessage,
-      errorMessage = DEFAULT_COPY_ERROR_MESSAGE,
+      errorMessage,
       fallbackTarget,
       copyFn,
       onCopied,
@@ -145,16 +154,17 @@ export const CopyButton = forwardRef<HTMLButtonElement, CopyButtonProps>(
       errorMessage,
     });
 
-    const labels = { label, copiedLabel, copyingLabel };
+    const labels = { label, copiedLabel, copyingLabel, failedLabel };
     const visibleLabel = buttonLabel(status, labels);
     const busy = status === "copying";
     const saved = status === "copied";
+    const failed = status === "error";
 
     const liveMessage =
       status === "copied"
         ? successMessage || copiedLabel
         : status === "error"
-          ? statusMessage || errorMessage
+          ? statusMessage
           : status === "copying"
             ? copyingLabel
             : "";
@@ -178,10 +188,13 @@ export const CopyButton = forwardRef<HTMLButtonElement, CopyButtonProps>(
       styles[`size_${size}`],
       compact ? styles.compact : null,
       saved ? styles.saved : null,
+      failed ? styles.failed : null,
       className,
     ]
       .filter(Boolean)
       .join(" ");
+
+    const showCompactLabel = saved || failed || status === "copying" || Boolean(label);
 
     return (
       <div className={[styles.wrap, wrapClassName].filter(Boolean).join(" ")}>
@@ -200,9 +213,9 @@ export const CopyButton = forwardRef<HTMLButtonElement, CopyButtonProps>(
               <span className={styles.compactIcon} aria-hidden="true">
                 {saved ? <CheckIcon /> : idleIcon ?? <CopyIcon />}
               </span>
-              {saved || status === "copying" || label ? (
-                <span className={styles.compactLabel}>
-                  {saved ? copiedLabel : status === "copying" ? copyingLabel : label}
+              {showCompactLabel ? (
+                <span className={styles.compactLabel} data-testid={failed ? "copy-compact-failed" : undefined}>
+                  {visibleLabel}
                 </span>
               ) : null}
             </>
@@ -210,13 +223,13 @@ export const CopyButton = forwardRef<HTMLButtonElement, CopyButtonProps>(
             <span className={styles.labelStack} aria-hidden={false}>
               {/* Keep width stable across label changes */}
               <span className={styles.sizer} aria-hidden="true">
-                {[label, copiedLabel, copyingLabel].reduce((a, b) =>
+                {[label, copiedLabel, copyingLabel, failedLabel].reduce((a, b) =>
                   a.length >= b.length ? a : b,
                 )}
               </span>
               <span className={styles.labelFace}>
                 {saved ? <CheckIcon /> : null}
-                {visibleLabel}
+                {status === "error" ? label : visibleLabel}
               </span>
             </span>
           )}
@@ -239,11 +252,11 @@ export const CopyButton = forwardRef<HTMLButtonElement, CopyButtonProps>(
             {status === "copied" && successMessage
               ? successMessage
               : status === "error"
-                ? statusMessage || errorMessage
+                ? statusMessage
                 : ""}
           </p>
         ) : liveMessage ? (
-          <span id={statusId} className={styles.srOnly} role="status" aria-live="polite">
+          <span id={statusId} className={styles.srOnly} role="status" aria-live="polite" data-testid={statusTestId}>
             {liveMessage}
           </span>
         ) : (
