@@ -453,3 +453,5 @@ dialog.agent-partners-hub{border:none;padding:0;max-width:min(960px,calc(100% - 
   #pr-zone-active .collection-row-action .certificate-list-actions,#pr-zone-active .collection-row-action .coop-list-actions{justify-content:flex-start}
   #pr-zone-active td .pr-partner-direction-note{left:0;right:auto}
 }
+
+.pr-invite-direction{display:grid;gap:var(--s2)}.pr-invite-direction-label{font-size:var(--text-sm);font-weight:700}.pr-invite-templates--two{grid-template-columns:repeat(2,minmax(0,1fr))}.pr-invite-direction-line{display:block;color:var(--ink);font-weight:600}

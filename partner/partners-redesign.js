@@ -245,6 +245,14 @@ export function initPartnersRedesign(context) {
       paintPartnerInviteStep();
       return;
     }
+    const directionButton = event.target.closest("[data-invite-direction]");
+    if (directionButton) {
+      event.preventDefault();
+      inviteDraft.direction = directionButton.dataset.inviteDirection === "out" ? "out" : "in";
+      markInviteDirty();
+      paintPartnerInviteStep();
+      return;
+    }
     const templateButton = event.target.closest("[data-invite-template]");
     if (templateButton) {
       event.preventDefault();
@@ -302,10 +310,15 @@ function paintPartnerInviteStep() {
     const first = draft.step === 1;
     body = `<form id="partner-invite-step-form" class="pr-invite-form">${first ? "" : `<div class="pr-invite-templates" role="group" aria-label="Варианты приглашения">${Object.entries(getInvitationTemplates()).map(([key, item]) => `<button type="button" data-invite-template="${key}" aria-pressed="${draft.template === key}">${r(item.label)}</button>`).join("")}<button type="button" data-invite-template="" aria-pressed="${!draft.template}">Свой текст</button></div>`}<label class="field" for="partner-invite-value">${first ? "Имя или название партнёра" : "Пригласительное сообщение"}${first ? `<input id="partner-invite-value" name="partner" required maxlength="100" value="${r(draft.partner)}" placeholder="Например, «Дом материалов»" aria-describedby="partner-invite-help" autocomplete="off">` : `<textarea id="partner-invite-value" name="subject" required maxlength="1000" rows="5" placeholder="Напишите, как хотите пригласить партнёра" aria-describedby="partner-invite-help">${r(draft.subject)}</textarea>`}</label><p id="partner-invite-help" class="small">${first ? "Название магазина, компании или имя мастера. Контакты пока не нужны." : "Любой шаблон можно изменить. До 1000 символов. Условия сотрудничества согласуете отдельно."}</p>${first ? `<div class="pr-invite-example"><span class="eyebrow">Что будет дальше</span><p>Выберете готовое сообщение или напишете своё, затем проверите приглашение.</p></div>` : ""}<div class="pr-invite-footer">${back}<button type="submit" class="btn primary">${first ? "Далее: сообщение" : "Далее: проверить"} ${D("arrow-right")}</button></div></form>`;
   } else {
-    body = `<div class="pr-invite-review"><div><span class="small">Кого приглашаете</span><strong>${r(draft.partner)}</strong><button type="button" class="linkbtn" data-invite-step="1" aria-label="Изменить имя партнёра">Изменить</button></div><div><span class="small">Пригласительное сообщение</span><p>${r(draft.subject)}</p><button type="button" class="linkbtn" data-invite-step="2" aria-label="Изменить сообщение">Изменить</button></div></div><p class="pr-invite-safety">${D("info")}<span>Это приглашение к обсуждению. Сотрудничество начнётся только после согласования и принятия условий обеими сторонами.</span></p><form id="link-create-form" data-kind="partner"><input type="hidden" name="partner" value="${r(draft.partner.trim())}"><input type="hidden" name="category" value="Приглашение к сотрудничеству"><input type="hidden" name="invitationMessage" value="${r(draft.subject.trim())}"><div class="pr-invite-footer">${back}<button type="submit" class="btn primary">Создать демоприглашение ${D("arrow-right")}</button></div></form>`;
+    body = `<div class="pr-invite-review"><div><span class="small">Кого приглашаете</span><strong>${r(draft.partner)}</strong>${isAgentInvite() ? "" : `<span class="small pr-invite-direction-line">${draft.direction === "out" ? "Мы рекомендуем · ваши клиенты → партнёр" : "Нас рекомендуют · клиенты партнёра → вы"}</span>`}<button type="button" class="linkbtn" data-invite-step="1" aria-label="Изменить имя партнёра">Изменить</button></div><div><span class="small">Пригласительное сообщение</span><p>${r(draft.subject)}</p><button type="button" class="linkbtn" data-invite-step="2" aria-label="Изменить сообщение">Изменить</button></div></div><p class="pr-invite-safety">${D("info")}<span>Это приглашение к обсуждению. Сотрудничество начнётся только после согласования и принятия условий обеими сторонами.</span></p><form id="link-create-form" data-kind="partner"><input type="hidden" name="partner" value="${r(draft.partner.trim())}"><input type="hidden" name="category" value="Приглашение к сотрудничеству"><input type="hidden" name="invitationMessage" value="${r(draft.subject.trim())}"><div class="pr-invite-footer">${back}<button type="submit" class="btn primary">Создать демоприглашение ${D("arrow-right")}</button></div></form>`;
   }
   if (draft.step === 2) {
     body = `<form id="partner-invite-step-form" class="pr-invite-form pr-invite-simple"><div class="pr-invite-templates" role="group" aria-label="Варианты приглашения">${Object.entries(getInvitationTemplates()).map(([key, item]) => `<button type="button" data-invite-template="${key}" aria-pressed="${draft.template === key}">${r(item.label)}</button>`).join("")}</div><label class="field" for="partner-invite-value">Текст приглашения<textarea id="partner-invite-value" name="subject" required maxlength="1000" rows="6" placeholder="Напишите своё приглашение">${r(draft.subject)}</textarea></label><div class="pr-invite-footer">${back}<button type="submit" class="btn primary">Далее: проверить ${D("arrow-right")}</button></div></form>`;
+  }
+  if (draft.step === 1 && !isAgentInvite()) {
+    const dir = draft.direction === "out" ? "out" : "in";
+    const directionHtml = `<div class="pr-invite-direction" role="group" aria-label="Кто кого рекомендует"><span class="pr-invite-direction-label">Кто кого рекомендует</span><div class="pr-invite-templates pr-invite-templates--two"><button type="button" data-invite-direction="in" aria-pressed="${dir === "in"}">Нас рекомендуют</button><button type="button" data-invite-direction="out" aria-pressed="${dir === "out"}">Мы рекомендуем</button></div><p class="small">${dir === "out" ? "Вы выдаёте сертификаты своим клиентам у партнёра. Проценты на последнем шаге — условия для ваших клиентов." : "Партнёр выдаёт сертификаты своим клиентам у вас. Проценты на последнем шаге — условия, которые вы для него задаёте."}</p></div>`;
+    body = body.replace('<div class="pr-invite-footer">', directionHtml + '<div class="pr-invite-footer">');
   }
   if (draft.step === 1) {
     if (!isAgentInvite()) {
