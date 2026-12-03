@@ -6,6 +6,37 @@ import { RemcardApiError } from "@/lib/api-client";
 
 export type MiniInviteKind = "discussion" | "terms";
 
+/** Link-invite recommendation direction (terms flow only). */
+export type MiniInviteLinkDirection = "incoming" | "outgoing";
+
+export const MINI_INVITE_LINK_DIRECTIONS = [
+  {
+    value: "incoming" as const,
+    label: "Нас рекомендуют",
+    hint: "Партнёр выдаёт сертификаты своим клиентам у вас. Проценты ниже — условия, которые вы для него задаёте.",
+    reviewLine: "Нас рекомендуют · клиенты партнёра → вы",
+  },
+  {
+    value: "outgoing" as const,
+    label: "Мы рекомендуем",
+    hint: "Вы выдаёте сертификаты своим клиентам у партнёра. Проценты ниже — условия для ваших клиентов.",
+    reviewLine: "Мы рекомендуем · ваши клиенты → партнёр",
+  },
+] as const;
+
+export const DEFAULT_MINI_INVITE_LINK_DIRECTION: MiniInviteLinkDirection = "incoming";
+
+export function normalizeMiniInviteLinkDirection(value: unknown): MiniInviteLinkDirection {
+  return value === "outgoing" ? "outgoing" : "incoming";
+}
+
+export function miniInviteLinkDirectionMeta(direction: MiniInviteLinkDirection) {
+  return (
+    MINI_INVITE_LINK_DIRECTIONS.find((row) => row.value === direction) ??
+    MINI_INVITE_LINK_DIRECTIONS[0]
+  );
+}
+
 export const INTENDED_PARTNER_OPTIONS = [
   { value: "AGENT", label: "Агент" },
   { value: "MASTER", label: "Специалист" },
@@ -58,6 +89,8 @@ export type MiniInviteCreateResult = {
   note: string;
   kind: MiniInviteKind;
   intendedType: IntendedPartnerType;
+  /** Present for terms invites; omitted for discussion. */
+  direction?: MiniInviteLinkDirection;
   termsSummary: Array<{ category: string; excluded: boolean; percent: number | null }>;
 };
 
@@ -115,6 +148,8 @@ export type MiniInviteDraftV1 = {
   step: number;
   partnerName: string;
   intendedType: IntendedPartnerType;
+  /** Terms only; older drafts omit this — treat as incoming. */
+  direction?: MiniInviteLinkDirection;
   templateId: string;
   note: string;
   generalConfirmed: boolean;
@@ -161,13 +196,15 @@ export function draftIsDirty(input: {
   name: string;
   note: string;
   intendedType: IntendedPartnerType;
+  direction?: MiniInviteLinkDirection;
 }): boolean {
   if (input.ready) return false;
   return (
     input.step > 1 ||
     Boolean(input.name.trim()) ||
     Boolean(input.note.trim()) ||
-    Boolean(input.intendedType)
+    Boolean(input.intendedType) ||
+    Boolean(input.direction && input.direction !== DEFAULT_MINI_INVITE_LINK_DIRECTION)
   );
 }
 

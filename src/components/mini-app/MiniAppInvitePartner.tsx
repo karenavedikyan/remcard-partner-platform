@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { AgentDiscussionInviteResult } from "@/components/partners/AgentDiscussionInviteResult";
 import { RemcardApiError } from "@/lib/api-client";
 import { getAppUrl } from "@/lib/config";
@@ -34,6 +42,7 @@ import type { MiniAppEmbeddedContext } from "@/lib/mini-app/embedded-context";
 import type { MiniAppPlatform } from "@/lib/mini-app/types";
 import {
   buildInviteShareText,
+  DEFAULT_MINI_INVITE_LINK_DIRECTION,
   DISCUSSION_MESSAGE_TEMPLATES,
   armMiniInviteRecoveryGuard,
   clearMiniInviteDraft,
@@ -42,9 +51,12 @@ import {
   formatInviteExpiry,
   INTENDED_PARTNER_OPTIONS,
   isInviteCreateUnknownOutcome,
+  MINI_INVITE_LINK_DIRECTIONS,
   MINI_INVITE_UNKNOWN_OUTCOME_HINT,
   miniInviteDraftKey,
+  miniInviteLinkDirectionMeta,
   miniInviteRecoveryKey,
+  normalizeMiniInviteLinkDirection,
   readMiniInviteDraft,
   readMiniInviteRecoveryPending,
   stepFieldErrors,
@@ -52,9 +64,20 @@ import {
   writeMiniInviteDraft,
   type IntendedPartnerType,
   type MiniInviteCreateResult,
+  type MiniInviteLinkDirection,
 } from "@/lib/mini-app/invite-wizard";
 import { MiniAppSubpage } from "./MiniAppSubpage";
 import styles from "./mini-app.module.css";
+
+type Step = 1 | 2 | 3;
+
+type FixtureWizardSeed = {
+  step?: Step;
+  partnerName?: string;
+  intendedType?: IntendedPartnerType;
+  direction?: MiniInviteLinkDirection;
+  note?: string;
+};
 
 type Props = {
   actorUserId: string;
@@ -66,9 +89,11 @@ type Props = {
   onOpenLink?: (url: string) => void;
   /** Dev fixture: skip network and open ready screen */
   fixtureInviteLink?: string | null;
+  /** Dev fixture: open wizard with synthetic invite-context (no network). */
+  fixtureInviteContext?: MiniAppInviteContextResponse | null;
+  /** Dev fixture: initial wizard fields when fixtureInviteContext is set. */
+  fixtureSeed?: FixtureWizardSeed | null;
 };
-
-type Step = 1 | 2 | 3;
 
 const STEP_LABELS = ["Партнёр", "Сообщение", "Проверка"] as const;
 
@@ -123,25 +148,50 @@ export function MiniAppInvitePartner({
   onBack,
   onOpenLink = (url) => { window.open(url, "_blank", "noopener,noreferrer"); },
   fixtureInviteLink,
+  fixtureInviteContext,
+  fixtureSeed,
 }: Props) {
   const apiOpts = useMemo(
     () => ({ embeddedContext, branchId: branchId ?? undefined }),
     [embeddedContext, branchId],
   );
 
-  const [contextLoading, setContextLoading] = useState(!fixtureInviteLink);
+  const fixtureDirection = normalizeMiniInviteLinkDirection(
+    fixtureSeed?.direction ?? DEFAULT_MINI_INVITE_LINK_DIRECTION,
+  );
+  const fixtureType = (fixtureSeed?.intendedType ?? "") as IntendedPartnerType;
+
+  const [contextLoading, setContextLoading] = useState(
+    !fixtureInviteLink && !fixtureInviteContext,
+  );
   const [contextError, setContextError] = useState("");
   const [contextBlocked, setContextBlocked] = useState("");
-  const [inviteContext, setInviteContext] = useState<MiniAppInviteContextResponse | null>(null);
+  const [inviteContext, setInviteContext] = useState<MiniAppInviteContextResponse | null>(
+    fixtureInviteContext ?? null,
+  );
   const [planResult, setPlanResult] = useState<{
     type: IntendedPartnerType;
+    direction: MiniInviteLinkDirection;
     plan?: MiniAppInviteContextResponse["categoryPlan"];
     error?: string;
-  } | null>(null);
+  } | null>(() =>
+    fixtureInviteContext && fixtureType
+      ? {
+          type: fixtureType,
+          direction: fixtureDirection,
+          plan: fixtureInviteContext.categoryPlan,
+        }
+      : null,
+  );
 
-  const [step, setStep] = useState<Step>(1);
-  const [partnerName, setPartnerName] = useState("");
-  const [intendedType, setIntendedType] = useState<IntendedPartnerType>("");
+  const [step, setStep] = useState<Step>(fixtureSeed?.step ?? 1);
+  const [partnerName, setPartnerName] = useState(fixtureSeed?.partnerName ?? "");
+  const [intendedType, setIntendedType] = useState<IntendedPartnerType>(fixtureType);
+  const [direction, setDirection] = useState<MiniInviteLinkDirection>(
+    fixtureInviteContext?.kind === "terms" || fixtureSeed?.direction
+      ? fixtureDirection
+      : DEFAULT_MINI_INVITE_LINK_DIRECTION,
+  );
   const [templateId, setTemplateId] = useState("short");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [createError, setCreateError] = useState("");
@@ -149,6 +199,9 @@ export function MiniAppInvitePartner({
   const [creating, setCreating] = useState(false);
   const createInFlight = useRef(false);
   const draftToRestore = useRef<ReturnType<typeof readMiniInviteDraft>>(null);
+  const planFetchKeyRef = useRef<string | null>(
+    fixtureInviteContext && fixtureType ? `${fixtureType}|${fixtureDirection}` : null,
+  );
   const [created, setCreated] = useState<MiniInviteCreateResult | null>(null);
   const [statusText, setStatusText] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
@@ -158,9 +211,11 @@ export function MiniAppInvitePartner({
   const noteMax = inviteContext?.noteMaxLength ?? 400;
 
   const needsTypedPlan = kind === "terms" && Boolean(intendedType);
-  const typedPlan = planResult?.type === intendedType ? planResult : null;
+  const typedPlan =
+    planResult?.type === intendedType && planResult?.direction === direction ? planResult : null;
   const serverPlan = needsTypedPlan ? typedPlan?.plan : inviteContext?.categoryPlan;
   const termsError = typedPlan?.error || serverPlan?.error;
+  const directionMeta = miniInviteLinkDirectionMeta(direction);
   const draftKey = miniInviteDraftKey(platform, branchId, actorUserId);
   const recoveryKey = useMemo(
     () =>
@@ -177,7 +232,7 @@ export function MiniAppInvitePartner({
     readMiniInviteRecoveryPending(recoveryKey),
   );
 
-  const formTargetKey = `mini:link:${intendedType || "none"}:${(serverPlan?.categories ?? []).join("\0")}`;
+  const formTargetKey = `mini:link:${intendedType || "none"}:${direction}:${(serverPlan?.categories ?? []).join("\0")}`;
   const resetKey = buildInviteFormResetKey(
     formTargetKey,
     serverPlan?.categories ?? [],
@@ -189,9 +244,13 @@ export function MiniAppInvitePartner({
       resetKey,
       categories: serverPlan?.categories ?? [],
       blockedReason: serverPlan?.error,
+      note: fixtureSeed?.note ?? "",
     },
     (initial) =>
-      createInitialInviteFormState(initial.resetKey, initial.categories, initial.blockedReason),
+      updateInviteNote(
+        createInitialInviteFormState(initial.resetKey, initial.categories, initial.blockedReason),
+        initial.note,
+      ),
   );
 
   const termsLoading = needsTypedPlan &&
@@ -227,8 +286,32 @@ export function MiniAppInvitePartner({
         note: "Текст приглашения из фикстуры",
         kind: isDiscussion ? "discussion" : "terms",
         intendedType: "",
+        ...(isDiscussion ? {} : { direction: DEFAULT_MINI_INVITE_LINK_DIRECTION }),
         termsSummary: isDiscussion ? [] : [{ category: "doors", excluded: false, percent: 12 }],
       });
+      return;
+    }
+    if (fixtureInviteContext) {
+      setInviteContext(fixtureInviteContext);
+      const seed = fixtureSeed ?? {};
+      const seededDirection = normalizeMiniInviteLinkDirection(
+        seed.direction ?? DEFAULT_MINI_INVITE_LINK_DIRECTION,
+      );
+      const seededType = (seed.intendedType ?? "") as IntendedPartnerType;
+      if (seed.step) setStep(seed.step);
+      if (seed.partnerName != null) setPartnerName(seed.partnerName);
+      if (seed.intendedType != null) setIntendedType(seededType);
+      if (fixtureInviteContext.kind === "terms") setDirection(seededDirection);
+      if (seed.note != null) dispatch({ type: "set_note", note: seed.note });
+      if (seededType) {
+        setPlanResult({
+          type: seededType,
+          direction: seededDirection,
+          plan: fixtureInviteContext.categoryPlan,
+        });
+        planFetchKeyRef.current = `${seededType}|${seededDirection}`;
+      }
+      setContextLoading(false);
       return;
     }
     let cancelled = false;
@@ -245,9 +328,12 @@ export function MiniAppInvitePartner({
           setStep(Math.min(3, Math.max(1, stored.step)) as Step);
           setPartnerName(stored.partnerName);
           setIntendedType(stored.intendedType);
+          if (ctx.kind === "terms") {
+            setDirection(normalizeMiniInviteLinkDirection(stored.direction));
+            draftToRestore.current = stored;
+          }
           setTemplateId(stored.templateId);
           dispatch({ type: "set_note", note: stored.note });
-          if (ctx.kind === "terms") draftToRestore.current = stored;
         }
       } catch (caught) {
         if (!cancelled) {
@@ -265,35 +351,72 @@ export function MiniAppInvitePartner({
     return () => {
       cancelled = true;
     };
-  }, [apiOpts, draftKey, fixtureInviteLink, platform]);
+  }, [apiOpts, draftKey, fixtureInviteContext, fixtureInviteLink, fixtureSeed, platform]);
 
   useEffect(() => {
-    if (fixtureInviteLink || kind !== "terms" || !intendedType) return;
+    if (fixtureInviteLink || fixtureInviteContext || !inviteContext || inviteContext.kind !== "terms") {
+      return;
+    }
+    const fetchKey = `${intendedType}|${direction}`;
+    // Initial context already carries the default-incoming plan; skip a duplicate GET
+    // until the user picks a type or changes direction (or a restored draft needs it).
+    if (
+      !intendedType &&
+      direction === DEFAULT_MINI_INVITE_LINK_DIRECTION &&
+      planFetchKeyRef.current === null
+    ) {
+      planFetchKeyRef.current = fetchKey;
+      return;
+    }
+    if (planFetchKeyRef.current === fetchKey) return;
+    planFetchKeyRef.current = fetchKey;
     let cancelled = false;
     void (async () => {
       try {
         const ctx = await miniAppFetchInviteContext(platform, {
           ...apiOpts,
-          intendedPartnerType: intendedType,
+          ...(intendedType ? { intendedPartnerType: intendedType } : {}),
+          direction,
         });
-        if (!cancelled) setPlanResult({ type: intendedType, plan: ctx.categoryPlan });
+        if (cancelled) return;
+        if (intendedType) {
+          setPlanResult({ type: intendedType, direction, plan: ctx.categoryPlan });
+        } else {
+          setInviteContext((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  categoryPlan: ctx.categoryPlan,
+                  ...(ctx.direction ? { direction: ctx.direction } : {}),
+                }
+              : ctx,
+          );
+        }
       } catch {
-        if (!cancelled) {
-          setPlanResult({ type: intendedType, error: "Не удалось загрузить условия. Вернитесь к выбору типа партнёра и выберите его снова." });
+        if (!cancelled && intendedType) {
+          setPlanResult({
+            type: intendedType,
+            direction,
+            error:
+              "Не удалось загрузить условия. Вернитесь к выбору типа партнёра и выберите его снова.",
+          });
         }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [apiOpts, fixtureInviteLink, intendedType, kind, platform]);
+  }, [apiOpts, direction, fixtureInviteLink, intendedType, inviteContext, platform]);
 
   useEffect(() => {
     if (fixtureInviteLink || created || !inviteContext || termsLoading || (kind === "terms" && termsError)) return;
     const draft = draftToRestore.current;
     if (draft) {
       draftToRestore.current = null;
-      if (draft.intendedType === intendedType) {
+      if (
+        draft.intendedType === intendedType &&
+        normalizeMiniInviteLinkDirection(draft.direction) === direction
+      ) {
         form.rows.forEach((row, index) => {
           const saved = draft.rows.find(({ category }) => category === row.category);
           if (!saved) return;
@@ -303,7 +426,16 @@ export function MiniAppInvitePartner({
         return;
       }
     }
-    if (!draftIsDirty({ ready: false, step, name: partnerName, note: form.note, intendedType })) {
+    if (
+      !draftIsDirty({
+        ready: false,
+        step,
+        name: partnerName,
+        note: form.note,
+        intendedType,
+        direction: kind === "terms" ? direction : undefined,
+      })
+    ) {
       return;
     }
     writeMiniInviteDraft(draftKey, {
@@ -311,6 +443,7 @@ export function MiniAppInvitePartner({
       step,
       partnerName,
       intendedType,
+      ...(kind === "terms" ? { direction } : {}),
       templateId,
       note: form.note,
       generalConfirmed: false,
@@ -322,6 +455,7 @@ export function MiniAppInvitePartner({
     });
   }, [
     created,
+    direction,
     draftKey,
     fixtureInviteLink,
     form.note,
@@ -342,6 +476,7 @@ export function MiniAppInvitePartner({
     name: partnerName,
     note: form.note,
     intendedType,
+    direction: kind === "terms" ? direction : undefined,
   });
 
   const requestBack = useCallback(() => {
@@ -455,6 +590,7 @@ export function MiniAppInvitePartner({
             note: trimmedNote || null,
             terms,
             recipientLabel: trimmedName || null,
+            direction,
           },
           apiOpts,
         );
@@ -470,6 +606,7 @@ export function MiniAppInvitePartner({
           note: trimmedNote,
           kind: "terms",
           intendedType,
+          direction: normalizeMiniInviteLinkDirection(result.direction ?? direction),
           termsSummary: terms.map((t) => ({
             category: t.category,
             excluded: Boolean(t.isExcluded),
@@ -542,6 +679,10 @@ export function MiniAppInvitePartner({
     const terms = created.termsSummary.filter(({ excluded }) => !excluded).map(({ category, percent }) =>
       `${categoryLabel(category)}: ${percent}%`,
     ).join("\n");
+    const readyDirection =
+      created.kind === "terms" && created.direction
+        ? miniInviteLinkDirectionMeta(created.direction)
+        : null;
     const galleryUrl = new URL(partnersSearchUrl, getAppUrl());
     galleryUrl.searchParams.set("invites", "1");
     return (
@@ -550,6 +691,15 @@ export function MiniAppInvitePartner({
         onBack={requestBack}
       >
         <div className={styles.inviteFlow} data-testid="invite-ready">
+          {readyDirection ? (
+            <p
+              className={styles.inviteDirectionReady}
+              data-testid="invite-ready-direction"
+              data-dir={created.direction}
+            >
+              {readyDirection.reviewLine}
+            </p>
+          ) : null}
           <AgentDiscussionInviteResult
             compact
             snapshot={{
@@ -631,6 +781,34 @@ export function MiniAppInvitePartner({
             ) : null}
             {kind === "terms" ? (
               <>
+                <div
+                  className={styles.inviteDirectionBlock}
+                  data-testid="mini-invite-direction"
+                  data-dir={direction}
+                >
+                  <p className={styles.miniFieldLabel}>Кто кого рекомендует</p>
+                  <div className={styles.inviteChips} role="group" aria-label="Кто кого рекомендует">
+                    {MINI_INVITE_LINK_DIRECTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        className={styles.inviteChip}
+                        aria-pressed={direction === opt.value}
+                        data-testid={`mini-invite-direction-${opt.value}`}
+                        onClick={() => {
+                          if (direction === opt.value) return;
+                          setPlanResult(null);
+                          setDirection(opt.value);
+                        }}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className={styles.footnote} data-testid="mini-invite-direction-hint">
+                    {directionMeta.hint}
+                  </p>
+                </div>
                 <label className={styles.miniField}>
                   <span className={styles.miniFieldLabel}>Предполагаемый тип партнёра</span>
                   <select
@@ -758,9 +936,22 @@ export function MiniAppInvitePartner({
               title="Кого приглашаете"
               body={partnerName.trim()}
               extra={
-                kind === "terms"
-                  ? INTENDED_PARTNER_OPTIONS.find((o) => o.value === intendedType)?.label
-                  : undefined
+                kind === "terms" ? (
+                  <>
+                    {INTENDED_PARTNER_OPTIONS.find((o) => o.value === intendedType)?.label ? (
+                      <p className={styles.infoCardText}>
+                        {INTENDED_PARTNER_OPTIONS.find((o) => o.value === intendedType)?.label}
+                      </p>
+                    ) : null}
+                    <p
+                      className={styles.infoCardText}
+                      data-testid="invite-review-direction"
+                      data-dir={direction}
+                    >
+                      {directionMeta.reviewLine}
+                    </p>
+                  </>
+                ) : undefined
               }
               editLabel="Изменить имя партнёра"
               onEdit={() => gotoStep(1)}
@@ -870,7 +1061,7 @@ function MotionlessInfoCard(props: {
   testId?: string;
   title: string;
   body: string;
-  extra?: string;
+  extra?: ReactNode;
   editLabel?: string;
   onEdit?: () => void;
 }) {
@@ -881,7 +1072,7 @@ function MotionlessInfoCard(props: {
     >
       <p className={styles.fieldLabel}>{props.title}</p>
       <strong>{props.body}</strong>
-      {props.extra ? <p className={styles.infoCardText}>{props.extra}</p> : null}
+      {props.extra}
       {props.editLabel && props.onEdit ? (
         <button type="button" className={styles.inviteEditLink} onClick={props.onEdit}>
           {props.editLabel}

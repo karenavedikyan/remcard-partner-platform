@@ -332,6 +332,8 @@ export async function miniAppStoreOrderSubmitWithMeta(
   });
 }
 
+export type MiniAppInviteLinkDirection = "incoming" | "outgoing";
+
 export type MiniAppInviteContextResponse = {
   kind: "discussion" | "terms";
   nameMaxLength: number;
@@ -348,15 +350,21 @@ export type MiniAppInviteContextResponse = {
     requiresIntendedType: boolean;
     error?: string;
   };
+  /** Optional until backend ships direction on every response. */
+  direction?: MiniAppInviteLinkDirection;
 };
 
 export async function miniAppFetchInviteContext(
   platform: MiniAppPlatform,
-  opts?: MiniAppCallOptions & { intendedPartnerType?: string | null },
+  opts?: MiniAppCallOptions & {
+    intendedPartnerType?: string | null;
+    direction?: MiniAppInviteLinkDirection | null;
+  },
 ): Promise<MiniAppInviteContextResponse> {
   const params: Record<string, string> = { host: platform };
   if (opts?.branchId) params.branchId = opts.branchId;
   if (opts?.intendedPartnerType) params.intendedPartnerType = opts.intendedPartnerType;
+  if (opts?.direction) params.direction = opts.direction;
   return remcardFetch<MiniAppInviteContextResponse>("/api/pro/mini-app/partnership/invite-context", {
     searchParams: params,
     extraHeaders: miniHeaders(platform, opts),
@@ -391,6 +399,8 @@ export type MiniAppLinkInviteCreateResponse = {
   token: string;
   expiresAt: string;
   previewPath: string;
+  /** Optional until backend always echoes direction. */
+  direction?: MiniAppInviteLinkDirection;
 };
 
 export async function miniAppCreateLinkInvite(

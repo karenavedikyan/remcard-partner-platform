@@ -1208,6 +1208,20 @@
   box-shadow: 0 0 0 1px #9f1239;
 }
 
+.inviteDirectionBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.inviteDirectionReady {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #3a2f35;
+  line-height: 1.4;
+}
+
 .inviteCounter {
   display: flex;
   justify-content: space-between;

@@ -6,6 +6,7 @@ import * as api from "@/lib/mini-app/api";
 import { RemcardApiError } from "@/lib/api-client";
 import {
   clearMiniInviteRecoveryGuard,
+  miniInviteDraftKey,
   miniInviteRecoveryKey,
 } from "@/lib/mini-app/invite-wizard";
 
@@ -161,6 +162,7 @@ describe("MiniAppInvitePartner wizard", () => {
     await waitFor(() => expect(api.miniAppCreateLinkInvite).toHaveBeenCalled());
     const body = vi.mocked(api.miniAppCreateLinkInvite).mock.calls[0]![1];
     expect(body.intendedPartnerType).toBe("MASTER");
+    expect(body.direction).toBe("incoming");
     expect(body.terms).toEqual(
       expect.arrayContaining([expect.objectContaining({ category: "doors", storePercent: 10 })]),
     );
@@ -308,5 +310,152 @@ describe("MiniAppInvitePartner wizard", () => {
     expect(screen.getByTestId("mini-invite-create")).not.toBeDisabled();
     await user.click(screen.getByTestId("mini-invite-create"));
     expect(api.miniAppCreateDiscussionInvite).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows direction chips for terms and hides them for discussion", async () => {
+    vi.mocked(api.miniAppFetchInviteContext).mockResolvedValue({
+      kind: "terms",
+      nameMaxLength: 80,
+      noteMaxLength: 400,
+      inviterBusinessSide: {
+        principalUserId: "store-1",
+        partnerType: "STORE",
+        storeCategories: ["doors"],
+        specializations: [],
+        tradeTermCategories: ["doors"],
+      },
+      categoryPlan: { categories: ["doors"], requiresIntendedType: true },
+    });
+    const user = userEvent.setup();
+    const { unmount } = render(<MiniAppInvitePartner {...baseProps} />);
+    await screen.findByTestId("mini-invite-direction");
+    expect(screen.getByTestId("mini-invite-direction")).toHaveAttribute("data-dir", "incoming");
+    expect(screen.getByTestId("mini-invite-direction-hint")).toHaveTextContent(
+      /Партнёр выдаёт сертификаты/,
+    );
+    await user.click(screen.getByTestId("mini-invite-direction-outgoing"));
+    expect(screen.getByTestId("mini-invite-direction")).toHaveAttribute("data-dir", "outgoing");
+    expect(screen.getByTestId("mini-invite-direction-hint")).toHaveTextContent(
+      /Вы выдаёте сертификаты/,
+    );
+    unmount();
+
+    vi.mocked(api.miniAppFetchInviteContext).mockResolvedValue({
+      kind: "discussion",
+      nameMaxLength: 120,
+      noteMaxLength: 500,
+      inviterBusinessSide: null,
+      categoryPlan: { categories: [], requiresIntendedType: false },
+    });
+    render(<MiniAppInvitePartner {...baseProps} actorUserId="agent-actor" />);
+    await screen.findByTestId("mini-invite-wizard");
+    expect(screen.queryByTestId("mini-invite-direction")).toBeNull();
+  });
+
+  it("refetches categoryPlan with direction and sends direction on create", async () => {
+    const baseCtx = {
+      kind: "terms" as const,
+      nameMaxLength: 80,
+      noteMaxLength: 400,
+      inviterBusinessSide: {
+        principalUserId: "store-1",
+        partnerType: "STORE" as const,
+        storeCategories: ["doors"],
+        specializations: [] as string[],
+        tradeTermCategories: ["doors"],
+      },
+      categoryPlan: { categories: ["doors"], requiresIntendedType: true },
+    };
+    vi.mocked(api.miniAppFetchInviteContext)
+      .mockResolvedValueOnce(baseCtx)
+      .mockResolvedValueOnce({
+        ...baseCtx,
+        categoryPlan: { categories: ["doors"], requiresIntendedType: true },
+        direction: "incoming",
+      })
+      .mockResolvedValueOnce({
+        ...baseCtx,
+        categoryPlan: { categories: ["plumbing"], requiresIntendedType: true },
+        direction: "outgoing",
+      });
+    vi.mocked(api.miniAppCreateLinkInvite).mockResolvedValue({
+      inviteId: "l-dir",
+      token: "tok-dir",
+      expiresAt: "2099-06-01T00:00:00.000Z",
+      previewPath: "/invite/tok-dir",
+      direction: "outgoing",
+    });
+    const user = userEvent.setup();
+    render(<MiniAppInvitePartner {...baseProps} />);
+    await screen.findByTestId("mini-invite-wizard");
+    await user.type(screen.getByTestId("mini-invite-name"), "Партнёр Направление");
+    await user.selectOptions(screen.getByTestId("mini-invite-type"), "MASTER");
+    await waitFor(() =>
+      expect(api.miniAppFetchInviteContext).toHaveBeenCalledWith(
+        "telegram",
+        expect.objectContaining({ intendedPartnerType: "MASTER", direction: "incoming" }),
+      ),
+    );
+    await user.click(screen.getByTestId("mini-invite-direction-outgoing"));
+    await waitFor(() =>
+      expect(api.miniAppFetchInviteContext).toHaveBeenCalledWith(
+        "telegram",
+        expect.objectContaining({ intendedPartnerType: "MASTER", direction: "outgoing" }),
+      ),
+    );
+    await user.click(screen.getByTestId("mini-invite-next-1"));
+    fireEvent.change(screen.getByTestId("mini-invite-note"), {
+      target: { value: "Текст с направлением" },
+    });
+    await user.click(screen.getByTestId("mini-invite-next-2"));
+    expect(screen.getByTestId("invite-review-direction")).toHaveTextContent(
+      /Мы рекомендуем · ваши клиенты/,
+    );
+    await waitFor(() => expect(screen.getByTestId("mini-invite-create")).not.toBeDisabled());
+    await user.click(screen.getByTestId("mini-invite-create"));
+    await waitFor(() => expect(api.miniAppCreateLinkInvite).toHaveBeenCalled());
+    expect(vi.mocked(api.miniAppCreateLinkInvite).mock.calls[0]![1]).toEqual(
+      expect.objectContaining({ direction: "outgoing" }),
+    );
+    expect(await screen.findByTestId("invite-ready-direction")).toHaveAttribute(
+      "data-dir",
+      "outgoing",
+    );
+  });
+
+  it("restores direction from the draft after remount", async () => {
+    const baseCtx = {
+      kind: "terms" as const,
+      nameMaxLength: 80,
+      noteMaxLength: 400,
+      inviterBusinessSide: {
+        principalUserId: "store-1",
+        partnerType: "STORE" as const,
+        storeCategories: ["doors"],
+        specializations: [] as string[],
+        tradeTermCategories: ["doors"],
+      },
+      categoryPlan: { categories: ["doors"], requiresIntendedType: true },
+    };
+    vi.mocked(api.miniAppFetchInviteContext).mockResolvedValue(baseCtx);
+    const draftKey = miniInviteDraftKey(baseProps.platform, baseProps.branchId, baseProps.actorUserId);
+    const user = userEvent.setup();
+    const { unmount } = render(<MiniAppInvitePartner {...baseProps} />);
+    await screen.findByTestId("mini-invite-wizard");
+    await user.type(screen.getByTestId("mini-invite-name"), "Черновик");
+    await user.click(screen.getByTestId("mini-invite-direction-outgoing"));
+    await user.selectOptions(screen.getByTestId("mini-invite-type"), "STORE");
+    await waitFor(() => {
+      const raw = sessionStorage.getItem(draftKey);
+      expect(raw).toContain('"direction":"outgoing"');
+      expect(raw).toContain("Черновик");
+    });
+    unmount();
+    render(<MiniAppInvitePartner {...baseProps} />);
+    expect(await screen.findByTestId("mini-invite-direction")).toHaveAttribute(
+      "data-dir",
+      "outgoing",
+    );
+    expect(screen.getByTestId("mini-invite-name")).toHaveValue("Черновик");
   });
 });

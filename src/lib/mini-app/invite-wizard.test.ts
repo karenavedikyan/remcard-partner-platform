@@ -4,10 +4,13 @@ import {
   armMiniInviteRecoveryGuard,
   buildInviteShareText,
   clearMiniInviteRecoveryGuard,
+  DEFAULT_MINI_INVITE_LINK_DIRECTION,
   discussionTemplateText,
   draftIsDirty,
   isInviteCreateUnknownOutcome,
+  miniInviteLinkDirectionMeta,
   miniInviteRecoveryKey,
+  normalizeMiniInviteLinkDirection,
   readMiniInviteRecoveryPending,
   stepFieldErrors,
   termsTemplateText,
@@ -66,6 +69,33 @@ describe("mini-app invite wizard helpers", () => {
     expect(draftIsDirty({ ready: true, step: 3, name: "x", note: "y", intendedType: "STORE" })).toBe(
       false,
     );
+    expect(
+      draftIsDirty({
+        ready: false,
+        step: 1,
+        name: "",
+        note: "",
+        intendedType: "",
+        direction: "outgoing",
+      }),
+    ).toBe(true);
+    expect(
+      draftIsDirty({
+        ready: false,
+        step: 1,
+        name: "",
+        note: "",
+        intendedType: "",
+        direction: "incoming",
+      }),
+    ).toBe(false);
+  });
+
+  it("normalizes link-invite direction and review copy", () => {
+    expect(normalizeMiniInviteLinkDirection(undefined)).toBe(DEFAULT_MINI_INVITE_LINK_DIRECTION);
+    expect(normalizeMiniInviteLinkDirection("outgoing")).toBe("outgoing");
+    expect(miniInviteLinkDirectionMeta("incoming").reviewLine).toMatch(/клиенты партнёра/);
+    expect(miniInviteLinkDirectionMeta("outgoing").reviewLine).toMatch(/ваши клиенты/);
   });
 
   it("uses role templates without demo URLs", () => {
