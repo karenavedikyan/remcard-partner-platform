@@ -213,6 +213,14 @@ function U(e, t = "success") {
       : (document.querySelector("dialog[open]") || document.body).append(X),
     (jt = setTimeout(Re, 8e3)));
 }
+function invitationShareBlock(partnerName, terms, comment) {
+  const lines = terms ? terms.rates.filter(x => !x.isExcluded).map(x => `${x.name}: ${x.rate}%`).join("\n") : "";
+  const text = `Здравствуйте, ${partnerName}! ${String(Ue()).replace(/\s*·\s*демо$/i,"")} приглашает вас к сотрудничеству в RemCard.\n` +
+    (terms ? `Предлагаю такие условия за рекомендации:\n${lines}\nСрок скидки: ${terms.days} дн. Покупок: ${terms.operations}.\n` : "Предлагаю обсудить условия сотрудничества.\n") +
+    (comment ? `\n${comment}\n` : "") +
+    `\nПриглашение уже ждёт вас в кабинете: войдите в RemCard и откройте раздел «Партнёры» -> «Входящие». Повторная регистрация не нужна.\nhttps://prof.remcard.ru/partners`;
+  return `<section class="invite-share" data-testid="invite-share"><h3>Партнёр получит уведомление</h3><p class="small">В кабинете RemCard, а также в MAX или Telegram, если мессенджер подключён в его профиле. Принять приглашение он сможет в разделе «Партнёры» -> «Входящие».</p><h3>Знаете партнёра лично?</h3><p class="small">Отправьте ему то же предложение сами: скопируйте готовый текст и вставьте в мессенджер.</p><label class="field">Готовый текст<textarea id="share-copy" rows="8" readonly>${r(text)}</textarea></label>${d("Скопировать текст", "copy-link-message", "primary")}<p class="small" id="copy-result" role="status"></p></section>`;
+}
 async function Qe(e, t, a, s) {
   if (e.disabled) return;
   e.dataset.copyLabel ||= e.textContent;
@@ -6120,7 +6128,7 @@ document.addEventListener("submit", (e) => {
         T(),
         E(
           "Приглашение подготовлено",
-          `<h3>${t.name}</h3><p>Демонстрационное приглашение адресовано выбранному профилю RemCard. Партнёр увидит предложение в кабинете, повторная регистрация не нужна.</p><span class="pill">Ожидает ответа \xB7 демо</span>${invitationSnapshot(ownReceivingTerms,invitationCommentText)}<div class="row">${d("Карточка приглашения", `link-open:${s}`)}${d("Назад к поиску", "partner-hub", "ghost")}${Z ? d("Вернуться к сертификату", "cert-return", "primary") : ""}</div><small>Реальное уведомление не отправлялось.</small>`,
+          `<h3>${t.name}</h3><p>Демонстрационное приглашение адресовано выбранному профилю RemCard. Партнёр увидит предложение в кабинете, повторная регистрация не нужна.</p><span class="pill">Ожидает ответа \xB7 демо</span>${invitationSnapshot(ownReceivingTerms,invitationCommentText)}${invitationShareBlock(t.name,ownReceivingTerms,invitationCommentText)}<div class="row">${d("Карточка приглашения", `link-open:${s}`)}${d("Назад к поиску", "partner-hub", "ghost")}${Z ? d("Вернуться к сертификату", "cert-return", "primary") : ""}</div><small>Реальное уведомление не отправлялось.</small>`,
         ));
       return;
     }
