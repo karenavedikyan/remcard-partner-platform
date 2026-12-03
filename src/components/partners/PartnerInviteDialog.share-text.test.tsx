@@ -169,4 +169,73 @@ describe("PartnerInviteDialog share text after send", () => {
     expect(value).toContain("https://prof.example/partners");
     expect(value.trim().endsWith("https://prof.example/partners")).toBe(true);
   });
+
+  it("uses the specialist display name in share text, never «я» or «Мы»", async () => {
+    const specialistProfile = {
+      user: {
+        id: "me-spec",
+        partnerType: "MASTER",
+        partnerActivities: ["SERVICE"],
+        displayName: "Мастер Иван",
+        storeCategories: ["doors"],
+        specializations: ["L1-9"],
+      },
+      organization: null,
+      programs: [],
+    } as unknown as ProProfileResponse;
+    render(
+      <PartnerInviteDialog
+        target={company}
+        meProfile={specialistProfile}
+        busy={false}
+        onClose={vi.fn()}
+        onSent={vi.fn()}
+        showSentState
+        audience="specialist-r04"
+        initialDirection="INVITER_RECEIVES"
+      />,
+    );
+    // Context may still use usLabel («я» / displayName); share text must use inviterShareName.
+    expect(screen.getByRole("heading", { name: "Пригласить рекомендовать меня" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Отправить запрос" }));
+    const value = (await screen.findByTestId("partner-direct-invite-share-text") as HTMLTextAreaElement)
+      .value;
+    expect(value).toContain("Мастер Иван приглашает вас к сотрудничеству в RemCard.");
+    expect(value).not.toMatch(/\bя приглашает/);
+    expect(value).not.toContain("Мы приглашает");
+  });
+
+  it("falls back to RemCard in share text when specialist usLabel would be «я»", async () => {
+    const namelessSpecialist = {
+      user: {
+        id: "me-spec-empty",
+        partnerType: "MASTER",
+        partnerActivities: ["SERVICE"],
+        displayName: "  ",
+        storeCategories: ["doors"],
+        specializations: [],
+      },
+      organization: null,
+      programs: [],
+    } as unknown as ProProfileResponse;
+    render(
+      <PartnerInviteDialog
+        target={company}
+        meProfile={namelessSpecialist}
+        busy={false}
+        onClose={vi.fn()}
+        onSent={vi.fn()}
+        showSentState
+        audience="specialist-r04"
+        initialDirection="INVITER_RECEIVES"
+      />,
+    );
+    expect(screen.getByTestId("partner-invite-direction-context")).toHaveTextContent("«я»");
+    await userEvent.click(screen.getByRole("button", { name: "Отправить запрос" }));
+    const value = (await screen.findByTestId("partner-direct-invite-share-text") as HTMLTextAreaElement)
+      .value;
+    expect(value).toContain("RemCard приглашает вас к сотрудничеству в RemCard.");
+    expect(value).not.toMatch(/\bя приглашает/);
+    expect(value).not.toContain("Мы приглашает");
+  });
 });

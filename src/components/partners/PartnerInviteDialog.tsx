@@ -219,6 +219,11 @@ export function PartnerInviteDialog({
       : meProfile.organization?.name?.trim() ||
         meProfile.user.displayName?.trim() ||
         "Мы";
+  /** Share-text sender name (like PartnerLinkInvitePanel.inviterShareName); not usLabel. */
+  const inviterShareName =
+    meProfile.organization?.name?.trim() ||
+    meProfile.user.displayName?.trim() ||
+    "RemCard";
   const [offer, setOffer] = useState<InviteOfferForm>(defaultInviteOfferForm);
   const offerTouched = useRef(false);
   const receivingDraftRef = useRef<InviteFormSnapshot | null>(null);
@@ -445,7 +450,7 @@ export function PartnerInviteDialog({
       title: partnerTitle(target),
       meta: targetMeta,
       note: form.note.trim(),
-      inviterName: usLabel,
+      inviterName: inviterShareName,
       terms:
         agentCooperationRequest || issuerRequest ? [] : inviteRowsToTerms(activeInviteRows(form)),
       restrictions:
