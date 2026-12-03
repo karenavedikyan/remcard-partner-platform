@@ -97,9 +97,42 @@ describe("recommendation-create-draft", () => {
     expect(loaded?.discountDrafts["store-1::doors"]).toBe("4");
     expect(loaded?.validityPreset).toBe("6");
     expect(loaded?.partnerSearchQuery).toBe("");
-    expect(loaded?.specialistStep).toBe(1);
+    expect(loaded?.specialistStep).toBeUndefined();
     expect(loaded?.selectedCategoryKeys).toEqual({});
     expect(recommendationCreateDraftKey(scopeA)).not.toBe(v2Key);
+  });
+
+  it("accepts legacy specialistStep=2 without failing and does not require it on save", () => {
+    sessionStorage.setItem(
+      recommendationCreateDraftKey(scopeA),
+      JSON.stringify({
+        v: 3,
+        userId: "u1",
+        organizationId: null,
+        branchId: null,
+        savedAt: Date.now(),
+        selectedKeys: ["store-1:part-1"],
+        discountDrafts: { "store-1::doors": "4" },
+        validityPreset: "3",
+        specialistStep: 2,
+        selectedCategoryKeys: { "store-1::doors": true },
+        privateAlias: "Черновик",
+      }),
+    );
+    const loaded = loadRecommendationCreateDraft(scopeA);
+    expect(loaded?.specialistStep).toBe(2);
+    expect(loaded?.selectedKeys).toEqual(["store-1:part-1"]);
+    expect(loaded?.privateAlias).toBe("Черновик");
+
+    saveRecommendationCreateDraft(scopeA, {
+      selectedKeys: ["store-1:part-1"],
+      discountDrafts: { "store-1::doors": "4" },
+      validityPreset: "3",
+      selectedCategoryKeys: { "store-1::doors": true },
+      privateAlias: "Черновик",
+    });
+    const raw = JSON.parse(sessionStorage.getItem(recommendationCreateDraftKey(scopeA))!);
+    expect(raw.specialistStep).toBeUndefined();
   });
 
   it("prefers v3 over legacy v2 in the same scope", () => {

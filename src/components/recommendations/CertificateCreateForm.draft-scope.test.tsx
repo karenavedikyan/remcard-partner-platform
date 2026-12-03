@@ -164,6 +164,7 @@ describe("CertificateCreateForm draft scope", () => {
     await waitFor(() => {
       const saved = loadRecommendationCreateDraft(scopeSolo);
       expect(saved?.privateAlias).toBe("Мой черновик");
+      expect(saved?.specialistStep).toBeUndefined();
     });
     unmount();
     render(<CertificateCreateForm issuerUi="specialist" presentation="dialog" />);
@@ -176,6 +177,35 @@ describe("CertificateCreateForm draft scope", () => {
     await user.click(screen.getByRole("button", { name: "Далее: скидки" }));
     await user.click(screen.getByTestId("specialist-certificate-create-alias").querySelector("summary")!);
     expect(screen.getByLabelText("Название")).toHaveValue("Мой черновик");
+  });
+
+  it("restores draft on step 1 even when legacy specialistStep was 2", async () => {
+    saveRecommendationCreateDraft(scopeSolo, {
+      selectedKeys: ["store-1:part-1"],
+      discountDrafts: { "store-1::doors": "8" },
+      validityPreset: "6",
+      specialistStep: 2,
+      selectedCategoryKeys: { "store-1::doors": true },
+      privateAlias: "Legacy step",
+    } as never);
+
+    render(<CertificateCreateForm issuerUi="specialist" presentation="dialog" />);
+    await waitFor(() => {
+      expect(screen.getByTestId("specialist-certificate-create-step-1")).toBeVisible();
+    });
+    expect(screen.queryByTestId("specialist-certificate-create-step-2")).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByTestId("specialist-cert-selected-count")).toHaveTextContent("Выбрано: 1");
+    });
+    expect(screen.getByRole("button", { name: "Далее: скидки" })).toBeEnabled();
+
+    await waitFor(() => {
+      const saved = loadRecommendationCreateDraft(scopeSolo);
+      expect(saved?.specialistStep).toBeUndefined();
+      expect(saved?.discountDrafts["store-1::doors"]).toBe("8");
+      expect(saved?.privateAlias).toBe("Legacy step");
+      expect(saved?.selectedCategoryKeys?.["store-1::doors"]).toBe(true);
+    });
   });
 
   it("scope change resets in-memory form and does not copy draft into other scope", async () => {

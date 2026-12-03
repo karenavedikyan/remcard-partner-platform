@@ -20,6 +20,10 @@ export type RecommendationCreateDraft = {
   discountDrafts: Record<string, string>;
   validityPreset: string;
   partnerSearchQuery?: string;
+  /**
+   * Legacy only: older drafts may still carry 1 | 2.
+   * New drafts must not write this field; loaders ignore it (always open on step 1).
+   */
   specialistStep?: 1 | 2;
   selectedCategoryKeys?: Record<string, boolean>;
   /** Owner-only label; never sent to public certificate APIs. */
@@ -93,6 +97,7 @@ function isValidDraftShape(raw: unknown): raw is RecommendationCreateDraft {
   }
   if (typeof o.validityPreset !== "string" || !VALIDITY_PRESETS.has(o.validityPreset)) return false;
   if (o.partnerSearchQuery != null && typeof o.partnerSearchQuery !== "string") return false;
+  // Accept legacy specialistStep without failing; callers ignore the value.
   if (o.specialistStep != null && o.specialistStep !== 1 && o.specialistStep !== 2) return false;
   if (o.selectedCategoryKeys != null) {
     if (typeof o.selectedCategoryKeys !== "object" || Array.isArray(o.selectedCategoryKeys)) return false;
@@ -151,7 +156,6 @@ function migrateLegacyV2Draft(
     discountDrafts: legacy.discountDrafts,
     validityPreset: legacy.validityPreset,
     partnerSearchQuery: "",
-    specialistStep: 1,
     selectedCategoryKeys: {},
     privateAlias: "",
   };
@@ -193,13 +197,16 @@ export function saveRecommendationCreateDraft(
   draft: RecommendationCreateDraftPayload,
 ): void {
   if (!sessionStorageSafe()) return;
+  // Never persist wizard step — dialog always reopens on partners (step 1).
+  const draftWithoutStep: RecommendationCreateDraftPayload = { ...draft };
+  delete draftWithoutStep.specialistStep;
   const payload: RecommendationCreateDraft = {
     v: RECOMMENDATION_CREATE_DRAFT_VERSION,
     userId: scope.userId,
     organizationId: scope.organizationId,
     branchId: scope.branchId,
     savedAt: Date.now(),
-    ...draft,
+    ...draftWithoutStep,
   };
   writeStorage(recommendationCreateDraftKey(scope), JSON.stringify(payload));
 }

@@ -97,6 +97,25 @@ describe("CertificateCreateForm draft hydration timing", () => {
     expect(await screen.findByRole("checkbox")).toBeChecked();
   });
 
+  it("specialist wizard always hydrates on step 1 when legacy draft had specialistStep 2", async () => {
+    saveRecommendationCreateDraft(scope, {
+      selectedKeys: [partnerSelectionKey(company)],
+      discountDrafts: { "company-1::paint": "5" },
+      validityPreset: "3",
+      specialistStep: 2,
+      selectedCategoryKeys: { "company-1::paint": true },
+    } as never);
+    const release = holdContext();
+    render(<CertificateCreateForm issuerUi="specialist" presentation="dialog" />);
+    release();
+    await waitFor(() => {
+      expect(screen.getByTestId("specialist-certificate-create-step-1")).toBeVisible();
+    });
+    expect(screen.queryByTestId("specialist-certificate-create-step-2")).not.toBeInTheDocument();
+    expect(await screen.findByRole("checkbox")).toBeChecked();
+    expect(screen.getByTestId("specialist-cert-selected-count")).toHaveTextContent("Выбрано: 1");
+  });
+
   it("keeps the form usable when the scope cannot be resolved", async () => {
     vi.mocked(remcardFetch).mockImplementation(async (path) => {
       if (path === "/api/store/certificate/available-partners") {
