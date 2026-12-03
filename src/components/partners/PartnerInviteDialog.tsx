@@ -302,6 +302,7 @@ export function PartnerInviteDialog({
   const mounted = useRef(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const inviteErrorRef = useRef<HTMLDivElement>(null);
   const shareTextareaRef = useRef<HTMLTextAreaElement>(null);
   const closeCallback = useRef(onClose);
   closeCallback.current = onClose;
@@ -412,6 +413,16 @@ export function PartnerInviteDialog({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `direction` only selects the already-keyed draft
   }, [directional, resetKey, resolved.blockedReason, target.id]);
+
+  useLayoutEffect(() => {
+    if (!form.error) return;
+    const node = inviteErrorRef.current;
+    if (!node) return;
+    if (typeof node.scrollIntoView === "function") {
+      node.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+    node.focus({ preventScroll: true });
+  }, [form.error]);
 
   async function submit() {
     if (inFlight.current || busy || sent) {
@@ -793,56 +804,6 @@ export function PartnerInviteDialog({
           </p>
         ) : null}
 
-        {form.error ? (
-          <div className={styles.error} role="alert" data-testid="partner-invite-error">
-            <p>{form.error}</p>
-            {form.error === PARTNERSHIP_ALREADY_EXISTS_GUIDANCE ? (
-              <div className={styles.actions} data-testid="partner-invite-already-exists-actions">
-                <Button
-                  type="button"
-                  data-testid="partner-invite-open-partnership"
-                  disabled={!existingPartnershipId}
-                  onClick={() => {
-                    if (!existingPartnershipId) return;
-                    onClose();
-                    router.push(`/partners?terms=${encodeURIComponent(existingPartnershipId)}`);
-                  }}
-                >
-                  Открыть партнёрство
-                </Button>
-                {directionOptions.some((option) => option.value !== direction) ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    data-testid="partner-invite-pick-other-direction"
-                    onClick={() => {
-                      const other = directionOptions.find((option) => option.value !== direction);
-                      if (!other) return;
-                      if (direction === "INVITER_RECEIVES") {
-                        receivingDraftRef.current = form;
-                      }
-                      setDirection(other.value);
-                      setExistingPartnershipId(null);
-                      dispatch({ type: "set_error", error: "" });
-                    }}
-                  >
-                    Выбрать другое направление
-                  </Button>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    data-testid="partner-invite-pick-other-direction"
-                    onClick={onClose}
-                  >
-                    Выбрать другое направление
-                  </Button>
-                )}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-
         <form
           className={
             directional && (!issuerRequest || issuerWithTerms)
@@ -1036,6 +997,63 @@ export function PartnerInviteDialog({
           hint={agentCooperationRequest ? "Обязательно для запроса без процентов" : "Необязательно"}
         />
         </fieldset>
+
+        {form.error ? (
+          <div
+            ref={inviteErrorRef}
+            className={styles.error}
+            role="alert"
+            aria-live="assertive"
+            tabIndex={-1}
+            data-testid="partner-invite-error"
+          >
+            <p>{form.error}</p>
+            {form.error === PARTNERSHIP_ALREADY_EXISTS_GUIDANCE ? (
+              <div className={styles.actions} data-testid="partner-invite-already-exists-actions">
+                <Button
+                  type="button"
+                  data-testid="partner-invite-open-partnership"
+                  disabled={!existingPartnershipId}
+                  onClick={() => {
+                    if (!existingPartnershipId) return;
+                    onClose();
+                    router.push(`/partners?terms=${encodeURIComponent(existingPartnershipId)}`);
+                  }}
+                >
+                  Открыть партнёрство
+                </Button>
+                {directionOptions.some((option) => option.value !== direction) ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    data-testid="partner-invite-pick-other-direction"
+                    onClick={() => {
+                      const other = directionOptions.find((option) => option.value !== direction);
+                      if (!other) return;
+                      if (direction === "INVITER_RECEIVES") {
+                        receivingDraftRef.current = form;
+                      }
+                      setDirection(other.value);
+                      setExistingPartnershipId(null);
+                      dispatch({ type: "set_error", error: "" });
+                    }}
+                  >
+                    Выбрать другое направление
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    data-testid="partner-invite-pick-other-direction"
+                    onClick={onClose}
+                  >
+                    Выбрать другое направление
+                  </Button>
+                )}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
 
         <div className={styles.actions}>
           <Button

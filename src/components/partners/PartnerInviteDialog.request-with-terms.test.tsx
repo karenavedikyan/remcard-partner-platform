@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PartnerInviteDialog } from "./PartnerInviteDialog";
 import type { PartnerSearchResult, ProProfileResponse } from "@/lib/types";
+import { RemcardApiError } from "@/lib/api-client";
 import { REQUEST_WITH_TERMS_HINT } from "@/lib/partner-directions/request-with-terms";
 import { buildPartnershipRequestTermsShareText } from "@/lib/partner-directions/invite-share-text";
 import { NO_WORKING_DIRECTIONS_MESSAGE } from "@/lib/partnership-rules";
@@ -271,5 +272,38 @@ describe("PartnerInviteDialog request-with-terms", () => {
         expect.objectContaining({ category: "doors" }),
       ]),
     );
+  });
+
+  it("shows API send errors next to the submit button with focus and live region", async () => {
+    const backendMessage = "Условия получения задаёт принимающая сторона";
+    api.mockImplementation(async (url: string) => {
+      if (String(url).includes("certificate-policy")) return workspace;
+      if (url === "/api/partnership/invite") {
+        throw new RemcardApiError(400, backendMessage, { error: backendMessage });
+      }
+      return { ok: true };
+    });
+    mount();
+    await waitFor(() => expect(screen.getByLabelText("Количество покупок")).toHaveValue(4));
+    const submit = screen.getByRole("button", { name: "Отправить запрос" });
+    const scrollSpy = vi.fn();
+    Element.prototype.scrollIntoView = scrollSpy;
+    await userEvent.click(submit);
+    const alert = await screen.findByTestId("partner-invite-error");
+    expect(alert).toHaveTextContent(backendMessage);
+    expect(alert).toHaveAttribute("role", "alert");
+    expect(alert).toHaveAttribute("aria-live", "assertive");
+    expect(
+      Boolean(alert.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING),
+    ).toBe(true);
+    await waitFor(() => expect(alert).toHaveFocus());
+    expect(scrollSpy).toHaveBeenCalled();
+    expect(inviteCall()).toBeTruthy();
+    expect(inviteCall()![1].body).toMatchObject({
+      direction: "INVITER_ISSUES",
+      cooperationRequest: true,
+      terms: expect.any(Array),
+      certificatePolicy: expect.objectContaining({ purchaseLimit: 4 }),
+    });
   });
 });
