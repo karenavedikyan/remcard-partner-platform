@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   buildPartnershipInviteShareText,
+  buildPartnershipRequestAwaitingTermsShareText,
   buildPartnershipRequestTermsShareText,
   partnershipInvitePartnersUrl,
   partnershipTermsCabinetUrl,
@@ -99,5 +100,17 @@ describe("buildPartnershipInviteShareText", () => {
       ].join("\n\n"),
     );
     expect(text).not.toContain("flooring");
+  });
+
+  it("builds awaiting-terms share text for requests without rates", () => {
+    process.env.NEXT_PUBLIC_APP_URL = "https://prof.example";
+    const link = partnershipTermsCabinetUrl("await-1");
+    const text = buildPartnershipRequestAwaitingTermsShareText({
+      inviterName: "Мастерская интерьера",
+      cabinetUrl: link,
+    });
+    expect(text).toBe(
+      `Здравствуйте! Мастерская интерьера хочет рекомендовать вас клиентам в RemCard и ждёт, какие условия вы дадите. Откройте ссылку, укажите условия и подтвердите. Повторная регистрация не нужна. ${link}`,
+    );
   });
 });

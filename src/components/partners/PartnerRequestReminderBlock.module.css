@@ -1,0 +1,101 @@
+.block {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md, 8px);
+  background: var(--offset, var(--surface-muted));
+  box-sizing: border-box;
+}
+
+.title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.line {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.button {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+}
+
+.success {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.error {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--primary, #bb3035) 12%, var(--surface));
+  color: var(--primary, #bb3035);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.shareWrap {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  width: 100%;
+}
+
+.banner {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md, 8px);
+  border: 1px solid color-mix(in srgb, var(--primary, #bb3035) 35%, var(--line));
+  background: color-mix(in srgb, var(--primary, #bb3035) 14%, var(--surface));
+  color: color-mix(in srgb, var(--primary, #bb3035) 72%, #3a1012);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+:global([data-theme="dark"]) .hint {
+  color: #c5c7c9;
+}
+
+:global([data-theme="dark"]) .banner {
+  color: #f3c7c9;
+  background: color-mix(in srgb, var(--primary, #bb3035) 22%, var(--surface));
+  border-color: color-mix(in srgb, var(--primary, #bb3035) 45%, var(--line));
+}
+
+@media (max-width: 480px) {
+  .button {
+    width: 100%;
+  }
+}
