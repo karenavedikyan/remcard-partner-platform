@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PartnerInviteDialog } from "./PartnerInviteDialog";
@@ -89,35 +89,70 @@ describe("PartnerInviteDialog directions", () => {
     expect(screen.queryByTestId("partner-invite-direction")).toBeNull();
     expect(screen.queryByRole("radio")).toBeNull();
     expect(screen.queryByText("Кто кого рекомендует")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Пригласить рекомендовать нас" })).toBeInTheDocument();
     const context = screen.getByTestId("partner-invite-direction-context");
     expect(context).toHaveTextContent('Клиенты «Опт Групп» → «Мы»');
     expect(context).toHaveTextContent(INVITE_DIRECTION_ONLY_HINT);
+    expect(screen.queryByTestId("partner-direct-invite-target")).toBeNull();
+    expect(screen.queryByText(/Партнёр уже в RemCard/)).toBeNull();
   });
 
   it("shows the issuing context when opened from «Мы рекомендуем»", () => {
     mount({ initialDirection: "INVITER_ISSUES" });
+    expect(screen.getByRole("heading", { name: "Запросить условия у партнёра" })).toBeInTheDocument();
     expect(screen.getByTestId("partner-invite-direction-context")).toHaveTextContent(
       'Ваши клиенты → «Опт Групп»',
     );
   });
 
+  it("orders blocks like the prototype: tiles, rates with Исключить, collapsed Ограничения, comment", () => {
+    mount();
+    const dialog = screen.getByTestId("partner-direct-invite-dialog");
+    const order = [
+      screen.getByRole("heading", { name: "Пригласить рекомендовать нас" }),
+      screen.getByTestId("partner-invite-direction-context"),
+      screen.getByTestId("partner-invite-offer-tiles"),
+      screen.getByTestId("partner-invite-published-terms"),
+      screen.getByTestId("partner-invite-restrictions"),
+      screen.getByLabelText(/Комментарий к приглашению/),
+      screen.getByRole("button", { name: "Отправить запрос" }),
+      screen.getByRole("button", { name: "Отмена" }),
+    ];
+    for (let i = 1; i < order.length; i += 1) {
+      expect(
+        Boolean(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING),
+      ).toBe(true);
+    }
+    expect(dialog).toHaveTextContent("скидка клиенту + бонус партнёру");
+    expect(screen.getByText("Срок, дней")).toBeInTheDocument();
+    expect(screen.getByText("Покупок")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Двери: Исключить" })).not.toBeChecked();
+    expect(screen.getAllByText("Исключить").length).toBeGreaterThanOrEqual(1);
+    const restrictions = screen.getByTestId("partner-invite-restrictions");
+    expect(restrictions).not.toHaveAttribute("open");
+    expect(within(restrictions).getByText("Ограничения")).toBeInTheDocument();
+    expect(screen.queryByText("Условия сертификата для этого приглашения")).toBeNull();
+  });
+
   it("sends the receiving offer with exact per-category percents, 0% kept distinct from exclusion, and restrictions", async () => {
     mount();
-    await waitFor(() => expect(screen.getByLabelText("Число покупок")).toHaveValue(4));
-    const doorsToggle = screen.getByRole("checkbox", { name: "Двери" }) as HTMLInputElement;
-    const flooringToggle = screen.getByRole("checkbox", { name: "Напольные покрытия" }) as HTMLInputElement;
-    expect(doorsToggle.checked).toBe(true);
-    expect(flooringToggle.checked).toBe(true);
+    await waitFor(() => expect(screen.getByLabelText("Количество покупок")).toHaveValue(4));
+    const doorsToggle = screen.getByRole("checkbox", { name: "Двери: Исключить" }) as HTMLInputElement;
+    const flooringToggle = screen.getByRole("checkbox", {
+      name: "Напольные покрытия: Исключить",
+    }) as HTMLInputElement;
+    expect(doorsToggle.checked).toBe(false);
+    expect(flooringToggle.checked).toBe(false);
     const doorsPercent = screen.getByLabelText("Процент: Двери");
     await userEvent.clear(doorsPercent);
     await userEvent.type(doorsPercent, "0");
     await userEvent.click(flooringToggle);
-    expect(flooringToggle.checked).toBe(false);
+    expect(flooringToggle.checked).toBe(true);
     expect(screen.queryByLabelText("Процент: Напольные покрытия")).toBeNull();
-    expect(screen.getByText("не участвует")).toBeInTheDocument();
+    expect(screen.getByText("Категория не участвует")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Срок скидки, дней"), { target: { value: "14" } });
     await userEvent.type(screen.getByLabelText(/Комментарий к приглашению/), "Первая строка{enter}Вторая строка");
-    await userEvent.click(screen.getByRole("button", { name: "Отправить приглашение" }));
+    await userEvent.click(screen.getByRole("button", { name: "Отправить запрос" }));
     await waitFor(() => expect(inviteCall()).toBeTruthy());
     const body = inviteCall()![1].body;
     expect(body).toMatchObject({
@@ -137,13 +172,15 @@ describe("PartnerInviteDialog directions", () => {
     expect(await screen.findByTestId("partner-direct-invite-ready")).toBeInTheDocument();
   });
 
-  it("blocks send when every direction is turned off", async () => {
+  it("blocks send when every category is excluded", async () => {
     mount();
-    await waitFor(() => expect(screen.getByRole("checkbox", { name: "Двери" })).toBeInTheDocument());
-    for (const name of ["Двери", "Напольные покрытия"]) {
+    await waitFor(() =>
+      expect(screen.getByRole("checkbox", { name: "Двери: Исключить" })).toBeInTheDocument(),
+    );
+    for (const name of ["Двери: Исключить", "Напольные покрытия: Исключить"]) {
       await userEvent.click(screen.getByRole("checkbox", { name }));
     }
-    await userEvent.click(screen.getByRole("button", { name: "Отправить приглашение" }));
+    await userEvent.click(screen.getByRole("button", { name: "Отправить запрос" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Отметьте хотя бы одну категорию без исключения",
     );
@@ -155,8 +192,9 @@ describe("PartnerInviteDialog directions", () => {
     const inputs = screen.getAllByLabelText(/^Процент: /) as HTMLInputElement[];
     expect(inputs.length).toBeGreaterThanOrEqual(2);
     expect(new Set(inputs.map((input) => input.id)).size).toBe(inputs.length);
-    const names = inputs.map((input) => input.labels?.[0]?.textContent?.trim());
+    const names = inputs.map((input) => input.getAttribute("aria-label"));
     expect(new Set(names).size).toBe(inputs.length);
+    expect(names.every((name) => name?.startsWith("Процент: "))).toBe(true);
     expect(screen.getByRole("spinbutton", { name: "Процент: Двери" })).toBe(inputs[0]);
     for (const input of inputs) {
       expect(input.labels).toHaveLength(1);
@@ -172,9 +210,21 @@ describe("PartnerInviteDialog directions", () => {
     expect(validity).toHaveValue(9);
   });
 
+  it("keeps Ограничения collapsed until opened and exposes nested fields", async () => {
+    mount();
+    const restrictions = screen.getByTestId("partner-invite-restrictions") as HTMLDetailsElement;
+    expect(restrictions.open).toBe(false);
+    await userEvent.click(within(restrictions).getByText("Ограничения"));
+    expect(restrictions.open).toBe(true);
+    expect(within(restrictions).getByLabelText("Покупка от, ₽")).toBeInTheDocument();
+    expect(within(restrictions).getByText("Суммируется с другими скидками")).toBeInTheDocument();
+    expect(within(restrictions).getByLabelText("Исключения")).toBeInTheDocument();
+  });
+
   it("sends a terms-less request when the inviter will recommend, without editable foreign terms", async () => {
     mount({ initialDirection: "INVITER_ISSUES" });
     expect(screen.queryByTestId("partner-invite-restrictions")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("partner-invite-offer-tiles")).not.toBeInTheDocument();
     expect(screen.queryAllByLabelText(/^Процент/)).toHaveLength(0);
     await userEvent.click(screen.getByRole("button", { name: "Отправить запрос" }));
     await waitFor(() => expect(inviteCall()).toBeTruthy());
@@ -203,10 +253,10 @@ describe("PartnerInviteDialog directions", () => {
     });
     mount();
     await userEvent.type(screen.getByLabelText(/Комментарий к приглашению/), "Черновик");
-    await userEvent.click(screen.getByRole("button", { name: "Отправить приглашение" }));
+    await userEvent.click(screen.getByRole("button", { name: "Отправить запрос" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Не удалось отправить приглашение");
     expect(screen.getByLabelText(/Комментарий к приглашению/)).toHaveValue("Черновик");
-    expect(screen.getByRole("button", { name: "Отправить приглашение" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Отправить запрос" })).toBeEnabled();
   });
 
   it("replaces «Партнёрство уже существует» with guidance and action buttons", async () => {
@@ -227,7 +277,7 @@ describe("PartnerInviteDialog directions", () => {
         partnershipId: "ps-existing",
       });
     });
-    await userEvent.click(screen.getByRole("button", { name: "Отправить приглашение" }));
+    await userEvent.click(screen.getByRole("button", { name: "Отправить запрос" }));
     const alert = await screen.findByTestId("partner-invite-error");
     expect(alert).toHaveTextContent(PARTNERSHIP_ALREADY_EXISTS_GUIDANCE);
     expect(screen.queryByText("Партнёрство уже существует")).toBeNull();
@@ -247,7 +297,7 @@ describe("PartnerInviteDialog directions", () => {
         partnershipId: "ps-existing",
       });
     });
-    await userEvent.click(screen.getByRole("button", { name: "Отправить приглашение" }));
+    await userEvent.click(screen.getByRole("button", { name: "Отправить запрос" }));
     await screen.findByTestId("partner-invite-already-exists-actions");
     await userEvent.click(screen.getByTestId("partner-invite-pick-other-direction"));
     expect(screen.getByTestId("partner-invite-direction-context")).toHaveTextContent(
@@ -292,7 +342,7 @@ describe("PartnerInviteDialog directions", () => {
       String(url).includes("certificate-policy") ? Promise.resolve(workspace) : new Promise((r) => { resolve = r; }),
     );
     mount();
-    const button = screen.getByRole("button", { name: "Отправить приглашение" });
+    const button = screen.getByRole("button", { name: "Отправить запрос" });
     fireEvent.click(button);
     fireEvent.click(button);
     expect(api.mock.calls.filter(([u]) => u === "/api/partnership/invite")).toHaveLength(1);
@@ -306,6 +356,24 @@ describe("PartnerInviteDialog directions", () => {
     );
     expect(screen.queryByTestId("partner-invite-direction-context")).not.toBeInTheDocument();
     expect(screen.queryByTestId("partner-invite-restrictions")).not.toBeInTheDocument();
+    expect(screen.getByTestId("partner-direct-invite-target")).toBeInTheDocument();
+  });
+
+  it("uses «Пригласить рекомендовать меня» for the specialist audience", () => {
+    mount({
+      audience: "specialist-r04",
+      me: {
+        ...profile("MASTER", ["SERVICE"]),
+        organization: null,
+        user: {
+          ...profile("MASTER", ["SERVICE"]).user,
+          displayName: "Мастер Иван",
+          storeCategories: [],
+          specializations: ["L1-9"],
+        },
+      },
+    });
+    expect(screen.getByRole("heading", { name: "Пригласить рекомендовать меня" })).toBeInTheDocument();
   });
 
   describe("draft protection on Cancel / Escape", () => {
@@ -339,6 +407,7 @@ describe("PartnerInviteDialog directions", () => {
       expect(await screen.findByTestId("partner-invite-discard-confirm")).toBeInTheDocument();
       expect(onClose).not.toHaveBeenCalled();
     });
+
 
     it("Discard closes the dialog and sends nothing", async () => {
       const { onClose, onSent } = mount();

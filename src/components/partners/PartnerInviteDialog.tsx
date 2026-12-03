@@ -61,7 +61,7 @@ import { FindDirectoryDetailAgentTermsAccordion } from "./PartnerFindDirectoryDe
 import { searchResultDirectionGroups, searchResultTypeLabel } from "./PartnerSearchResultCard";
 import { Button } from "@/components/ui/Button";
 import { PartnerCooperationConfirmDialog } from "./PartnerCooperationConfirmDialog";
-import { TextAreaField, TextField } from "@/components/ui/FormField";
+import { TextAreaField } from "@/components/ui/FormField";
 import { WorkingDirectionsRequiredNotice } from "./WorkingDirectionsRequiredNotice";
 import styles from "./PartnerInviteDialog.module.css";
 
@@ -83,6 +83,27 @@ type PartnerInviteDialogProps = {
 
 function partnerTitle(partner: PartnerSearchResult) {
   return partner.organizationName?.trim() || partner.displayName?.trim() || "Партнёр";
+}
+
+/** Prototype titles: invite to recommend us/me, or request terms from the partner. */
+function inviteDialogTitle(opts: {
+  directional: boolean;
+  issuerRequest: boolean;
+  agentCooperationRequest: boolean;
+  audience?: PartnersHubAudience;
+  mode: "store" | "pro";
+  partnerName: string;
+}): string {
+  if (opts.directional) {
+    if (opts.issuerRequest) return "Запросить условия у партнёра";
+    return opts.audience === "specialist-r04"
+      ? "Пригласить рекомендовать меня"
+      : "Пригласить рекомендовать нас";
+  }
+  if (opts.agentCooperationRequest || opts.mode === "pro") {
+    return `Запрос на сотрудничество: ${opts.partnerName}`;
+  }
+  return `Пригласить ${opts.partnerName} к сотрудничеству`;
 }
 
 /** Existing row for the direction the inviter just tried to open. */
@@ -466,15 +487,37 @@ export function PartnerInviteDialog({
     }
   }
 
-  const title = issuerRequest
-    ? `Запрос условий: ${partnerTitle(target)}`
-    : resolved.mode === "store"
-      ? `Пригласить ${partnerTitle(target)} к сотрудничеству`
-      : `Запрос на сотрудничество: ${partnerTitle(target)}`;
+  const title = inviteDialogTitle({
+    directional,
+    issuerRequest,
+    agentCooperationRequest,
+    audience,
+    mode: resolved.mode,
+    partnerName: partnerTitle(target),
+  });
   const directionContextLine =
     directional && direction
       ? inviteDirectionContext(direction, partnerTitle(target), usLabel)
       : null;
+  const showRates =
+    !agentCooperationRequest && !issuerRequest && !resolved.blockedReason && resolved.categories.length > 0;
+  const showOfferFields = directional && !issuerRequest && !resolved.blockedReason;
+  const submitLabel =
+    sending
+      ? "Отправка…"
+      : directional || agentCooperationRequest || resolved.mode !== "store"
+        ? "Отправить запрос"
+        : "Отправить приглашение";
+  const offerFieldError =
+    form.error.startsWith("Срок скидки:")
+      ? "validityDays"
+      : form.error.startsWith("Число покупок:")
+        ? "purchaseLimit"
+        : form.error.startsWith("Минимальная сумма")
+          ? "minimumPurchase"
+          : form.error.startsWith("Исключения:")
+            ? "exclusionsText"
+            : null;
 
   return (
     <div className={styles.backdrop} role="presentation">
@@ -525,18 +568,21 @@ export function PartnerInviteDialog({
           </section>
         ) : (
         <>
-        <div className={styles.targetSummary} data-testid="partner-direct-invite-target">
-          <strong>{partnerTitle(target)}</strong>
-          {targetMeta ? <p className={styles.hint}>{targetMeta}</p> : null}
-          {directions ? <p className={styles.message}>{directions}</p> : null}
-          <p className={styles.hint}>Партнёр уже в RemCard. Приглашение адресовано этому профилю.</p>
-        </div>
         {directional && directionContextLine ? (
           <div className={styles.directionContext} data-testid="partner-invite-direction-context">
             <p className={styles.contextLine}>{directionContextLine}</p>
             <p className={styles.hint}>{INVITE_DIRECTION_ONLY_HINT}</p>
           </div>
-        ) : null}
+        ) : (
+          <div
+            className={`${styles.targetSummary} ${styles.targetSummaryCompact}`}
+            data-testid="partner-direct-invite-target"
+          >
+            <strong>{partnerTitle(target)}</strong>
+            {targetMeta ? <span>{targetMeta}</span> : null}
+            {directions ? <span>{directions}</span> : null}
+          </div>
+        )}
         {directional && !direction ? (
           <p className={styles.error} role="alert" data-testid="partner-invite-direction-blocked">
             Оба направления с этим партнёром уже есть. Откройте партнёрство в списке, чтобы изменить условия.
@@ -549,135 +595,15 @@ export function PartnerInviteDialog({
             title={issuerRequest ? "Опубликованные условия партнёра (только просмотр)" : undefined}
           />
         ) : null}
-        <p className={styles.hint}>
-          {issuerRequest
-            ? "Условия получения задаёт сам партнёр: ставки и ограничения вы не редактируете. Он подтвердит их, когда ответит на запрос. Опубликованные условия не являются персональной договорённостью."
-            : agentCooperationRequest
-              ? "Общие условия не являются персональной договорённостью. Числовые ставки указывает принимающий партнёр в персональном предложении."
-              : directional
-                ? "Укажите процент и ограничения. Партнёр увидит их до принятия приглашения."
+        {!directional || issuerRequest || agentCooperationRequest ? (
+          <p className={styles.hint}>
+            {issuerRequest
+              ? "Условия получения задаёт сам партнёр: ставки и ограничения вы не редактируете. Он подтвердит их, когда ответит на запрос. Опубликованные условия не являются персональной договорённостью."
+              : agentCooperationRequest
+                ? "Общие условия не являются персональной договорённостью. Числовые ставки указывает принимающий партнёр в персональном предложении."
                 : "Укажите процент по каждой категории. Партнёр увидит эти условия перед принятием приглашения."}
-        </p>
-
-        <form className={styles.fields} onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-        <fieldset className={styles.fields} disabled={sending || busy}>
-        {resolved.blockedReason ? (
-          <p className={styles.error} role="alert">
-            {resolved.blockedReason}
           </p>
         ) : null}
-
-        {!agentCooperationRequest && !issuerRequest && !resolved.blockedReason && resolved.categories.length === 0 ? (
-          <WorkingDirectionsRequiredNotice
-            returnTo="/partners"
-            testId="partner-invite-directions-required"
-          />
-        ) : null}
-
-        {!agentCooperationRequest && !issuerRequest && !resolved.blockedReason && resolved.categories.length > 0 ? (
-          <div className={styles.publishedTerms} data-testid="partner-invite-published-terms">
-            {form.rows.map((row, index) => {
-              const label = categoryLabel(row.category);
-              return (
-                <div
-                  key={row.category}
-                  className={styles.publishedTerm}
-                  data-included={row.excluded ? undefined : "true"}
-                >
-                  <label className={styles.termInclude}>
-                    <input
-                      type="checkbox"
-                      checked={!row.excluded}
-                      onChange={(event) =>
-                        editForm({
-                          type: "set_excluded",
-                          index,
-                          excluded: !event.target.checked,
-                        })
-                      }
-                    />
-                    <span>{label}</span>
-                  </label>
-                  {!row.excluded ? (
-                    <div className={styles.termPercent}>
-                      <TextField
-                        id={`invite-percent-${index}-${row.category.replace(/[^A-Za-z0-9_-]/g, "_")}`}
-                        label={`Процент: ${label}`}
-                        type="number"
-                        min={0}
-                        max={100}
-                        value={row.percent}
-                        onChange={(event) =>
-                          editForm({ type: "set_percent", index, percent: event.target.value })
-                        }
-                      />
-                    </div>
-                  ) : (
-                    <span className={styles.termIdle}>не участвует</span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        ) : null}
-
-        {directional && !issuerRequest && !resolved.blockedReason ? (
-          <div className={styles.termsList} data-testid="partner-invite-restrictions">
-            <div className={styles.termRow}>
-              <div className={styles.termHeader}>
-                <strong>Условия сертификата для этого приглашения</strong>
-              </div>
-              <TextField
-                label="Срок скидки, дней"
-                type="number"
-                min={1}
-                value={offer.validityDays}
-                onChange={(event) => editOffer({ validityDays: event.target.value })}
-              />
-              <TextField
-                label="Число покупок"
-                type="number"
-                min={1}
-                value={offer.purchaseLimit}
-                onChange={(event) => editOffer({ purchaseLimit: event.target.value })}
-              />
-              <TextField
-                label="Минимальная сумма покупки, ₽"
-                type="number"
-                min={0}
-                value={offer.minimumPurchase}
-                hint="Необязательно"
-                onChange={(event) => editOffer({ minimumPurchase: event.target.value })}
-              />
-              <label className={styles.confirmRow}>
-                <input
-                  type="checkbox"
-                  checked={offer.promotionsCompatible}
-                  onChange={(event) => editOffer({ promotionsCompatible: event.target.checked })}
-                />
-                <span>Скидка суммируется с акциями</span>
-              </label>
-              <TextAreaField
-                label="Исключения"
-                value={offer.exclusionsText}
-                hint="Необязательно"
-                onChange={(event) => editOffer({ exclusionsText: event.target.value })}
-              />
-            </div>
-          </div>
-        ) : null}
-
-        <TextAreaField
-          label={
-            agentCooperationRequest
-              ? "Предмет сотрудничества / интересующие товары или услуги"
-              : "Комментарий к приглашению"
-          }
-          value={form.note}
-          maxLength={directional ? INVITE_NOTE_MAX_LENGTH : undefined}
-          onChange={(event) => editForm({ type: "set_note", note: event.target.value })}
-          hint={agentCooperationRequest ? "Обязательно для запроса без процентов" : "Необязательно"}
-        />
 
         {form.error ? (
           <div className={styles.error} role="alert" data-testid="partner-invite-error">
@@ -728,6 +654,192 @@ export function PartnerInviteDialog({
             ) : null}
           </div>
         ) : null}
+
+        <form
+          className={directional && !issuerRequest ? styles.invitationForm : styles.fields}
+          onSubmit={(event) => { event.preventDefault(); void submit(); }}
+        >
+        <fieldset className={styles.fields} disabled={sending || busy}>
+        {resolved.blockedReason ? (
+          <p className={styles.error} role="alert">
+            {resolved.blockedReason}
+          </p>
+        ) : null}
+
+        {!agentCooperationRequest && !issuerRequest && !resolved.blockedReason && resolved.categories.length === 0 ? (
+          <WorkingDirectionsRequiredNotice
+            returnTo="/partners"
+            testId="partner-invite-directions-required"
+          />
+        ) : null}
+
+        {showOfferFields ? (
+          <div className={styles.tiles} data-testid="partner-invite-offer-tiles">
+            <label className={styles.tile}>
+              <span className={styles.tileEyebrow}>Срок, дней</span>
+              <span className={styles.tileNumber}>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={3650}
+                  step={1}
+                  required
+                  value={offer.validityDays}
+                  aria-label="Срок скидки, дней"
+                  aria-invalid={offerFieldError === "validityDays" || undefined}
+                  onChange={(event) => editOffer({ validityDays: event.target.value })}
+                />
+              </span>
+              {offerFieldError === "validityDays" ? (
+                <span className={styles.fieldError}>{form.error}</span>
+              ) : null}
+            </label>
+            <label className={styles.tile}>
+              <span className={styles.tileEyebrow}>Покупок</span>
+              <span className={styles.tileNumber}>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={10000}
+                  step={1}
+                  required
+                  value={offer.purchaseLimit}
+                  aria-label="Количество покупок"
+                  aria-invalid={offerFieldError === "purchaseLimit" || undefined}
+                  onChange={(event) => editOffer({ purchaseLimit: event.target.value })}
+                />
+              </span>
+              {offerFieldError === "purchaseLimit" ? (
+                <span className={styles.fieldError}>{form.error}</span>
+              ) : null}
+            </label>
+          </div>
+        ) : null}
+
+        {showRates ? (
+          <section className={styles.ratesBlock} data-testid="partner-invite-published-terms">
+            <div className={styles.ratesHead}>
+              <span className={styles.ratesTitle}>Процент по категориям</span>
+              <small className={styles.ratesHint}>скидка клиенту + бонус партнёру</small>
+            </div>
+            <div className={styles.categoryRates}>
+              {form.rows.map((row, index) => {
+                const label = categoryLabel(row.category);
+                const percentId = `invite-percent-${index}-${row.category.replace(/[^A-Za-z0-9_-]/g, "_")}`;
+                return (
+                  <div
+                    key={row.category}
+                    className={styles.categoryCard}
+                    data-excluded={row.excluded ? "true" : "false"}
+                    data-included={row.excluded ? undefined : "true"}
+                  >
+                    <div className={styles.categoryHead}>
+                      <span className={styles.categoryName}>{label}</span>
+                      <label className={styles.excludeToggle}>
+                        <input
+                          type="checkbox"
+                          checked={row.excluded}
+                          aria-label={`${label}: Исключить`}
+                          onChange={(event) =>
+                            editForm({
+                              type: "set_excluded",
+                              index,
+                              excluded: event.target.checked,
+                            })
+                          }
+                        />
+                        <span>Исключить</span>
+                      </label>
+                    </div>
+                    {!row.excluded ? (
+                      <label className={styles.percentField} htmlFor={percentId}>
+                        <span>Процент</span>
+                        <span className={styles.percentInput}>
+                          <input
+                            id={percentId}
+                            type="number"
+                            inputMode="decimal"
+                            min={0}
+                            max={100}
+                            step={0.1}
+                            value={row.percent}
+                            aria-label={`Процент: ${label}`}
+                            onChange={(event) =>
+                              editForm({ type: "set_percent", index, percent: event.target.value })
+                            }
+                          />
+                          <span className={styles.percentSuffix} aria-hidden="true">%</span>
+                        </span>
+                      </label>
+                    ) : (
+                      <span className={styles.excludedCaption}>Категория не участвует</span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
+
+        {showOfferFields ? (
+          <details className={styles.restrictions} data-testid="partner-invite-restrictions">
+            <summary>Ограничения</summary>
+            <div className={styles.restrictionsBody}>
+              <label className={styles.restrictionField}>
+                <span>Покупка от, ₽</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  value={offer.minimumPurchase}
+                  aria-label="Покупка от, ₽"
+                  aria-invalid={offerFieldError === "minimumPurchase" || undefined}
+                  onChange={(event) => editOffer({ minimumPurchase: event.target.value })}
+                />
+                {offerFieldError === "minimumPurchase" ? (
+                  <span className={styles.fieldError}>{form.error}</span>
+                ) : null}
+              </label>
+              <label className={styles.restrictionCheck}>
+                <input
+                  type="checkbox"
+                  checked={offer.promotionsCompatible}
+                  onChange={(event) => editOffer({ promotionsCompatible: event.target.checked })}
+                />
+                <b>Суммируется с другими скидками</b>
+              </label>
+              <label className={styles.restrictionField}>
+                <span>Исключения</span>
+                <textarea
+                  rows={2}
+                  maxLength={500}
+                  value={offer.exclusionsText}
+                  aria-label="Исключения"
+                  aria-invalid={offerFieldError === "exclusionsText" || undefined}
+                  onChange={(event) => editOffer({ exclusionsText: event.target.value })}
+                />
+                {offerFieldError === "exclusionsText" ? (
+                  <span className={styles.fieldError}>{form.error}</span>
+                ) : null}
+              </label>
+            </div>
+          </details>
+        ) : null}
+
+        <TextAreaField
+          label={
+            agentCooperationRequest
+              ? "Предмет сотрудничества / интересующие товары или услуги"
+              : "Комментарий к приглашению"
+          }
+          value={form.note}
+          maxLength={directional ? INVITE_NOTE_MAX_LENGTH : undefined}
+          onChange={(event) => editForm({ type: "set_note", note: event.target.value })}
+          hint={agentCooperationRequest ? "Обязательно для запроса без процентов" : "Необязательно"}
+        />
         </fieldset>
 
         <div className={styles.actions}>
@@ -741,7 +853,7 @@ export function PartnerInviteDialog({
               (!agentCooperationRequest && !issuerRequest && resolved.categories.length === 0)
             }
           >
-            {sending ? "Отправка…" : resolved.mode === "store" && !issuerRequest ? "Отправить приглашение" : "Отправить запрос"}
+            {submitLabel}
           </Button>
           <Button ref={cancelRef} className={styles.cancel} type="button" variant="secondary" disabled={sending || busy} onClick={requestClose}>
             Отмена

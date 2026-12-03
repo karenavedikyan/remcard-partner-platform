@@ -80,7 +80,7 @@ async function setPercent(label: string, value: string) {
 }
 
 async function fillDraft() {
-  await waitFor(() => expect(screen.getByLabelText("Число покупок")).toHaveValue(2));
+  await waitFor(() => expect(screen.getByLabelText("Количество покупок")).toHaveValue(2));
   await setPercent("Двери", "5");
   await setPercent("Напольные покрытия", "0");
   await setPercent("Краска / ЛКМ", "7");
@@ -99,7 +99,7 @@ describe("PartnerInviteDialog receiving draft (direction fixed from the card row
     expect(percent("Напольные покрытия").value).toBe("0");
     expect(percent("Краска / ЛКМ").value).toBe("7");
     expect(screen.getByLabelText("Срок скидки, дней")).toHaveValue(30);
-    expect(screen.getByLabelText("Число покупок")).toHaveValue(2);
+    expect(screen.getByLabelText("Количество покупок")).toHaveValue(2);
     expect((screen.getByLabelText(/Комментарий к приглашению/) as HTMLTextAreaElement).value).toBe(
       "Строка 1\nСтрока 2",
     );
@@ -109,17 +109,19 @@ describe("PartnerInviteDialog receiving draft (direction fixed from the card row
   it("keeps an excluded category excluded, distinct from 0%, and sends exactly the draft", async () => {
     render(dialog(target("t-1")));
     await fillDraft();
-    await userEvent.click(screen.getByRole("checkbox", { name: "Краска / ЛКМ" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Краска / ЛКМ: Исключить" }));
 
-    const doors = screen.getByRole("checkbox", { name: "Двери" }) as HTMLInputElement;
-    const flooring = screen.getByRole("checkbox", { name: "Напольные покрытия" }) as HTMLInputElement;
-    const paint = screen.getByRole("checkbox", { name: "Краска / ЛКМ" }) as HTMLInputElement;
-    expect([doors.checked, flooring.checked, paint.checked]).toEqual([true, true, false]);
+    const doors = screen.getByRole("checkbox", { name: "Двери: Исключить" }) as HTMLInputElement;
+    const flooring = screen.getByRole("checkbox", {
+      name: "Напольные покрытия: Исключить",
+    }) as HTMLInputElement;
+    const paint = screen.getByRole("checkbox", { name: "Краска / ЛКМ: Исключить" }) as HTMLInputElement;
+    expect([doors.checked, flooring.checked, paint.checked]).toEqual([false, false, true]);
     expect(percent("Напольные покрытия").value).toBe("0");
-    expect(screen.getByText("не участвует")).toBeInTheDocument();
+    expect(screen.getByText("Категория не участвует")).toBeInTheDocument();
     expect(screen.queryByLabelText("Процент: Краска / ЛКМ")).toBeNull();
 
-    await userEvent.click(screen.getByRole("button", { name: "Отправить приглашение" }));
+    await userEvent.click(screen.getByRole("button", { name: "Отправить запрос" }));
     await waitFor(() => expect(invitePosts()).toHaveLength(1));
     const body = invitePosts()[0]![1].body;
     expect(body.direction).toBe("INVITER_RECEIVES");
@@ -164,7 +166,7 @@ describe("PartnerInviteDialog receiving draft (direction fixed from the card row
   it("starts from defaults in a new invitation after a successful send", async () => {
     const first = render(dialog(target("t-1")));
     await fillDraft();
-    await userEvent.click(screen.getByRole("button", { name: "Отправить приглашение" }));
+    await userEvent.click(screen.getByRole("button", { name: "Отправить запрос" }));
     await waitFor(() => expect(invitePosts()).toHaveLength(1));
     first.unmount();
     render(dialog(target("t-1")));
