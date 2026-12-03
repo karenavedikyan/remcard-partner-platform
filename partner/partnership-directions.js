@@ -177,15 +177,21 @@ function show(title, html) {
     dialog.scrollTop=0;
   });
 }
+function shareBlock(p) {
+  const t=p.requestedTerms;
+  const lines=t.rates.filter(x=>!x.isExcluded).map(x=>`${x.name}: ${x.rate}%`).join("\n");
+  const text=`Здравствуйте! ${me()} предлагает вам условия для рекомендаций в RemCard.\n${lines}\nСрок скидки: ${t.days} дн. Покупок: ${t.operations}.\n\nОткройте ссылку, посмотрите условия и подтвердите или предложите свои. Повторная регистрация не нужна.\nhttps://prof.remcard.ru/partners?terms=${p.id}`;
+  return `<section class="invite-share" data-testid="invite-share"><h3>Партнёр получит уведомление</h3><p class="small">В кабинете RemCard, а также в MAX или Telegram, если мессенджер подключён в его профиле.</p><h3>Отправьте ссылку сами</h3><p class="small">Скопируйте готовый текст и вставьте в мессенджер. Партнёр откроет ссылку, увидит ваши условия и сможет подтвердить их или изменить.</p><label class="field">Готовый текст<textarea id="share-copy" rows="8" readonly>${esc(text)}</textarea></label><button type="button" class="btn primary" data-action="copy-link-message">Скопировать текст</button><p class="small" id="copy-result" role="status"></p></section>`;
+}
 function details() {
   const p = partner();
   dirty = false;
   show(p.name,`${partnerTabs("terms")}<div id="dp-partner-content" role="tabpanel" aria-labelledby="dp-partner-tab-terms"><p class="dp-context">Условия, которые ${esc(p.name)} дал вам</p><span class="dp-status ${p.active ? "dp-status-active" : ""}">${status(p)}</span>
     ${directoryCooperationHtml({id:p.id})}
-    ${p.active ? terms(p.active) : `${p.status === "requested" && p.requestedTerms ? `<div class="cp-pending"><h3>Ваш запрос отправлен с вашими условиями</h3>${terms(p.requestedTerms)}<p class="small">Партнёр может принять их как есть или изменить и предложить свои. Финально согласуете вы.</p></div>` : ""}<p>${p.status === "requested" ? "Ждём ответа партнёра." : "Без согласованных условий сертификат к этому партнёру создать нельзя."}</p>`}
+    ${p.active ? terms(p.active) : `${p.status === "requested" && p.requestedTerms ? `<div class="cp-pending"><h3>Ваш запрос отправлен с вашими условиями</h3>${terms(p.requestedTerms)}<p class="small">Партнёр может принять их как есть или изменить и предложить свои. Финально согласуете вы.</p></div>${shareBlock(p)}` : ""}<p>${p.status === "requested" ? "Ждём ответа партнёра." : "Без согласованных условий сертификат к этому партнёру создать нельзя."}</p>`}
     ${p.pending ? `<div class="cp-pending"><h3>Есть новое предложение</h3>${button("Посмотреть условия","review",true)}</div>` : ""}
     <div class="cp-actions">${p.active ? button("Создать сертификат","create",true) : !p.pending && p.status !== "requested" ? button("Запросить со своими условиями","request",true) : ""}${current().directoryOrigin ? button("Назад к поиску","directory-back") : ""}${button("Закрыть","close")}</div>
-    <details class="dp-demo-tools"><summary>Проверить другую сторону · демо</summary><p class="small">Посмотреть, как партнёр получает запрос и предлагает свои условия.</p>${button("Кабинет партнёра","counterparty")}</details></div>`);
+    <details class="dp-demo-tools"><summary>Проверить другую сторону · демо</summary><p class="small">Посмотреть, что видит партнёр, когда открывает ссылку из сообщения: ваши условия и кнопки «Принять как есть» или «Изменить и предложить».</p>${button("Кабинет партнёра","counterparty")}</details></div>`);
 }
 function referralSnapshot() {
   return api.getReferrals?.().find(profile=>profile.id===partner().id) ||
