@@ -34,38 +34,51 @@ function RateRow({ partnership, index }: { partnership: Partnership; index: numb
 
 /**
  * Core offer (category rates) first; validity and purchase limit are secondary and optional.
- * `rates` is the outgoing collection layout from the frozen prototype (`dp-category-rates`);
- * `inline` is the compact legacy-row line used for incoming partners.
+ * `rates` is the shared collection layout from the frozen prototype (`dp-category-rates`)
+ * for both «Мы рекомендуем» and «Нас рекомендуют»; `lead` is the optional city/topics
+ * line used on the incoming tab (`pr-partner-terms` span).
+ * `inline` is the compact legacy-row line kept for callers that still need it.
  */
 export function PartnerRowTerms({
   partnership,
   restrictions,
   variant = "inline",
+  lead = null,
 }: {
   partnership: Partnership;
   restrictions?: RowRestrictions | null;
   variant?: "inline" | "rates";
+  /** Optional city · specializations line above category rates (incoming details). */
+  lead?: string | null;
 }) {
   const preview = partnerTermsPreview(partnership);
   const directional = Boolean(partnership.directionInfo);
+  const leadText = lead?.trim() || "";
 
   if (variant === "rates") {
     const total = partnership.terms.length;
-    if (!total) return null;
+    if (!total && !leadText) return null;
     const indexes = Array.from({ length: total }, (_, index) => index);
     const visible = indexes.slice(0, RATE_ROWS_VISIBLE);
     const rest = indexes.slice(RATE_ROWS_VISIBLE);
     return (
       <div className={activeStyles.rateDetails} data-testid="partner-row-terms-block">
-        <dl
-          className={activeStyles.categoryRates}
-          aria-label="Согласованные проценты по категориям"
-          data-testid="partner-row-terms-preview"
-        >
-          {visible.map((index) => (
-            <RateRow key={index} partnership={partnership} index={index} />
-          ))}
-        </dl>
+        {leadText ? (
+          <p className={activeStyles.rateLead} data-testid="partner-row-terms-lead">
+            {leadText}
+          </p>
+        ) : null}
+        {total ? (
+          <dl
+            className={activeStyles.categoryRates}
+            aria-label="Согласованные проценты по категориям"
+            data-testid="partner-row-terms-preview"
+          >
+            {visible.map((index) => (
+              <RateRow key={index} partnership={partnership} index={index} />
+            ))}
+          </dl>
+        ) : null}
         {rest.length ? (
           <details className={activeStyles.moreRates}>
             <summary>Ещё {rest.length}</summary>

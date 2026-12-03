@@ -315,7 +315,9 @@
 .compactTable col:nth-child(4) { width: 17%; }
 .compactTable col:nth-child(5) { width: 264px; }
 
-.compactTableOutgoing col:nth-child(2) { width: 24%; }
+/* Shared rates-layout column widths for «Мы рекомендуем» and «Нас рекомендуют». */
+.compactTableOutgoing col:nth-child(2) { width: 22%; }
+.compactTableOutgoing col:nth-child(3) { width: 36%; }
 .compactTableOutgoing col:nth-child(4) { width: 14%; }
 
 .compactTable td {
@@ -337,6 +339,14 @@
 
 .rateDetails {
   min-width: 0;
+}
+
+.rateLead {
+  margin: 0 0 4px;
+  color: var(--pp-muted, var(--muted));
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .categoryRates {
