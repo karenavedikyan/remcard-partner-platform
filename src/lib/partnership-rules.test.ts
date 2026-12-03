@@ -16,6 +16,7 @@ import {
   resolveInviteTradeSideCategories,
   searchResultToPartnerSide,
   shouldShowAgentPublishedTermsForSearch,
+  tradeSideTermCategories,
   validateInviteRows,
 } from "./partnership-rules.ts";
 import type { PartnerSearchResult } from "./types.ts";
@@ -131,6 +132,55 @@ describe("partnership invite rules", () => {
     };
     const result = resolveInviteTradeSideCategories(inviter, masterTarget);
     assert.deepEqual(result.categories, ["doors", "flooring"]);
+  });
+
+  it("maps search serviceSpecializationIds into specializations when legacy specs are empty", () => {
+    const side = searchResultToPartnerSide({
+      id: "rafael",
+      displayName: "Рафаэль",
+      city: "Краснодар",
+      photoUrl: null,
+      description: null,
+      specializations: [],
+      badges: [],
+      storeCategories: [],
+      partnerType: "MASTER",
+      branches: [],
+      rating: null,
+      ratingCount: 0,
+      partnershipStatus: null,
+      productCategoryIds: [],
+      serviceSpecializationIds: ["tiles", "flooring", "doors"],
+      workingServiceLabels: ["🧱 Плитка", "🪵 Напольные покрытия", "🚪 Двери"],
+    } satisfies PartnerSearchResult);
+    assert.deepEqual(side.workingProductCategoryIds, []);
+    assert.deepEqual(side.specializations, ["tiles", "flooring", "doors"]);
+    // «Рекомендовать» uses tradeSideTermCategories(targetSide) directly.
+    assert.deepEqual(tradeSideTermCategories(side), ["tiles", "flooring", "doors"]);
+  });
+
+  it("maps search productCategoryIds into workingProductCategoryIds", () => {
+    const side = searchResultToPartnerSide({
+      id: "with-ids",
+      displayName: "С id",
+      city: null,
+      photoUrl: null,
+      description: null,
+      specializations: [],
+      badges: [],
+      storeCategories: [],
+      partnerType: "MASTER",
+      branches: [],
+      rating: null,
+      ratingCount: 0,
+      partnershipStatus: null,
+      productCategoryIds: ["doors", "tiles"],
+      serviceSpecializationIds: ["plumbing"],
+      workingProductLabels: ["Двери", "Плитка"],
+    } satisfies PartnerSearchResult);
+    assert.deepEqual(side.workingProductCategoryIds, ["doors", "tiles"]);
+    // Effective products win over services for term rows.
+    assert.deepEqual(tradeSideTermCategories(side), ["doors", "tiles"]);
   });
 
   it("falls back to storeCategories when working directions are empty", () => {

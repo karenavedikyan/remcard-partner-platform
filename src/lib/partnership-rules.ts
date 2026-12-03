@@ -5,7 +5,6 @@ import type {
   ProProfileUser,
 } from "@/lib/types";
 import { categoryLabel } from "@/lib/partnership-labels";
-import { STORE_CATEGORY_CHIP_KEYS } from "@/lib/store-categories";
 import { isAgentCooperationInviter } from "@/lib/partnership-agent-inviter";
 
 export const GENERAL_PARTNERSHIP_CATEGORY = "general";
@@ -267,7 +266,13 @@ export function profileUserToPartnerSide(
   };
 }
 
-/** Карточка из GET /api/partnership/search — без эвристик по organizationName. */
+/**
+ * Карточка из GET /api/partnership/search — без эвристик по organizationName.
+ *
+ * Search DTO carries effective directions as productCategoryIds / serviceSpecializationIds
+ * (same arrays that back workingProductLabels / workingServiceLabels). Legacy
+ * storeCategories / specializations may be empty after working-profile touch.
+ */
 export function searchResultToPartnerSide(target: PartnerSearchResult): PartnerSideProfile {
   const orgType = target.organizationPartnerType;
   let isStoreOwner: boolean | undefined;
@@ -279,12 +284,17 @@ export function searchResultToPartnerSide(target: PartnerSearchResult): PartnerS
     isStoreOwner = undefined;
   }
 
+  const productIds = filterProfileCategories(target.productCategoryIds);
+  const serviceIds = filterProfileCategories(target.serviceSpecializationIds);
+  const legacySpecs = filterProfileCategories(target.specializations);
+
   return {
     id: target.id,
     partnerType: target.partnerType ?? null,
     storeCategories: target.storeCategories ?? [],
-    specializations: target.specializations ?? [],
-    workingProductCategoryIds: [...(target.productCategoryIds ?? [])],
+    // Prefer search effective services — legacy specializations often cleared after touch.
+    specializations: serviceIds.length > 0 ? [...serviceIds] : [...legacySpecs],
+    workingProductCategoryIds: [...productIds],
     isStoreOwner,
     organizationName: target.organizationName ?? null,
   };

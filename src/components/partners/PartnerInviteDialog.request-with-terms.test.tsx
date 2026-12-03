@@ -5,6 +5,7 @@ import { PartnerInviteDialog } from "./PartnerInviteDialog";
 import type { PartnerSearchResult, ProProfileResponse } from "@/lib/types";
 import { REQUEST_WITH_TERMS_HINT } from "@/lib/partner-directions/request-with-terms";
 import { buildPartnershipRequestTermsShareText } from "@/lib/partner-directions/invite-share-text";
+import { NO_WORKING_DIRECTIONS_MESSAGE } from "@/lib/partnership-rules";
 
 const api = vi.hoisted(() => vi.fn());
 const routerPush = vi.hoisted(() => vi.fn());
@@ -75,12 +76,12 @@ beforeEach(() => {
   });
 });
 
-function mount() {
+function mount(target: PartnerSearchResult = company) {
   const onClose = vi.fn();
   const onSent = vi.fn();
   render(
     <PartnerInviteDialog
-      target={company}
+      target={target}
       meProfile={profile()}
       busy={false}
       onClose={onClose}
@@ -92,6 +93,36 @@ function mount() {
   );
   return { onClose, onSent };
 }
+
+/** Specialist like «Рафаэль»: search card labels come from serviceSpecializationIds. */
+const specialistFromSearch = {
+  id: "t-rafael",
+  displayName: "Рафаэль",
+  partnerType: "MASTER",
+  city: "Краснодар",
+  storeCategories: [],
+  specializations: [],
+  productCategoryIds: [],
+  serviceSpecializationIds: ["tiles", "flooring", "doors"],
+  workingProductLabels: [],
+  workingServiceLabels: ["🧱 Плитка", "🪵 Напольные покрытия", "🚪 Двери"],
+  organizationName: null,
+  canReceiveCertificates: true,
+} as unknown as PartnerSearchResult;
+
+const specialistProductIds = {
+  id: "t-products",
+  displayName: "Мастер с товарами",
+  partnerType: "MASTER",
+  city: "Краснодар",
+  storeCategories: [],
+  specializations: [],
+  productCategoryIds: ["tiles", "flooring", "doors"],
+  serviceSpecializationIds: [],
+  workingProductLabels: ["Плитка", "Напольные покрытия", "Двери"],
+  organizationName: null,
+  canReceiveCertificates: true,
+} as unknown as PartnerSearchResult;
 
 function inviteCall() {
   return api.mock.calls.find(([url]) => url === "/api/partnership/invite");
@@ -197,5 +228,48 @@ describe("PartnerInviteDialog request-with-terms", () => {
     });
     expect(field.value).toBe(expected);
     expect(field.value).toContain("/partners?terms=p-req-1");
+  });
+
+  it("maps search serviceSpecializationIds into term rows for a specialist target", async () => {
+    mount(specialistFromSearch);
+    expect(screen.getByRole("heading", { name: "Запросить условия" })).toBeInTheDocument();
+    expect(screen.queryByText(NO_WORKING_DIRECTIONS_MESSAGE)).toBeNull();
+    expect(screen.getByLabelText("Процент: Плитка")).toBeInTheDocument();
+    expect(screen.getByLabelText("Процент: Напольные покрытия")).toBeInTheDocument();
+    expect(screen.getByLabelText("Процент: Двери")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Отправить запрос" })).toBeEnabled();
+    await waitFor(() => expect(screen.getByLabelText("Количество покупок")).toHaveValue(4));
+    await userEvent.click(screen.getByRole("button", { name: "Отправить запрос" }));
+    await waitFor(() => expect(inviteCall()).toBeTruthy());
+    const body = inviteCall()![1].body;
+    expect(body.terms).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ category: "tiles" }),
+        expect.objectContaining({ category: "flooring" }),
+        expect.objectContaining({ category: "doors" }),
+      ]),
+    );
+    expect(body).toMatchObject({
+      direction: "INVITER_ISSUES",
+      cooperationRequest: true,
+      certificatePolicy: expect.objectContaining({ purchaseLimit: 4 }),
+    });
+  });
+
+  it("maps search productCategoryIds into term rows when products are set", async () => {
+    mount(specialistProductIds);
+    expect(screen.queryByText(NO_WORKING_DIRECTIONS_MESSAGE)).toBeNull();
+    expect(screen.getByLabelText("Процент: Плитка")).toBeInTheDocument();
+    expect(screen.getByLabelText("Процент: Двери")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText("Количество покупок")).toHaveValue(4));
+    await userEvent.click(screen.getByRole("button", { name: "Отправить запрос" }));
+    await waitFor(() => expect(inviteCall()).toBeTruthy());
+    expect(inviteCall()![1].body.terms).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ category: "tiles" }),
+        expect.objectContaining({ category: "flooring" }),
+        expect.objectContaining({ category: "doors" }),
+      ]),
+    );
   });
 });
