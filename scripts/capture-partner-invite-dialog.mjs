@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Скриншоты окна приглашения: 390/1280, light/dark,
- * receive / issue / error / restrictions.
+ * receive / issue / error / restrictions / sent.
  */
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
@@ -12,7 +12,9 @@ const repoArtifacts = path.join(process.cwd(), "artifacts", "partner-invite-dial
 const base = process.env.CAPTURE_BASE_URL ?? "http://127.0.0.1:3000";
 const themes = ["light", "dark"];
 const widths = [390, 1280];
-const scenes = ["receive", "issue", "error", "restrictions"];
+const scenes = process.env.CAPTURE_SCENES
+  ? process.env.CAPTURE_SCENES.split(",").map((s) => s.trim()).filter(Boolean)
+  : ["receive", "issue", "error", "restrictions", "sent"];
 
 async function forceTheme(page, theme) {
   await page.addInitScript((t) => {
@@ -24,6 +26,43 @@ async function forceTheme(page, theme) {
     }
   }, theme);
   await page.emulateMedia({ colorScheme: theme === "dark" ? "dark" : "light" });
+}
+
+async function mockInviteApis(page) {
+  await page.route("**/api/partnership/invite", async (route) => {
+    if (route.request().method() !== "POST") {
+      await route.continue();
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ok: true,
+        cabinetUrl: "https://prof.example/partners?tab=incoming",
+      }),
+    });
+  });
+  await page.route("**/api/**/certificate-policy**", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ok: true,
+        workspace: {
+          general: {
+            effective: {
+              validityDays: 30,
+              purchaseLimit: 4,
+              minimumPurchaseAmount: null,
+              promotionsCompatible: true,
+              exclusionsText: null,
+            },
+          },
+        },
+      }),
+    });
+  });
 }
 
 async function prepareScene(page, scene) {
@@ -45,6 +84,12 @@ async function prepareScene(page, scene) {
     await page.getByRole("button", { name: "Отправить запрос" }).click();
     await page.getByTestId("partner-invite-error").waitFor({ timeout: 10_000 });
   }
+
+  if (scene === "sent") {
+    await page.getByRole("button", { name: "Отправить запрос" }).click();
+    await page.getByTestId("partner-direct-invite-share").waitFor({ timeout: 10_000 });
+    await page.getByTestId("partner-direct-invite-share-text").waitFor({ state: "visible" });
+  }
 }
 
 async function shot(page, name) {
@@ -63,8 +108,10 @@ async function main() {
       for (const scene of scenes) {
         const page = await browser.newPage();
         await forceTheme(page, theme);
+        await mockInviteApis(page);
         await page.setViewportSize({ width, height: width <= 420 ? 1800 : 1200 });
-        await page.goto(`${base}/dev/partner-invite-fixture?scene=${scene}&theme=${theme}`, {
+        const fixtureScene = scene === "sent" ? "receive" : scene;
+        await page.goto(`${base}/dev/partner-invite-fixture?scene=${fixtureScene}&theme=${theme}`, {
           waitUntil: "networkidle",
           timeout: 120_000,
         });
