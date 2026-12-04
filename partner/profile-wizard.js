@@ -53,19 +53,19 @@ const roles = {
     label: "Специалист",
     title: "Расскажите о себе",
     note: "Имя и город для начала. Остальное можно заполнить позже.",
-    steps: ["О себе", "Специализация", "Связь и работа", "Проверка"],
+    steps: ["О себе", "Специализация", "Для партнёров", "Связь и работа", "Проверка"],
   },
   store: {
     label: "Магазин",
     title: "Представьте ваш магазин",
     note: "Название, представитель и город. Адреса и команду настроите отдельно.",
-    steps: ["О магазине", "Ассортимент", "Связь и работа", "Проверка"],
+    steps: ["О магазине", "Ассортимент", "Для партнёров", "Связь и работа", "Проверка"],
   },
   company: {
     label: "Компания",
     title: "Представьте вашу компанию",
     note: "Общие данные организации. Филиалы и доступы сотрудников не нужно заполнять сейчас.",
-    steps: ["О компании", "Направления", "Связь и работа", "Проверка"],
+    steps: ["О компании", "Направления", "Для партнёров", "Связь и работа", "Проверка"],
   },
   agent: {
     label: "Агент",
@@ -279,6 +279,69 @@ function contacts(s) {
         : ""
     }`;
 }
+
+const pubHasStep = (role) => ["specialist", "store", "company"].includes(role);
+const optSelect = (s, key, label, options, hint = "") =>
+  `<div class="pw-field"><label for="pw-${key}">${label}</label><select id="pw-${key}" name="${key}" data-testid="pw-input-${key}">${options.map((o) => `<option ${((s.draft[key] || "") === o || (!s.draft[key] && o === options[0])) ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>${hint ? `<small>${esc(hint)}</small>` : ""}</div>`;
+const NS = "Не указано";
+function pubTerms(role) {
+  return role === "store"
+    ? [["termAvail", "Наличие", "Например, ходовые позиции со склада, остальное под заказ"], ["termDelivery", "Доставка", "Например, по городу на следующий день"], ["termReturn", "Возврат", "Например, целые коробки в течение 14 дней"], ["termPay", "Оплата", "Например, карта, счёт для юрлиц"]]
+    : [["termStart", "Начало работ", "Например, через 5–7 дней после договора"], ["termMeasure", "Выезд на замер", "Например, бесплатно по городу"], ["termWarranty", "Гарантия", "Например, 12 месяцев на работы"], ["termPay", "Оплата", "Например, этапами по акту"]];
+}
+function pubChips(s) {
+  const dict = s.config.directions, d = s.draft;
+  const label = (g, id) => dict[g].find((x) => x.id === id)?.label;
+  const dirs = [...(d.products || []).map((i) => label("products", i)), ...(d.services || []).map((i) => label("services", i))].filter(Boolean);
+  const stages = (d.stages || []).map((i) => label("stages", i)).filter(Boolean);
+  if (!dirs.length && !stages.length) return '<p class="pw-pubcard-empty">Направления из предыдущего шага</p>';
+  const chips = dirs.slice(0, 3).map((t) => `<span class="pw-chip pw-static">${esc(t)}</span>`).join("") + (dirs.length > 3 ? `<span class="pw-chip pw-static">+${dirs.length - 3}</span>` : "");
+  const st = stages.length ? `<p class="pw-pubcard-facts">Этапы: ${stages.slice(0, 2).map(esc).join(", ")}${stages.length > 2 ? ` и ещё ${stages.length - 2}` : ""}</p>` : "";
+  return `<div class="pw-picked">${chips}</div>${st}`;
+}
+function pubPreview(s) {
+  const d = s.draft, role = s.config.role;
+  const name = d.organization || d.name || "Ваше название";
+  const typeLabel = role === "store" ? "Магазин" : role === "company" ? "Компания" : "Специалист";
+  const terms = pubTerms(role).filter(([k]) => d[k]).map(([k, l]) => `<li><span>${l}</span> ${esc(d[k])}</li>`).join("");
+  const facts = [d.experience && d.experience !== NS ? `Опыт ${d.experience}` : "", d.team && d.team !== NS ? d.team : "", d.segment && d.segment !== NS ? d.segment : ""].filter(Boolean);
+  return `<article class="pw-pubcard" data-testid="pw-pubcard"><div class="pw-pubcard-head"><div class="pw-avatar">${esc(name.slice(0, 2).toUpperCase())}</div><div><strong>${esc(name)}</strong><span>${typeLabel} · ${esc(d.city || "город")}</span></div></div>
+    ${d.tagline ? `<p class="pw-pubcard-tag">${esc(d.tagline)}</p>` : `<p class="pw-pubcard-empty">Строка о себе появится здесь</p>`}
+    ${pubChips(s)}
+    ${facts.length ? `<p class="pw-pubcard-facts">${facts.map(esc).join(" · ")}</p>` : ""}
+    <p class="pw-pubcard-trust">Пока без отзывов · на RemCard с ${new Date().toLocaleDateString("ru-RU", { month: "long", year: "numeric" })}</p>
+    ${terms ? `<ul class="pw-pubcard-terms">${terms}</ul>` : ""}</article>`;
+}
+function publicProfile(s) {
+  const role = s.config.role, d = s.draft;
+  const store = role === "store";
+  const len = String(d.tagline || "").length;
+  return `<p class="pw-intro">Это увидят другие партнёры RemCard в поиске и в вашем профиле. Всё необязательно: пустые блоки не показываются. Телефон и адрес остаются закрытыми до согласования условий.</p>
+  <div class="pw-pub-layout"><div class="pw-pub-form">
+    <div class="pw-field"><label for="pw-tagline">Строка о себе</label>
+      <input id="pw-tagline" name="tagline" type="text" maxlength="80" value="${esc(d.tagline || "")}" placeholder="${store ? "Например, плитка и керамогранит со склада" : "Например, установка межкомнатных и входных дверей"}" data-testid="pw-input-tagline">
+      <small><span data-pw-count>${len}</span>/80. Одна фраза под названием в списке партнёров.</small></div>
+    <div class="pw-field"><label for="pw-about">О себе подробно</label>
+      <textarea id="pw-about" name="about" rows="3" placeholder="Чем занимаетесь, чем отличаетесь, с кем работаете" data-testid="pw-input-about">${esc(d.about || "")}</textarea>
+      <small>Показывается в профиле.</small></div>
+    <div class="pw-fields pw-two">
+      ${optSelect(s, "experience", "Опыт", [NS, "Меньше года", "1–2 года", "3–5 лет", "6–10 лет", "Больше 10 лет"])}
+      ${optSelect(s, "team", "Команда", [NS, "Работаю один", "2–5 человек", "6–15 человек", "Больше 15 человек"])}
+    </div>
+    <div class="pw-fields pw-two">
+      ${optSelect(s, "segment", "Ценовой сегмент", [NS, "Эконом", "Средний", "Средний и премиум", "Премиум", "Любой"], "Помогает подбирать партнёров под бюджет клиента.")}
+      ${field(s, "hours", "Часы работы", { placeholder: "Пн–Сб, 9:00–19:00" })}
+    </div>
+    ${store ? field(s, "brands", "Бренды", { placeholder: "Kerama Marazzi, Italon, Cersanit", hint: "Через запятую, до 8 брендов." }) : ""}
+    <fieldset class="pw-terms"><legend>${store ? "Как работаете с клиентами" : "Как проходит работа"}</legend>
+      ${pubTerms(role).map(([k, l, ph]) => field(s, k, l, { placeholder: ph })).join("")}
+    </fieldset>
+    <div class="pw-media"><div><strong>Логотип</strong><p>Показывается в карточке вместо двух букв.</p><span class="pw-media-btn" aria-disabled="true">Загрузить логотип</span></div>
+      <div><strong>Фото ${store ? "ассортимента" : "работ"}</strong><p>Первое фото станет крупным в профиле. Загрузка в разделе «Каталог».</p><span class="pw-media-btn" aria-disabled="true">Открыть «Каталог»</span></div></div>
+    <p class="pw-pub-auto">Рейтинг, отзывы, «Проверен RemCard», «Рекомендуют N партнёров» и скорость ответа считает RemCard. Менять их нельзя.</p>
+  </div>
+  <aside class="pw-pub-side"><span class="pw-kicker">Так вас увидят партнёры</span><div data-pw-preview>${pubPreview(s)}</div></aside></div>`;
+}
 function facts(s, saved = false) {
   const d = saved ? s.saved : s.draft;
   const row = (label, value) =>
@@ -296,6 +359,11 @@ function facts(s, saved = false) {
     ${d.partnerWorkMode && d.partnerWorkMode !== "Не указан" ? row("Формат работы", d.partnerWorkMode) : ""}
     ${d.serviceArea ? row("Территория работы", d.serviceArea) : ""}
     ${d.contactPerson ? row("Контактное лицо", d.contactPerson) : ""}
+    ${pubHasStep(s.config.role) && d.tagline ? row("Строка о себе", d.tagline) : ""}
+    ${pubHasStep(s.config.role) && d.experience && d.experience !== NS ? row("Опыт", d.experience) : ""}
+    ${pubHasStep(s.config.role) && d.team && d.team !== NS ? row("Команда", d.team) : ""}
+    ${pubHasStep(s.config.role) && d.segment && d.segment !== NS ? row("Ценовой сегмент", d.segment) : ""}
+    ${pubHasStep(s.config.role) && d.brands ? row("Бренды", d.brands) : ""}
     ${(d.dealServices || []).length ? row("Забота RemCard (поставщик)", dealServiceOptions.filter((x) => d.dealServices.includes(x.id)).map((x) => x.label).join(", ") + (d.dealTerms ? ` — ${d.dealTerms}` : "")) : ""}
     </dl>`;
 }
@@ -336,6 +404,8 @@ function wizard(s) {
       ? spec.title
       : s.step === last
         ? "Всё верно?"
+        : pubHasStep(s.config.role) && s.step === 2
+          ? "Как вас видят партнёры"
         : s.step === 1
           ? s.config.role === "employee"
             ? "Как с вами связаться?"
@@ -348,6 +418,8 @@ function wizard(s) {
       ? identity(s)
       : s.step === last
         ? review(s)
+        : pubHasStep(s.config.role) && s.step === 2
+          ? publicProfile(s)
         : s.step === 1
           ? s.config.role === "employee"
             ? contacts(s)
@@ -549,6 +621,13 @@ export function hydrateProfileWizards() {
           hint.classList.remove("pw-error");
         }
       }
+      const pv = root.querySelector("[data-pw-preview]");
+      if (pv && target.name) {
+        capture(s, root);
+        pv.innerHTML = pubPreview(s);
+        const cnt = root.querySelector("[data-pw-count]");
+        if (cnt) cnt.textContent = String((s.draft.tagline || "").length);
+      }
       if (event.target.id === "pw-search") {
         s.query = event.target.value;
         root.querySelector("[data-pw-choices]").innerHTML = choices(s, s.group);
@@ -567,6 +646,11 @@ export function hydrateProfileWizards() {
               ? "Стартовые категории и этапы подставлены. Проверьте и отредактируйте их."
               : "Текущий выбор сохранён. Чтобы добавить подсказки, откройте стартовый набор.";
         paint(s, false);
+        return;
+      }
+      if (target.tagName === "SELECT" && root.querySelector("[data-pw-preview]")) {
+        capture(s, root);
+        root.querySelector("[data-pw-preview]").innerHTML = pubPreview(s);
         return;
       }
       if (!target.dataset.pwGroup) return;
