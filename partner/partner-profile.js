@@ -7,13 +7,13 @@ const DEMO = {
     since: "март 2026", verified: true, rating: 4.8, reviews: 23, recommendedBy: 7,
     experience: "8 лет", team: "5 человек", reply: "в течение 2 часов",
     area: "до 50 км от города", hours: "Пн–Сб, 9:00–19:00",
-    works: [["c1.webp", "Бригада на объекте"], ["c3.webp", "Монтаж и отделка"], ["c4.webp", "Проект и подбор материалов"], ["s2.webp", "Шоурум"], ["s3.webp", "Ассортимент"], ["c2.webp", "Строительный этап"]],
+    works: [["c1.webp", "Бригада на объекте"], ["c3.webp", "Монтаж и отделка"], ["c4.webp", "Проект и подбор материалов"], ["s2.webp", "Шоурум"], ["s3.webp", "Ассортимент"], ["c2.webp", "Строительный этап"], ["s1.webp", "Склад материалов"], ["s9.webp", "Образцы покрытий"], ["s10.webp", "Подбор в салоне"], ["c5.webp", "Подготовка основания"]],
     worksCount: 34,
     terms: [["Начало работ", "через 5–7 дней после согласования"], ["Выезд на замер", "бесплатно по городу"], ["Гарантия", "12 месяцев на работы"], ["Оплата", "по этапам, наличными или переводом"]],
     legal: "ИП · ИНН проверен",
     quotes: [["Сергей, Краснодар", "Сделали быстро и аккуратно, всё по смете."], ["Ольга, Новороссийск", "Хорошо объяснили, что и зачем. Рекомендую."]],
   },
-  master: { rating: 4.9, reviews: 41, recommendedBy: 12, experience: "11 лет", team: "Работаю один", area: "Анапа", legal: "Самозанятый · ИНН проверен", works: [["c3.webp", "Монтаж двери"], ["c1.webp", "Бригада на объекте"], ["c4.webp", "Замер и подбор"], ["s2.webp", "Готовая работа"], ["s11.webp", "Подбор в шоуруме"], ["s3.webp", "Материалы"]], worksCount: 56, terms: [["Начало работ", "в течение 3 дней"], ["Выезд на замер", "бесплатно"], ["Гарантия", "24 месяца на монтаж"], ["Оплата", "после установки"]] },
+  master: { rating: 4.9, reviews: 41, recommendedBy: 12, experience: "11 лет", team: "Работаю один", area: "Анапа", legal: "Самозанятый · ИНН проверен", works: [["c3.webp", "Монтаж двери"], ["c1.webp", "Бригада на объекте"], ["c4.webp", "Замер и подбор"], ["s2.webp", "Готовая работа"], ["s11.webp", "Подбор в шоуруме"], ["s3.webp", "Материалы"], ["c2.webp", "Подготовка проёма"], ["s9.webp", "Образцы"], ["s10.webp", "Салон"], ["c5.webp", "Объект"]], worksCount: 56, terms: [["Начало работ", "в течение 3 дней"], ["Выезд на замер", "бесплатно"], ["Гарантия", "24 месяца на монтаж"], ["Оплата", "после установки"]] },
 };
 
 const initials = (name) => String(name || "").split(/\s+/).slice(0, 2).map((s) => s[0] || "").join("").toUpperCase();
@@ -65,8 +65,8 @@ export function partnerProfileHtml({ partner, dictionary, typeLabel, policy, act
     </section>
 
     ${isAgent ? "" : `<section><div class="pp-sec-head"><h4>${isStore ? "Фото и ассортимент" : "Портфолио"}</h4><span class="pp-muted">${d.worksCount} ${isStore ? "фото" : "работ"}</span></div>
-      <div class="pp-gallery">${d.works.slice(0, 6).map(([f, t]) => `<figure><img src="${IMG}${f}" alt="${esc(t)}" loading="lazy"><figcaption>${esc(t)}</figcaption></figure>`).join("")}</div>
-      <button type="button" class="btn ghost pp-more" data-action="noop">Показать все ${d.worksCount} · демо</button></section>`}
+      <div class="pp-gallery" data-pp-gallery='${esc(JSON.stringify(d.works.map(([f, t]) => [IMG + f, t])))}'>${d.works.slice(0, 6).map(([f, t], i) => `<figure><button type="button" class="pp-photo" data-pp-photo="${i}" aria-label="Открыть фото: ${esc(t)}"><img src="${IMG}${f}" alt="${esc(t)}" loading="lazy"><figcaption>${esc(t)}</figcaption></button></figure>`).join("")}</div>
+      <button type="button" class="btn ghost pp-more" data-pp-photo="0">Смотреть все фото (${d.works.length} из ${d.worksCount} · демо)</button></section>`}
 
     <section><div class="pp-sec-head"><h4>Отзывы и рекомендации</h4></div>
       <div class="pp-social"><div><b>${d.recommendedBy}</b><span>партнёров RemCard рекомендуют</span></div><div><b>${d.reviews}</b><span>отзывов клиентов</span></div></div>
@@ -88,3 +88,62 @@ export function partnerProfileHtml({ partner, dictionary, typeLabel, policy, act
     <p class="pp-muted pp-demo">Прототип · демонстрационные данные</p>
   </div>`;
 }
+
+export function cardMeta(partner) {
+  const d = { ...DEMO.default, ...(DEMO[partner.id] || {}) };
+  return { rating: d.rating, reviews: d.reviews, verified: d.verified, photos: partner.type === "agent" ? [] : d.works.slice(0, 3).map(([f, t]) => [IMG + f, t]) };
+}
+
+// Просмотр фото: на весь экран, стрелки, свайп, клавиатура.
+let viewer = null;
+function closeViewer() {
+  if (!viewer) return;
+  document.removeEventListener("keydown", viewer.key, true);
+  viewer.el.remove(); viewer.back?.focus?.(); viewer = null;
+}
+function openViewer(list, start, back) {
+  closeViewer();
+  let i = start;
+  const el = document.createElement("div");
+  el.className = "pp-viewer"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Просмотр фото");
+  el.innerHTML = `<button type="button" class="pp-v-close" aria-label="Закрыть просмотр">×</button>
+    <button type="button" class="pp-v-nav pp-v-prev" aria-label="Предыдущее фото">‹</button>
+    <figure><img alt=""><figcaption></figcaption></figure>
+    <button type="button" class="pp-v-nav pp-v-next" aria-label="Следующее фото">›</button>
+    <div class="pp-v-count" aria-live="polite"></div>
+    <div class="pp-v-thumbs">${list.map(([u, t], k) => `<button type="button" data-k="${k}" aria-label="Фото ${k + 1}: ${t.replace(/"/g, "")}"><img src="${u}" alt=""></button>`).join("")}</div>`;
+  const show = (n) => {
+    i = (n + list.length) % list.length;
+    const img = el.querySelector("figure img"); img.src = list[i][0]; img.alt = list[i][1];
+    el.querySelector("figcaption").textContent = list[i][1];
+    el.querySelector(".pp-v-count").textContent = `${i + 1} из ${list.length}`;
+    el.querySelectorAll(".pp-v-thumbs button").forEach((b, k) => b.classList.toggle("is-on", k === i));
+  };
+  const key = (e) => {
+    if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); closeViewer(); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); show(i + 1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); show(i - 1); }
+  };
+  el.addEventListener("click", (e) => {
+    if (e.target.closest(".pp-v-close") || e.target === el) closeViewer();
+    else if (e.target.closest(".pp-v-prev")) show(i - 1);
+    else if (e.target.closest(".pp-v-next")) show(i + 1);
+    else { const t = e.target.closest(".pp-v-thumbs button"); if (t) show(Number(t.dataset.k)); }
+  });
+  let x0 = null;
+  el.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  el.addEventListener("touchend", (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) show(i + (dx < 0 ? 1 : -1)); x0 = null; }, { passive: true });
+  (back?.closest("dialog") || document.body).append(el);
+  document.addEventListener("keydown", key, true);
+  viewer = { el, key, back };
+  show(i);
+  el.querySelector(".pp-v-close").focus();
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-pp-photo]");
+  if (!b) return;
+  const g = b.closest(".pp-profile")?.querySelector("[data-pp-gallery]");
+  if (!g) return;
+  e.preventDefault(); e.stopPropagation();
+  openViewer(JSON.parse(g.dataset.ppGallery), Number(b.dataset.ppPhoto), b);
+}, true);
