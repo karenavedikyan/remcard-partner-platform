@@ -283,45 +283,63 @@ function publicPreview(id){
  openDialog('Предпросмотр карточки каталога',`<div class="public-preview"><div class="wordmark">remcard<span>.</span></div><div class="public-avatar">${initials(p.name)}</div><h3>${esc(p.name)}</h3><p>${esc(typeOf(p.type).one)} · ${esc(p.city)}</p><div class="inline-actions"><span class="pill">${p.fill}% профиля заполнено</span></div><p style="margin-top:var(--s5)">Помогаем с ремонтом и обустройством дома.</p><button class="button primary" data-action="preview-contact">Связаться с партнёром</button></div><p class="help-tip">${p.catalog?'Так карточку видит посетитель каталога.':'Сейчас карточка скрыта. Это внутренний предпросмотр.'}</p>`,button('Назад к партнёру','open-partner',`data-id="${id}"`),true);
 }
 
+const rub=n=>n.toLocaleString('ru-RU')+' ₽';
 function tbData(p){
  if(p.tb)return p.tb;
  let h=0;for(const c of p.id)h=(h*31+c.charCodeAt(0))%997;
- const n=6+h%19,sum=(n*3180+h*70)*1;
- p.tb={live:n,sum,hiddenN:0,hiddenSum:0,
-  by:[['Бонусы специалистов и магазинов',Math.ceil(n*.6),Math.round(sum*.55)],['Агентские бонусы',n-Math.ceil(n*.6),sum-Math.round(sum*.55)]],
-  from:'12.11.2026',to:'03.12.2026',
-  partners:D.partners.filter(x=>x.id!==p.id&&!x.removed).slice(h%5,h%5+3).map(x=>x.name)};
- return p.tb;
+ const names=D.partners.filter(x=>x.id!==p.id&&!x.removed).slice(h%7,h%7+4).map(x=>x.name);
+ const kinds=['Бонус за сертификат','Бонус агента','Бонус за услугу','Бонус магазина'];
+ const n=8+h%7,ops=[];
+ for(let i=0;i<n;i++){
+  const d=new Date(2026,11,3-Math.floor(i*1.7));
+  ops.push({id:'o'+i,date:d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'}),who:names[i%names.length]||'Партнёр',dir:i%3===1?'owe':'owed',kind:kinds[(i+h)%4],order:'№ '+(48210+h+i*7),amount:(1200+((h+i*37)%9)*850),hidden:false});
+ }
+ p.tb={ops,filter:'live',sel:new Set()};return p.tb;
 }
-const rub=n=>n.toLocaleString('ru-RU')+' ₽';
+const tbSum=(ops,dir)=>ops.filter(o=>!o.hidden&&(!dir||o.dir===dir)).reduce((a,o)=>a+o.amount,0);
 function testBonusSection(p){
- const t=tbData(p);
- return `<section class="detail-section"><h3>Тестовые начисления</h3>${t.hiddenN?`<p class="small">Скрыто из учёта: ${t.hiddenN} начислений на ${rub(t.hiddenSum)}. Записи остались в базе, в кошельках и суммах партнёра их нет.</p>${t.live?`<p class="small">В учёте осталось ${t.live} начислений на ${rub(t.sum)}.</p>`:''}<div class="inline-actions">${t.live?button('Показать, что будет скрыто','tb-preview',`data-id="${p.id}"`):''}${button('Вернуть в учёт','tb-restore',`data-id="${p.id}"`)}</div>`:t.live?`<p class="small">Если начисления этого партнёра были тестовыми, их можно скрыть из кошельков и сумм. Ничего не удаляется, действие можно отменить.</p><div class="inline-actions">${button('Показать, что будет скрыто','tb-preview',`data-id="${p.id}"`)}</div>`:'<p class="small">Тестовых начислений нет.</p>'}</section>`;
+ const t=tbData(p),live=t.ops.filter(o=>!o.hidden),hid=t.ops.length-live.length;
+ return `<section class="detail-section"><h3>Кошелёк</h3><div class="detail-stats"><div><strong>${rub(tbSum(t.ops,'owed'))}</strong><small>мне должны</small></div><div><strong>${rub(tbSum(t.ops,'owe'))}</strong><small>я должен</small></div><div><strong>${live.length}</strong><small>операций${hid?` · скрыто ${hid}`:''}</small></div></div><p class="small">Все взаиморасчёты партнёра. Тестовые операции можно выбрать и скрыть из кошелька.</p><div class="inline-actions">${button(icon('wallet')+' Открыть кошелёк','tb-open',`data-id="${p.id}"`,'primary')}</div></section>`;
 }
-function tbPreview(id){
+function tbWallet(id,keepScroll=true){
  const p=partner(id),t=tbData(p);
- openDialog('Скрыть тестовые начисления',`<div class="detail-top"><span class="avatar">${initials(p.name)}</span><div><h3>${esc(p.name)}</h3><p>Предпросмотр. Пока ничего не изменено.</p></div></div>
- <div class="detail-stats"><div><strong>${t.live}</strong><small>начислений</small></div><div><strong>${rub(t.sum)}</strong><small>общая сумма</small></div><div><strong>${t.from} – ${t.to}</strong><small>период</small></div></div>
- <div class="detail-list">${t.by.map(r=>`<div class="settings-row"><div><h3>${r[0]}</h3><p>${r[1]} шт. на ${rub(r[2])}</p></div></div>`).join('')}</div>
- <section class="detail-section"><h3>Изменится у контрагентов</h3><p class="small">В их разделе «Я должен» пропадут строки по этому партнёру: ${t.partners.map(esc).join(', ')||'нет'}.</p></section>
- <section class="detail-section"><h3>Что не изменится</h3><p class="small">Заказы, сертификаты, выплаты и переводы между партнёрами остаются как есть. Записи не удаляются.</p></section>
- <label class="form-field" style="margin-top:var(--s5)">Введите название организации для подтверждения<input id="tb-name" aria-label="Название организации" placeholder="${esc(p.name)}" autocomplete="off"></label>
- <label class="form-field">Причина<input id="tb-reason" aria-label="Причина" placeholder="Например: тестовые данные до запуска" autocomplete="off"></label>`,
- button('Отмена','tb-cancel',`data-id="${id}"`)+`<button class="button danger" id="tb-apply" data-action="tb-apply" data-id="${id}" disabled>Скрыть из учёта</button>`);
+ const prev=dialog.querySelector('.dialog-body')?.scrollTop||0;
+ const list=t.ops.filter(o=>t.filter==='all'||(t.filter==='live'?!o.hidden:o.hidden));
+ const nLive=t.ops.filter(o=>!o.hidden).length,nHid=t.ops.length-nLive;
+ const selOps=t.ops.filter(o=>t.sel.has(o.id)),selLive=selOps.filter(o=>!o.hidden),selHid=selOps.filter(o=>o.hidden);
+ const allSel=list.length&&list.every(o=>t.sel.has(o.id));
+ const tab=(k,l,n)=>`<button class="button small ${t.filter===k?'primary':''}" data-action="tb-filter" data-id="${id}" data-k="${k}">${l} ${n}</button>`;
+ const row=o=>`<label class="queue-row tb-row ${o.hidden?'tb-hidden':''}" style="cursor:pointer;gap:var(--s3);align-items:center"><input type="checkbox" data-action="tb-toggle" data-id="${id}" data-op="${o.id}" ${t.sel.has(o.id)?'checked':''} aria-label="Выбрать операцию ${o.order}"><span style="flex:1;min-width:0"><strong>${esc(o.who)}</strong><small style="display:block">${o.kind} · ${o.order} · ${o.date}</small>${o.hidden?'<small style="display:block;color:var(--muted)">Скрыто из учёта</small>':''}</span><span style="text-align:right;white-space:nowrap"><strong style="color:${o.dir==='owed'?'var(--ok,#4f9d69)':'inherit'}">${o.dir==='owed'?'+':'−'}${rub(o.amount)}</strong><small style="display:block">${o.dir==='owed'?'мне должны':'я должен'}</small></span></label>`;
+ const foot=selOps.length?`<span class="small" style="margin-right:auto">Выбрано: <strong>${selOps.length}</strong> · ${rub(selOps.reduce((a,o)=>a+o.amount,0))}</span>${selHid.length?button('Вернуть в учёт'+(selLive.length?'':` (${selHid.length})`),'tb-restore-sel',`data-id="${id}"`):''}${selLive.length?button('Скрыть из кошелька'+` (${selLive.length})`,'tb-hide-sel',`data-id="${id}"`,'danger'):''}`:`<span class="small" style="margin-right:auto">Отметьте операции, которые нужно убрать из кошелька.</span>${button('Закрыть','tb-back',`data-id="${id}"`)}`;
+ openDialog('Кошелёк: '+esc(p.name),`<div class="detail-stats"><div><strong>${rub(tbSum(t.ops,'owed'))}</strong><small>мне должны</small></div><div><strong>${rub(tbSum(t.ops,'owe'))}</strong><small>я должен</small></div><div><strong>${nHid}</strong><small>скрыто из учёта</small></div></div>
+ <div class="inline-actions" style="margin:var(--s4) 0">${tab('live','В учёте',nLive)}${tab('hidden','Скрытые',nHid)}${tab('all','Все',t.ops.length)}</div>
+ ${list.length?`<label class="check" style="margin-bottom:var(--s2)"><input type="checkbox" data-action="tb-all" data-id="${id}" ${allSel?'checked':''}>Выбрать все (${list.length})</label>${list.map(row).join('')}`:`<p class="small">${t.filter==='hidden'?'Скрытых операций нет.':'В кошельке пока пусто.'}</p>`}`,foot,false);
+ const body=dialog.querySelector('.dialog-body');if(body&&keepScroll)body.scrollTop=prev;
 }
-document.addEventListener('input',e=>{
- if(e.target.id!=='tb-name'&&e.target.id!=='tb-reason')return;
- const btn=document.getElementById('tb-apply');if(!btn)return;
- const p=partner(btn.dataset.id);
- btn.disabled=!(document.getElementById('tb-name').value.trim()===p.name&&document.getElementById('tb-reason').value.trim().length>=5);
-});
+function tbConfirm(id,mode){
+ const p=partner(id),t=tbData(p),ops=t.ops.filter(o=>t.sel.has(o.id)&&(mode==='hide'?!o.hidden:o.hidden));
+ if(!ops.length)return;
+ const sum=ops.reduce((a,o)=>a+o.amount,0),cps=[...new Set(ops.map(o=>o.who))];
+ openDialog(mode==='hide'?'Скрыть из кошелька?':'Вернуть в учёт?',`<p><strong>${ops.length}</strong> ${ops.length===1?'операция':'операций'} на сумму <strong>${rub(sum)}</strong>.</p>
+ <p class="help-tip">${mode==='hide'?`Они пропадут из кошелька «${esc(p.name)}» и из расчётов с контрагентами: ${cps.map(esc).join(', ')}. Заказы, сертификаты и выплаты не меняются. Операции не удаляются: их можно вернуть на вкладке «Скрытые».`:'Операции снова появятся в кошельке партнёра и у его контрагентов.'}</p>
+ ${mode==='hide'?`<label class="form-field" style="margin-top:var(--s4)">Причина<input id="tb-reason" value="Тестовые данные" aria-label="Причина" autocomplete="off"></label>`:''}`,
+ button('Назад','tb-show',`data-id="${id}"`)+`<button class="button ${mode==='hide'?'danger':'primary'}" data-action="tb-do-${mode}" data-id="${id}">${mode==='hide'?'Скрыть':'Вернуть в учёт'}</button>`);
+}
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-action^="tb-"]');if(!b||b.disabled||!canManage())return;
- const a=b.dataset.action,id=b.dataset.id,p=partner(id);
- if(a==='tb-preview')tbPreview(id);
- if(a==='tb-cancel')openPartner(id);
- if(a==='tb-apply'){const t=tbData(p);t.hiddenN+=t.live;t.hiddenSum+=t.sum;log(`Скрыл тестовые начисления: ${t.live} шт. на ${rub(t.sum)}. Причина: ${document.getElementById('tb-reason').value.trim()}`,p.name);t.live=0;t.sum=0;notice('Готово. Тестовые начисления скрыты из учёта. Их можно вернуть в карточке партнёра.');render();openPartner(id);}
- if(a==='tb-restore')confirmAction('Вернуть начисления в учёт?',`Скрытые начисления (${tbData(p).hiddenN} шт. на ${rub(tbData(p).hiddenSum)}) снова появятся в кошельках и суммах партнёра и его контрагентов.`,()=>{const t=tbData(p);t.live+=t.hiddenN;t.sum+=t.hiddenSum;log(`Вернул в учёт скрытые начисления: ${t.hiddenN} шт.`,p.name);t.hiddenN=0;t.hiddenSum=0;notice('Готово. Начисления возвращены в учёт.');render();openPartner(id);},id);
+ const a=b.dataset.action,id=b.dataset.id,p=partner(id);if(!p)return;
+ if(b.tagName==='INPUT')e.stopPropagation();
+ const t=tbData(p);
+ if(a==='tb-open'){t.sel.clear();tbWallet(id,false);}
+ if(a==='tb-back')openPartner(id);
+ if(a==='tb-show')tbWallet(id,false);
+ if(a==='tb-filter'){t.filter=b.dataset.k;t.sel.clear();tbWallet(id,false);}
+ if(a==='tb-toggle'){setTimeout(()=>{t.sel.has(b.dataset.op)?t.sel.delete(b.dataset.op):t.sel.add(b.dataset.op);tbWallet(id);},0);}
+ if(a==='tb-all'){setTimeout(()=>{const list=t.ops.filter(o=>t.filter==='all'||(t.filter==='live'?!o.hidden:o.hidden));const all=list.every(o=>t.sel.has(o.id));list.forEach(o=>all?t.sel.delete(o.id):t.sel.add(o.id));tbWallet(id);},0);}
+ if(a==='tb-hide-sel')tbConfirm(id,'hide');
+ if(a==='tb-restore-sel')tbConfirm(id,'restore');
+ if(a==='tb-do-hide'){const ops=t.ops.filter(o=>t.sel.has(o.id)&&!o.hidden),r=(document.getElementById('tb-reason').value||'').trim()||'Тестовые данные';ops.forEach(o=>o.hidden=true);log(`Скрыл из кошелька операции: ${ops.length} шт. на ${rub(ops.reduce((x,o)=>x+o.amount,0))}. Причина: ${r}`,p.name);t.sel.clear();t.filter='live';notice('Готово. Операции скрыты из кошелька. Вернуть их можно на вкладке «Скрытые».');render();tbWallet(id,false);}
+ if(a==='tb-do-restore'){const ops=t.ops.filter(o=>t.sel.has(o.id)&&o.hidden);ops.forEach(o=>o.hidden=false);log(`Вернул в учёт операции кошелька: ${ops.length} шт.`,p.name);t.sel.clear();t.filter='live';notice('Готово. Операции возвращены в кошелёк.');render();tbWallet(id,false);}
 });
 function mutatePartners(ids,operation,value){
  if(!canManage())return;
