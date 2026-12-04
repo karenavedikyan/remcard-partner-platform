@@ -270,6 +270,7 @@ function openPartner(id){
  <div class="inline-actions">${button(icon('external-link')+' Публичный вид','public-preview',`data-id="${id}"`)}${onlyR(2,button(icon('plus')+' Задача','add-task',`data-id="${id}"`))}</div>
  ${p.moderation&&canManage()&&!p.archived?`<section class="detail-section"><h3>Ожидает проверки</h3><p class="small">Согласование не меняет видимость в каталоге и сотрудничестве.</p>${button('Согласовать профиль','approve-partner',`data-id="${id}"`)}</section>`:''}
  <section class="detail-section"><h3>Партнёрства <span class="muted">${linked.length}</span></h3>${linked.length?linked.map(x=>`<button class="queue-row" style="padding-inline:0" data-action="${allowed(x)?'open-partner':'restricted-partner'}" data-id="${x.id}"><span><strong>${esc(x.name)}</strong><small>${typeOf(x.type).one} · ${x.archived?'В архиве':'Действующее партнёрство'}</small></span>${icon('chevron-right')}</button>`).join(''):'<p class="small">Партнёрства ещё не заключены.</p>'}</section>
+ ${canManage()?testBonusSection(p):''}
  <section class="detail-section"><h3>История управления</h3>${logs.length?logs.slice(0,5).map(a=>`<div class="audit-row" style="grid-template-columns:1fr"><strong>${esc(a.action)}</strong><span class="muted">${esc(a.who)} · ${a.time}</span></div>`).join(''):'<p class="small">Нет изменений в этом просмотре.</p>'}</section>
  ${canManage()?`<div class="inline-actions">${p.archived?button('Восстановить','restore-partner',`data-id="${id}"`,'primary'):button('В архив','archive-partner',`data-id="${id}"`)}${!p.removed?button('Удалить из проекта','remove-partner',`data-id="${id}"`,'danger'):''}</div>`:''}`, '',true);
 }
@@ -281,6 +282,47 @@ function publicPreview(id){
  const p=partner(id);if(!p||!allowed(p))return;
  openDialog('Предпросмотр карточки каталога',`<div class="public-preview"><div class="wordmark">remcard<span>.</span></div><div class="public-avatar">${initials(p.name)}</div><h3>${esc(p.name)}</h3><p>${esc(typeOf(p.type).one)} · ${esc(p.city)}</p><div class="inline-actions"><span class="pill">${p.fill}% профиля заполнено</span></div><p style="margin-top:var(--s5)">Помогаем с ремонтом и обустройством дома.</p><button class="button primary" data-action="preview-contact">Связаться с партнёром</button></div><p class="help-tip">${p.catalog?'Так карточку видит посетитель каталога.':'Сейчас карточка скрыта. Это внутренний предпросмотр.'}</p>`,button('Назад к партнёру','open-partner',`data-id="${id}"`),true);
 }
+
+function tbData(p){
+ if(p.tb)return p.tb;
+ let h=0;for(const c of p.id)h=(h*31+c.charCodeAt(0))%997;
+ const n=6+h%19,sum=(n*3180+h*70)*1;
+ p.tb={live:n,sum,hiddenN:0,hiddenSum:0,
+  by:[['Бонусы специалистов и магазинов',Math.ceil(n*.6),Math.round(sum*.55)],['Агентские бонусы',n-Math.ceil(n*.6),sum-Math.round(sum*.55)]],
+  from:'12.11.2026',to:'03.12.2026',
+  partners:D.partners.filter(x=>x.id!==p.id&&!x.removed).slice(h%5,h%5+3).map(x=>x.name)};
+ return p.tb;
+}
+const rub=n=>n.toLocaleString('ru-RU')+' ₽';
+function testBonusSection(p){
+ const t=tbData(p);
+ return `<section class="detail-section"><h3>Тестовые начисления</h3>${t.hiddenN?`<p class="small">Скрыто из учёта: ${t.hiddenN} начислений на ${rub(t.hiddenSum)}. Записи остались в базе, в кошельках и суммах партнёра их нет.</p>${t.live?`<p class="small">В учёте осталось ${t.live} начислений на ${rub(t.sum)}.</p>`:''}<div class="inline-actions">${t.live?button('Показать, что будет скрыто','tb-preview',`data-id="${p.id}"`):''}${button('Вернуть в учёт','tb-restore',`data-id="${p.id}"`)}</div>`:t.live?`<p class="small">Если начисления этого партнёра были тестовыми, их можно скрыть из кошельков и сумм. Ничего не удаляется, действие можно отменить.</p><div class="inline-actions">${button('Показать, что будет скрыто','tb-preview',`data-id="${p.id}"`)}</div>`:'<p class="small">Тестовых начислений нет.</p>'}</section>`;
+}
+function tbPreview(id){
+ const p=partner(id),t=tbData(p);
+ openDialog('Скрыть тестовые начисления',`<div class="detail-top"><span class="avatar">${initials(p.name)}</span><div><h3>${esc(p.name)}</h3><p>Предпросмотр. Пока ничего не изменено.</p></div></div>
+ <div class="detail-stats"><div><strong>${t.live}</strong><small>начислений</small></div><div><strong>${rub(t.sum)}</strong><small>общая сумма</small></div><div><strong>${t.from} – ${t.to}</strong><small>период</small></div></div>
+ <div class="detail-list">${t.by.map(r=>`<div class="settings-row"><div><h3>${r[0]}</h3><p>${r[1]} шт. на ${rub(r[2])}</p></div></div>`).join('')}</div>
+ <section class="detail-section"><h3>Изменится у контрагентов</h3><p class="small">В их разделе «Я должен» пропадут строки по этому партнёру: ${t.partners.map(esc).join(', ')||'нет'}.</p></section>
+ <section class="detail-section"><h3>Что не изменится</h3><p class="small">Заказы, сертификаты, выплаты и переводы между партнёрами остаются как есть. Записи не удаляются.</p></section>
+ <label class="form-field" style="margin-top:var(--s5)">Введите название организации для подтверждения<input id="tb-name" aria-label="Название организации" placeholder="${esc(p.name)}" autocomplete="off"></label>
+ <label class="form-field">Причина<input id="tb-reason" aria-label="Причина" placeholder="Например: тестовые данные до запуска" autocomplete="off"></label>`,
+ button('Отмена','tb-cancel',`data-id="${id}"`)+`<button class="button danger" id="tb-apply" data-action="tb-apply" data-id="${id}" disabled>Скрыть из учёта</button>`);
+}
+document.addEventListener('input',e=>{
+ if(e.target.id!=='tb-name'&&e.target.id!=='tb-reason')return;
+ const btn=document.getElementById('tb-apply');if(!btn)return;
+ const p=partner(btn.dataset.id);
+ btn.disabled=!(document.getElementById('tb-name').value.trim()===p.name&&document.getElementById('tb-reason').value.trim().length>=5);
+});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-action^="tb-"]');if(!b||b.disabled||!canManage())return;
+ const a=b.dataset.action,id=b.dataset.id,p=partner(id);
+ if(a==='tb-preview')tbPreview(id);
+ if(a==='tb-cancel')openPartner(id);
+ if(a==='tb-apply'){const t=tbData(p);t.hiddenN+=t.live;t.hiddenSum+=t.sum;log(`Скрыл тестовые начисления: ${t.live} шт. на ${rub(t.sum)}. Причина: ${document.getElementById('tb-reason').value.trim()}`,p.name);t.live=0;t.sum=0;notice('Готово. Тестовые начисления скрыты из учёта. Их можно вернуть в карточке партнёра.');render();openPartner(id);}
+ if(a==='tb-restore')confirmAction('Вернуть начисления в учёт?',`Скрытые начисления (${tbData(p).hiddenN} шт. на ${rub(tbData(p).hiddenSum)}) снова появятся в кошельках и суммах партнёра и его контрагентов.`,()=>{const t=tbData(p);t.live+=t.hiddenN;t.sum+=t.hiddenSum;log(`Вернул в учёт скрытые начисления: ${t.hiddenN} шт.`,p.name);t.hiddenN=0;t.hiddenSum=0;notice('Готово. Начисления возвращены в учёт.');render();openPartner(id);},id);
+});
 function mutatePartners(ids,operation,value){
  if(!canManage())return;
  const ps=ids.map(partner).filter(p=>p&&allowed(p));
