@@ -49,7 +49,8 @@ describe("partner-search-presentation", () => {
     ).toContain("rating");
     expect(
       searchResultTrustLineSegments(
-        base({ canReceiveCertificates: false, registeredAt: "2026-04-01T00:00:00.000Z" })[0],
+        base({ canReceiveCertificates: false, registeredAt: "2026-04-01T00:00:00.000Z" }),
+      )[0],
     ).toEqual({ kind: "agent-since", since: "апреля 2026" });
     expect(searchResultTrustLineSegments(base({ ratingCount: 0 }))[0]).toEqual({
       kind: "no-reviews",
