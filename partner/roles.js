@@ -3725,10 +3725,11 @@ function openPartnerCooperationEmbed(partner, collectionKey) {
 function openPartnerProfile(id) {
   let a = P.find((x) => x.id === id);
   if (!a) return;
-  const connected = directoryDirectionState(a)?.connected;
-  const actions = `${connected ? "" : Ve(id) ? '<p class="prospect-hint">Приглашение ожидает ответа</p>' : d("Рекомендовать", `directory-invite:${id}`, "primary")}${d("Закрыть", "close-dialog", "ghost")}`;
-  E(a.name, partnerProfileHtml({ partner: a, dictionary: Le, typeLabel: ee[a.type].label, policy: certificatePolicySnapshot(a).policy, actions, escape: r }));
-  se.classList.add("site-cooperation-dialog", "prospect-dialog");
+  const connected = directoryDirectionState(a)?.connected ?? a.ready;
+  const actions = connected ? d("Условия сотрудничества", `directory-detail:${id}`, "secondary") : Ve(id) ? '<p class="prospect-hint">Приглашение ожидает ответа</p>' : d("Рекомендовать", `directory-invite:${id}`, "primary");
+  const status = connected ? '<p class="pp-status">Вы уже сотрудничаете</p>' : "";
+  E("Профиль партнёра", partnerProfileHtml({ partner: a, dictionary: Le, typeLabel: ee[a.type].label, policy: certificatePolicySnapshot(a).policy, actions, status, escape: r }));
+  se.classList.add("site-cooperation-dialog", "prospect-dialog", "pp-wide");
 }
 function Ht(e, t = !1) {
   let a = P.find((s) => s.id === e);
@@ -5146,7 +5147,7 @@ function T() {
     window.scrollTo(0, 0));
 }
 function E(e, t) {
-  se.classList.remove("hub-wide", "pr-invite-dialog", "site-cooperation-dialog", "prospect-dialog", "dp-dialog", "cp-policy-dialog", "invite-preview-dialog");
+  se.classList.remove("hub-wide", "pr-invite-dialog", "site-cooperation-dialog", "prospect-dialog", "pp-wide", "dp-dialog", "cp-policy-dialog", "invite-preview-dialog");
   ((i.returnFocus = document.activeElement),
     (se.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">${r(e)}</h2>${d(D("x"), "close-dialog", "icon", 'aria-label="Закрыть"')}</div><div class="dialog-body">${t}</div>`),
     be({ icons: ve }),

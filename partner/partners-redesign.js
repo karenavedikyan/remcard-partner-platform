@@ -2,9 +2,9 @@
 // Только дизайн: действия, фильтры и данные те же, что в прежней версии макета.
 import { partnerDirections, directionLabel, stageLabel, filterDirectory } from "./partner-directory.js";
 import { openAgentPartnersHub, agentPartnersLeadHtml } from "./agent-partners-hub.js";
-import { certificatePolicyCompact } from "./certificate-policy.js";
+import { certificatePolicySnapshot } from "./certificate-policy.js";
 import { directoryDirectionState, directoryCooperationHtml } from "./partnership-directions.js";
-import { cardMeta } from "./partner-profile.js";
+import { cardMeta, trustLineHtml, partnerLogo, profileIcon } from "./partner-profile.js";
 import { invitationSnapshot } from "./invitation-fields.js";
 
 let api = null; // { E, d, D, r, se, paint }
@@ -561,27 +561,33 @@ export function showcaseResults(options) {
     const shownTerms = terms.slice(0, 3);
     const percents = terms.map(t => Number(t.limit)).filter(Number.isFinite);
     const percentLabel = !percents.length ? "" : Math.min(...percents) === Math.max(...percents)
-      ? `${Math.min(...percents)}%` : `от ${Math.min(...percents)} до ${Math.max(...percents)}%`;
-    const description = labels.length ? labels.slice(0,3).join(" · ") : (p.topics || []).join(" · ");
-    const status = connected
-      ? cooperation ? "" : '<span class="pill good">Вы уже сотрудничаете</span>'
+      ? `${Math.min(...percents)}%` : `${Math.min(...percents)}–${Math.max(...percents)}%`;
+    const meta = cardMeta(p);
+    const shown = (labels.length ? labels : p.topics || []).slice(0, 3);
+    const more = Math.max(0, labels.length - shown.length);
+    const policy = certificatePolicySnapshot(p).policy;
+    const ops = Number(policy.operations);
+    const facts = connected ? [] : [
+      ["Скидка + бонус", percentLabel || "По запросу", percentLabel ? "" : "is-text"],
+      p.type === "agent" ? null : ["Сертификат", `${r(policy.days)} дней`, "", ops === 1 ? "1 покупка" : `${r(policy.operations)} ${plural(ops, "покупка", "покупки", "покупок")}`],
+      meta.reply ? ["Отвечает", meta.reply] : null,
+    ].filter(Boolean);
+    const action = connected
+      ? d("Условия сотрудничества", `directory-detail:${p.id}`, "secondary")
       : isInvited(p.id)
         ? '<span class="pill">Приглашение отправлено · демо</span>'
-        : `<span class="pill">Нет партнёрства</span>${d("Сотрудничать", `directory-invite:${p.id}`, "primary")}`;
-    return `<article class="pr-card ${connected ? "is-partner" : ""}" data-testid="directory-partner-${r(p.id)}">
-      <div class="pr-card-cover pr-cover-${typeMeta[p.type]?.tone || "company"}"><span>${typeLabels[p.type]}</span>${!connected && !isInvited(p.id) ? '<span class="pr-open">Открыт к партнёрству</span>' : ""}</div>
-      <div class="pr-card-top">${monogram(p.name, p.type)}<div class="pr-card-title"><h3>${r(p.name)}</h3><p class="small">${r(p.city)}</p></div></div>
-      ${(() => { const m = cardMeta(p); return `<div class="pr-card-meta">${m.rating ? `<span class="pr-rate">★ ${String(m.rating).replace(".", ",")}</span><span>${m.reviews} отзывов</span>` : ""}${m.verified ? '<span class="pr-verified">Проверен</span>' : ""}${m.portfolio ? `<span class="pr-portfolio">${m.store ? "Есть фото" : "Есть портфолио"} · ${m.portfolio}</span>` : ""}</div>`; })()}
+        : d("Сотрудничать", `directory-invite:${p.id}`, "primary");
+    return `<article class="pr-card pc ${connected ? "is-partner" : ""}" data-testid="directory-partner-${r(p.id)}">
+      <div class="pc-main">
+        <div class="pc-head">${partnerLogo(p, r)}<div class="pc-title"><h3><button type="button" class="pc-open" data-action="partner-profile:${r(p.id)}" data-testid="partner-profile-${r(p.id)}">${r(p.name)}</button>${meta.verified ? `<span class="pc-verified" role="img" aria-label="Проверен RemCard" title="Проверен RemCard">${profileIcon.check}</span>` : ""}</h3><p class="pc-sub">${typeLabels[p.type]} · ${r(p.city)}</p></div></div>
+        ${meta.tagline ? `<p class="pc-tagline">${r(meta.tagline)}</p>` : ""}
+        <div class="pc-chips">${shown.length ? shown.map((l) => `<span>${r(l)}</span>`).join("") + (more ? `<span class="pc-more">+${more}</span>` : "") : '<span class="pc-more">Направления не указаны</span>'}</div>
+        ${stages.length ? `<p class="pc-stages">${r(stages.slice(0, 2).join(" · "))}${stages.length > 2 ? ` и ещё ${stages.length - 2}` : ""}</p>` : ""}
+        ${trustLineHtml(p)}
+      </div>
       ${directoryCooperationHtml(p,true)}
-      <p class="pr-card-description">${r(description || "Направления не указаны")}</p>
-      <p class="small pr-stages">${stages.length ? `${r(stages.slice(0, 3).join(" · "))}${stages.length > 3 ? ` и ещё ${stages.length - 3}` : ""}` : "Этапы ремонта не указаны"}</p>
-      ${connected ? "" : `<div class="pr-terms"><div class="pr-terms-heading"><span class="pr-terms-title">Общие условия партнёра</span>${percentLabel ? `<strong>${r(percentLabel)}</strong><small>Скидка клиенту + бонус рекомендателю</small>` : ""}</div>${
-        shownTerms.length
-          ? `<ul>${shownTerms.map((t) => `<li><span>${r(t.name)}</span><b>${t.limit}%</b></li>`).join("")}${terms.length > 3 ? `<li class="pr-terms-more">и ещё ${terms.length - 3} ${plural(terms.length - 3, "категория", "категории", "категорий")}</li>` : ""}</ul>`
-          : "<small>Общие условия пока не опубликованы. Можно запросить персональное предложение.</small>"
-      }</div>
-      ${certificatePolicyCompact(p)}`}
-      <div class="pr-card-foot">${connected ? d("Подробнее", `directory-detail:${p.id}`, "ghost") : d("Профиль партнёра", `partner-profile:${p.id}`, "ghost")}${status}</div>
+      ${facts.length ? `<dl class="pc-facts pc-f${facts.length}" data-testid="cp-directory-${r(p.id)}">${facts.map(([k, v, cls = "", sub = ""]) => `<div><dt>${k}</dt><dd class="${cls}">${v}${sub ? `<small>${sub}</small>` : ""}</dd></div>`).join("")}</dl>` : ""}
+      <div class="pc-foot"><button type="button" class="pc-profile-link" data-action="partner-profile:${r(p.id)}">Профиль<span>&nbsp;партнёра</span> ${profileIcon.arrow}</button>${action}</div>
     </article>`;
   };
 
