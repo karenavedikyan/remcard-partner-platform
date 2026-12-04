@@ -24,6 +24,8 @@ type Props = {
   onClose: () => void;
   /** Gallery (or other portal) owns focus/escape while the hub sheet stays mounted. */
   overlayPaused?: boolean;
+  /** Профиль партнёра в find: ширина до 1080px. */
+  profileDetailMode?: boolean;
   children: ReactNode;
 };
 
@@ -40,9 +42,20 @@ export function AgentPartnerHubModal({
   onTabChange,
   onClose,
   overlayPaused = false,
+  profileDetailMode = false,
   children,
 }: Props) {
-  const modalTitle = choiceMode ? "Найти партнёра" : readyMode ? titleReady : tab === "link" ? (prototypeMode ? "Пригласить по ссылке" : titleLink) : titleFind;
+  const modalTitle = profileDetailMode
+    ? "Профиль партнёра"
+    : choiceMode
+      ? "Найти партнёра"
+      : readyMode
+        ? titleReady
+        : tab === "link"
+          ? prototypeMode
+            ? "Пригласить по ссылке"
+            : titleLink
+          : titleFind;
   const sheetRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -169,6 +182,7 @@ export function AgentPartnerHubModal({
           choiceMode ? styles.sheetChoice : !readyMode && tab === "link" ? styles.sheetLink : "",
           readyMode ? styles.sheetReady : "",
           findWide ? styles.sheetFind : "",
+          findWide && profileDetailMode ? styles.sheetProfile : "",
         ]
           .filter(Boolean)
           .join(" ")}

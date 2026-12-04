@@ -1,6 +1,6 @@
 /**
- * P23n: Hub wires showAgentTerms from shouldShowAgentPublishedTermsForSearch —
- * true for AGENT find, false for specialist/store/company (no terms accordion fetch).
+ * P23n: Hub wires agent vs public certificate gates on detail shell
+ * (program summary uses showAgentTerms || showPublicCertificatePolicy).
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import type { PartnerSearchResult } from "@/lib/types";
@@ -53,6 +53,9 @@ vi.mock("@/components/partners/PartnerFindDirectoryDetailShell", () => ({
         <button type="button" onClick={() => (props.onBack as () => void)()}>
           Назад
         </button>
+        <span data-testid="mock-shell-public-policy">
+          {String(Boolean(props.showPublicCertificatePolicy))}
+        </span>
       </div>
     );
   },
@@ -62,7 +65,7 @@ vi.mock("@/components/partners/PartnerSearchResultCard", () => ({
   PartnerSearchResultCard: (props: Record<string, unknown>) => (
     <div data-testid="mock-search-card">
       <button type="button" onClick={() => (props.onDetail as (() => void) | undefined)?.()}>
-        Подробнее
+        Профиль
       </button>
       <span data-testid="mock-card-show-terms">{String(Boolean(props.showPublishedTerms))}</span>
     </div>
@@ -82,6 +85,7 @@ async function openDetail(profile: {
   displayName: string;
   partnerType: string;
   partnerActivities: string[];
+  role?: string;
 }) {
   const { render, screen, waitFor } = await import("@testing-library/react");
   const userEvent = (await import("@testing-library/user-event")).default;
@@ -98,7 +102,7 @@ async function openDetail(profile: {
     />,
   );
   await waitFor(() => expect(screen.getByTestId("mock-search-card")).toBeInTheDocument());
-  await user.click(screen.getByRole("button", { name: "Подробнее" }));
+  await user.click(screen.getByRole("button", { name: "Профиль" }));
   await waitFor(() =>
     expect(screen.getByTestId("mock-find-directory-detail-shell")).toBeInTheDocument(),
   );
@@ -113,19 +117,36 @@ describe("PartnersHub P23n detail public terms wiring", () => {
     await openDetail({
       id: "agent-1",
       displayName: "Agent",
+      role: "PRO",
       partnerType: "COMPANY",
       partnerActivities: ["AGENT"],
     });
     expect(shellPropsLog.at(-1)?.showAgentTerms).toBe(true);
   });
 
-  it("SPECIALIST sets showAgentTerms false on shell", async () => {
+  it("MASTER recommender sets showPublicCertificatePolicy on shell", async () => {
+    const { screen } = await import("@testing-library/react");
     await openDetail({
-      id: "spec-1",
-      displayName: "Spec",
+      id: "master-1",
+      displayName: "Master",
+      role: "PRO",
       partnerType: "MASTER",
       partnerActivities: [],
     });
     expect(shellPropsLog.at(-1)?.showAgentTerms).toBe(false);
+    expect(shellPropsLog.at(-1)?.showPublicCertificatePolicy).toBe(true);
+    expect(screen.getByTestId("mock-shell-public-policy")).toHaveTextContent("true");
+  });
+
+  it("STORE recommender sets showPublicCertificatePolicy on shell", async () => {
+    await openDetail({
+      id: "store-1",
+      displayName: "Store",
+      role: "PRO",
+      partnerType: "STORE",
+      partnerActivities: ["STORE"],
+    });
+    expect(shellPropsLog.at(-1)?.showAgentTerms).toBe(false);
+    expect(shellPropsLog.at(-1)?.showPublicCertificatePolicy).toBe(true);
   });
 });

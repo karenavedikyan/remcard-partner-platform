@@ -54,7 +54,7 @@ vi.mock("@/components/partners/PartnerSearchResultCard", () => ({
         data-testid="agent-partner-search-result-detail"
         onClick={() => props.onDetail?.()}
       >
-        Подробнее {props.partner.id}
+        Профиль {props.partner.id}
       </button>
       <button
         type="button"
@@ -210,11 +210,11 @@ describe("PartnersHub focus audit behavior (42245025)", () => {
     wrap.remove();
   });
 
-  it("B1 detail Back: restores Подробнее trigger, not showcase title", async () => {
+  it("B1 detail Back: restores Профиль trigger, not showcase title", async () => {
     const user = userEvent.setup();
     renderFindHub();
     await waitFor(() => expect(screen.getByTestId("agent-partner-search-result-detail")).toBeInTheDocument());
-    const trigger = screen.getByRole("button", { name: "Подробнее p1" });
+    const trigger = screen.getByRole("button", { name: "Профиль p1" });
     await user.click(trigger);
     await waitFor(() => expect(screen.getByTestId("mock-find-directory-detail-shell")).toBeInTheDocument());
     await user.click(screen.getByTestId("partner-find-directory-detail-back"));

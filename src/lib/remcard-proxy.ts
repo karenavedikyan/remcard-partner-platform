@@ -470,6 +470,10 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
       methods: new Set(["GET"]),
       pattern: /^\/api\/partnership\/(list|search|incoming-count)$/,
     },
+    {
+      methods: new Set(["GET"]),
+      pattern: /^\/api\/partnership\/search\/[\w-]+\/profile$/,
+    },
     { methods: new Set(["POST"]), pattern: /^\/api\/partnership\/(invite|remind)$/ },
     { methods: new Set(["POST"]), pattern: /^\/api\/partnership\/[\w-]+\/remind$/ },
     { methods: new Set(["GET", "POST"]), pattern: /^\/api\/partnership\/link-invite$/ },

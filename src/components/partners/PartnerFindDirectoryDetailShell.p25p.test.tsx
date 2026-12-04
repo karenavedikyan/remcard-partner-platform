@@ -92,7 +92,7 @@ describe("PartnerFindDirectoryDetailShell P25p", () => {
         onInvite={() => {}}
       />,
     );
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(long);
+    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent(long);
     expect(screen.getByTestId("partner-find-directory-detail-invite")).toBeDisabled();
   });
 });

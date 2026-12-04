@@ -14,8 +14,8 @@ vi.mock("@/lib/auth-config", () => ({
   getLegalSiteUrl: () => "https://remcard.ru",
 }));
 
-vi.mock("@/components/partners/PartnerSearchResultInlineTerms", () => ({
-  PartnerSearchResultInlineTerms: () => <div data-testid="agent-inline-terms" />,
+vi.mock("@/components/partners/PartnerSearchResultCardFacts", () => ({
+  PartnerSearchResultCardFacts: () => <div data-testid="agent-inline-terms" />,
 }));
 
 const css = readFileSync(path.join(__dirname, "PartnerSearchResultCard.module.css"), "utf8");
@@ -48,18 +48,14 @@ describe("PartnerSearchResultCard P25n frozen card footer", () => {
     expect(searchResultShowPublicDetailLink(openPartner({ isPublic: false }))).toBe(false);
   });
 
-  it("scopes foot layout: space-between, ghost detail link, ≥44px targets", () => {
-    expect(css).toMatch(/\.modalResultFoot\s*\{[^}]*justify-content:\s*space-between/s);
-    expect(css).toContain(".modalResultFootDetailLink");
-    expect(css).toMatch(
-      /\.modalResultFootDetailLink\s*\{[^}]*min-height:\s*44px/s,
-    );
-    expect(css).toMatch(
-      /\.modalResultFoot\s*:global\(button\)\s*\{[^}]*min-height:\s*44px/s,
-    );
+  it("scopes foot layout: space-between, profile link, ≥44px targets", () => {
+    expect(css).toMatch(/\.pcFoot\s*\{[^}]*justify-content:\s*space-between/s);
+    expect(css).toContain(".pcProfileLink");
+    expect(css).toMatch(/\.pcProfileLink\s*\{[^}]*min-height:\s*44px/s);
+    expect(css).toMatch(/\.pcFoot\s*:global\(button\)\s*\{[^}]*min-height:\s*44px/s);
   });
 
-  it("renders Подробнее + Сотрудничать for open partnership foot", async () => {
+  it("renders Профиль + Сотрудничать for open partnership foot", async () => {
     const onInvite = vi.fn();
     render(
       <PartnerSearchResultCard
@@ -71,7 +67,7 @@ describe("PartnerSearchResultCard P25n frozen card footer", () => {
       />,
     );
     const detail = screen.getByTestId("agent-partner-search-result-detail");
-    expect(detail).toHaveTextContent("Подробнее");
+    expect(detail).toHaveTextContent("Профиль");
     expect(detail).toHaveAttribute("href", "https://remcard.ru/partner/frozen-demo-light-open");
     expect(detail).toHaveAttribute("target", "_blank");
 
@@ -81,7 +77,7 @@ describe("PartnerSearchResultCard P25n frozen card footer", () => {
     expect(onInvite).toHaveBeenCalledTimes(1);
   });
 
-  it("hides Подробнее when catalog row is not public but keeps invite", () => {
+  it("hides Профиль when catalog row is not public but keeps invite", () => {
     render(
       <PartnerSearchResultCard
         partner={openPartner({ isPublic: false })}
@@ -124,7 +120,7 @@ describe("PartnerSearchResultCard P25n frozen card footer", () => {
     expect(screen.getByTestId("agent-partner-search-result-status")).toBeInTheDocument();
   });
 
-  it("keeps Подробнее with ACTIVE/PENDING status for in-hub callback (audit: detail access without duplicate invite)", async () => {
+  it("keeps Профиль with ACTIVE/PENDING status for in-hub callback (audit: detail access without duplicate invite)", async () => {
     const onDetail = vi.fn();
     const { rerender } = render(
       <PartnerSearchResultCard
@@ -136,7 +132,7 @@ describe("PartnerSearchResultCard P25n frozen card footer", () => {
         onDetail={onDetail}
       />,
     );
-    expect(screen.getByTestId("agent-partner-search-result-detail")).toHaveTextContent("Подробнее");
+    expect(screen.getByTestId("agent-partner-search-result-detail")).toHaveTextContent("Профиль");
     expect(screen.queryByTestId("agent-partner-search-result-invite")).toBeNull();
     await userEvent.click(screen.getByTestId("agent-partner-search-result-detail"));
     expect(onDetail).toHaveBeenCalledTimes(1);
@@ -155,7 +151,7 @@ describe("PartnerSearchResultCard P25n frozen card footer", () => {
     expect(screen.queryByTestId("agent-partner-search-result-invite")).toBeNull();
   });
 
-  it("keeps legacy public Подробнее anchor with ACTIVE when onDetail omitted", () => {
+  it("keeps legacy public Профиль anchor with ACTIVE when onDetail omitted", () => {
     render(
       <PartnerSearchResultCard
         partner={openPartner({ partnershipStatus: "ACTIVE" })}

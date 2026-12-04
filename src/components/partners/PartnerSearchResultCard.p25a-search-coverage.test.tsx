@@ -61,7 +61,7 @@ describe("PartnerSearchResultCard P25a search coverage (DTO enums)", () => {
     expect(screen.queryByTestId("agent-partner-search-result-open-hint")).not.toBeInTheDocument();
   });
 
-  it("shows open hint and enables invite for open profiles", async () => {
+  it("enables invite for open profiles without legacy open-hint chrome", async () => {
     const onInvite = vi.fn();
     render(
       <PartnerSearchResultCard
@@ -72,9 +72,7 @@ describe("PartnerSearchResultCard P25a search coverage (DTO enums)", () => {
         onInvite={onInvite}
       />,
     );
-    expect(screen.getByTestId("agent-partner-search-result-open-hint")).toHaveTextContent(
-      "Открыт к партнёрству",
-    );
+    expect(screen.queryByTestId("agent-partner-search-result-open-hint")).not.toBeInTheDocument();
     await userEvent.click(screen.getByTestId("agent-partner-search-result-invite"));
     expect(onInvite).toHaveBeenCalledTimes(1);
   });

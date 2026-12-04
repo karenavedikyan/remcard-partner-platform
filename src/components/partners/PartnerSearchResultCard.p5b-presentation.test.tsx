@@ -12,8 +12,8 @@ import {
 } from "./PartnerSearchResultCard";
 import type { PartnerSearchResult } from "@/lib/types";
 
-vi.mock("@/components/partners/PartnerSearchResultInlineTerms", () => ({
-  PartnerSearchResultInlineTerms: ({ partnerUserId }: { partnerUserId: string }) => (
+vi.mock("@/components/partners/PartnerSearchResultCardFacts", () => ({
+  PartnerSearchResultCardFacts: ({ partnerUserId }: { partnerUserId: string }) => (
     <div data-testid="agent-inline-terms">{partnerUserId}</div>
   ),
 }));
@@ -43,28 +43,18 @@ const partner = (overrides: Partial<PartnerSearchResult> = {}): PartnerSearchRes
 });
 
 describe("PartnerSearchResultCard P5b presentation", () => {
-  it("scopes modalResult* CSS with cover/identity/terms/foot and ≥44px invite hit", () => {
-    expect(css).toContain(".modalResultCard");
-    expect(css).toMatch(
-      /\.modalResultCard\s*\{[^}]*flex:\s*0\s+0\s+auto;[^}]*overflow:\s*hidden;/s,
-    );
-    expect(css).not.toContain("align-self: start");
-    expect(css).not.toContain("min-height: min-content");
-    expect(css).toContain(".modalResultCover");
-    expect(css).toContain(".modalResultTop");
-    expect(css).toContain(".modalResultLogo");
-    expect(css).toContain(".modalResultName");
-    expect(css).toContain(".modalResultCity");
-    expect(css).toContain(".modalResultDirectionsPrimary");
-    expect(css).toContain(".modalResultTerms");
-    expect(css).toContain(".modalResultFoot");
+  it("scopes pc-card layout with identity/chips/facts/foot and ≥44px targets", () => {
+    expect(css).toContain(".pcCard");
+    expect(css).toContain(".pcHead");
+    expect(css).toContain(".pcChips");
+    expect(css).toContain(".pcFacts");
+    expect(css).toContain(".pcFoot");
+    expect(css).toContain(".pcProfileLink");
     expect(css).toContain("overflow-wrap: anywhere");
-    expect(css).toMatch(
-      /\.modalResultFoot\s*:global\(button\)\s*\{[^}]*min-height:\s*44px;[^}]*min-width:\s*44px;/s,
-    );
-    expect(css).toMatch(/@media\s*\(max-width:\s*680px\)/);
-    expect(css).toMatch(/@media\s*\(max-width:\s*360px\)/);
-    expect(css).not.toContain("!important");
+    expect(css).toMatch(/\.pcProfileLink\s*\{[^}]*min-height:\s*44px;/s);
+    expect(css).toMatch(/\.pcFoot\s*:global\(button\)\s*\{[^}]*min-height:\s*44px;/s);
+    expect(css).toMatch(/@media\s*\(max-width:\s*560px\)/);
+    expect(css).not.toMatch(/\.pcCard[^}]*!important/s);
   });
 
   it("maps canonical type, cover tone, monogram and real direction labels", () => {
@@ -93,7 +83,7 @@ describe("PartnerSearchResultCard P5b presentation", () => {
     ).toEqual([]);
   });
 
-  it("renders cover → monogram/name/city → directions → terms → primary invite", async () => {
+  it("renders head → tagline/chips/stages → terms facts → primary invite", async () => {
     const onInvite = vi.fn();
     const long = partner({
       displayName:
@@ -125,15 +115,14 @@ describe("PartnerSearchResultCard P5b presentation", () => {
     expect(screen.getByTestId("agent-partner-search-result-name")).toHaveTextContent(
       long.displayName,
     );
-    expect(screen.getByTestId("agent-partner-search-result-city")).toHaveTextContent(long.city!);
-    expect(screen.getByTestId("agent-partner-search-result-directions")).toHaveTextContent(
-      "Светильники потолочные встраиваемые длинная подпись · Кабель и проводка",
-    );
+    expect(screen.getByTestId("agent-partner-search-result-type")).toHaveTextContent(long.city!);
+    const directions = screen.getByTestId("agent-partner-search-result-directions");
+    expect(directions).toHaveTextContent("Светильники потолочные встраиваемые длинная подпись");
+    expect(directions).toHaveTextContent("Кабель и проводка");
     expect(screen.getByTestId("agent-partner-search-result-stages")).toHaveTextContent(
       "Чистовая отделка",
     );
     expect(screen.getByTestId("agent-inline-terms")).toHaveTextContent("p-1");
-    expect(screen.getByTestId("agent-partner-search-result-terms")).toBeInTheDocument();
 
     const invite = screen.getByRole("button", { name: "Сотрудничать" });
     expect(invite).toHaveAttribute("data-testid", "agent-partner-search-result-invite");

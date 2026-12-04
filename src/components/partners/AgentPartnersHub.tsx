@@ -177,6 +177,8 @@ export function AgentPartnersHub({
   const hubSearchRoleProps =
     defaultSearchRole !== undefined ? { defaultSearchRole } : {};
 
+  const [findProfileOpen, setFindProfileOpen] = useState(false);
+
   const chooseMethod = () => {
     if (inviteDirtyRef.current) {
       rememberInviteFocus();
@@ -223,6 +225,7 @@ export function AgentPartnersHub({
         titleReady="Приглашение создано"
         onTabChange={(tab) => { setChooserOpen(false); requestTabChange(tab); }}
         onClose={requestCloseModal}
+        profileDetailMode={findProfileOpen && modalTab === "find"}
       >
         <PartnersHub
           {...props}
@@ -232,6 +235,7 @@ export function AgentPartnersHub({
           forcedTab={modalTab}
           {...hubSearchRoleProps}
           onCloseAgentModal={requestCloseModal}
+          onFindDirectoryDetailOpenChange={setFindProfileOpen}
           onOpenPartnerHub={(tab) => {
             if (tab === "find") chooseMethod();
             else { setChooserOpen(false); openModal(tab); }

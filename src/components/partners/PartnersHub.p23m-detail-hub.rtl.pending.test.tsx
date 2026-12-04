@@ -81,7 +81,7 @@ vi.mock("@/components/partners/PartnerSearchResultCard", () => ({
   PartnerSearchResultCard: (props: Record<string, unknown>) => (
     <div data-testid="mock-search-card" data-partner-id={(props.partner as PartnerSearchResult).id}>
       <button type="button" onClick={() => (props.onDetail as (() => void) | undefined)?.()}>
-        Подробнее
+        Профиль
       </button>
     </div>
   ),
@@ -106,7 +106,7 @@ describe.skipIf(!shellDelivered)("PartnersHub P23m RTL (requires P25p shell file
     shellPropsLog.length = 0;
   });
 
-  it("Подробнее → shell same row; Back restores find; Invite → dialog same id", async () => {
+  it("Профиль → shell same row; Back restores find; Invite → dialog same id", async () => {
     const { render, screen, waitFor } = await import("@testing-library/react");
     const userEvent = (await import("@testing-library/user-event")).default;
     const { PartnersHub } = await import("./PartnersHub");
@@ -131,7 +131,7 @@ describe.skipIf(!shellDelivered)("PartnersHub P23m RTL (requires P25p shell file
       />,
     );
     await waitFor(() => expect(screen.getByTestId("mock-search-card")).toBeInTheDocument());
-    await user.click(screen.getByRole("button", { name: "Подробнее" }));
+    await user.click(screen.getByRole("button", { name: "Профиль" }));
     await waitFor(() =>
       expect(screen.getByTestId("mock-find-directory-detail-shell")).toBeInTheDocument(),
     );
@@ -141,7 +141,7 @@ describe.skipIf(!shellDelivered)("PartnersHub P23m RTL (requires P25p shell file
     await waitFor(() =>
       expect(screen.queryByTestId("mock-find-directory-detail-shell")).not.toBeInTheDocument(),
     );
-    await user.click(screen.getByRole("button", { name: "Подробнее" }));
+    await user.click(screen.getByRole("button", { name: "Профиль" }));
     await user.click(screen.getByRole("button", { name: "Пригласить из карточки" }));
     await waitFor(() => expect(screen.getByTestId("mock-invite-dialog")).toBeInTheDocument());
     expect(screen.getByTestId("mock-invite-dialog")).toHaveAttribute("data-partner-id", "partner-row-1");
