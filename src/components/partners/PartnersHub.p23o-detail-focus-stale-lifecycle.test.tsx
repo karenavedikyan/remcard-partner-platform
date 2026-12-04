@@ -102,10 +102,11 @@ vi.mock("@/components/partners/PartnerFindDirectoryDetailShell", async () => {
     PartnerFindDirectoryDetailShell: (props: Record<string, unknown>) => {
       shellPropsLog.push(props);
       const partner = props.partner as PartnerSearchResult;
-      const showAgentTerms = Boolean(props.showAgentTerms);
+      const showProgramSummary =
+        Boolean(props.showAgentTerms) || Boolean(props.showPublicCertificatePolicy);
       const [termsLabel, setTermsLabel] = React.useState<string>("loading");
       React.useEffect(() => {
-        if (!showAgentTerms) {
+        if (!showProgramSummary) {
           setTermsLabel("hidden");
           return;
         }
@@ -123,7 +124,7 @@ vi.mock("@/components/partners/PartnerFindDirectoryDetailShell", async () => {
         return () => {
           cancelled = true;
         };
-      }, [partner.id, showAgentTerms]);
+      }, [partner.id, showProgramSummary]);
       return (
         <div
           data-testid="mock-find-directory-detail-shell"

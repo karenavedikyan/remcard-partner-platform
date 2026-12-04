@@ -69,6 +69,13 @@ export function PartnerSearchResultCardFacts({
 
   if (!showDiscountCell && !showCertificateCell) return null;
 
+  const hideDiscountForNonAgentViewer =
+    variant === "public-certificate" &&
+    (state.status === "error" ||
+      state.status === "empty" ||
+      (state.status === "loaded" &&
+        !partnerSearchInlinePercentHeadline(state.items)));
+
   const retry = () => {
     resetPartnerSearchInlineTermsCache(partnerUserId);
     setReloadKey((key) => key + 1);
@@ -82,16 +89,18 @@ export function PartnerSearchResultCardFacts({
   const cells: { key: string; label: string; value: string; sub?: string; textValue?: boolean }[] =
     [];
 
-  if (showDiscountCell) {
+  if (showDiscountCell && !hideDiscountForNonAgentViewer) {
     if (state.status === "loading") {
       cells.push({ key: "discount", label: "Скидка + бонус", value: "…", textValue: true });
     } else if (state.status === "error") {
-      cells.push({
-        key: "discount",
-        label: "Скидка + бонус",
-        value: "Нет данных",
-        textValue: true,
-      });
+      if (variant === "agent-financial") {
+        cells.push({
+          key: "discount",
+          label: "Скидка + бонус",
+          value: "Нет данных",
+          textValue: true,
+        });
+      }
     } else {
       cells.push({
         key: "discount",

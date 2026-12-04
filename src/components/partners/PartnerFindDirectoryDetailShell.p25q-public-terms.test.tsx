@@ -38,12 +38,37 @@ describe("PartnerFindDirectoryDetailShell P25q public terms (qt)", () => {
     readMock.mockReset();
   });
 
-  it("does not render or fetch terms when showAgentTerms is false (non-AGENT default)", () => {
+  it("does not render or fetch terms when viewer cannot see program summary", () => {
     render(
       <PartnerFindDirectoryDetailShell partner={partner()} onBack={() => {}} onInvite={() => {}} />,
     );
     expect(readMock).not.toHaveBeenCalled();
     expect(screen.queryByTestId("partner-find-directory-detail-pool-percent")).toBeNull();
+  });
+
+  it("fetches and shows percent for store recommender via showPublicCertificatePolicy", async () => {
+    readMock.mockResolvedValue({
+      status: "loaded",
+      items: [{ category: "light", categoryLabel: "Свет", poolPercent: 12 }],
+      policy: { validityDays: 30, purchaseLimit: 1 },
+    });
+    render(
+      <PartnerFindDirectoryDetailShell
+        partner={partner()}
+        onBack={() => {}}
+        onInvite={() => {}}
+        showPublicCertificatePolicy
+      />,
+    );
+    expect(readMock).toHaveBeenCalledWith("frozen-demo-light-open", expect.any(Object));
+    await waitFor(() => {
+      expect(screen.getByTestId("partner-find-directory-detail-pool-percent")).toHaveTextContent(
+        "12%",
+      );
+    });
+    expect(screen.getByTestId("partner-find-directory-detail-general-terms-disclaimer")).toHaveTextContent(
+      "скидку клиенту и бонус агенту",
+    );
   });
 
   it("shows bare percent + disclaimer in the deal card via shared reader", async () => {

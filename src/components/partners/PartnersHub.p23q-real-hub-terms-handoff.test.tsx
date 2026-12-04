@@ -141,6 +141,7 @@ async function renderFindHub(profile: {
   displayName: string;
   partnerType: string;
   partnerActivities: string[];
+  role?: string;
 }) {
   const { render, screen, waitFor } = await import("@testing-library/react");
   const { PartnersHub } = await import("./PartnersHub");
@@ -170,6 +171,14 @@ const specialistProfile = {
   displayName: "Spec",
   partnerType: "COMPANY",
   partnerActivities: ["SPECIALIST"],
+};
+
+const storeRecommenderProfile = {
+  id: "store-1",
+  displayName: "Store",
+  role: "PRO",
+  partnerType: "STORE",
+  partnerActivities: ["STORE"],
 };
 
 describe("PartnersHub P23q real Hub public-summary handoff", () => {
@@ -204,7 +213,27 @@ describe("PartnersHub P23q real Hub public-summary handoff", () => {
     ).toBe(10);
   });
 
-  it("non-AGENT does not wire summary callback and keeps showAgentTerms false", async () => {
+  it("STORE recommender wires summary callback and passes snapshot with showPublicCertificatePolicy", async () => {
+    const userEvent = (await import("@testing-library/user-event")).default;
+    const { screen, waitFor } = await import("@testing-library/react");
+    const user = userEvent.setup();
+    await renderFindHub(storeRecommenderProfile);
+
+    expect(screen.getByTestId("mock-card-callback-partner-a").textContent).toBe("wired");
+    await user.click(screen.getByTestId("mock-emit-summary-partner-a"));
+    await user.click(screen.getByRole("button", { name: "Профиль partner-a" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("mock-find-directory-detail-shell")).toBeInTheDocument(),
+    );
+    const last = shellPropsLog.at(-1);
+    expect(last?.showAgentTerms).toBe(false);
+    expect(last?.showPublicCertificatePolicy).toBe(true);
+    expect((last?.agentTermsSnapshot as PartnerCertProgramState | undefined)?.status).toBe(
+      "loaded",
+    );
+  });
+
+  it("non-recommender specialist does not wire summary callback", async () => {
     const userEvent = (await import("@testing-library/user-event")).default;
     const { screen, waitFor } = await import("@testing-library/react");
     const user = userEvent.setup();

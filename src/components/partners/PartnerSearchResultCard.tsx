@@ -475,13 +475,14 @@ export function PartnerSearchResultCard({
     if (detailFoot.mode === "callback") onDetail?.();
   };
 
-  const showTermsPanel = shouldRenderPartnerSearchInlineTermsPanel({
+  const showCertificateProgramSummary = shouldRenderPartnerSearchInlineTermsPanel({
     showAgentPublishedTerms: showPublishedTerms,
     showPublicCertificatePolicy,
   });
+  const showTermsPanel = showCertificateProgramSummary;
   const termsVariant = partnerSearchInlineTermsVariant(showPublishedTerms);
-  const showDiscountCell = showPublishedTerms;
-  const showCertificateCell = showPublicCertificatePolicy || showPublishedTerms;
+  const showDiscountCell = showCertificateProgramSummary;
+  const showCertificateCell = showCertificateProgramSummary;
 
   const logoToneClass =
     coverTone === "store"

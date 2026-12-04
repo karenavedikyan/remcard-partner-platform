@@ -2574,9 +2574,7 @@ export function PartnersHub({
                   };
                 })()}
                 showAgentTerms={showAgentTermsForFindDetailHandoff(showAgentPublishedTerms)}
-                showPublicCertificatePolicy={
-                  showPublicCertificatePolicy && !showAgentPublishedTerms
-                }
+                showPublicCertificatePolicy={showPublicCertificatePolicy}
                 agentTermsSnapshot={findDetailAgentTermsSnapshot}
                 profile={findDirectoryProfile}
                 profileLoadState={findDirectoryProfileState}

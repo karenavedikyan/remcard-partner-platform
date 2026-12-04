@@ -325,7 +325,8 @@ function ProfileDealCard({
       setState(agentTermsSnapshot);
       return;
     }
-    if (pureAgent || (!showAgentTerms && !showPublicCertificatePolicy)) {
+    const showProgramSummary = showAgentTerms || showPublicCertificatePolicy;
+    if (pureAgent || !showProgramSummary) {
       setState({ status: "empty" });
       return;
     }
@@ -356,9 +357,11 @@ function ProfileDealCard({
     setReloadKey((key) => key + 1);
   };
 
+  const showProgramSummary = showAgentTerms || showPublicCertificatePolicy;
   const headline = state.status === "loaded" ? partnerSearchInlinePercentHeadline(state.items) : null;
-  const showPercent = showAgentTerms && headline;
-  const dealTitle = showAgentTerms && headline ? "Условия для рекомендателя" : "Сотрудничество";
+  const showPercent = showProgramSummary && Boolean(headline);
+  const dealTitle =
+    showProgramSummary && headline ? "Условия для рекомендателя" : "Сотрудничество";
 
   return (
     <div className={styles.deal} data-testid="partner-find-directory-detail-deal">
@@ -370,7 +373,7 @@ function ProfileDealCard({
         </p>
       ) : (
         <>
-          {showAgentTerms ? (
+          {showProgramSummary ? (
             <div className={styles.dealPool}>
               <b data-testid="partner-find-directory-detail-pool-percent">
                 {headline || "По запросу"}
@@ -397,7 +400,7 @@ function ProfileDealCard({
               </button>
             </p>
           ) : null}
-          {state.status === "loaded" && showAgentTerms && state.items.length > 1 ? (
+          {state.status === "loaded" && showProgramSummary && state.items.length > 1 ? (
             <dl className={styles.dealRates}>
               {state.items.map((item) => {
                 const line = formatPartnerSearchInlineTermLine(item);
@@ -410,7 +413,7 @@ function ProfileDealCard({
               })}
             </dl>
           ) : null}
-          {state.status === "loaded" && state.policy && (showPublicCertificatePolicy || showAgentTerms) ? (
+          {state.status === "loaded" && state.policy && showProgramSummary ? (
             <dl className={`${styles.dealRates} ${styles.dealCert}`}>
               <div>
                 <dt>Срок скидки по сертификату</dt>
@@ -427,7 +430,7 @@ function ProfileDealCard({
               </div>
             </dl>
           ) : null}
-          {showAgentTerms ? (
+          {showProgramSummary ? (
             <p
               className={styles.dealDisclaimer}
               data-testid="partner-find-directory-detail-general-terms-disclaimer"
@@ -545,7 +548,8 @@ export function PartnerFindDirectoryDetailShell({
     agentTermsSnapshot?.status === "loaded"
       ? partnerSearchInlinePercentHeadline(agentTermsSnapshot.items)
       : null;
-  const stickyPercent = showAgentTerms && headline ? headline : null;
+  const showProgramSummaryForSticky = showAgentTerms || showPublicCertificatePolicy;
+  const stickyPercent = showProgramSummaryForSticky && headline ? headline : null;
 
   return (
     <section
