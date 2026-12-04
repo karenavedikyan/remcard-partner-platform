@@ -199,3 +199,76 @@ export async function applyDemoSupersession(
     body: { demoUserId, reason, confirmToken },
   });
 }
+
+export type WalletOpsTabScope = "live" | "hidden" | "all";
+
+export type PartnerWalletOperationRow = {
+  type: "bonus" | "agentBonus";
+  id: string;
+  createdAt: string;
+  counterpartyName: string;
+  direction: "receivable" | "payable";
+  kindLabel: string;
+  orderId: string | null;
+  orderLabel: string;
+  amount: number;
+  hidden: boolean;
+  status: string;
+};
+
+export type PartnerWalletOperationsResponse = {
+  ok: true;
+  organizationId: string;
+  organizationName: string;
+  targetUserId: string;
+  totals: {
+    receivableRub: number;
+    payableRub: number;
+    hiddenRub: number;
+    hiddenCount: number;
+    liveOperationCount: number;
+  };
+  tabCounts: { live: number; hidden: number; all: number };
+  operations: PartnerWalletOperationRow[];
+};
+
+export async function fetchPartnerWalletOperations(
+  userId: string,
+  organizationId: string,
+  scope: WalletOpsTabScope,
+): Promise<PartnerWalletOperationsResponse> {
+  const params = new URLSearchParams({ organizationId, scope });
+  return remcardFetch<PartnerWalletOperationsResponse>(
+    `/api/admin/partners/${encodeURIComponent(userId)}/wallet-operations?${params}`,
+  );
+}
+
+export async function hidePartnerWalletOperations(
+  userId: string,
+  organizationId: string,
+  items: Array<{ type: "bonus" | "agentBonus"; id: string }>,
+  reason: string,
+): Promise<PartnerWalletOperationsResponse> {
+  return remcardFetch<PartnerWalletOperationsResponse>(
+    `/api/admin/partners/${encodeURIComponent(userId)}/wallet-operations/hide`,
+    {
+      method: "POST",
+      body: { organizationId, items, reason },
+    },
+  );
+}
+
+export async function restorePartnerWalletOperations(
+  userId: string,
+  organizationId: string,
+  items: Array<{ type: "bonus" | "agentBonus"; id: string }>,
+  reason: string,
+): Promise<PartnerWalletOperationsResponse> {
+  return remcardFetch<PartnerWalletOperationsResponse>(
+    `/api/admin/partners/${encodeURIComponent(userId)}/wallet-operations/restore`,
+    {
+      method: "POST",
+      body: { organizationId, items, reason },
+    },
+  );
+}

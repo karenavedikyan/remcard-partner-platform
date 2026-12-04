@@ -57,6 +57,7 @@ export default defineConfig({
       "src/lib/taxonomy-proposal-normalize.test.ts",
       "src/lib/taxonomy-proposal-api.wire.test.ts",
       "src/lib/remcard-proxy-r06-tail.test.ts",
+      "src/lib/remcard-proxy-admin-partner-wallet.test.ts",
       "src/app/admin/partners/partnerSearchControl.test.ts",
       "src/app/admin/partners/partnerCollaborationDisplay.test.ts",
       "src/app/admin/partners/partnerCollaborationDrilldown.test.ts",
