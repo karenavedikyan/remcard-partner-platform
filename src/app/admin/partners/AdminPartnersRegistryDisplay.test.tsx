@@ -9,6 +9,9 @@ const api = vi.hoisted(() => ({
   previewPartnerAccountDelete: vi.fn(),
   applyPartnerAccountDelete: vi.fn(),
   applyPartnerLifecycle: vi.fn(),
+  fetchPartnerWalletOperations: vi.fn(),
+  hidePartnerWalletOperations: vi.fn(),
+  restorePartnerWalletOperations: vi.fn(),
 }));
 vi.mock("@/lib/prof-admin-partners-api", () => api);
 vi.mock("next/navigation", () => ({
@@ -43,6 +46,15 @@ beforeEach(() => {
     preview: { effects: ["Карточка будет скрыта"], warnings: [], confirmToken: "preview-token" },
   });
   api.applyPartnerLifecycle.mockResolvedValue({ ok: true });
+  api.fetchPartnerWalletOperations.mockResolvedValue({
+    ok: true,
+    organizationId: "display-org",
+    organizationName: "Проверочная организация",
+    targetUserId: "display-partner",
+    totals: { receivableRub: 0, payableRub: 0, hiddenRub: 0, hiddenCount: 0, liveOperationCount: 0 },
+    tabCounts: { live: 0, hidden: 0, all: 0 },
+    operations: [],
+  });
 });
 
 async function open() {
