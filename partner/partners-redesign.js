@@ -587,7 +587,7 @@ export function showcaseResults(options) {
       </div>
       ${directoryCooperationHtml(p,true)}
       ${facts.length ? `<dl class="pc-facts pc-f${facts.length}" data-testid="cp-directory-${r(p.id)}">${facts.map(([k, v, cls = "", sub = ""]) => `<div><dt>${k}</dt><dd class="${cls}">${v}${sub ? `<small>${sub}</small>` : ""}</dd></div>`).join("")}</dl>` : ""}
-      <div class="pc-foot"><button type="button" class="pc-profile-link" data-action="partner-profile:${r(p.id)}">Профиль<span>&nbsp;партнёра</span> ${profileIcon.arrow}</button>${action}</div>
+      <div class="pc-foot"><button type="button" class="pc-profile-link" data-action="partner-profile:${r(p.id)}"><b>Профиль<span> партнёра</span></b>${profileIcon.arrow}</button>${action}</div>
     </article>`;
   };
 

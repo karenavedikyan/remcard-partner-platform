@@ -426,7 +426,7 @@ dialog.proto-page-dialog-host.cp-policy-dialog>.proto-page-flow { display:none; 
 .pc-foot .btn{min-height:44px}
 @media (max-width:560px){
   .pr-showcase-main .pr-card.pc{padding:16px}
-  .pc-profile-link span{display:none}
+  .pc-profile-link b span{display:none}
   .pc-foot{flex-wrap:nowrap}
   .pc-facts dd{font-size:16px}
 }
@@ -581,3 +581,5 @@ dialog.site-cooperation-dialog.pp-wide{width:min(1080px,calc(100vw - 32px));max-
   .pp-viewer figure img{max-height:calc(100vh - 230px)}
 }
 @media (prefers-reduced-motion:reduce){.pp-gallery figure{transition:none}}
+
+.pc-profile-link b{font-weight:inherit}
