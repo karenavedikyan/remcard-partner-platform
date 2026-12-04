@@ -8,8 +8,8 @@ vi.mock("@/lib/auth-config", () => ({
   getLegalSiteUrl: () => "https://remcard.ru",
 }));
 
-vi.mock("@/components/partners/PartnerSearchResultInlineTerms", () => ({
-  PartnerSearchResultInlineTerms: () => null,
+vi.mock("@/components/partners/PartnerSearchResultCardFacts", () => ({
+  PartnerSearchResultCardFacts: () => null,
 }));
 
 const partner = (overrides: Partial<PartnerSearchResult> = {}): PartnerSearchResult => ({
@@ -64,7 +64,7 @@ describe("PartnerSearchResultCard P25o onDetail handoff", () => {
     expect(onInvite).toHaveBeenCalledTimes(1);
   });
 
-  it("shows Подробнее for isPublic:false only when onDetail is provided", () => {
+  it("shows Профиль for isPublic:false only when onDetail is provided", () => {
     const onDetail = vi.fn();
     const { rerender } = render(
       <PartnerSearchResultCard

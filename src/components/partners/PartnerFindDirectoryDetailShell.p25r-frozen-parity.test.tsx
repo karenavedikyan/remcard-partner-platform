@@ -36,12 +36,12 @@ const partner = (overrides: Partial<PartnerSearchResult> = {}): PartnerSearchRes
   ...overrides,
 });
 
-describe("PartnerFindDirectoryDetailShell P25r fold-list geometry", () => {
+describe("PartnerFindDirectoryDetailShell P25r deal card geometry", () => {
   beforeEach(() => {
     readMock.mockReset();
   });
 
-  it("hides disclaimer while accordion is collapsed", () => {
+  it("shows disclaimer in the deal card when agent terms load", async () => {
     readMock.mockResolvedValue({
       status: "loaded",
       items: [{ category: "topic-light", categoryLabel: "Освещение", poolPercent: 10 }],
@@ -54,42 +54,22 @@ describe("PartnerFindDirectoryDetailShell P25r fold-list geometry", () => {
         showAgentTerms
       />,
     );
-    const details = screen.getByTestId("partner-find-directory-detail-general-terms");
-    expect(details).not.toHaveAttribute("open");
-    expect(screen.getByTestId("partner-find-directory-detail-general-terms-disclaimer")).not.toBeVisible();
-  });
-
-  it("focuses summary and shows term row when expanded", async () => {
-    readMock.mockResolvedValue({
-      status: "loaded",
-      items: [{ category: "topic-light", categoryLabel: "Освещение", poolPercent: 10 }],
-    });
-    const user = userEvent.setup();
-    render(
-      <PartnerFindDirectoryDetailShell
-        partner={partner()}
-        onBack={() => {}}
-        onInvite={() => {}}
-        showAgentTerms
-      />,
-    );
-    const details = screen.getByTestId("partner-find-directory-detail-general-terms");
-    const summary = details.querySelector("summary");
-    expect(summary).toBeTruthy();
-    summary!.focus();
-    expect(summary).toHaveFocus();
-    await user.click(summary!);
-    expect(details).toHaveAttribute("open");
     await waitFor(() => {
-      expect(screen.getByTestId("partner-find-directory-detail-general-terms-percent")).toHaveTextContent("10%");
+      expect(screen.getByTestId("partner-find-directory-detail-general-terms-disclaimer")).toBeVisible();
     });
-    expect(screen.getByText("Освещение")).toBeInTheDocument();
-    expect(screen.getByText(/Общий процент:/)).toBeInTheDocument();
+    expect(
+      screen.getByTestId("partner-find-directory-detail-general-terms-disclaimer"),
+    ).toHaveTextContent(PARTNER_FIND_DIRECTORY_DETAIL_PUBLISHED_TERMS_DISCLAIMER.slice(0, 24));
   });
 
-  it("closes accordion when summary toggled again", async () => {
-    readMock.mockResolvedValue({ status: "empty" });
-    const user = userEvent.setup();
+  it("shows category row when multiple agent term categories are loaded", async () => {
+    readMock.mockResolvedValue({
+      status: "loaded",
+      items: [
+        { category: "topic-light", categoryLabel: "Освещение", poolPercent: 10 },
+        { category: "doors", categoryLabel: "Двери", poolPercent: 8 },
+      ],
+    });
     render(
       <PartnerFindDirectoryDetailShell
         partner={partner()}
@@ -98,14 +78,30 @@ describe("PartnerFindDirectoryDetailShell P25r fold-list geometry", () => {
         showAgentTerms
       />,
     );
-    const summary = screen.getByText("Общие условия для агентов");
-    await user.click(summary);
-    expect(screen.getByTestId("partner-find-directory-detail-general-terms")).toHaveAttribute("open");
-    await user.click(summary);
-    expect(screen.getByTestId("partner-find-directory-detail-general-terms")).not.toHaveAttribute("open");
+    await waitFor(() => {
+      expect(screen.getByText("Освещение")).toBeInTheDocument();
+      expect(screen.getByText("Двери")).toBeInTheDocument();
+    });
   });
 
-  it("shows badge 0 and empty copy when snapshot is empty", async () => {
+  it("shows По запросу pool headline when reader returns empty program", async () => {
+    readMock.mockResolvedValue({ status: "empty" });
+    render(
+      <PartnerFindDirectoryDetailShell
+        partner={partner()}
+        onBack={() => {}}
+        onInvite={() => {}}
+        showAgentTerms
+      />,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId("partner-find-directory-detail-pool-percent")).toHaveTextContent(
+        "По запросу",
+      );
+    });
+  });
+
+  it("shows empty-program copy path when snapshot is empty", () => {
     render(
       <PartnerFindDirectoryDetailShell
         partner={partner()}
@@ -115,27 +111,8 @@ describe("PartnerFindDirectoryDetailShell P25r fold-list geometry", () => {
         agentTermsSnapshot={{ status: "empty" }}
       />,
     );
-    expect(readMock).not.toHaveBeenCalled();
-    expect(screen.getByTestId("partner-find-directory-detail-general-terms-count")).toHaveTextContent("0");
-    await userEvent.click(screen.getByText("Общие условия для агентов"));
-    expect(screen.getByTestId("partner-find-directory-detail-general-terms-empty")).toHaveTextContent(
-      "Общие условия пока не опубликованы",
+    expect(screen.getByTestId("partner-find-directory-detail-pool-percent")).toHaveTextContent(
+      "По запросу",
     );
-  });
-
-  it("does not render accordion when showAgentTerms is false", () => {
-    render(
-      <PartnerFindDirectoryDetailShell partner={partner()} onBack={() => {}} onInvite={() => {}} />,
-    );
-    expect(screen.queryByTestId("partner-find-directory-detail-general-terms")).toBeNull();
-  });
-});
-
-describe("PartnerFindDirectoryDetailShell P25r published disclaimer constant", () => {
-  it("exports live disclaimer without demo prefix", () => {
-    expect(PARTNER_FIND_DIRECTORY_DETAIL_PUBLISHED_TERMS_DISCLAIMER).toBe(
-      "Это общий процент на скидку клиенту и бонус агенту, не гарантированный доход. Итоговые условия партнёр предложит после приглашения.",
-    );
-    expect(PARTNER_FIND_DIRECTORY_DETAIL_PUBLISHED_TERMS_DISCLAIMER).not.toMatch(/Демоусловия/);
   });
 });

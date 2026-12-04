@@ -26,7 +26,7 @@ const base = (overrides: Partial<PartnerSearchResult> = {}): PartnerSearchResult
 });
 
 describe("PartnerSearchResultCard P25h status in footer (frozen pr-card-foot pill slot)", () => {
-  it("keeps partnership status out of the cover band", () => {
+  it("keeps partnership status in the card foot, not in the identity block", () => {
     render(
       <PartnerSearchResultCard
         partner={base({ partnershipStatus: "ACTIVE" })}
@@ -36,10 +36,8 @@ describe("PartnerSearchResultCard P25h status in footer (frozen pr-card-foot pil
         onInvite={() => undefined}
       />,
     );
-    const card = screen.getByTestId("agent-partner-search-result-card");
-    const cover = screen.getByTestId("agent-partner-search-result-type").parentElement;
-    expect(cover).toBeTruthy();
-    expect(within(cover!).queryByTestId("agent-partner-search-result-status")).toBeNull();
+    const head = screen.getByTestId("agent-partner-search-result-body");
+    expect(within(head).queryByTestId("agent-partner-search-result-status")).toBeNull();
     expect(screen.getByTestId("agent-partner-search-result-status")).toBeInTheDocument();
   });
 
@@ -73,7 +71,7 @@ describe("PartnerSearchResultCard P25h status in footer (frozen pr-card-foot pil
     expect(within(foot).getByText("Согласование")).toBeInTheDocument();
   });
 
-  it("keeps Подробнее alongside status badge when public catalog or onDetail is available (no enabled invite)", async () => {
+  it("keeps Профиль alongside status badge when public catalog or onDetail is available (no enabled invite)", async () => {
     const onDetail = vi.fn();
     render(
       <PartnerSearchResultCard

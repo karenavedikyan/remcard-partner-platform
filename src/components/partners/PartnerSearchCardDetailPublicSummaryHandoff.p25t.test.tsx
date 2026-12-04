@@ -98,13 +98,12 @@ describe("P25t SearchCard → detail public summary handoff (parent shim)", () =
     const user = userEvent.setup();
     render(<FindDetailHandoffHarness showAgentPublishedTerms />);
     await waitFor(() =>
-      expect(screen.getByTestId("agent-partner-search-result-terms-percent-headline")).toHaveTextContent("10%"),
+      expect(screen.getByTestId("agent-partner-search-result-terms")).toHaveTextContent("10%"),
     );
     expect(readMock).toHaveBeenCalledTimes(1);
-    await user.click(screen.getByRole("button", { name: "Подробнее" }));
-    await user.click(screen.getByText("Общие условия для агентов"));
+    await user.click(screen.getByRole("button", { name: /Профиль/ }));
     await waitFor(() =>
-      expect(screen.getByTestId("partner-find-directory-detail-general-terms-percent")).toHaveTextContent("10%"),
+      expect(screen.getByTestId("partner-find-directory-detail-pool-percent")).toHaveTextContent("10%"),
     );
     expect(readMock).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("partner-find-directory-detail-general-terms-disclaimer")).not.toHaveTextContent(
@@ -114,8 +113,8 @@ describe("P25t SearchCard → detail public summary handoff (parent shim)", () =
 
   it("non-AGENT: card and detail do not fetch or render agent terms", async () => {
     render(<FindDetailHandoffHarness showAgentPublishedTerms={false} initialDetailPartner={partner("row-a", "A")} />);
-    expect(screen.queryByTestId("agent-partner-search-result-terms-panel")).toBeNull();
-    expect(screen.queryByTestId("partner-find-directory-detail-general-terms")).toBeNull();
+    expect(screen.queryByTestId("agent-partner-search-result-terms")).toBeNull();
+    expect(screen.queryByTestId("partner-find-directory-detail-pool-percent")).toBeNull();
     expect(readMock).not.toHaveBeenCalled();
   });
 
@@ -128,10 +127,9 @@ describe("P25t SearchCard → detail public summary handoff (parent shim)", () =
     const user = userEvent.setup();
     render(<FindDetailHandoffHarness showAgentPublishedTerms />);
     await waitFor(() =>
-      expect(screen.getByTestId("agent-partner-search-result-terms-percent")).toHaveTextContent("0%"),
+      expect(screen.getByTestId("agent-partner-search-result-terms")).toHaveTextContent("0%"),
     );
-    await user.click(screen.getByRole("button", { name: "Подробнее" }));
-    await user.click(screen.getByText("Общие условия для агентов"));
+    await user.click(screen.getByRole("button", { name: /Профиль/ }));
     const cardFields = publicSummaryComparableFields("row-a", loaded);
     const detailFields = publicSummaryComparableFields("row-a", loaded);
     expect(publicSummaryFieldsMatchCardAndDetail(cardFields, detailFields)).toBe(true);
@@ -146,10 +144,11 @@ describe("P25t SearchCard → detail public summary handoff (parent shim)", () =
     await waitFor(() =>
       expect(screen.getByTestId("agent-partner-search-result-terms-error")).toHaveTextContent("502"),
     );
-    await user.click(screen.getByRole("button", { name: "Подробнее" }));
-    await user.click(screen.getByText("Общие условия для агентов"));
+    await user.click(screen.getByRole("button", { name: /Профиль/ }));
     await waitFor(() =>
-      expect(screen.getByTestId("partner-find-directory-detail-general-terms-empty")).toBeInTheDocument(),
+      expect(screen.getByTestId("partner-find-directory-detail-pool-percent")).toHaveTextContent(
+        "По запросу",
+      ),
     );
     expect(readMock).toHaveBeenCalledTimes(2);
   });

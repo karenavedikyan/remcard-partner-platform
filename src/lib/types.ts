@@ -309,6 +309,47 @@ export type PartnerSearchResult = {
     phone: string | null;
     email: string | null;
   };
+  registeredAt?: string;
+  portfolioCount?: number;
+  recommendedByCount?: number;
+  tagline?: string | null;
+};
+
+export type PartnerPublicProfile = {
+  partner: PartnerSearchResult;
+  about: string | null;
+  workingHours: string | null;
+  areas: string[];
+  legal: {
+    form: "IP" | "OOO" | "SELF_EMPLOYED" | null;
+    innProvided: boolean;
+  };
+  portfolio: {
+    count: number;
+    items: {
+      id: string;
+      imageUrl: string;
+      title: string | null;
+      stage: string | null;
+    }[];
+  };
+  reviews: {
+    rating: number | null;
+    count: number;
+    items: {
+      id: string;
+      authorName: string | null;
+      rating: number;
+      comment: string;
+      serviceName: string | null;
+      createdAt: string;
+    }[];
+  };
+  recommendedBy: {
+    count: number;
+    mutualCount: number;
+    mutual: { id: string; name: string }[];
+  };
 };
 
 export type PartnerSearchResponse = {

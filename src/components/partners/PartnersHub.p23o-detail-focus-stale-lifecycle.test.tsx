@@ -161,7 +161,7 @@ vi.mock("@/components/partners/PartnerSearchResultCard", () => ({
           data-testid="agent-partner-search-result-detail"
           onClick={() => (props.onDetail as (() => void) | undefined)?.()}
         >
-          Подробнее {partner.id}
+          Профиль {partner.id}
         </button>
       </article>
     );
@@ -242,7 +242,7 @@ describe("PartnersHub P23o detail focus + stale lifecycle", () => {
 
   it("Back restores keyboard focus to the exact selected find-row detail trigger", async () => {
     const { user, screen, waitFor } = await renderFindHub();
-    const triggerA = screen.getByRole("button", { name: "Подробнее partner-a" });
+    const triggerA = screen.getByRole("button", { name: "Профиль partner-a" });
     await user.click(triggerA);
     await waitFor(() =>
       expect(screen.getByTestId("mock-find-directory-detail-shell")).toHaveAttribute(
@@ -259,7 +259,7 @@ describe("PartnersHub P23o detail focus + stale lifecycle", () => {
 
   it("Invite cancel restores focus to the same detail trigger", async () => {
     const { user, screen, waitFor } = await renderFindHub();
-    const triggerA = screen.getByRole("button", { name: "Подробнее partner-a" });
+    const triggerA = screen.getByRole("button", { name: "Профиль partner-a" });
     await user.click(triggerA);
     await waitFor(() => expect(screen.getByTestId("mock-find-directory-detail-shell")).toBeInTheDocument());
     await user.click(screen.getByTestId("partner-find-directory-detail-invite"));
@@ -271,7 +271,7 @@ describe("PartnersHub P23o detail focus + stale lifecycle", () => {
 
   it("deferred A→Back→B keeps selected row B and does not paint stale A terms under B", async () => {
     const { user, screen, waitFor } = await renderFindHub();
-    await user.click(screen.getByRole("button", { name: "Подробнее partner-a" }));
+    await user.click(screen.getByRole("button", { name: "Профиль partner-a" }));
     await waitFor(() =>
       expect(screen.getByTestId("mock-find-directory-detail-shell")).toHaveAttribute(
         "data-partner-id",
@@ -281,7 +281,7 @@ describe("PartnersHub P23o detail focus + stale lifecycle", () => {
     await waitFor(() => expect(certFetchOrder).toContain("partner-a"));
     expect(typeof resolveCertA).toBe("function");
     await user.click(screen.getByTestId("partner-find-directory-detail-back"));
-    await user.click(screen.getByRole("button", { name: "Подробнее partner-b" }));
+    await user.click(screen.getByRole("button", { name: "Профиль partner-b" }));
     await waitFor(() =>
       expect(screen.getByTestId("mock-find-directory-detail-shell")).toHaveAttribute(
         "data-partner-id",
@@ -329,9 +329,9 @@ describe("PartnersHub P23o detail focus + stale lifecycle", () => {
       />,
     );
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Подробнее partner-a" })).toBeInTheDocument(),
+      expect(screen.getByRole("button", { name: "Профиль partner-a" })).toBeInTheDocument(),
     );
-    await user.click(screen.getByRole("button", { name: "Подробнее partner-a" }));
+    await user.click(screen.getByRole("button", { name: "Профиль partner-a" }));
     await waitFor(() => expect(screen.getByTestId("mock-find-directory-detail-shell")).toBeInTheDocument());
     rr(
       <PartnersHub

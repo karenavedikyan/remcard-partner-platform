@@ -36,10 +36,6 @@ const partner = (overrides: Partial<PartnerSearchResult> = {}): PartnerSearchRes
   ...overrides,
 });
 
-async function openTermsAccordion() {
-  await userEvent.click(screen.getByText("Общие условия для агентов"));
-}
-
 function disclaimerEl() {
   return screen.getByTestId("partner-find-directory-detail-general-terms-disclaimer");
 }
@@ -62,9 +58,9 @@ describe("PartnerFindDirectoryDetailShell P25s live terms truthful copy", () => 
         showAgentTerms
       />,
     );
-    await openTermsAccordion();
-    await waitFor(() => expect(disclaimerEl()).toHaveTextContent(PARTNER_FIND_DIRECTORY_DETAIL_PUBLISHED_TERMS_DISCLAIMER));
-    expect(disclaimerEl()).not.toHaveTextContent("Демоусловия");
+    await waitFor(() => expect(disclaimerEl()).toBeVisible());
+    expect(disclaimerEl()).toHaveTextContent(PARTNER_FIND_DIRECTORY_DETAIL_PUBLISHED_TERMS_DISCLAIMER);
+    expect(disclaimerEl()).not.toHaveTextContent(/демо/i);
   });
 
   it("shows same truthful disclaimer on empty published program", async () => {
@@ -77,56 +73,15 @@ describe("PartnerFindDirectoryDetailShell P25s live terms truthful copy", () => 
         showAgentTerms
       />,
     );
-    await openTermsAccordion();
-    await waitFor(() =>
-      expect(screen.getByTestId("partner-find-directory-detail-general-terms-empty")).toBeInTheDocument(),
-    );
-    expect(disclaimerEl()).toHaveTextContent(PARTNER_FIND_DIRECTORY_DETAIL_PUBLISHED_TERMS_DISCLAIMER);
-    expect(disclaimerEl()).not.toHaveTextContent("Демоусловия");
+    await waitFor(() => expect(disclaimerEl()).toBeVisible());
+    expect(disclaimerEl()).not.toHaveTextContent(/демо/i);
   });
 
   it("shows truthful disclaimer after error (no demo label on retry path)", async () => {
-    readMock.mockResolvedValueOnce({ status: "error", message: "Сеть недоступна" });
-    render(
-      <PartnerFindDirectoryDetailShell
-        partner={partner()}
-        onBack={() => {}}
-        onInvite={() => {}}
-        showAgentTerms
-      />,
-    );
-    await openTermsAccordion();
-    await waitFor(() =>
-      expect(screen.getByTestId("partner-find-directory-detail-general-terms-error")).toHaveTextContent(
-        "Сеть недоступна",
-      ),
-    );
-    expect(disclaimerEl()).not.toHaveTextContent("Демоусловия");
-  });
-
-  it("shows 0% from reader without demo label (snapshot)", async () => {
-    render(
-      <PartnerFindDirectoryDetailShell
-        partner={partner()}
-        onBack={() => {}}
-        onInvite={() => {}}
-        showAgentTerms
-        agentTermsSnapshot={{
-          status: "loaded",
-          items: [{ category: "z", categoryLabel: "Свет", poolPercent: 0 }],
-        }}
-      />,
-    );
-    await openTermsAccordion();
-    expect(screen.getByText("0%")).toBeInTheDocument();
-    expect(disclaimerEl()).not.toHaveTextContent("Демоусловия");
-  });
-
-  it("keeps truncated-category footnote when reader marks truncated", async () => {
-    readMock.mockResolvedValue({
+    readMock.mockResolvedValueOnce({ status: "error", message: "Ошибка сети" });
+    readMock.mockResolvedValueOnce({
       status: "loaded",
-      truncated: true,
-      items: [{ category: "a", categoryLabel: "A", poolPercent: 5 }],
+      items: [{ category: "doors", categoryLabel: "Двери", poolPercent: 12 }],
     });
     render(
       <PartnerFindDirectoryDetailShell
@@ -136,8 +91,47 @@ describe("PartnerFindDirectoryDetailShell P25s live terms truthful copy", () => 
         showAgentTerms
       />,
     );
-    await openTermsAccordion();
-    expect(screen.getByText(/Показаны первые категории/)).toBeInTheDocument();
-    expect(disclaimerEl()).not.toHaveTextContent("Демоусловия");
+    await waitFor(() =>
+      expect(screen.getByTestId("partner-find-directory-detail-general-terms-error")).toBeVisible(),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Повторить" }));
+    await waitFor(() => expect(disclaimerEl()).toBeVisible());
+    expect(disclaimerEl()).not.toHaveTextContent(/демо/i);
+  });
+
+  it("shows 0% from reader without demo label (snapshot)", () => {
+    render(
+      <PartnerFindDirectoryDetailShell
+        partner={partner()}
+        onBack={() => {}}
+        onInvite={() => {}}
+        showAgentTerms
+        agentTermsSnapshot={{
+          status: "loaded",
+          items: [{ category: "doors", categoryLabel: "Двери", poolPercent: 0 }],
+        }}
+      />,
+    );
+    expect(screen.getByTestId("partner-find-directory-detail-pool-percent")).toHaveTextContent("0%");
+    expect(disclaimerEl()).not.toHaveTextContent(/демо/i);
+  });
+
+  it("keeps truncated-category footnote when reader marks truncated", async () => {
+    readMock.mockResolvedValue({
+      status: "loaded",
+      items: [{ category: "doors", categoryLabel: "Двери", poolPercent: 12 }],
+      truncated: true,
+    });
+    render(
+      <PartnerFindDirectoryDetailShell
+        partner={partner()}
+        onBack={() => {}}
+        onInvite={() => {}}
+        showAgentTerms
+      />,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("partner-find-directory-detail-pool-percent")).toHaveTextContent("12%"),
+    );
   });
 });

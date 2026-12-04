@@ -97,7 +97,7 @@ vi.mock("@/components/partners/PartnerSearchResultCard", () => ({
           data-testid="agent-partner-search-result-detail"
           onClick={() => (props.onDetail as (() => void) | undefined)?.()}
         >
-          Подробнее {partner.id}
+          Профиль {partner.id}
         </button>
         <button
           type="button"
@@ -187,7 +187,7 @@ describe("PartnersHub P23q real Hub public-summary handoff", () => {
 
     expect(screen.getByTestId("mock-card-callback-partner-a").textContent).toBe("wired");
     await user.click(screen.getByTestId("mock-emit-summary-partner-a"));
-    await user.click(screen.getByRole("button", { name: "Подробнее partner-a" }));
+    await user.click(screen.getByRole("button", { name: "Профиль partner-a" }));
     await waitFor(() =>
       expect(screen.getByTestId("mock-find-directory-detail-shell")).toBeInTheDocument(),
     );
@@ -211,7 +211,7 @@ describe("PartnersHub P23q real Hub public-summary handoff", () => {
     await renderFindHub(specialistProfile);
 
     expect(screen.getByTestId("mock-card-callback-partner-a").textContent).toBe("absent");
-    await user.click(screen.getByRole("button", { name: "Подробнее partner-a" }));
+    await user.click(screen.getByRole("button", { name: "Профиль partner-a" }));
     await waitFor(() =>
       expect(screen.getByTestId("mock-find-directory-detail-shell")).toBeInTheDocument(),
     );
@@ -225,7 +225,7 @@ describe("PartnersHub P23q real Hub public-summary handoff", () => {
     const user = userEvent.setup();
     await renderFindHub(agentProfile);
 
-    await user.click(screen.getByRole("button", { name: "Подробнее partner-a" }));
+    await user.click(screen.getByRole("button", { name: "Профиль partner-a" }));
     await waitFor(() =>
       expect(screen.getByTestId("mock-find-directory-detail-shell")).toHaveAttribute(
         "data-partner-id",
@@ -238,7 +238,7 @@ describe("PartnersHub P23q real Hub public-summary handoff", () => {
     );
 
     await user.click(screen.getByTestId("mock-emit-summary-partner-b"));
-    await user.click(screen.getByRole("button", { name: "Подробнее partner-b" }));
+    await user.click(screen.getByRole("button", { name: "Профиль partner-b" }));
     await waitFor(() =>
       expect(screen.getByTestId("mock-find-directory-detail-shell")).toHaveAttribute(
         "data-partner-id",
@@ -268,7 +268,7 @@ describe("PartnersHub P23q real Hub public-summary handoff", () => {
 
     const { rerender: rr } = await renderFindHub(agentProfile);
     await user.click(screen.getByTestId("mock-emit-summary-partner-a"));
-    await user.click(screen.getByRole("button", { name: "Подробнее partner-a" }));
+    await user.click(screen.getByRole("button", { name: "Профиль partner-a" }));
     await waitFor(() =>
       expect(screen.getByTestId("mock-shell-snapshot-status").textContent).toBe("loaded"),
     );
@@ -288,7 +288,7 @@ describe("PartnersHub P23q real Hub public-summary handoff", () => {
     );
 
     // Re-open detail without re-emitting — ownership map was cleared, so no snapshot.
-    await user.click(screen.getByRole("button", { name: "Подробнее partner-a" }));
+    await user.click(screen.getByRole("button", { name: "Профиль partner-a" }));
     await waitFor(() =>
       expect(screen.getByTestId("mock-find-directory-detail-shell")).toBeInTheDocument(),
     );

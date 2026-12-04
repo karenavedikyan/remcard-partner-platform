@@ -24,7 +24,7 @@ describe("PartnersHub P23m detail-hub source contract", () => {
 
   it("clears detail on accepted panel-key / surface / audience / meId change", () => {
     expect(hubSrc).toMatch(
-      /setFindDirectoryDetailPartner\(null\);\s*\}, \[discussionInvitePanelKey, agentModalSurface, partnersAudience, meId\]/,
+      /setFindDirectoryDetailPartner\(null\);[\s\S]*onFindDirectoryDetailOpenChange\?\.\(false\);[\s\S]*\}, \[discussionInvitePanelKey, agentModalSurface, partnersAudience, meId, onFindDirectoryDetailOpenChange\]/,
     );
     expect(hubSrc).toContain("findDetailLifecycleGenRef.current += 1");
   });

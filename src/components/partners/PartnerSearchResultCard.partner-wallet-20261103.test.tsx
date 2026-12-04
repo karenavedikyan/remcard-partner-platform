@@ -16,8 +16,8 @@ import {
 } from "./PartnerSearchResultCard";
 import { PartnerFindDirectoryDetailShell } from "./PartnerFindDirectoryDetailShell";
 
-vi.mock("@/components/partners/PartnerSearchResultInlineTerms", () => ({
-  PartnerSearchResultInlineTerms: () => <div data-testid="agent-inline-terms" />,
+vi.mock("@/components/partners/PartnerSearchResultCardFacts", () => ({
+  PartnerSearchResultCardFacts: () => <div data-testid="agent-inline-terms" />,
 }));
 
 vi.mock("@/lib/auth-config", () => ({
@@ -75,16 +75,17 @@ describe("partner-wallet-20261103 card footer and stages", () => {
 
   it("lists every stage on detail without card truncation", () => {
     render(<PartnerFindDirectoryDetailShell partner={base()} onBack={() => {}} onInvite={() => {}} />);
-    expect(screen.getByTestId("partner-find-directory-detail-stages")).toHaveTextContent(
-      "Этапы: S1, S2, S3, S4",
-    );
+    expect(screen.getByText("Этапы ремонта")).toBeInTheDocument();
+    for (const stage of ["S1", "S2", "S3", "S4"]) {
+      expect(screen.getByText(stage)).toBeInTheDocument();
+    }
     expect(searchResultDetailStagesLine(base())).toBe("S1, S2, S3, S4");
   });
 
   it.each([
     ["ACTIVE", "Активно"],
     ["PENDING", "Согласование"],
-  ] as const)("shows Подробнее + status for %s without enabled invite", async (status, label) => {
+  ] as const)("shows Профиль + status for %s without enabled invite", async (status, label) => {
     const onDetail = vi.fn();
     render(
       <PartnerSearchResultCard
@@ -119,7 +120,7 @@ describe("partner-wallet-20261103 detail shell behavior", () => {
         onInvite={() => {}}
       />,
     );
-    expect(screen.getByText(label)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`${label} ·`))).toBeInTheDocument();
     const statusRow = screen.getByTestId("partner-find-directory-detail-status");
     expect(within(statusRow).getByText("Активно")).toBeInTheDocument();
     expect(screen.getByTestId("partner-find-directory-detail-invite")).toBeDisabled();
@@ -140,15 +141,12 @@ describe("partner-wallet-20261103 detail shell behavior", () => {
     expect(screen.getByTestId("partner-find-directory-detail-invite")).toBeDisabled();
   });
 
-  it("orders footer invite before back in DOM; desktop CSS keeps invite left / back right", () => {
-    expect(detailCss).toMatch(/@media \(min-width: 681px\)[^]*\.footBack[^]*margin-left:\s*auto/s);
-    expect(detailCss).not.toMatch(/@media \(min-width: 681px\)[^]*\.footBack[^]*order:\s*1/s);
-
+  it("places back control above content and invite in the deal card", () => {
     render(<PartnerFindDirectoryDetailShell partner={base()} onBack={() => {}} onInvite={() => {}} />);
-    const foot = screen.getByTestId("partner-find-directory-detail-invite").closest("footer")!;
-    const buttons = within(foot as HTMLElement).getAllByRole("button");
-    expect(buttons[0]).toHaveAttribute("data-testid", "partner-find-directory-detail-invite");
-    expect(buttons[1]).toHaveAttribute("data-testid", "partner-find-directory-detail-back");
+    expect(screen.getByTestId("partner-find-directory-detail-back")).toHaveTextContent(
+      "К списку партнёров",
+    );
+    expect(screen.getByTestId("partner-find-directory-detail-invite")).toBeInTheDocument();
   });
 
   it("survives long display name and long stage list in detail", () => {
@@ -166,8 +164,9 @@ describe("partner-wallet-20261103 detail shell behavior", () => {
         onInvite={() => {}}
       />,
     );
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(longName);
-    expect(screen.getByTestId("partner-find-directory-detail-stages")).toHaveTextContent(stages.join(", "));
+    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent(longName);
+    expect(screen.getByText("Этапы ремонта")).toBeInTheDocument();
+    expect(screen.getByText("Этап А")).toBeInTheDocument();
     expect(screen.getByTestId("partner-find-directory-detail-invite")).toBeDisabled();
   });
 });

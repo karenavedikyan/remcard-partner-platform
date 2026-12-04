@@ -42,16 +42,15 @@ describe("PartnerFindDirectoryDetailShell P25q public terms (qt)", () => {
     render(
       <PartnerFindDirectoryDetailShell partner={partner()} onBack={() => {}} onInvite={() => {}} />,
     );
-    expect(screen.queryByTestId("partner-find-directory-detail-general-terms")).toBeNull();
     expect(readMock).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("partner-find-directory-detail-pool-percent")).toBeNull();
   });
 
-  it("expands accordion and shows bare percent + disclaimer via shared reader", async () => {
+  it("shows bare percent + disclaimer in the deal card via shared reader", async () => {
     readMock.mockResolvedValue({
       status: "loaded",
       items: [{ category: "topic-light", categoryLabel: "Освещение", poolPercent: 10 }],
     });
-    const user = userEvent.setup();
     render(
       <PartnerFindDirectoryDetailShell
         partner={partner()}
@@ -61,12 +60,8 @@ describe("PartnerFindDirectoryDetailShell P25q public terms (qt)", () => {
       />,
     );
     expect(readMock).toHaveBeenCalledWith("frozen-demo-light-open", expect.any(Object));
-    const details = screen.getByTestId("partner-find-directory-detail-general-terms");
-    expect(details).not.toHaveAttribute("open");
-    await user.click(screen.getByText("Общие условия для агентов"));
-    expect(details).toHaveAttribute("open");
     await waitFor(() => {
-      expect(screen.getByTestId("partner-find-directory-detail-general-terms-percent")).toHaveTextContent(
+      expect(screen.getByTestId("partner-find-directory-detail-pool-percent")).toHaveTextContent(
         "10%",
       );
     });
@@ -76,7 +71,6 @@ describe("PartnerFindDirectoryDetailShell P25q public terms (qt)", () => {
     expect(screen.getByTestId("partner-find-directory-detail-general-terms-disclaimer")).not.toHaveTextContent(
       "Демоусловия",
     );
-    expect(screen.getByTestId("partner-find-directory-detail-general-terms-count")).toHaveTextContent("1");
   });
 
   it("uses agentTermsSnapshot without calling reader", async () => {
@@ -94,11 +88,10 @@ describe("PartnerFindDirectoryDetailShell P25q public terms (qt)", () => {
       />,
     );
     expect(readMock).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByText("Общие условия для агентов"));
-    expect(screen.getByText("0%")).toBeInTheDocument();
+    expect(screen.getByTestId("partner-find-directory-detail-pool-percent")).toHaveTextContent("0%");
   });
 
-  it("shows Нет данных when pool percent is not a finite number", async () => {
+  it("shows По запросу when pool percent is not a finite number", async () => {
     readMock.mockResolvedValue({
       status: "loaded",
       items: [{ category: "x", categoryLabel: "Свет", poolPercent: Number.NaN }],
@@ -111,8 +104,11 @@ describe("PartnerFindDirectoryDetailShell P25q public terms (qt)", () => {
         showAgentTerms
       />,
     );
-    await userEvent.click(screen.getByText("Общие условия для агентов"));
-    await waitFor(() => expect(screen.getByText("Нет данных")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByTestId("partner-find-directory-detail-pool-percent")).toHaveTextContent(
+        "По запросу",
+      ),
+    );
   });
 
   it("retries after error state from shared reader", async () => {

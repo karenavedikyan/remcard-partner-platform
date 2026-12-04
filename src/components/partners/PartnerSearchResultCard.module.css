@@ -14,10 +14,313 @@
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
-  /* Independent block size in .modalResults column flex — do not shrink into neighbors */
   flex: 0 0 auto;
   overflow: hidden;
   overflow-x: clip;
+}
+
+.pcCard {
+  gap: 14px;
+  padding: 20px;
+  border-radius: 16px;
+  overflow: visible;
+}
+
+.pcMain {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pcHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pcLogoPhoto {
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+}
+
+.pcLogoPhoto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pcTitle {
+  min-width: 0;
+  flex: 1;
+}
+
+.pcTitle h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pcOpen {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.pcOpen::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 12px;
+}
+
+.pcMain:hover .pcOpen {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.5px;
+}
+
+.pcVerified {
+  display: inline-flex;
+  position: relative;
+  z-index: 1;
+  color: var(--good, #30684c);
+}
+
+.pcVerifiedIcon {
+  width: 18px;
+  height: 18px;
+}
+
+.pcSub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--modal-result-secondary-fg);
+  overflow-wrap: anywhere;
+}
+
+.pcTagline {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 500;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.pcChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pcChips span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--offset, #efeeeb);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.pcChipsMore {
+  background: none !important;
+  color: var(--muted) !important;
+  padding-inline: 2px !important;
+  font-weight: 500 !important;
+}
+
+.pcStages {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--modal-result-secondary-fg);
+  overflow-wrap: anywhere;
+}
+
+.pcTrust {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 16px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--modal-result-secondary-fg);
+  line-height: 1.6;
+}
+
+.pcTrustItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.pcRate {
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pcRate b {
+  font-weight: 800;
+}
+
+.pcStar {
+  color: #e0a11b;
+}
+
+.pcFacts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-block: 1px solid var(--line);
+  min-width: 0;
+}
+
+.pcF1 {
+  grid-template-columns: 1fr;
+}
+
+.pcF2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pcFacts > div {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: 12px 12px 12px 0;
+  min-width: 0;
+}
+
+.pcFacts > div + div {
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+}
+
+.pcFacts dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pcFacts dd {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.pcFactsText {
+  font-size: 15px !important;
+  letter-spacing: 0 !important;
+  font-weight: 800 !important;
+}
+
+.pcFacts dd small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.pcFactsError {
+  grid-column: 1 / -1;
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: var(--danger, #b42318);
+}
+
+.pcFactsRetry {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.pcFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: auto;
+  min-width: 0;
+}
+
+.pcProfileLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pcProfileLink:hover {
+  color: var(--accent-fill, var(--primary));
+}
+
+.pcProfileLink b {
+  font-weight: inherit;
+}
+
+.pcProfileArrow {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.15s;
+}
+
+.pcProfileLink:hover .pcProfileArrow {
+  transform: translateX(3px);
+}
+
+.pcFoot :global(button) {
+  min-height: 44px;
+}
+
+@media (max-width: 560px) {
+  .pcCard {
+    padding: 16px;
+  }
+
+  .pcProfileLinkLong {
+    display: none;
+  }
+
+  .pcFoot {
+    flex-wrap: nowrap;
+  }
+
+  .pcFacts dd {
+    font-size: 16px;
+  }
 }
 
 .modalResultCover {

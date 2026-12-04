@@ -18,8 +18,8 @@ describe("search result public role", () => {
     expect(searchResultCoverTone(agent)).toBe("agent");
     expect(partnerSearchResultMeta(agent)[0]).toBe("Агент");
     render(<PartnerSearchResultCard partner={agent} title={agent.displayName} showPublishedTerms={false} inviteDisabled={false} onInvite={() => undefined} />);
-    expect(screen.getAllByText("Агент").length).toBeGreaterThan(0);
-    expect(screen.queryByText("Специалист")).toBeNull();
+    expect(screen.getByTestId("agent-partner-search-result-type")).toHaveTextContent("Агент");
+    expect(screen.queryByText(/^Специалист$/)).toBeNull();
   });
 
   it("does not infer agent from inability to receive: an unconfigured specialist stays a specialist", () => {

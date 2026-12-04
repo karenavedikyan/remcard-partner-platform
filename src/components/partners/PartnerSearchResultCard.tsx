@@ -2,11 +2,6 @@
 
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { PartnerSearchResultInlineTerms } from "@/components/partners/PartnerSearchResultInlineTerms";
-import {
-  partnerSearchInlineTermsVariant,
-  shouldRenderPartnerSearchInlineTermsPanel,
-} from "@/lib/certificate-receiving-policy/catalog-search-policy";
 import {
   PARTNERSHIP_STATUS_LABELS,
   partnershipStatusTone,
@@ -20,6 +15,21 @@ import type { PartnerCertProgramState } from "@/lib/partner-certificate-program"
 import { getLegalSiteUrl } from "@/lib/auth-config";
 import type { PartnerSearchResult } from "@/lib/types";
 import { PartnerCooperationDirections } from "@/components/partners/PartnerCooperationDirections";
+import { PartnerSearchResultCardFacts } from "@/components/partners/PartnerSearchResultCardFacts";
+import {
+  shouldRenderPartnerSearchInlineTermsPanel,
+  partnerSearchInlineTermsVariant,
+} from "@/lib/certificate-receiving-policy/catalog-search-policy";
+import {
+  partnerPlural,
+  searchResultCardStagesSnippet,
+  searchResultDirectionChipLabels,
+  searchResultHasVerifiedBadge,
+  searchResultIsPureAgent,
+  searchResultLogoUrl,
+  searchResultShortBio,
+  searchResultTrustLineSegments,
+} from "@/lib/partner-search-presentation";
 import {
   canReceiveRecommendations,
   searchResultReceivingSide,
@@ -397,6 +407,40 @@ export function searchResultDirectionLabels(partner: PartnerSearchResult): strin
   return [...primary, ...stages].slice(0, 6);
 }
 
+function VerifiedRemCardIcon() {
+  return (
+    <svg className={styles.pcVerifiedIcon} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M12 1.8l2.6 1.9 3.2-.1 1 3.1 2.6 1.9-1 3 1 3.1-2.6 1.9-1 3-3.2-.1L12 22.2l-2.6-1.9-3.2.1-1-3-2.6-1.9 1-3.1-1-3 2.6-1.9 1-3.1 3.2.1z"
+      />
+      <path
+        fill="none"
+        stroke="var(--surface)"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M8.3 12.2l2.5 2.5 4.9-5"
+      />
+    </svg>
+  );
+}
+
+function ProfileArrowIcon() {
+  return (
+    <svg className={styles.pcProfileArrow} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M5 12h14M13 6l6 6-6 6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function PartnerSearchResultCard({
   partner,
   title,
@@ -412,30 +456,32 @@ export function PartnerSearchResultCard({
   const typeLabel = searchResultTypeLabel(partner);
   const coverTone = searchResultCoverTone(partner);
   const city = partner.city?.trim() || "";
-  const primaryDirections = searchResultCardPrimaryDirectionLabels(partner);
-  const stagesLine = searchResultCardStagesLine(partner);
+  const { shown: directionChips, moreCount: directionMore } =
+    searchResultDirectionChipLabels(partner);
+  const stagesLine = searchResultCardStagesSnippet(partner);
   const monogram = searchResultMonogram(title);
+  const shortBio = searchResultShortBio(partner);
+  const trustSegments = searchResultTrustLineSegments(partner);
+  const verified = searchResultHasVerifiedBadge(partner);
+  const logoUrl = searchResultLogoUrl(partner);
+  const pureAgent = searchResultIsPureAgent(partner);
   const status = partner.partnershipStatus?.trim() || "";
-  const statusLabel = status
-    ? (PARTNERSHIP_STATUS_LABELS[status] ?? status)
-    : "";
+  const statusLabel = status ? (PARTNERSHIP_STATUS_LABELS[status] ?? status) : "";
   const inviteFoot = searchResultInviteFoot(partner, { inviteDisabled, inviteBusy });
-  const showOpenHint =
-    searchResultShowOpenHint(partner) && !inviteFoot.disabled && !directionContext;
   const showStatusInFoot = Boolean(status && status !== "ENDED") && !directionContext;
   const detailFoot = searchResultDetailFootTarget(partner, { onDetail });
   const showDetailControl = detailFoot.mode !== "none";
+  const openProfile = () => {
+    if (detailFoot.mode === "callback") onDetail?.();
+  };
 
-  const coverToneClass =
-    coverTone === "store"
-      ? styles.modalResultCoverStore
-      : coverTone === "company"
-        ? styles.modalResultCoverCompany
-        : coverTone === "specialist"
-          ? styles.modalResultCoverSpecialist
-          : coverTone === "agent"
-            ? styles.modalResultCoverAgent
-            : styles.modalResultCoverNeutral;
+  const showTermsPanel = shouldRenderPartnerSearchInlineTermsPanel({
+    showAgentPublishedTerms: showPublishedTerms,
+    showPublicCertificatePolicy,
+  });
+  const termsVariant = partnerSearchInlineTermsVariant(showPublishedTerms);
+  const showDiscountCell = showPublishedTerms;
+  const showCertificateCell = showPublicCertificatePolicy || showPublishedTerms;
 
   const logoToneClass =
     coverTone === "store"
@@ -448,85 +494,141 @@ export function PartnerSearchResultCard({
             ? styles.modalResultLogoAgent
             : styles.modalResultLogoNeutral;
 
+  const subLine = [typeLabel, city || "Город не указан"].filter(Boolean).join(" · ");
+
   return (
     <article
       tabIndex={-1}
-      className={styles.modalResultCard}
+      className={`${styles.modalResultCard} ${styles.pcCard}`}
       data-testid="agent-partner-search-result-card"
       data-partner-id={partner.id}
       data-cover-tone={coverTone}
     >
-      <div className={`${styles.modalResultCover} ${coverToneClass}`}>
-        {typeLabel ? (
-          <span className={styles.modalResultType} data-testid="agent-partner-search-result-type">
-            {typeLabel}
-          </span>
-        ) : (
-          <span className={styles.modalResultTypeMuted}>Тип не указан</span>
-        )}
-        {showOpenHint ? (
-          <span className={styles.modalResultOpenHint} data-testid="agent-partner-search-result-open-hint">
-            Открыт к партнёрству
-          </span>
-        ) : null}
-      </div>
-
-      <div className={styles.modalResultTop}>
-        <span
-          className={`${styles.modalResultLogo} ${logoToneClass}`}
-          aria-hidden="true"
-          data-testid="agent-partner-search-result-monogram"
-        >
-          {monogram}
-        </span>
-        <div className={styles.modalResultTitleBlock}>
-          <h3 className={styles.modalResultName} data-testid="agent-partner-search-result-name">
-            {title}
-          </h3>
-          {city ? (
-            <p className={styles.modalResultCity} data-testid="agent-partner-search-result-city">
-              {city}
-            </p>
+      <div className={styles.pcMain} data-testid="agent-partner-search-result-body">
+        <div className={styles.pcHead}>
+          {logoUrl ? (
+            <span className={`${styles.modalResultLogo} ${styles.pcLogoPhoto} ${logoToneClass}`}>
+              <img src={logoUrl} alt="" loading="lazy" />
+            </span>
           ) : (
-            <p className={styles.modalResultCityMuted} data-testid="agent-partner-search-result-city-muted">
-              Город не указан
+            <span
+              className={`${styles.modalResultLogo} ${logoToneClass}`}
+              aria-hidden="true"
+              data-testid="agent-partner-search-result-monogram"
+            >
+              {monogram}
+            </span>
+          )}
+          <div className={styles.pcTitle}>
+            <h3 className={styles.modalResultName}>
+              {detailFoot.mode === "callback" ? (
+                <button
+                  type="button"
+                  className={styles.pcOpen}
+                  onClick={openProfile}
+                  data-testid="agent-partner-search-result-name-open"
+                >
+                  {title}
+                </button>
+              ) : (
+                <span data-testid="agent-partner-search-result-name">{title}</span>
+              )}
+              {verified ? (
+                <span
+                  className={styles.pcVerified}
+                  role="img"
+                  aria-label="Проверен RemCard"
+                  title="Проверен RemCard"
+                >
+                  <VerifiedRemCardIcon />
+                </span>
+              ) : null}
+            </h3>
+            <p className={styles.pcSub} data-testid="agent-partner-search-result-type">
+              {subLine}
             </p>
+          </div>
+        </div>
+
+        {shortBio ? (
+          <p className={styles.pcTagline} data-testid="agent-partner-search-result-tagline">
+            {shortBio}
+          </p>
+        ) : null}
+
+        <div className={styles.pcChips} data-testid="agent-partner-search-result-directions">
+          {directionChips.length ? (
+            <>
+              {directionChips.map((label) => (
+                <span key={label}>{label}</span>
+              ))}
+              {directionMore > 0 ? (
+                <span className={styles.pcChipsMore}>+{directionMore}</span>
+              ) : null}
+            </>
+          ) : (
+            <span className={styles.pcChipsMore}>Направления не указаны</span>
           )}
         </div>
-      </div>
 
-      <div className={styles.modalResultBody} data-testid="agent-partner-search-result-body">
-        {primaryDirections.length > 0 ? (
-          <p
-            className={styles.modalResultDirectionsPrimary}
-            data-testid="agent-partner-search-result-directions"
-          >
-            {primaryDirections.join(" · ")}
+        {stagesLine ? (
+          <p className={styles.pcStages} data-testid="agent-partner-search-result-stages">
+            {stagesLine}
           </p>
-        ) : (
-          <p
-            className={styles.modalResultDirectionsEmpty}
-            data-testid="agent-partner-search-result-directions"
-          >
-            Направления не указаны
-          </p>
-        )}
-        <p className={styles.modalResultStages} data-testid="agent-partner-search-result-stages">
-          {stagesLine}
-        </p>
+        ) : null}
 
-        {shouldRenderPartnerSearchInlineTermsPanel({
-          showAgentPublishedTerms: showPublishedTerms,
-          showPublicCertificatePolicy,
-        }) ? (
-          <div className={styles.modalResultTerms} data-testid="agent-partner-search-result-terms">
-            <PartnerSearchResultInlineTerms
-              key={partner.id}
-              partnerUserId={partner.id}
-              variant={partnerSearchInlineTermsVariant(showPublishedTerms)}
-              onPublicSummaryStateChange={onPublicSummaryStateChange}
-            />
-          </div>
+        {trustSegments.length ? (
+          <p className={styles.pcTrust} data-testid="agent-partner-search-result-trust">
+            {trustSegments.map((segment) => {
+              if (segment.kind === "rating") {
+                return (
+                  <span key="rating" className={styles.pcTrustItem}>
+                    <span className={styles.pcRate}>
+                      <span className={styles.pcStar} aria-hidden="true">
+                        ★
+                      </span>
+                      <b>{segment.rating}</b>
+                    </span>
+                    <span>
+                      {segment.reviewCount}{" "}
+                      {partnerPlural(segment.reviewCount, "отзыв", "отзыва", "отзывов")}
+                    </span>
+                  </span>
+                );
+              }
+              if (segment.kind === "recommended") {
+                return (
+                  <span key="rec" className={styles.pcTrustItem}>
+                    <span>
+                      {partnerPlural(segment.count, "Рекомендует", "Рекомендуют", "Рекомендуют")}{" "}
+                      {segment.count}{" "}
+                      {partnerPlural(segment.count, "партнёр", "партнёра", "партнёров")}
+                    </span>
+                  </span>
+                );
+              }
+              if (segment.kind === "portfolio") {
+                return (
+                  <span key="photos" className={styles.pcTrustItem}>
+                    <span className={styles.pcPhotos}>{segment.count} фото</span>
+                  </span>
+                );
+              }
+              if (segment.kind === "agent-since") {
+                return (
+                  <span key="since" className={styles.pcTrustItem}>
+                    На RemCard с {segment.since}
+                  </span>
+                );
+              }
+              return (
+                <span key="no-reviews" className={styles.pcTrustItem}>
+                  Пока без отзывов
+                  {segment.since ? ` · на RemCard с ${segment.since}` : ""}
+                </span>
+              );
+            })}
+          </p>
         ) : null}
 
         {directionContext ? (
@@ -544,30 +646,45 @@ export function PartnerSearchResultCard({
         ) : null}
       </div>
 
-      <div
-        className={styles.modalResultFoot}
-        data-testid="agent-partner-search-result-foot"
-      >
+      {showTermsPanel || pureAgent ? (
+        <PartnerSearchResultCardFacts
+          key={partner.id}
+          partnerUserId={partner.id}
+          variant={termsVariant}
+          showDiscountCell={showDiscountCell}
+          showCertificateCell={showCertificateCell}
+          agentOnRequestOnly={pureAgent}
+          onPublicSummaryStateChange={onPublicSummaryStateChange}
+        />
+      ) : null}
+
+      <div className={styles.pcFoot} data-testid="agent-partner-search-result-foot">
         {showDetailControl ? (
           detailFoot.mode === "callback" ? (
             <button
               type="button"
-              className={styles.modalResultFootDetailLink}
+              className={styles.pcProfileLink}
               onClick={() => onDetail?.()}
               data-testid="agent-partner-search-result-detail"
             >
-              Подробнее
+              <b>
+                Профиль<span className={styles.pcProfileLinkLong}> партнёра</span>
+              </b>
+              <ProfileArrowIcon />
             </button>
           ) : (
             <a
-              className={styles.modalResultFootDetailLink}
+              className={styles.pcProfileLink}
               href={detailFoot.href}
               target="_blank"
               rel="noopener noreferrer"
               data-testid="agent-partner-search-result-detail"
               data-detail-mode="legacy-public-url"
             >
-              Подробнее
+              <b>
+                Профиль<span className={styles.pcProfileLinkLong}> партнёра</span>
+              </b>
+              <ProfileArrowIcon />
             </a>
           )
         ) : null}

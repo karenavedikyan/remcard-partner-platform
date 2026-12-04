@@ -62,7 +62,7 @@ vi.mock("@/components/partners/PartnerSearchResultCard", () => ({
   PartnerSearchResultCard: (props: Record<string, unknown>) => (
     <div data-testid="mock-search-card">
       <button type="button" onClick={() => (props.onDetail as (() => void) | undefined)?.()}>
-        Подробнее
+        Профиль
       </button>
       <span data-testid="mock-card-show-terms">{String(Boolean(props.showPublishedTerms))}</span>
     </div>
@@ -98,7 +98,7 @@ async function openDetail(profile: {
     />,
   );
   await waitFor(() => expect(screen.getByTestId("mock-search-card")).toBeInTheDocument());
-  await user.click(screen.getByRole("button", { name: "Подробнее" }));
+  await user.click(screen.getByRole("button", { name: "Профиль" }));
   await waitFor(() =>
     expect(screen.getByTestId("mock-find-directory-detail-shell")).toBeInTheDocument(),
   );

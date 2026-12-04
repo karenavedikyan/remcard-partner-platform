@@ -60,6 +60,7 @@ import {
 import { AgentPartnerDiscoveryFilters } from "@/components/partners/AgentPartnerDiscoveryFilters";
 import Link from "next/link";
 import type {
+  PartnerPublicProfile,
   PartnerSearchFacets,
   PartnerSearchResult,
   PartnerTaxonomyResponse,
@@ -90,7 +91,10 @@ import {
 import { formatFindShowcaseCountLine, formatFindShowcasePartnerTotal } from "@/components/partners/findShowcaseCountLine";
 import { fetchPartnerTaxonomy } from "@/lib/partner-taxonomy";
 /** P25p-owned shell — required dependency for in-Hub find detail (no stub). */
-import { PartnerFindDirectoryDetailShell } from "@/components/partners/PartnerFindDirectoryDetailShell";
+import {
+  PartnerFindDirectoryDetailShell,
+  type PartnerFindDirectoryProfileLoadState,
+} from "@/components/partners/PartnerFindDirectoryDetailShell";
 import type { PartnerCertProgramState } from "@/lib/partner-certificate-program";
 import {
   agentTermsSnapshotForDetailHandoff,
@@ -184,6 +188,8 @@ export type PartnersHubProps = {
   agentPresentation?: "tabs" | "overview";
   agentModalSurface?: "find" | "link";
   onCloseAgentModal?: () => void;
+  /** Find detail (профиль партнёра) открыт — для заголовка и ширины модалки. */
+  onFindDirectoryDetailOpenChange?: (open: boolean) => void;
   /** Overview CTA / empty scenarios — open existing find/link modal. */
   onOpenPartnerHub?: (tab: "find" | "link") => void;
   /** Find modal: «Другой способ приглашения» in showcase intro row (same handler as modal shell). */
@@ -244,6 +250,7 @@ export function PartnersHub({
   agentPresentation = "tabs",
   agentModalSurface,
   onCloseAgentModal,
+  onFindDirectoryDetailOpenChange,
   onOpenPartnerHub,
   onChooseMethod,
   onDiscussionInviteReadyChange,
@@ -329,6 +336,12 @@ export function PartnersHub({
   /** P23m: in-Hub find directory detail — same modal; keep find mounted underneath for scroll/query. */
   const [findDirectoryDetailPartner, setFindDirectoryDetailPartner] =
     useState<PartnerSearchResult | null>(null);
+  const [findDirectoryProfile, setFindDirectoryProfile] = useState<PartnerPublicProfile | null>(
+    null,
+  );
+  const [findDirectoryProfileState, setFindDirectoryProfileState] =
+    useState<PartnerFindDirectoryProfileLoadState>("idle");
+  const [findDirectoryProfileError, setFindDirectoryProfileError] = useState<string | null>(null);
   const findDirectoryDetailPartnerRef = useRef<PartnerSearchResult | null>(null);
   findDirectoryDetailPartnerRef.current = findDirectoryDetailPartner;
   /** Exact Подробнее triggers remembered at open (parent-owned; no SearchCard fork). */
@@ -504,15 +517,18 @@ export function PartnersHub({
     (partner: PartnerSearchResult) => {
       findDetailLifecycleGenRef.current += 1;
       const active = document.activeElement;
+      const testId = active instanceof HTMLElement ? active.getAttribute("data-testid") : null;
       const trigger =
         active instanceof HTMLElement &&
-        active.getAttribute("data-testid") === "agent-partner-search-result-detail"
+        (testId === "agent-partner-search-result-detail" ||
+          testId === "agent-partner-search-result-name-open")
           ? active
           : null;
       rememberFindDetailTrigger(partner.id, trigger);
       setFindDirectoryDetailPartner(partner);
+      onFindDirectoryDetailOpenChange?.(true);
     },
-    [rememberFindDetailTrigger],
+    [rememberFindDetailTrigger, onFindDirectoryDetailOpenChange],
   );
 
   const closeFindDirectoryDetail = useCallback(
@@ -520,12 +536,51 @@ export function PartnersHub({
       const id = findDirectoryDetailPartnerRef.current?.id ?? null;
       findDetailLifecycleGenRef.current += 1;
       setFindDirectoryDetailPartner(null);
+      setFindDirectoryProfile(null);
+      setFindDirectoryProfileState("idle");
+      setFindDirectoryProfileError(null);
+      onFindDirectoryDetailOpenChange?.(false);
       if (opts?.restoreFocus !== false) {
         scheduleFindDetailFocusRestore(id);
       }
     },
-    [scheduleFindDetailFocusRestore],
+    [scheduleFindDetailFocusRestore, onFindDirectoryDetailOpenChange],
   );
+
+  const loadFindDirectoryProfile = useCallback(
+    (partnerId: string) => {
+      const gen = findDetailLifecycleGenRef.current;
+      setFindDirectoryProfileState("loading");
+      setFindDirectoryProfileError(null);
+      void remcardFetch<PartnerPublicProfile>(
+        `/api/partnership/search/${encodeURIComponent(partnerId)}/profile`,
+      )
+        .then((data) => {
+          if (gen !== findDetailLifecycleGenRef.current) return;
+          if (findDirectoryDetailPartnerRef.current?.id !== partnerId) return;
+          setFindDirectoryProfile(data);
+          setFindDirectoryProfileState("loaded");
+        })
+        .catch((caught) => {
+          if (gen !== findDetailLifecycleGenRef.current) return;
+          if (findDirectoryDetailPartnerRef.current?.id !== partnerId) return;
+          setFindDirectoryProfile(null);
+          setFindDirectoryProfileState("error");
+          setFindDirectoryProfileError(
+            caught instanceof RemcardApiError
+              ? caught.message
+              : "Не удалось загрузить подробности профиля",
+          );
+        });
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const partner = findDirectoryDetailPartner;
+    if (!partner) return;
+    loadFindDirectoryProfile(partner.id);
+  }, [findDirectoryDetailPartner, loadFindDirectoryProfile]);
 
   // Clear in-Hub detail on accepted close/tab remount key, surface change, or audience/role.
   // Dirty Stay never bumps discussionInvitePanelKey — wizard draft is preserved separately.
@@ -540,7 +595,11 @@ export function PartnersHub({
     setPublicSummaryHandoffTick(0);
     setInviteTarget(null);
     setFindDirectoryDetailPartner(null);
-  }, [discussionInvitePanelKey, agentModalSurface, partnersAudience, meId]);
+    setFindDirectoryProfile(null);
+    setFindDirectoryProfileState("idle");
+    setFindDirectoryProfileError(null);
+    onFindDirectoryDetailOpenChange?.(false);
+  }, [discussionInvitePanelKey, agentModalSurface, partnersAudience, meId, onFindDirectoryDetailOpenChange]);
 
   // Entering detail: move focus into shell (scoped back control) so hidden find triggers do not leave BODY.
   useLayoutEffect(() => {
@@ -2519,6 +2578,13 @@ export function PartnersHub({
                   showPublicCertificatePolicy && !showAgentPublishedTerms
                 }
                 agentTermsSnapshot={findDetailAgentTermsSnapshot}
+                profile={findDirectoryProfile}
+                profileLoadState={findDirectoryProfileState}
+                profileErrorMessage={findDirectoryProfileError}
+                onProfileRetry={() => {
+                  const id = findDirectoryDetailPartner?.id;
+                  if (id) loadFindDirectoryProfile(id);
+                }}
               />
             ) : null}
             {inviteTarget ? (

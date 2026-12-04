@@ -307,6 +307,10 @@
   box-sizing: border-box;
 }
 
+.sheetProfile {
+  width: min(1080px, calc(100% - 32px));
+}
+
 .sheetFind {
   width: min(1240px, calc(100% - 32px));
   max-width: 100%;
