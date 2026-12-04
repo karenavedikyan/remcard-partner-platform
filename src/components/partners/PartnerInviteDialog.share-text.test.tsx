@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PartnerInviteDialog } from "./PartnerInviteDialog";
 import type { PartnerSearchResult, ProProfileResponse } from "@/lib/types";
 import { buildPartnershipInviteShareText } from "@/lib/partner-directions/invite-share-text";
@@ -47,6 +47,10 @@ const profile = {
   organization: { id: "org", name: "Студия дверей", catalogStatus: "APPROVED" },
   programs: [],
 } as unknown as ProProfileResponse;
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 beforeEach(() => {
   api.mockReset().mockResolvedValue({
@@ -146,6 +150,7 @@ describe("PartnerInviteDialog share text after send", () => {
       configurable: true,
       value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) },
     });
+    vi.spyOn(document, "execCommand").mockReturnValue(false);
     mount();
     await sendInvite();
     const field = screen.getByTestId("partner-direct-invite-share-text") as HTMLTextAreaElement;
@@ -153,7 +158,7 @@ describe("PartnerInviteDialog share text after send", () => {
     await userEvent.click(screen.getByTestId("partner-direct-invite-copy-text"));
     await waitFor(() => {
       expect(screen.getByTestId("partner-direct-invite-share-status")).toHaveTextContent(
-        "Не удалось скопировать. Выделите текст и скопируйте вручную.",
+        "Не удалось скопировать автоматически. Текст выделен: скопируйте его вручную.",
       );
     });
     expect(selectSpy).toHaveBeenCalled();

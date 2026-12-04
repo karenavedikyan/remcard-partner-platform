@@ -31,7 +31,7 @@ import {
   type ReceivingReadScope,
 } from "@/lib/clients-parity/receiving-appeals-api";
 import { RECEIVING_UNASSIGNED_BRANCH_LABEL } from "./receiving-branch-scope";
-import { useCopyDisplayedValue } from "./useCopyDisplayedValue";
+import { CopyButton } from "@/components/ui/CopyButton";
 
 export type ReceivingAppealProfDrawerFormHandle = {
   save: () => Promise<void>;
@@ -185,7 +185,6 @@ export const ReceivingAppealProfDrawerForm = forwardRef<
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<AppealProfileSaveState>("idle");
-  const { copy, copiedKey } = useCopyDisplayedValue();
   const localTitleRef = useRef<HTMLInputElement>(null);
   const appealTitleRef = titleFocusRef ?? localTitleRef;
 
@@ -508,12 +507,18 @@ export const ReceivingAppealProfDrawerForm = forwardRef<
                 data-testid="ca-prof-field-erp"
                 onChange={(e) => setField("erpDocumentNumber", e.target.value)}
               />
-              <CopyIconButton
+              <CopyButton
+                compact
+                variant="ghost"
+                size="sm"
+                hideStatus
+                className="btn ghost icon copy-btn number-copy"
                 disabled={!draft.erpDocumentNumber.trim()}
-                copied={copiedKey === "erp"}
-                caption="Номер заказа в 1С"
-                onCopy={() => void copy("erp", draft.erpDocumentNumber)}
-                testId="ca-prof-copy-erp"
+                label=""
+                copiedLabel="Скопировано"
+                value={draft.erpDocumentNumber}
+                aria-label="Скопировать: Номер заказа в 1С"
+                data-testid="ca-prof-copy-erp"
               />
             </span>
           </label>
@@ -527,12 +532,18 @@ export const ReceivingAppealProfDrawerForm = forwardRef<
                   data-testid={`ca-prof-external-${ref.key}`}
                   onChange={(e) => setExternalRefValue(ref.key, e.target.value)}
                 />
-                <CopyIconButton
+                <CopyButton
+                  compact
+                  variant="ghost"
+                  size="sm"
+                  hideStatus
+                  className="btn ghost icon copy-btn number-copy"
                   disabled={!ref.value?.trim()}
-                  copied={copiedKey === `ext-${ref.key}`}
-                  caption={ref.label}
-                  onCopy={() => void copy(`ext-${ref.key}`, ref.value ?? "")}
-                  testId={`ca-prof-copy-external-${ref.key}`}
+                  label=""
+                  copiedLabel="Скопировано"
+                  value={ref.value ?? ""}
+                  aria-label={`Скопировать: ${ref.label}`}
+                  data-testid={`ca-prof-copy-external-${ref.key}`}
                 />
               </span>
             </label>
@@ -552,32 +563,3 @@ export const ReceivingAppealProfDrawerForm = forwardRef<
   );
 });
 
-function CopyIconButton({
-  caption,
-  copied,
-  disabled,
-  onCopy,
-  testId,
-}: {
-  caption: string;
-  copied: boolean;
-  disabled?: boolean;
-  onCopy: () => void;
-  testId: string;
-}) {
-  return (
-    <button
-      type="button"
-      className="btn ghost icon copy-btn number-copy"
-      aria-label={copied ? "Скопировано" : `Скопировать: ${caption}`}
-      disabled={disabled}
-      data-testid={testId}
-      onClick={onCopy}
-    >
-      <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
-        <rect x="9" y="9" width="11" height="11" rx="2" />
-        <path d="M5 15V6a2 2 0 0 1 2-2h9" />
-      </svg>
-    </button>
-  );
-}

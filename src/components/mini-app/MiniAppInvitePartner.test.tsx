@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MiniAppInvitePartner } from "./MiniAppInvitePartner";
 import * as api from "@/lib/mini-app/api";
 import { RemcardApiError } from "@/lib/api-client";
@@ -36,6 +36,10 @@ function mockClipboard(writeText: ReturnType<typeof vi.fn>) {
 }
 
 describe("MiniAppInvitePartner wizard", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   beforeEach(() => {
     sessionStorage.clear();
     clearMiniInviteRecoveryGuard(
@@ -110,10 +114,14 @@ describe("MiniAppInvitePartner wizard", () => {
     mockClipboard(writeText);
     await user.click(screen.getByRole("button", { name: "Скопировать ссылку", exact: true }));
     expect(writeText).toHaveBeenLastCalledWith(inviteUrl);
-    expect(screen.getByRole("status")).toHaveTextContent("Ссылка скопирована");
+    expect(screen.getByTestId("agent-discussion-invite-copy-url-status")).toHaveTextContent(
+      "Ссылка скопирована",
+    );
     await user.click(screen.getByRole("button", { name: "Скопировать текст" }));
     expect(writeText).toHaveBeenLastCalledWith(expect.stringMatching(/^.+\n\nhttps:\/\/prof\.remcard\.ru\/invite\/discussion\/tok$/s));
-    expect(screen.getByRole("status")).toHaveTextContent("Текст приглашения скопирован");
+    expect(screen.getByTestId("agent-discussion-invite-copy-message-status")).toHaveTextContent(
+      "Скопировано. Можно вставить в сообщение.",
+    );
   });
 
   it("preserves the message when the terms arrive after opening the review step", async () => {
@@ -204,6 +212,7 @@ describe("MiniAppInvitePartner wizard", () => {
   it("shows manual share field when clipboard fails", async () => {
     const user = userEvent.setup();
     mockClipboard(vi.fn().mockRejectedValue(new Error("denied")));
+    vi.spyOn(document, "execCommand").mockReturnValue(false);
     render(
       <MiniAppInvitePartner
         {...baseProps}
@@ -213,7 +222,11 @@ describe("MiniAppInvitePartner wizard", () => {
     expect(await screen.findByTestId("invite-ready")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Поделиться приглашением" }));
     await user.click(screen.getByRole("button", { name: "Скопировать текст" }));
-    expect(screen.getByRole("status")).toHaveTextContent(/вручную/);
+    await waitFor(() => {
+      expect(screen.getByTestId("agent-discussion-invite-copy-message-status")).toHaveTextContent(
+        "Не удалось скопировать автоматически. Текст выделен: скопируйте его вручную.",
+      );
+    });
     expect((screen.getByRole("textbox", { name: "Готовый текст" }) as HTMLTextAreaElement).value)
       .toContain("/invite/discussion/fixture");
   });

@@ -20,8 +20,6 @@ const snapshot = {
 
 const handlers = {
   onToggleShare: vi.fn(),
-  onCopyUrl: vi.fn(),
-  onCopyMessageAndUrl: vi.fn(),
   onOpenInviteCard: vi.fn(),
   formatExpiry: () => "1 декабря 2026 г.",
 };

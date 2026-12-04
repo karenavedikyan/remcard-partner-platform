@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef } from "react";
 import { Button } from "@/components/ui/Button";
+import { CopyButton } from "@/components/ui/CopyButton";
 import { TextField } from "@/components/ui/FormField";
 import styles from "./AgentDiscussionInviteResult.module.css";
 
@@ -18,7 +19,8 @@ export type AgentDiscussionInviteResultProps = {
   snapshot: AgentDiscussionInviteCreatedSnapshot;
   compact?: boolean;
   shareOpen: boolean;
-  status: string;
+  /** Optional external status (e.g. native share), separate from CopyButton feedback. */
+  status?: string;
   /**
    * Optional proposed-terms copy from a supported API field.
    * Discussion-invite create has no proposedTerms — omit (matches frozen R1 when empty).
@@ -30,8 +32,6 @@ export type AgentDiscussionInviteResultProps = {
   direction?: "incoming" | "outgoing" | null;
   directionLine?: string | null;
   onToggleShare: () => void;
-  onCopyUrl: () => void;
-  onCopyMessageAndUrl: () => void;
   /**
    * Optional. Frozen R1 ready surface has no «Создать ещё».
    * New invite remains available via hub close/reopen wizard (not on this ready chrome).
@@ -39,6 +39,8 @@ export type AgentDiscussionInviteResultProps = {
   onCreateAnother?: () => void;
   onOpenInviteCard: () => void;
   formatExpiry: (iso: string) => string;
+  /** Mini-app host clipboard when available. */
+  copyFn?: (text: string) => Promise<boolean>;
 };
 
 export function buildDiscussionInviteShareText(snapshot: AgentDiscussionInviteCreatedSnapshot): string {
@@ -51,18 +53,19 @@ export function AgentDiscussionInviteResult({
   snapshot,
   compact = false,
   shareOpen,
-  status,
+  status = "",
   proposedTerms = null,
   inviteKind = "discussion",
   direction = null,
   directionLine = null,
   onToggleShare,
-  onCopyUrl,
-  onCopyMessageAndUrl,
   onOpenInviteCard,
   formatExpiry,
+  copyFn,
 }: AgentDiscussionInviteResultProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const shareTextRef = useRef<HTMLTextAreaElement>(null);
+  const shareUrlRef = useRef<HTMLTextAreaElement>(null);
   const shareTextId = useId();
   const shareText = buildDiscussionInviteShareText(snapshot);
   const terms = proposedTerms?.trim() || "";
@@ -198,6 +201,7 @@ export function AgentDiscussionInviteResult({
           </label>
           <textarea
             id={`${shareTextId}-textarea`}
+            ref={shareTextRef}
             className={styles.shareTextarea}
             readOnly
             rows={8}
@@ -207,8 +211,14 @@ export function AgentDiscussionInviteResult({
           {compact ? (
             <>
               <label className={styles.shareLabel} htmlFor={`${shareTextId}-url`}>Ссылка</label>
-              <textarea id={`${shareTextId}-url`} className={`${styles.shareTextarea} ${styles.shareUrl}`}
-                value={snapshot.url} readOnly rows={2} />
+              <textarea
+                id={`${shareTextId}-url`}
+                ref={shareUrlRef}
+                className={`${styles.shareTextarea} ${styles.shareUrl}`}
+                value={snapshot.url}
+                readOnly
+                rows={2}
+              />
             </>
           ) : (
             <TextField
@@ -224,21 +234,25 @@ export function AgentDiscussionInviteResult({
               : `Действует до ${formatExpiry(snapshot.expiresAt)}`}
           </p>
           <div className={styles.shareActions}>
-            <Button
-              type="button"
-              onClick={onCopyMessageAndUrl}
+            <CopyButton
+              value={shareText}
+              label="Скопировать текст"
+              successMessage="Скопировано. Можно вставить в сообщение."
+              fallbackTarget={shareTextRef}
+              copyFn={copyFn}
               data-testid="agent-discussion-invite-copy-message"
-            >
-              Скопировать текст
-            </Button>
-            <Button
-              type="button"
+              statusTestId="agent-discussion-invite-copy-message-status"
+            />
+            <CopyButton
+              value={snapshot.url}
+              label="Скопировать ссылку"
               variant="secondary"
-              onClick={onCopyUrl}
+              successMessage="Ссылка скопирована"
+              fallbackTarget={compact ? shareUrlRef : shareTextRef}
+              copyFn={copyFn}
               data-testid="agent-discussion-invite-copy-url"
-            >
-              Скопировать ссылку
-            </Button>
+              statusTestId="agent-discussion-invite-copy-url-status"
+            />
           </div>
           <p className={styles.shareNote}>
             Скопируйте текст со ссылкой и передайте партнёру удобным способом. Сообщение само не

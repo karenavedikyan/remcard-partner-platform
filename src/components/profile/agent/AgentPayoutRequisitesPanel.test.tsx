@@ -92,7 +92,7 @@ describe("AgentPayoutRequisitesPanel copy", () => {
     await screen.findByRole("button", { name: "Скопировать" });
     fireEvent.click(screen.getByRole("button", { name: "Скопировать" }));
     await waitFor(() => expect(write).toHaveBeenCalled());
-    expect(screen.getByTestId("bank-status")).toHaveTextContent(/Скопировано в буфер/);
+    expect(await screen.findByRole("button", { name: "Скопировано" })).toBeInTheDocument();
   });
 });
 

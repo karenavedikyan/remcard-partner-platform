@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AgentDiscussionInviteResult,
   buildDiscussionInviteShareText,
@@ -19,13 +19,15 @@ const snapshot = {
 
 const requiredHandlers = {
   onToggleShare: vi.fn(),
-  onCopyUrl: vi.fn(),
-  onCopyMessageAndUrl: vi.fn(),
   onOpenInviteCard: vi.fn(),
   formatExpiry: () => "1 декабря 2026 г.",
 };
 
 describe("AgentDiscussionInviteResult P8b / P12 ready composition", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("builds share text from snapshot message + actual URL", () => {
     expect(buildDiscussionInviteShareText(snapshot)).toBe(
       "Обсудим свет для клиентов\n\nhttps://app.test/invite/discussion/tok-1",
@@ -123,14 +125,17 @@ describe("AgentDiscussionInviteResult P8b / P12 ready composition", () => {
   });
 
   it("shows share textarea + URL field when share is open", async () => {
-    const onCopyMessageAndUrl = vi.fn();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
     render(
       <AgentDiscussionInviteResult
         snapshot={snapshot}
         shareOpen
-        status="Текст и ссылка скопированы"
+        status="Приглашение передано"
         {...requiredHandlers}
-        onCopyMessageAndUrl={onCopyMessageAndUrl}
       />,
     );
     expect(screen.getByTestId("agent-discussion-invite-share-text")).toHaveValue(
@@ -138,9 +143,68 @@ describe("AgentDiscussionInviteResult P8b / P12 ready composition", () => {
     );
     expect(screen.getByTestId("discussion-invite-created-url")).toHaveValue(snapshot.url);
     expect(screen.getByTestId("agent-discussion-invite-share-status")).toHaveTextContent(
-      "Текст и ссылка скопированы",
+      "Приглашение передано",
     );
     await userEvent.click(screen.getByTestId("agent-discussion-invite-copy-message"));
-    expect(onCopyMessageAndUrl).toHaveBeenCalled();
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith(buildDiscussionInviteShareText(snapshot));
+      expect(screen.getByTestId("agent-discussion-invite-copy-message-status")).toHaveTextContent(
+        "Скопировано. Можно вставить в сообщение.",
+      );
+    });
+  });
+
+  it("copies only the URL through the link copy button", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    render(<AgentDiscussionInviteResult snapshot={snapshot} shareOpen {...requiredHandlers} />);
+    await userEvent.click(screen.getByTestId("agent-discussion-invite-copy-url"));
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith(snapshot.url);
+      expect(screen.getByTestId("agent-discussion-invite-copy-url-status")).toHaveTextContent(
+        "Ссылка скопирована",
+      );
+    });
+  });
+
+  it("prefers host copyFn over navigator.clipboard", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    const copyFn = vi.fn().mockResolvedValue(true);
+    render(
+      <AgentDiscussionInviteResult
+        snapshot={snapshot}
+        shareOpen
+        copyFn={copyFn}
+        {...requiredHandlers}
+      />,
+    );
+    await userEvent.click(screen.getByTestId("agent-discussion-invite-copy-message"));
+    await waitFor(() => {
+      expect(copyFn).toHaveBeenCalledWith(buildDiscussionInviteShareText(snapshot));
+    });
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it("shows manual-copy guidance when clipboard and execCommand both fail", async () => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) },
+    });
+    vi.spyOn(document, "execCommand").mockReturnValue(false);
+    render(<AgentDiscussionInviteResult snapshot={snapshot} shareOpen {...requiredHandlers} />);
+    await userEvent.click(screen.getByTestId("agent-discussion-invite-copy-message"));
+    await waitFor(() => {
+      expect(screen.getByTestId("agent-discussion-invite-copy-message-status")).toHaveTextContent(
+        "Не удалось скопировать автоматически. Текст выделен: скопируйте его вручную.",
+      );
+    });
+    expect(document.activeElement).toBe(screen.getByTestId("agent-discussion-invite-share-text"));
   });
 });

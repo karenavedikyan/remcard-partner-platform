@@ -27,6 +27,14 @@ if (typeof window !== "undefined" && !window.matchMedia) {
   });
 }
 
+if (typeof document !== "undefined" && typeof document.execCommand !== "function") {
+  Object.defineProperty(document, "execCommand", {
+    configurable: true,
+    writable: true,
+    value: () => false,
+  });
+}
+
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: unknown }) => {
     const React = require("react") as typeof import("react");

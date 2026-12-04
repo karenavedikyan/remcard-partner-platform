@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { CopyButton } from "@/components/ui/CopyButton";
+import { copyToClipboard } from "@/components/ui/copyToClipboard";
 import {
   buildClientShareLines,
   DEFAULT_CLIENT_CONTACT_SHARE_TOGGLES,
@@ -57,25 +59,23 @@ export function SharePreviewDialog({
     : lines.filter(Boolean);
   const preview = previewLines.join("\n");
 
-  async function copyText() {
-    try {
-      await navigator.clipboard.writeText(preview);
-      window.alert("Текст скопирован.");
-    } catch {
+  async function copyTextFallback() {
+    const result = await copyToClipboard(preview);
+    if (result === "error") {
       window.prompt("Скопируйте вручную:", preview);
     }
   }
 
   async function shareNative() {
     if (!navigator.share) {
-      await copyText();
+      await copyTextFallback();
       return;
     }
     try {
       await navigator.share({ title, text: preview, url: url || undefined });
     } catch (caught) {
       if (caught instanceof DOMException && caught.name === "AbortError") return;
-      await copyText();
+      await copyTextFallback();
     }
   }
 
@@ -111,9 +111,12 @@ export function SharePreviewDialog({
           <Button type="button" variant="secondary" onClick={onClose}>
             Закрыть
           </Button>
-          <Button type="button" variant="secondary" onClick={() => void copyText()}>
-            Копировать
-          </Button>
+          <CopyButton
+            variant="secondary"
+            label="Копировать"
+            value={preview}
+            successMessage="Текст скопирован."
+          />
           <Button type="button" onClick={() => void shareNative()}>
             Поделиться
           </Button>

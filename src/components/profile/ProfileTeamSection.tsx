@@ -28,6 +28,7 @@ import {
 import { shouldShowTeamNewPartnerEmptyState } from "@/lib/team-new-partner-empty-gate";
 import { TeamSectionNewPartnerEmpty } from "./team-new-partner-empty/TeamSectionNewPartnerEmpty";
 import { Button } from "@/components/ui/Button";
+import { CopyButton } from "@/components/ui/CopyButton";
 import {
   ProfileSoloPartnerEmployeeCard,
   type SoloPartnerEmployeeRow,
@@ -66,15 +67,6 @@ type StaffInviteRow = {
   allCurrentBranchesSnapshot?: boolean;
 };
 
-async function copyInviteUrl(url: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(url);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 type ProfileTeamSectionProps = {
   /** Dev-fixture only: skip network and render mock overview. */
   fixtureOverview?: EmployeesOverviewResponse;
@@ -101,7 +93,6 @@ export function ProfileTeamSection({
   const [message, setMessage] = useState("");
   const [removedMemberUserIds, setRemovedMemberUserIds] = useState<Set<string>>(() => new Set());
   const [refreshError, setRefreshError] = useState("");
-  const [copyFailed, setCopyFailed] = useState(false);
   const [lastInviteUrl, setLastInviteUrl] = useState("");
   const [invites, setInvites] = useState<StaffInviteRow[]>([]);
   const [soloEmployees, setSoloEmployees] = useState<SoloPartnerEmployeeRow[]>([]);
@@ -494,25 +485,15 @@ export function ProfileTeamSection({
         </div>
         <div className={styles.inviteActions}>
           {inv.url ? (
-            <Button
-              type="button"
+            <CopyButton
               variant="secondary"
+              label="Скопировать ссылку"
+              value={inv.url}
+              successMessage="Ссылка скопирована"
               data-testid={`team-copy-invite-${inv.id}`}
-              onClick={() =>
-                void copyInviteUrl(inv.url!).then((ok) => {
-                  if (ok) {
-                    setMessage("Ссылка скопирована");
-                    setCopyFailed(false);
-                    setManualCopyUrl(null);
-                  } else {
-                    setCopyFailed(true);
-                    setManualCopyUrl(inv.url);
-                  }
-                })
-              }
-            >
-              Скопировать ссылку
-            </Button>
+              onCopied={() => setManualCopyUrl(null)}
+              onCopyFailed={() => setManualCopyUrl(inv.url ?? null)}
+            />
           ) : null}
           {canManage && inv.revokeId && !fixtureOverview ? (
             <Button type="button" variant="secondary" onClick={() => void revokeInvite(inv.revokeId!)}>
@@ -580,9 +561,6 @@ export function ProfileTeamSection({
         <p className={formStyles.bannerWarn} role="status" data-testid="team-invites-load-error">
           {invitesLoadError}. Список сотрудников ниже доступен; приглашения могут быть неполными.
         </p>
-      ) : null}
-      {copyFailed ? (
-        <p className={formStyles.hint}>Не удалось скопировать — выделите ссылку вручную.</p>
       ) : null}
       {lastInviteUrl ? (
         <div className={formStyles.bannerWarn}>

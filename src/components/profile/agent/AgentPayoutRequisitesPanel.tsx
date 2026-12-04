@@ -13,6 +13,7 @@ import {
   formatRequisitesCopyText,
   hasFullRequisitesForCopy,
 } from "@/lib/agent-profile/format-requisites-copy";
+import { CopyButton } from "@/components/ui/CopyButton";
 import styles from "./AgentPayoutRequisitesPanel.module.css";
 
 const KIND_LABELS: Record<string, string> = {
@@ -466,29 +467,30 @@ export function AgentPayoutRequisitesPanel({
     }
   };
 
-  const copyItem = async (item: AgentRequisitesItem) => {
-    if (disabled) return;
+  const resolveCopyText = async (item: AgentRequisitesItem): Promise<string> => {
     setStatusMessage("");
     setError("");
     const full = await ensureFullDetail(item.id);
     if (!full || !hasFullRequisitesForCopy(full)) {
-      setError("Не удалось загрузить полные реквизиты для копирования. Повторите попытку.");
-      return;
+      const message = "Не удалось загрузить полные реквизиты для копирования. Повторите попытку.";
+      setError(message);
+      throw new Error(message);
     }
-    const text = formatRequisitesCopyText(full);
-    try {
-      await navigator.clipboard.writeText(text);
-      setStatusMessage("Скопировано в буфер обмена");
-    } catch {
-      if (copyFallbackRef.current) {
-        copyFallbackRef.current.hidden = false;
-        copyFallbackRef.current.value = text;
-        copyFallbackRef.current.select();
-        setStatusMessage("Скопируйте текст вручную из поля ниже");
-      } else {
-        setStatusMessage("Не удалось скопировать автоматически");
-      }
-    }
+    return formatRequisitesCopyText(full);
+  };
+
+  const showManualCopyFallback = (text: string) => {
+    const field = copyFallbackRef.current;
+    if (!text || !field) return;
+    field.hidden = false;
+    field.value = text;
+    field.focus({ preventScroll: true });
+    field.select();
+  };
+
+  const hideManualCopyFallback = () => {
+    const field = copyFallbackRef.current;
+    if (field) field.hidden = true;
   };
 
   const toggleExpanded = async (item: AgentRequisitesItem) => {
@@ -789,14 +791,16 @@ export function AgentPayoutRequisitesPanel({
                 >
                   {expandedId === item.id ? "Скрыть" : "Посмотреть"}
                 </button>
-                <button
-                  type="button"
-                  className={styles.btn}
+                <CopyButton
+                  variant="secondary"
+                  label="Скопировать"
+                  value=""
+                  resolveValue={() => resolveCopyText(item)}
                   disabled={disabled || pendingId === item.id}
-                  onClick={() => void copyItem(item)}
-                >
-                  Скопировать
-                </button>
+                  errorMessage="Не удалось скопировать автоматически. Скопируйте текст вручную из поля ниже."
+                  onCopied={hideManualCopyFallback}
+                  onCopyFailed={showManualCopyFallback}
+                />
                 <button
                   type="button"
                   className={styles.btn}
@@ -922,14 +926,16 @@ export function AgentPayoutRequisitesPanel({
           >
             {expandedId === selected.id ? "Скрыть подробности" : "Посмотреть полностью"}
           </button>
-          <button
-            type="button"
-            className={styles.btn}
+          <CopyButton
+            variant="secondary"
+            label="Скопировать реквизиты"
+            value=""
+            resolveValue={() => resolveCopyText(selected)}
             disabled={disabled || pendingId === selected.id}
-            onClick={() => void copyItem(selected)}
-          >
-            Скопировать реквизиты
-          </button>
+            errorMessage="Не удалось скопировать автоматически. Скопируйте текст вручную из поля ниже."
+            onCopied={hideManualCopyFallback}
+            onCopyFailed={showManualCopyFallback}
+          />
           {selected.applyForNextPayout ? (
             <span className={styles.label}>Для следующего расчёта</span>
           ) : (

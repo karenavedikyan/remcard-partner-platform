@@ -40,6 +40,7 @@ import type { ProProfileResponse } from "@/lib/types";
 import { ThemeContext } from "@/contexts/ThemeContext";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Button } from "@/components/ui/Button";
+import { CopyButton } from "@/components/ui/CopyButton";
 import { PartnerCooperationConfirmDialog } from "@/components/partners/PartnerCooperationConfirmDialog";
 import {
   focusInitialDialogControl,
@@ -456,40 +457,64 @@ export function PartnerLinkInviteGallery({
     }
   }
 
-  async function copyInvite(invite: LinkInviteListRow) {
+  async function resolveInviteCopyText(invite: LinkInviteListRow): Promise<string> {
     const url = inviteAbsoluteUrl(invite.previewPath, appUrl);
     if (!inviteRowAllowsPublicCopy(invite, copyContext) || !url) {
-      if (invite.canReissue) {
-        setRowHint(invite.id, "Старую ссылку восстановить нельзя. Перевыпустите ссылку в условиях.");
-      } else {
-        setRowHint(invite.id, "Копирование недоступно для этой записи.");
-      }
-      return;
+      const hint = invite.canReissue
+        ? "Старую ссылку восстановить нельзя. Перевыпустите ссылку в условиях."
+        : "Копирование недоступно для этой записи.";
+      setRowHint(invite.id, hint);
+      throw new Error(hint);
     }
-    const text = formatLinkInviteCopyText({
+    return formatLinkInviteCopyText({
       invite,
       url,
       inviterName,
       inviterType: meProfile.user.partnerType,
     });
-    try {
-      await navigator.clipboard.writeText(text);
-      setRowHint(invite.id, "Текст приглашения скопирован");
-      setManualCopyById((prev) => {
-        if (!prev[invite.id]) return prev;
-        const next = { ...prev };
-        delete next[invite.id];
-        return next;
-      });
-    } catch {
-      setRowHint(invite.id, "Не удалось скопировать. Скопируйте ссылку вручную.");
-      if (invite.previewPath) {
-        setManualCopyById((prev) => ({
-          ...prev,
-          [invite.id]: { url, previewPath: invite.previewPath as string },
-        }));
-      }
+  }
+
+  function handleInviteCopied(invite: LinkInviteListRow) {
+    setRowHint(invite.id, "Текст приглашения скопирован");
+    setManualCopyById((prev) => {
+      if (!prev[invite.id]) return prev;
+      const next = { ...prev };
+      delete next[invite.id];
+      return next;
+    });
+  }
+
+  function handleInviteCopyFailed(invite: LinkInviteListRow, text: string) {
+    if (!text) return;
+    setRowHint(invite.id, "Не удалось скопировать. Скопируйте ссылку вручную.");
+    const url = inviteAbsoluteUrl(invite.previewPath, appUrl);
+    if (invite.previewPath && url) {
+      setManualCopyById((prev) => ({
+        ...prev,
+        [invite.id]: { url, previewPath: invite.previewPath as string },
+      }));
     }
+  }
+
+  function renderInviteCopyButton(invite: LinkInviteListRow) {
+    return (
+      <CopyButton
+        compact
+        hideStatus
+        variant="secondary"
+        className={styles.quickCopy}
+        wrapClassName={styles.quickCopyWrap}
+        label="Копировать"
+        value=""
+        resolveValue={() => resolveInviteCopyText(invite)}
+        errorMessage="Не удалось скопировать. Скопируйте ссылку вручную."
+        onCopied={() => handleInviteCopied(invite)}
+        onCopyFailed={(text) => handleInviteCopyFailed(invite, text)}
+        data-testid="link-invite-copy"
+        aria-label="Копировать текст и ссылку"
+        title="Копировать текст и ссылку"
+      />
+    );
   }
 
   async function revokeIds(ids: string[]) {
@@ -623,7 +648,7 @@ export function PartnerLinkInviteGallery({
             layout={layout === "list" ? "list" : "card"}
             onToggleTerms={() => setExpandedTermsId(termsOpen ? null : invite.id)}
             onEdit={() => openEdit(invite)}
-            onCopy={() => void copyInvite(invite)}
+            copyControl={renderInviteCopyButton(invite)}
             onRevoke={() => setRevokeConfirm({ kind: "one", id: invite.id })}
           />
         ) : null}
@@ -889,7 +914,7 @@ export function PartnerLinkInviteGallery({
                               )
                             }
                             onEdit={() => openEdit(invite)}
-                            onCopy={() => void copyInvite(invite)}
+                            copyControl={renderInviteCopyButton(invite)}
                             onRevoke={() => setRevokeConfirm({ kind: "one", id: invite.id })}
                           />
                         ) : null
@@ -933,7 +958,7 @@ export function PartnerLinkInviteGallery({
                           )
                         }
                         onEdit={() => openEdit(invite)}
-                        onCopy={() => void copyInvite(invite)}
+                        copyControl={renderInviteCopyButton(invite)}
                         onRevoke={() => setRevokeConfirm({ kind: "one", id: invite.id })}
                       />
                     ) : null}
@@ -1169,7 +1194,7 @@ function InviteCardFoot(props: {
   pencilInTitle?: boolean;
   onToggleTerms: () => void;
   onEdit: () => void;
-  onCopy: () => void;
+  copyControl: ReactNode;
   onRevoke: () => void;
 }) {
   const count = participatingTermCount(props.invite);
@@ -1183,7 +1208,7 @@ function InviteCardFoot(props: {
       }
       onToggleTerms={props.onToggleTerms}
       onEdit={props.onEdit}
-      onCopy={props.onCopy}
+      copyControl={props.copyControl}
       onRevoke={props.onRevoke}
       layout={props.layout}
     />
@@ -1197,7 +1222,7 @@ function InviteFootInner(props: {
   canEditPersonalLabel: boolean;
   onToggleTerms: () => void;
   onEdit: () => void;
-  onCopy: () => void;
+  copyControl: ReactNode;
   onRevoke: () => void;
   layout: "card" | "list";
 }) {
@@ -1235,17 +1260,7 @@ function InviteFootInner(props: {
             <IconPencil />
           </button>
         ) : null}
-        <button
-          type="button"
-          className={styles.quickCopy}
-          onClick={props.onCopy}
-          data-testid="link-invite-copy"
-          aria-label="Копировать текст и ссылку"
-          title="Копировать текст и ссылку"
-        >
-          <IconCopy />
-          <span className={styles.quickCopyLabel}>Копировать</span>
-        </button>
+        {props.copyControl}
         <button
           type="button"
           className={styles.iconOnlyAction}
@@ -1359,15 +1374,6 @@ function IconPencil() {
         strokeWidth="1.4"
         strokeLinejoin="round"
       />
-    </svg>
-  );
-}
-
-function IconCopy() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-      <rect x="7" y="7" width="9" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M5 13V5.8A1.8 1.8 0 0 1 6.8 4H13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
     </svg>
   );
 }

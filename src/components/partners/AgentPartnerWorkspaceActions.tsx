@@ -7,6 +7,7 @@ import { buildPartnerShareText } from "@/lib/agent-r04/partner-filters";
 import type { Partnership } from "@/lib/types";
 import { RecordRowActions, type RecordRowAction } from "@/components/agent-r03/RecordRowActions";
 import { Button } from "@/components/ui/Button";
+import { useCopyToClipboard } from "@/components/ui/useCopyToClipboard";
 import { PartnerPersonalAliasDialog } from "@/components/partners/PartnerPersonalAliasDialog";
 import { PartnerListHideDialog } from "@/components/partners/PartnerListHideDialog";
 import styles from "./AgentPartnerRecordActions.module.css";
@@ -32,6 +33,7 @@ export function usePartnerWorkspaceRowActions(
   const [retry, setRetry] = useState<(() => void) | null>(null);
   const [renameOpen, setRenameOpen] = useState(false);
   const [hideOpen, setHideOpen] = useState(false);
+  const { status: shareCopyStatus, copy: copyShareText } = useCopyToClipboard();
   const archived = Boolean(partnership.listPreference?.archivedAt);
   const hidden = Boolean(partnership.listPreference?.hiddenAt);
 
@@ -53,12 +55,12 @@ export function usePartnerWorkspaceRowActions(
   const rowActions: RecordRowAction[] = [
     {
       id: "share",
-      label: "Поделиться",
-      disabled: busy,
+      label: shareCopyStatus === "copied" ? "Скопировано" : "Поделиться",
+      disabled: busy || shareCopyStatus === "copying",
       onClick: () => {
         const text = buildPartnerShareText(partnership, meId);
-        void navigator.clipboard.writeText(text).catch(() => {
-          window.prompt("Скопируйте текст", text);
+        void copyShareText(text).then((ok) => {
+          if (!ok) window.prompt("Скопируйте текст", text);
         });
       },
     },
