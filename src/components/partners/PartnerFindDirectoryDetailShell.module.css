@@ -354,8 +354,31 @@
   font-weight: 800;
 }
 
+.scoreMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scoreMeta .stars,
+.scoreMeta .muted {
+  display: block;
+}
+
 .stars {
   color: #e0a11b;
+}
+
+.recsInner {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.recsInner > b,
+.recsInner > .muted,
+.recsInner > .mutual {
+  display: block;
 }
 
 .recs b {

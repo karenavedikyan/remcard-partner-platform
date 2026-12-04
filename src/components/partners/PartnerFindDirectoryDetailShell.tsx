@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { PartnerCooperationDirections } from "@/components/partners/PartnerCooperationDirections";
@@ -302,6 +302,7 @@ function ProfileDealCard({
   inviteBusy,
   onInvite,
   directionContext,
+  onProgramStateChange,
 }: {
   partner: PartnerSearchResult;
   showAgentTerms: boolean;
@@ -313,6 +314,7 @@ function ProfileDealCard({
   inviteBusy: boolean;
   onInvite: () => void;
   directionContext?: PartnerSearchResultCardProps["directionContext"];
+  onProgramStateChange?: (state: PartnerCertProgramState) => void;
 }) {
   const pureAgent = searchResultIsPureAgent(partner);
   const [state, setState] = useState<PartnerCertProgramState>(
@@ -351,6 +353,10 @@ function ProfileDealCard({
     showAgentTerms,
     showPublicCertificatePolicy,
   ]);
+
+  useEffect(() => {
+    onProgramStateChange?.(state);
+  }, [state, onProgramStateChange]);
 
   const retry = () => {
     resetPartnerSearchInlineTermsCache(partner.id);
@@ -528,6 +534,19 @@ export function PartnerFindDirectoryDetailShell({
 
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const photoFocusRef = useRef<HTMLButtonElement | null>(null);
+  const [dealProgramState, setDealProgramState] = useState<PartnerCertProgramState | null>(
+    agentTermsSnapshot ?? null,
+  );
+
+  useEffect(() => {
+    if (agentTermsSnapshot) {
+      setDealProgramState(agentTermsSnapshot);
+    }
+  }, [agentTermsSnapshot]);
+
+  const handleDealProgramStateChange = useCallback((state: PartnerCertProgramState) => {
+    setDealProgramState(state);
+  }, []);
 
   const legalLabel = legalFormLabel(profile?.legal?.form);
   const legalInn = profile?.legal?.innProvided ? "ИНН указан" : null;
@@ -544,12 +563,13 @@ export function PartnerFindDirectoryDetailShell({
             ? styles.ppN4
             : styles.ppN5;
 
-  const headline =
-    agentTermsSnapshot?.status === "loaded"
-      ? partnerSearchInlinePercentHeadline(agentTermsSnapshot.items)
+  const dealProgramHeadline =
+    dealProgramState?.status === "loaded"
+      ? partnerSearchInlinePercentHeadline(dealProgramState.items)
       : null;
   const showProgramSummaryForSticky = showAgentTerms || showPublicCertificatePolicy;
-  const stickyPercent = showProgramSummaryForSticky && headline ? headline : null;
+  const stickyPercent =
+    showProgramSummaryForSticky && dealProgramHeadline ? dealProgramHeadline : null;
 
   return (
     <section
@@ -745,7 +765,7 @@ export function PartnerFindDirectoryDetailShell({
                 {reviewRating != null ? (
                   <div className={styles.score}>
                     <b>{formatPartnerRatingDisplay(reviewRating)}</b>
-                    <div>
+                    <div className={styles.scoreMeta} data-testid="partner-find-directory-detail-score-meta">
                       <span className={styles.stars} aria-hidden="true">
                         ★★★★★
                       </span>
@@ -757,8 +777,8 @@ export function PartnerFindDirectoryDetailShell({
                   </div>
                 ) : null}
                 {(profile?.recommendedBy?.count ?? 0) > 0 ? (
-                  <div className={styles.recs}>
-                    <div>
+                  <div className={styles.recs} data-testid="partner-find-directory-detail-recs">
+                    <div className={styles.recsInner}>
                       <b>
                         {partnerPlural(profile!.recommendedBy.count, "Рекомендует", "Рекомендуют", "Рекомендуют")}{" "}
                         {profile!.recommendedBy.count}{" "}
@@ -840,6 +860,7 @@ export function PartnerFindDirectoryDetailShell({
             inviteBusy={Boolean(inviteBusy)}
             onInvite={onInvite}
             directionContext={directionContext}
+            onProgramStateChange={handleDealProgramStateChange}
           />
         </aside>
       </div>
@@ -853,7 +874,9 @@ export function PartnerFindDirectoryDetailShell({
             </>
           ) : (
             <>
-              <b>{stickyPercent || "По запросу"}</b>
+              <b data-testid="partner-find-directory-detail-sticky-percent">
+                {stickyPercent || "По запросу"}
+              </b>
               <span>{stickyPercent ? "скидка + бонус" : "условия партнёра"}</span>
             </>
           )}
