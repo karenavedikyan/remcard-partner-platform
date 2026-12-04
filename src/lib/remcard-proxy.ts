@@ -160,6 +160,18 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
       methods: new Set(["POST"]),
       pattern: /^\/api\/pro\/admin\/partners\/[\w-]+\/account-delete$/,
     },
+    {
+      methods: new Set(["GET"]),
+      pattern: /^\/api\/admin\/partners\/[\w-]+\/wallet-operations$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/admin\/partners\/[\w-]+\/wallet-operations\/hide$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/admin\/partners\/[\w-]+\/wallet-operations\/restore$/,
+    },
     { methods: new Set(["GET"]), pattern: /^\/api\/pro\/admin\/moderation$/ },
     {
       methods: new Set(["GET"]),

@@ -36,16 +36,20 @@ import { selectedPartnerRef } from "@/app/admin/partners/partnerRegistryDisplay"
 import { Button } from "@/components/ui/Button";
 import styles from "./AdminPartners.module.css";
 import type { PartnerRegistryFacets } from "@/lib/prof-admin-management-api";
+import { RemcardApiError } from "@/lib/api-client";
 import {
   applyPartnerAccountDelete,
   applyPartnerLifecycle,
   fetchPartnerRegistry,
+  fetchPartnerWalletOperations,
   previewPartnerAccountDelete,
   previewPartnerLifecycle,
   type PartnerAccountDeletePreview,
 } from "@/lib/prof-admin-partners-api";
 import { AdminPartnersMetricsBar } from "./AdminPartnersMetricsBar";
+import { AdminPartnerWalletDrawer } from "./AdminPartnerWalletDrawer";
 import { AdminPartnersPartnerDetailDialog } from "./AdminPartnersPartnerDetailDialog";
+import { partnerWalletOrganization } from "./partnerWalletOrganization";
 
 type PendingPreview = {
   partnerId: string;
@@ -112,6 +116,15 @@ export function AdminPartnersClient() {
   const lastDialogActionRef = useRef<string | null>(null);
   const [postApplyFocusKey, setPostApplyFocusKey] = useState(0);
 
+  const [walletDrawerOpen, setWalletDrawerOpen] = useState(false);
+  const [walletSummary, setWalletSummary] = useState<{
+    receivableRub: number;
+    payableRub: number;
+    liveOperationCount: number;
+  } | null>(null);
+  const [walletSummaryLoading, setWalletSummaryLoading] = useState(false);
+  const [walletSummaryError, setWalletSummaryError] = useState<string | null>(null);
+
   const [bulkReason, setBulkReason] = useState("");
   const [bulkAction, setBulkAction] = useState<BulkLifecycleAction | "">("");
   const [bulkPreview, setBulkPreview] = useState<BulkPreviewSnapshot | null>(null);
@@ -168,11 +181,63 @@ export function AdminPartnersClient() {
   function closePartnerDetail() {
     const partnerId = singleSelectedIdRef.current;
     invalidateSinglePreviewContext();
+    setWalletDrawerOpen(false);
+    setWalletSummary(null);
+    setWalletSummaryLoading(false);
+    setWalletSummaryError(null);
     setSingleSelected(null);
     setReason("");
     reasonRef.current = "";
     restoreDetailFocus(partnerId);
   }
+
+  const walletOrg = useMemo(
+    () => (singleSelected ? partnerWalletOrganization(singleSelected) : null),
+    [singleSelected],
+  );
+
+  const reloadWalletSummary = useCallback(async () => {
+    if (!singleSelected || !walletOrg) {
+      setWalletSummary(null);
+      setWalletSummaryError(null);
+      setWalletSummaryLoading(false);
+      return;
+    }
+    const partnerId = singleSelected.id;
+    setWalletSummaryLoading(true);
+    setWalletSummaryError(null);
+    try {
+      const res = await fetchPartnerWalletOperations(partnerId, walletOrg.id, "live");
+      if (singleSelectedIdRef.current !== partnerId) return;
+      setWalletSummary({
+        receivableRub: res.totals.receivableRub,
+        payableRub: res.totals.payableRub,
+        liveOperationCount: res.totals.liveOperationCount,
+      });
+    } catch (error) {
+      if (singleSelectedIdRef.current !== partnerId) return;
+      setWalletSummary(null);
+      setWalletSummaryError(
+        error instanceof RemcardApiError
+          ? error.message
+          : error instanceof Error
+            ? error.message
+            : "Не удалось загрузить кошелёк",
+      );
+    } finally {
+      if (singleSelectedIdRef.current === partnerId) {
+        setWalletSummaryLoading(false);
+      }
+    }
+  }, [singleSelected, walletOrg]);
+
+  useEffect(() => {
+    if (!singleSelected) {
+      setWalletDrawerOpen(false);
+      return;
+    }
+    void reloadWalletSummary();
+  }, [singleSelected, reloadWalletSummary]);
 
   const loadVersion = useRef(0);
   const headerSelectRef = useRef<HTMLInputElement>(null);
@@ -1002,6 +1067,25 @@ export function AdminPartnersClient() {
           dialogError={dialogError}
           accountDeleteSuccess={accountDeleteSuccess}
           postApplyFocusKey={postApplyFocusKey}
+          walletSummary={walletSummary}
+          walletSummaryLoading={walletSummaryLoading}
+          walletSummaryError={walletSummaryError}
+          walletUnavailableReason={
+            walletOrg ? null : "Нет организации партнёра — кошелёк недоступен."
+          }
+          onOpenWallet={() => setWalletDrawerOpen(true)}
+        />
+      ) : null}
+
+      {singleSelected && walletOrg && walletDrawerOpen ? (
+        <AdminPartnerWalletDrawer
+          open
+          partnerId={singleSelected.id}
+          partnerName={singleSelected.displayName}
+          organizationId={walletOrg.id}
+          organizationName={walletOrg.name}
+          onClose={() => setWalletDrawerOpen(false)}
+          onChanged={() => void reloadWalletSummary()}
         />
       ) : null}
     </div>

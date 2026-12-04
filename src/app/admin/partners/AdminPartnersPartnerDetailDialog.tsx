@@ -25,6 +25,7 @@ import {
 import { filteredPublicLinks } from "./partnerRegistryDisplay";
 import { formatRegistryCount, hasPartnershipCounts } from "./partnerCollaborationDisplay";
 import { PartnerCollaborationBlock } from "./PartnerCollaborationBlock";
+import { formatWalletRub } from "./partnerWalletOrganization";
 import styles from "./AdminPartners.module.css";
 
 type PendingPreview = {
@@ -74,6 +75,15 @@ type Props = {
   accountDeleteSuccess?: string | null;
   /** Bumps after successful apply+reload so focus lands on a live in-dialog control. */
   postApplyFocusKey?: number;
+  walletSummary?: {
+    receivableRub: number;
+    payableRub: number;
+    liveOperationCount: number;
+  } | null;
+  walletSummaryLoading?: boolean;
+  walletSummaryError?: string | null;
+  walletUnavailableReason?: string | null;
+  onOpenWallet?: () => void;
 };
 
 export function AdminPartnersPartnerDetailDialog({
@@ -97,6 +107,11 @@ export function AdminPartnersPartnerDetailDialog({
   dialogError,
   accountDeleteSuccess = null,
   postApplyFocusKey = 0,
+  walletSummary = null,
+  walletSummaryLoading = false,
+  walletSummaryError = null,
+  walletUnavailableReason = null,
+  onOpenWallet,
 }: Props) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -321,6 +336,59 @@ export function AdminPartnersPartnerDetailDialog({
             </dd>
           </div>
         </dl>
+
+        <section className={styles.detailSection} aria-label="Кошелёк партнёра">
+          <h3>Кошелёк</h3>
+          {walletSummaryError ? (
+            <p className={styles.error} role="alert">
+              {walletSummaryError}
+            </p>
+          ) : null}
+          <div className={styles.detailStats} data-testid="partner-detail-wallet-stats">
+            <div>
+              <strong>
+                {walletSummaryLoading
+                  ? "…"
+                  : walletSummary
+                    ? formatWalletRub(walletSummary.receivableRub)
+                    : "—"}
+              </strong>
+              <small>мне должны</small>
+            </div>
+            <div>
+              <strong>
+                {walletSummaryLoading
+                  ? "…"
+                  : walletSummary
+                    ? formatWalletRub(walletSummary.payableRub)
+                    : "—"}
+              </strong>
+              <small>я должен</small>
+            </div>
+            <div>
+              <strong>
+                {walletSummaryLoading
+                  ? "…"
+                  : walletSummary
+                    ? walletSummary.liveOperationCount
+                    : "—"}
+              </strong>
+              <small>операций</small>
+            </div>
+          </div>
+          {walletUnavailableReason ? (
+            <p className={styles.detailSectionLead}>{walletUnavailableReason}</p>
+          ) : (
+            <button
+              type="button"
+              className={styles.detailPartnershipsLink}
+              disabled={disabled || isApplying || walletSummaryLoading || !onOpenWallet}
+              onClick={() => onOpenWallet?.()}
+            >
+              Открыть кошелёк
+            </button>
+          )}
+        </section>
 
         <div className={styles.detailStats}>
           <div>
