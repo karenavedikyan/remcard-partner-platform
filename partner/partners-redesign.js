@@ -571,7 +571,7 @@ export function showcaseResults(options) {
     return `<article class="pr-card ${connected ? "is-partner" : ""}" data-testid="directory-partner-${r(p.id)}">
       <div class="pr-card-cover pr-cover-${typeMeta[p.type]?.tone || "company"}"><span>${typeLabels[p.type]}</span>${!connected && !isInvited(p.id) ? '<span class="pr-open">Открыт к партнёрству</span>' : ""}</div>
       <div class="pr-card-top">${monogram(p.name, p.type)}<div class="pr-card-title"><h3>${r(p.name)}</h3><p class="small">${r(p.city)}</p></div></div>
-      ${(() => { const m = cardMeta(p); return `<div class="pr-card-meta"><span class="pr-rate">★ ${String(m.rating).replace(".", ",")}</span><span>${m.reviews} отзывов</span>${m.verified ? '<span class="pr-verified">Проверен</span>' : ""}</div>${m.photos.length ? `<button type="button" class="pr-card-photos" data-action="partner-profile:${r(p.id)}" aria-label="Открыть профиль и портфолио: ${r(p.name)}">${m.photos.map(([u, t]) => `<img src="${u}" alt="${r(t)}" loading="lazy">`).join("")}</button>` : ""}`; })()}
+      ${(() => { const m = cardMeta(p); return `<div class="pr-card-meta">${m.rating ? `<span class="pr-rate">★ ${String(m.rating).replace(".", ",")}</span><span>${m.reviews} отзывов</span>` : ""}${m.verified ? '<span class="pr-verified">Проверен</span>' : ""}${m.portfolio ? `<span class="pr-portfolio">${m.store ? "Есть фото" : "Есть портфолио"} · ${m.portfolio}</span>` : ""}</div>`; })()}
       ${directoryCooperationHtml(p,true)}
       <p class="pr-card-description">${r(description || "Направления не указаны")}</p>
       <p class="small pr-stages">${stages.length ? `${r(stages.slice(0, 3).join(" · "))}${stages.length > 3 ? ` и ещё ${stages.length - 3}` : ""}` : "Этапы ремонта не указаны"}</p>

@@ -91,7 +91,8 @@ export function partnerProfileHtml({ partner, dictionary, typeLabel, policy, act
 
 export function cardMeta(partner) {
   const d = { ...DEMO.default, ...(DEMO[partner.id] || {}) };
-  return { rating: d.rating, reviews: d.reviews, verified: d.verified, photos: partner.type === "agent" ? [] : d.works.slice(0, 3).map(([f, t]) => [IMG + f, t]) };
+  const agent = partner.type === "agent";
+  return { rating: agent ? null : d.rating, reviews: d.reviews, verified: d.verified, portfolio: agent ? 0 : d.worksCount, store: partner.type === "store" };
 }
 
 // Просмотр фото: на весь экран, стрелки, свайп, клавиатура.
