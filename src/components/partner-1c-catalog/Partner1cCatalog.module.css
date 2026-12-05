@@ -1935,6 +1935,26 @@
 .catalogScope :global(.pc-sstat--added) {
   color: var(--good);
 }
+.catalogScope :global(.pc-dialog-backdrop) {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s4, 16px);
+  overflow-y: auto;
+  background: rgb(0 0 0 / 0.45);
+}
+.catalogScope :global(.pc-dialog) {
+  width: min(560px, 100%);
+  max-height: calc(100dvh - 2 * var(--s4, 16px));
+  overflow-y: auto;
+  padding: var(--s5, 20px);
+  border-radius: 16px;
+  background: var(--surface, #fff);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.18);
+}
 .catalogScope :global(.pc-sup-dlg) {
   min-width: min(520px, 100%);
 }
