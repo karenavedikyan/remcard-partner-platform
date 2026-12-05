@@ -37,12 +37,46 @@ vi.mock("@/lib/specialist-r06/api", () => ({
   discardSpecialistProfileDraft: vi.fn(),
 }));
 
+vi.mock("@/lib/profile-save", () => ({
+  refreshProfile: vi.fn().mockResolvedValue({
+    organization: null,
+    programs: [],
+    user: {
+      id: "u1",
+      publicId: "RC1",
+      displayName: "Контакт Тест",
+      city: "Krasnodar",
+      specializations: [],
+      role: "PRO",
+      partnerType: "MASTER",
+      description: null,
+      catalogStatus: "DRAFT",
+      isPublic: false,
+      rejectionReason: null,
+      badges: [],
+      photoUrl: null,
+      storeCategories: [],
+      areas: [],
+      website: null,
+      telegram: null,
+      whatsapp: null,
+      instagram: null,
+      vk: null,
+      max: null,
+      yandex: null,
+      publicEmail: null,
+      publicPhone: null,
+      showFullName: false,
+    },
+  }),
+}));
+
 describe("SpecialistWorkingProfileWizard contacts step", () => {
   beforeEach(() => {
     fetchDraft.mockResolvedValue({
       contractVersion: "r06",
       featureEnabled: true,
-      step: 3,
+      step: 4,
       version: 1,
       hasDraft: true,
       profileComplete: false,

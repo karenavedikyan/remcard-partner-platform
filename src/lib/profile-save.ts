@@ -1,4 +1,5 @@
 import { RemcardApiError, remcardFetch } from "@/lib/api-client";
+import type { PartnerPublicTerms } from "@/lib/partner-public-profile/fields";
 import { saveDisplayNameViaAuthMe } from "@/lib/onboarding-save";
 import { catalogEntityForProfile } from "@/lib/profile-catalog-state";
 import type { ProProfileResponse } from "@/lib/types";
@@ -38,7 +39,36 @@ export type ProfileDraft = {
   catalogTouched?: Record<string, boolean>;
   /** Public catalog stages (PATCH alias → catalog draft JSON). */
   catalogNavigatorStageIds?: string[];
+  /** Partner search public card: one-line bio (PATCH `tagline`). */
+  tagline: string;
+  experience: string;
+  team: string;
+  segment: string;
+  brands: string[];
+  partnerWorkingHours: string;
+  partnerPublicTerms: PartnerPublicTerms;
 };
+
+export function emptyPartnerPublicDraftSlice(): Pick<
+  ProfileDraft,
+  | "tagline"
+  | "experience"
+  | "team"
+  | "segment"
+  | "brands"
+  | "partnerWorkingHours"
+  | "partnerPublicTerms"
+> {
+  return {
+    tagline: "",
+    experience: "",
+    team: "",
+    segment: "",
+    brands: [],
+    partnerWorkingHours: "",
+    partnerPublicTerms: {},
+  };
+}
 
 export function validateProfileDraft(
   draft: ProfileDraft,

@@ -13,6 +13,7 @@ describe("businessWizardCopy", () => {
     expect(copy.steps).toEqual([
       "О магазине",
       "Ассортимент",
+      "Для партнёров",
       "Связь и работа",
       "Проверка",
     ]);
@@ -22,6 +23,7 @@ describe("businessWizardCopy", () => {
     expect(businessWizardCopy("COMPANY").steps).toEqual([
       "О компании",
       "Направления",
+      "Для партнёров",
       "Связь и работа",
       "Проверка",
     ]);

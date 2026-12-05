@@ -63,6 +63,16 @@ export type ProProfileUser = {
 
 export type WorkingPrimaryDirection = { kind: "product" | "service"; id: string } | null;
 
+export type PartnerProfilePublicTerms = {
+  termAvail?: string | null;
+  termDelivery?: string | null;
+  termReturn?: string | null;
+  termPay?: string | null;
+  termStart?: string | null;
+  termMeasure?: string | null;
+  termWarranty?: string | null;
+};
+
 export type WorkingProfileDto = {
   productCategoryIds: string[];
   serviceSpecializationIds: string[];
@@ -80,6 +90,14 @@ export type WorkingProfileDto = {
   partnershipContactName: string | null;
   partnershipContactPhone: string | null;
   partnershipContactEmail: string | null;
+  tagline?: string | null;
+  about?: string | null;
+  experience?: string | null;
+  team?: string | null;
+  segment?: string | null;
+  brands?: string[];
+  hours?: string | null;
+  terms?: PartnerProfilePublicTerms | null;
 };
 
 export type PartnerTaxonomyItem = {
@@ -313,6 +331,12 @@ export type PartnerSearchResult = {
   portfolioCount?: number;
   recommendedByCount?: number;
   tagline?: string | null;
+  experience?: string | null;
+  team?: string | null;
+  segment?: string | null;
+  brands?: string[];
+  workingHours?: string | null;
+  terms?: PartnerProfilePublicTerms | null;
 };
 
 export type PartnerPublicProfile = {

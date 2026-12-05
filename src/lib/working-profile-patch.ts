@@ -1,3 +1,10 @@
+import {
+  buildTermsPatchBody,
+  clampText,
+  PARTNER_ABOUT_MAX,
+  PARTNER_HOURS_MAX,
+  PARTNER_TAGLINE_MAX,
+} from "@/lib/partner-public-profile/fields";
 import type { ProfileDraft } from "@/lib/profile-save";
 import { profileDraftFromProfile } from "@/lib/profile-draft-sync";
 import { organizationWorkingCatalogEntityForDraft } from "@/lib/profile-org-catalog";
@@ -22,7 +29,12 @@ function primaryEqual(
 export type WorkingProfileValidationIntent = "cabinet" | "activation";
 
 /** Which wizard slice is being saved (local validation only; never sent on PATCH). */
-export type WorkingProfileValidationScope = "basics" | "directions" | "contacts" | "full";
+export type WorkingProfileValidationScope =
+  | "basics"
+  | "directions"
+  | "partnerPublic"
+  | "contacts"
+  | "full";
 
 export type WorkingSaveOptions = {
   /** User explicitly changed partner search visibility checkbox this session. */
@@ -99,6 +111,43 @@ export function buildWorkingProfilePatchBody(
     if (draft.telegram.trim() !== saved.telegram.trim()) {
       body.telegram = draft.telegram.trim() || null;
     }
+  }
+
+  const tagline = clampText(draft.tagline.trim(), PARTNER_TAGLINE_MAX);
+  if (tagline !== saved.tagline.trim()) {
+    body.tagline = tagline || null;
+  }
+
+  const about = clampText(draft.description.trim(), PARTNER_ABOUT_MAX);
+  if (about !== saved.description.trim()) {
+    body.about = about || null;
+  }
+
+  if (draft.experience.trim() !== saved.experience.trim()) {
+    body.experience = draft.experience.trim() || null;
+  }
+  if (draft.team.trim() !== saved.team.trim()) {
+    body.team = draft.team.trim() || null;
+  }
+  if (draft.segment.trim() !== saved.segment.trim()) {
+    body.segment = draft.segment.trim() || null;
+  }
+
+  if (!arraysEqual(draft.brands, saved.brands)) {
+    body.brands = draft.brands;
+  }
+
+  const hours = clampText(draft.partnerWorkingHours.trim(), PARTNER_HOURS_MAX);
+  if (hours !== saved.partnerWorkingHours.trim()) {
+    body.hours = hours || null;
+  }
+
+  const termsDelta = buildTermsPatchBody(saved.partnerPublicTerms, draft.partnerPublicTerms);
+  if (termsDelta) {
+    body.terms = {
+      ...(profile.workingProfile?.terms ?? {}),
+      ...termsDelta,
+    };
   }
 
   return body;

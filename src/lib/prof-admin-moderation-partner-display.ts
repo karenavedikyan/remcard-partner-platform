@@ -1,7 +1,7 @@
 import { displayCategoryLabel } from "@/lib/category-display";
 import { formatPhoneForDisplay } from "@/lib/contact-phone-display";
 import { masterDirectionLabel } from "@/lib/master-direction-label";
-import type { ProfileDraft } from "@/lib/profile-save";
+import { emptyPartnerPublicDraftSlice, type ProfileDraft } from "@/lib/profile-save";
 import type { ProProfileResponse } from "@/lib/types";
 import {
   moderationCatalogStatusLabel,
@@ -226,6 +226,7 @@ export function buildModerationPartnerCatalogPreviewInput(partner: ModerationPar
     partnershipContactPhone: "",
     partnershipContactEmail: "",
     partnerActivities: [],
+    ...emptyPartnerPublicDraftSlice(),
   };
 
   const profile = {

@@ -97,7 +97,7 @@ describe("BusinessWorkingProfileWizard review facts", () => {
         partnerType="COMPANY"
         basicsEditable
         forceEditing
-        forceStep={3}
+        forceStep={4}
       />,
     );
 

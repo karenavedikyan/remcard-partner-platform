@@ -69,7 +69,8 @@ export function validateWorkingProfileDraft(
     return "Для видимости в поиске укажите хотя бы одну категорию товаров или услуг.";
   }
   const scope: WorkingProfileValidationScope = context?.validationScope ?? "full";
-  const scopeAllowsPrimary = scope === "directions" || scope === "contacts" || scope === "full";
+  const scopeAllowsPrimary =
+    scope === "directions" || scope === "partnerPublic" || scope === "contacts" || scope === "full";
   if (scopeAllowsPrimary && draft.primaryDirection) {
     const inProducts =
       draft.primaryDirection.kind === "product" &&
