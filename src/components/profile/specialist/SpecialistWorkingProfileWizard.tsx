@@ -33,9 +33,52 @@ import {
   patchPartnerPublicFieldsIfDirty,
 } from "@/lib/partner-public-profile/persist";
 import { partnerPublicReviewFactRows } from "@/lib/partner-public-profile/review-facts";
+import {
+  SPECIALIST_WIZARD_LAST_UI_STEP,
+  specialistApiStepFromWizardIndex,
+  specialistWizardIndexFromApiStep,
+} from "@/lib/specialist-r06/wizard-step-map";
 
 const STEPS = ["О себе", "Специализация", "Для партнёров", "Связь и работа", "Проверка"] as const;
-const LAST_STEP = 4;
+const LAST_STEP = SPECIALIST_WIZARD_LAST_UI_STEP;
+
+function specialistProfileForPublicFields(
+  profile: ProProfileResponse | null,
+  draft: SpecialistProfileDraftPayload,
+): ProProfileResponse {
+  if (profile?.user) return profile;
+  return {
+    organization: null,
+    programs: [],
+    user: {
+      id: "specialist-wizard-local",
+      publicId: "RC-LOCAL",
+      displayName: draft.displayName ?? "",
+      city: draft.city ?? "",
+      specializations: [],
+      role: "PRO",
+      partnerType: "MASTER",
+      description: null,
+      catalogStatus: "DRAFT",
+      isPublic: false,
+      rejectionReason: null,
+      badges: [],
+      photoUrl: null,
+      storeCategories: [],
+      areas: [],
+      website: null,
+      telegram: null,
+      whatsapp: null,
+      instagram: null,
+      vk: null,
+      max: null,
+      yandex: null,
+      publicEmail: null,
+      publicPhone: null,
+      showFullName: false,
+    },
+  };
+}
 
 function stepPanelTitle(step: number): string {
   if (step === 0) return "Расскажите о себе";
@@ -166,9 +209,15 @@ export function SpecialistWorkingProfileWizard({
     setBanner(null);
     try {
       const data = await fetchSpecialistProfileDraft();
-      const profile = await refreshProfile();
-      profileRef.current = profile;
-      setPublicSlice(partnerPublicFieldsFromProfile(profile));
+      try {
+        const profile = await refreshProfile();
+        if (profile?.user) {
+          profileRef.current = profile;
+          setPublicSlice(partnerPublicFieldsFromProfile(profile));
+        }
+      } catch {
+        profileRef.current = null;
+      }
       setDraft(data.payload ?? {});
       setSavedProfile(data.savedProfile ?? data.payload ?? {});
       setVersion(data.version ?? 0);
@@ -176,7 +225,7 @@ export function SpecialistWorkingProfileWizard({
       setHasDraft(Boolean(data.hasDraft));
       setHydrateOk(true);
       setEditing(!data.profileComplete || Boolean(data.hasDraft));
-      setStep(Math.max(0, Math.min(LAST_STEP, (data.step ?? 1) - 1)));
+      setStep(specialistWizardIndexFromApiStep(data.step ?? 1));
     } catch {
       setHydrateOk(false);
       setBanner({ kind: "error", text: "Не удалось загрузить черновик профиля." });
@@ -209,12 +258,12 @@ export function SpecialistWorkingProfileWizard({
     setSaving(true);
     setBanner(null);
     try {
-      if (profileRef.current) {
+      if (profileRef.current?.user) {
         profileRef.current = await patchPartnerPublicFieldsIfDirty(profileRef.current, publicSlice);
       }
       const res = await patchSpecialistProfileDraft({
         expectedVersion: version,
-        step: nextStep + 1,
+        step: specialistApiStepFromWizardIndex(nextStep),
         mode,
         payload: patch,
       });
@@ -327,7 +376,7 @@ export function SpecialistWorkingProfileWizard({
     setSaving(true);
     setBanner(null);
     try {
-      if (profileRef.current) {
+      if (profileRef.current?.user) {
         profileRef.current = await patchPartnerPublicFieldsIfDirty(profileRef.current, publicSlice);
       }
       await finishSpecialistProfile({ expectedVersion: version });
@@ -527,17 +576,17 @@ export function SpecialistWorkingProfileWizard({
 
   const patternStep = step === 0 || step === 1 || step === LAST_STEP;
   const contactsStep = step === 3;
-  const specialistPublicDraft =
-    profileRef.current != null
-      ? {
-          ...mergePartnerPublicIntoDraft(profileRef.current, publicSlice),
-          displayName: draft.displayName ?? "",
-          city: draft.city ?? "",
-          productCategoryIds: [] as string[],
-          serviceSpecializationIds: draft.serviceSpecializationIds ?? [],
-          navigatorStageIds: draft.navigatorStageIds ?? [],
-        }
-      : null;
+  const specialistPublicDraft = {
+    ...mergePartnerPublicIntoDraft(
+      specialistProfileForPublicFields(profileRef.current, draft),
+      publicSlice,
+    ),
+    displayName: draft.displayName ?? "",
+    city: draft.city ?? "",
+    productCategoryIds: [] as string[],
+    serviceSpecializationIds: draft.serviceSpecializationIds ?? [],
+    navigatorStageIds: draft.navigatorStageIds ?? [],
+  };
   const showEmptyIntro =
     hydrateOk && !profileComplete && !hasDraft && !initialWizardRevealed;
 
@@ -781,7 +830,7 @@ export function SpecialistWorkingProfileWizard({
               </div>
               </div>
             ) : null}
-            {step === 2 && specialistPublicDraft ? (
+            {step === 2 ? (
               <WorkingProfilePartnerPublicStep
                 draft={specialistPublicDraft}
                 role="specialist"
@@ -938,14 +987,12 @@ export function SpecialistWorkingProfileWizard({
                       </dd>
                     </div>
                   ) : null}
-                  {specialistPublicDraft
-                    ? partnerPublicReviewFactRows(specialistPublicDraft, "specialist").map((row) => (
-                        <div key={row.term}>
-                          <dt>{row.term}</dt>
-                          <dd>{row.value}</dd>
-                        </div>
-                      ))
-                    : null}
+                  {partnerPublicReviewFactRows(specialistPublicDraft, "specialist").map((row) => (
+                    <div key={row.term}>
+                      <dt>{row.term}</dt>
+                      <dd>{row.value}</dd>
+                    </div>
+                  ))}
                 </dl>
                 <div className={stepStyles.reviewDirections}>
                   <strong>Направления</strong>

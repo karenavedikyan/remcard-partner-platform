@@ -17,6 +17,17 @@ function readTerms(profile: ProProfileResponse): PartnerPublicTerms {
 }
 
 /** Map GET /api/pro/profile into public-field slice (safe when BE omits fields). */
+const EMPTY_PUBLIC_SLICE = {
+  tagline: "",
+  description: "",
+  experience: "",
+  team: "",
+  segment: "",
+  brands: [] as string[],
+  partnerWorkingHours: "",
+  partnerPublicTerms: {},
+};
+
 export function partnerPublicFieldsFromProfile(
   profile: ProProfileResponse,
 ): Pick<
@@ -30,6 +41,9 @@ export function partnerPublicFieldsFromProfile(
   | "partnerWorkingHours"
   | "partnerPublicTerms"
 > {
+  if (!profile?.user) {
+    return { ...EMPTY_PUBLIC_SLICE, partnerPublicTerms: {} };
+  }
   const w = profile.workingProfile;
   return {
     tagline: w?.tagline?.trim() ?? "",
