@@ -124,7 +124,7 @@ describe("BusinessWorkingProfileWizard partner visibility", () => {
     persist.mockResolvedValue(initial);
     render(
       <BusinessWorkingProfileWizard
-        initialProfile={initial} partnerType="STORE" basicsEditable forceEditing forceStep={3}
+        initialProfile={initial} partnerType="STORE" basicsEditable forceEditing forceStep={4}
       />,
     );
     expect(screen.getByRole("checkbox")).toBeChecked();
@@ -147,7 +147,7 @@ describe("BusinessWorkingProfileWizard partner visibility", () => {
     });
     const { rerender } = render(
       <BusinessWorkingProfileWizard
-        initialProfile={initial} partnerType="STORE" basicsEditable forceEditing forceStep={3}
+        initialProfile={initial} partnerType="STORE" basicsEditable forceEditing forceStep={4}
       />,
     );
     const refreshed = {
@@ -159,7 +159,7 @@ describe("BusinessWorkingProfileWizard partner visibility", () => {
     persist.mockResolvedValue(refreshed);
     rerender(
       <BusinessWorkingProfileWizard
-        initialProfile={refreshed} partnerType="STORE" basicsEditable forceEditing forceStep={3}
+        initialProfile={refreshed} partnerType="STORE" basicsEditable forceEditing forceStep={4}
       />,
     );
     await user.click(screen.getByRole("button", { name: /^Сохранить$/ }));
@@ -174,7 +174,7 @@ describe("BusinessWorkingProfileWizard partner visibility", () => {
         initialProfile={storeProfile({
           ...withoutDirections, partnerSearchOptInExplicit: false, partnerSearchVisible: true,
         })}
-        partnerType="STORE" basicsEditable forceEditing forceStep={3}
+        partnerType="STORE" basicsEditable forceEditing forceStep={4}
       />,
     );
     await user.click(screen.getByRole("checkbox"));
@@ -196,7 +196,7 @@ describe("BusinessWorkingProfileWizard partner visibility", () => {
     persist.mockResolvedValue(initial);
     render(
       <BusinessWorkingProfileWizard
-        initialProfile={initial} partnerType="STORE" basicsEditable forceEditing forceStep={3}
+        initialProfile={initial} partnerType="STORE" basicsEditable forceEditing forceStep={4}
       />,
     );
     expect(screen.getByRole("checkbox")).not.toBeChecked();
@@ -217,7 +217,7 @@ describe("BusinessWorkingProfileWizard partner visibility", () => {
         partnerType="STORE"
         basicsEditable
         forceEditing
-        forceStep={3}
+        forceStep={4}
       />,
     );
     expect(await screen.findByTestId("business-partner-search-opt-in")).toBeTruthy();
@@ -235,7 +235,7 @@ describe("BusinessWorkingProfileWizard partner visibility", () => {
         partnerType="STORE"
         basicsEditable
         forceEditing
-        forceStep={3}
+        forceStep={4}
       />,
     );
     await user.click(screen.getByRole("button", { name: /^Сохранить$/ }));
@@ -265,7 +265,7 @@ describe("BusinessWorkingProfileWizard partner visibility", () => {
         partnerType="STORE"
         basicsEditable
         forceEditing
-        forceStep={3}
+        forceStep={4}
       />,
     );
     await user.click(screen.getByRole("checkbox"));
@@ -291,7 +291,7 @@ describe("BusinessWorkingProfileWizard partner visibility", () => {
         partnerType="STORE"
         basicsEditable
         forceEditing
-        forceStep={3}
+        forceStep={4}
       />,
     );
     expect(screen.getByRole("checkbox")).toBeChecked();
@@ -325,6 +325,7 @@ describe("BusinessWorkingProfileWizard partner visibility", () => {
     await user.click(screen.getByRole("button", { name: "Продолжить →" }));
     await user.click(screen.getByRole("button", { name: "Пропустить" }));
     await user.click(screen.getByRole("button", { name: "Пропустить" }));
+    await user.click(screen.getByRole("button", { name: "Пропустить" }));
     await screen.findByTestId("business-partner-search-opt-in");
     await user.click(screen.getByRole("checkbox"));
     expect(screen.getByRole("checkbox")).toBeChecked();
@@ -335,6 +336,7 @@ describe("BusinessWorkingProfileWizard partner visibility", () => {
     expect(await screen.findByText(/Другой/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Редактировать профиль/i }));
     await user.click(screen.getByRole("button", { name: "Продолжить →" }));
+    await user.click(screen.getByRole("button", { name: "Пропустить" }));
     await user.click(screen.getByRole("button", { name: "Пропустить" }));
     await user.click(screen.getByRole("button", { name: "Пропустить" }));
     await screen.findByTestId("business-partner-search-opt-in");
@@ -356,7 +358,7 @@ describe("BusinessWorkingProfileWizard partner visibility", () => {
         partnerType="STORE"
         basicsEditable={false}
         forceEditing
-        forceStep={3}
+        forceStep={4}
       />,
     );
     expect(await screen.findByRole("checkbox")).toBeDisabled();

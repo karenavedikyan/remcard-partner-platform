@@ -26,20 +26,29 @@ import type { ProProfileResponse } from "@/lib/types";
 import styles from "../agent/AgentProfileWizard.module.css";
 import stepStyles from "./SpecialistWorkingProfileWizard.module.css";
 import { ProfileSectionEmptyGate } from "@/components/profile/empty-state/ProfileSectionEmptyGate";
+import { WorkingProfilePartnerPublicStep } from "@/components/profile/shared/WorkingProfilePartnerPublicStep";
+import { partnerPublicFieldsFromProfile } from "@/lib/partner-public-profile/from-profile";
+import {
+  mergePartnerPublicIntoDraft,
+  patchPartnerPublicFieldsIfDirty,
+} from "@/lib/partner-public-profile/persist";
+import { partnerPublicReviewFactRows } from "@/lib/partner-public-profile/review-facts";
 
-const STEPS = ["О себе", "Специализация", "Связь и работа", "Проверка"] as const;
+const STEPS = ["О себе", "Специализация", "Для партнёров", "Связь и работа", "Проверка"] as const;
+const LAST_STEP = 4;
 
 function stepPanelTitle(step: number): string {
   if (step === 0) return "Расскажите о себе";
   if (step === 1) return "Чем вы занимаетесь?";
-  if (step === 2) return "Как с вами связаться?";
-  if (step === 3) return "Всё верно?";
+  if (step === 2) return "Как вас видят партнёры";
+  if (step === 3) return "Как с вами связаться?";
+  if (step === 4) return "Всё верно?";
   return STEPS[step] ?? "";
 }
 
 function stepContextLabel(step: number): string {
   if (step === 0) return "Обязательные данные";
-  if (step === 3) return "Перед сохранением";
+  if (step === LAST_STEP) return "Перед сохранением";
   return "Можно пропустить";
 }
 
@@ -113,6 +122,40 @@ export function SpecialistWorkingProfileWizard({
   const [saving, setSaving] = useState(false);
   const [specialistNotice, setSpecialistNotice] = useState("");
   const phoneRef = useRef<AgentPhoneFieldHandle>(null);
+  const profileRef = useRef<ProProfileResponse | null>(null);
+  const [publicSlice, setPublicSlice] = useState(() =>
+    partnerPublicFieldsFromProfile({
+      organization: null,
+      programs: [],
+      user: {
+        id: "u",
+        publicId: "RC",
+        displayName: "",
+        city: "",
+        specializations: [],
+        role: "PRO",
+        partnerType: "MASTER",
+        description: null,
+        catalogStatus: "DRAFT",
+        isPublic: false,
+        rejectionReason: null,
+        badges: [],
+        photoUrl: null,
+        storeCategories: [],
+        areas: [],
+        website: null,
+        telegram: null,
+        whatsapp: null,
+        instagram: null,
+        vk: null,
+        max: null,
+        yandex: null,
+        publicEmail: null,
+        publicPhone: null,
+        showFullName: false,
+      },
+    }),
+  );
   const stepCardRef = useRef<HTMLElement>(null);
   const bannerRef = useRef<HTMLParagraphElement>(null);
   useScrollToStepTop(stepCardRef, loading ? null : step);
@@ -123,6 +166,9 @@ export function SpecialistWorkingProfileWizard({
     setBanner(null);
     try {
       const data = await fetchSpecialistProfileDraft();
+      const profile = await refreshProfile();
+      profileRef.current = profile;
+      setPublicSlice(partnerPublicFieldsFromProfile(profile));
       setDraft(data.payload ?? {});
       setSavedProfile(data.savedProfile ?? data.payload ?? {});
       setVersion(data.version ?? 0);
@@ -130,7 +176,7 @@ export function SpecialistWorkingProfileWizard({
       setHasDraft(Boolean(data.hasDraft));
       setHydrateOk(true);
       setEditing(!data.profileComplete || Boolean(data.hasDraft));
-      setStep(Math.max(0, Math.min(3, (data.step ?? 1) - 1)));
+      setStep(Math.max(0, Math.min(LAST_STEP, (data.step ?? 1) - 1)));
     } catch {
       setHydrateOk(false);
       setBanner({ kind: "error", text: "Не удалось загрузить черновик профиля." });
@@ -163,6 +209,9 @@ export function SpecialistWorkingProfileWizard({
     setSaving(true);
     setBanner(null);
     try {
+      if (profileRef.current) {
+        profileRef.current = await patchPartnerPublicFieldsIfDirty(profileRef.current, publicSlice);
+      }
       const res = await patchSpecialistProfileDraft({
         expectedVersion: version,
         step: nextStep + 1,
@@ -219,7 +268,7 @@ export function SpecialistWorkingProfileWizard({
   };
 
   const skipStep = async () => {
-    await persist(Math.min(3, step + 1), draft, "advance");
+    await persist(Math.min(LAST_STEP, step + 1), draft, "advance");
   };
 
   const onSubmitStep = async (e: FormEvent) => {
@@ -246,11 +295,15 @@ export function SpecialistWorkingProfileWizard({
       return;
     }
     if (step === 2) {
+      await persist(3, draft);
+      return;
+    }
+    if (step === 3) {
       const committed = phoneRef.current?.commitPending();
       const patch =
         committed !== undefined ? { ...draft, partnershipContactPhone: committed } : draft;
       if (committed !== undefined) setDraft(patch);
-      await persist(3, patch);
+      await persist(4, patch);
       return;
     }
     if (versionConflict) {
@@ -274,8 +327,12 @@ export function SpecialistWorkingProfileWizard({
     setSaving(true);
     setBanner(null);
     try {
+      if (profileRef.current) {
+        profileRef.current = await patchPartnerPublicFieldsIfDirty(profileRef.current, publicSlice);
+      }
       await finishSpecialistProfile({ expectedVersion: version });
       const refreshed = await refreshProfile();
+      profileRef.current = refreshed;
       const synced = await fetchSpecialistProfileDraft();
       setVersion(synced.version ?? 0);
       setDraft(synced.payload ?? {});
@@ -468,7 +525,19 @@ export function SpecialistWorkingProfileWizard({
     );
   }
 
-  const patternStep = step === 0 || step === 1 || step === 3;
+  const patternStep = step === 0 || step === 1 || step === LAST_STEP;
+  const contactsStep = step === 3;
+  const specialistPublicDraft =
+    profileRef.current != null
+      ? {
+          ...mergePartnerPublicIntoDraft(profileRef.current, publicSlice),
+          displayName: draft.displayName ?? "",
+          city: draft.city ?? "",
+          productCategoryIds: [] as string[],
+          serviceSpecializationIds: draft.serviceSpecializationIds ?? [],
+          navigatorStageIds: draft.navigatorStageIds ?? [],
+        }
+      : null;
   const showEmptyIntro =
     hydrateOk && !profileComplete && !hasDraft && !initialWizardRevealed;
 
@@ -511,7 +580,7 @@ export function SpecialistWorkingProfileWizard({
                 >
                   <span className={styles.stepNumber}>{i < step ? "✓" : i + 1}</span>
                   <span>{label}</span>
-                  {i === 2 ? <small>необязательно</small> : null}
+                  {i > 0 && i < LAST_STEP ? <small>необязательно</small> : null}
                 </button>
               </li>
             ))}
@@ -525,7 +594,7 @@ export function SpecialistWorkingProfileWizard({
           ref={stepCardRef}
           data-step-scroll-root
         >
-          {step === 2 ? (
+          {contactsStep ? (
             <div className={stepStyles.contactsCardTop}>
               <span className={stepStyles.contactsKicker} data-testid="specialist-profile-progress">
                 Шаг {step + 1} из {STEPS.length}
@@ -539,7 +608,7 @@ export function SpecialistWorkingProfileWizard({
               </span>
               <span
                 className={
-                  step === 3
+                  step === LAST_STEP
                     ? `${stepStyles.stepContextLabel} ${stepStyles.stepContextLabelReview}`
                     : stepStyles.stepContextLabel
                 }
@@ -712,7 +781,27 @@ export function SpecialistWorkingProfileWizard({
               </div>
               </div>
             ) : null}
-            {step === 2 ? (
+            {step === 2 && specialistPublicDraft ? (
+              <WorkingProfilePartnerPublicStep
+                draft={specialistPublicDraft}
+                role="specialist"
+                partnerType="MASTER"
+                disabled={saving}
+                onChange={(patch) => {
+                  setPublicSlice((prev) => ({
+                    tagline: patch.tagline ?? prev.tagline,
+                    description: patch.description ?? prev.description,
+                    experience: patch.experience ?? prev.experience,
+                    team: patch.team ?? prev.team,
+                    segment: patch.segment ?? prev.segment,
+                    brands: patch.brands ?? prev.brands,
+                    partnerWorkingHours: patch.partnerWorkingHours ?? prev.partnerWorkingHours,
+                    partnerPublicTerms: patch.partnerPublicTerms ?? prev.partnerPublicTerms,
+                  }));
+                }}
+              />
+            ) : null}
+            {contactsStep ? (
               <div
                 className={stepStyles.contactsPanel}
                 data-testid="specialist-profile-contacts-panel"
@@ -813,7 +902,7 @@ export function SpecialistWorkingProfileWizard({
                 </details>
               </div>
             ) : null}
-            {step === 3 ? (
+            {step === LAST_STEP ? (
               <div
                 className={`${stepStyles.stepPanel} ${stepStyles.reviewPanel}`}
                 data-testid="specialist-profile-review-panel"
@@ -849,6 +938,14 @@ export function SpecialistWorkingProfileWizard({
                       </dd>
                     </div>
                   ) : null}
+                  {specialistPublicDraft
+                    ? partnerPublicReviewFactRows(specialistPublicDraft, "specialist").map((row) => (
+                        <div key={row.term}>
+                          <dt>{row.term}</dt>
+                          <dd>{row.value}</dd>
+                        </div>
+                      ))
+                    : null}
                 </dl>
                 <div className={stepStyles.reviewDirections}>
                   <strong>Направления</strong>
@@ -879,17 +976,17 @@ export function SpecialistWorkingProfileWizard({
             ) : null}
             <div
               className={
-                step === 2 ? stepStyles.contactsStepActions : stepStyles.stepActions
+                contactsStep ? stepStyles.contactsStepActions : stepStyles.stepActions
               }
               data-testid={
-                step === 2 ? "specialist-contacts-actions" : "specialist-step-actions"
+                contactsStep ? "specialist-contacts-actions" : "specialist-step-actions"
               }
               data-step-actions=""
               data-step-no-back={step === 0 ? "" : undefined}
             >
               <div
                 className={
-                  step === 2 ? stepStyles.contactsActionsLeft : stepStyles.stepActionsLeft
+                  contactsStep ? stepStyles.contactsActionsLeft : stepStyles.stepActionsLeft
                 }
               >
                 {step > 0 ? (
@@ -903,7 +1000,7 @@ export function SpecialistWorkingProfileWizard({
                     Назад
                   </button>
                 ) : null}
-                {step !== 2 ? (
+                {!contactsStep ? (
                   <button
                     type="button"
                     className={`${styles.btn} ${styles.btnQuiet}`}
@@ -917,10 +1014,10 @@ export function SpecialistWorkingProfileWizard({
               </div>
               <div
                 className={
-                  step === 2 ? stepStyles.contactsActionsRight : stepStyles.stepActionsRight
+                  contactsStep ? stepStyles.contactsActionsRight : stepStyles.stepActionsRight
                 }
               >
-                {(step === 1 || step === 2) && (
+                {step > 0 && step < LAST_STEP ? (
                   <button
                     type="button"
                     className={`${styles.btn} ${styles.btnQuiet}`}
@@ -930,7 +1027,7 @@ export function SpecialistWorkingProfileWizard({
                   >
                     Пропустить
                   </button>
-                )}
+                ) : null}
                 <button
                   type="button"
                   className={`${styles.btn} ${styles.btnDraft}`}
@@ -942,11 +1039,11 @@ export function SpecialistWorkingProfileWizard({
                 </button>
                 <button
                   type="submit"
-                  className={`${styles.btn} ${styles.btnPrimary} ${step !== 2 ? stepStyles.stepPrimaryBtn : ""}`}
+                  className={`${styles.btn} ${styles.btnPrimary} ${!contactsStep ? stepStyles.stepPrimaryBtn : ""}`}
                   data-step-action="primary"
                   disabled={saving}
                 >
-                  {step === 3 ? (
+                  {step === LAST_STEP ? (
                     "Сохранить профиль"
                   ) : (
                     <>

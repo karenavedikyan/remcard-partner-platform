@@ -4,7 +4,7 @@ export type BusinessWizardCopy = {
   kicker: string;
   journeyTitle: string;
   journeyIntro: string;
-  steps: [string, string, string, string];
+  steps: [string, string, string, string, string];
   basicsStepTitle: string;
   basicsRoleNote: string;
   basicsFormFootnote: string;
@@ -33,7 +33,7 @@ export function businessWizardCopy(partnerType: BusinessProfilePartnerType): Bus
       orgFieldHint: "Привычное название, без юридических реквизитов.",
       repFieldHint: "Кто ведёт кабинет и общается с партнёрами.",
       cityFieldHint: "Основной город. Остальные укажете в филиалах.",
-      steps: ["О магазине", "Ассортимент", "Связь и работа", "Проверка"],
+      steps: ["О магазине", "Ассортимент", "Для партнёров", "Связь и работа", "Проверка"],
       orgFieldLabel: "Название магазина",
       repFieldLabel: "Имя представителя",
       directionsStepTitle: "Чем вы занимаетесь?",
@@ -56,7 +56,7 @@ export function businessWizardCopy(partnerType: BusinessProfilePartnerType): Bus
     orgFieldHint: "Привычное название, без юридических реквизитов.",
     repFieldHint: "Кто ведёт кабинет и общается с партнёрами.",
     cityFieldHint: "Основной город. Остальные укажете в филиалах.",
-    steps: ["О компании", "Направления", "Связь и работа", "Проверка"],
+    steps: ["О компании", "Направления", "Для партнёров", "Связь и работа", "Проверка"],
     orgFieldLabel: "Название компании",
     repFieldLabel: "Имя представителя",
     directionsStepTitle: "Чем вы занимаетесь?",
@@ -70,13 +70,16 @@ export function businessWizardCopy(partnerType: BusinessProfilePartnerType): Bus
 export function businessStepPanelTitle(step: number, copy: BusinessWizardCopy): string {
   if (step === 0) return copy.basicsStepTitle;
   if (step === 1) return "Чем вы занимаетесь?";
-  if (step === 2) return "Как с вами связаться?";
-  if (step === 3) return "Всё верно?";
+  if (step === 2) return "Как вас видят партнёры";
+  if (step === 3) return "Как с вами связаться?";
+  if (step === 4) return "Всё верно?";
   return copy.steps[step] ?? "";
 }
 
 export function businessStepContextLabel(step: number): string {
   if (step === 0) return "Обязательные данные";
-  if (step === 3) return "Перед сохранением";
+  if (step === 4) return "Перед сохранением";
   return "Можно пропустить";
 }
+
+export const BUSINESS_WIZARD_LAST_STEP = 4;

@@ -14,6 +14,7 @@ import {
   catalogLineStatusText,
 } from "@/lib/profile-catalog-state";
 import { resolveEmployerWorkplaceKind } from "@/lib/cabinet-presentation/workplace-kind";
+import { partnerPublicFieldsFromProfile } from "@/lib/partner-public-profile/from-profile";
 import { type ProfileDraft } from "@/lib/profile-save";
 import {
   effectiveWorkingProductIds,
@@ -445,6 +446,7 @@ function ProfileEditorInner({
   const parseAreas = useCallback((): string[] => parseAreasFromText(areasText), [areasText]);
 
   const buildDraft = useCallback((): ProfileDraft => {
+  const publicFields = partnerPublicFieldsFromProfile(profile);
     return {
       displayName,
       catalogCity,
@@ -473,6 +475,13 @@ function ProfileEditorInner({
       partnershipContactPhone,
       partnershipContactEmail,
       partnerActivities,
+      tagline: publicFields.tagline,
+      experience: publicFields.experience,
+      team: publicFields.team,
+      segment: publicFields.segment,
+      brands: publicFields.brands,
+      partnerWorkingHours: publicFields.partnerWorkingHours,
+      partnerPublicTerms: publicFields.partnerPublicTerms,
     };
   }, [
     branchAddress,
@@ -490,6 +499,7 @@ function ProfileEditorInner({
     partnershipContactName,
     partnershipContactPhone,
     partnerActivities,
+    profile,
     primaryDirection,
     productCategoryIds,
     publicEmail,

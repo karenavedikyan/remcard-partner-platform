@@ -125,7 +125,7 @@ describe("BusinessWorkingProfileWizard step 0 explicit ON legacy", () => {
         partnerType="STORE"
         basicsEditable
         forceEditing
-        forceStep={3}
+        forceStep={4}
       />,
     );
     await user.click(screen.getByRole("button", { name: /Сохранить профиль/i }));
@@ -155,7 +155,7 @@ describe("BusinessWorkingProfileWizard step 0 explicit ON legacy", () => {
         partnerType="STORE"
         basicsEditable
         forceEditing
-        forceStep={3}
+        forceStep={4}
       />,
     );
     await user.click(screen.getByRole("checkbox"));

@@ -3,7 +3,9 @@ import { displayCategoryLabel } from "@/lib/category-display";
 import { masterDirectionLabel } from "@/lib/master-direction-label";
 import type { ProfileDraft } from "@/lib/profile-save";
 import type { PartnerTaxonomyItem, WorkingPrimaryDirection } from "@/lib/types";
+import { partnerPublicReviewFactRows } from "@/lib/partner-public-profile/review-facts";
 import type { BusinessWizardCopy } from "./wizard-copy";
+import type { BusinessProfilePartnerType } from "./eligibility";
 
 export type BusinessFactRow = { term: string; value: string };
 
@@ -91,6 +93,11 @@ export function businessWorkingProfileFactRows(
 
   const contactPerson = draft.partnershipContactName?.trim();
   if (contactPerson) rows.push({ term: "Контактное лицо", value: contactPerson });
+
+  const publicRole: BusinessProfilePartnerType = copy.kicker === "Магазин" ? "STORE" : "COMPANY";
+  rows.push(
+    ...partnerPublicReviewFactRows(draft, publicRole === "STORE" ? "store" : "company"),
+  );
 
   return rows;
 }

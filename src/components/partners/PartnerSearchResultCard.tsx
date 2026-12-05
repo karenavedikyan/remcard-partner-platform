@@ -28,6 +28,8 @@ import {
   searchResultIsPureAgent,
   searchResultLogoUrl,
   searchResultShortBio,
+  searchResultPartnerMetaLine,
+  searchResultPublicWorkTerms,
   searchResultTrustLineSegments,
 } from "@/lib/partner-search-presentation";
 import {
@@ -60,6 +62,8 @@ export type PartnerSearchResultCardProps = {
    * Directional agreements: always two cooperation lines (Нас рекомендуют / Мы рекомендуем).
    * Direction for the invite dialog comes from the row button — no in-dialog switcher.
    */
+  /** Wizard live preview: no invite, terms fetch, or footer actions. */
+  wizardPreview?: boolean;
   directionContext?: {
     audience?: PartnersHubAudience;
     viewerSide: PartnerSideProfile;
@@ -451,6 +455,7 @@ export function PartnerSearchResultCard({
   onInvite,
   onDetail,
   onPublicSummaryStateChange,
+  wizardPreview = false,
   directionContext,
 }: PartnerSearchResultCardProps) {
   const typeLabel = searchResultTypeLabel(partner);
@@ -475,10 +480,15 @@ export function PartnerSearchResultCard({
     if (detailFoot.mode === "callback") onDetail?.();
   };
 
-  const showCertificateProgramSummary = shouldRenderPartnerSearchInlineTermsPanel({
-    showAgentPublishedTerms: showPublishedTerms,
-    showPublicCertificatePolicy,
-  });
+  const metaLine = searchResultPartnerMetaLine(partner);
+  const publicWorkTerms = searchResultPublicWorkTerms(partner);
+
+  const showCertificateProgramSummary =
+    !wizardPreview &&
+    shouldRenderPartnerSearchInlineTermsPanel({
+      showAgentPublishedTerms: showPublishedTerms,
+      showPublicCertificatePolicy,
+    });
   const showTermsPanel = showCertificateProgramSummary;
   const termsVariant = partnerSearchInlineTermsVariant(showPublishedTerms);
   const showDiscountCell = showCertificateProgramSummary;
@@ -500,8 +510,8 @@ export function PartnerSearchResultCard({
   return (
     <article
       tabIndex={-1}
-      className={`${styles.modalResultCard} ${styles.pcCard}`}
-      data-testid="agent-partner-search-result-card"
+      className={`${styles.modalResultCard} ${styles.pcCard}${wizardPreview ? ` ${styles.pcCardWizardPreview}` : ""}`}
+      data-testid={wizardPreview ? "partner-wizard-public-preview-card" : "agent-partner-search-result-card"}
       data-partner-id={partner.id}
       data-cover-tone={coverTone}
     >
@@ -578,6 +588,22 @@ export function PartnerSearchResultCard({
           </p>
         ) : null}
 
+        {metaLine ? (
+          <p className={styles.pcMeta} data-testid="agent-partner-search-result-meta">
+            {metaLine}
+          </p>
+        ) : null}
+
+        {publicWorkTerms.length ? (
+          <ul className={styles.pcWorkTerms} data-testid="agent-partner-search-result-work-terms">
+            {publicWorkTerms.map((row) => (
+              <li key={row.label}>
+                <span>{row.label}</span> {row.value}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
         {trustSegments.length ? (
           <p className={styles.pcTrust} data-testid="agent-partner-search-result-trust">
             {trustSegments.map((segment) => {
@@ -647,7 +673,7 @@ export function PartnerSearchResultCard({
         ) : null}
       </div>
 
-      {showTermsPanel || pureAgent ? (
+      {!wizardPreview && (showTermsPanel || pureAgent) ? (
         <PartnerSearchResultCardFacts
           key={partner.id}
           partnerUserId={partner.id}
@@ -659,6 +685,7 @@ export function PartnerSearchResultCard({
         />
       ) : null}
 
+      {wizardPreview ? null : (
       <div className={styles.pcFoot} data-testid="agent-partner-search-result-foot">
         {showDetailControl ? (
           detailFoot.mode === "callback" ? (
@@ -723,6 +750,7 @@ export function PartnerSearchResultCard({
           </div>
         ) : null}
       </div>
+      )}
     </article>
   );
 }

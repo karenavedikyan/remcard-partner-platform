@@ -14,6 +14,7 @@ import {
   businessStepContextLabel,
   businessStepPanelTitle,
   businessWizardCopy,
+  BUSINESS_WIZARD_LAST_STEP,
 } from "@/lib/business-profile/wizard-copy";
 import { externalBusinessProfileIdentityShift } from "@/lib/business-profile/wizard-identity";
 import { isWorkingProfileDirty, profileDraftFromProfile } from "@/lib/profile-draft-sync";
@@ -39,13 +40,17 @@ import surfaceStyles from "./BusinessProfileSurface.module.css";
 import { ProfileSectionEmptyGate } from "@/components/profile/empty-state/ProfileSectionEmptyGate";
 import { businessProfileEmptyRole } from "@/components/profile/empty-state/profile-empty-copy";
 import { businessProfileShowEmptyIntro } from "@/components/profile/empty-state/business-profile-empty-intro";
+import { WorkingProfilePartnerPublicStep } from "@/components/profile/shared/WorkingProfilePartnerPublicStep";
 
 function wizardValidationScope(step: number): WorkingProfileValidationScope {
   if (step === 0) return "basics";
   if (step === 1) return "directions";
-  if (step === 2) return "contacts";
+  if (step === 2) return "partnerPublic";
+  if (step === 3) return "contacts";
   return "full";
 }
+
+const LAST_STEP = BUSINESS_WIZARD_LAST_STEP;
 
 const WORK_MODES = [
   { value: "", label: "Не указано" },
@@ -63,7 +68,7 @@ type Props = {
   onBasicsDirtyChange?: (dirty: boolean) => void;
   /** Dev-fixture only: open step editor without summary (visual QA). */
   forceEditing?: boolean;
-  /** Dev-fixture only: initial step index 0..3 (visual QA). */
+  /** Dev-fixture only: initial step index 0..4 (visual QA). */
   forceStep?: number;
 };
 
@@ -94,7 +99,7 @@ export function BusinessWorkingProfileWizard({
     formatAreasForTextField(profileDraftFromProfile(initialProfile).areas),
   );
   const [step, setStep] = useState(() =>
-    typeof forceStep === "number" ? Math.min(3, Math.max(0, forceStep)) : 0,
+    typeof forceStep === "number" ? Math.min(LAST_STEP, Math.max(0, forceStep)) : 0,
   );
   const [editing, setEditing] = useState(
     () =>
@@ -187,7 +192,8 @@ export function BusinessWorkingProfileWizard({
   };
 
   const persistServer = async (nextDraft: ProfileDraft): Promise<boolean> => {
-    const validationIntent: WorkingProfileValidationIntent = step < 3 ? "cabinet" : "activation";
+    const validationIntent: WorkingProfileValidationIntent =
+      step < LAST_STEP ? "cabinet" : "activation";
     const validationScope = wizardValidationScope(step);
     const saveOptions: WorkingSaveOptions = {
       partnerSearchTouched: partnerSearchTouchedRef.current,
@@ -250,7 +256,7 @@ export function BusinessWorkingProfileWizard({
   const skipStep = async () => {
     const next = draftWithAreas();
     const ok = await persistServer(next);
-    if (ok) setStep((s) => Math.min(3, s + 1));
+    if (ok) setStep((s) => Math.min(LAST_STEP, s + 1));
   };
 
   const onSubmitStep = async (e: FormEvent) => {
@@ -293,11 +299,9 @@ export function BusinessWorkingProfileWizard({
       if (ok) setStep(3);
       return;
     }
-    if (next.productCategoryIds.length === 0 && next.serviceSpecializationIds.length === 0) {
-      setBanner({
-        kind: "error",
-        text: "Заполните направления работы в профиле",
-      });
+    if (step === 3) {
+      const ok = await persistServer(next);
+      if (ok) setStep(4);
       return;
     }
     const ok = await persistServer(next);
@@ -384,7 +388,9 @@ export function BusinessWorkingProfileWizard({
     );
   }
 
-  const patternStep = step === 0 || step === 1 || step === 3;
+  const patternStep = step === 0 || step === 1 || step === LAST_STEP;
+  const contactsStep = step === 3;
+  const publicRole = partnerType === "STORE" ? "store" : "company";
   const showEmptyIntro = businessProfileShowEmptyIntro(savedSnapshot, { forceEditing });
 
   return (
@@ -429,7 +435,7 @@ export function BusinessWorkingProfileWizard({
                 >
                   <span className={styles.stepNumber}>{i < step ? "✓" : i + 1}</span>
                   <span>{label}</span>
-                  {i === 2 ? <small>необязательно</small> : null}
+                  {i > 0 && i < LAST_STEP ? <small>необязательно</small> : null}
                 </button>
               </li>
             ))}
@@ -443,7 +449,7 @@ export function BusinessWorkingProfileWizard({
           ref={stepCardRef}
           data-step-scroll-root
         >
-          {step === 2 ? (
+          {contactsStep ? (
             <div className={stepStyles.contactsCardTop}>
               <span className={stepStyles.contactsKicker} data-testid="business-profile-progress">
                 Шаг {step + 1} из {copy.steps.length}
@@ -457,7 +463,7 @@ export function BusinessWorkingProfileWizard({
               </span>
               <span
                 className={
-                  step === 3
+                  step === LAST_STEP
                     ? `${stepStyles.stepContextLabel} ${stepStyles.stepContextLabelReview}`
                     : stepStyles.stepContextLabel
                 }
@@ -570,6 +576,16 @@ export function BusinessWorkingProfileWizard({
               </div>
             ) : null}
             {step === 2 ? (
+              <WorkingProfilePartnerPublicStep
+                draft={workingDraft}
+                role={publicRole}
+                partnerType={partnerType}
+                labelByKey={directionLabelByKey}
+                disabled={!basicsEditable || saving}
+                onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
+              />
+            ) : null}
+            {contactsStep ? (
               <div
                 className={stepStyles.contactsPanel}
                 data-testid="business-profile-contacts-panel"
@@ -672,7 +688,7 @@ export function BusinessWorkingProfileWizard({
                 </details>
               </div>
             ) : null}
-            {step === 3 ? (
+            {step === LAST_STEP ? (
               <div
                 className={`${stepStyles.stepPanel} ${stepStyles.reviewPanel}`}
                 data-testid="business-profile-review-panel"
@@ -710,13 +726,13 @@ export function BusinessWorkingProfileWizard({
               </div>
             ) : null}
             <div
-              className={step === 2 ? stepStyles.contactsStepActions : stepStyles.stepActions}
-              data-testid={step === 2 ? "business-contacts-actions" : "business-step-actions"}
+              className={contactsStep ? stepStyles.contactsStepActions : stepStyles.stepActions}
+              data-testid={contactsStep ? "business-contacts-actions" : "business-step-actions"}
               data-step-actions=""
               data-step-no-back={step === 0 ? "" : undefined}
             >
               <div
-                className={step === 2 ? stepStyles.contactsActionsLeft : stepStyles.stepActionsLeft}
+                className={contactsStep ? stepStyles.contactsActionsLeft : stepStyles.stepActionsLeft}
               >
                 {step > 0 ? (
                   <button
@@ -729,7 +745,7 @@ export function BusinessWorkingProfileWizard({
                     Назад
                   </button>
                 ) : null}
-                {step !== 2 ? (
+                {!contactsStep ? (
                   <button
                     type="button"
                     className={`${styles.btn} ${styles.btnQuiet}`}
@@ -743,10 +759,10 @@ export function BusinessWorkingProfileWizard({
               </div>
               <div
                 className={
-                  step === 2 ? stepStyles.contactsActionsRight : stepStyles.stepActionsRight
+                  contactsStep ? stepStyles.contactsActionsRight : stepStyles.stepActionsRight
                 }
               >
-                {(step === 1 || step === 2) && (
+                {step > 0 && step < LAST_STEP ? (
                   <button
                     type="button"
                     className={`${styles.btn} ${styles.btnQuiet}`}
@@ -756,7 +772,7 @@ export function BusinessWorkingProfileWizard({
                   >
                     Пропустить
                   </button>
-                )}
+                ) : null}
                 <button
                   type="button"
                   className={`${styles.btn} ${styles.btnDraft}`}
@@ -768,11 +784,11 @@ export function BusinessWorkingProfileWizard({
                 </button>
                 <button
                   type="submit"
-                  className={`${styles.btn} ${styles.btnPrimary} ${step !== 2 ? stepStyles.stepPrimaryBtn : ""}`}
+                  className={`${styles.btn} ${styles.btnPrimary} ${!contactsStep ? stepStyles.stepPrimaryBtn : ""}`}
                   data-step-action="primary"
                   disabled={saving || !basicsEditable}
                 >
-                  {step === 3 ? "Сохранить профиль" : "Продолжить →"}
+                  {step === LAST_STEP ? "Сохранить профиль" : "Продолжить →"}
                 </button>
               </div>
             </div>

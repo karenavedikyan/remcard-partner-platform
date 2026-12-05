@@ -3,7 +3,7 @@ import { formatPhoneForDisplay } from "@/lib/contact-phone-display";
 import { masterDirectionLabel } from "@/lib/master-direction-label";
 import { ONBOARDING_STAGES } from "@/lib/onboarding-stages";
 import { partnerTypeLabel } from "@/lib/profile-overview-display";
-import type { ProfileDraft } from "@/lib/profile-save";
+import { emptyPartnerPublicDraftSlice, type ProfileDraft } from "@/lib/profile-save";
 import type { ProProfileResponse } from "@/lib/types";
 import { buildBranchPreviewModel } from "@/lib/branch-catalog-preview";
 import { emptyBranchContactsForm } from "@/lib/branch-public-contacts";
@@ -281,6 +281,7 @@ export function buildModerationOrgCatalogPreviewInput(org: ModerationOrgDetail):
     partnershipContactPhone: "",
     partnershipContactEmail: "",
     partnerActivities: [],
+    ...emptyPartnerPublicDraftSlice(),
   };
 
   const profile = {

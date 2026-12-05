@@ -1,3 +1,5 @@
+import { normalizePartnerPublicTerms, termsPatchEqual } from "@/lib/partner-public-profile/fields";
+import { partnerPublicFieldsFromProfile } from "@/lib/partner-public-profile/from-profile";
 import type { ProfileDraft } from "@/lib/profile-save";
 import { normalizeAreasList, resolveWorkingAreasForDraft } from "@/lib/profile-working-areas";
 import type { ProProfileResponse, WorkingProfileDto } from "@/lib/types";
@@ -37,6 +39,7 @@ export function profileDraftFromProfile(profile: ProProfileResponse): ProfileDra
   const w = profile.workingProfile;
   const catalogOnOrg = profile.catalogPublication?.catalogEntity === "organization";
   const org = profile.organization;
+  const publicFields = partnerPublicFieldsFromProfile(profile);
   return {
     displayName: u.displayName ?? "",
     catalogPublicName: catalogOnOrg ? (org?.name ?? "") : catalogPublicNameFromGetUser(u),
@@ -46,9 +49,7 @@ export function profileDraftFromProfile(profile: ProProfileResponse): ProfileDra
     showFullName: u.showFullName ?? false,
     catalogImageUrl: catalogOnOrg ? (org?.logoUrl ?? "") : (u.photoUrl ?? ""),
     city: u.city ?? "",
-    description: catalogOnOrg
-      ? (profile.organization?.description ?? "")
-      : (u.description ?? ""),
+    description: publicFields.description,
     partnerType: u.partnerType ?? "MASTER",
     specializations: catalogOnOrg
       ? [...(profile.organization?.specializations ?? [])]
@@ -73,6 +74,13 @@ export function profileDraftFromProfile(profile: ProProfileResponse): ProfileDra
     partnershipContactPhone: nullableString(w?.partnershipContactPhone),
     partnershipContactEmail: nullableString(w?.partnershipContactEmail),
     partnerActivities: [...(u.partnerActivities ?? [])],
+    tagline: publicFields.tagline,
+    experience: publicFields.experience,
+    team: publicFields.team,
+    segment: publicFields.segment,
+    brands: publicFields.brands,
+    partnerWorkingHours: publicFields.partnerWorkingHours,
+    partnerPublicTerms: publicFields.partnerPublicTerms,
   };
 }
 
@@ -104,6 +112,13 @@ const DRAFT_KEYS: (keyof ProfileDraft)[] = [
   "showFullName",
   "catalogImageUrl",
   "partnerActivities",
+  "tagline",
+  "experience",
+  "team",
+  "segment",
+  "brands",
+  "partnerWorkingHours",
+  "partnerPublicTerms",
 ];
 
 function normalizeDraft(draft: ProfileDraft): ProfileDraft {
@@ -132,6 +147,13 @@ function normalizeDraft(draft: ProfileDraft): ProfileDraft {
     navigatorStageIds: [...draft.navigatorStageIds].sort(),
     areas: [...normalizeAreasList(draft.areas)].sort(),
     partnerActivities: [...draft.partnerActivities].sort(),
+    tagline: draft.tagline.trim(),
+    experience: draft.experience.trim(),
+    team: draft.team.trim(),
+    segment: draft.segment.trim(),
+    brands: [...draft.brands].sort(),
+    partnerWorkingHours: draft.partnerWorkingHours.trim(),
+    partnerPublicTerms: normalizePartnerPublicTerms(draft.partnerPublicTerms),
   };
 }
 
@@ -150,6 +172,10 @@ export function profileDraftsEqual(a: ProfileDraft, b: ProfileDraft): boolean {
   for (const key of DRAFT_KEYS) {
     if (key === "primaryDirection") {
       if (!primaryEqual(left.primaryDirection, right.primaryDirection)) return false;
+      continue;
+    }
+    if (key === "partnerPublicTerms") {
+      if (!termsPatchEqual(left.partnerPublicTerms, right.partnerPublicTerms)) return false;
       continue;
     }
     const lv = left[key];

@@ -1,3 +1,9 @@
+import {
+  partnerPublicTermFields,
+  partnerExperienceLabel,
+  partnerTeamLabel,
+  partnerSegmentLabel,
+} from "@/lib/partner-public-profile/fields";
 import type { PartnerSearchResult } from "@/lib/types";
 import { searchResultPublicKind } from "@/lib/agent-r04/partner-search-meta";
 
@@ -131,6 +137,39 @@ export function searchResultCardStagesSnippet(partner: PartnerSearchResult): str
   if (!stages.length) return null;
   const head = stages.slice(0, 2).join(" · ");
   return stages.length > 2 ? `${head} и ещё ${stages.length - 2}` : head;
+}
+
+export function searchResultPartnerMetaLine(partner: PartnerSearchResult): string | null {
+  return (
+    partnerPublicFactsLineFromSearch(partner) ||
+    null
+  );
+}
+
+function partnerPublicFactsLineFromSearch(partner: PartnerSearchResult): string {
+  const parts: string[] = [];
+  const exp = partnerExperienceLabel(partner.experience);
+  if (exp) parts.push(`Опыт ${exp}`);
+  const team = partnerTeamLabel(partner.team);
+  if (team) parts.push(team);
+  const seg = partnerSegmentLabel(partner.segment);
+  if (seg) parts.push(seg);
+  return parts.join(" · ");
+}
+
+export function searchResultPublicWorkTerms(
+  partner: PartnerSearchResult,
+): { label: string; value: string }[] {
+  const terms = partner.terms;
+  if (!terms) return [];
+  const role = partnerIsStoreKind(partner) ? "store" : "specialist";
+  const fields = partnerPublicTermFields(role);
+  const out: { label: string; value: string }[] = [];
+  for (const field of fields) {
+    const value = terms[field.key]?.trim();
+    if (value) out.push({ label: field.label, value });
+  }
+  return out;
 }
 
 export function partnerIsStoreKind(partner: PartnerSearchResult): boolean {
