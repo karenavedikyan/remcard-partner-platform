@@ -1,0 +1,54 @@
+/* Продавцы и цены одного товара — блок «Где купить» на странице товара (catalog-offers.js). */
+.rcof__maker b { color: var(--ink); }
+.rcof { margin-top: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.rcof__head { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.rcof__head h3 { font-size: var(--text-base); line-height: 1.3; }
+.rcof__cities { margin-top: .6rem; }
+.rcof__cities .chip { min-height: 36px; }
+.rcof__list { list-style: none; margin: .75rem 0 0; padding: 0; display: grid; gap: .5rem; }
+.rcof__row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "who price pick" "av price pick"; align-items: center; column-gap: .75rem; row-gap: .1rem; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); }
+.rcof__row.is-on { border-color: var(--green); background: var(--green-soft); }
+.rcof__who { grid-area: who; min-width: 0; }
+.rcof__who b { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; font-size: var(--text-sm); }
+.rcof__who b a { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.rcof__who b a:hover { text-decoration-color: currentColor; }
+.rcof__who small { display: block; color: var(--muted); font-size: var(--text-xs); font-weight: 600; overflow-wrap: anywhere; }
+.rcof__who small .i { width: 12px; height: 12px; vertical-align: -2px; }
+.rcof__demo { font-size: 11px; padding: .05rem .4rem; font-weight: 700; }
+.rcof__av { grid-area: av; font-size: var(--text-xs); font-weight: 700; color: var(--green); }
+.rcof__price { grid-area: price; text-align: right; font-size: var(--text-base); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rcof__price small { display: block; font-size: 11px; font-weight: 700; color: var(--green); }
+.rcof__row .btn { grid-area: pick; min-height: 40px; min-width: 96px; justify-content: center; }
+.rcof__row .btn .i { width: 14px; height: 14px; }
+.rcof__note { margin-top: .75rem; }
+.rcof__seller > div { min-width: 0; }
+@media (max-width: 520px) {
+  .rcof { padding: .85rem; }
+  .rcof__row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who price" "av pick"; row-gap: .45rem; }
+  .rcof__row .btn { min-height: 44px; }
+}
+.rcof__mine{margin-left:.4rem}
+.rcof__cityhint{margin:.25rem 0 .5rem}
+.rcof__meta { grid-area: av; display: flex; gap: .2rem .7rem; flex-wrap: wrap; align-items: center; }
+.rcof__av.is-out { color: var(--muted); }
+.rcof__rate { font-size: var(--text-xs); font-weight: 600; color: var(--muted); display: inline-flex; align-items: center; gap: .2rem; }
+.rcof__rate .i { width: 12px; height: 12px; color: var(--amber); }
+.rcof__mine { margin-left: 0; }
+/* п. 15: город клиента в шапке каталога и порционный показ списка */
+.cityb { display: inline-flex; align-items: center; gap: .35rem; padding: 0 .75rem; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); min-height: 44px; flex-shrink: 0; }
+.cityb .i { width: 16px; height: 16px; color: var(--muted); flex-shrink: 0; }
+.cityb select { border: 0; background: transparent; font: inherit; font-weight: 700; font-size: var(--text-sm); color: inherit; min-height: 42px; max-width: 11rem; }
+.shop-more { display: flex; flex-direction: column; align-items: center; gap: .6rem; margin: 1.25rem 0 .5rem; }
+.shop-more .btn { min-height: 44px; min-width: 220px; justify-content: center; }
+@media (max-width: 760px) {
+  .cityb { order: 3; flex: 1 1 100%; }
+  .cityb select { flex: 1; max-width: none; }
+}
+@media (max-width: 760px) {
+  .shop-bar__r { min-width: 0; }
+  .shop-bar__r > .chip { flex-shrink: 0; }
+  .shop-bar__r { flex-wrap: wrap; justify-content: flex-start; }
+  .shop-bar__r > .seg { margin-left: auto; }
+  .shop-bar__r #shop-sort { order: 3; flex: 1 1 100%; min-width: 0; max-width: 100%; min-height: 44px; }
+}
+.good__seller[data-testid="good-sellers"] .i { color: var(--muted); }
