@@ -79,49 +79,172 @@
   font-weight: 600;
 }
 
-.mediaGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.mediaTile {
-  border: 1px dashed var(--line, rgba(128, 128, 128, 0.35));
+.logoBlock {
+  border: 1px dashed var(--line, rgba(128, 128, 128, 0.4));
   border-radius: 12px;
   padding: 12px;
   display: grid;
   gap: 8px;
   font-size: 13px;
+  margin: 12px 0 0;
 }
 
-.mediaTile strong {
+.logoBlock strong {
   font-size: 14px;
 }
 
-.mediaTile p {
+.logoBlock p {
   margin: 0;
   opacity: 0.75;
   line-height: 1.35;
 }
 
-.mediaBtn {
-  display: inline-flex;
-  align-self: flex-start;
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--line, rgba(128, 128, 128, 0.35));
-  font-size: 13px;
-  opacity: 0.55;
+.logoThumb {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--line, rgba(128, 128, 128, 0.4));
 }
 
-.mediaLink {
-  display: inline-flex;
-  align-self: flex-start;
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--line, rgba(128, 128, 128, 0.35));
+.mediaActionBtn {
+  justify-self: flex-start;
+  min-height: 44px;
+  width: auto;
+}
+
+.portfolio {
+  border: 1px solid var(--line, rgba(128, 128, 128, 0.28));
+  border-radius: 14px;
+  padding: 14px;
+  margin: 12px 0 0;
+  display: grid;
+  gap: 10px;
+}
+
+.portfolioHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.portfolioHead span {
   font-size: 13px;
-  text-decoration: none;
+  opacity: 0.7;
+}
+
+.portfolio > p {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.75;
+  line-height: 1.4;
+}
+
+.portfolioEmpty {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+.portfolioGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+
+@media (min-width: 640px) {
+  .portfolioGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.portfolioItem {
+  margin: 0;
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line, rgba(128, 128, 128, 0.28));
+  display: grid;
+  align-content: start;
+}
+
+.portfolioItemMain {
+  outline: 2px solid var(--accent-fill, #e46f78);
+  outline-offset: -2px;
+}
+
+.portfolioItem img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  display: block;
+}
+
+.portfolioBadge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #b8232f;
+  color: #fff;
+  font-weight: 600;
+}
+
+.portfolioItem figcaption {
+  display: grid;
+  gap: 4px;
+  padding: 6px;
+}
+
+.portfolioItemBtn {
+  width: 100%;
+  min-height: 36px;
+  font-size: 12px;
+  padding: 4px 8px;
+}
+
+.portfolioAdd {
+  min-height: 132px;
+  border: 1px dashed var(--line, rgba(128, 128, 128, 0.5));
+  border-radius: 10px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  font-size: 13px;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.portfolioAddBusy {
+  opacity: 0.75;
+  cursor: wait;
+}
+
+.portfolioAdd span {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.inlineError {
+  margin: 0;
+  font-size: 13px;
+  color: var(--danger, #b8232f);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .autoNote {
@@ -141,8 +264,7 @@
     order: -1;
   }
 
-  .twoCol,
-  .mediaGrid {
+  .twoCol {
     grid-template-columns: 1fr;
   }
 }

@@ -6,6 +6,7 @@ import { useScrollMessageIntoView, useScrollToStepTop } from "@/hooks/useScrollT
 import { formatPhoneForDisplay } from "@/lib/contact-phone-display";
 import { RemcardApiError } from "@/lib/api-client";
 import { refreshProfile } from "@/lib/profile-save";
+import { profileDraftFromProfile } from "@/lib/profile-draft-sync";
 import {
   discardSpecialistProfileDraft,
   fetchSpecialistProfileDraft,
@@ -31,6 +32,7 @@ import { partnerPublicFieldsFromProfile } from "@/lib/partner-public-profile/fro
 import {
   mergePartnerPublicIntoDraft,
   patchPartnerPublicFieldsIfDirty,
+  persistPartnerPublicLogoIfDirty,
 } from "@/lib/partner-public-profile/persist";
 import { partnerPublicReviewFactRows } from "@/lib/partner-public-profile/review-facts";
 import {
@@ -166,6 +168,7 @@ export function SpecialistWorkingProfileWizard({
   const [specialistNotice, setSpecialistNotice] = useState("");
   const phoneRef = useRef<AgentPhoneFieldHandle>(null);
   const profileRef = useRef<ProProfileResponse | null>(null);
+  const [partnerLogoUrl, setPartnerLogoUrl] = useState("");
   const [publicSlice, setPublicSlice] = useState(() =>
     partnerPublicFieldsFromProfile({
       organization: null,
@@ -214,6 +217,7 @@ export function SpecialistWorkingProfileWizard({
         if (profile?.user) {
           profileRef.current = profile;
           setPublicSlice(partnerPublicFieldsFromProfile(profile));
+          setPartnerLogoUrl(profileDraftFromProfile(profile).catalogImageUrl);
         }
       } catch {
         profileRef.current = null;
@@ -259,6 +263,10 @@ export function SpecialistWorkingProfileWizard({
     setBanner(null);
     try {
       if (profileRef.current?.user) {
+        profileRef.current = await persistPartnerPublicLogoIfDirty(
+          profileRef.current,
+          partnerLogoUrl,
+        );
         profileRef.current = await patchPartnerPublicFieldsIfDirty(profileRef.current, publicSlice);
       }
       const res = await patchSpecialistProfileDraft({
@@ -377,6 +385,10 @@ export function SpecialistWorkingProfileWizard({
     setBanner(null);
     try {
       if (profileRef.current?.user) {
+        profileRef.current = await persistPartnerPublicLogoIfDirty(
+          profileRef.current,
+          partnerLogoUrl,
+        );
         profileRef.current = await patchPartnerPublicFieldsIfDirty(profileRef.current, publicSlice);
       }
       await finishSpecialistProfile({ expectedVersion: version });
@@ -586,6 +598,7 @@ export function SpecialistWorkingProfileWizard({
     productCategoryIds: [] as string[],
     serviceSpecializationIds: draft.serviceSpecializationIds ?? [],
     navigatorStageIds: draft.navigatorStageIds ?? [],
+    catalogImageUrl: partnerLogoUrl,
   };
   const showEmptyIntro =
     hydrateOk && !profileComplete && !hasDraft && !initialWizardRevealed;
@@ -837,6 +850,9 @@ export function SpecialistWorkingProfileWizard({
                 partnerType="MASTER"
                 disabled={saving}
                 onChange={(patch) => {
+                  if (patch.catalogImageUrl !== undefined) {
+                    setPartnerLogoUrl(patch.catalogImageUrl);
+                  }
                   setPublicSlice((prev) => ({
                     tagline: patch.tagline ?? prev.tagline,
                     description: patch.description ?? prev.description,

@@ -34,6 +34,8 @@ export function buildPartnerSearchPreviewFromDraft(input: {
   draft: ProfileDraft;
   partnerType: "STORE" | "COMPANY" | "MASTER";
   labelByKey?: Map<string, string>;
+  portfolioCount?: number;
+  portfolioCoverUrl?: string | null;
   taxonomy?: {
     products?: PartnerTaxonomyItem[];
     services?: PartnerTaxonomyItem[];
@@ -65,7 +67,7 @@ export function buildPartnerSearchPreviewFromDraft(input: {
     id: "wizard-preview",
     displayName: title,
     city: draft.city.trim() || null,
-    photoUrl: null,
+    photoUrl: draft.catalogImageUrl.trim() || null,
     description: draft.description.trim() || null,
     specializations: [],
     badges: [],
@@ -80,7 +82,7 @@ export function buildPartnerSearchPreviewFromDraft(input: {
     workingServiceLabels: services,
     workingStageLabels: stages,
     registeredAt: new Date().toISOString(),
-    portfolioCount: 0,
+    portfolioCount: input.portfolioCount ?? 0,
     recommendedByCount: 0,
     tagline: draft.tagline.trim() || null,
     experience: draft.experience.trim() || null,
