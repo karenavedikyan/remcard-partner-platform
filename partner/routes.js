@@ -407,7 +407,7 @@ const WQ = [
     render: (i) => `<div class="rt-picks rt-picks--2">${EST().stages.map((s) => pick(i.stage === s.id, `<b>${s.label}</b><span>${s.desc}</span>${s.cost !== 1 ? `<em class="rt-pick-tag ${s.cost > 1 ? "is-up" : "is-down"}">${pctRu(s.cost)}</em>` : ""}`, `stage:${s.id}`)).join("")}</div>` },
   { id: "segment", title: "Какой уровень ремонта?", auto: true, valid: (i) => !!i.segment,
     render: (i) => `<div class="rt-picks rt-picks--2">${EST().segments.map((s) => { const c = estFor({ ...i, style: null }, s.id), k = i.scope === "room" && i.roomType ? by(EST().rooms, i.roomType).factor || 0.15 : 1; return pick(i.segment === s.id, `${s.popular ? '<span class="pill accent">Чаще всего</span>' : ""}<b class="rt-pick-lg">${s.label}</b><span>${s.desc}</span><strong>≈ ${moneyShort(c.total * k)} · ${duration(k !== 1 ? Math.max(14, c.days * k) : c.days)}</strong>`, `segment:${s.id}`); }).join("")}</div>` },
-  { id: "style", title: "Какой стиль нравится?", hint: "Если заказчик уже определился. Стиль влияет на цену материалов.", optional: true, valid: () => true,
+  { id: "style", title: "Какой стиль нравится?", hint: "Если заказчик уже определился. Стиль влияет на цену материалов.", optional: true, auto: true, valid: () => true,
     render: (i) => `<div class="rt-styles">${EST().styles.map((s) => `<button type="button" class="rt-style ${i.style === s.id ? "is-on" : ""}" data-rt-action="wq:style:${s.id}" aria-pressed="${i.style === s.id}"><span class="rt-style-img"><img src="../client/assets/styles/${s.id}.webp" alt="" loading="lazy"></span><span class="rt-style-body"><b>${s.label}</b><em>${s.cost === 1 ? "базовая цена" : `${pctRu(s.cost)} к материалам`}</em></span></button>`).join("")}</div>` },
   { id: "options", title: "Что-то из этого нужно?", hint: "Можно несколько", optional: true, valid: () => true,
     render: (i) => `<div class="rt-picks rt-picks--2">${EST().options.map((o) => pick(i.options.includes(o.id), `<span class="rt-pick-box">${ic("check")}</span><span class="rt-pick-grow"><b>${o.label}</b><span>+${fmt(o.perM2)} ₽/м²</span></span>`, `opt:${o.id}`, "rt-pick--check")).join("")}</div>` },
@@ -879,7 +879,7 @@ export function hydrateRoutes(config) {
         else if (a === "rooms") { if (+b === 5 && i.rooms < 5) i.rooms = 5; else { i.rooms = +b; adv = +b < 5; } }
         else if (a === "stage") { i.stage = b; adv = true; }
         else if (a === "segment") { i.segment = b; adv = true; }
-        else if (a === "style") i.style = i.style === b ? null : b;
+        else if (a === "style") { if (i.style === b) i.style = null; else { i.style = b; adv = true; } }
         else if (a === "opt") i.options = i.options.includes(b) ? i.options.filter((o) => o !== b) : [...i.options, b];
         else if (a === "furn") { i.furniture = b; adv = true; }
         else if (a === "appl") { i.appliance = b; adv = true; }
