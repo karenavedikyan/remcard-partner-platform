@@ -326,20 +326,20 @@ const PAGE_DEFS = [
   { n: 168, id: "partner:company:goods-supplier", title: "Кабинет компании · каталог · каталог поставщика", zone: "partner", r2: false, partnerRole: "company", partnerSection: "goods", goodsView: "supplier" },
   { n: 169, id: "partner:company:goods-supplier-apply", title: "Кабинет компании · каталог · заявка на статус поставщика", zone: "partner", r2: false, partnerRole: "company", partnerSection: "goods", goodsView: "apply" },
   { n: 170, id: "admin:suppliers", title: "Админ · поставщики", zone: "admin", adminView: "suppliers" },
-  { n: 171, id: "partner:specialist:routes", title: "Кабинет специалиста · Маршруты", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "list" },
-  { n: 172, id: "partner:specialist:routes-new", title: "Кабинет специалиста · Маршруты · новый маршрут", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "new" },
-  { n: 173, id: "partner:specialist:routes-overview", title: "Кабинет специалиста · Маршрут · обзор", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "overview" },
-  { n: 174, id: "partner:specialist:routes-stages", title: "Кабинет специалиста · Маршрут · мои этапы", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "stages" },
-  { n: 175, id: "partner:specialist:routes-stage", title: "Кабинет специалиста · Маршрут · этап", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "stage" },
-  { n: 176, id: "partner:specialist:routes-calcs", title: "Кабинет специалиста · Маршрут · расчёты и смета", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "calcs" },
-  { n: 177, id: "partner:specialist:routes-calc", title: "Кабинет специалиста · Маршрут · расчёт (калькулятор и свой расчёт)", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "calc" },
-  { n: 178, id: "partner:specialist:routes-team", title: "Кабинет специалиста · Маршрут · команда", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "team" },
-  { n: 179, id: "partner:specialist:routes-money", title: "Кабинет специалиста · Маршрут · деньги и фонд оплаты", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "money" },
-  { n: 180, id: "partner:specialist:routes-files", title: "Кабинет специалиста · Маршрут · файлы", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "files" },
-  { n: 181, id: "partner:specialist:routes-tasks", title: "Кабинет специалиста · Маршруты · мои задачи", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "tasks" },
-  { n: 182, id: "partner:specialist:routes-rates", title: "Кабинет специалиста · Маршруты · мои расценки", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "rates" },
-  { n: 183, id: "partner:company:routes", title: "Кабинет компании · Маршруты", zone: "partner", r2: false, partnerRole: "company", partnerSection: "routes", routesView: "list" },
-  { n: 184, id: "partner:specialist:routes-offer", title: "Кабинет специалиста · Маршрут · коммерческое предложение", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "offer" },
+  { n: 171, id: "partner:specialist:routes", title: "Кабинет специалиста · Проекты", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "list" },
+  { n: 172, id: "partner:specialist:routes-new", title: "Кабинет специалиста · Проекты · новый проект", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "new" },
+  { n: 173, id: "partner:specialist:routes-overview", title: "Кабинет специалиста · Проект · обзор", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "overview" },
+  { n: 174, id: "partner:specialist:routes-stages", title: "Кабинет специалиста · Проект · мои этапы", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "stages" },
+  { n: 175, id: "partner:specialist:routes-stage", title: "Кабинет специалиста · Проект · этап", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "stage" },
+  { n: 176, id: "partner:specialist:routes-calcs", title: "Кабинет специалиста · Проект · расчёты и смета", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "calcs" },
+  { n: 177, id: "partner:specialist:routes-calc", title: "Кабинет специалиста · Проект · расчёт (калькулятор и свой расчёт)", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "calc" },
+  { n: 178, id: "partner:specialist:routes-team", title: "Кабинет специалиста · Проект · команда", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "team" },
+  { n: 179, id: "partner:specialist:routes-money", title: "Кабинет специалиста · Проект · деньги и фонд оплаты", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "money" },
+  { n: 180, id: "partner:specialist:routes-files", title: "Кабинет специалиста · Проект · файлы", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "files" },
+  { n: 181, id: "partner:specialist:routes-tasks", title: "Кабинет специалиста · Проекты · мои задачи", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "tasks" },
+  { n: 182, id: "partner:specialist:routes-rates", title: "Кабинет специалиста · Проекты · мои расценки", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "rates" },
+  { n: 183, id: "partner:company:routes", title: "Кабинет компании · Проекты", zone: "partner", r2: false, partnerRole: "company", partnerSection: "routes", routesView: "list" },
+  { n: 184, id: "partner:specialist:routes-offer", title: "Кабинет специалиста · Проект · коммерческое предложение", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "offer" },
 ];
 // TOTAL 184
 
@@ -360,7 +360,7 @@ const PAGE_STATUS_DEFS = {
 const PAGE_STATUS_ORDER = ["todo", "wip", "change", "done"];
 const R2_NOTE = "Релиз 2: в коде нет";
 const SUPPLIER_NOTE = "П. 16 плана: бэкенд пишет Cursor (не принят), экраны не начаты";
-const ROUTES_NOTE = "Маршруты: новый раздел, на проде нет. Согласуется в прототипе, выпуск этапами М1–М5";
+const ROUTES_NOTE = "Проекты: новый раздел, на проде нет. Согласуется в прототипе, выпуск этапами М1–М5";
 const ORDERS_NOTE = "Этап 2 каталога, заявки клиентов: в коде нет";
 const AGENT_NA_NOTE = "У агента раздел недоступен, отдельной страницы нет";
 const PAGE_STATUS = {
@@ -641,7 +641,7 @@ for (const p of PAGE_DEFS) {
     return id === "orders" || id === "exchange" || id === "site" || id === "suppliers" ? id : null;
   }
 
-  /** Раздел «Маршруты»: подстраница по открытому экрану (см. partner/routes.js, атрибут data-rt-page). */
+  /** Раздел «Проекты»: подстраница по открытому экрану (см. partner/routes.js, атрибут data-rt-page). */
   function readRoutesView() {
     return document.querySelector('[data-testid="routes-section"]')?.getAttribute("data-rt-page") || null;
   }

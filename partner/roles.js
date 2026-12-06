@@ -62,7 +62,7 @@ import { hydrateMobileNavigation } from "./mobile-navigation.js?v=routes-1";
 import { renderCareSection, careHomeTeaser, hydrateCareServices } from "./care-services.js?v=care2";
 import { renderProcurementSection, procurementHomeTeaser, hydrateProcurement } from "./procurement.js?v=proc5";
 import { renderProductCatalog, hydrateProductCatalog } from "./product-catalog.js?v=sa14";
-import { renderRoutes, hydrateRoutes, routesHomeToday, routesHome, routesHomeHello, routesHomeDay, routesClientBlock, primeRoutesView } from "./routes.js?v=rt22";
+import { renderRoutes, hydrateRoutes, routesHomeToday, routesHome, routesHomeHello, routesHomeDay, routesClientBlock, primeRoutesView } from "./routes.js?v=rt23";
 const routesRoleOn = () => ["specialist", "company"].includes(i.role);
 import { renderClientAppeals, clientAppealsPageTitle, clientAppealsPageMuted, clientAppealsHeaderPill, clientAppealsSubpageBack, hydrateClientAppeals, openClientAppealFromLegacy, resetClientAppealsNav, primeClientAppealsView, primeClientAppealsScan, primeClientAppealsRepairObject, primeAgentObserverClientsFlow, refreshClientPurchaseLedgerForWallet, renderPayProfileReturnBanner, resumePayProfileCategoriesTrip, clearPayProfileReturnContext, getPayProfileReturnContext, clearAllPayProfileReturnContexts, buildClientAppealsStandaloneEmbedCtx, restoreClientAppealsRepairState, snapshotClientAppealsRepairState } from "./client-appeals.js?v=ca42-routes";
 import { referredPartnerSnapshots } from "./client-appeals.js?v=ca42-routes";
@@ -2140,7 +2140,7 @@ var z = document.querySelector("#app"),
   Be = {
     wallet: ["Кошелёк", "wallet"],
     home: ["Главная", "house"],
-    routes: ["Маршруты", "route"],
+    routes: ["Проекты", "route"],
     partners: ["Партнёры", "handshake"],
     clients: ["Клиенты", "users-round"],
     recommendations: ["Сертификаты", "ticket"],
@@ -4371,7 +4371,7 @@ function La() {
         ? procurementHomeTeaser(careConfig()) + careHomeTeaser(careConfig())
         : "";
     const routesToday = routesRoleOn() ? routesHomeToday({ ...careConfig(), empty: emptyStateActive("routes") }) : "";
-    /* Главная специалиста собрана вокруг его работы: что сделать сейчас, дела, маршруты, деньги, клиенты. */
+    /* Главная специалиста собрана вокруг его работы: что сделать сейчас, дела, проекты, деньги, клиенты. */
     if (i.role === "specialist") return routesHome({ ...careConfig(), empty: emptyStateActive("routes"), certs: i.records.length }) + r2Teasers;
     return routesToday + legacyLa() + r2Teasers;
   }
