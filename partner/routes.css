@@ -946,9 +946,9 @@
   .rt-ring{width:84px;height:84px}
   .rt-ring strong{font-size:1.375rem}
   .rt-hero h2{font-size:1.375rem}
-  .rt-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3)}
-  .rt-fact{padding:0;margin:0;border-right:0}
-  .rt-fact strong{font-size:1.0625rem;white-space:normal}
+  .rt-facts{display:grid;grid-template-columns:max-content max-content minmax(0,1fr);gap:var(--s3) var(--s5);align-items:start}
+  .rt-fact{padding:0;margin:0;border-right:0;align-content:start}
+  .rt-fact strong{font-size:1.0625rem}
   .rt-now{grid-template-columns:auto minmax(0,1fr)}
   .rt-now-ico{width:44px;height:44px;border-radius:12px;box-shadow:none;align-self:start}
   .rt-now-ico svg{width:22px;height:22px}
