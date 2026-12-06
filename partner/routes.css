@@ -1437,14 +1437,14 @@
 .rt-resp-bar{height:4px;background:color-mix(in srgb,var(--ink) 10%,transparent)}
 .rt-respcard.is-done .rt-resp-bar span{background:var(--good)}
 .rt-resp-none{font-size:var(--text-xs);color:var(--muted)}
-.rt-resp-who{display:flex;align-items:center;gap:var(--s3);padding-top:var(--s3);border-top:1px solid var(--line);min-width:0}
+.rt-resp-who{display:flex;align-items:center;gap:var(--s2) var(--s3);padding-top:var(--s3);border-top:1px solid var(--line);min-width:0}
 .rt-resp-who .rt-ava{width:36px;height:36px;background:var(--tint);color:var(--accent)}
 .rt-resp-who .rt-ava.is-me{background:var(--surface);color:var(--muted);border:1px dashed var(--line)}
 .rt-resp-who .rt-ava svg{width:16px;height:16px}
 .rt-resp-name{display:grid;min-width:0;flex:1 1 auto}
 .rt-resp-name small{font-size:11px;color:var(--muted);line-height:1.3}
-.rt-resp-name b{font-size:var(--text-sm);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rt-resp-who .btn{flex:0 0 auto}
+.rt-resp-name b{font-size:var(--text-sm);font-weight:700;line-height:1.25;overflow-wrap:break-word}
+.rt-resp-who .btn{flex:0 0 auto;margin-left:var(--s2)}
 @media (max-width:680px){
   .rt-resp-grid{grid-template-columns:1fr}
   .rt-resp-head .btn{width:100%}
