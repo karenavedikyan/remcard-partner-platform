@@ -1768,3 +1768,42 @@
   #rt-print .rt-kp-rc{padding:8px 12px;gap:12px}
   #rt-print .rt-kp-qr{width:48px!important;height:48px!important}
 }
+
+/* Обзор маршрута: план из расчёта и факт по ходу работ */
+.rt-pf-head{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--s3) var(--s5);flex-wrap:wrap}
+.rt-pf-head>div:first-child{display:grid;gap:2px;min-width:0}
+.rt-pf-head small{font-size:var(--text-xs);color:var(--muted)}
+.rt-pf-sum{display:flex;gap:var(--s5)}
+.rt-pf-sum span,.rt-pf-num,.rt-pf-stage span{display:grid;gap:2px;font-variant-numeric:tabular-nums}
+.rt-pf-sum span{text-align:right}
+.rt-pf-sum b{font-size:1.125rem;line-height:1.3;letter-spacing:-.02em;white-space:nowrap}
+.rt-pf .rt-bar--thin{margin-top:0}
+.rt-pf-rows{display:grid}
+.rt-pf-row{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(110px,auto) minmax(110px,auto) auto;align-items:center;gap:var(--s3) var(--s4);padding:var(--s3) 0;border-bottom:1px solid var(--line)}
+.rt-pf-row:last-child{border-bottom:0}
+.rt-pf-row .rt-ico{width:36px;height:36px}
+.rt-pf-name{display:grid;gap:2px;min-width:0}
+.rt-pf-name strong{font-size:var(--text-sm)}
+.rt-pf-name small,.rt-pf-num small{font-size:var(--text-xs);color:var(--muted)}
+.rt-pf-num{text-align:right}
+.rt-pf-num b{font-size:var(--text-sm);white-space:nowrap}
+.rt-pf-num.is-fact b{color:var(--good)}
+.rt-pf-row.is-over .is-fact b,.rt-pf-row.is-over .is-fact small,.rt-pf-stage .is-over b{color:var(--accent)}
+.rt-pf-row .btn{justify-self:end;min-width:132px}
+.rt-pf-more{border:0;padding:0;min-height:32px;color:var(--muted);font-weight:600}
+.rt-pf-more:hover{background:none;color:var(--ink)}
+.rt-pf-stage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3);padding:var(--s3) var(--s4);border-radius:12px;background:var(--offset)}
+.rt-pf-stage small{font-size:var(--text-xs);color:var(--muted)}
+.rt-pf-stage b{font-size:var(--text-base);white-space:nowrap}
+@media (max-width:640px){
+  .rt-pf-sum{width:100%;justify-content:space-between}
+  .rt-pf-sum span{text-align:left}
+  .rt-pf-sum span:last-child{text-align:right}
+  .rt-pf-row{grid-template-columns:auto minmax(0,1fr) auto;gap:var(--s1) var(--s3)}
+  .rt-pf-row .btn{grid-column:3;grid-row:1;min-width:0}
+  .rt-pf-row .rt-pf-num{grid-row:2;grid-column:2;text-align:left;grid-auto-flow:column;justify-content:start;gap:var(--s2);align-items:baseline}
+  .rt-pf-row .rt-pf-num.is-fact{grid-column:3;justify-self:end}
+  .rt-pf-row.is-over .rt-pf-num.is-fact{grid-row:3;grid-column:2 / -1;justify-self:start}
+  .rt-pf-stage{grid-template-columns:1fr;gap:var(--s2)}
+  .rt-pf-stage span{grid-auto-flow:column;justify-content:space-between;align-items:baseline}
+}

@@ -260,7 +260,7 @@ function routeActions(r) {
   }
   if (r.state === "waiting") out.push({ text: "Смета у заказчика. После согласования можно начинать этапы", cta: "Открыть смету", act: "tab:calcs", wait: true });
   if (!r.customer) out.push({ text: "В маршруте пока нет заказчика", cta: "Добавить заказчика", act: "tab:team" });
-  if (!r.calcs.length) out.push({ text: "Сделайте первый расчёт по своим этапам", cta: "Добавить расчёт", act: "calc-add" });
+  if (!r.calcs.length && !routePlan(r)) out.push({ text: "Сделайте первый расчёт по своим этапам", cta: "Добавить расчёт", act: "calc-add" });
   return out;
 }
 const STATE = { active: ["В работе", "accent"], waiting: ["Смета у заказчика", ""], done: ["Сдан", "good"], draft: ["Подготовка", ""] };
@@ -458,6 +458,15 @@ function planBars(e, p, open, draft, locked) {
 }
 const estTotal = (e) => e.total + planDelta(e, e);
 const estLabel = (e) => (planTouched(e, e) ? rub(estTotal(e)) : `${moneyShort(e.min)} – ${moneyShort(e.max)}`);
+/* План и факт. План этапа — расчёт по работам этого этапа, а если его нет — сумма этапа из расчёта всего ремонта.
+   Факт — то, что внесено в этапе по ходу работ: расходы и выплаты мастерам. */
+const stagePlan = (r, st) => { const own = r.calcs.filter((c) => c.stage === st.id).reduce((a, c) => a + calcSum(c), 0), b = r.estimate?.breakdown.find((x) => x.id === st.id); return own || (b ? planRow(r.estimate, b).total : 0); };
+const stagePaid = (st) => st.fund.reduce((a, f) => a + (+f.paid || 0), 0);
+const stageSpent = (st) => st.expenses.reduce((a, e) => a + e.sum, 0);
+const stageFact = (st) => stageSpent(st) + stagePaid(st);
+const routePlan = (r) => routeTotal(r) || (!r.estimate ? 0 : r.scope === "whole" ? estTotal(r.estimate) : r.stages.reduce((a, st) => a + stagePlan(r, st), 0));
+const routeFact = (r) => r.stages.reduce((a, st) => a + stageFact(st), 0);
+const planName = (r) => (!routeTotal(r) && r.estimate ? "План по расчёту" : "Смета всего");
 
 /* ───────── Коммерческое предложение: один лист и один экран — и в мастере (шаг «Расчёт»), и в маршруте ───────── */
 const PARTNERS = {
@@ -1123,8 +1132,20 @@ function routeNow(r) {
       ${also.length ? `<p class="rt-now-also">Ещё в работе: ${also.map((x) => `<button type="button" class="linkbtn" data-rt-action="stage:${x.id}">${stageById(x.id).name} · ${stageProgress(x)}%</button>`).join(", ")}</p>` : ""}</div>
     <div class="rt-now-cta">${btn(cta, `stage:${cur.id}:tasks`, "primary", 'data-testid="rt-now-open"')}</div></section>`;
 }
+/* Обзор: план из расчёта и факт по ходу работ. По умолчанию — текущий этап, остальные по кнопке. */
+function planFact(s, r) {
+  if (!leads(r) || !r.estimate || r.state === "done") return "";
+  const plan = r.stages.reduce((a, st) => a + stagePlan(r, st), 0) + (r.scope === "whole" ? condSum(r.estimate, r.estimate) : 0), fact = routeFact(r), cur = currentStage(r), open = !!s?.pfOpen, share = plan ? Math.min(100, Math.round((fact / plan) * 100)) : 0;
+  const rows = open ? r.stages : r.stages.filter((st) => st === cur);
+  const row = (st) => { const meta = stageById(st.id), p = stagePlan(r, st), f = stageFact(st), over = p && f > p;
+    return `<div class="rt-pf-row${st === cur ? " is-cur" : ""}${over ? " is-over" : ""}" data-testid="rt-pf-row" data-rt-stage="${st.id}"><span class="rt-ico">${ic(meta.icon)}</span><span class="rt-pf-name"><strong>${meta.name}</strong><small>${st === cur && st.status === "active" ? "сейчас в работе" : st === cur && st.status === "todo" ? "ближайший этап" : STAGE_STATUS[st.status][0].toLowerCase()}</small></span><span class="rt-pf-num"><small>План</small><b>${p ? rub(p) : "—"}</b></span><span class="rt-pf-num is-fact"><small>${over ? `Факт · выше плана на ${rub(f - p)}` : "Факт"}</small><b>${f ? rub(f) : "—"}</b></span>${btn(st.status === "done" ? "Открыть" : `${ic("plus")} Внести факт`, `stage:${st.id}:expenses`, "rt-btn-sm", `data-testid="rt-pf-add"`)}</div>`; };
+  return `<section class="panel stack rt-pf" data-testid="rt-planfact"><div class="rt-pf-head"><div><h3>План и факт</h3><small>План — из вашего расчёта. Факт вносите в этапе по ходу работ.</small></div><div class="rt-pf-sum"><span><small>План</small><b data-testid="rt-pf-plan">${rub(plan)}</b></span><span><small>Факт</small><b data-testid="rt-pf-fact">${rub(fact)}</b></span></div></div>
+    <div class="rt-bar rt-bar--thin" role="img" aria-label="Факт: ${share} % плана"><span style="width:${share}%"></span></div>
+    <div class="rt-pf-rows">${rows.map(row).join("")}</div>
+    ${r.stages.length > 1 ? `<button type="button" class="rt-addline rt-pf-more" data-rt-action="pf-open" data-testid="rt-pf-more" aria-expanded="${open}">${ic(open ? "chevron-up" : "chevron-down")} ${open ? "Только текущий этап" : `Все этапы · ${r.stages.length}`}</button>` : ""}</section>`;
+}
 function tabOverview(s, r) {
-  const acts = routeActions(r).filter((a) => !a.text.startsWith("Ваша задача")), total = routeTotal(r), accepted = r.calcs.filter((c) => c.status === "accepted").reduce((a, c) => a + calcSum(c), 0);
+  const acts = routeActions(r).filter((a) => !a.text.startsWith("Ваша задача")), total = routeTotal(r), plan = routePlan(r), accepted = r.calcs.filter((c) => c.status === "accepted").reduce((a, c) => a + calcSum(c), 0);
   const done = r.state === "done";
   const miles = routeMiles(r), got = miles.filter((m) => m[2]).length, pct = (a, b) => (b ? Math.min(100, Math.round((a / b) * 100)) : 0);
   const statBar = (label, value, noteText, share) => `<div class="rt-stat">${`<small>${label}</small><strong>${value}</strong>`}${noteText ? `<span>${noteText}</span>` : ""}${share != null ? `<div class="rt-bar rt-bar--thin" role="img" aria-label="${share}%"><span style="width:${share}%"></span></div>` : ""}</div>`;
@@ -1136,7 +1157,8 @@ function tabOverview(s, r) {
     <div class="rt-miles-head"><p class="rt-label">Вехи маршрута</p><small>${got} из ${miles.length}</small></div>
     <ul class="rt-miles" data-testid="rt-miles">${miles.map(([icon, label, ok]) => `<li class="rt-mile${ok ? " is-got" : ""}"><span>${ic(ok ? icon : "lock")}</span>${label}</li>`).join("")}</ul></section>
   ${acts.length ? `<section class="panel stack rt-actions" data-testid="rt-actions"><div class="row between"><h3>Нужно действие</h3><span class="rt-count">${acts.length}</span></div>${acts.map((a) => `<div class="rt-action">${ic("bell")}<span>${esc(a.text)}</span>${btn(a.cta, a.act, "rt-btn-sm")}</div>`).join("")}</section>` : ""}
-  <div class="rt-stats">${!leads(r) ? `${stat("Мой расчёт", total ? rub(total) : "—", "по моей части")}${stat("Назначено мне", r.myPay?.sum ? rub(r.myPay.sum) : "—", r.myPay?.sum ? `внёс ${esc(r.lead)}` : "сумму вносит ведущий")}${stat("Мои расходы", rub(routeSpent(r)))}` : `${statBar("Смета всего", total ? rub(total) : "—", accepted ? `согласовано ${rub(accepted)}` : !total && r.estimate && r.scope === "whole" ? `ориентир по расчёту: ${estLabel(r.estimate)}` : "ещё не согласована", total ? pct(accepted, total) : null)}${statBar("Получено от заказчика", rub(r.received), total ? `${pct(r.received, total)} % сметы` : "", total ? pct(r.received, total) : null)}${statBar("Расходы", rub(routeSpent(r)), r.received ? `${pct(routeSpent(r), r.received)} % от полученного` : "", r.received ? pct(routeSpent(r), r.received) : null)}`}${leads(r) && r.scope === "whole" ? statBar("Фонд оплаты мастерам", rub(routeFund(r)), `выплачено ${rub(routeFundPaid(r))}`, routeFund(r) ? pct(routeFundPaid(r), routeFund(r)) : null) : ""}</div>
+  ${planFact(s, r)}
+  <div class="rt-stats">${!leads(r) ? `${stat("Мой расчёт", total ? rub(total) : "—", "по моей части")}${stat("Назначено мне", r.myPay?.sum ? rub(r.myPay.sum) : "—", r.myPay?.sum ? `внёс ${esc(r.lead)}` : "сумму вносит ведущий")}${stat("Мои расходы", rub(routeSpent(r)))}` : `${statBar(planName(r), plan ? rub(plan) : "—", accepted ? `согласовано ${rub(accepted)}` : total ? "ещё не согласована" : r.offer?.status === "agreed" ? "согласован с заказчиком" : plan ? "ещё не согласован с заказчиком" : "расчёта пока нет", total ? pct(accepted, total) : null)}${statBar("Получено от заказчика", rub(r.received), plan ? `${pct(r.received, plan)} % ${total ? "сметы" : "плана"}` : "", plan ? pct(r.received, plan) : null)}${statBar("Расходы", rub(routeSpent(r)), r.received ? `${pct(routeSpent(r), r.received)} % от полученного` : "", r.received ? pct(routeSpent(r), r.received) : null)}`}${leads(r) && r.scope === "whole" ? statBar("Фонд оплаты мастерам", rub(routeFund(r)), `выплачено ${rub(routeFundPaid(r))}`, routeFund(r) ? pct(routeFundPaid(r), routeFund(r)) : null) : ""}</div>
   ${!done ? `<div class="row">${!leads(r) ? "" : r.customer ? btn(`${ic("share-2")} Ссылка для заказчика`, "share") : btn(`${ic("user-plus")} Добавить заказчика`, "tab:team", "primary")}${btn(`${ic("calculator")} Добавить расчёт`, "calc-add")}${leads(r) ? btn(`${ic("user-plus")} Поручить этап`, "assign") : ""}</div>` : ""}
   ${r.customer?.ownRoute ? note(`Ваши этапы добавлены в маршрут заказчика «${esc(r.customer.ownRoute)}» на remcard.ru. Этап сохраняется и у заказчика, и у вас.`, "link") : ""}`;
 }
@@ -1162,7 +1184,7 @@ function tabCalcs(s, r) {
   const total = routeTotal(r), mat = r.calcs.reduce((a, c) => a + calcSum(c, "m"), 0);
   const drafts = r.calcs.filter((c) => c.status === "draft" && c.show).length;
   return `${estPanel(r, s)}<div class="rt-toolbar">${btn(`${ic("plus")} Добавить расчёт`, "calc-add", "primary", 'data-testid="rt-calc-add"')}<p class="muted">${leads(r) ? "Расчёт привязан к этапу. Из расчётов складывается смета для заказчика." : `Расчёт привязан к этапу. ${leadNom(r)} включает ваши расчёты в общую смету.`}</p></div>
-  <section class="panel stack">${r.calcs.length ? r.calcs.map(calcRow).join("") : '<p class="muted">Расчётов по работам пока нет. Выберите калькулятор или внесите смету вручную.</p>'}</section>
+  <section class="panel stack">${r.calcs.length ? r.calcs.map(calcRow).join("") : `<p class="muted">${r.estimate ? "План по этапам уже взят из расчёта всего ремонта. Расчёт по отдельной работе добавляйте, когда нужно уточнить этап." : "Расчётов по работам пока нет. Выберите калькулятор или внесите смету вручную."}</p>`}</section>
   ${r.calcs.length ? `<section class="panel stack rt-total"><h3>${leads(r) ? "Смета по маршруту" : "Смета по моей части"}</h3><div class="rt-totals"><div><small>Материалы</small><strong>${rub(mat)}</strong></div><div><small>Работы</small><strong>${rub(total - mat)}</strong></div><div class="is-main"><small>Итого</small><strong>${rub(total)}</strong></div></div>
     <div class="row">${btn(`${ic("send")} ${leads(r) ? "Отправить смету заказчику" : `Передать смету ${leadDat(r)}`}`, "send-estimate", "primary")}${btn(`${ic("file-text")} Скачать PDF`, "demo:Смета сохранится в PDF с вашим именем и контактами из профиля.")}</div>
     <small>${!leads(r) ? `${leadNom(r)} получит ваши расчёты, включит их в общую смету и согласует её с заказчиком. Каждая передача сохраняется как версия.</small></section>` : `Заказчик увидит только расчёты с отметкой «Показать заказчику»${drafts ? `. Черновиков с отметкой: ${drafts} — они отправятся вместе со сметой` : ""}. Он может согласовать смету или попросить правки; каждая отправка сохраняется как версия.</small></section>`}` : ""}
@@ -1193,7 +1215,7 @@ function tabMoney(s, r) {
     <small>Вы видите только свою строку фонда оплаты. Суммы других исполнителей, общая смета и оплаты заказчика вам не показываются.</small></section>
   <section class="panel stack"><h3>Мои расходы</h3>${ops.length ? ops.map((e) => `<div class="rt-row"><div class="rt-row-main"><strong>${esc(e.title)}</strong><small>${stageById(e.st.id).name} · ${esc(e.date)}${e.bill ? " · чек приложен" : ""}</small></div><strong class="rt-sum">${rub(e.sum)}</strong></div>`).join("") : '<p class="muted">Расходы вносятся внутри этапа.</p>'}<small>Ваши расходы видит ${esc(r.lead)}. Что показать заказчику, решает он.</small></section>
   ${note("RemCard не принимает и не переводит деньги. Здесь только учёт: что назначено, что выплачено и что потрачено.")}`; }
-  return `<div class="rt-stats">${stat("Смета всего", total ? rub(total) : "—")}${stat("Получено от заказчика", rub(r.received), total ? `осталось ${rub(Math.max(0, total - r.received))}` : "")}${stat("Расходы", rub(spent))}${lead ? stat("Фонд оплаты мастерам", rub(fund), `выплачено ${rub(paid)}`) : ""}</div>
+  return `<div class="rt-stats">${stat(planName(r), routePlan(r) ? rub(routePlan(r)) : "—")}${stat("Получено от заказчика", rub(r.received), routePlan(r) ? `осталось ${rub(Math.max(0, routePlan(r) - r.received))}` : "")}${stat("Расходы", rub(spent))}${lead ? stat("Фонд оплаты мастерам", rub(fund), `выплачено ${rub(paid)}`) : ""}</div>
   <section class="panel stack"><div class="row between"><h3>Оплаты заказчика</h3>${r.state !== "done" ? btn(`${ic("plus")} Отметить оплату`, "demo:Вы вносите сумму и дату, заказчик видит запись у себя. RemCard деньги не проводит.", "rt-btn-sm") : ""}</div>
     ${r.received ? `<div class="rt-row"><div class="rt-row-main"><strong>Аванс по смете</strong><small>${esc(r.start)} · отметили вы, заказчик подтвердил</small></div><strong class="rt-sum">${rub(r.received)}</strong>${pill("Видит заказчик", "good")}</div>` : '<p class="muted">Оплат пока нет.</p>'}</section>
   <section class="panel stack"><h3>Расходы и материалы</h3>
@@ -1264,9 +1286,9 @@ function renderStage(s) {
   if (s.stageTab === "tasks") body = stageTasks(s, r, st, lead) + (st.tasks.length ? stageNext(r, st, true) : "");
   if (s.stageTab === "photos") body = photosTab(st);
   if (s.stageTab === "buy") body = buyTab(s, r, st);
-  if (s.stageTab === "expenses") body = `${st.expenses.map((e) => `<div class="rt-row"><div class="rt-row-main"><strong>${esc(e.title)}</strong><small>${esc(e.date)} · внёс: ${esc(e.who === ME ? "вы" : e.who)}${e.bill ? " · чек приложен" : ""}</small></div><strong class="rt-sum">${rub(e.sum)}</strong>${showToggle(e.show, `exp-show:${st.id}:${e.id}`)}</div>`).join("") || '<p class="muted">Расходов пока нет.</p>'}
+  if (s.stageTab === "expenses") body = `${stagePlan(r, st) ? `<div class="rt-pf-stage" data-testid="rt-stage-planfact"><span><small>План этапа по расчёту</small><b>${rub(stagePlan(r, st))}</b></span><span><small>Факт${lead && r.scope === "whole" && stagePaid(st) ? `: расходы ${rub(stageSpent(st))} + выплаты мастерам ${rub(stagePaid(st))}` : ""}</small><b>${rub(stageFact(st))}</b></span><span class="${stageFact(st) > stagePlan(r, st) ? "is-over" : ""}"><small>${stageFact(st) > stagePlan(r, st) ? "Выше плана" : "Осталось по плану"}</small><b>${rub(Math.abs(stagePlan(r, st) - stageFact(st)))}</b></span></div>` : ""}${st.expenses.map((e) => `<div class="rt-row"><div class="rt-row-main"><strong>${esc(e.title)}</strong><small>${esc(e.date)} · внёс: ${esc(e.who === ME ? "вы" : e.who)}${e.bill ? " · чек приложен" : ""}</small></div><strong class="rt-sum">${rub(e.sum)}</strong>${showToggle(e.show, `exp-show:${st.id}:${e.id}`)}</div>`).join("") || '<p class="muted">Расходов пока нет.</p>'}
       ${st.status !== "done" ? `<form class="rt-add" data-rt-form="expense"><input name="title" placeholder="Что купили или оплатили" aria-label="Расход"><input name="sum" inputmode="numeric" placeholder="Сумма, ₽" aria-label="Сумма" class="rt-num"><button class="btn" type="submit">${ic("plus")} Добавить</button></form>` : ""}
-      <small>Расход попадает во вкладку «Деньги». Заказчик видит его, только если включить «Показать заказчику».</small>`;
+      <small>Расход — это факт по этапу: он попадает в «План и факт» на обзоре и во вкладку «Деньги». Заказчик видит его, только если включить «Показать заказчику».</small>`;
   if (s.stageTab === "extras") body = `${st.extras.map((x) => `<div class="rt-row"><div class="rt-row-main"><strong>${esc(x.title)}</strong><small>Дополнительно к смете</small></div><strong class="rt-sum">${rub(x.sum)}</strong>${pill(x.status === "accepted" ? "Согласовано" : "Ждёт ответа заказчика", x.status === "accepted" ? "good" : "accent")}</div>`).join("") || '<p class="muted">Дополнительных работ нет.</p>'}
       ${st.status !== "done" ? `<form class="rt-add" data-rt-form="extra"><input name="title" placeholder="Что нужно сделать дополнительно" aria-label="Доп. работа"><input name="sum" inputmode="numeric" placeholder="Сумма, ₽" aria-label="Сумма" class="rt-num"><button class="btn" type="submit">${ic("send")} Предложить заказчику</button></form>` : ""}
       <small>Работа вне сметы начинается после согласия заказчика. Согласованная сумма добавляется к смете.</small>`;
@@ -1781,6 +1803,7 @@ export function hydrateRoutes(config) {
         return rerender(true); }
       case "cond-form": s.condForm = true; rerender(); document.querySelector('[data-rt-cond-draft="label"]')?.focus({ preventScroll: true }); return null;
       case "excl-open": s.exclOpen = !s.exclOpen; return rerender();
+      case "pf-open": s.pfOpen = !s.pfOpen; return rerender();
       case "cond-add": return condAdd(s);
       case "cond-del": { const p = planOf(s); p.condsOwn = p.condsOwn.filter((x) => x.id !== a); return rerender(); }
       case "cond-open": e.preventDefault(); s.condOpen = !(s.condOpen || condSum(r.estimate, r.estimate) !== 0); if (!s.condOpen && condSum(r.estimate, r.estimate)) return say("Условия учтены в стоимости — блок остаётся открытым."); return rerender();
@@ -1803,7 +1826,7 @@ export function hydrateRoutes(config) {
       case "est-open": e.preventDefault(); r.estimate.open = !r.estimate.open; return rerender();
       case "wiz-create": { const w = s.wizard; w.error = "";
         if (w.custMode === "new" && !w.members.some((m) => m.name.trim()) && !(w.custKind === "org" && w.org.trim())) { w.error = "Укажите имя заказчика или выберите «Добавлю позже»."; return rerender(); }
-        const made = createRoute(s); rerender(true); return say(`Маршрут «${made.name}» создан. ${made.customer ? "Отправьте заказчику ссылку и сделайте первый расчёт." : "Сделайте первый расчёт."}`); }
+        const made = createRoute(s); rerender(true); return say(`Маршрут «${made.name}» создан. ${made.customer ? "Отправьте заказчику ссылку. " : ""}План взят из расчёта, факт вносите в этапах по ходу работ.`); }
       case "offer-open": { if (s.view === "new") s.wizard.sub = "offer"; else s.view = "offer"; const c = offerCtx(s, config.key()); if (c) c.o.preview = false; return rerender(true); }
       case "reco-open": s.wizard.sub = "reco"; return rerender(true);
       case "reco-close": s.wizard.sub = null; return rerender("back");
