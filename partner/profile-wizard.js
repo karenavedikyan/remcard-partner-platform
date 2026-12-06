@@ -300,9 +300,9 @@ function pubChips(s) {
   return `<div class="pw-picked">${chips}</div>${st}`;
 }
 const WORKS_MAX = 12;
-function worksBlock(s, store) {
+function worksBlock(s) {
   const works = s.draft.works || [];
-  const label = store ? "Фото ассортимента" : "Фото работ";
+  const label = "Портфолио";
   const tiles = works
     .map(
       (w, i) => `<figure class="pw-works-item${i === 0 ? " is-main" : ""}" data-testid="pw-work"><img src="${esc(w.src)}" alt="${label} ${i + 1}">${i === 0 ? '<span class="pw-works-badge">Главное</span>' : ""}<figcaption>${i === 0 ? "" : `<button type="button" class="pw-works-btn" data-pw-action="work-main:${esc(w.id)}">Сделать главным</button>`}<button type="button" class="pw-works-btn danger" data-pw-action="work-del:${esc(w.id)}" aria-label="Убрать фото ${i + 1}">Убрать</button></figcaption></figure>`,
@@ -312,7 +312,7 @@ function worksBlock(s, store) {
     ? `<label class="pw-works-add" data-testid="pw-works-add"><span aria-hidden="true">+</span>Добавить фото<input type="file" accept="image/*" multiple hidden data-pw-works-input></label>`
     : "";
   return `<section class="pw-works" aria-label="${label}"><div class="pw-works-head"><strong>${label}</strong><span>${works.length} из ${WORKS_MAX}</span></div>
-    <p>${store ? "Покажите витрину и ассортимент." : "Покажите готовые работы."} Первое фото станет крупным в профиле. Это не каталог товаров: здесь только фото для карточки партнёра.</p>
+    <p>Любые фото, которые хотите показать партнёрам и клиентам: работы, объекты, витрина, товар. Первое фото станет крупным в профиле. Это просто фото, без цен и описаний, как в каталоге.</p>
     <div class="pw-works-grid">${tiles}${add}</div>${works.length ? "" : '<p class="pw-works-empty">Пока нет фото. Профиль без фото тоже виден партнёрам.</p>'}</section>`;
 }
 function pubPreview(s) {
@@ -354,7 +354,7 @@ function publicProfile(s) {
       ${pubTerms(role).map(([k, l, ph]) => field(s, k, l, { placeholder: ph })).join("")}
     </fieldset>
     <div class="pw-media"><div><strong>Логотип</strong><p>Показывается в карточке вместо двух букв.</p><span class="pw-media-btn" aria-disabled="true">Загрузить логотип</span></div></div>
-    ${worksBlock(s, store)}
+    ${worksBlock(s)}
     <p class="pw-pub-auto">Рейтинг, отзывы, «Проверен RemCard», «Рекомендуют N партнёров» и скорость ответа считает RemCard. Менять их нельзя.</p>
   </div>
   <aside class="pw-pub-side"><span class="pw-kicker">Так вас увидят партнёры</span><div data-pw-preview>${pubPreview(s)}</div></aside></div>`;
