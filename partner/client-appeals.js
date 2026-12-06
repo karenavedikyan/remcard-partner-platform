@@ -3086,7 +3086,7 @@ function renderDetailPage(config, appealId) {
       ? `<section class="panel stack ca-side-card"><h3>Заметки</h3><label class="field"><textarea data-ca-input="detail-notes" rows="3" placeholder="Только для вашей команды">${esc(appeal.privateNotes)}</textarea></label><button type="button" class="btn ghost small-btn" data-ca-action="notes:save">Сохранить</button></section>`
       : "";
   const main = `<motion class="ca-detail-main"><div class="ca-detail-main-inner">${renderDetailStepper(appeal)}${renderNextStepCard(config, appeal, s, readOnly)}<section class="panel stack"><h3>История</h3><ol class="ca-timeline">${timeline}</ol></section></div></motion>`.replace(/<motion/g, "<div").replace(/<\/motion>/g, "</div>");
-  const side = `<aside class="ca-detail-side">${clientCard}${certCard}${renderPurchaseSideCard(appeal)}${receiverCard}${notesCard}</aside>`;
+  const side = `<aside class="ca-detail-side">${clientCard}${!outgoing && config.routesBlock ? config.routesBlock(appeal.clientName) : ""}${certCard}${renderPurchaseSideCard(appeal)}${receiverCard}${notesCard}</aside>`;
   return `<motion class="ca-detail-layout">${main}${side}</motion>`.replace(/<motion/g, "<div").replace(/<\/motion>/g, "</div>");
 }
 

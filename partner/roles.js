@@ -58,12 +58,14 @@ import {
   specialistPresetSection,
   ensureSpecialistPresetDictionary,
 } from "./specialist-presets.js";
-import { hydrateMobileNavigation } from "./mobile-navigation.js";
+import { hydrateMobileNavigation } from "./mobile-navigation.js?v=routes-1";
 import { renderCareSection, careHomeTeaser, hydrateCareServices } from "./care-services.js?v=care2";
 import { renderProcurementSection, procurementHomeTeaser, hydrateProcurement } from "./procurement.js?v=proc5";
 import { renderProductCatalog, hydrateProductCatalog } from "./product-catalog.js?v=sa14";
-import { renderClientAppeals, clientAppealsPageTitle, clientAppealsPageMuted, clientAppealsHeaderPill, clientAppealsSubpageBack, hydrateClientAppeals, openClientAppealFromLegacy, resetClientAppealsNav, primeClientAppealsView, primeClientAppealsScan, primeClientAppealsRepairObject, primeAgentObserverClientsFlow, refreshClientPurchaseLedgerForWallet, renderPayProfileReturnBanner, resumePayProfileCategoriesTrip, clearPayProfileReturnContext, getPayProfileReturnContext, clearAllPayProfileReturnContexts, buildClientAppealsStandaloneEmbedCtx, restoreClientAppealsRepairState, snapshotClientAppealsRepairState } from "./client-appeals.js?v=ca41-page149";
-import { referredPartnerSnapshots } from "./client-appeals.js?v=ca41-page149";
+import { renderRoutes, hydrateRoutes, routesHomeToday, routesClientBlock, primeRoutesView } from "./routes.js?v=rt1";
+const routesRoleOn = () => ["specialist", "company"].includes(i.role);
+import { renderClientAppeals, clientAppealsPageTitle, clientAppealsPageMuted, clientAppealsHeaderPill, clientAppealsSubpageBack, hydrateClientAppeals, openClientAppealFromLegacy, resetClientAppealsNav, primeClientAppealsView, primeClientAppealsScan, primeClientAppealsRepairObject, primeAgentObserverClientsFlow, refreshClientPurchaseLedgerForWallet, renderPayProfileReturnBanner, resumePayProfileCategoriesTrip, clearPayProfileReturnContext, getPayProfileReturnContext, clearAllPayProfileReturnContexts, buildClientAppealsStandaloneEmbedCtx, restoreClientAppealsRepairState, snapshotClientAppealsRepairState } from "./client-appeals.js?v=ca42-routes";
+import { referredPartnerSnapshots } from "./client-appeals.js?v=ca42-routes";
 import {
   assignmentHandoffModel,
   buildRepairEmbedCtx,
@@ -2049,6 +2051,7 @@ var z = document.querySelector("#app"),
       taskCopy: "Помогите заказчику выбрать товары или услуги для его проекта.",
       nav: [
         "home",
+        "routes",
         "clients",
         "partners",
         "recommendations",
@@ -2093,6 +2096,7 @@ var z = document.querySelector("#app"),
         "Назначьте понятные должности, права и подразделения. Коллеги увидят только свои рабочие задачи.",
       nav: [
         "home",
+        "routes",
         "recommendations",
         "partners",
         "clients",
@@ -2136,6 +2140,7 @@ var z = document.querySelector("#app"),
   Be = {
     wallet: ["Кошелёк", "wallet"],
     home: ["Главная", "house"],
+    routes: ["Маршруты", "route"],
     partners: ["Партнёры", "handshake"],
     clients: ["Клиенты", "users-round"],
     recommendations: ["Сертификаты", "ticket"],
@@ -2611,6 +2616,7 @@ function Te() {
 function pa(e) {
   const items = [
     "home",
+    "routes",
     "clients",
     "recommendations",
     "scanner",
@@ -4328,6 +4334,13 @@ function La() {
   if (i.page === "goods") {
     return renderProductCatalog({ ...careConfig(), empty: emptyStateActive("goods") });
   }
+  if (i.page === "routes") {
+    if (!routesRoleOn()) {
+      i.page = "home";
+      return legacyLa();
+    }
+    return renderRoutes({ ...careConfig(), empty: emptyStateActive("routes") });
+  }
   if (
     i.screen === "cabinet" &&
     emptyStateActive(emptyStates_page()) &&
@@ -4357,7 +4370,8 @@ function La() {
       prototypeRelease() === 2
         ? procurementHomeTeaser(careConfig()) + careHomeTeaser(careConfig())
         : "";
-    return legacyLa() + r2Teasers;
+    const routesToday = routesRoleOn() ? routesHomeToday({ ...careConfig(), empty: emptyStateActive("routes") }) : "";
+    return routesToday + legacyLa() + r2Teasers;
   }
   if (i.page === "profile") return ja();
   if (i.page === "links" && qe())
@@ -4461,6 +4475,13 @@ function careConfig() {
     profile: () => ({ ...(k() ? Oe() : ie()), dict: Le }),
   };
 }
+window.__protoApplyRoutesPage = (page) => {
+  if (page?.partnerSection !== "routes" || !page.routesView) return;
+  if (i.role !== page.partnerRole || i.screen !== "cabinet" || !routesRoleOn()) return;
+  primeRoutesView(careConfig().key, page.routesView);
+  i.page = "routes";
+  R();
+};
 window.__protoApplyClientAppealsPage = (page) => {
   if (!page?.partnerRole || page.partnerSection !== "clients" || !page.clientAppealsView) return;
   if (i.role !== page.partnerRole || i.screen !== "cabinet") return;
@@ -4484,6 +4505,7 @@ function clientAppealsConfig() {
     key: `${i.role}:${i.role === "employee" ? employeeEmployerRole() || Y : "self"}`,
     role: i.role,
     icon: D,
+    routesBlock: (clientName) => (routesRoleOn() && !emptyStateActive("routes") ? routesClientBlock(careConfig(), clientName) : ""),
     readOnly: k() && !O("clients"),
     employeeAssignedScope: () => (k() ? i.scope : "all"),
     onProtoStandalone: (pageN, extra = {}) => {
@@ -4579,7 +4601,7 @@ function Ia() {
   }
   return (
     e.includes(i.page) || (i.page = "home"),
-    `<div class="shell"><aside class="sidebar"><div class="workspace"><span class="eyebrow">${k() ? "Рабочее пространство" : "Ваше пространство"}</span><strong>${k() ? (J() ? r($e()) : "Ожидает приглашения") : ["store", "company"].includes(i.role) ? r($e()) : r(ke())}</strong><small>${k() ? (J() ? Se[i.preset].name : "Сотрудник") : ot()}</small></div><nav aria-label="Рабочие разделы">${pa(e)}</nav><div class="bottom"><small>Основное под рукой.<br>Дополнительные разделы в \xABЕщё\xBB.</small></div></aside><main id="main" class="content" tabindex="-1"><div class="page-header">${["clients", "scanner"].includes(i.page) ? clientAppealsSubpageBack(clientAppealsConfig()) : ""}<div><span class="eyebrow">${k() ? (J() ? r($e()) : "Вход в команду") : ot()}</span><h1>${i.page === "home" ? (k() ? "Ваш рабочий день" : i.role === "agent" ? "Сертификаты" : "Ваш кабинет") : i.page === "care" ? "Забота RemCard" : i.page === "procurement" ? "Закупки" : ["clients", "scanner"].includes(i.page) ? `${clientAppealsPageTitle(clientAppealsConfig())}${clientAppealsHeaderPill(clientAppealsConfig()) ? `<span class="ca-title-pill">${clientAppealsHeaderPill(clientAppealsConfig())}</span>` : ""}` : rt(i.page)}</h1><p class="muted">${i.page === "care" ? "Сервисы для клиентов и консалтинг для вас." : i.page === "procurement" ? "Поставщики, свободные ниши и заказы для вашего бизнеса." : i.page === "goods" ? "Ваши товары из 1С на сайте RemCard и заявки клиентов." : ["clients", "scanner"].includes(i.page) ? clientAppealsPageMuted(clientAppealsConfig()) : k() ? (J() ? Se[i.preset].name : "Остался один шаг до работы в команде") : i.role === "agent" ? "Рекомендуйте. Делитесь. Получайте бонусы." : "Начните с того, что нужно вам сегодня."}</p></div>${emptyHeaderPill(emptyStates_page()) || '<span class="pill">Демо</span>'}</div>${ka()}${i.notice ? `<p class="notice accent" role="status" style="margin-bottom:24px">${r(i.notice)}</p>` : ""}${La()}</main></div>`
+    `<div class="shell"><aside class="sidebar"><div class="workspace"><span class="eyebrow">${k() ? "Рабочее пространство" : "Ваше пространство"}</span><strong>${k() ? (J() ? r($e()) : "Ожидает приглашения") : ["store", "company"].includes(i.role) ? r($e()) : r(ke())}</strong><small>${k() ? (J() ? Se[i.preset].name : "Сотрудник") : ot()}</small></div><nav aria-label="Рабочие разделы">${pa(e)}</nav><div class="bottom"><small>Основное под рукой.<br>Дополнительные разделы в \xABЕщё\xBB.</small></div></aside><main id="main" class="content" tabindex="-1"><div class="page-header">${["clients", "scanner"].includes(i.page) ? clientAppealsSubpageBack(clientAppealsConfig()) : ""}<div><span class="eyebrow">${k() ? (J() ? r($e()) : "Вход в команду") : ot()}</span><h1>${i.page === "home" ? (k() ? "Ваш рабочий день" : i.role === "agent" ? "Сертификаты" : "Ваш кабинет") : i.page === "care" ? "Забота RemCard" : i.page === "procurement" ? "Закупки" : ["clients", "scanner"].includes(i.page) ? `${clientAppealsPageTitle(clientAppealsConfig())}${clientAppealsHeaderPill(clientAppealsConfig()) ? `<span class="ca-title-pill">${clientAppealsHeaderPill(clientAppealsConfig())}</span>` : ""}` : rt(i.page)}</h1><p class="muted">${i.page === "care" ? "Сервисы для клиентов и консалтинг для вас." : i.page === "procurement" ? "Поставщики, свободные ниши и заказы для вашего бизнеса." : i.page === "goods" ? "Ваши товары из 1С на сайте RemCard и заявки клиентов." : i.page === "routes" ? "Ремонт объекта от старта до финиша: этапы, расчёты, команда и деньги." : ["clients", "scanner"].includes(i.page) ? clientAppealsPageMuted(clientAppealsConfig()) : k() ? (J() ? Se[i.preset].name : "Остался один шаг до работы в команде") : i.role === "agent" ? "Рекомендуйте. Делитесь. Получайте бонусы." : "Начните с того, что нужно вам сегодня."}</p></div>${emptyHeaderPill(emptyStates_page()) || '<span class="pill">Демо</span>'}</div>${ka()}${i.notice ? `<p class="notice accent" role="status" style="margin-bottom:24px">${r(i.notice)}</p>` : ""}${La()}</main></div>`
   );
 }
 function Ea() {
@@ -5007,6 +5029,21 @@ function R() {
     hydrateCareServices({ key: () => careConfig().key, refresh: R, notify: (m) => U(m, "success") }),
     hydrateProcurement({ key: () => careConfig().key, refresh: R, notify: (m, t) => U(m, t || "success"), openDialog: E, closeDialog: _ }),
     hydrateProductCatalog({ key: () => careConfig().key, icon: D, refresh: R, notify: (m, t) => U(m, t || "success"), openDialog: E, closeDialog: _ }),
+    hydrateRoutes({
+      key: () => careConfig().key,
+      empty: () => emptyStateActive("routes"),
+      icon: D,
+      refresh: R,
+      notify: (m) => U(m, "success"),
+      openDialog: E,
+      closeDialog: _,
+      go: () => {
+        i.page = "routes";
+        i.screen = "cabinet";
+        i.notice = "";
+        T();
+      },
+    }),
     hydrateClientAppeals({
       config: () => clientAppealsConfig(),
       refresh: R,
@@ -6385,6 +6422,16 @@ if (["store", "company"].includes(i.role)) Y = i.role;
     i.page = "clients";
     enterCabinetPreviewDrafts(i, { employerKey: Y, registering: false });
     syncPreviewProfileWizards(i.role);
+    return;
+  }
+  if (open === "routes") {
+    if (!role || !["specialist", "company"].includes(role)) i.role = "specialist";
+    if (i.role === "company") Y = "company";
+    i.screen = "cabinet";
+    i.page = "routes";
+    enterCabinetPreviewDrafts(i, { employerKey: Y, registering: false });
+    syncPreviewProfileWizards(i.role);
+    primeRoutesView(careConfig().key, q.get("rt_view") || "list");
     return;
   }
   if (open === "certificate-policy" || open === "partners") {

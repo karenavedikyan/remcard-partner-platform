@@ -6,7 +6,7 @@
 - кабинет партнёра: `partner/index.html`
 - администратор: `admin/index.html`
 - релиз 2: добавить `?rc_demo_release=2` перед `#`
-- кнопка «Страницы» внизу справа: нумерация 1–170, у каждой страницы статус относительно кода на проде («Сделать», «В работе», «Доработать»); файлы `prototype-numbering.js` и `prototype-page-catalog.json`
+- кнопка «Страницы» внизу справа: нумерация 1–183, у каждой страницы статус относительно кода на проде («Сделать», «В работе», «Доработать»); файлы `prototype-numbering.js` и `prototype-page-catalog.json`
 
 Поставщик (п. 16): страницы 167–170, файлы `partner/catalog-suppliers.js`, `partner/supplier-core.js`, `partner/supplier-status.js`, администратор `admin/app.js`.
 

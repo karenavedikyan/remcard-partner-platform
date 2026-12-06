@@ -326,8 +326,21 @@ const PAGE_DEFS = [
   { n: 168, id: "partner:company:goods-supplier", title: "Кабинет компании · каталог · каталог поставщика", zone: "partner", r2: false, partnerRole: "company", partnerSection: "goods", goodsView: "supplier" },
   { n: 169, id: "partner:company:goods-supplier-apply", title: "Кабинет компании · каталог · заявка на статус поставщика", zone: "partner", r2: false, partnerRole: "company", partnerSection: "goods", goodsView: "apply" },
   { n: 170, id: "admin:suppliers", title: "Админ · поставщики", zone: "admin", adminView: "suppliers" },
+  { n: 171, id: "partner:specialist:routes", title: "Кабинет специалиста · Маршруты", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "list" },
+  { n: 172, id: "partner:specialist:routes-new", title: "Кабинет специалиста · Маршруты · новый маршрут", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "new" },
+  { n: 173, id: "partner:specialist:routes-overview", title: "Кабинет специалиста · Маршрут · обзор", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "overview" },
+  { n: 174, id: "partner:specialist:routes-stages", title: "Кабинет специалиста · Маршрут · мои этапы", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "stages" },
+  { n: 175, id: "partner:specialist:routes-stage", title: "Кабинет специалиста · Маршрут · этап", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "stage" },
+  { n: 176, id: "partner:specialist:routes-calcs", title: "Кабинет специалиста · Маршрут · расчёты и смета", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "calcs" },
+  { n: 177, id: "partner:specialist:routes-calc", title: "Кабинет специалиста · Маршрут · расчёт (калькулятор и свой расчёт)", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "calc" },
+  { n: 178, id: "partner:specialist:routes-team", title: "Кабинет специалиста · Маршрут · команда", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "team" },
+  { n: 179, id: "partner:specialist:routes-money", title: "Кабинет специалиста · Маршрут · деньги и фонд оплаты", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "money" },
+  { n: 180, id: "partner:specialist:routes-files", title: "Кабинет специалиста · Маршрут · файлы", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "files" },
+  { n: 181, id: "partner:specialist:routes-tasks", title: "Кабинет специалиста · Маршруты · мои задачи", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "tasks" },
+  { n: 182, id: "partner:specialist:routes-rates", title: "Кабинет специалиста · Маршруты · мои расценки", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "rates" },
+  { n: 183, id: "partner:company:routes", title: "Кабинет компании · Маршруты", zone: "partner", r2: false, partnerRole: "company", partnerSection: "routes", routesView: "list" },
 ];
-// TOTAL 170
+// TOTAL 183
 
 /**
  * Статус страницы относительно кода на проде. Обновлять при каждом выпуске.
@@ -346,6 +359,7 @@ const PAGE_STATUS_DEFS = {
 const PAGE_STATUS_ORDER = ["todo", "wip", "change", "done"];
 const R2_NOTE = "Релиз 2: в коде нет";
 const SUPPLIER_NOTE = "П. 16 плана: бэкенд пишет Cursor (не принят), экраны не начаты";
+const ROUTES_NOTE = "Маршруты: новый раздел, на проде нет. Согласуется в прототипе, выпуск этапами М1–М5";
 const ORDERS_NOTE = "Этап 2 каталога, заявки клиентов: в коде нет";
 const AGENT_NA_NOTE = "У агента раздел недоступен, отдельной страницы нет";
 const PAGE_STATUS = {
@@ -392,6 +406,19 @@ const PAGE_STATUS = {
   168: ["wip", SUPPLIER_NOTE],
   169: ["wip", SUPPLIER_NOTE],
   170: ["wip", SUPPLIER_NOTE],
+  171: ["todo", ROUTES_NOTE],
+  172: ["todo", ROUTES_NOTE],
+  173: ["todo", ROUTES_NOTE],
+  174: ["todo", ROUTES_NOTE],
+  175: ["todo", ROUTES_NOTE],
+  176: ["todo", ROUTES_NOTE],
+  177: ["todo", ROUTES_NOTE],
+  178: ["todo", ROUTES_NOTE],
+  179: ["todo", ROUTES_NOTE],
+  180: ["todo", ROUTES_NOTE],
+  181: ["todo", ROUTES_NOTE],
+  182: ["todo", ROUTES_NOTE],
+  183: ["todo", ROUTES_NOTE],
 };
 for (const p of PAGE_DEFS) {
   const st = PAGE_STATUS[p.n];
@@ -612,6 +639,11 @@ for (const p of PAGE_DEFS) {
     return id === "orders" || id === "exchange" || id === "site" || id === "suppliers" ? id : null;
   }
 
+  /** Раздел «Маршруты»: подстраница по открытому экрану (см. partner/routes.js, атрибут data-rt-page). */
+  function readRoutesView() {
+    return document.querySelector('[data-testid="routes-section"]')?.getAttribute("data-rt-page") || null;
+  }
+
   function readWalletTemplate() {
     const shell = document.querySelector('[data-testid="wallet-shell"]');
     if (!shell) return null;
@@ -633,6 +665,10 @@ for (const p of PAGE_DEFS) {
     if (section === "bonus" || section === "settlements") {
       const tpl = readWalletTemplate() || "accruals";
       return byId.get(`partner:${role}:${section}-${tpl}`) || byId.get(`partner:${role}:${section}-accruals`);
+    }
+    if (section === "routes") {
+      const view = readRoutesView();
+      return (view && view !== "list" && byId.get(`partner:${role}:routes-${view}`)) || byId.get(`partner:${role}:routes`) || byId.get(`partner:${role}:home`);
     }
     if (section === "goods") {
       const view = readGoodsView();
@@ -748,8 +784,9 @@ for (const p of PAGE_DEFS) {
       if (page.r2 && PARTNER_DEEP_OPEN.has(section)) {
         params.set("open", section);
       } else {
-        params.set("open", section === "goods" ? "goods" : "clients");
-        if (section === "goods") params.set("dataset", "demo");
+        params.set("open", section === "goods" || section === "routes" ? section : "clients");
+        if (section === "goods" || section === "routes") params.set("dataset", "demo");
+        if (page.routesView) params.set("rt_view", page.routesView);
         params.set("proto_page", String(page.n));
       }
       return `${hubUrl("partner/index.html")}?${params}`;
@@ -792,6 +829,12 @@ for (const p of PAGE_DEFS) {
     if (page.partnerSection) {
       const navKey = partnerNavAction(page.partnerSection, page);
       document.querySelector(`[data-action="nav:${navKey}"]`)?.click();
+    }
+    if (page.routesView) {
+      setTimeout(() => {
+        window.__protoApplyRoutesPage?.(page);
+        scheduleRefresh();
+      }, 60);
     }
     if (page.goodsView) {
       setTimeout(() => {

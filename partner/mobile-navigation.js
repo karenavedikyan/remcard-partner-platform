@@ -28,6 +28,7 @@ export function hydrateMobileNavigation({
       ...new Set(
         [
           "home",
+          byKey.has("routes") ? "routes" : null,
           byKey.has("scanner")
             ? "scanner"
             : byKey.has("partners")
