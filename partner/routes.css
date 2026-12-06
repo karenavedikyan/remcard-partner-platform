@@ -1384,3 +1384,68 @@
   .rt-calc-tools{align-items:stretch}
   .rt-calc-tools .row,.rt-calc-tools .btn{width:100%}
 }
+
+/* Окно «Поручить»: что → кому → условия. Главное — выбор человека */
+.rt-assign{gap:var(--s3);min-width:min(560px,100%)}
+.rt-assign-block{border:0;margin:0;padding:0;min-width:0;display:grid;gap:var(--s2)}
+.rt-assign-block legend{padding:0;margin-bottom:var(--s2);font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.rt-who-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2);border-radius:12px}
+.rt-who-list.is-err{outline:2px solid var(--accent);outline-offset:4px}
+.rt-who{position:relative;display:flex;align-items:center;gap:var(--s3);min-height:52px;padding:6px var(--s3);border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;min-width:0}
+.rt-who input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.rt-who .rt-ava{width:36px;height:36px}
+.rt-assign .rt-work span{min-height:40px;padding:var(--s2) var(--s4);font-size:var(--text-sm)}
+.rt-who .rt-ava svg{width:16px;height:16px}
+.rt-who-main{display:grid;min-width:0;flex:1 1 auto}
+.rt-who-main strong{font-size:var(--text-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rt-who-main small{font-size:var(--text-xs);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rt-who-cur{display:none;font-style:normal;font-weight:700;color:var(--accent)}
+.rt-who.is-cur .rt-who-cur{display:inline}
+.rt-who:hover{border-color:var(--muted)}
+.rt-who:has(input:checked){border-color:var(--accent);background:var(--tint);box-shadow:inset 0 0 0 1px var(--accent)}
+.rt-who:has(input:checked) .rt-ava{background:var(--accent);color:var(--onaccent)}
+.rt-who:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.rt-who--alt{border-style:dashed}
+.rt-who--alt .rt-ava{background:transparent;border:1px dashed var(--line);color:var(--muted)}
+.rt-who-link{display:none}
+.rt-assign-block:has(input[value="__link"]:checked) .rt-who-link{display:flex;align-items:center;gap:var(--s2)}
+.rt-who-link svg{color:var(--accent)}
+.rt-assign .rt-who-link input{flex:1 1 auto;min-height:44px;border-color:var(--accent)}
+#role-dialog:has(.rt-assign){max-height:calc(100dvh - 32px)}
+.rt-assign-terms{gap:var(--s3);padding-top:var(--s3);border-top:1px solid var(--line)}
+.rt-assign-terms .field{font-size:var(--text-xs);font-weight:700;color:var(--muted)}
+.rt-assign .rt-assign-terms input{min-height:44px;height:44px;width:100%;box-sizing:border-box;color:var(--ink);font-weight:400}
+.rt-assign-note{display:flex;gap:var(--s2);align-items:flex-start;margin:0;font-size:var(--text-xs);line-height:1.5;color:var(--muted)}
+.rt-assign-note svg{width:14px;height:14px;margin-top:2px}
+.rt-assign .rt-dialog-foot{padding-top:var(--s3)}
+@media (max-width:680px){
+  .rt-who-list{grid-template-columns:1fr}
+  }
+
+/* Этап: работы и ответственные — карточка на работу: что, как идёт, кто */
+.rt-resp{gap:var(--s4)}
+.rt-resp-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);flex-wrap:wrap}
+.rt-resp-head h3{margin:0}
+.rt-resp-head small{font-size:var(--text-xs);color:var(--muted)}
+.rt-resp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--s3)}
+.rt-respcard{display:grid;gap:var(--s3);align-content:start;padding:var(--s4);border:1px solid var(--line);border-radius:14px;background:var(--offset);min-width:0}
+.rt-resp-top{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);min-width:0}
+.rt-resp-top strong{font-size:var(--text-base);min-width:0;overflow-wrap:anywhere}
+.rt-resp-state{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;font-size:var(--text-xs);font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rt-resp-state svg{width:14px;height:14px}
+.rt-respcard.is-done .rt-resp-state{color:var(--good)}
+.rt-resp-bar{height:4px;background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.rt-respcard.is-done .rt-resp-bar span{background:var(--good)}
+.rt-resp-none{font-size:var(--text-xs);color:var(--muted)}
+.rt-resp-who{display:flex;align-items:center;gap:var(--s3);padding-top:var(--s3);border-top:1px solid var(--line);min-width:0}
+.rt-resp-who .rt-ava{width:36px;height:36px;background:var(--tint);color:var(--accent)}
+.rt-resp-who .rt-ava.is-me{background:var(--surface);color:var(--muted);border:1px dashed var(--line)}
+.rt-resp-who .rt-ava svg{width:16px;height:16px}
+.rt-resp-name{display:grid;min-width:0;flex:1 1 auto}
+.rt-resp-name small{font-size:11px;color:var(--muted);line-height:1.3}
+.rt-resp-name b{font-size:var(--text-sm);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rt-resp-who .btn{flex:0 0 auto}
+@media (max-width:680px){
+  .rt-resp-grid{grid-template-columns:1fr}
+  .rt-resp-head .btn{width:100%}
+}
