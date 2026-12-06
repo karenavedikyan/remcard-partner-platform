@@ -104,7 +104,7 @@ const DEMO_CLIENTS = [
 let uid = 100;
 const id = (p) => `${p}${(uid += 1)}`;
 const mkCalc = (o) => ({ id: id("c"), version: 1, status: "draft", show: false, source: "calc", inputs: { area: 64, rooms: 3, level: "std" }, over: {}, extra: [], lines: [], history: [], ...o, ...(o.calc ? calcWork(o.calc) : {}), ...(o.work ? { work: o.work, stage: o.stage } : {}) });
-const mkStage = (sid, o = {}) => ({ id: sid, status: "todo", works: stageById(sid).works.map((w) => w.id), resp: {}, tasks: [], photos: [], expenses: [], extras: [], fund: [], start: "", finish: "", ...o });
+const mkStage = (sid, o = {}) => ({ id: sid, status: "todo", works: stageById(sid).works.map((w) => w.id), resp: {}, tasks: [], photos: [], expenses: [], extras: [], fund: [], timers: {}, buy: { done: {}, own: [] }, start: "", finish: "", ...o });
 const task = (title, who, done, due = "") => ({ id: id("t"), title, who, done: !!done, due });
 
 /* Демо-задачи по шагам навигатора: сколько первых задач шага выполнено, кто отвечает, у каких задач есть дата, сумма и заметка. */
@@ -127,7 +127,7 @@ function seedRoutes() {
         status: "active", start: "02.12", finish: "18.12", works: ["electric", "plumbing", "heat"], resp: { electric: "Павел Нестеров" },
         tasks: seedNavTasks("apartment-new", "L1-7", ["electric", "plumbing", "heat"], { "L2-7-1": { who: "Павел Нестеров", done: 8, plan: { 8: ["2026-12-12", 18000], 10: ["2026-12-12", 0, "Протокол замеров приложить к фото"], 11: ["2026-12-13", 0] } }, "L2-7-2": { done: 5, plan: { 5: ["2026-12-09", 4500, "Опрессовка: 6 атм, держать 30 минут"] } }, "L2-7-3": { done: 6 }, "L2-7-4": { plan: { 0: ["2026-12-15", 0] } } },
           [task("Фото скрытых работ до закрытия стен", ME, 0, "10.12"), { ...task("Завезти радиаторы на объект", ME, 0), date: "2026-12-14", sum: 62000 }]),
-        photos: [["Штробы, кухня", 1], ["Кабель, спальня", 1], ["Щит до сборки", 0], ["Разводка труб", 1], ["Узел ввода воды", 1], ["Коллектор", 0], ["Розетки, гостиная", 1], ["Вывод под бойлер", 0]].map(([t, show]) => ({ id: id("p"), title: t, show: !!show })),
+        photos: [["Штробы, кухня", 1, "L2-7-1", "process", "03.12"], ["Кабель, спальня", 1, "L2-7-1", "hidden", "04.12"], ["Щит до сборки", 0, "L2-7-1", "process", "05.12"], ["Розетки, гостиная", 1, "L2-7-1", "hidden", "05.12"], ["Разводка труб", 1, "L2-7-2", "hidden", "04.12"], ["Узел ввода воды", 1, "L2-7-2", "process", "04.12"], ["Коллектор", 0, "L2-7-2", "result", "05.12"], ["Вывод под бойлер", 0, "L2-7-2", "hidden", "05.12"], ["Уклон канализации, санузел", 1, "L2-7-3", "hidden", "03.12"]].map(([t, show, step, cat, date]) => ({ id: id("p"), title: t, show: !!show, step, cat, date })),
         expenses: [
           { id: id("e"), title: "Кабель ВВГнг-LS 3×2,5 — 200 м", sum: 28600, who: "Павел Нестеров", date: "03.12", show: true, bill: true },
           { id: id("e"), title: "Автоматы, УЗО и щит", sum: 19400, who: "Павел Нестеров", date: "05.12", show: true, bill: true },
@@ -143,7 +143,11 @@ function seedRoutes() {
           { id: id("f"), work: "Сантехника, помощь", who: "Олег Дёмин", sum: 18000, paid: 0 },
         ],
       }),
-      mkStage("L1-8", { start: "19.12", finish: "15.01", tasks: [task("Штукатурка стен по маякам", "Бригада «Север»", 0), task("Стяжка пола", "Бригада «Север»", 0)], fund: [{ id: id("f"), work: "Штукатурка и стяжка", who: "Бригада «Север»", sum: 86000, paid: 0 }] }),
+      mkStage("L1-8", { status: "active", start: "04.12", finish: "15.01", resp: { waterproof: "Бригада «Север»", screed: "Бригада «Север»", plaster: "Бригада «Север»" },
+        tasks: seedNavTasks("apartment-new", "L1-8", ["waterproof", "screed", "plaster"], { "L2-8-1": { who: "Бригада «Север»", done: 9 }, "L2-8-2": { who: "Бригада «Север»", plan: { 6: ["2026-12-10", 0, "Заливка в один день, смесь завезти накануне"] } }, "L2-8-3": { who: "Бригада «Север»" }, "L2-8-4": { who: "Бригада «Север»" } }),
+        timers: { "L3-8-1-10": Date.now() - 25 * 3600e3 },
+        photos: [["Обмазка, первый слой", 1, "L2-8-1", "process", "04.12"], ["Лента в углах и манжеты", 1, "L2-8-1", "hidden", "05.12"], ["Второй слой, заход на стены", 0, "L2-8-1", "hidden", "05.12"]].map(([t, show, step, cat, date]) => ({ id: id("p"), title: t, show: !!show, step, cat, date })),
+        fund: [{ id: id("f"), work: "Штукатурка и стяжка", who: "Бригада «Север»", sum: 86000, paid: 0 }] }),
       mkStage("L1-9", { start: "16.01", finish: "12.02", tasks: [task("Плитка в санузле и на кухне", "Бригада «Север»", 0), task("Ламинат и плинтус", ME, 0), task("Покраска стен", ME, 0)], fund: [{ id: id("f"), work: "Плитка", who: "Бригада «Север»", sum: 46000, paid: 0 }] }),
       mkStage("L1-10", { start: "13.02", finish: "22.02", works: ["doors", "light", "fixtures"], tasks: [task("Установка дверей", ME, 0), task("Светильники и розетки", "Павел Нестеров", 0)] }),
       mkStage("L1-11", { start: "23.02", finish: "28.02", tasks: [task("Приёмка с заказчиком", ME, 0), task("Финальная уборка", ME, 0)] }),
@@ -207,6 +211,10 @@ function seedRoutes() {
   };
   r1.obj = { ...freshObj(), objectType: "apartment-new", area: 64, rooms: 3, stage: "bare", segment: "comfort", options: ["warmFloor"] };
   r1.estimate = estimate(r1.obj);
+  /* Демо списка покупок: часть материалов из расчётов уже куплена, две позиции добавлены вручную. */
+  const st7 = r1.stages.find((x) => x.id === "L1-7"), bought = ["Кабель ВВГнг-LS 3×2,5", "Автоматы и УЗО", "Щит на 24 модуля", "Трубы PPR 20–25 мм", "Фитинги и краны"];
+  r1.calcs.filter((c) => c.stage === "L1-7").forEach((c) => buildLines(c).forEach((l) => { if (l.k === "m" && bought.includes(l.name)) st7.buy.done[buyKey(c, l)] = true; }));
+  st7.buy.own = [{ id: id("b"), name: "Трубы канализационные 50/110 мм", unit: "м", qty: "12 м", nav: "mat-7-8" }, { id: id("b"), name: "Хомуты и крепёж для труб", unit: "", qty: "2 уп." }];
   return [r1, r2, r3, r4];
 }
 const seedRates = () => [
@@ -238,6 +246,7 @@ function routeActions(r) {
   if (r.state === "done") return out;
   r.calcs.filter((c) => c.status === "changes").forEach((c) => out.push({ text: `Заказчик просит правки в расчёте «${calcTitle(c)}»`, cta: "Открыть расчёт", act: `calc:${c.id}` }));
   r.stages.forEach((st) => st.extras.filter((x) => x.status === "sent").forEach((x) => out.push({ text: `Доп. работа ждёт ответа заказчика: ${x.title}`, cta: "Открыть этап", act: `stage:${st.id}:extras` })));
+  r.stages.filter((st) => st.status === "active").forEach((st) => stageTimers(st).filter((x) => x.over).forEach((x) => out.push({ text: `Пауза выдержана: ${x.tm.title}. Можно продолжать работы`, cta: "Открыть этап", act: `stage:${st.id}:tasks` })));
   const cur = currentStage(r);
   if (cur && cur.status === "active") {
     const mine = cur.tasks.find((t) => !t.done && t.who === ME);
@@ -411,29 +420,87 @@ const dateRu = (iso) => { const [, m, d] = String(iso).split("-"); return `${d}.
 const timerOf = (t) => (t.nav ? (NAVD().timerConfigs || []).find((x) => x.taskId === t.nav) : null);
 const qcOf = (l2) => (NAVD().qualityChecklists || []).find((x) => x.stageL2Id === l2);
 const pauseRu = (h) => (h >= 48 ? daysRu(Math.round(h / 24)) : `${h} ч`);
+
+/* Фото по шагу, таймеры технологических пауз и список покупок — то же, что в навигаторе на сайте. */
+const PHOTO_CATS = [["process", "Рабочий процесс"], ["hidden", "Скрытые работы"], ["result", "Результат"], ["defect", "Дефект"]];
+const catRu = (c) => (PHOTO_CATS.find((x) => x[0] === c) || [])[1] || "";
+/* Одна карточка фото для шага, вкладки «Фото» и «Файлов». */
+const photoFig = (ph, where = "") => `<figure class="rt-photo" data-testid="rt-photo"><div>${ic(ph.cat === "defect" ? "triangle-alert" : "image")}</div><figcaption>${esc(ph.title)}${[catRu(ph.cat), where, ph.date].filter(Boolean).length ? `<small>${[catRu(ph.cat), where, ph.date].filter(Boolean).map(esc).join(" · ")}</small>` : ""}${showToggle(ph.show, `photo-show:${ph.id}`, "Заказчику")}</figcaption></figure>`;
+const dm = (ts) => { const d = new Date(ts); return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}`; };
+const leftRu = (ms) => { const h = Math.max(1, Math.ceil(ms / 3600e3)); return h >= 48 ? daysRu(Math.round(h / 24)) : `${h} ч`; };
+const timerState = (st, tm) => { const start = st?.timers?.[tm.taskId]; if (!start) return null; const end = start + tm.durationHours * 3600e3; return { end, left: Math.max(0, end - Date.now()), over: end <= Date.now() }; };
+const stageTimers = (st) => (NAVD().timerConfigs || []).filter((tm) => st.timers?.[tm.taskId] && st.tasks.some((t) => t.nav === tm.taskId)).map((tm) => ({ tm, ...timerState(st, tm) }));
+const pauseNow = (st) => { const on = stageTimers(st).filter((x) => !x.over).sort((a, b) => a.end - b.end)[0]; return on ? `пауза до ${dm(on.end)}` : ""; };
+/* Блок таймера — как в навигаторе: запустить, сколько осталось, сбросить. В кабинете добавлены дата окончания и состояние «пауза выдержана». */
+function timerBlock(st, tm) {
+  const x = timerState(st, tm), can = st.status === "active" || st.status === "review";
+  if (x?.over) return `<div class="rt-timer is-over" data-testid="rt-timer">${ic("circle-check")}<div><strong>${esc(tm.title)} — пауза выдержана</strong><small>Закончилась ${dm(x.end)}. Можно продолжать работы.</small></div>${can ? btn("Убрать", `timer-stop:${tm.taskId}`, "rt-btn-sm") : ""}</div>`;
+  if (x) return `<div class="rt-timer is-on" data-testid="rt-timer">${ic("hourglass")}<div><strong>${esc(tm.title)} — идёт, до ${dm(x.end)}</strong><small>Осталось ≈ ${leftRu(x.left)} · ${esc(tm.warningText || "")}</small></div>${can ? btn("Сбросить", `timer-stop:${tm.taskId}`, "rt-btn-sm", 'data-testid="rt-timer-stop"') : ""}</div>`;
+  return `<div class="rt-timer" data-testid="rt-timer">${ic("timer")}<div><strong>${esc(tm.title)} · ${pauseRu(tm.durationHours)}</strong><small>${esc(tm.description || "")}${st.status === "todo" ? " Таймер запускается после начала этапа." : ""}</small></div>${can ? btn("Запустить таймер", `timer-start:${tm.taskId}`, "rt-btn-sm", 'data-testid="rt-timer-start"') : ""}</div>`;
+}
+/* Список покупок этапа: материалы из расчётов (количество и сумма уже посчитаны) и позиции, добавленные вручную или из памятки навигатора. */
+const buyKey = (c, l) => `c:${c.id}:${l.name}`;
+const navMats = (st) => (NAVD().materials || []).filter((m) => m.stageL1Id === st.id);
+function buyItems(r, st) {
+  const calc = r.calcs.filter((c) => c.stage === st.id).flatMap((c) => buildLines(c).filter((l) => l.k === "m" && l.qty > 0).map((l) => ({ key: buyKey(c, l), name: l.name, qty: `${fmt(l.qty)} ${l.unit}`, sum: l.qty * l.price, from: calcTitle(c) })));
+  const own = (st.buy?.own || []).map((o) => ({ key: o.id, name: o.name, qty: o.qty, unit: o.unit, nav: o.nav, own: true }));
+  const all = [...calc, ...own];
+  return { calc, own, all, bought: all.filter((x) => st.buy?.done[x.key]).length, sum: calc.reduce((a, x) => a + x.sum, 0) };
+}
+function buyTab(s, r, st) {
+  const { calc, own, all, bought, sum } = buyItems(r, st), locked = st.status === "done", memo = navMats(st), added = new Set((st.buy?.own || []).map((o) => o.nav).filter(Boolean));
+  const open = s.memoOpen != null ? s.memoOpen : !all.length;
+  const row = (x) => { const on = !!st.buy?.done[x.key], hint = x.nav ? memo.find((m) => m.id === x.nav)?.hint : "";
+    return `<div class="rt-buy ${on ? "is-done" : ""}" data-testid="rt-buy-row"><input type="checkbox" data-rt-buy="${esc(x.key)}" ${on ? "checked" : ""} ${locked ? "disabled" : ""} aria-label="Куплено: ${esc(x.name)}"><span class="rt-buy-main"><strong>${esc(x.name)}</strong><small>${x.own ? esc(hint || (x.nav ? "из памятки навигатора" : "своя позиция")) : `${esc(x.qty)} · ${rub(x.sum)} · расчёт «${esc(x.from)}»`}</small></span>${x.own ? `<span class="rt-buy-tail"><input class="rt-num" data-rt-buy-qty="${esc(x.key)}" value="${esc(x.qty || "")}" placeholder="${x.unit ? `сколько, ${esc(x.unit)}` : "сколько"}" aria-label="Количество: ${esc(x.name)}" ${locked ? "disabled" : ""}>${locked ? "" : `<button type="button" class="btn icon ghost" data-rt-action="buy-del:${x.key}" aria-label="Убрать из списка: ${esc(x.name)}">${ic("x")}</button>`}</span>` : ""}</div>`; };
+  return `<div class="rt-tasks-head" data-testid="rt-buy-head"><span>${all.length ? `Куплено ${bought} из ${all.length}` : "Список пока пуст"}</span><span>${sum ? `Материалы по расчётам: <strong>${rub(sum)}</strong>` : ""}</span></div>
+    ${calc.length ? `<div class="rt-buy-group" data-testid="rt-buy-calc"><p class="rt-label">Из расчётов этапа · ${calc.length}</p><div class="rt-tasks">${calc.map(row).join("")}</div><small>Количество и цены меняются в расчёте — список обновится сам.</small></div>` : `<p class="notice rt-note">${ic("calculator")}<span>Расчётов с материалами по этому этапу пока нет. Сделайте расчёт — материалы с количеством и суммой попадут сюда сами.</span></p>`}
+    ${own.length ? `<div class="rt-buy-group" data-testid="rt-buy-own"><p class="rt-label">Добавлено вручную · ${own.length}</p><div class="rt-tasks">${own.map(row).join("")}</div></div>` : ""}
+    ${memo.length ? `<details class="rt-step rt-memo" data-testid="rt-buy-memo" ${open ? "open" : ""}><summary data-rt-action="memo-toggle:${open ? 0 : 1}"><span class="rt-step-n">${ic("lightbulb")}</span><span class="rt-step-title"><strong>Памятка навигатора: что обычно покупают</strong><small>${memo.length} ${plural(memo.length, "позиция", "позиции", "позиций")} · тот же список, что видит клиент на сайте</small></span>${ic("chevron-down")}</summary>
+      ${open ? `<div class="rt-step-body"><div class="rt-tasks">${memo.map((m) => `<div class="rt-buy rt-buy--memo"><span class="rt-buy-main"><strong>${esc(m.name)} <em>· ${esc(m.unit)}</em></strong>${m.hint ? `<small>${esc(m.hint)}</small>` : ""}</span>${added.has(m.id) ? `<span class="rt-buy-in">${ic("check")} В списке</span>` : locked ? "" : `<button type="button" class="btn rt-btn-sm" data-rt-action="buy-memo:${m.id}" data-testid="rt-buy-memo-add">${ic("plus")} В список</button>`}</div>`).join("")}</div></div>` : ""}</details>` : ""}
+    ${locked ? "" : `<form class="rt-add" data-rt-form="buy"><input name="name" placeholder="Что купить" aria-label="Что купить"><input name="qty" placeholder="Сколько" aria-label="Сколько" class="rt-num"><button class="btn" type="submit">${ic("plus")} Добавить</button></form>`}
+    <div class="row">${btn(`${ic("shopping-bag")} Найти товары в каталоге`, `demo:Откроется каталог remcard.ru — товары и магазины партнёров для этапа «${stageById(st.id).name}».`)}</div>
+    <small>Список видите вы и исполнители этапа, заказчик его не видит. Что купили — внесите во вкладку «Расходы», чтобы сумма попала в «Деньги».</small>`;
+}
+function photosTab(st) {
+  const l1 = NAVD().stagesL1.find((x) => x.id === st.id), steps = (l1?.stages || []).filter((x) => st.tasks.some((t) => t.step === x.id));
+  const groups = [...steps.map((x) => ({ id: x.id, title: x.title, list: st.photos.filter((p) => p.step === x.id) })), { id: "", title: steps.length ? "Без шага" : "", list: st.photos.filter((p) => !steps.some((x) => x.id === p.step)) }].filter((g) => g.list.length);
+  const hidden = st.photos.filter((p) => p.cat === "hidden").length, shown = st.photos.filter((p) => p.show).length;
+  return `${st.photos.length ? `<div class="rt-tasks-head" data-testid="rt-photos-head"><span>${steps.length ? `Скрытые работы: ${hidden}` : `Всего: ${st.photos.length}`}</span><span>Заказчик видит: <strong>${shown} из ${st.photos.length}</strong></span></div>
+      ${groups.map((g) => `<div class="rt-buy-group">${g.title ? `<p class="rt-label">${esc(g.title)} · ${g.list.length}</p>` : ""}<div class="rt-photos">${g.list.map((ph) => photoFig(ph)).join("")}</div></div>`).join("")}` : '<p class="muted">Добавьте фото: до начала, скрытые работы, результат. Они пригодятся при сдаче этапа.</p>'}
+    ${st.status !== "done" ? `<form class="rt-add" data-rt-form="photo">${steps.length ? `<select name="step" aria-label="Шаг">${steps.map((x) => `<option value="${x.id}">${esc(x.title)}</option>`).join("")}<option value="">Без шага</option></select>` : ""}<select name="cat" aria-label="Тип фото">${PHOTO_CATS.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select><button class="btn" type="submit">${ic("camera")} Добавить фото</button></form>` : ""}
+    <small>${steps.length ? "Фото привязаны к шагам навигатора: их можно добавить и прямо в шаге на вкладке «Задачи». " : ""}Фото скрытых работ — ваш аргумент в спорах и для гарантии. Заказчик видит только фото с отметкой «Заказчику».</small>`;
+}
 /* Группы для вкладки «Задачи»: шаги навигатора по порядку, затем свои задачи без шага. */
 function stepGroups(st) {
   const l1 = NAVD().stagesL1.find((x) => x.id === st.id), order = (l1?.stages || []).map((x) => x.id), map = new Map();
   st.tasks.forEach((t) => { const k = t.step && order.includes(t.step) ? t.step : ""; if (!map.has(k)) map.set(k, []); map.get(k).push(t); });
   return [...order.filter((k) => map.has(k)).map((k) => ({ id: k, l2: l2ById(k), tasks: map.get(k) })), ...(map.has("") ? [{ id: "", l2: null, tasks: map.get("") }] : [])];
 }
-const taskMeta = (t, lead = []) => { const tm = timerOf(t); return [...lead, t.done ? "выполнено" : "", !t.done && t.date ? `до ${dateRu(t.date)}` : !t.done && t.due ? `срок: ${esc(t.due)}` : "", t.sum ? `план ${rub(t.sum)}` : "", tm ? `после — пауза ${pauseRu(tm.durationHours)}` : "", t.note ? "есть заметка" : ""].filter(Boolean).join(" · "); };
+const taskMeta = (t, lead = [], st = null) => { const tm = timerOf(t), x = tm && st ? timerState(st, tm) : null; return [...lead, t.done ? "выполнено" : "", !t.done && t.date ? `до ${dateRu(t.date)}` : !t.done && t.due ? `срок: ${esc(t.due)}` : "", t.sum ? `план ${rub(t.sum)}` : "", tm ? (x?.over ? "пауза выдержана" : x ? `пауза до ${dm(x.end)}` : `пауза ${pauseRu(tm.durationHours)}`) : "", t.note ? "есть заметка" : ""].filter(Boolean).join(" · "); };
 /* Одна строка задачи для этапа и для «Моих задач»: галочка отмечает выполнение, название открывает «План по задаче». */
-const taskRow = (t, boxAttr, editAct, lead = [], tail = "") => `<div class="rt-task ${t.done ? "is-done" : ""}" data-testid="rt-task-row"><input type="checkbox" ${boxAttr} ${t.done ? "checked" : ""} aria-label="Выполнено: ${esc(t.title)}"><button type="button" class="rt-task-main" data-rt-action="${editAct}" data-testid="rt-task-open"><strong>${esc(t.title)}</strong><small>${taskMeta(t, lead)}</small></button>${tail || `<button type="button" class="btn icon ghost rt-task-more" data-rt-action="${editAct}" aria-label="План по задаче: ${esc(t.title)}">${ic("ellipsis")}</button>`}</div>`;
+const taskRow = (t, boxAttr, editAct, lead = [], tail = "", st = null) => `<div class="rt-task ${t.done ? "is-done" : ""}" data-testid="rt-task-row"><input type="checkbox" ${boxAttr} ${t.done ? "checked" : ""} aria-label="Выполнено: ${esc(t.title)}"><button type="button" class="rt-task-main" data-rt-action="${editAct}" data-testid="rt-task-open"><strong>${esc(t.title)}</strong><small>${taskMeta(t, lead, st)}</small></button>${tail || `<button type="button" class="btn icon ghost rt-task-more" data-rt-action="${editAct}" aria-label="План по задаче: ${esc(t.title)}">${ic("ellipsis")}</button>`}</div>`;
 const whoRu = (w) => (w === ME ? "Вы" : esc(w));
 function stageTasks(s, r, st, lead) {
   const groups = stepGroups(st), hasSteps = groups.some((g) => g.l2), plan = taskSum(st.tasks), est = r.estimate?.breakdown.find((b) => b.id === st.id);
   const edit = (t) => `task-edit:${r.id}:${st.id}:${t.id}`;
   const firstOpen = groups.find((g) => g.l2 && g.tasks.some((t) => !t.done))?.id;
   const isOpen = (g) => (s.stepOpen && g.id in s.stepOpen ? s.stepOpen[g.id] : g.id === firstOpen);
-  const rows = (g) => g.tasks.map((t) => taskRow(t, `data-rt-task="${t.id}"`, edit(t), [whoRu(t.who)])).join("");
+  const rows = (g) => g.tasks.map((t) => taskRow(t, `data-rt-task="${t.id}"`, edit(t), [whoRu(t.who)], "", st)).join("");
+  const locked = st.status === "done";
+  const stepTimers = (g) => g.tasks.map(timerOf).filter(Boolean);
+  const stepPhotos = (g) => { const list = st.photos.filter((p) => p.step === g.id);
+    return `<div class="rt-step-photos" data-testid="rt-step-photos"><div class="rt-step-sub"><strong>${ic("camera")} Фото шага${list.length ? ` · ${list.length}` : ""}</strong>${locked ? "" : `<div class="rt-chips">${PHOTO_CATS.map(([k, l]) => `<button type="button" class="rt-chip rt-chip--add" data-rt-action="photo-add:${g.id}:${k}" data-testid="rt-step-photo-add">+ ${l}</button>`).join("")}</div>`}</div>
+      ${list.length ? `<div class="rt-photos rt-photos--sm">${list.map((ph) => photoFig(ph)).join("")}</div>` : "<small>Снимите скрытые работы до того, как их закроют: это ваш аргумент в спорах и для гарантии.</small>"}</div>`; };
   const group = (g, n) => {
     if (!g.l2) return `<div class="rt-step rt-step--own" data-testid="rt-step-own">${hasSteps ? `<p class="rt-label">Свои задачи · ${g.tasks.filter((t) => t.done).length} из ${g.tasks.length}</p>` : ""}<div class="rt-tasks">${rows(g)}</div></div>`;
-    const done = g.tasks.filter((t) => t.done).length, sum = taskSum(g.tasks), open = isOpen(g), qc = qcOf(g.id), l2 = g.l2;
+    const done = g.tasks.filter((t) => t.done).length, sum = taskSum(g.tasks), open = isOpen(g), qc = qcOf(g.id), l2 = g.l2, tms = stepTimers(g), nPh = st.photos.filter((p) => p.step === g.id).length;
+    const pause = tms.map((tm) => timerState(st, tm)).filter((x) => x && !x.over).sort((a, b) => a.end - b.end)[0];
     const tips = [...(l2.sequence ? [["list-ordered", "Когда делать", l2.sequence]] : []), ...(l2.tips || []).map((x) => ["lightbulb", "Совет", x]), ...(l2.warnings || []).map((x) => ["triangle-alert", "Ошибка", x]), ...(l2.lifehacks || []).map((x) => ["sparkles", "Лайфхак", x])];
-    return `<details class="rt-step ${done === g.tasks.length ? "is-done" : ""}" data-testid="rt-step" ${open ? "open" : ""}><summary data-rt-action="step-toggle:${g.id}:${open ? 0 : 1}"><span class="rt-step-n">${done === g.tasks.length ? ic("check") : n}</span><span class="rt-step-title"><strong>${esc(l2.title)}</strong><small>${done} из ${g.tasks.length} · ${esc(l2.specialist)} · обычно ${esc(l2.duration)}${sum ? ` · план ${rub(sum)}` : ""}</small></span>${ic("chevron-down")}</summary>
+    return `<details class="rt-step ${done === g.tasks.length ? "is-done" : ""}" data-testid="rt-step" ${open ? "open" : ""}><summary data-rt-action="step-toggle:${g.id}:${open ? 0 : 1}"><span class="rt-step-n">${done === g.tasks.length ? ic("check") : n}</span><span class="rt-step-title"><strong>${esc(l2.title)}</strong><small>${done} из ${g.tasks.length} · ${esc(l2.specialist)} · обычно ${esc(l2.duration)}${sum ? ` · план ${rub(sum)}` : ""}${nPh ? ` · фото ${nPh}` : ""}${pause ? ` · <b class="rt-pause">пауза до ${dm(pause.end)}</b>` : ""}</small></span>${ic("chevron-down")}</summary>
       ${open ? `<div class="rt-step-body">${l2.description ? `<p class="rt-step-desc">${esc(l2.description)}</p>` : ""}${l2.criticalError ? `<p class="rt-step-warn">${ic("triangle-alert")}<span><strong>Важно:</strong> ${esc(l2.criticalError)}</span></p>` : ""}
         <div class="rt-tasks">${rows(g)}</div>
+        ${tms.length ? `<div class="rt-timers" data-testid="rt-step-timers">${tms.map((tm) => timerBlock(st, tm)).join("")}</div>` : ""}
+        ${stepPhotos(g)}
         ${tips.length ? `<details class="rt-step-more"><summary>${ic("lightbulb")} Советы и частые ошибки · ${tips.length}</summary><ul class="rt-plan-list rt-step-tips">${tips.map(([i2, lab, txt]) => `<li>${ic(i2)}<span><b>${lab}:</b> ${esc(txt)}</span></li>`).join("")}</ul></details>` : ""}
         ${qc ? `<details class="rt-step-more" data-testid="rt-step-qc"><summary>${ic("clipboard-check")} Чек-лист приёмки · ${qc.checks.length} ${plural(qc.checks.length, "проверка", "проверки", "проверок")}</summary><ul class="rt-plan-list rt-step-tips">${qc.checks.map((c) => `<li>${ic(c.critical ? "circle-alert" : "circle-check")}<span><b>${esc(c.text)}</b>${c.tool ? ` — ${esc(c.tool)}` : ""}${c.tolerance ? `: ${esc(c.tolerance)}` : ""}</span></li>`).join("")}</ul></details>` : ""}</div>` : ""}</details>`;
   };
@@ -441,7 +508,7 @@ function stageTasks(s, r, st, lead) {
   return `${hasSteps ? `<div class="rt-tasks-head" data-testid="rt-tasks-head"><span>${groups.filter((g) => g.l2).length} ${plural(groups.filter((g) => g.l2).length, "шаг", "шага", "шагов")} навигатора · ${st.tasks.filter((t) => t.done).length} из ${st.tasks.length} ${plural(st.tasks.length, "задачи", "задач", "задач")}</span><span>${plan ? `План по задачам: <strong>${rub(plan)}</strong>` : "Плановые суммы не внесены"}${est?.total ? ` · расчёт этапа ≈ ${moneyShort(est.total)}` : ""}</span></div>` : ""}
     <div class="rt-steps-list">${groups.map((g) => group(g, g.l2 ? ++n : 0)).join("") || '<p class="muted">Задач пока нет.</p>'}</div>
     ${st.status !== "done" ? `<form class="rt-add" data-rt-form="task"><input name="title" placeholder="Новая задача" aria-label="Новая задача">${hasSteps ? `<select name="step" aria-label="Шаг">${groups.filter((g) => g.l2).map((g) => `<option value="${g.id}" ${isOpen(g) ? "selected" : ""}>${esc(g.l2.title)}</option>`).join("")}<option value="">Без шага</option></select>` : ""}<select name="who" aria-label="Ответственный"><option>${ME}</option>${lead ? r.team.map((m) => `<option>${esc(m.name)}</option>`).join("") : ""}</select><button class="btn" type="submit">${ic("plus")} Добавить</button></form>` : ""}
-    <small>Шаги и задачи — те же, что в навигаторе на сайте. Нажмите на задачу, чтобы указать ответственного, дату, плановую сумму и заметку.</small>`;
+    <small>Шаги и задачи — те же, что в навигаторе на сайте. Нажмите на задачу, чтобы указать ответственного, дату, плановую сумму и заметку.${st.tasks.some(timerOf) ? " Запущенную паузу видит и заказчик: понятно, почему работы стоят." : ""}</small>`;
 }
 
 /* Вопросы калькулятора «Весь ремонт»: один вопрос — один экран. auto — переход сразу после выбора; optional — можно пропустить. */
@@ -659,7 +726,7 @@ function routeLine(r) {
   return `<ol class="rt-line">${all.map((st) => {
     const m = mine.get(st.id);
     const cls = m ? `is-mine is-${m.status}` : "is-other";
-    const inner = `<span class="rt-line-dot">${m ? ic(m.status === "done" ? "check" : st.icon) : ic(r.scope === "part" ? "lock" : "minus")}</span><span class="rt-line-text"><strong>${st.name}</strong><small>${m ? `${STAGE_STATUS[m.status][0]}${m.status === "active" ? ` · ${stageProgress(m)}%` : ""}` : r.scope === "part" ? "Не моя часть" : "Нет в маршруте"}</small></span>`;
+    const inner = `<span class="rt-line-dot">${m ? ic(m.status === "done" ? "check" : st.icon) : ic(r.scope === "part" ? "lock" : "minus")}</span><span class="rt-line-text"><strong>${st.name}</strong><small>${m ? `${STAGE_STATUS[m.status][0]}${m.status === "active" ? ` · ${stageProgress(m)}%${pauseNow(m) ? ` · ${pauseNow(m)}` : ""}` : ""}` : r.scope === "part" ? "Не моя часть" : "Нет в маршруте"}</small></span>`;
     return `<li class="${cls}">${m ? `<button type="button" data-rt-action="stage:${st.id}" data-testid="rt-line-${st.id}">${inner}</button>` : `<div>${inner}</div>`}</li>`;
   }).join("")}</ol>`;
 }
@@ -679,7 +746,7 @@ function stageCard(r, st) {
   const who = [...new Set(st.works.map((w) => respOf(r, st, w)))];
   return `<article class="rt-stage" data-testid="rt-stage-${st.id}"><button type="button" class="rt-card-open" data-rt-action="stage:${st.id}" aria-label="Открыть этап ${meta.name}"></button>
     <div class="rt-stage-head"><span class="rt-ico">${ic(meta.icon)}</span><div><h3>${meta.name}</h3><small>${workNames(st).join(" · ")}</small></div>${pill(l, tone)}</div>
-    <div class="rt-stage-meta"><span>${ic("list-checks")}${st.tasks.filter((t) => t.done).length} из ${st.tasks.length} ${plural(st.tasks.length, "задачи", "задач", "задач")}</span><span>${ic("users-round")}${who.map(esc).join(", ")}</span>${st.start ? `<span>${ic("calendar")}${esc(st.start)} — ${esc(st.finish)}</span>` : ""}</div>
+    <div class="rt-stage-meta"><span>${ic("list-checks")}${st.tasks.filter((t) => t.done).length} из ${st.tasks.length} ${plural(st.tasks.length, "задачи", "задач", "задач")}</span><span>${ic("users-round")}${who.map(esc).join(", ")}</span>${st.start ? `<span>${ic("calendar")}${esc(st.start)} — ${esc(st.finish)}</span>` : ""}${pauseNow(st) ? `<span>${ic("hourglass")}${pauseNow(st)}</span>` : ""}</div>
     ${st.status === "todo" ? "" : bar(p)}
   </article>`;
 }
@@ -757,15 +824,15 @@ function renderStage(s) {
   if (!st) { s.view = "route"; return renderRoute(s); }
   const meta = stageById(st.id), p = stageProgress(st), [l, tone] = STAGE_STATUS[st.status], lead = leads(r);
   const left = st.tasks.filter((t) => !t.done).length;
-  const tabs = [["tasks", `Задачи · ${st.tasks.length}`], ["photos", `Фото · ${st.photos.length}`], ["expenses", `Расходы · ${st.expenses.length}`], ["extras", `Доп. работы · ${st.extras.length}`], ...(lead && r.scope === "whole" ? [["fund", "Фонд оплаты"]] : [])];
+  const tabs = [["tasks", `Задачи · ${st.tasks.length}`], ["photos", `Фото · ${st.photos.length}`], ["buy", `Покупки${buyItems(r, st).all.length ? ` · ${buyItems(r, st).all.length}` : ""}`], ["expenses", `Расходы · ${st.expenses.length}`], ["extras", `Доп. работы · ${st.extras.length}`], ...(lead && r.scope === "whole" ? [["fund", "Фонд оплаты"]] : [])];
   if (!tabs.some(([k]) => k === s.stageTab)) s.stageTab = "tasks";
   const cta = st.status === "todo" ? btn(`${ic("play")} Начать этап`, "stage-start", "primary", 'data-testid="rt-stage-start"')
     : st.status === "active" ? btn(`${ic("flag")} Сдать ${r.lead === ME ? "заказчику" : leadDat(r)}`, "stage-submit", "primary", 'data-testid="rt-stage-submit"')
     : st.status === "review" ? btn("Отозвать со сдачи", "stage-recall") : "";
   let body = "";
   if (s.stageTab === "tasks") body = stageTasks(s, r, st, lead);
-  if (s.stageTab === "photos") body = `${st.photos.length ? `<div class="rt-photos">${st.photos.map((ph) => `<figure class="rt-photo"><div>${ic("image")}</div><figcaption>${esc(ph.title)}${showToggle(ph.show, `photo-show:${ph.id}`, "Заказчику")}</figcaption></figure>`).join("")}</div>` : '<p class="muted">Добавьте фото: до начала, скрытые работы, результат. Они пригодятся при сдаче этапа.</p>'}
-      ${st.status !== "done" ? `<div>${btn(`${ic("camera")} Добавить фото`, "photo-add")}</div>` : ""}`;
+  if (s.stageTab === "photos") body = photosTab(st);
+  if (s.stageTab === "buy") body = buyTab(s, r, st);
   if (s.stageTab === "expenses") body = `${st.expenses.map((e) => `<div class="rt-row"><div class="rt-row-main"><strong>${esc(e.title)}</strong><small>${esc(e.date)} · внёс: ${esc(e.who === ME ? "вы" : e.who)}${e.bill ? " · чек приложен" : ""}</small></div><strong class="rt-sum">${rub(e.sum)}</strong>${showToggle(e.show, `exp-show:${st.id}:${e.id}`)}</div>`).join("") || '<p class="muted">Расходов пока нет.</p>'}
       ${st.status !== "done" ? `<form class="rt-add" data-rt-form="expense"><input name="title" placeholder="Что купили или оплатили" aria-label="Расход"><input name="sum" inputmode="numeric" placeholder="Сумма, ₽" aria-label="Сумма" class="rt-num"><button class="btn" type="submit">${ic("plus")} Добавить</button></form>` : ""}
       <small>Расход попадает во вкладку «Деньги». Заказчик видит его, только если включить «Показать заказчику».</small>`;
@@ -778,7 +845,7 @@ function renderStage(s) {
       <small>Заказчик фонд не видит. Мастер видит только свою строку. RemCard деньги не переводит, это ваш учёт.</small>`;
   return `${back(r.name, "route")}
   <section class="panel rt-head" data-testid="rt-stage-page"><div class="rt-head-top"><div class="rt-stage-title"><span class="rt-ico">${ic(meta.icon)}</span><div><h2>${meta.name}</h2><small>${workNames(st).join(" · ")}</small></div></div><div class="rt-head-pills">${pill(l, tone)}</div></div>
-    <div class="rt-head-meta">${st.start ? `<span>${ic("calendar")}${esc(st.start)} — ${esc(st.finish)}</span>` : ""}<span>${ic("list-checks")}${left ? `осталось ${left} ${plural(left, "задача", "задачи", "задач")}` : "все задачи выполнены"}</span></div>
+    <div class="rt-head-meta">${st.start ? `<span>${ic("calendar")}${esc(st.start)} — ${esc(st.finish)}</span>` : ""}<span>${ic("list-checks")}${left ? `осталось ${left} ${plural(left, "задача", "задачи", "задач")}` : "все задачи выполнены"}</span>${stageTimers(st).filter((x) => !x.over).map((x) => `<span data-testid="rt-stage-pause">${ic("hourglass")}${esc(x.tm.title)}: пауза до ${dm(x.end)}</span>`).join("")}</div>
     ${st.status === "todo" ? "" : `<div class="rt-card-progress"><div><strong>Готово</strong><span>${p}%</span></div>${bar(p)}</div>`}
     <div class="row rt-head-cta">${cta}${lead && st.status !== "done" ? btn(`${ic("user-plus")} Поручить`, `assign:${st.id}`, "", 'data-testid="rt-stage-assign"') : ""}</div>
     ${st.status === "review" ? note("Этап отправлен на приёмку. Заказчик может принять его или вернуть с замечаниями.", "clock") : ""}
@@ -839,7 +906,7 @@ function renderTasks(s) {
   const all = allTasks(s), mine = all.filter((t) => t.who === ME), given = all.filter((t) => t.who !== ME && t.route.lead === ME);
   const list = (s.taskFilter === "mine" ? mine : given);
   const open = list.filter((t) => !t.done), done = list.filter((t) => t.done);
-  const row = (t) => taskRow(t, `data-rt-task-global="${t.route.id}:${t.stage.id}:${t.id}"`, `task-edit:${t.route.id}:${t.stage.id}:${t.id}`, [esc(t.route.name), stageById(t.stage.id).name, ...(s.taskFilter === "given" ? [esc(t.who)] : [])], `<button type="button" class="btn icon ghost" data-rt-action="goto:${t.route.id}:${t.stage.id}" aria-label="Открыть этап">${ic("chevron-right")}</button>`);
+  const row = (t) => taskRow(t, `data-rt-task-global="${t.route.id}:${t.stage.id}:${t.id}"`, `task-edit:${t.route.id}:${t.stage.id}:${t.id}`, [esc(t.route.name), stageById(t.stage.id).name, ...(s.taskFilter === "given" ? [esc(t.who)] : [])], `<button type="button" class="btn icon ghost" data-rt-action="goto:${t.route.id}:${t.stage.id}" aria-label="Открыть этап">${ic("chevron-right")}</button>`, t.stage);
   return `<div class="rt-toolbar"><div class="rt-chips" role="group" aria-label="Чьи задачи">${[["mine", "Мне", mine.filter((t) => !t.done).length], ["given", "Я поручил", given.filter((t) => !t.done).length]].map(([k, l, n]) => `<button type="button" class="rt-chip" aria-pressed="${s.taskFilter === k}" data-rt-action="task-filter:${k}">${l} <b>${n}</b></button>`).join("")}</div></div>
   <section class="panel stack" data-testid="rt-tasks"><h3>${s.taskFilter === "mine" ? "Нужно сделать" : "В работе у команды"}</h3><div class="rt-tasks">${open.map(row).join("") || '<p class="muted">Открытых задач нет.</p>'}</div></section>
   ${done.length ? `<details class="rt-history panel"><summary>Выполнено · ${done.length}</summary><div class="rt-tasks">${done.map(row).join("")}</div></details>` : ""}
@@ -906,6 +973,7 @@ export function hydrateRoutes(config) {
   const rerender = (top) => { config.refresh(); if (top) window.scrollTo(0, 0); };
   const say = (m) => config.notify(m);
   const stageOf = (s, r) => r?.stages.find((x) => x.id === s.stageId);
+  const addPhoto = (st, step, cat) => { const n = st.photos.filter((p) => (p.step || "") === (step || "")).length + 1; st.photos.push({ id: id("p"), title: step ? `${catRu(cat) || "Фото"} ${n}` : `Фото ${st.photos.length + 1}`, show: false, date: today, ...(step ? { step } : {}), ...(cat ? { cat } : {}) }); };
   const calcOf = (s, r) => r?.calcs.find((x) => x.id === s.calcId);
   const toOwn = (c) => { if (c.source === "calc") { c.source = "own"; } };
   const today = "сегодня";
@@ -927,7 +995,7 @@ export function hydrateRoutes(config) {
     const people = [...new Set([ME, ...(lead ? r.team.map((m) => m.name) : []), t.who])];
     config.openDialog("План по задаче", `<form class="stack rt-dialog rt-taskdlg" data-rt-form="task-meta:${rid}:${sid}:${tid}" data-testid="rt-task-dialog">
       <div class="rt-taskdlg-head"><strong>${esc(t.title)}</strong><small>${esc(stageById(sid).name)}${l2 ? ` · ${esc(l2.title)}` : " · своя задача"}</small></div>
-      ${tm ? `<p class="notice rt-note">${ic("hourglass")}<span><strong>${esc(tm.title)}: ${pauseRu(tm.durationHours)}.</strong> ${esc(tm.warningText || tm.description || "")}</span></p>` : ""}
+      ${tm ? `<p class="notice rt-note">${ic("hourglass")}<span><strong>${esc(tm.title)}: ${(() => { const x = timerState(st, tm); return x?.over ? `пауза выдержана ${dm(x.end)}` : x ? `идёт, до ${dm(x.end)}` : pauseRu(tm.durationHours); })()}.</strong> ${esc(tm.warningText || tm.description || "")}</span></p>` : ""}
       ${t.nav ? "" : `<label class="field">Название задачи<input name="title" value="${esc(t.title)}" ${locked ? "disabled" : ""}></label>`}
       <div class="rt-form"><label class="field">Плановая дата<input type="date" name="date" value="${esc(t.date || "")}" ${locked ? "disabled" : ""}></label>
       <label class="field">Плановая сумма, ₽<input name="sum" inputmode="numeric" value="${t.sum || ""}" placeholder="по желанию" ${locked ? "disabled" : ""}></label></div>
@@ -966,6 +1034,8 @@ export function hydrateRoutes(config) {
     config.openDialog(`Сдать этап ${to}`, `<form class="stack rt-dialog" data-rt-form="submit"><div class="rt-checklist">
         <div class="${left ? "is-warn" : "is-ok"}">${ic(left ? "triangle-alert" : "circle-check")}<span>${left ? `Не закрыто задач: ${left}` : "Все задачи выполнены"}</span></div>
         <div class="${shown ? "is-ok" : "is-warn"}">${ic(shown ? "circle-check" : "triangle-alert")}<span>${shown ? `Фото для заказчика: ${shown}` : "Нет фото, которые видит заказчик"}</span></div>
+        ${st.tasks.some((t) => t.step) ? (() => { const h = st.photos.filter((p) => p.cat === "hidden").length; return `<div class="${h ? "is-ok" : "is-warn"}">${ic(h ? "circle-check" : "triangle-alert")}<span>${h ? `Фото скрытых работ: ${h}` : "Нет фото скрытых работ"}</span></div>`; })() : ""}
+        ${stageTimers(st).some((x) => !x.over) ? `<div class="is-warn">${ic("hourglass")}<span>Идёт технологическая пауза: ${stageTimers(st).filter((x) => !x.over).map((x) => `${esc(x.tm.title)} до ${dm(x.end)}`).join(", ")}</span></div>` : ""}
         <div class="is-ok">${ic("circle-check")}<span>Расходы с отметкой «Показать заказчику» войдут в отчёт</span></div></div>
       <label class="field">Комментарий<textarea name="comment" rows="3" placeholder="Что сделано и на что обратить внимание"></textarea></label>
       <p class="notice rt-note">${ic("info")}<span>${r.lead === ME ? "Заказчик получит уведомление и сможет принять этап или вернуть его с замечаниями. Принимает главный заказчик." : `${leadNom(r)} проверит вашу часть и сдаст этап заказчику.`}</span></p>
@@ -1045,7 +1115,12 @@ export function hydrateRoutes(config) {
       case "stage-start": { const st = stageOf(s, r); st.status = "active"; if (r.state !== "active") r.state = "active"; rerender(); return say("Этап начат. Заказчик видит, что работы идут."); }
       case "stage-submit": return submitDialog(r, stageOf(s, r));
       case "stage-recall": stageOf(s, r).status = "active"; rerender(); return say("Этап возвращён в работу.");
-      case "photo-add": { const st = stageOf(s, r); st.photos.push({ id: id("p"), title: `Фото ${st.photos.length + 1}`, show: false }); rerender(); return say("Фото добавлено. Включите «Заказчику», чтобы показать его."); }
+      case "photo-add": { addPhoto(stageOf(s, r), a, b); rerender(); return say("Фото добавлено (в прототипе — без загрузки файла). Включите «Заказчику», чтобы показать его."); }
+      case "timer-start": { const st = stageOf(s, r), tm = (NAVD().timerConfigs || []).find((x) => x.taskId === a); if (!tm) return null; st.timers = { ...(st.timers || {}), [a]: Date.now() }; rerender(); return say(`Таймер запущен: ${tm.title}, до ${dm(Date.now() + tm.durationHours * 3600e3)}. Заказчик видит паузу в своём маршруте.`); }
+      case "timer-stop": { const st = stageOf(s, r); const next = { ...(st.timers || {}) }; delete next[a]; st.timers = next; rerender(); return say("Таймер сброшен."); }
+      case "memo-toggle": e.preventDefault(); s.memoOpen = a === "1"; return rerender();
+      case "buy-memo": { const st = stageOf(s, r), m = navMats(st).find((x) => x.id === a); if (!m || st.buy.own.some((o) => o.nav === a)) return null; st.buy.own.push({ id: id("b"), name: m.name, unit: m.unit, qty: "", nav: m.id }); rerender(); return say("Добавлено в список покупок. Укажите количество."); }
+      case "buy-del": { const st = stageOf(s, r); st.buy.own = st.buy.own.filter((o) => o.id !== a); delete st.buy.done[a]; return rerender(); }
       case "calc-add": if (s.view !== "route") { s.view = "route"; s.tab = "calcs"; rerender(true); } return config.openDialog("Добавить расчёт", calcAddDialog(routeOf(cur())));
       case "calc-new": { const made = mkCalc({ calc: a, inputs: { area: workArea(r), rooms: r.obj?.scope === "room" ? 1 : r.obj?.rooms || 2, level: "std" } }); if (!r.stages.some((x) => x.id === made.stage)) made.stage = r.stages[0].id; r.calcs.push(made); s.view = "calc"; s.calcId = made.id; config.closeDialog(); return rerender(true); }
       case "calc-manual": { const made = mkCalc({ title: workById(b).name, work: b, stage: a, source: "manual", lines: [] }); r.calcs.push(made); s.view = "calc"; s.calcId = made.id; config.closeDialog(); return rerender(true); }
@@ -1092,6 +1167,8 @@ export function hydrateRoutes(config) {
       rerender();
       return say(t.checked ? "Заказчик это увидит." : "Скрыто от заказчика.");
     }
+    if (t.dataset.rtBuy) { const st = stageOf(s, r); if (t.checked) st.buy.done[t.dataset.rtBuy] = true; else delete st.buy.done[t.dataset.rtBuy]; return rerender(); }
+    if (t.dataset.rtBuyQty) { const o = stageOf(s, r).buy.own.find((x) => x.id === t.dataset.rtBuyQty); if (o) o.qty = t.value.trim(); return; }
     if (t.dataset.rtTask) { const st = stageOf(s, r); st.tasks.find((x) => x.id === t.dataset.rtTask).done = t.checked; return rerender(); }
     if (t.dataset.rtTaskGlobal) { const [rid, sid, tid] = t.dataset.rtTaskGlobal.split(":"); s.routes.find((x) => x.id === rid).stages.find((x) => x.id === sid).tasks.find((x) => x.id === tid).done = t.checked; return rerender(); }
     if (t.dataset.rtFund) { const [sid, fid, key] = t.dataset.rtFund.split(":"); r.stages.find((x) => x.id === sid).fund.find((x) => x.id === fid)[key] = Math.max(0, +String(t.value).replace(/\s/g, "").replace(",", ".") || 0); return rerender(); }
@@ -1142,6 +1219,8 @@ export function hydrateRoutes(config) {
       t.sum = Math.round(n(d.sum)); t.note = (d.note || "").trim(); if (d.who) t.who = d.who;
       config.closeDialog(); rerender(); return say("План по задаче сохранён.");
     }
+    if (kind === "photo") { addPhoto(st, d.step || "", d.cat || "process"); rerender(); return say("Фото добавлено (в прототипе — без загрузки файла). Включите «Заказчику», чтобы показать его."); }
+    if (kind === "buy") { if (!d.name?.trim()) return say("Укажите, что нужно купить."); st.buy.own.push({ id: id("b"), name: d.name.trim(), unit: "", qty: (d.qty || "").trim() }); return rerender(); }
     if (kind === "expense") { if (!d.title?.trim() || !n(d.sum)) return say("Укажите, что купили, и сумму."); st.expenses.push({ id: id("e"), title: d.title.trim(), sum: n(d.sum), who: ME, date: today, show: false, bill: false }); return rerender(); }
     if (kind === "extra") { if (!d.title?.trim() || !n(d.sum)) return say("Опишите работу и укажите сумму."); st.extras.push({ id: id("x"), title: d.title.trim(), sum: n(d.sum), status: "sent" }); rerender(); return say("Предложение отправлено заказчику."); }
     if (kind === "fund") { if (!d.work?.trim()) return say("Укажите тип работ."); st.fund.push({ id: id("f"), work: d.work.trim(), who: d.who, sum: n(d.sum), paid: 0 }); return rerender(); }

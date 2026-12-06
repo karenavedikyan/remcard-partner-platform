@@ -520,3 +520,55 @@
 }
 .rt-steps li b{font-weight:inherit}
 @media(max-width:680px){.rt-steps li:not(.is-current) b{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+
+/* Как в навигаторе: фото по шагу, таймеры технологических пауз, список покупок */
+.rt-step-photos{display:grid;gap:var(--s3);padding-top:var(--s3);border-top:1px solid var(--line);min-width:0}
+.rt-step-sub{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s3)}
+.rt-step-sub strong{display:inline-flex;align-items:center;gap:6px;font-size:var(--text-sm)}
+.rt-step-sub strong svg{width:16px;height:16px;color:var(--muted)}
+.rt-chip--add{min-height:32px;cursor:pointer;color:var(--ink);font-weight:600}
+.rt-chip--add:hover{border-color:var(--accent)}
+.rt-photos--sm{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+.rt-photo figcaption small{color:var(--muted)}
+.rt-photo,.rt-photo figcaption{grid-template-columns:minmax(0,1fr);min-width:0}
+.rt-photo figcaption{overflow-wrap:anywhere}
+.rt-photo{align-content:start}
+.rt-photo figcaption small{font-size:var(--text-xs);line-height:1.35}
+.rt-timers{display:grid;gap:var(--s2)}
+.rt-timer{display:flex;align-items:center;gap:var(--s3);padding:var(--s3);border:1px solid var(--line);border-radius:10px;font-size:var(--text-sm);min-width:0}
+.rt-timer>svg{width:22px;height:22px;flex-shrink:0;color:var(--muted)}
+.rt-timer>div{flex:1;min-width:0;display:grid;gap:2px}
+.rt-timer small{font-size:var(--text-xs);color:var(--muted)}
+.rt-timer .btn{flex-shrink:0}
+.rt-timer.is-on{background:var(--tint);border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.rt-timer.is-on>svg{color:var(--accent)}
+.rt-timer.is-over{border-color:color-mix(in srgb,var(--good) 40%,var(--line))}
+.rt-timer.is-over>svg{color:var(--good)}
+.rt-pause{font-weight:700;color:var(--ink)}
+.rt-buy-group{display:grid;gap:var(--s2);min-width:0}
+.rt-buy{display:flex;align-items:flex-start;gap:var(--s3);padding:var(--s3) 0;border-bottom:1px solid var(--line)}
+.rt-buy:last-child{border-bottom:0}
+.rt-buy>input[type=checkbox]{width:20px;height:20px;margin-top:2px;accent-color:var(--accent);flex-shrink:0}
+.rt-buy-main{flex:1;min-width:0;display:grid;gap:2px}
+.rt-buy-main strong{font-size:var(--text-sm);overflow-wrap:anywhere}
+.rt-buy-main em{font-style:normal;font-weight:400;color:var(--muted)}
+.rt-buy-main small{font-size:var(--text-xs);color:var(--muted)}
+.rt-buy.is-done .rt-buy-main strong{text-decoration:line-through;color:var(--muted);font-weight:500}
+.rt-buy-tail{display:flex;align-items:center;gap:var(--s2);flex-shrink:0}
+.rt-buy-tail .rt-num{width:120px;text-align:left}
+.rt-buy-in{display:inline-flex;align-items:center;gap:4px;font-size:var(--text-xs);color:var(--good);font-weight:700;white-space:nowrap;align-self:center}
+.rt-buy-in svg{width:14px;height:14px}
+.rt-buy--memo .btn{flex-shrink:0;align-self:center}
+.rt-memo .rt-step-n{border:0;background:var(--offset);color:var(--muted)}
+.rt-memo[open] .rt-step-n{background:var(--offset);color:var(--muted)}
+.rt-add input[name=qty]{flex:0 1 130px;text-align:left}
+@media(max-width:680px){
+  .rt-timer{flex-wrap:wrap}
+  .rt-timer>div{flex:1 1 calc(100% - 40px)}
+  .rt-timer .btn{flex:1 1 100%}
+  .rt-buy{flex-wrap:wrap}
+  .rt-buy-tail{flex:1 1 100%;padding-left:32px}
+  .rt-buy-tail .rt-num{flex:1;width:auto}
+  .rt-buy--memo{flex-wrap:nowrap}
+  .rt-add input[name=qty],.rt-add input[name=name]{flex:1 1 100%}
+}
