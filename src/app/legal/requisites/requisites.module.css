@@ -1,0 +1,45 @@
+.facts {
+  margin: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.facts > div {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.facts dt {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  font-size: var(--text-base);
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.footnote {
+  margin: var(--space-5) 0 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.footnote a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+@media (min-width: 720px) {
+  .facts {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-5);
+  }
+}
