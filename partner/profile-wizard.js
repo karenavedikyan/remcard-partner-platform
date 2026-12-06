@@ -299,6 +299,22 @@ function pubChips(s) {
   const st = stages.length ? `<p class="pw-pubcard-facts">Этапы: ${stages.slice(0, 2).map(esc).join(", ")}${stages.length > 2 ? ` и ещё ${stages.length - 2}` : ""}</p>` : "";
   return `<div class="pw-picked">${chips}</div>${st}`;
 }
+const WORKS_MAX = 12;
+function worksBlock(s, store) {
+  const works = s.draft.works || [];
+  const label = store ? "Фото ассортимента" : "Фото работ";
+  const tiles = works
+    .map(
+      (w, i) => `<figure class="pw-works-item${i === 0 ? " is-main" : ""}" data-testid="pw-work"><img src="${esc(w.src)}" alt="${label} ${i + 1}">${i === 0 ? '<span class="pw-works-badge">Главное</span>' : ""}<figcaption>${i === 0 ? "" : `<button type="button" class="pw-works-btn" data-pw-action="work-main:${esc(w.id)}">Сделать главным</button>`}<button type="button" class="pw-works-btn danger" data-pw-action="work-del:${esc(w.id)}" aria-label="Убрать фото ${i + 1}">Убрать</button></figcaption></figure>`,
+    )
+    .join("");
+  const add = works.length < WORKS_MAX
+    ? `<label class="pw-works-add" data-testid="pw-works-add"><span aria-hidden="true">+</span>Добавить фото<input type="file" accept="image/*" multiple hidden data-pw-works-input></label>`
+    : "";
+  return `<section class="pw-works" aria-label="${label}"><div class="pw-works-head"><strong>${label}</strong><span>${works.length} из ${WORKS_MAX}</span></div>
+    <p>${store ? "Покажите витрину и ассортимент." : "Покажите готовые работы."} Первое фото станет крупным в профиле. Это не каталог товаров: здесь только фото для карточки партнёра.</p>
+    <div class="pw-works-grid">${tiles}${add}</div>${works.length ? "" : '<p class="pw-works-empty">Пока нет фото. Профиль без фото тоже виден партнёрам.</p>'}</section>`;
+}
 function pubPreview(s) {
   const d = s.draft, role = s.config.role;
   const name = d.organization || d.name || "Ваше название";
@@ -306,6 +322,7 @@ function pubPreview(s) {
   const terms = pubTerms(role).filter(([k]) => d[k]).map(([k, l]) => `<li><span>${l}</span> ${esc(d[k])}</li>`).join("");
   const facts = [d.experience && d.experience !== NS ? `Опыт ${d.experience}` : "", d.team && d.team !== NS ? d.team : "", d.segment && d.segment !== NS ? d.segment : ""].filter(Boolean);
   return `<article class="pw-pubcard" data-testid="pw-pubcard"><div class="pw-pubcard-head"><div class="pw-avatar">${esc(name.slice(0, 2).toUpperCase())}</div><div><strong>${esc(name)}</strong><span>${typeLabel} · ${esc(d.city || "город")}</span></div></div>
+    ${(d.works || []).length ? `<div class="pw-pubcard-cover"><img src="${esc(d.works[0].src)}" alt=""><span>${d.works.length} фото</span></div>` : ""}
     ${d.tagline ? `<p class="pw-pubcard-tag">${esc(d.tagline)}</p>` : `<p class="pw-pubcard-empty">Строка о себе появится здесь</p>`}
     ${pubChips(s)}
     ${facts.length ? `<p class="pw-pubcard-facts">${facts.map(esc).join(" · ")}</p>` : ""}
@@ -336,8 +353,8 @@ function publicProfile(s) {
     <fieldset class="pw-terms"><legend>${store ? "Как работаете с клиентами" : "Как проходит работа"}</legend>
       ${pubTerms(role).map(([k, l, ph]) => field(s, k, l, { placeholder: ph })).join("")}
     </fieldset>
-    <div class="pw-media"><div><strong>Логотип</strong><p>Показывается в карточке вместо двух букв.</p><span class="pw-media-btn" aria-disabled="true">Загрузить логотип</span></div>
-      <div><strong>Фото ${store ? "ассортимента" : "работ"}</strong><p>Первое фото станет крупным в профиле. Загрузка в разделе «Каталог».</p><span class="pw-media-btn" aria-disabled="true">Открыть «Каталог»</span></div></div>
+    <div class="pw-media"><div><strong>Логотип</strong><p>Показывается в карточке вместо двух букв.</p><span class="pw-media-btn" aria-disabled="true">Загрузить логотип</span></div></div>
+    ${worksBlock(s, store)}
     <p class="pw-pub-auto">Рейтинг, отзывы, «Проверен RemCard», «Рекомендуют N партнёров» и скорость ответа считает RemCard. Менять их нельзя.</p>
   </div>
   <aside class="pw-pub-side"><span class="pw-kicker">Так вас увидят партнёры</span><div data-pw-preview>${pubPreview(s)}</div></aside></div>`;
@@ -648,6 +665,19 @@ export function hydrateProfileWizards() {
         paint(s, false);
         return;
       }
+      if (target.matches("[data-pw-works-input]")) {
+        capture(s, root);
+        const room = WORKS_MAX - (s.draft.works || []).length;
+        const files = [...target.files].filter((f) => f.type.startsWith("image/")).slice(0, room);
+        s.draft.works = [
+          ...(s.draft.works || []),
+          ...files.map((f, i) => ({ id: `w${Date.now()}${i}`, src: URL.createObjectURL(f) })),
+        ];
+        const scroll = window.scrollY;
+        paint(s, false);
+        window.scrollTo(0, scroll);
+        return;
+      }
       if (target.tagName === "SELECT" && root.querySelector("[data-pw-preview]")) {
         capture(s, root);
         root.querySelector("[data-pw-preview]").innerHTML = pubPreview(s);
@@ -747,6 +777,12 @@ export function hydrateProfileWizards() {
         const [group, id] = button.dataset.pwRemove.split(":");
         s.draft[group] = (s.draft[group] || []).filter((x) => x !== id);
         if (s.draft.primary === `${group}:${id}`) s.draft.primary = "";
+      } else if (action.startsWith("work-main:")) {
+        const id = action.slice(10), list = s.draft.works || [];
+        s.draft.works = [...list.filter((w) => w.id === id), ...list.filter((w) => w.id !== id)];
+      } else if (action.startsWith("work-del:")) {
+        const id = action.slice(9);
+        s.draft.works = (s.draft.works || []).filter((w) => w.id !== id);
       } else if (action.startsWith("group-")) {
         s.group = action.slice(6);
         s.query = "";
@@ -788,6 +824,7 @@ export function hydrateProfileWizards() {
         s,
         action !== "group-products" &&
           action !== "group-services" &&
+          !action.startsWith("work-") &&
           !button.dataset.pwRemove,
       );
     });

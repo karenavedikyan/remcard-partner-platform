@@ -2243,3 +2243,23 @@
 .pw-media-btn{display:inline-flex;min-height:44px;align-items:center;justify-content:center;border:1px solid var(--pw-line,rgba(128,128,128,.4));border-radius:10px;padding:0 12px;font-size:14px;opacity:.7}
 .pw-pub-auto{font-size:13px;opacity:.7;margin:8px 0 0}
 @media (max-width:900px){.pw-pub-layout{grid-template-columns:1fr}.pw-pub-side{position:static;order:-1}.pw-media{grid-template-columns:1fr}}
+
+.pw-media{grid-template-columns:1fr}
+.pw-works{border:1px solid var(--pw-line,rgba(128,128,128,.28));border-radius:14px;padding:14px;margin:12px 0;display:grid;gap:10px}
+.pw-works-head{display:flex;justify-content:space-between;align-items:baseline}
+.pw-works-head span{font-size:13px;opacity:.7}
+.pw-works>p{margin:0;font-size:13px;opacity:.75}
+.pw-works-empty{font-size:13px;opacity:.6}
+.pw-works-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.pw-works-item{margin:0;position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--pw-line,rgba(128,128,128,.28));display:grid;align-content:start}
+.pw-works-item.is-main{outline:2px solid var(--pw-accent,#e46f78);outline-offset:-2px}
+.pw-works-item img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.pw-works-badge{position:absolute;top:6px;left:6px;font-size:11px;padding:2px 8px;border-radius:999px;background:#b8232f;color:#fff;font-weight:600}
+.pw-works-item figcaption{display:grid;gap:4px;padding:6px}
+.pw-works-btn{min-height:36px;width:100%;font:inherit;font-size:12px;border-radius:8px;border:1px solid var(--pw-line,rgba(128,128,128,.35));background:transparent;color:inherit;cursor:pointer;padding:4px 8px}
+.pw-works-btn.danger{opacity:.85}
+.pw-works-add{min-height:132px;border:1px dashed var(--pw-line,rgba(128,128,128,.5));border-radius:10px;display:grid;place-content:center;justify-items:center;gap:4px;font-size:13px;cursor:pointer;aspect-ratio:auto;min-width:0}
+.pw-works-add span{font-size:24px;line-height:1}
+.pw-pubcard-cover{position:relative;border-radius:10px;overflow:hidden}
+.pw-pubcard-cover img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.pw-pubcard-cover span{position:absolute;right:8px;bottom:8px;font-size:12px;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff}
