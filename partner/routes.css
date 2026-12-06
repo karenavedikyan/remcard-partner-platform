@@ -1738,13 +1738,33 @@
 .rt-kp-rc-qr>span{display:grid;gap:1px}
 .rt-kp-qr{width:52px!important;height:52px!important;border-radius:6px}
 .rt-kp-foot{padding-top:12px}
+/* Лист КП: скидка — как выгода заказчика */
+.rt-kp-save{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin:2px 0}
+.rt-kp-price .rt-kp-save s{font-size:15px;color:#ffffff99;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rt-kp-price .rt-kp-save b{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:#d9f2e0;color:#16603a;font-size:12px;font-weight:800;white-space:nowrap}
+.rt-kp-save b svg{width:14px;height:14px}
+.rt-kp-table tfoot .is-benefit td{position:relative;z-index:0;font-size:13.5px;font-weight:800;color:#16603a;padding:15px 0}
+.rt-kp-table tfoot .is-benefit td::before{content:"";position:absolute;z-index:-1;inset:7px 0;background:#e6f5ea}
+.rt-kp-table tfoot .is-benefit td:first-child::before{left:-10px;border-radius:8px 0 0 8px}
+.rt-kp-table tfoot .is-benefit td:last-child::before{right:-10px;border-radius:0 8px 8px 0}
+.rt-kp-table tfoot .is-benefit td:only-child::before{border-radius:8px}
+.rt-kp-table tfoot .is-benefit td:last-child{white-space:nowrap}
+.rt-kp-table tfoot .is-benefit+.is-benefit td{padding-top:1px}
+.rt-kp-table tfoot .is-benefit+.is-benefit td::before{top:-7px;border-top-left-radius:0;border-top-right-radius:0}
+.rt-kp-benefit{display:inline-flex;align-items:center;gap:6px}
+.rt-kp-benefit svg{width:16px;height:16px;flex-shrink:0}
 @media (max-width:640px){
+  .rt-kp-save{justify-content:flex-start}
+  .rt-kp-table tfoot .is-benefit td:first-child::before{left:-8px}
+  .rt-kp-table tfoot .is-benefit td:last-child::before{right:-8px}
   .rt-kp-rc{grid-template-columns:1fr;padding:12px;gap:10px}
   .rt-kp-rc-qr{grid-template-columns:none}
   .rt-kp-qr{grid-row:auto;width:52px!important;height:52px!important}
   .rt-kp-rc-qr b{overflow-wrap:anywhere}
 }
 @media print{
+  #rt-print .rt-kp-table tfoot .is-benefit td{padding:11px 0}
+  #rt-print .rt-kp-table tfoot .is-benefit td::before{inset-block:5px}
   #rt-print .rt-kp-rc{padding:8px 12px;gap:12px}
   #rt-print .rt-kp-qr{width:48px!important;height:48px!important}
 }
