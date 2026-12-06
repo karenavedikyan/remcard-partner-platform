@@ -1,7 +1,11 @@
 import { render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { remcardRequisites } from "@/lib/legal/remcard-requisites";
+import {
+  REGISTRATION_ADDRESS_FALLBACK,
+  remcardRequisites,
+  resolveRemcardRequisiteFields,
+} from "@/lib/legal/remcard-requisites";
 
 const sessionUser = vi.hoisted(() => ({ value: null as unknown }));
 const requirePro = vi.hoisted(() => vi.fn(async () => sessionUser.value));
@@ -88,7 +92,7 @@ describe("/legal/requisites", () => {
     expect(screen.getByTestId("cabinet-shell")).toBeInTheDocument();
 
     const fields = screen.getByTestId("remcard-requisites-fields");
-    for (const field of remcardRequisites.fields) {
+    for (const field of resolveRemcardRequisiteFields()) {
       expect(within(fields).getByText(field.label)).toBeInTheDocument();
       expect(within(fields).getByText(field.value)).toBeInTheDocument();
     }
@@ -98,6 +102,14 @@ describe("/legal/requisites", () => {
     expect(screen.getByTestId("remcard-requisites-footnote")).toHaveTextContent(
       remcardRequisites.footnote,
     );
+  });
+
+  it("reads the registration address from server env, with fallback", () => {
+    const withEnv = resolveRemcardRequisiteFields({ REMCARD_REQUISITES_REGISTRATION_ADDRESS: "г. Тест, ул. Пример, 1" });
+    expect(withEnv.find((f) => f.label === "Адрес регистрации")?.value).toBe("г. Тест, ул. Пример, 1");
+    const without = resolveRemcardRequisiteFields({});
+    expect(without.find((f) => f.label === "Адрес регистрации")?.value).toBe(REGISTRATION_ADDRESS_FALLBACK);
+    expect(without).toHaveLength(6);
   });
 
   it("exposes noindex metadata", () => {

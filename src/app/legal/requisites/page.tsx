@@ -6,7 +6,7 @@ import { CabinetShell } from "@/components/layout/CabinetShell";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { Panel } from "@/components/ui/Panel";
 import { getLegalSiteUrl } from "@/lib/auth-config";
-import { remcardRequisites } from "@/lib/legal/remcard-requisites";
+import { remcardRequisites, resolveRemcardRequisiteFields } from "@/lib/legal/remcard-requisites";
 import { getSessionUser, requireProPageUser } from "@/lib/session";
 import styles from "./requisites.module.css";
 
@@ -20,6 +20,7 @@ export const metadata: Metadata = {
 const RETURN_PATH = "/legal/requisites";
 
 function RequisitesContent() {
+  const fields = resolveRemcardRequisiteFields();
   const offerHref = `${getLegalSiteUrl()}${remcardRequisites.offerPath}`;
 
   return (
@@ -27,7 +28,7 @@ function RequisitesContent() {
       <PageHeading eyebrow="RemCard" title={remcardRequisites.title} />
       <Panel>
         <dl className={styles.facts} data-testid="remcard-requisites-fields">
-          {remcardRequisites.fields.map((field) => (
+          {fields.map((field) => (
             <div key={field.label}>
               <dt>{field.label}</dt>
               <dd>{field.value}</dd>
