@@ -1450,7 +1450,7 @@ function renderRates(s) {
   </section>
   <div class="rt-integ${rq ? " is-done" : ""}" data-testid="rt-integ">${ic(rq ? "circle-check" : "plug")}
     ${rq ? `<span class="rt-integ-text" data-testid="rt-integ-done"><strong>Заявка на интеграцию отправлена · ${esc(rq.prog)}</strong><small>Менеджер RemCard свяжется с вами: ${esc(rq.contact)}</small></span><button type="button" class="linkbtn" data-rt-action="integ-cancel">Отозвать</button>`
-      : `<span class="rt-integ-text"><strong>Ведёте цены в своей программе?</strong><small>Подключим по заявке — расценки будут обновляться сами.</small></span><span class="rt-integ-opts" role="group" aria-label="Программа">${INTEG.map(([k, name]) => `<button type="button" class="rt-chip" data-rt-action="integ:${k}" data-testid="rt-integ-${k}">${k === "other" ? "Другая" : name}</button>`).join("")}</span>`}
+      : `<span class="rt-integ-text"><strong>Интеграция с вашей программой учёта</strong><small>Подключим по заявке — расценки будут обновляться сами.</small></span><span class="rt-integ-opts" role="group" aria-label="Варианты программы учёта">${INTEG.map(([k, name]) => `<button type="button" class="rt-chip" data-rt-action="integ:${k}" data-testid="rt-integ-${k}">${k === "other" ? "Другая" : name}</button>`).join("")}</span>`}
   </div>`;
 }
 
