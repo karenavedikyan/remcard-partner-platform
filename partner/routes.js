@@ -246,7 +246,7 @@ const respOf = (r, st, w) => st.resp[w] || ME;
 /* Ответственные этапа — по задачам шагов навигатора; если задач нет, по поручениям работ. */
 const stageWho = (r, st) => { const a = [...new Set(st.tasks.map((t) => t.who).filter(Boolean))]; return a.length ? a : [...new Set(st.works.map((w) => respOf(r, st, w)))]; };
 const whoSet = (tasks) => { const open = tasks.filter((t) => !t.done); return [...new Set((open.length ? open : tasks).map((t) => t.who || ME))]; };
-const stepWhoRu = (tasks) => { const a = whoSet(tasks); return a.length > 1 ? `${a.length} ${plural(a.length, "исполнитель", "исполнителя", "исполнителей")}` : !a.length || a[0] === ME ? "отвечаете вы" : `отвечает ${esc(a[0])}`; };
+const stepWhoRu = (tasks) => { const a = whoSet(tasks), nm = (x) => (x === ME ? "вы" : esc(x)); return a.length > 2 ? `отвечают ${a.length} ${plural(a.length, "исполнитель", "исполнителя", "исполнителей")}` : a.length === 2 ? `отвечают ${nm(a.find((x) => x !== ME))} и ${nm(a.find((x) => x === ME) || a[1])}` : !a.length || a[0] === ME ? "отвечаете вы" : `отвечает ${esc(a[0])}`; };
 /* Задачи работы: шаги навигатора этой работы и задача, созданная вместе с работой без шагов. */
 const workTasks = (st, w) => st.tasks.filter((t) => (t.step && stepWork(t.step) === w) || t.work === w);
 function routeActions(r) {
@@ -832,7 +832,7 @@ function stageTasks(s, r, st, lead) {
   const addIn = (g) => locked || selOf(g) ? "" : `<form class="rt-add rt-add--step" data-rt-form="task" data-rt-step-add="${g.id}" data-testid="rt-step-add"><input type="hidden" name="step" value="${g.id}"><input name="title" placeholder="${g.l2 ? "Добавить задачу в этот шаг" : "Добавить свою задачу"}" aria-label="Новая задача${g.l2 ? `: ${esc(g.l2.title)}` : ""}" autocomplete="off"><button class="btn rt-btn-sm" type="submit">${ic("plus")} Добавить</button></form>`;
   /* Групповые действия с задачами шага: выбрать все или часть — поручить, отметить выполненными, убрать ненужные; шаг целиком можно пропустить. */
   const bulk = (g, people) => { if (locked || !g.tasks.length) return ""; const sel = selOf(g);
-    if (!sel) return `<div class="rt-bulk" data-testid="rt-bulk"><button type="button" class="rt-chip rt-chip--add" data-rt-action="sel-start:${g.id}" data-testid="rt-sel-start">${ic("list-checks")} Выбрать задачи</button>${g.tasks.some((t) => !t.done) ? `<button type="button" class="rt-chip rt-chip--add" data-rt-action="step-done:${g.id}" data-testid="rt-step-alldone">${ic("check-check")} Отметить все</button>` : ""}${g.l2 && lead ? `<button type="button" class="rt-chip rt-chip--add" data-rt-action="assign:${st.id}:${g.id}" data-testid="rt-step-assign">${ic("user-plus")} ${whoSet(g.tasks).some((x) => x !== ME) ? "Сменить исполнителя" : "Поручить шаг"}</button>` : ""}${g.l2 ? `<button type="button" class="rt-chip rt-chip--add" data-rt-action="step-skip:${g.id}" data-testid="rt-step-skip">${ic("circle-slash")} Шаг не нужен</button>` : ""}</div>`;
+    if (!sel) return `<div class="rt-bulk" data-testid="rt-bulk"><button type="button" class="rt-chip rt-chip--add" data-rt-action="sel-start:${g.id}" data-testid="rt-sel-start">${ic("list-checks")} Выбрать задачи</button>${g.tasks.some((t) => !t.done) ? `<button type="button" class="rt-chip rt-chip--add" data-rt-action="step-done:${g.id}" data-testid="rt-step-alldone">${ic("check-check")} Отметить все</button>` : ""}${g.l2 && lead ? `<button type="button" class="rt-chip rt-chip--add" data-rt-action="assign:${st.id}:${g.id}" data-testid="rt-step-assign">${ic("user-plus")} Поручить задачи</button>` : ""}${g.l2 ? `<button type="button" class="rt-chip rt-chip--add" data-rt-action="step-skip:${g.id}" data-testid="rt-step-skip">${ic("circle-slash")} Шаг не нужен</button>` : ""}</div>`;
     const n = sel.ids.length, all = n === g.tasks.length, off = n ? "" : "disabled";
     return `<div class="rt-bulk is-on" data-testid="rt-bulk-bar"><label class="rt-check"><input type="checkbox" data-rt-sel-all="${g.id}" data-testid="rt-sel-all" ${all ? "checked" : ""}><span>Выбрать все</span></label><span class="rt-bulk-n" data-testid="rt-sel-count">Выбрано ${n} из ${g.tasks.length}</span>
       <div class="rt-bulk-acts"><select data-rt-sel-who data-testid="rt-sel-who" aria-label="Поручить выбранные задачи" ${off}><option value="">Поручить…</option><option value="${ME}">Вам</option>${lead ? people.map((x) => `<option>${esc(x)}</option>`).join("") : ""}</select><button type="button" class="btn" data-rt-action="sel-done" data-testid="rt-sel-done" ${off}>${ic("check")} Выполнены</button><button type="button" class="btn" data-rt-action="sel-skip" data-testid="rt-sel-skip" ${off}>${ic("circle-slash")} Не нужны</button><button type="button" class="btn ghost" data-rt-action="sel-cancel" data-testid="rt-sel-cancel">Готово</button></div></div>`; };
@@ -1696,7 +1696,8 @@ export function hydrateRoutes(config) {
     const keys = [...steps.map((g) => g.id), "*"], cur0 = curFor(sel);
     const person = (m) => `<label class="rt-who${cur0 === m.name ? " is-cur" : ""}" data-rt-who-works="${esc(keys.filter((k) => curFor(k) === m.name).join(" "))}"><input type="radio" name="who" value="${esc(m.name)}" ${m.name === cur0 ? "checked" : ""}><span class="rt-ava">${esc(initials(m.name.replace(/[«»"]/g, "")))}</span><span class="rt-who-main"><strong>${esc(m.name)}</strong><small>${esc(m.role)}${/ссылк/i.test(m.access) ? " · по ссылке" : /отправлено/i.test(m.access) ? " · приглашён" : ""}<i class="rt-who-cur"> · отвечает сейчас</i></small></span></label>`;
     config.openDialog(`Поручить: ${meta.name}`, `<form class="stack rt-dialog rt-assign" data-rt-form="assign:${st.id}" data-testid="rt-assign-form">
-      ${steps.length ? `<fieldset class="rt-assign-block"><legend>Что поручаете</legend><div class="rt-works">${[...steps.map((g, k) => [g.id, `${k + 1}. ${g.l2.title}`]), ["*", "Весь этап"]].map(([k, t]) => `<label class="rt-work"><input type="radio" name="work" value="${k}" data-rt-assign-work ${k === sel ? "checked data-coop-autofocus" : ""}><span>${esc(t)}</span></label>`).join("")}</div><small class="muted">Шаг навигатора со всеми его задачами. Отдельную задачу можно поручить в самой задаче.</small></fieldset>` : `<input type="hidden" name="work" value="*"><p class="small muted">Поручаете весь этап: все его задачи. Отдельную задачу можно поручить в самой задаче.</p>`}
+      ${steps.length ? `<fieldset class="rt-assign-block"><legend>Что поручаете</legend><div class="rt-works">${[...steps.map((g, k) => [g.id, `${k + 1}. ${g.l2.title}`]), ["*", "Весь этап"]].map(([k, t]) => `<label class="rt-work"><input type="radio" name="work" value="${k}" data-rt-assign-work ${k === sel ? "checked data-coop-autofocus" : ""}><span>${esc(t)}</span></label>`).join("")}</div></fieldset>
+      <div class="rt-assign-tasks" data-rt-assign-tasks data-sel="${sel}">${steps.map((g) => { const open = g.tasks.filter((t) => !t.done); return `<div class="rt-atasks" data-step="${g.id}" data-testid="rt-assign-tasks"${g.id === sel ? "" : " hidden"}><div class="rt-atasks-head"><span>Какие задачи · невыполненных ${open.length}</span>${open.length > 1 ? `<button type="button" class="linkbtn" data-rt-action="assign-all:${g.id}" data-testid="rt-assign-all">Снять все</button>` : ""}</div>${open.length ? `<div class="rt-atasks-list">${open.map((t) => `<label class="rt-check"><input type="checkbox" name="t" value="${t.id}" checked><span>${esc(t.title)}<small>сейчас: ${t.who === ME || !t.who ? "вы" : esc(t.who)}</small></span></label>`).join("")}</div><small class="muted">Снимите галочку с задач, которые остаются у прежнего ответственного.</small>` : `<small class="muted">Все задачи шага выполнены — поручать нечего.</small>`}</div>`; }).join("")}<p class="small muted rt-atasks-all" data-step="*"${sel === "*" ? "" : " hidden"}>Весь этап: все невыполненные задачи — ${st.tasks.filter((t) => !t.done).length}. Чтобы у задач были разные ответственные, выберите шаг и отметьте нужные задачи.</p></div>` : `<input type="hidden" name="work" value="*"><p class="small muted">Поручаете все невыполненные задачи этапа — ${st.tasks.filter((t) => !t.done).length}. Отдельную задачу можно поручить в самой задаче: кнопка «…» в строке.</p>`}
       <fieldset class="rt-assign-block"><legend>Кому</legend><div class="rt-who-list" data-rt-who-list data-work="${sel}">
         ${r.team.map(person).join("")}
         <label class="rt-who rt-who--alt"><input type="radio" name="who" value="__link" data-testid="rt-who-link"><span class="rt-ava">${ic("link")}</span><span class="rt-who-main"><strong>Мастер по ссылке</strong><small>Без регистрации в RemCard</small></span></label>
@@ -1705,7 +1706,7 @@ export function hydrateRoutes(config) {
       <label class="rt-who-link">${ic("link")}<input name="linkname" placeholder="Имя мастера — например, Сергей, плиточник" aria-label="Имя мастера" autocomplete="off"></label></fieldset>
       <div class="rt-form rt-assign-terms"><label class="field">Срок<input type="date" name="due"></label>
       ${leads(r) && r.scope === "whole" ? `<label class="field">Сумма в фонд оплаты, ₽<input name="sum" inputmode="numeric" placeholder="Можно внести позже"></label>` : ""}</div>
-      <p class="rt-assign-note">${ic("lock")}<span>Исполнитель увидит только эту часть маршрута, адрес объекта и заказчика. Прежний ответственный доступ к ней потеряет.</span></p>
+      <p class="rt-assign-note">${ic("lock")}<span>Исполнитель увидит только свои задачи, адрес объекта и заказчика. Задачи без галочки останутся у прежнего ответственного.</span></p>
       <div class="rt-dialog-foot"><button type="button" class="btn" data-action="close-dialog">Отмена</button><button type="submit" class="btn primary" data-testid="rt-assign-save">${ic("user-check")} Поручить</button></div>
     </form>`);
   }
@@ -1911,6 +1912,7 @@ export function hydrateRoutes(config) {
       case "know-close": config.closeDialog(); return null;
       case "share-copy": { const v = document.getElementById("rt-share-url")?.value || ""; try { navigator.clipboard?.writeText(v); } catch {} return say("Ссылка скопирована."); }
       case "assign": return assignDialog(s, r, a || s.stageId, b);
+      case "assign-all": { const box = el.closest(".rt-atasks"), list = [...box.querySelectorAll('input[name="t"]')], on = list.some((x) => !x.checked); list.forEach((x) => { x.checked = on; }); el.textContent = on ? "Снять все" : "Выбрать все"; return null; }
       case "work-add": return workAddDialog(r, r.stages.find((x) => x.id === a));
       case "reassign": { const m = r.team[+a]; const st = currentStage(r); return m ? assignDialog(s, r, st.id) : null; }
       case "stage-start": { const st = stageOf(s, r); st.status = "active"; if (r.state !== "active") r.state = "active"; rerender(); return say("Этап начат. Заказчик видит, что работы идут."); }
@@ -1967,7 +1969,7 @@ export function hydrateRoutes(config) {
   document.addEventListener("change", (e) => {
     const t = e.target;
     if (!active() || !t.closest?.('[data-testid="routes-section"], .rt-dialog')) return;
-    if ("rtAssignWork" in (t.dataset || {})) { t.form?.querySelectorAll("[data-rt-who-works]").forEach((x) => x.classList.toggle("is-cur", x.dataset.rtWhoWorks.split(" ").includes(t.value))); return; }
+    if ("rtAssignWork" in (t.dataset || {})) { t.form?.querySelectorAll("[data-rt-who-works]").forEach((x) => x.classList.toggle("is-cur", x.dataset.rtWhoWorks.split(" ").includes(t.value))); t.form?.querySelectorAll("[data-rt-assign-tasks] [data-step]").forEach((x) => { x.hidden = x.dataset.step !== t.value; }); return; }
     if (t.name === "who" && t.closest(".rt-assign")) { t.closest("[data-rt-who-list]")?.classList.remove("is-err"); if (t.value === "__link") t.form.querySelector('[name="linkname"]')?.focus({ preventScroll: true }); return; }
     const s = cur(), r = routeOf(s), w = s.wizard;
     if (t.dataset.rtTf) { s[t.dataset.rtTf] = t.value; return rerender(); }
@@ -2148,14 +2150,17 @@ export function hydrateRoutes(config) {
       if (d.who === "__link" && !d.linkname?.trim()) { f.querySelector('[name="linkname"]')?.focus(); return say("Укажите имя мастера — так он будет подписан в маршруте."); }
       const who = d.who === "__link" ? d.linkname.trim() : d.who; d.to = d.who === "__link" ? "link" : "team";
       const whole = !d.work || d.work === "*", what = whole ? "весь этап" : l2ById(d.work).title;
-      target.tasks.forEach((t) => { if (!t.done && (whole || t.step === d.work)) { t.who = who; if (d.due && !t.date) t.date = d.due; } });
+      const openIn = target.tasks.filter((t) => !t.done && (whole || t.step === d.work)), ids = new Set(new FormData(f).getAll("t")), picked = whole ? openIn : openIn.filter((t) => ids.has(t.id));
+      if (!picked.length) return say(openIn.length ? "Отметьте хотя бы одну задачу." : "В этом шаге нет невыполненных задач.");
+      const partly = picked.length < openIn.length;
+      picked.forEach((t) => { t.who = who; if (d.due && !t.date) t.date = d.due; });
       target.works.forEach((wk) => { const a = whoSet(workTasks(target, wk)); if (whole || a.length === 1) target.resp[wk] = whole ? who : a[0]; });
-      const part = `${stageById(target.id).name} · ${what}`;
+      const part = `${stageById(target.id).name} · ${what}${partly ? ", часть задач" : ""}`;
       const m = r.team.find((x) => x.name === who);
       if (m) { if (!m.part.includes(part)) m.part = `${m.part}; ${part}`; } else r.team.push({ name: who, role: "Мастер", part, access: d.to === "link" ? "По ссылке, без регистрации" : "Приглашение отправлено" });
       if (n(d.sum)) target.fund.push({ id: id("f"), work: whole ? stageById(target.id).name : what, who, sum: n(d.sum), paid: 0 });
       config.closeDialog(); rerender();
-      return say(`Поручено: ${who} — ${whole ? "весь этап" : `шаг «${what}»`}. Исполнитель видит только эту часть маршрута.`);
+      return say(`Поручено: ${who} — ${whole ? "весь этап" : `шаг «${what}»`}, ${picked.length} ${plural(picked.length, "задача", "задачи", "задач")}${partly ? ` из ${openIn.length}` : ""}. Исполнитель видит только свои задачи.`);
     }
   });
 }

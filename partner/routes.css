@@ -1805,3 +1805,17 @@
   .rt-add--exp select{flex:1 1 100%}
   .rt-plan2{grid-template-columns:1fr}
 }
+/* Окно «Поручить»: задачи шага с галочками — у задач одного шага могут быть разные ответственные */
+.rt-atasks{display:grid;gap:var(--s2)}
+.rt-atasks[hidden],.rt-atasks-all[hidden]{display:none}
+.rt-atasks-head{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.rt-atasks-head .linkbtn{font-size:var(--text-xs);text-transform:none;letter-spacing:0;min-height:28px}
+.rt-atasks-list{display:grid;max-height:204px;overflow:auto;padding:0 var(--s3);border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.rt-atasks-list .rt-check{display:flex;align-items:flex-start;gap:var(--s3);min-height:0;padding:var(--s2) 0;border-bottom:1px solid var(--line)}
+.rt-atasks-list .rt-check:last-child{border-bottom:0}
+.rt-atasks-list .rt-check input{margin-top:2px}
+.rt-atasks-list .rt-check span{display:grid;gap:1px;min-width:0;font-size:var(--text-sm);line-height:1.35;overflow-wrap:anywhere}
+.rt-atasks-list .rt-check small{font-size:var(--text-xs);color:var(--muted)}
+.rt-atasks-all{margin:0}
+.rt-assign .rt-dialog-foot{position:sticky;bottom:calc(-1 * var(--s6));z-index:1;margin-bottom:calc(-1 * var(--s6));padding-bottom:var(--s6);background:var(--surface)}
+@media (max-width:640px){.rt-atasks-list{max-height:none}}
