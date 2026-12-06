@@ -217,6 +217,12 @@ function seedRoutes() {
   const st7 = r1.stages.find((x) => x.id === "L1-7"), bought = ["Кабель ВВГнг-LS 3×2,5", "Автоматы и УЗО", "Щит на 24 модуля", "Трубы PPR 20–25 мм", "Фитинги и краны"];
   r1.calcs.filter((c) => c.stage === "L1-7").forEach((c) => buildLines(c).forEach((l) => { if (l.k === "m" && bought.includes(l.name)) st7.buy.done[buyKey(c, l)] = true; }));
   st7.buy.own = [{ id: id("b"), name: "Трубы канализационные 50/110 мм", unit: "м", qty: "12 м", nav: "mat-7-8" }, { id: id("b"), name: "Хомуты и крепёж для труб", unit: "", qty: "2 уп." }];
+  /* Демо вложенного подэтапа: внутри «Электромонтажа» — слаботочные сети у другого исполнителя, со своим планом и расходом. */
+  const low = subNew(st7, "Слаботочные сети: интернет и ТВ", "L2-7-1"), lowTask = (title, done, o = {}) => ({ ...task(title, "Олег Дёмин", done), step: "L2-7-1", sub: low.id, ...o });
+  st7.tasks.push(lowTask("Проложить витую пару к роутеру и ТВ-зонам", 1), lowTask("Вывести кабель под видеодомофон", 0, { date: REL(4) }), lowTask("Собрать слаботочный щиток", 0));
+  st7.nodePlan = { [low.id]: { m: 6000, w: 9000 } };
+  st7.expenses.forEach((e) => { if (/Кабель|Автоматы/.test(e.title)) e.step = "L2-7-1"; if (/Трубы/.test(e.title)) e.step = "L2-7-2"; });
+  st7.expenses.push({ id: id("e"), title: "Витая пара UTP cat.6 — 100 м", sum: 4200, kind: "m", who: "Олег Дёмин", date: "05.12", show: false, bill: true, step: "L2-7-1", sub: low.id });
   return [r1, r2, r3, r4];
 }
 const seedRates = () => [
@@ -659,7 +665,10 @@ function navSteps(obj, stageId, works) {
 
 /* Задачи этапа — как в навигаторе на сайте: шаг (L2) → его задачи (L3). У задачи те же поля плана: дата, сумма, ответственный, заметка.
    В кабинете добавлено: ответственный выбирается из команды проекта, а плановые суммы складываются по шагу и этапу. */
-const l2ById = (l2) => { for (const l1 of NAVD().stagesL1) { const x = (l1.stages || []).find((y) => y.id === l2); if (x) return x; } return null; };
+/* Свои подэтапы: в этапе — рядом с подэтапами навигатора, и вложенные — внутри любого подэтапа. У задачи step — подэтап, sub — вложенный подэтап. */
+const SUBS = new Map();
+const subNew = (st, title, parent = "") => { const x = { id: id("S"), title, parent, own: true, objectTypes: [], tasks: [], duration: "", description: "" }; (st.subs = st.subs || []).push(x); SUBS.set(x.id, x); return x; };
+const l2ById = (l2) => { if (SUBS.has(l2)) return SUBS.get(l2); for (const l1 of NAVD().stagesL1) { const x = (l1.stages || []).find((y) => y.id === l2); if (x) return x; } return null; };
 const stepWork = (l2) => Object.keys(NAV_STEPS).find((wk) => NAV_STEPS[wk].includes(String(l2).replace("L2-", "")));
 const navTasks = (objectType, stageId, works, who = () => ME) => navSteps({ objectType }, stageId, works).flatMap((n) => n.tasks.map((t) => ({ ...task(t.title, who(n), 0), nav: t.id, step: n.id })));
 const taskSum = (tasks) => tasks.reduce((a, t) => a + (t.sum || 0), 0);
@@ -710,12 +719,12 @@ function buyTab(s, r, st) {
 }
 function photosTab(st) {
   const l1 = NAVD().stagesL1.find((x) => x.id === st.id), steps = (l1?.stages || []).filter((x) => st.tasks.some((t) => t.step === x.id));
-  const groups = [...steps.map((x) => ({ id: x.id, title: x.title, list: st.photos.filter((p) => p.step === x.id) })), { id: "", title: steps.length ? "Без шага" : "", list: st.photos.filter((p) => !steps.some((x) => x.id === p.step)) }].filter((g) => g.list.length);
+  const groups = [...steps.map((x) => ({ id: x.id, title: x.title, list: st.photos.filter((p) => p.step === x.id) })), { id: "", title: steps.length ? "Без подэтапа" : "", list: st.photos.filter((p) => !steps.some((x) => x.id === p.step)) }].filter((g) => g.list.length);
   const hidden = st.photos.filter((p) => p.cat === "hidden").length, shown = st.photos.filter((p) => p.show).length;
   return `${st.photos.length ? `<div class="rt-tasks-head" data-testid="rt-photos-head"><span>${steps.length ? `Скрытые работы: ${hidden}` : `Всего: ${st.photos.length}`}</span><span>Заказчик видит: <strong>${shown} из ${st.photos.length}</strong></span></div>
       ${groups.map((g) => `<div class="rt-buy-group">${g.title ? `<p class="rt-label">${esc(g.title)} · ${g.list.length}</p>` : ""}<div class="rt-photos">${g.list.map((ph) => photoFig(ph)).join("")}</div></div>`).join("")}` : '<p class="muted">Добавьте фото: до начала, скрытые работы, результат. Они пригодятся при сдаче этапа.</p>'}
-    ${st.status !== "done" ? `<form class="rt-add" data-rt-form="photo">${steps.length ? `<select name="step" aria-label="Шаг">${steps.map((x) => `<option value="${x.id}">${esc(x.title)}</option>`).join("")}<option value="">Без шага</option></select>` : ""}<select name="cat" aria-label="Тип фото">${PHOTO_CATS.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select><button class="btn" type="submit">${ic("camera")} Добавить фото</button></form>` : ""}
-    <small>${steps.length ? "Фото привязаны к шагам навигатора: их можно добавить и прямо в шаге на вкладке «Задачи». " : ""}Фото скрытых работ — ваш аргумент в спорах и для гарантии. Заказчик видит только фото с отметкой «Заказчику».</small>`;
+    ${st.status !== "done" ? `<form class="rt-add" data-rt-form="photo">${steps.length ? `<select name="step" aria-label="Подэтап">${steps.map((x) => `<option value="${x.id}">${esc(x.title)}</option>`).join("")}<option value="">Без подэтапа</option></select>` : ""}<select name="cat" aria-label="Тип фото">${PHOTO_CATS.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select><button class="btn" type="submit">${ic("camera")} Добавить фото</button></form>` : ""}
+    <small>${steps.length ? "Фото привязаны к подэтапам навигатора: их можно добавить и прямо в подэтапе на вкладке «Задачи». " : ""}Фото скрытых работ — ваш аргумент в спорах и для гарантии. Заказчик видит только фото с отметкой «Заказчику».</small>`;
 }
 /* Группы для вкладки «Задачи»: шаги навигатора по порядку, затем свои задачи без шага. */
 /* Подсказки для исполнителей. В кабинете это не советы клиенту из навигатора, а указания ведущего проекта:
@@ -724,7 +733,7 @@ function photosTab(st) {
 const KNOW = [
   ["own", "Только свои", "Ваши подсказки и ваши прошлые правки задач.", "user-round"],
   ["peers", "Свои и опыт коллег", "Плюс «Опыт специалистов»: подсказки и правки других специалистов RemCard — без названий объектов и имён.", "users-round"],
-  ["remcard", "Свои, опыт коллег и RemCard", "Плюс подсказки редакции RemCard по шагам навигатора.", "badge-check"],
+  ["remcard", "Свои, опыт коллег и RemCard", "Плюс подсказки редакции RemCard по подэтапам навигатора.", "badge-check"],
 ];
 const knowOf = (o) => (KNOW.some((x) => x[0] === o?.know) ? o.know : "peers");
 const knowRu = (k) => KNOW.find((x) => x[0] === k)[1];
@@ -744,30 +753,36 @@ const EXP_HINTS = {
   "L2-8-3": [["Маяки снимаю на следующий день и заделываю борозды тем же составом: ржавчина от маяков проступает через год.", "Штукатур · Краснодар", 22]],
   "L2-9-3": [["Раскладку плитки рисую на стене до закупки: считаю подрезку и показываю заказчику, где будут швы.", "Плиточник · Краснодар", 35], ["Плитку из разных партий раскладываю на полу до укладки: разнотон виден только при дневном свете.", "Плиточник · Анапа", 18]],
 };
-const hintTo = (h) => (!h.to ? `всем исполнителям ${h.step ? "шага" : "этапа"}` : h.to === ME ? "вам" : esc(h.to));
+const hintTo = (h) => (!h.to ? `всем исполнителям ${h.step ? "подэтапа" : "этапа"}` : h.to === ME ? "вам" : esc(h.to));
 function stepHints(s, r, st, stepId, lead, locked, people, client = []) {
   const all = (st.hints || []).filter((h) => (h.step || "") === stepId), list = lead ? all : all.filter((h) => !h.to || h.to === ME), know = knowOf(r), exp = knowHas(know, "peers") ? EXP_HINTS[stepId] || [] : [], rc = knowHas(know, "remcard") ? RC_HINTS[stepId] || [] : [], form = lead && !locked && s.hintForm === `${st.id}:${stepId}`;
   const taken = new Set(all.filter((h) => h.exp != null).map((h) => h.exp)), likes = s.hintLikes || {};
   if (!lead && !list.length && !exp.length && !rc.length && !client.length) return "";
   return `<div class="rt-hints" data-testid="rt-step-hints"><div class="rt-step-sub"><strong>${ic("message-square-text")} ${lead ? "Подсказки для исполнителей" : `Указания ведущего: ${esc(r.lead)}`}${list.length ? ` · ${list.length}` : ""}</strong>${lead && !locked && !form ? `<button type="button" class="rt-chip rt-chip--add" data-rt-action="hint-form:${st.id}:${stepId}" data-testid="rt-hint-add">+ Добавить подсказку</button>` : ""}</div>
-    ${list.map((h) => `<div class="rt-hint ${h.to ? "is-personal" : ""}" data-testid="rt-hint"><p>${esc(h.text)}</p><small>${lead ? `Кому: ${hintTo(h)}` : h.to ? "Лично вам" : `Всем исполнителям ${h.step ? "шага" : "этапа"}`}${h.exp != null ? " · из опыта специалистов" : ""}${h.saved ? " · в моих подсказках" : ""}${h.shared ? " · вы делитесь с коллегами" : ""}</small>${lead && !locked ? `<button type="button" class="rt-pick-del" data-rt-action="hint-del:${st.id}:${h.id}" aria-label="Удалить подсказку">${ic("x")}</button>` : ""}</div>`).join("")}
-    ${!list.length && !form && !lead ? "<small>По этому шагу указаний пока нет.</small>" : ""}
+    ${list.map((h) => `<div class="rt-hint ${h.to ? "is-personal" : ""}" data-testid="rt-hint"><p>${esc(h.text)}</p><small>${lead ? `Кому: ${hintTo(h)}` : h.to ? "Лично вам" : `Всем исполнителям ${h.step ? "подэтапа" : "этапа"}`}${h.exp != null ? " · из опыта специалистов" : ""}${h.saved ? " · в моих подсказках" : ""}${h.shared ? " · вы делитесь с коллегами" : ""}</small>${lead && !locked ? `<button type="button" class="rt-pick-del" data-rt-action="hint-del:${st.id}:${h.id}" aria-label="Удалить подсказку">${ic("x")}</button>` : ""}</div>`).join("")}
+    ${!list.length && !form && !lead ? "<small>По этому подэтапу указаний пока нет.</small>" : ""}
     ${form ? `<form class="rt-hint-form" data-rt-form="hint:${st.id}:${stepId}" data-testid="rt-hint-form"><label class="field">Подсказка<textarea name="text" rows="3" maxlength="400" placeholder="Например: штробы под кондиционер — только после согласования трассы с заказчиком" required></textarea><small class="muted">На что обратить внимание именно на этом объекте. Видят только исполнители, заказчик не видит.</small></label>
-      <label class="field">Кому<select name="to"><option value="">Всем исполнителям ${stepId ? "шага" : "этапа"}</option>${people.map((n) => `<option>${esc(n)}</option>`).join("")}</select></label>
-      <label class="rt-check"><input type="checkbox" name="save"><span>Сохранить в мои подсказки — подставлять в этот шаг в новых проектах</span></label>
+      <label class="field">Кому<select name="to"><option value="">Всем исполнителям ${stepId ? "подэтапа" : "этапа"}</option>${people.map((n) => `<option>${esc(n)}</option>`).join("")}</select></label>
+      <label class="rt-check"><input type="checkbox" name="save"><span>Сохранить в мои подсказки — подставлять в этот подэтап в новых проектах</span></label>
       <label class="rt-check"><input type="checkbox" name="share"><span>Поделиться со специалистами RemCard — подсказка появится в «Опыте специалистов» без названия объекта и имён</span></label>
       <div class="row"><button type="submit" class="btn primary" data-testid="rt-hint-save">Сохранить</button>${btn("Отмена", "hint-form:")}</div></form>` : ""}
     ${exp.length ? `<details class="rt-step-more" data-testid="rt-step-exp" ${s.expOpen === `${st.id}:${stepId}` ? "open" : ""}><summary data-rt-action="exp-toggle:${st.id}:${stepId}">${ic("users-round")} Опыт специалистов · ${exp.length}</summary><div class="rt-exp">${exp.map(([text, who, n], k) => { const key = `${stepId}:${k}`, liked = !!likes[key];
       return `<div class="rt-exp-item"><p>${esc(text)}</p><small>${esc(who)}</small><div class="row"><button type="button" class="rt-chip ${liked ? "is-on" : ""}" data-rt-action="hint-like:${key}" aria-pressed="${liked}" data-testid="rt-exp-like">${ic("thumbs-up")} Полезно · ${n + (liked ? 1 : 0)}</button>${lead && !locked ? (taken.has(k) ? '<span class="rt-exp-taken">уже в проекте</span>' : `<button type="button" class="rt-chip rt-chip--add" data-rt-action="hint-take:${st.id}:${key}" data-testid="rt-exp-take">+ В подсказки проекта</button>`) : ""}</div></div>`; }).join("")}<small>Подсказками делятся сами специалисты RemCard. Полезные поднимаются выше.</small></div></details>` : ""}
-    ${rc.length ? `<details class="rt-step-more" data-testid="rt-step-rc"><summary>${ic("badge-check")} Подсказки RemCard · ${rc.length}</summary><div class="rt-exp">${rc.map((text) => `<div class="rt-exp-item"><p>${esc(text)}</p><small>Редакция RemCard</small></div>`).join("")}<small>Готовит редакция RemCard по шагам навигатора. ${HINT_LEGAL}</small></div></details>` : ""}
+    ${rc.length ? `<details class="rt-step-more" data-testid="rt-step-rc"><summary>${ic("badge-check")} Подсказки RemCard · ${rc.length}</summary><div class="rt-exp">${rc.map((text) => `<div class="rt-exp-item"><p>${esc(text)}</p><small>Редакция RemCard</small></div>`).join("")}<small>Готовит редакция RemCard по подэтапам навигатора. ${HINT_LEGAL}</small></div></details>` : ""}
 ${list.length || exp.length || rc.length ? `    <p class="rt-know-line" data-testid="rt-know-line">${ic(KNOW.find((x) => x[0] === know)[3])}<span>${lead ? "Команда видит" : `${esc(r.lead)} показывает команде`}: <b>${knowRu(know).replace(/^./, (x) => x.toLowerCase())}</b></span>${lead && !locked ? `<button type="button" class="linkbtn" data-rt-action="know" data-testid="rt-know-open">Изменить</button>` : ""}</p>` : ""}
-    ${client.length ? `<details class="rt-step-more" data-testid="rt-step-client"><summary>${ic("eye")} Что по этому шагу читает заказчик на сайте · ${client.length}</summary><ul class="rt-plan-list rt-step-tips">${client.map(([i2, lab, txt]) => `<li>${ic(i2)}<span><b>${lab}:</b> ${esc(txt)}</span></li>`).join("")}</ul><small>Это советы навигатора для клиента. Исполнителям они не показываются как указания.</small></details>` : ""}</div>`;
+    ${client.length ? `<details class="rt-step-more" data-testid="rt-step-client"><summary>${ic("eye")} Что по этому подэтапу читает заказчик на сайте · ${client.length}</summary><ul class="rt-plan-list rt-step-tips">${client.map(([i2, lab, txt]) => `<li>${ic(i2)}<span><b>${lab}:</b> ${esc(txt)}</span></li>`).join("")}</ul><small>Это советы навигатора для клиента. Исполнителям они не показываются как указания.</small></details>` : ""}</div>`;
 }
 function stepGroups(st) {
-  const l1 = NAVD().stagesL1.find((x) => x.id === st.id), order = (l1?.stages || []).map((x) => x.id), map = new Map();
+  const l1 = NAVD().stagesL1.find((x) => x.id === st.id), subs = st.subs || [], order = [...(l1?.stages || []).map((x) => x.id), ...subs.filter((x) => !x.parent).map((x) => x.id)], map = new Map();
   st.tasks.forEach((t) => { const k = t.step && order.includes(t.step) ? t.step : ""; if (!map.has(k)) map.set(k, []); map.get(k).push(t); });
-  return [...order.filter((k) => map.has(k)).map((k) => ({ id: k, l2: l2ById(k), tasks: map.get(k) })), ...(map.has("") ? [{ id: "", l2: null, tasks: map.get("") }] : [])];
+  return [...order.filter((k) => map.has(k) || SUBS.has(k)).map((k) => { const tasks = map.get(k) || []; return { id: k, l2: l2ById(k), own: SUBS.has(k), tasks, subs: subs.filter((x) => x.parent === k).map((x) => ({ id: x.id, sub: x, tasks: tasks.filter((t) => t.sub === x.id) })) }; }), ...(map.has("") ? [{ id: "", l2: null, tasks: map.get(""), subs: [] }] : [])];
 }
+/* План и факт подэтапа. План — внесённый вручную (товары и услуги) или сумма плановых сумм задач; факт — расходы, привязанные к подэтапу. */
+const nodeTasks = (st, top, sub) => st.tasks.filter((t) => (t.step || "") === top && (!sub || t.sub === sub));
+const nodePlan = (st, top, sub) => { const own = st.nodePlan?.[sub || top]; if (own) return own.m + own.w; if (sub) return taskSum(nodeTasks(st, top, sub)); const kids = (st.subs || []).filter((x) => x.parent === top); return taskSum(nodeTasks(st, top).filter((t) => !kids.some((x) => x.id === t.sub))) + kids.reduce((a, x) => a + nodePlan(st, top, x.id), 0); };
+const nodeFact = (st, top, sub) => st.expenses.filter((e) => e.step === top && (!sub || e.sub === sub)).reduce((a, e) => a + e.sum, 0);
+const nodeName = (k) => l2ById(k)?.title || "";
+const nodeMoney = (st, top, sub) => { const p = nodePlan(st, top, sub), f = nodeFact(st, top, sub); return `${p ? ` · план ${rub(p)}` : ""}${f ? ` · <span class="${p && f > p ? "rt-over" : ""}">факт ${rub(f)}</span>` : ""}`; };
 const taskMeta = (t, lead = [], st = null) => { const tm = timerOf(t), x = tm && st ? timerState(st, tm) : null; return [...lead, t.done ? "выполнено" : "", !t.done && t.date ? `до ${dateRu(t.date)}` : !t.done && t.due ? `срок: ${esc(t.due)}` : "", t.sum ? `план ${rub(t.sum)}` : "", tm ? (x?.over ? "пауза выдержана" : x ? `пауза до ${dm(x.end)}` : `пауза ${pauseRu(tm.durationHours)}`) : "", t.note ? "есть заметка" : ""].filter(Boolean).join(" · "); };
 /* Одна строка задачи для этапа и для «Моих задач»: галочка отмечает выполнение, название открывает «План по задаче». */
 const taskRow = (t, boxAttr, editAct, lead = [], tail = "", st = null) => `<div class="rt-task ${t.done ? "is-done" : ""}" data-testid="rt-task-row"><input type="checkbox" ${boxAttr} ${t.done ? "checked" : ""} aria-label="Выполнено: ${esc(t.title)}"><button type="button" class="rt-task-main" data-rt-action="${editAct}" data-testid="rt-task-open"><strong>${esc(t.title)}</strong><small>${taskMeta(t, lead, st)}</small></button>${tail || `<button type="button" class="btn icon ghost rt-task-more" data-rt-action="${editAct}" aria-label="План по задаче: ${esc(t.title)}">${ic("ellipsis")}</button>`}</div>`;
@@ -812,7 +827,7 @@ function recoBlock(w) {
     ${list.length || own.length ? `<div class="rt-reco-list">${list.map((x) => `<div class="rt-reco-row${on.has(x.id) ? " is-on" : ""}"><label class="rt-reco-item"><input type="checkbox" data-rt-reco="${x.id}" data-testid="rt-reco-item" ${on.has(x.id) ? "checked" : ""}><span><b><i class="rt-reco-kind is-${x.kind}">${x.kind === "add" ? "Добавить" : "Убрать"}</i> ${esc(x.title)}</b><small>${where(x.step)} · ${ic(x.src === "own" ? "user-round" : x.src === "remcard" ? "badge-check" : "users-round")} ${esc(x.why)}</small></span></label><button type="button" class="rt-pick-del" data-rt-action="reco-hide:${x.id}" data-testid="rt-reco-hide" aria-label="Убрать из списка: ${esc(x.title)}" title="Убрать из списка">${ic("x")}</button></div>`).join("")}${own.map((x) => `<div class="rt-reco-row is-on is-own" data-testid="rt-reco-own"><div class="rt-reco-item"><span class="rt-reco-check">${ic("check")}</span><span><b><i class="rt-reco-kind is-own">Свой пункт</i> ${esc(x.title)}</b><small>${where(x.step)} · ${ic("user-round")} добавили вы — запомнится для похожих объектов</small></span></div><button type="button" class="rt-pick-del" data-rt-action="reco-own-del:${x.id}" data-testid="rt-reco-own-del" aria-label="Удалить свой пункт: ${esc(x.title)}" title="Удалить">${ic("trash-2")}</button></div>`).join("")}</div>` : ""}
     ${nh ? `<p class="rt-reco-hidden" data-testid="rt-reco-hidden">Убрано из списка: ${nh}. <button type="button" class="linkbtn" data-rt-action="reco-restore" data-testid="rt-reco-restore">Вернуть</button></p>` : ""}
     <div class="rt-reco-add" data-testid="rt-reco-add"><p class="rt-label">Добавить свой пункт</p>
-      <div class="rt-custom-form rt-reco-form"><label class="field">Задача<input type="text" data-rt-reco-draft="title" data-testid="rt-reco-own-title" value="${esc(d.title)}" maxlength="90" placeholder="Например, проверить тягу в вентканалах" autocomplete="off"></label><label class="field">В какой шаг<select data-rt-reco-draft="step" data-testid="rt-reco-own-step"><option value="">Выберите шаг</option>${groups.map((g) => `<optgroup label="${esc(g.st.name)}">${g.steps.map((x) => `<option value="${x.id}" ${d.step === x.id ? "selected" : ""}>${esc(x.title)}</option>`).join("")}</optgroup>`).join("")}</select></label>${btn(`${ic("plus")} Добавить`, "reco-own-add", "", 'data-testid="rt-reco-own-add"')}</div>
+      <div class="rt-custom-form rt-reco-form"><label class="field">Задача<input type="text" data-rt-reco-draft="title" data-testid="rt-reco-own-title" value="${esc(d.title)}" maxlength="90" placeholder="Например, проверить тягу в вентканалах" autocomplete="off"></label><label class="field">В какой подэтап<select data-rt-reco-draft="step" data-testid="rt-reco-own-step"><option value="">Выберите подэтап</option>${groups.map((g) => `<optgroup label="${esc(g.st.name)}">${g.steps.map((x) => `<option value="${x.id}" ${d.step === x.id ? "selected" : ""}>${esc(x.title)}</option>`).join("")}</optgroup>`).join("")}</select></label>${btn(`${ic("plus")} Добавить`, "reco-own-add", "", 'data-testid="rt-reco-own-add"')}</div>
       <p class="field-error" role="alert" ${d.err ? "" : "hidden"}>${esc(d.err)}</p></div>
     <small class="rt-plan-hint">${know === "own" ? "RemCard запоминает, какие задачи навигатора вы убираете и какие добавляете, и подсказывает это на похожих объектах" : "RemCard запоминает, какие задачи навигатора специалисты убирают и какие добавляют, и подсказывает это на похожих объектах"}: тип, состояние, площадь, город, опции. Применится к этапам, которые вы возьмёте себе. Убрать ненужную задачу навигатора можно и в проекте: в этапе выберите задачи списком — поручить, отметить или убрать. ${HINT_LEGAL}</small></div>`;
 }
@@ -826,47 +841,63 @@ function stageTasks(s, r, st, lead) {
   const isOpen = (g) => (s.stepOpen && g.id in s.stepOpen ? s.stepOpen[g.id] : g.id === firstOpen);
   const locked = st.status === "done";
   const selOf = (g) => (!locked && s.sel?.key === `${st.id}:${g.id}` ? s.sel : null);
-  const rows = (g) => { const sel = selOf(g);
-    return g.tasks.map((t) => sel ? `<div class="rt-task is-pick${sel.ids.includes(t.id) ? " is-sel" : ""}${t.done ? " is-done" : ""}" data-testid="rt-task-row"><input type="checkbox" data-rt-sel="${t.id}" data-testid="rt-sel-box" ${sel.ids.includes(t.id) ? "checked" : ""} aria-label="Выбрать: ${esc(t.title)}"><button type="button" class="rt-task-main" data-rt-action="sel-toggle:${t.id}"><strong>${esc(t.title)}</strong><small>${taskMeta(t, [whoRu(t.who)], st)}</small></button></div>` : taskRow(t, `data-rt-task="${t.id}"`, edit(t), [whoRu(t.who)], locked ? "" : `<span class="rt-task-acts"><button type="button" class="btn icon ghost rt-task-more" data-rt-action="${edit(t)}" aria-label="План по задаче: ${esc(t.title)}" title="Ответственный, дата, сумма">${ic("ellipsis")}</button><button type="button" class="btn icon ghost rt-task-x" data-rt-action="task-skip:${t.id}" data-testid="rt-task-skip" aria-label="Убрать задачу: ${esc(t.title)}" title="Убрать из проекта">${ic("x")}</button></span>`, st)).join(""); };
+  const rows = (g, list = g.tasks) => { const sel = selOf(g);
+    return list.map((t) => sel ? `<div class="rt-task is-pick${sel.ids.includes(t.id) ? " is-sel" : ""}${t.done ? " is-done" : ""}" data-testid="rt-task-row"><input type="checkbox" data-rt-sel="${t.id}" data-testid="rt-sel-box" ${sel.ids.includes(t.id) ? "checked" : ""} aria-label="Выбрать: ${esc(t.title)}"><button type="button" class="rt-task-main" data-rt-action="sel-toggle:${t.id}"><strong>${esc(t.title)}</strong><small>${taskMeta(t, [whoRu(t.who)], st)}</small></button></div>` : taskRow(t, `data-rt-task="${t.id}"`, edit(t), [whoRu(t.who)], locked ? "" : `<span class="rt-task-acts"><button type="button" class="btn icon ghost rt-task-more" data-rt-action="${edit(t)}" aria-label="План по задаче: ${esc(t.title)}" title="Ответственный, дата, сумма">${ic("ellipsis")}</button><button type="button" class="btn icon ghost rt-task-x" data-rt-action="task-skip:${t.id}" data-testid="rt-task-skip" aria-label="Убрать задачу: ${esc(t.title)}" title="Убрать из проекта">${ic("x")}</button></span>`, st)).join(""); };
   /* Добавить задачу прямо в шаг: поле под списком задач шага. */
-  const addIn = (g) => locked || selOf(g) ? "" : `<form class="rt-add rt-add--step" data-rt-form="task" data-rt-step-add="${g.id}" data-testid="rt-step-add"><input type="hidden" name="step" value="${g.id}"><input name="title" placeholder="${g.l2 ? "Добавить задачу в этот шаг" : "Добавить свою задачу"}" aria-label="Новая задача${g.l2 ? `: ${esc(g.l2.title)}` : ""}" autocomplete="off"><button class="btn rt-btn-sm" type="submit">${ic("plus")} Добавить</button></form>`;
+  const addIn = (g, x) => locked || selOf(g) ? "" : `<form class="rt-add rt-add--step${x ? " rt-add--sub" : ""}" data-rt-form="task" data-rt-step-add="${x ? x.id : g.id}" data-testid="${x ? "rt-sub-add" : "rt-step-add"}"><input type="hidden" name="step" value="${g.id}">${x ? `<input type="hidden" name="sub" value="${x.id}">` : ""}<input name="title" placeholder="${x ? "Добавить задачу" : g.l2 ? "Новая задача или подэтап" : "Добавить свою задачу"}" aria-label="${x ? `Новая задача: ${esc(x.sub.title)}` : `Новая задача${g.l2 ? ` или подэтап: ${esc(g.l2.title)}` : ""}`}" autocomplete="off"><button class="btn rt-btn-sm" type="submit" data-testid="rt-add-task">${ic("plus")} Задача</button>${!x && g.l2 ? `<button class="btn rt-btn-sm" type="submit" data-as="sub" data-testid="rt-sub-new" title="Свой подэтап внутри этого">${ic("folder-plus")} Подэтап</button>` : ""}</form>`;
+  /* Одинаковые действия на любом уровне — у подэтапа и у вложенного подэтапа: поручить, план, расход; остальное — в «Ещё». */
+  const nodeBar = (g, x) => { if (locked || (x && selOf(g))) return ""; const key = `${g.id}${x ? `:${x.id}` : ""}`, tasks = x ? x.tasks : g.tasks, own = x || g.own, nid = x ? x.id : g.id;
+    const chip = (icon, label, act, tid) => `<button type="button" class="rt-chip rt-chip--add" data-rt-action="${act}" data-testid="${tid}">${ic(icon)} ${label}</button>`, item = (icon, label, act, tid) => `<button type="button" data-rt-action="${act}" data-testid="${tid}">${ic(icon)} ${label}</button>`;
+    const more = [!x && g.tasks.length ? item("list-checks", "Выбрать задачи", `sel-start:${g.id}`, "rt-sel-start") : "", tasks.some((t) => !t.done) ? item("check-check", "Отметить все выполненными", `step-done:${key}`, "rt-step-alldone") : "", own ? item("pencil", "Переименовать", `sub-rename:${st.id}:${nid}`, "rt-sub-rename") : "", own ? item("trash-2", "Удалить подэтап", `sub-del:${st.id}:${nid}`, "rt-sub-del") : item("circle-slash", "Подэтап не нужен", `step-skip:${g.id}`, "rt-step-skip")].filter(Boolean).join("");
+    return `<div class="rt-bulk rt-nodebar" data-testid="${x ? "rt-sub-bar" : "rt-bulk"}">${lead && tasks.length ? chip("user-plus", "Поручить", `assign:${st.id}:${key}`, "rt-step-assign") : ""}${chip("target", "План", `node-plan:${st.id}:${key}`, "rt-node-plan")}${chip("receipt", "Расход", `node-fact:${st.id}:${key}`, "rt-node-fact")}${more ? `<details class="rt-more" data-testid="rt-more"><summary class="rt-chip rt-chip--add" aria-label="Ещё действия" title="Ещё">${ic("ellipsis")}</summary><div class="rt-more-menu">${more}</div></details>` : ""}</div>`; };
   /* Групповые действия с задачами шага: выбрать все или часть — поручить, отметить выполненными, убрать ненужные; шаг целиком можно пропустить. */
-  const bulk = (g, people) => { if (locked || !g.tasks.length) return ""; const sel = selOf(g);
-    if (!sel) return `<div class="rt-bulk" data-testid="rt-bulk"><button type="button" class="rt-chip rt-chip--add" data-rt-action="sel-start:${g.id}" data-testid="rt-sel-start">${ic("list-checks")} Выбрать задачи</button>${g.tasks.some((t) => !t.done) ? `<button type="button" class="rt-chip rt-chip--add" data-rt-action="step-done:${g.id}" data-testid="rt-step-alldone">${ic("check-check")} Отметить все</button>` : ""}${g.l2 && lead ? `<button type="button" class="rt-chip rt-chip--add" data-rt-action="assign:${st.id}:${g.id}" data-testid="rt-step-assign">${ic("user-plus")} Поручить задачи</button>` : ""}${g.l2 ? `<button type="button" class="rt-chip rt-chip--add" data-rt-action="step-skip:${g.id}" data-testid="rt-step-skip">${ic("circle-slash")} Шаг не нужен</button>` : ""}</div>`;
+  const bulk = (g, people) => { if (locked || (!g.tasks.length && !g.l2)) return ""; const sel = selOf(g);
+    if (!sel) return g.l2 ? nodeBar(g) : `<div class="rt-bulk" data-testid="rt-bulk"><button type="button" class="rt-chip rt-chip--add" data-rt-action="sel-start:${g.id}" data-testid="rt-sel-start">${ic("list-checks")} Выбрать задачи</button>${g.tasks.some((t) => !t.done) ? `<button type="button" class="rt-chip rt-chip--add" data-rt-action="step-done:${g.id}" data-testid="rt-step-alldone">${ic("check-check")} Отметить все</button>` : ""}</div>`;
     const n = sel.ids.length, all = n === g.tasks.length, off = n ? "" : "disabled";
     return `<div class="rt-bulk is-on" data-testid="rt-bulk-bar"><label class="rt-check"><input type="checkbox" data-rt-sel-all="${g.id}" data-testid="rt-sel-all" ${all ? "checked" : ""}><span>Выбрать все</span></label><span class="rt-bulk-n" data-testid="rt-sel-count">Выбрано ${n} из ${g.tasks.length}</span>
       <div class="rt-bulk-acts"><select data-rt-sel-who data-testid="rt-sel-who" aria-label="Поручить выбранные задачи" ${off}><option value="">Поручить…</option><option value="${ME}">Вам</option>${lead ? people.map((x) => `<option>${esc(x)}</option>`).join("") : ""}</select><button type="button" class="btn" data-rt-action="sel-done" data-testid="rt-sel-done" ${off}>${ic("check")} Выполнены</button><button type="button" class="btn" data-rt-action="sel-skip" data-testid="rt-sel-skip" ${off}>${ic("circle-slash")} Не нужны</button><button type="button" class="btn ghost" data-rt-action="sel-cancel" data-testid="rt-sel-cancel">Готово</button></div></div>`; };
+  const skippedBody = (list) => `<div class="rt-skipped">${list.map((t) => `<div><span>${esc(t.title)}</span>${locked ? "" : `<button type="button" class="linkbtn" data-rt-action="task-restore:${t.id}" data-testid="rt-task-restore">Вернуть</button>`}</div>`).join("")}<small>На другие проекты это не влияет. RemCard учтёт ваш выбор в рекомендациях для похожих объектов.</small></div>`;
   const skipped = (gid) => { const list = (st.skipped || []).filter((t) => (t.step || "") === gid); if (!list.length) return "";
-    return `<details class="rt-step-more" data-testid="rt-step-skipped"><summary>${ic("circle-slash")} Убрано из этого проекта · ${list.length}</summary><div class="rt-skipped">${list.map((t) => `<div><span>${esc(t.title)}</span>${locked ? "" : `<button type="button" class="linkbtn" data-rt-action="task-restore:${t.id}" data-testid="rt-task-restore">Вернуть</button>`}</div>`).join("")}<small>На другие проекты это не влияет. RemCard учтёт ваш выбор в рекомендациях для похожих объектов.</small></div></details>`; };
+    return `<details class="rt-step-more" data-testid="rt-step-skipped"><summary>${ic("circle-slash")} Убрано из этого проекта · ${list.length}</summary>${skippedBody(list)}</details>`; };
   const stepTimers = (g) => g.tasks.map(timerOf).filter(Boolean);
   const stepPhotos = (g) => { const list = st.photos.filter((p) => p.step === g.id);
-    return `<div class="rt-step-photos" data-testid="rt-step-photos"><div class="rt-step-sub"><strong>${ic("camera")} Фото шага${list.length ? ` · ${list.length}` : ""}</strong>${locked ? "" : `<div class="rt-chips">${PHOTO_CATS.map(([k, l]) => `<button type="button" class="rt-chip rt-chip--add" data-rt-action="photo-add:${g.id}:${k}" data-testid="rt-step-photo-add">+ ${l}</button>`).join("")}</div>`}</div>
+    return `<div class="rt-step-photos" data-testid="rt-step-photos"><div class="rt-step-sub"><strong>${ic("camera")} Фото подэтапа${list.length ? ` · ${list.length}` : ""}</strong>${locked ? "" : `<div class="rt-chips">${PHOTO_CATS.map(([k, l]) => `<button type="button" class="rt-chip rt-chip--add" data-rt-action="photo-add:${g.id}:${k}" data-testid="rt-step-photo-add">+ ${l}</button>`).join("")}</div>`}</div>
       ${list.length ? `<div class="rt-photos rt-photos--sm">${list.map((ph) => photoFig(ph)).join("")}</div>` : "<small>Снимите скрытые работы до того, как их закроют: это ваш аргумент в спорах и для гарантии.</small>"}</div>`; };
   const group = (g, n) => {
     const people = [...new Set([...g.tasks.map((t) => t.who), ...r.team.map((m) => m.name)])].filter((x) => x && x !== ME);
     if (!g.l2) return `<div class="rt-step rt-step--own" data-testid="rt-step-own">${hasSteps ? `<p class="rt-label">Свои задачи · ${g.tasks.filter((t) => t.done).length} из ${g.tasks.length}</p>` : ""}${bulk(g, people)}<div class="rt-tasks">${rows(g)}</div>${hasSteps ? "" : addIn(g)}${skipped("")}${hasSteps ? "" : stepHints(s, r, st, "", lead, locked, people)}</div>`;
-    const done = g.tasks.filter((t) => t.done).length, sum = taskSum(g.tasks), open = isOpen(g), qc = qcOf(g.id), l2 = g.l2, tms = stepTimers(g), nPh = st.photos.filter((p) => p.step === g.id).length;
+    const done = g.tasks.filter((t) => t.done).length, open = isOpen(g), qc = qcOf(g.id), l2 = g.l2, tms = stepTimers(g), nPh = st.photos.filter((p) => p.step === g.id).length, pct = g.tasks.length ? Math.round((done / g.tasks.length) * 100) : 0, full = g.tasks.length > 0 && done === g.tasks.length;
     const pause = tms.map((tm) => timerState(st, tm)).filter((x) => x && !x.over).sort((a, b) => a.end - b.end)[0];
     const tips = [...(l2.criticalError ? [["triangle-alert", "Важно", l2.criticalError]] : []), ...(l2.sequence ? [["list-ordered", "Когда делать", l2.sequence]] : []), ...(l2.tips || []).map((x) => ["lightbulb", "Совет", x]), ...(l2.warnings || []).map((x) => ["triangle-alert", "Ошибка", x]), ...(l2.lifehacks || []).map((x) => ["sparkles", "Лайфхак", x])];
-    return `<details class="rt-step ${done === g.tasks.length ? "is-done" : ""}" data-testid="rt-step" ${open ? "open" : ""}><summary data-rt-action="step-toggle:${g.id}:${open ? 0 : 1}"><span class="rt-step-n">${done === g.tasks.length ? ic("check") : n}</span><span class="rt-step-title"><strong>${esc(l2.title)}</strong><small>${done} из ${g.tasks.length} · <span class="rt-step-who" data-testid="rt-step-who">${stepWhoRu(g.tasks)}</span> · обычно ${esc(l2.duration)}${sum ? ` · план ${rub(sum)}` : ""}${nPh ? ` · фото ${nPh}` : ""}${pause ? ` · <b class="rt-pause">пауза до ${dm(pause.end)}</b>` : ""}</small></span>${ic("chevron-down")}</summary>
-      ${open ? `<div class="rt-step-body">${l2.description ? `<p class="rt-step-desc">${esc(l2.description)}</p>` : ""}
+    const direct = g.tasks.filter((t) => !g.subs.some((x) => x.id === t.sub)), hintsHtml = stepHints(s, r, st, g.id, lead, locked, people, tips), nH = (st.hints || []).filter((h) => (h.step || "") === g.id && (lead || !h.to || h.to === ME)).length;
+    /* Второстепенное — одной строкой пилюль, открыта только одна: фото, подсказки, приёмка, убранное. */
+    const skl = (st.skipped || []).filter((t) => (t.step || "") === g.id), mk = `${st.id}:${g.id}`, exKey = s.more?.[mk] ?? (!lead && nH ? "hints" : "");
+    const ex = [["photos", "camera", `Фото${nPh ? ` · ${nPh}` : ""}`, () => stepPhotos(g), "rt-photos-box"],
+      hintsHtml && ["hints", "message-square-text", `Подсказки${nH ? ` · ${nH}` : ""}`, () => hintsHtml, "rt-hints-box"],
+      qc && ["qc", "clipboard-check", `Приёмка · ${qc.checks.length}`, () => `<ul class="rt-plan-list rt-step-tips">${qc.checks.map((c) => `<li>${ic(c.critical ? "circle-alert" : "circle-check")}<span><b>${esc(c.text)}</b>${c.tool ? ` — ${esc(c.tool)}` : ""}${c.tolerance ? `: ${esc(c.tolerance)}` : ""}</span></li>`).join("")}</ul>`, "rt-step-qc"],
+      skl.length && ["skipped", "circle-slash", `Убрано · ${skl.length}`, () => skippedBody(skl), "rt-step-skipped"]].filter(Boolean);
+    const exOn = ex.find((x) => x[0] === exKey);
+    const extras = `<div class="rt-extras" data-testid="rt-extras"><div class="rt-extras-tabs">${ex.map(([k, i2, lab, , tid]) => `<button type="button" class="rt-chip rt-chip--add ${exKey === k ? "is-on" : ""}" aria-expanded="${exKey === k}" data-rt-action="more-toggle:${mk}:${k}" data-testid="${tid}">${ic(i2)} ${lab}</button>`).join("")}</div>${exOn ? `<div class="rt-extras-panel" data-testid="rt-extras-panel">${exOn[3]()}</div>` : ""}</div>`;
+    /* Вложенный подэтап: та же строка и те же действия, что у подэтапа, только компактнее. */
+    const sub = (x) => { const d2 = x.tasks.filter((t) => t.done).length, o2 = s.stepOpen && x.id in s.stepOpen ? s.stepOpen[x.id] : true, f2 = x.tasks.length > 0 && d2 === x.tasks.length;
+      return `<details class="rt-sub ${f2 ? "is-done" : ""}" data-testid="rt-sub" ${o2 ? "open" : ""}><summary data-rt-action="step-toggle:${x.id}:${o2 ? 0 : 1}"><span class="rt-sub-ic">${ic(f2 ? "check" : "corner-down-right")}</span><span class="rt-step-title"><strong>${esc(x.sub.title)}</strong><small>${x.tasks.length ? `${d2} из ${x.tasks.length} · <span class="rt-step-who" data-testid="rt-sub-who">${stepWhoRu(x.tasks)}</span>` : "задач пока нет"}${nodeMoney(st, g.id, x.id)}</small></span>${ic("chevron-down")}</summary>${o2 ? `<div class="rt-sub-body">${nodeBar(g, x)}${x.tasks.length ? `<div class="rt-tasks">${rows(g, x.tasks)}</div>` : ""}${addIn(g, x)}</div>` : ""}</details>`; };
+    return `<details class="rt-step ${full ? "is-done" : ""}" data-testid="rt-step" ${open ? "open" : ""}><summary data-rt-action="step-toggle:${g.id}:${open ? 0 : 1}"><span class="rt-step-n" style="--p:${pct}"><span>${full ? ic("check") : n}</span></span><span class="rt-step-title"><strong>${esc(l2.title)}</strong><small>${g.tasks.length ? `${done} из ${g.tasks.length} · <span class="rt-step-who" data-testid="rt-step-who">${stepWhoRu(g.tasks)}</span>` : "задач пока нет"}${nodeMoney(st, g.id)}${pause ? ` · <b class="rt-pause">пауза до ${dm(pause.end)}</b>` : ""}</small></span>${ic("chevron-down")}</summary>
+      ${open ? `<div class="rt-step-body">${l2.description || l2.duration ? `<p class="rt-step-desc">${esc(l2.description || "")}${l2.duration ? `${l2.description ? " · " : ""}обычно ${esc(l2.duration)}` : ""}</p>` : ""}
         ${bulk(g, people)}
-        <div class="rt-tasks">${rows(g)}</div>
+        ${direct.length ? `<div class="rt-tasks">${rows(g, direct)}</div>` : ""}
+        ${g.subs.length ? `<div class="rt-subs" data-testid="rt-subs">${g.subs.map(sub).join("")}</div>` : ""}
         ${addIn(g)}
-        ${skipped(g.id)}
         ${tms.length ? `<div class="rt-timers" data-testid="rt-step-timers">${tms.map((tm) => timerBlock(st, tm)).join("")}</div>` : ""}
-        ${stepPhotos(g)}
-        ${stepHints(s, r, st, g.id, lead, locked, people, tips)}
-        ${qc ? `<details class="rt-step-more" data-testid="rt-step-qc"><summary>${ic("clipboard-check")} Чек-лист приёмки · ${qc.checks.length} ${plural(qc.checks.length, "проверка", "проверки", "проверок")}</summary><ul class="rt-plan-list rt-step-tips">${qc.checks.map((c) => `<li>${ic(c.critical ? "circle-alert" : "circle-check")}<span><b>${esc(c.text)}</b>${c.tool ? ` — ${esc(c.tool)}` : ""}${c.tolerance ? `: ${esc(c.tolerance)}` : ""}</span></li>`).join("")}</ul></details>` : ""}</div>` : ""}</details>`;
+        ${extras}</div>` : ""}</details>`;
   };
   let n = 0;
-  return `${hasSteps ? `<div class="rt-tasks-head" data-testid="rt-tasks-head"><span>${groups.filter((g) => g.l2).length} ${plural(groups.filter((g) => g.l2).length, "шаг", "шага", "шагов")} навигатора · ${st.tasks.filter((t) => t.done).length} из ${st.tasks.length} ${plural(st.tasks.length, "задачи", "задач", "задач")}</span><span>${plan ? `План по задачам: <strong>${rub(plan)}</strong>` : "Плановые суммы не внесены"}${est?.total ? ` · расчёт этапа ≈ ${moneyShort(planRow(r.estimate, est).total)}` : ""}</span></div>` : ""}
+  return `${hasSteps ? `<div class="rt-tasks-head" data-testid="rt-tasks-head"><span>${groups.filter((g) => g.l2).length} ${plural(groups.filter((g) => g.l2).length, "подэтап", "подэтапа", "подэтапов")} · ${st.tasks.filter((t) => t.done).length} из ${st.tasks.length} ${plural(st.tasks.length, "задачи", "задач", "задач")}</span><span>${plan ? `План по задачам: <strong>${rub(plan)}</strong>` : "Плановые суммы не внесены"}${est?.total ? ` · расчёт этапа ≈ ${moneyShort(planRow(r.estimate, est).total)}` : ""}</span></div>` : ""}
     <div class="rt-steps-list">${groups.map((g) => group(g, g.l2 ? ++n : 0)).join("") || '<p class="muted">Задач пока нет.</p>'}</div>
     ${(() => { const have = new Set(groups.map((g) => g.id)), by2 = new Map(); (st.skipped || []).forEach((t) => { const k = t.step || ""; if (!have.has(k)) by2.set(k, (by2.get(k) || 0) + 1); });
-      return by2.size ? `<div class="rt-skipsteps" data-testid="rt-skipped-steps"><p class="rt-label">Пропущенные шаги · ${by2.size}</p>${[...by2].map(([k, c]) => `<div><span><strong>${esc(l2ById(k)?.title || "Свои задачи")}</strong><small>${c} ${plural(c, "задача", "задачи", "задач")} · не нужен на этом объекте, в прогресс этапа не входит</small></span>${locked ? "" : `<button type="button" class="btn" data-rt-action="step-restore:${k}" data-testid="rt-step-restore">${ic("undo-2")} Вернуть шаг</button>`}</div>`).join("")}</div>` : ""; })()}
-    ${lead && !locked && stageById(st.id).works.some((w) => !st.works.includes(w.id)) ? `<button type="button" class="rt-chip rt-chip--add rt-steps-add" data-rt-action="work-add:${st.id}" data-testid="rt-work-add">${ic("plus")} Добавить шаги навигатора</button>` : ""}
+      return by2.size ? `<div class="rt-skipsteps" data-testid="rt-skipped-steps"><p class="rt-label">Пропущенные подэтапы · ${by2.size}</p>${[...by2].map(([k, c]) => `<div><span><strong>${esc(l2ById(k)?.title || "Свои задачи")}</strong><small>${c} ${plural(c, "задача", "задачи", "задач")} · не нужен на этом объекте, в прогресс этапа не входит</small></span>${locked ? "" : `<button type="button" class="btn" data-rt-action="step-restore:${k}" data-testid="rt-step-restore">${ic("undo-2")} Вернуть подэтап</button>`}</div>`).join("")}</div>` : ""; })()}
+    ${!locked ? `<button type="button" class="rt-chip rt-chip--add rt-steps-add" data-rt-action="work-add:${st.id}" data-testid="rt-work-add">${ic("plus")} Добавить подэтап</button>` : ""}
     ${!locked && !hasSteps && !groups.some((g) => !g.l2) ? `<div class="rt-step rt-step--own" data-testid="rt-step-own">${addIn({ id: "", tasks: [] })}</div>` : ""}
-    <small>Нажмите на задачу, чтобы указать ответственного, срок и сумму.${st.tasks.some(timerOf) ? " Запущенную паузу видит и заказчик: понятно, почему работы стоят." : ""}</small>`;
+    <small>Нажмите на задачу, чтобы указать ответственного, срок и сумму.${hasSteps ? " Внутри подэтапа можно создать свои подэтапы — кнопка «Подэтап» под задачами." : ""}${st.tasks.some(timerOf) ? " Запущенную паузу видит и заказчик: понятно, почему работы стоят." : ""}</small>`;
 }
 
 /* Вопросы калькулятора «Весь ремонт»: один вопрос — один экран. auto — переход сразу после выбора; optional — можно пропустить. */
@@ -1001,7 +1032,7 @@ function renderWizard(s, key) {
       return `<div class="rt-stagepick-row ${on ? "is-on" : ""}"><div class="rt-stagepick-name"><span class="rt-ico">${ic(st.icon)}</span><div><strong>${st.name}</strong><small>${on ? `Мои работы: ${on} из ${st.works.length}` : "Не моя часть"}</small>${sum ? `<small class="rt-stagepick-plan">${sum.total ? `≈ ${moneyShort(sum.total)} · ` : ""}${daysRu(sum.days)}</small>` : ""}</div></div>
         <div class="rt-works">${st.works.map((x) => `<label class="rt-work ${picked.has(x.id) ? "is-on" : ""}"><input type="checkbox" data-rt-work="${x.id}" ${picked.has(x.id) ? "checked" : ""}><span>${esc(x.name)}${x.calc.length ? `<em title="Есть калькулятор">${ic("calculator")}</em>` : ""}</span></label>`).join("")}</div></div>`;
     }).join("")}</div></div>
-    <p class="rt-picked" data-testid="rt-wiz-picked">${ic("sigma")}<span>${w.scope === "whole" && mine.length === stages.length ? `Все ${stages.length} этапов проекта ваши. По расчёту: <strong>${moneyShort(estAll)}</strong>.` : `Этапов с вашими работами: ${mine.length} из ${stages.length}. По расчёту эти этапы целиком: <strong>≈ ${moneyShort(mineSum)}</strong> из ${moneyShort(estAll)}.`} Суммы по этапам — ориентир; точную сумму дадут калькуляторы работ. Шаги навигатора по вашим работам станут задачами этапов.</span></p>
+    <p class="rt-picked" data-testid="rt-wiz-picked">${ic("sigma")}<span>${w.scope === "whole" && mine.length === stages.length ? `Все ${stages.length} этапов проекта ваши. По расчёту: <strong>${moneyShort(estAll)}</strong>.` : `Этапов с вашими работами: ${mine.length} из ${stages.length}. По расчёту эти этапы целиком: <strong>≈ ${moneyShort(mineSum)}</strong> из ${moneyShort(estAll)}.`} Суммы по этапам — ориентир; точную сумму дадут калькуляторы работ. Подэтапы навигатора по вашим работам станут задачами этапов.</span></p>
     ${recoLine(w)}
     ${note(`${ic("calculator")} — для работы есть калькулятор: площадь, комнаты и город подставятся из ваших ответов. Где калькулятора нет, смету можно внести вручную. В любом калькуляторе можно включить «Свой расчёт».`, "info")}`;
   }
@@ -1229,7 +1260,7 @@ function tabTeam(s, r) {
     ${execs.map((m, n) => `<div class="rt-row"><div class="rt-row-main"><strong>${esc(m.name)}</strong><small>${esc(m.role)}${m.role ? " · " : ""}${esc(m.part)}</small></div>${pill(m.access, /В RemCard|Ведёт/.test(m.access) ? "good" : "")}${leads(r) && !m.me ? `<button type="button" class="btn rt-btn-sm" data-rt-action="reassign:${n - 1}">Сменить</button>` : ""}</div>`).join("")}
     ${note(leads(r) ? "Каждый исполнитель видит только свою часть проекта и адрес объекта. Если сменить ответственного, этап увидит новый исполнитель, а прежний перестанет его видеть. Уже сделанное и начисленное в фонде оплаты остаётся в учёте." : "Вы видите заказчика, адрес и свою часть. Другие исполнители и их суммы вам не показываются.", "lock")}</section>
   <section class="panel stack" data-testid="rt-know-panel"><div class="row between"><h3>Подсказки и рекомендации</h3>${pill(knowRu(knowOf(r)))}</div>
-    ${leads(r) ? `${knowPicker(knowOf(r), "team")}${note("Вы создали проект и решаете, что видит команда в шагах этапов. Ваши подсказки исполнителям показываются всегда. Выбор действует только в этом проекте.", "message-square-text")}` : note(`Источники выбрал ведущий проекта — ${esc(r.lead)}. В шагах этапа вы видите его указания${knowHas(knowOf(r), "peers") ? ", «Опыт специалистов»" : ""}${knowHas(knowOf(r), "remcard") ? " и подсказки RemCard" : ""}.`, "message-square-text")}</section>`;
+    ${leads(r) ? `${knowPicker(knowOf(r), "team")}${note("Вы создали проект и решаете, что видит команда в подэтапах этапов. Ваши подсказки исполнителям показываются всегда. Выбор действует только в этом проекте.", "message-square-text")}` : note(`Источники выбрал ведущий проекта — ${esc(r.lead)}. В подэтапах этапа вы видите его указания${knowHas(knowOf(r), "peers") ? ", «Опыт специалистов»" : ""}${knowHas(knowOf(r), "remcard") ? " и подсказки RemCard" : ""}.`, "message-square-text")}</section>`;
 }
 function tabMoney(s, r) {
   const total = routeTotal(r), spent = routeSpent(r), fund = routeFund(r), paid = routeFundPaid(r);
@@ -1312,7 +1343,7 @@ function renderStage(s) {
   if (s.stageTab === "tasks") body = stageTasks(s, r, st, lead) + (st.tasks.length ? stageNext(r, st, true) : "");
   if (s.stageTab === "photos") body = photosTab(st);
   if (s.stageTab === "buy") body = buyTab(s, r, st);
-  if (s.stageTab === "expenses") body = `${stagePlan(r, st) || leads(r) ? stagePlanFact(r, st) : ""}${st.expenses.map((e) => `<div class="rt-row"><div class="rt-row-main"><strong>${esc(e.title)}</strong><small>${COST[e.kind === "w" ? "w" : "m"][1]} · ${esc(e.date)} · внёс: ${esc(e.who === ME ? "вы" : e.who)}${e.bill ? " · чек приложен" : ""}</small></div><strong class="rt-sum">${rub(e.sum)}</strong>${showToggle(e.show, `exp-show:${st.id}:${e.id}`)}</div>`).join("") || '<p class="muted">Расходов пока нет.</p>'}
+  if (s.stageTab === "expenses") body = `${stagePlan(r, st) || leads(r) ? stagePlanFact(r, st) : ""}${st.expenses.map((e) => `<div class="rt-row"><div class="rt-row-main"><strong>${esc(e.title)}</strong><small>${COST[e.kind === "w" ? "w" : "m"][1]}${e.step ? ` · ${esc(nodeName(e.sub || e.step))}` : ""} · ${esc(e.date)} · внёс: ${esc(e.who === ME ? "вы" : e.who)}${e.bill ? " · чек приложен" : ""}</small></div><strong class="rt-sum">${rub(e.sum)}</strong>${showToggle(e.show, `exp-show:${st.id}:${e.id}`)}</div>`).join("") || '<p class="muted">Расходов пока нет.</p>'}
       ${st.status !== "done" ? `<form class="rt-add rt-add--exp" data-rt-form="expense"><select name="kind" aria-label="Товар или услуга" data-testid="rt-exp-kind"><option value="m">${COST.m[1]}</option><option value="w">${COST.w[1]}</option></select><input name="title" placeholder="Что купили или оплатили" aria-label="Расход"><input name="sum" inputmode="numeric" placeholder="Сумма, ₽" aria-label="Сумма" class="rt-num"><button class="btn" type="submit">${ic("plus")} Добавить</button></form>` : ""}
       <small>Расход — это факт по этапу. Отмечайте, товар это или услуга: так видно, где перерасход, а где экономия. Заказчик видит расход, только если включить «Показать заказчику».</small>`;
   if (s.stageTab === "extras") body = `${st.extras.map((x) => `<div class="rt-row"><div class="rt-row-main"><strong>${esc(x.title)}</strong><small>Дополнительно к смете</small></div><strong class="rt-sum">${rub(x.sum)}</strong>${pill(x.status === "accepted" ? "Согласовано" : "Ждёт ответа заказчика", x.status === "accepted" ? "good" : "accent")}</div>`).join("") || '<p class="muted">Дополнительных работ нет.</p>'}
@@ -1647,11 +1678,11 @@ export function hydrateRoutes(config) {
   const planOwnSet = (s, t) => { const p = planOf(s); if (!p) return; if (String(t.value).trim() === "") delete p.own[t.dataset.rtPlanOwn]; else p.own[t.dataset.rtPlanOwn] = numRub(t.value); };
   const recoOwnAdd = (w) => {
     const d = w.recoDraft || (w.recoDraft = { title: "", step: "", err: "" }), title = d.title.trim(), own = w.recoOwn || [];
-    d.err = !title ? "Напишите задачу." : !d.step ? "Выберите шаг, в который попадёт задача." : own.length >= 20 ? "В проект можно добавить до 20 своих пунктов." : own.some((x) => x.step === d.step && x.title.toLowerCase() === title.toLowerCase()) ? "Такой пункт в этом шаге уже есть." : "";
+    d.err = !title ? "Напишите задачу." : !d.step ? "Выберите подэтап, в который попадёт задача." : own.length >= 20 ? "В проект можно добавить до 20 своих пунктов." : own.some((x) => x.step === d.step && x.title.toLowerCase() === title.toLowerCase()) ? "Такой пункт в этом подэтапе уже есть." : "";
     if (!d.err) { w.recoOwn = [...own, { id: id("ko"), title, step: d.step }]; d.title = ""; }
     rerender();
     document.querySelector(`[data-rt-reco-draft="${d.err && title ? "step" : "title"}"]`)?.focus({ preventScroll: true });
-    if (!d.err) say(`Свой пункт добавлен в шаг «${l2ById(d.step)?.title || ""}».`);
+    if (!d.err) say(`Свой пункт добавлен в подэтап «${l2ById(d.step)?.title || ""}».`);
   };
   const planItemAdd = (s, sid) => {
     const p = planOf(s), d = s.planDraft || (s.planDraft = { label: "", sum: "", err: "" }), label = d.label.trim(), sum = numRub(d.sum), list = p.items[sid] || [];
@@ -1675,6 +1706,7 @@ export function hydrateRoutes(config) {
     if (!t) return;
     const l2 = t.step ? l2ById(t.step) : null, lead = leads(r), locked = st.status === "done", tm = timerOf(t);
     const people = [...new Set([ME, ...(lead ? r.team.map((m) => m.name) : []), t.who])];
+    const places = stepGroups(st).filter((g) => g.l2).flatMap((g) => [[g.id, g.l2.title], ...g.subs.map((x) => [`${g.id}|${x.id}`, `— ${x.sub.title}`])]), place = places.some(([v]) => v === `${t.step}|${t.sub}`) ? `${t.step}|${t.sub}` : places.some(([v]) => v === t.step) ? t.step : "";
     config.openDialog("План по задаче", `<form class="stack rt-dialog rt-taskdlg" data-rt-form="task-meta:${rid}:${sid}:${tid}" data-testid="rt-task-dialog">
       <div class="rt-taskdlg-head"><strong>${esc(t.title)}</strong><small>${esc(stageById(sid).name)}${l2 ? ` · ${esc(l2.title)}` : " · своя задача"}</small></div>
       ${tm ? `<p class="notice rt-note">${ic("hourglass")}<span><strong>${esc(tm.title)}: ${(() => { const x = timerState(st, tm); return x?.over ? `пауза выдержана ${dm(x.end)}` : x ? `идёт, до ${dm(x.end)}` : pauseRu(tm.durationHours); })()}.</strong> ${esc(tm.warningText || tm.description || "")}</span></p>` : ""}
@@ -1682,12 +1714,13 @@ export function hydrateRoutes(config) {
       <div class="rt-form"><label class="field">Плановая дата<input type="date" name="date" value="${esc(t.date || "")}" ${locked ? "disabled" : ""}></label>
       <label class="field">Плановая сумма, ₽<input name="sum" inputmode="numeric" value="${t.sum || ""}" placeholder="по желанию" ${locked ? "disabled" : ""}></label></div>
       <label class="field">Ответственный<select name="who" ${lead && !locked ? "" : "disabled"}>${people.map((n) => `<option value="${esc(n)}" ${n === t.who ? "selected" : ""}>${n === ME ? "Я" : esc(n)}</option>`).join("")}</select><small>${lead ? "Список — команда проекта. Нового человека добавьте кнопкой «Поручить» на этапе или во вкладке «Команда». Задача появится у ответственного в «Моих задачах»." : `Ответственного меняет ${leadNom(r).toLowerCase()}.`}</small></label>
+      ${places.length ? `<label class="field">Подэтап<select name="place" data-testid="rt-task-place" ${locked ? "disabled" : ""}>${places.map(([v, tt]) => `<option value="${v}" ${v === place ? "selected" : ""}>${esc(tt)}</option>`).join("")}<option value="" ${place ? "" : "selected"}>Без подэтапа</option></select></label>` : ""}
       <label class="field">Заметка<textarea name="note" rows="2" placeholder="Что важно не забыть" ${locked ? "disabled" : ""}>${esc(t.note || "")}</textarea></label>
       <small>Плановые поля необязательны. Сумма — ваш ориентир: в смету заказчика и в расходы она не попадает. Заказчик заметки и суммы по задачам не видит.</small>
       <div class="rt-dialog-foot">${!t.nav && !locked ? `<button type="button" class="btn" data-rt-action="task-del:${rid}:${sid}:${tid}" data-testid="rt-task-del">${ic("trash-2")} Удалить</button>` : "<span></span>"}<div class="row"><button type="button" class="btn" data-action="close-dialog">Отмена</button>${locked ? "" : '<button type="submit" class="btn primary" data-testid="rt-task-save">Сохранить</button>'}</div></div>
     </form>`);
   }
-  function assignDialog(s, r, stId, key) {
+  function assignDialog(s, r, stId, key, subId) {
     const st = r.stages.find((x) => x.id === stId) || currentStage(r);
     const steps = stepGroups(st).filter((g) => g.l2), meta = stageById(st.id);
     const sel = key && steps.some((g) => g.id === key) ? key : "*";
@@ -1697,7 +1730,7 @@ export function hydrateRoutes(config) {
     const person = (m) => `<label class="rt-who${cur0 === m.name ? " is-cur" : ""}" data-rt-who-works="${esc(keys.filter((k) => curFor(k) === m.name).join(" "))}"><input type="radio" name="who" value="${esc(m.name)}" ${m.name === cur0 ? "checked" : ""}><span class="rt-ava">${esc(initials(m.name.replace(/[«»"]/g, "")))}</span><span class="rt-who-main"><strong>${esc(m.name)}</strong><small>${esc(m.role)}${/ссылк/i.test(m.access) ? " · по ссылке" : /отправлено/i.test(m.access) ? " · приглашён" : ""}<i class="rt-who-cur"> · отвечает сейчас</i></small></span></label>`;
     config.openDialog(`Поручить: ${meta.name}`, `<form class="stack rt-dialog rt-assign" data-rt-form="assign:${st.id}" data-testid="rt-assign-form">
       ${steps.length ? `<fieldset class="rt-assign-block"><legend>Что поручаете</legend><div class="rt-works">${[...steps.map((g, k) => [g.id, `${k + 1}. ${g.l2.title}`]), ["*", "Весь этап"]].map(([k, t]) => `<label class="rt-work"><input type="radio" name="work" value="${k}" data-rt-assign-work ${k === sel ? "checked data-coop-autofocus" : ""}><span>${esc(t)}</span></label>`).join("")}</div></fieldset>
-      <div class="rt-assign-tasks" data-rt-assign-tasks data-sel="${sel}">${steps.map((g) => { const open = g.tasks.filter((t) => !t.done); return `<div class="rt-atasks" data-step="${g.id}" data-testid="rt-assign-tasks"${g.id === sel ? "" : " hidden"}><div class="rt-atasks-head"><span>Какие задачи · невыполненных ${open.length}</span>${open.length > 1 ? `<button type="button" class="linkbtn" data-rt-action="assign-all:${g.id}" data-testid="rt-assign-all">Снять все</button>` : ""}</div>${open.length ? `<div class="rt-atasks-list">${open.map((t) => `<label class="rt-check"><input type="checkbox" name="t" value="${t.id}" checked><span>${esc(t.title)}<small>сейчас: ${t.who === ME || !t.who ? "вы" : esc(t.who)}</small></span></label>`).join("")}</div><small class="muted">Снимите галочку с задач, которые остаются у прежнего ответственного.</small>` : `<small class="muted">Все задачи шага выполнены — поручать нечего.</small>`}</div>`; }).join("")}<p class="small muted rt-atasks-all" data-step="*"${sel === "*" ? "" : " hidden"}>Весь этап: все невыполненные задачи — ${st.tasks.filter((t) => !t.done).length}. Чтобы у задач были разные ответственные, выберите шаг и отметьте нужные задачи.</p></div>` : `<input type="hidden" name="work" value="*"><p class="small muted">Поручаете все невыполненные задачи этапа — ${st.tasks.filter((t) => !t.done).length}. Отдельную задачу можно поручить в самой задаче: кнопка «…» в строке.</p>`}
+      <div class="rt-assign-tasks" data-rt-assign-tasks data-sel="${sel}">${steps.map((g) => { const open = g.tasks.filter((t) => !t.done); return `<div class="rt-atasks" data-step="${g.id}" data-testid="rt-assign-tasks"${g.id === sel ? "" : " hidden"}><div class="rt-atasks-head"><span>Какие задачи · невыполненных ${open.length}</span>${open.length > 1 ? `<button type="button" class="linkbtn" data-rt-action="assign-all:${g.id}" data-testid="rt-assign-all">Снять все</button>` : ""}</div>${open.length ? `<div class="rt-atasks-list">${[{ id: "", tasks: open.filter((t) => !g.subs.some((x) => x.id === t.sub)) }, ...g.subs.map((x) => ({ id: x.id, title: x.sub.title, tasks: open.filter((t) => t.sub === x.id) }))].filter((x) => x.tasks.length).map((x) => `${x.title ? `<p class="rt-atasks-sub">${esc(x.title)}</p>` : ""}${x.tasks.map((t) => `<label class="rt-check"><input type="checkbox" name="t" value="${t.id}" ${!subId || g.id !== sel || t.sub === subId ? "checked" : ""}><span>${esc(t.title)}<small>сейчас: ${t.who === ME || !t.who ? "вы" : esc(t.who)}</small></span></label>`).join("")}`).join("")}</div><small class="muted">Снимите галочку с задач, которые остаются у прежнего ответственного.</small>` : `<small class="muted">Все задачи подэтапа выполнены — поручать нечего.</small>`}</div>`; }).join("")}<p class="small muted rt-atasks-all" data-step="*"${sel === "*" ? "" : " hidden"}>Весь этап: все невыполненные задачи — ${st.tasks.filter((t) => !t.done).length}. Чтобы у задач были разные ответственные, выберите подэтап и отметьте нужные задачи.</p></div>` : `<input type="hidden" name="work" value="*"><p class="small muted">Поручаете все невыполненные задачи этапа — ${st.tasks.filter((t) => !t.done).length}. Отдельную задачу можно поручить в самой задаче: кнопка «…» в строке.</p>`}
       <fieldset class="rt-assign-block"><legend>Кому</legend><div class="rt-who-list" data-rt-who-list data-work="${sel}">
         ${r.team.map(person).join("")}
         <label class="rt-who rt-who--alt"><input type="radio" name="who" value="__link" data-testid="rt-who-link"><span class="rt-ava">${ic("link")}</span><span class="rt-who-main"><strong>Мастер по ссылке</strong><small>Без регистрации в RemCard</small></span></label>
@@ -1717,11 +1750,11 @@ export function hydrateRoutes(config) {
       <small>Приглашение и копирование работают так же, как ссылки-приглашения в разделе «Партнёры»: это один общий компонент.</small></div>`);
   }
   function workAddDialog(r, st) {
-    const meta = stageById(st.id), free = meta.works.filter((w) => !st.works.includes(w.id));
+    const meta = stageById(st.id), free = leads(r) ? meta.works.filter((w) => !st.works.includes(w.id)) : [];
     const stepsOf = (w) => (r.obj?.objectType ? navSteps(r.obj, st.id, [w.id]) : []);
-    config.openDialog(`Добавить шаги: ${meta.name}`, `<form class="stack rt-dialog rt-workdlg" data-rt-form="work-add:${st.id}" data-testid="rt-work-dialog">
-      <p class="small muted">Шаги навигатора, которых ещё нет в этом этапе. Вместе с шагом добавятся его задачи.</p>
-      <div class="rt-addsteps">${free.map((w, k) => { const t = stepsOf(w), nt = t.reduce((a, x) => a + x.tasks.length, 0); return `<label class="rt-addstep"><input type="checkbox" name="w" value="${w.id}" ${k ? "" : "data-coop-autofocus"}><span><b>${esc(t.length === 1 ? t[0].title : w.name)}</b><small>${t.length > 1 ? `${t.map((x) => esc(x.title)).join(" · ")} · ` : ""}${t.length ? `${nt} ${plural(nt, "задача", "задачи", "задач")}` : "одна задача, без шагов навигатора"}</small></span></label>`; }).join("")}</div>
+    config.openDialog(`Добавить подэтап: ${meta.name}`, `<form class="stack rt-dialog rt-workdlg" data-rt-form="work-add:${st.id}" data-testid="rt-work-dialog">
+      <label class="field">Свой подэтап<input name="own" maxlength="60" placeholder="Например, Слаботочные сети" autocomplete="off" data-coop-autofocus data-testid="rt-sub-name"><small class="muted">Назовите как удобно. Задачи, ответственных, план и расходы добавите внутри.</small></label>
+      ${free.length ? `<p class="rt-label">Или из навигатора — вместе с задачами</p><div class="rt-addsteps">${free.map((w) => { const t = stepsOf(w), nt = t.reduce((a, x) => a + x.tasks.length, 0); return `<label class="rt-addstep"><input type="checkbox" name="w" value="${w.id}"><span><b>${esc(t.length === 1 ? t[0].title : w.name)}</b><small>${t.length > 1 ? `${t.map((x) => esc(x.title)).join(" · ")} · ` : ""}${t.length ? `${nt} ${plural(nt, "задача", "задачи", "задач")}` : "одна задача"}</small></span></label>`; }).join("")}</div>` : ""}
       <div class="rt-dialog-foot"><button type="button" class="btn" data-action="close-dialog">Отмена</button><button type="submit" class="btn primary" data-testid="rt-work-save">${ic("plus")} Добавить</button></div></form>`);
   }
   function submitDialog(r, st) {
@@ -1740,6 +1773,7 @@ export function hydrateRoutes(config) {
 
   document.addEventListener("click", (e) => { const sc = e.target.closest?.("[data-rt-scroll]"); if (sc) { const to = document.getElementById(sc.dataset.rtScroll); if (to) window.scrollTo({ top: Math.max(0, to.getBoundingClientRect().top + window.scrollY - 90), behavior: "smooth" }); } });
   document.addEventListener("click", (e) => {
+    document.querySelectorAll("details.rt-more[open]").forEach((x) => { if (!x.contains(e.target)) x.open = false; });
     const el = e.target.closest("[data-rt-action]");
     if (!el || !active()) return;
     const [name, a, b, c] = el.dataset.rtAction.split(":");
@@ -1794,11 +1828,11 @@ export function hydrateRoutes(config) {
       case "sel-cancel": s.sel = null; return rerender();
       case "sel-done": { const st2 = stageOf(s, r), n = s.sel?.ids.length || 0; st2.tasks.forEach((t) => { if (s.sel.ids.includes(t.id)) t.done = true; }); s.sel = null; rerender(); if (st2.tasks.every((t) => t.done)) toNext(); return say(`Отмечено выполненными: ${n}.`); }
       case "sel-skip": { const st2 = stageOf(s, r), n = skipTasks(st2, (t) => s.sel.ids.includes(t.id)); s.sel = null; rerender(); return say(`Убрано из проекта: ${n}. Вернуть можно в списке «Убрано из этого проекта».`); }
-      case "step-done": { const st2 = stageOf(s, r); let n = 0; st2.tasks.forEach((t) => { if ((t.step || "") === (a || "") && !t.done) { t.done = true; n++; } }); rerender(); if (st2.tasks.every((t) => t.done)) toNext(); return say(`Шаг отмечен выполненным: ${n} ${plural(n, "задача", "задачи", "задач")}.`); }
-      case "step-skip": { const st2 = stageOf(s, r), n = skipTasks(st2, (t) => (t.step || "") === a); s.sel = null; rerender(); return say(`Шаг пропущен: ${n} ${plural(n, "задача", "задачи", "задач")} не входят в прогресс. Вернуть можно внизу списка.`); }
-      case "task-skip": { const st2 = stageOf(s, r), t = st2.tasks.find((x) => x.id === a); if (!t) return null; skipTasks(st2, (x) => x.id === a); rerender(); return say(`Задача убрана: «${t.title}». Вернуть — в списке «Убрано из этого проекта» под шагом.`); }
+      case "step-done": { const st2 = stageOf(s, r); let n = 0; st2.tasks.forEach((t) => { if ((t.step || "") === (a || "") && (!b || t.sub === b) && !t.done) { t.done = true; n++; } }); rerender(); if (st2.tasks.every((t) => t.done)) toNext(); return say(`Подэтап отмечен выполненным: ${n} ${plural(n, "задача", "задачи", "задач")}.`); }
+      case "step-skip": { const st2 = stageOf(s, r), n = skipTasks(st2, (t) => (t.step || "") === a); s.sel = null; rerender(); return say(`Подэтап пропущен: ${n} ${plural(n, "задача", "задачи", "задач")} не входят в прогресс. Вернуть можно внизу списка.`); }
+      case "task-skip": { const st2 = stageOf(s, r), t = st2.tasks.find((x) => x.id === a); if (!t) return null; skipTasks(st2, (x) => x.id === a); rerender(); return say(`Задача убрана: «${t.title}». Вернуть — в списке «Убрано из этого проекта» под подэтапом.`); }
       case "task-restore": { restoreTasks(stageOf(s, r), (t) => t.id === a); return rerender(); }
-      case "step-restore": { const st2 = stageOf(s, r); restoreTasks(st2, (t) => (t.step || "") === (a || "")); s.stepOpen = { ...(s.stepOpen || {}), [a]: true }; rerender(); return say("Шаг возвращён в проект."); }
+      case "step-restore": { const st2 = stageOf(s, r); restoreTasks(st2, (t) => (t.step || "") === (a || "")); s.stepOpen = { ...(s.stepOpen || {}), [a]: true }; rerender(); return say("Подэтап возвращён в проект."); }
       case "step-toggle": e.preventDefault(); s.stepOpen = { ...(s.stepOpen || {}), [a]: b === "1" }; return rerender();
       case "task-edit": return taskDialog(s, a, b, c);
       case "task-del": { const st2 = s.routes.find((x) => x.id === a)?.stages.find((x) => x.id === b); if (st2) st2.tasks = st2.tasks.filter((x) => x.id !== c); config.closeDialog(); rerender(); return say("Задача удалена."); }
@@ -1823,14 +1857,30 @@ export function hydrateRoutes(config) {
           <label class="field">${COST.w[0]}, ₽<input name="work" class="rt-num" inputmode="numeric" maxlength="12" value="${st.planOwn ? st.planOwn - (+st.planMat || 0) || "" : tk || ""}" placeholder="Например, 15 000" autocomplete="off" data-testid="rt-stage-plan-sum"></label></div>
           <small>Этот этап не посчитан в калькуляторе, поэтому план вносите сами — отдельно товары и услуги: так факт проще сравнить с планом.${tk && !st.planOwn ? ` По задачам этапа у вас запланировано ${rub(tk)} — подставили эту сумму в услуги.` : ""} Заказчик план не видит.</small>
           <div class="rt-dialog-foot">${st.planOwn ? `<button type="button" class="btn" data-rt-action="stage-plan-clear:${st.id}" data-testid="rt-stage-plan-clear">${ic("trash-2")} Убрать план</button>` : "<span></span>"}<div class="row"><button type="button" class="btn" data-action="close-dialog">Отмена</button><button type="submit" class="btn primary" data-testid="rt-stage-plan-save">Сохранить</button></div></div></form>`); }
-      case "fact-add": { const st = r.stages.find((x) => x.id === a); if (!st) return null; const p = stagePlan(r, st), f = stageFact(st);
-        return config.openDialog("Внести факт", `<form class="stack rt-dialog rt-factdlg" data-rt-form="fact:${st.id}" data-testid="rt-fact-dialog">
-          <div class="rt-taskdlg-head"><strong>${stageById(st.id).name}</strong><small>План ${p ? rub(p) : "не внесён"} · уже внесено ${rub(f)}</small></div>
+      case "node-fact": case "fact-add": { const st = r.stages.find((x) => x.id === a); if (!st) return null; const top = b || "", sb = c || "", p = top ? nodePlan(st, top, sb) : stagePlan(r, st), f = top ? nodeFact(st, top, sb) : stageFact(st);
+        return config.openDialog("Внести факт", `<form class="stack rt-dialog rt-factdlg" data-rt-form="fact:${st.id}:${top}:${sb}" data-testid="rt-fact-dialog">
+          <div class="rt-taskdlg-head"><strong>${top ? esc(nodeName(sb || top)) : stageById(st.id).name}</strong><small>${top ? `${stageById(st.id).name}${sb ? ` · ${esc(nodeName(top))}` : ""} · ` : ""}План ${p ? rub(p) : "не внесён"} · уже внесено ${rub(f)}</small></div>
           <div class="rt-works rt-kind" role="radiogroup" aria-label="Товар или услуга">${["m", "w"].map((k) => `<label class="rt-work"><input type="radio" name="kind" value="${k}" ${k === "m" ? "checked" : ""} data-testid="rt-fact-kind-${k}"><span>${COST[k][0]}</span></label>`).join("")}</div>
           <label class="field">Что купили или оплатили<input name="title" maxlength="80" placeholder="Например, кабель и автоматы" autocomplete="off" data-coop-autofocus data-testid="rt-fact-title"></label>
           <label class="field">Сумма, ₽<input name="sum" class="rt-num" inputmode="numeric" maxlength="12" placeholder="Например, 12 500" autocomplete="off" data-testid="rt-fact-sum"></label>
           <small>Запись сохранится в расходах этапа. Заказчик её не видит, пока вы не включите «Показать заказчику».</small>
           <div class="rt-dialog-foot"><button type="button" class="btn" data-action="close-dialog">Отмена</button><button type="submit" class="btn primary" data-testid="rt-fact-save">${ic("plus")} Внести</button></div></form>`); }
+      case "node-plan": { const st = r.stages.find((x) => x.id === a); if (!st) return null; const k = c || b, own = st.nodePlan?.[k], tk = taskSum(nodeTasks(st, b, c));
+        return config.openDialog("План подэтапа", `<form class="stack rt-dialog" data-rt-form="node-plan:${st.id}:${k}" data-testid="rt-node-plan-dialog">
+          <div class="rt-taskdlg-head"><strong>${esc(nodeName(k))}</strong><small>${stageById(st.id).name}${c ? ` · ${esc(nodeName(b))}` : ""}</small></div>
+          <div class="rt-form rt-plan2"><label class="field">${COST.m[0]}, ₽<input name="mat" class="rt-num" inputmode="numeric" maxlength="12" value="${own?.m || ""}" placeholder="Например, 9 000" autocomplete="off" data-coop-autofocus data-testid="rt-node-plan-mat"></label>
+          <label class="field">${COST.w[0]}, ₽<input name="work" class="rt-num" inputmode="numeric" maxlength="12" value="${own ? own.w || "" : tk || ""}" placeholder="Например, 15 000" autocomplete="off" data-testid="rt-node-plan-sum"></label></div>
+          <small>План подэтапа — ваш ориентир: отдельно товары и услуги, чтобы факт было проще сравнить с планом.${tk && !own ? ` По задачам здесь запланировано ${rub(tk)} — подставили эту сумму в услуги.` : ""} Заказчик план не видит.</small>
+          <div class="rt-dialog-foot">${own ? `<button type="button" class="btn" data-rt-action="node-plan-clear:${st.id}:${k}" data-testid="rt-node-plan-clear">${ic("trash-2")} Убрать план</button>` : "<span></span>"}<div class="row"><button type="button" class="btn" data-action="close-dialog">Отмена</button><button type="submit" class="btn primary" data-testid="rt-node-plan-save">Сохранить</button></div></div></form>`); }
+      case "node-plan-clear": { const st = r.stages.find((x) => x.id === a); if (st?.nodePlan) delete st.nodePlan[b]; config.closeDialog(); rerender(); return say("План подэтапа убран."); }
+      case "sub-rename": { const x = SUBS.get(b); if (!x) return null;
+        return config.openDialog("Переименовать подэтап", `<form class="stack rt-dialog" data-rt-form="sub-rename:${b}" data-testid="rt-sub-rename-dialog"><label class="field">Название подэтапа<input name="title" maxlength="60" value="${esc(x.title)}" autocomplete="off" data-coop-autofocus></label><div class="rt-dialog-foot"><button type="button" class="btn" data-action="close-dialog">Отмена</button><button type="submit" class="btn primary" data-testid="rt-sub-rename-save">Сохранить</button></div></form>`); }
+      case "sub-del": { const st = r.stages.find((x) => x.id === a), x = SUBS.get(b); if (!st || !x) return null; const kids = (st.subs || []).filter((y) => y.parent === b).map((y) => y.id), gone = new Set([b, ...kids]);
+        st.tasks.forEach((t) => { if (x.parent) { if (t.sub === b) delete t.sub; } else if (t.step === b) { delete t.step; delete t.sub; } });
+        st.expenses.forEach((e2) => { if (x.parent) { if (e2.sub === b) delete e2.sub; } else if (e2.step === b) { delete e2.step; delete e2.sub; } });
+        st.subs = st.subs.filter((y) => !gone.has(y.id)); gone.forEach((k) => { SUBS.delete(k); if (st.nodePlan) delete st.nodePlan[k]; }); s.sel = null; rerender();
+        return say(`Подэтап «${x.title}» удалён. Его задачи остались ${x.parent ? `в подэтапе «${nodeName(x.parent)}»` : "в «Своих задачах»"}.`); }
+      case "more-toggle": { const k = `${a}:${b}`; s.more = { ...(s.more || {}), [k]: s.more?.[k] === c ? "" : c }; return rerender(); }
       case "stage-plan-clear": { const st = r.stages.find((x) => x.id === a); if (st) { delete st.planOwn; delete st.planMat; } config.closeDialog(); rerender(); return say("План этапа убран."); }
       case "cond-add": return condAdd(s);
       case "cond-del": { const p = planOf(s); p.condsOwn = p.condsOwn.filter((x) => x.id !== a); return rerender(); }
@@ -1906,12 +1956,12 @@ export function hydrateRoutes(config) {
       case "exp-toggle": { e.preventDefault(); const k = `${a}:${b || ""}`; s.expOpen = s.expOpen === k ? null : k; return rerender(); }
       case "hint-del": { const st = r.stages.find((x) => x.id === a); st.hints = st.hints.filter((h) => h.id !== b); return rerender(); }
       case "hint-like": { s.hintLikes = s.hintLikes || {}; const k = `${a}:${b}`; if (s.hintLikes[k]) delete s.hintLikes[k]; else s.hintLikes[k] = true; return rerender(); }
-      case "hint-take": { const st = r.stages.find((x) => x.id === a), x = (EXP_HINTS[b] || [])[+c]; if (!x) return null; st.hints.push({ id: id("h"), step: b, text: x[0], to: "", by: ME, exp: +c }); rerender(); return say("Подсказка добавлена в проект: её увидят исполнители шага."); }
+      case "hint-take": { const st = r.stages.find((x) => x.id === a), x = (EXP_HINTS[b] || [])[+c]; if (!x) return null; st.hints.push({ id: id("h"), step: b, text: x[0], to: "", by: ME, exp: +c }); rerender(); return say("Подсказка добавлена в проект: её увидят исполнители подэтапа."); }
       case "share": return shareDialog(r);
       case "know": return config.openDialog("Подсказки и рекомендации", `<div class="stack rt-dialog">${knowPicker(knowOf(r), "dlg")}<small>Выбор действует для всей команды этого проекта и сохраняется сразу. Его же можно изменить во вкладке «Команда».</small><div class="row"><button type="button" class="btn primary" data-rt-action="know-close">Готово</button></div></div>`);
       case "know-close": config.closeDialog(); return null;
       case "share-copy": { const v = document.getElementById("rt-share-url")?.value || ""; try { navigator.clipboard?.writeText(v); } catch {} return say("Ссылка скопирована."); }
-      case "assign": return assignDialog(s, r, a || s.stageId, b);
+      case "assign": return assignDialog(s, r, a || s.stageId, b, c);
       case "assign-all": { const box = el.closest(".rt-atasks"), list = [...box.querySelectorAll('input[name="t"]')], on = list.some((x) => !x.checked); list.forEach((x) => { x.checked = on; }); el.textContent = on ? "Снять все" : "Выбрать все"; return null; }
       case "work-add": return workAddDialog(r, r.stages.find((x) => x.id === a));
       case "reassign": { const m = r.team[+a]; const st = currentStage(r); return m ? assignDialog(s, r, st.id) : null; }
@@ -2031,7 +2081,7 @@ export function hydrateRoutes(config) {
         const gs = stepGroups(st).filter((g) => g.l2), nxt = gs.find((g) => g.tasks.some((x) => !x.done)), allDone = st.tasks.every((x) => x.done);
         s.stepOpen = { ...(s.stepOpen || {}), ...(allDone ? {} : { [tk.step]: false }), ...(nxt ? { [nxt.id]: true } : {}) };
         rerender(); if (allDone) toNext();
-        return say(allDone ? `Все задачи этапа выполнены. Дальше — сдать этап ${r.lead === ME ? "заказчику" : leadDat(r)}.` : nxt ? `Шаг «${l2ById(tk.step).title}» выполнен. Дальше — «${nxt.l2.title}».` : `Шаг «${l2ById(tk.step).title}» выполнен.`);
+        return say(allDone ? `Все задачи этапа выполнены. Дальше — сдать этап ${r.lead === ME ? "заказчику" : leadDat(r)}.` : nxt ? `Подэтап «${l2ById(tk.step).title}» выполнен. Дальше — «${nxt.l2.title}».` : `Подэтап «${l2ById(tk.step).title}» выполнен.`);
       }
       if (t.checked && st.tasks.every((x) => x.done)) { rerender(); toNext(); return say(`Все задачи этапа выполнены. Дальше — сдать этап ${r.lead === ME ? "заказчику" : leadDat(r)}.`); }
       return rerender(); }
@@ -2097,12 +2147,18 @@ export function hydrateRoutes(config) {
     if (!f) return;
     e.preventDefault();
     const s = cur(), r = routeOf(s), st = stageOf(s, r), d = Object.fromEntries(new FormData(f)), kind = f.dataset.rtForm, n = (v) => Math.max(0, +String(v || "").replace(/\s/g, "").replace(",", ".") || 0);
-    if (kind === "task") { if (!d.title?.trim()) return; st.tasks.push({ ...task(d.title.trim(), d.who || ME, 0), ...(d.step ? { step: d.step } : {}) }); if (d.step) s.stepOpen = { ...(s.stepOpen || {}), [d.step]: true }; rerender(); if (f.dataset.rtStepAdd !== undefined) document.querySelector(`[data-rt-step-add="${f.dataset.rtStepAdd}"] input[name=title]`)?.focus({ preventScroll: true }); return say(`Задача добавлена: «${d.title.trim()}».`); }
-    if (kind.startsWith("fact:")) { const target = r.stages.find((x) => x.id === kind.split(":")[1]);
+    if (kind === "task" && e.submitter?.dataset.as === "sub") { if (!d.title?.trim()) { f.querySelector("input[name=title]")?.focus(); return say("Напишите название подэтапа."); } const x = subNew(st, d.title.trim(), d.step); s.stepOpen = { ...(s.stepOpen || {}), [d.step]: true, [x.id]: true }; rerender(); document.querySelector(`[data-rt-step-add="${x.id}"] input[name=title]`)?.focus({ preventScroll: true }); return say(`Подэтап добавлен: «${x.title}». Добавьте в него задачи.`); }
+    if (kind === "task") { if (!d.title?.trim()) return; st.tasks.push({ ...task(d.title.trim(), d.who || ME, 0), ...(d.step ? { step: d.step } : {}), ...(d.sub ? { sub: d.sub } : {}) }); if (d.step) s.stepOpen = { ...(s.stepOpen || {}), [d.step]: true }; rerender(); if (f.dataset.rtStepAdd !== undefined) document.querySelector(`[data-rt-step-add="${f.dataset.rtStepAdd}"] input[name=title]`)?.focus({ preventScroll: true }); return say(`Задача добавлена: «${d.title.trim()}».`); }
+    if (kind.startsWith("fact:")) { const [, fsid, ftop, fsub] = kind.split(":"), target = r.stages.find((x) => x.id === fsid);
       if (!d.title?.trim()) { f.querySelector('[name="title"]')?.focus(); return say("Укажите, что купили или оплатили."); }
       if (!n(d.sum)) { f.querySelector('[name="sum"]')?.focus(); return say("Укажите сумму."); }
-      target.expenses.push({ id: id("e"), title: d.title.trim(), sum: n(d.sum), kind: d.kind === "w" ? "w" : "m", who: ME, date: today, show: false, bill: false });
-      config.closeDialog(); rerender(); return say(`Факт внесён: ${stageById(target.id).name} · ${COST[d.kind === "w" ? "w" : "m"][1].toLowerCase()} · ${rub(n(d.sum))}.`); }
+      target.expenses.push({ id: id("e"), title: d.title.trim(), sum: n(d.sum), kind: d.kind === "w" ? "w" : "m", who: ME, date: today, show: false, bill: false, ...(ftop ? { step: ftop } : {}), ...(fsub ? { sub: fsub } : {}) });
+      config.closeDialog(); rerender(); return say(`Факт внесён: ${ftop ? nodeName(fsub || ftop) : stageById(target.id).name} · ${COST[d.kind === "w" ? "w" : "m"][1].toLowerCase()} · ${rub(n(d.sum))}.`); }
+    if (kind.startsWith("node-plan:")) { const [, sid, k] = kind.split(":"), target = r.stages.find((x) => x.id === sid), m = Math.round(n(d.mat)), w = Math.round(n(d.work));
+      if (!target) return config.closeDialog();
+      if (!m && !w) return say("Укажите план подэтапа: товары, услуги или обе суммы.");
+      target.nodePlan = { ...(target.nodePlan || {}), [k]: { m, w } }; config.closeDialog(); rerender(); return say(`План подэтапа «${nodeName(k)}» внесён: ${rub(m + w)}.`); }
+    if (kind.startsWith("sub-rename:")) { const x = SUBS.get(kind.split(":")[1]); if (!d.title?.trim()) return say("Напишите название подэтапа."); if (x) x.title = d.title.trim(); config.closeDialog(); rerender(); return say("Название подэтапа сохранено."); }
     if (kind.startsWith("stage-plan:")) {
       const [, rid, sid] = kind.split(":"), target = s.routes.find((x) => x.id === rid)?.stages.find((x) => x.id === sid), mat = Math.round(n(d.mat)), v = mat + Math.round(n(d.work));
       if (!target) return config.closeDialog();
@@ -2115,6 +2171,7 @@ export function hydrateRoutes(config) {
       if (d.title !== undefined && d.title.trim()) t.title = d.title.trim();
       t.date = d.date || ""; if (t.date) t.due = "";
       t.sum = Math.round(n(d.sum)); t.note = (d.note || "").trim(); if (d.who) t.who = d.who;
+      if (d.place !== undefined) { const [top, sb] = d.place.split("|"); if (top) t.step = top; else delete t.step; if (sb) t.sub = sb; else delete t.sub; }
       config.closeDialog(); rerender(); return say("План по задаче сохранён.");
     }
     if (kind.startsWith("hint:")) {
@@ -2123,7 +2180,7 @@ export function hydrateRoutes(config) {
       target.hints.push({ id: id("h"), step, text, to: d.to || "", by: ME, saved: !!d.save, shared: !!d.share });
       if (d.save && step) s.hintLib.push({ step, text, shared: !!d.share });
       s.hintForm = null; rerender();
-      return say(`Подсказка сохранена${d.to ? `: её увидит ${d.to}` : ": её увидят исполнители шага"}.${d.share ? " Коллеги увидят её в «Опыте специалистов»." : ""}`);
+      return say(`Подсказка сохранена${d.to ? `: её увидит ${d.to}` : ": её увидят исполнители подэтапа"}.${d.share ? " Коллеги увидят её в «Опыте специалистов»." : ""}`);
     }
     if (kind === "photo") { addPhoto(st, d.step || "", d.cat || "process"); rerender(); return say("Фото добавлено (в прототипе — без загрузки файла). Включите «Заказчику», чтобы показать его."); }
     if (kind === "buy") { if (!d.name?.trim()) return say("Укажите, что нужно купить."); st.buy.own.push({ id: id("b"), name: d.name.trim(), unit: "", qty: (d.qty || "").trim() }); return rerender(); }
@@ -2136,12 +2193,14 @@ export function hydrateRoutes(config) {
     if (kind === "submit") { st.status = "review"; config.closeDialog(); rerender(); setTimeout(toNext, 80); return say(r.lead === ME ? "Этап отправлен заказчику на приёмку." : `Этап сдан ${leadDat(r)}.`); }
     if (kind.startsWith("work-add:")) {
       const target = r.stages.find((x) => x.id === kind.split(":")[1]), picked = new FormData(f).getAll("w").filter((w) => !target.works.includes(w));
-      if (!picked.length) return say("Отметьте, что добавить в этап.");
+      const ownName = (d.own || "").trim();
+      if (!picked.length && !ownName) return say("Назовите свой подэтап или отметьте подэтап навигатора.");
       let added = 0, steps = 0;
+      if (ownName) { const x = subNew(target, ownName); s.stepOpen = { ...(s.stepOpen || {}), [x.id]: true }; }
       picked.forEach((w) => { target.works.push(w); const ts = r.obj?.objectType ? navTasks(r.obj.objectType, target.id, [w]) : []; target.tasks.push(...ts); added += ts.length; steps += new Set(ts.map((t) => t.step)).size; if (!ts.length) target.tasks.push({ ...task(workById(w).name, ME, 0), work: w }); });
       const order = stageById(target.id).works.map((w) => w.id); target.works.sort((x, y) => (order.indexOf(x) < 0 ? 99 : order.indexOf(x)) - (order.indexOf(y) < 0 ? 99 : order.indexOf(y)));
       config.closeDialog(); rerender();
-      return say(steps ? `Добавлено: ${steps} ${plural(steps, "шаг", "шага", "шагов")} навигатора · ${added} ${plural(added, "задача", "задачи", "задач")}.` : `Добавлено задач: ${picked.length}.`);
+      return say(steps ? `Добавлено: ${steps + (ownName ? 1 : 0)} ${plural(steps + (ownName ? 1 : 0), "подэтап", "подэтапа", "подэтапов")} · ${added} ${plural(added, "задача", "задачи", "задач")}.` : ownName ? `Подэтап добавлен: «${ownName}». Добавьте в него задачи.` : `Добавлено задач: ${picked.length}.`);
     }
     if (kind.startsWith("assign:")) {
       const target = r.stages.find((x) => x.id === kind.split(":")[1]);
@@ -2151,7 +2210,7 @@ export function hydrateRoutes(config) {
       const who = d.who === "__link" ? d.linkname.trim() : d.who; d.to = d.who === "__link" ? "link" : "team";
       const whole = !d.work || d.work === "*", what = whole ? "весь этап" : l2ById(d.work).title;
       const openIn = target.tasks.filter((t) => !t.done && (whole || t.step === d.work)), ids = new Set(new FormData(f).getAll("t")), picked = whole ? openIn : openIn.filter((t) => ids.has(t.id));
-      if (!picked.length) return say(openIn.length ? "Отметьте хотя бы одну задачу." : "В этом шаге нет невыполненных задач.");
+      if (!picked.length) return say(openIn.length ? "Отметьте хотя бы одну задачу." : "В этом подэтапе нет невыполненных задач.");
       const partly = picked.length < openIn.length;
       picked.forEach((t) => { t.who = who; if (d.due && !t.date) t.date = d.due; });
       target.works.forEach((wk) => { const a = whoSet(workTasks(target, wk)); if (whole || a.length === 1) target.resp[wk] = whole ? who : a[0]; });
@@ -2160,7 +2219,7 @@ export function hydrateRoutes(config) {
       if (m) { if (!m.part.includes(part)) m.part = `${m.part}; ${part}`; } else r.team.push({ name: who, role: "Мастер", part, access: d.to === "link" ? "По ссылке, без регистрации" : "Приглашение отправлено" });
       if (n(d.sum)) target.fund.push({ id: id("f"), work: whole ? stageById(target.id).name : what, who, sum: n(d.sum), paid: 0 });
       config.closeDialog(); rerender();
-      return say(`Поручено: ${who} — ${whole ? "весь этап" : `шаг «${what}»`}, ${picked.length} ${plural(picked.length, "задача", "задачи", "задач")}${partly ? ` из ${openIn.length}` : ""}. Исполнитель видит только свои задачи.`);
+      return say(`Поручено: ${who} — ${whole ? "весь этап" : `подэтап «${what}»`}, ${picked.length} ${plural(picked.length, "задача", "задачи", "задач")}${partly ? ` из ${openIn.length}` : ""}. Исполнитель видит только свои задачи.`);
     }
   });
 }
