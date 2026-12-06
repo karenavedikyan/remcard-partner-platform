@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "pageCount": 183,
+  "pageCount": 184,
   "pages": [
     {
       "n": 1,
@@ -1517,6 +1517,15 @@
       "n": 183,
       "id": "partner:company:routes",
       "title": "Кабинет компании · Маршруты",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Маршруты: новый раздел, на проде нет. Согласуется в прототипе, выпуск этапами М1–М5"
+    },
+    {
+      "n": 184,
+      "id": "partner:specialist:routes-offer",
+      "title": "Кабинет специалиста · Маршрут · коммерческое предложение",
       "zone": "partner",
       "r2": false,
       "status": "todo",
