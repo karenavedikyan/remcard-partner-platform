@@ -202,6 +202,8 @@ function seedRoutes() {
     calcs: [mkCalc({ calc: "tile", status: "accepted", show: true, inputs: { area: 18 } }), mkCalc({ calc: "electrical", status: "accepted", show: true, inputs: { area: 32, rooms: 1, level: "std" } }), mkCalc({ title: "Отделка под ключ", work: "walls", stage: "L1-9", source: "manual", status: "accepted", show: true, lines: [{ k: "m", name: "Материалы отделки", unit: "компл.", qty: 1, price: 212000 }, { k: "w", name: "Работы", unit: "м²", qty: 32, price: 9800 }] })],
     team: [], files: [{ name: "Акт сдачи объекта.pdf", kind: "Документ", date: "14.10", show: true }],
   };
+  r1.obj = { ...freshObj(), objectType: "apartment-new", area: 64, rooms: 3, stage: "bare", segment: "comfort", options: ["warmFloor"] };
+  r1.estimate = estimate(r1.obj);
   return [r1, r2, r3, r4];
 }
 const seedRates = () => [
@@ -272,16 +274,16 @@ function routeCard(r) {
       <span>${ic("hard-hat")}${esc(r.role)}${r.lead !== ME ? ` <em>ведёт ${esc(r.lead)}, ${esc(r.leadRole || "")}</em>` : ""}</span>
     </div>
     <div class="rt-card-progress"><div><strong>${r.state === "done" ? "Все этапы приняты" : `${esc(stageById(cur.id).name)}${r.scope === "part" ? "" : ` · этап ${r.stages.indexOf(cur) + 1} из ${r.stages.length}`}`}</strong><span>${p}%</span></div>${bar(p)}</div>
-    <div class="rt-card-foot"><span>${ic("wallet")}${total ? rub(total) : "Расчёта пока нет"}</span><span>${ic("calendar")}${r.state === "done" ? `Сдан ${esc(r.finish)}` : `до ${esc(r.finish)}`}</span>${acts.length ? `<span class="pill accent">${ic("bell")}Нужно действие · ${acts.length}</span>` : ""}</div>
+    <div class="rt-card-foot"><span>${ic("wallet")}${total ? rub(total) : r.estimate && r.scope === "whole" ? `по расчёту ${estLabel(r.estimate)}` : "Расчёта пока нет"}</span><span>${ic("calendar")}${r.state === "done" ? `Сдан ${esc(r.finish)}` : `до ${esc(r.finish)}`}</span>${acts.length ? `<span class="pill accent">${ic("bell")}Нужно действие · ${acts.length}</span>` : ""}</div>
   </article>`;
 }
 function renderOnboarding() {
   return `<section class="es rt-es" data-testid="rt-empty">
     <div class="es-hero"><div class="es-art" aria-hidden="true"><span class="rt-es-ico">${ic("route")}</span></div><div class="es-hero-text">
       <span class="es-kicker">Маршруты</span><h2 class="es-title">Ведите ремонт объекта от старта до финиша</h2>
-      <p class="es-lead">Создайте маршрут, выберите свои этапы и сделайте расчёт. Заказчик видит смету и ход работ, ваша команда получает задачи.</p>
+      <p class="es-lead">Ответьте на несколько вопросов об объекте — получите расчёт и маршрут по этапам. Заказчик видит смету и ход работ, ваша команда получает задачи.</p>
       <div class="es-actions">${btn("Создать маршрут", "new", "primary", 'data-testid="rt-new"')}</div></div></div>
-    <ol class="es-steps">${[["map-pin", "Создайте маршрут", "Объект, ваши этапы и заказчик"], ["calculator", "Сделайте расчёт", "По калькулятору или свой расчёт"], ["list-checks", "Ведите этапы", "Задачи, фото, расходы и команда"]].map(([i, t, n], k) => `<li class="es-step"><span class="es-num">${k + 1}</span><span class="es-step-ico">${ic(i)}</span><div><strong>${t}</strong><small>${n}</small></div></li>`).join("")}</ol>
+    <ol class="es-steps">${[["map-pin", "Ответьте на вопросы об объекте", "Как в калькуляторе: расчёт и срок готовы сразу"], ["calculator", "Выберите свои этапы и уточните расчёт", "По калькулятору или свой расчёт"], ["list-checks", "Ведите этапы", "Задачи, фото, расходы и команда"]].map(([i, t, n], k) => `<li class="es-step"><span class="es-num">${k + 1}</span><span class="es-step-ico">${ic(i)}</span><div><strong>${t}</strong><small>${n}</small></div></li>`).join("")}</ol>
     <div class="es-foot"><span>Раздел бесплатный и доступен сразу после регистрации.</span><button type="button" class="linkbtn" data-action="empty:demo" data-testid="es-show-demo">Посмотреть на примере</button></div>
   </section>`;
 }
@@ -297,44 +299,174 @@ function renderList(s) {
   ${note("Вы видите маршруты, которые создали сами, и те, куда вас добавили на свою часть. В чужом маршруте видна только ваша часть.")}`;
 }
 
+/* ───────── Расчёт «Весь ремонт» ─────────
+   Вопросы, варианты ответов, цены и формула — те же, что в калькуляторе «Весь ремонт» на сайте клиента:
+   данные берутся из client/data.js (RC_DATA.est, RC_DATA.locality) и client/nav-data.js (NAV), формула повторяет client/calc.js. */
+const EST = () => window.RC_DATA.est, LOC = () => window.RC_DATA.locality, NAVD = () => window.NAV;
+const by = (arr, v) => arr.find((x) => x.id === v);
+const fmt = (n) => Math.round(n).toLocaleString("ru-RU");
+const moneyShort = (n) => (n >= 1e6 ? `${(Math.round(n / 1e5) / 10).toLocaleString("ru-RU")} млн ₽` : n >= 1e3 ? `${fmt(n / 1e3)} тыс. ₽` : `${fmt(n)} ₽`);
+const daysRu = (d) => `${fmt(d)} ${plural(Math.round(d), "день", "дня", "дней")}`;
+const durationRange = (a, b) => {
+  if (duration(a) === duration(b)) return duration(b);
+  if (b < 14) return `${a}–${daysRu(b)}`;
+  if (b < 60) { const w1 = Math.round(a / 7), w2 = Math.round(b / 7); return `${w1}–${w2} ${plural(w2, "неделя", "недели", "недель")}`; }
+  const m1 = Math.round((a / 30) * 2) / 2, m2 = Math.round((b / 30) * 2) / 2;
+  return `${m1.toLocaleString("ru-RU")}–${m2.toLocaleString("ru-RU")} ${plural(Math.round(m2), "месяц", "месяца", "месяцев")}`;
+};
+const duration = (d) => {
+  if (d < 14) return daysRu(d);
+  if (d < 60) { const w = Math.round(d / 7); return `${w} ${plural(w, "неделя", "недели", "недель")}`; }
+  const m = Math.round((d / 30) * 2) / 2; return `${m.toLocaleString("ru-RU")} ${plural(Math.round(m), "месяц", "месяца", "месяцев")}`;
+};
+const pctRu = (v) => `${v > 1 ? "+" : "−"}${Math.abs(Math.round((v - 1) * 100))} %`;
+const ROOM_ICONS = { bathroom: "bath", kitchen: "cooking-pot", bedroom: "bed", living: "sofa", hallway: "door-open", balcony: "sun", children: "baby" };
+const durArea = (a) => (a <= 100 ? a : 100 * Math.pow(a / 100, 0.6));
+const freshObj = () => ({ objectType: null, city: "krasnodar", scope: "full", roomType: null, area: 60, rooms: 2, stage: null, segment: null, style: null, options: [], furniture: "none", appliance: "none", localityName: "", localityRegion: "" });
+const objTypes = () => EST().objectTypes.filter((t) => !t.yard);
+const objStageIds = (i) => new Set(NAVD().stagesL1.filter((s) => s.applicableTo.includes(i.objectType) && (i.scope !== "room" || !i.roomType || (window.RC_DATA.roomStages[i.roomType] || []).includes(s.id))).map((s) => s.id));
+function estFor(i, segId) {
+  const E = EST(), seg = by(E.segments, segId), city = LOC().pricingCity(E.cities, i), type = by(E.objectTypes, i.objectType), st = by(E.stages, i.stage) || { cost: 1, time: 1 };
+  const style = i.style ? by(E.styles, i.style).cost : 1;
+  const base = seg.basePerM2 * i.area * city.cost * type.cost * st.cost * style;
+  const opts = i.options.reduce((a, o) => a + by(E.options, o).perM2 * i.area, 0);
+  const days = seg.daysPerM2 * durArea(i.area) * city.time * type.time * st.time + i.options.reduce((a, o) => a + by(E.options, o).days, 0);
+  return { base, opts, total: Math.round(base + opts), days, seg, city };
+}
+function estimate(i) {
+  const E = EST(), r = estFor(i, i.segment), { seg, city } = r;
+  const roomFactor = i.scope === "room" && i.roomType ? by(E.rooms, i.roomType).factor || 0.15 : 1;
+  const sc = (n) => Math.round(n * roomFactor);
+  const level = i.segment === "economy" ? "economy" : i.segment === "premium" ? "premium" : "standard";
+  const ids = objStageIds(i);
+  let raw = 0;
+  const rows = NAVD().stagesL1.filter((s) => ids.has(s.id) && stageById(s.id)).map((s) => { const p = NAVD().stageEstimates.find((x) => x.stageId === s.id); const v = (p.workPricePerM2[level] + p.materialPricePerM2[level]) * i.area; raw += v; return { s, p, v }; });
+  const total = sc(r.total);
+  const breakdown = rows.map(({ s, p, v }) => { const sum = Math.round(total * (v / raw)), work = Math.round(sum * seg.workShare); return { id: s.id, title: s.title, total: sum, work, material: sum - work, days: Math.max(1, Math.round(p.durationDays[level] * (durArea(i.area) / 60) * city.time * roomFactor)) }; });
+  const dmin = Math.round(r.days * 0.75), dmax = Math.round(r.days * 1.35);
+  return {
+    input: { ...i, options: [...i.options] }, total, min: sc(r.total * seg.min), max: sc(r.total * seg.max), works: sc(r.total * seg.workShare), materials: total - sc(r.total * seg.workShare),
+    furniture: sc(Math.round(by(E.furniture, i.furniture).perM2 * i.area)), appliance: sc(by(E.appliances, i.appliance).fixed),
+    dmin: roomFactor !== 1 ? Math.max(14, sc(dmin)) : dmin, dmax: roomFactor !== 1 ? Math.max(14, sc(dmax)) : dmax, breakdown, segment: seg.label, show: false, own: null,
+  };
+}
+const objReady = (i) => !!(i.objectType && i.stage && i.segment && i.area >= 10 && LOC().cityStepValid(i, EST().cities) && (i.scope !== "room" || i.roomType));
+const objCity = (i) => LOC().displayLabel(i, EST().cities);
+const objKind = (i) => (i.scope === "room" && i.roomType ? by(EST().rooms, i.roomType).label : /^house/.test(i.objectType) ? "Дом" : i.objectType === "commercial" ? "Помещение" : "Квартира");
+const objName = (i) => (i.scope === "room" ? `${objKind(i)} · ${objCity(i)}` : `${objKind(i)} ${fmt(i.area)} м² · ${objCity(i)}`);
+const objSummary = (i) => [
+  i.scope === "room" && i.roomType ? `${by(EST().rooms, i.roomType).label} · ${by(EST().objectTypes, i.objectType).full.toLowerCase()}` : by(EST().objectTypes, i.objectType).full,
+  `${fmt(i.area)} м²`, i.scope !== "room" ? `${i.rooms} ${plural(i.rooms, "комната", "комнаты", "комнат")}` : "", objCity(i), i.segment ? `уровень «${by(EST().segments, i.segment).label}»` : "",
+].filter(Boolean).join(" · ");
+/* Площадь для калькулятора работы: при ремонте одной комнаты — её примерная доля от площади объекта, дальше мастер правит сам. */
+const workArea = (r) => (r.obj?.scope === "room" && r.obj.roomType ? Math.max(3, Math.round(r.area * (by(EST().rooms, r.obj.roomType).factor || 0.15))) : r.area || 20);
+const routeType = (i) => (i.scope === "room" ? "room" : /^house/.test(i.objectType) ? "house" : i.objectType === "commercial" ? "office" : "flat");
+const estTotal = (e) => (e.own ? e.breakdown.reduce((a, b) => a + (e.own[b.id] != null ? e.own[b.id] : b.total), 0) : e.total);
+const estLabel = (e) => (e.own ? rub(estTotal(e)) : `${moneyShort(e.min)} – ${moneyShort(e.max)}`);
+
+/* Путь навигатора: шаги этапа (L2) с сайта клиента, разложенные по работам. В новом маршруте они становятся задачами этапа. */
+const NAV_STEPS = {
+  survey: ["0-1", "0-2", "0-4"], inspect: ["0-3", "0-5", "0-6"], design: ["1-2"], plan: ["1-1", "1-3", "1-4", "1-6"], estimate: ["1-5"], replan: ["2-1", "2-2", "2-5"], docs: ["2-3", "2-4"],
+  foundation: ["3-5"], earth: ["3-1", "3-2", "3-3", "3-4"], demo: ["4-1", "4-2", "4-3", "4-4", "4-5"], debris: ["4-6"], masonry: ["5-1", "5-2", "5-3"], drywall: ["5-4"], windows: ["5-5"],
+  roof: ["6-1", "6-2", "6-3"], insulation: ["6-4"], yard: ["6-5"], electric: ["7-1", "7-7"], plumbing: ["7-2", "7-3"], heat: ["7-4", "7-5", "7-8"], vent: ["7-6"],
+  plaster: ["8-3", "8-4"], screed: ["8-2"], waterproof: ["8-1"], tile: ["9-3"], floor: ["9-6"], walls: ["9-1", "9-2", "9-5"], ceiling: ["9-4", "9-7", "9-8"],
+  doors: ["10-3", "10-4"], light: ["10-2"], fixtures: ["10-1"], furniture: ["10-5", "10-6"], accept: ["11-2", "11-3"], clean: ["11-1"], handover: ["11-4", "11-5"],
+};
+function navSteps(obj, stageId, works) {
+  const l1 = NAVD().stagesL1.find((x) => x.id === stageId), want = new Set(works.flatMap((wk) => (NAV_STEPS[wk] || []).map((n) => `L2-${n}`)));
+  return (l1?.stages || []).filter((x) => want.has(x.id) && x.objectTypes.includes(obj.objectType));
+}
+
+/* Вопросы калькулятора «Весь ремонт»: один вопрос — один экран. auto — переход сразу после выбора; optional — можно пропустить. */
+const fn = (v, i) => (typeof v === "function" ? v(i) : v);
+const pick = (on, html, act, cls = "") => `<button type="button" class="rt-pick ${cls} ${on ? "is-on" : ""}" data-rt-action="wq:${act}" aria-pressed="${on ? "true" : "false"}">${html}</button>`;
+const WQ = [
+  { id: "type", title: "Что ремонтируем?", auto: true, valid: (i) => !!i.objectType,
+    render: (i) => `<div class="rt-picks rt-picks--2">${objTypes().map((t) => pick(i.objectType === t.id, `<span class="rt-pick-ico">${ic(t.icon)}</span><b>${t.label}</b><span>${t.desc}</span>`, `type:${t.id}`)).join("")}</div>` },
+  { id: "scope", title: "Весь объект или одна комната?", auto: true, valid: (i) => !!i.scope,
+    render: (i) => `<div class="rt-picks rt-picks--2">${pick(i.scope === "full", `<span class="rt-pick-ico">${ic("home")}</span><b>Весь объект</b>`, "scope:full", "rt-pick--center")}${pick(i.scope === "room", `<span class="rt-pick-ico">${ic("door-open")}</span><b>Одну комнату</b>`, "scope:room", "rt-pick--center")}</div>` },
+  { id: "room", title: "Какую комнату?", auto: true, when: (i) => i.scope === "room", valid: (i) => !!i.roomType,
+    render: (i) => `<div class="rt-picks rt-picks--3">${EST().rooms.map((r) => pick(i.roomType === r.id, `<span class="rt-pick-ico">${ic(ROOM_ICONS[r.id])}</span><b>${r.label}</b>`, `room:${r.id}`, "rt-pick--center")).join("")}</div>` },
+  { id: "city", title: "Где объект?", auto: (i) => !LOC().isCustom(i), valid: (i) => LOC().cityStepValid(i, EST().cities),
+    render: (i) => {
+      const L = LOC(), custom = L.isCustom(i), vn = custom ? L.validateName(i.localityName) : { ok: true }, vr = custom ? L.validateRegion(i.localityRegion) : { ok: true };
+      const err = custom && i.localityName ? (!vn.ok ? vn.msg : !vr.ok ? vr.msg : "") : "";
+      return `<div class="rt-picks rt-picks--3">${EST().cities.map((c) => pick(!custom && i.city === c.id, `<b>${c.label}</b>${c.cost !== 1 ? `<span>${pctRu(c.cost)} к ценам</span>` : ""}`, `city:${c.id}`, "rt-pick--center")).join("")}${pick(custom, "<b>Другой населённый пункт</b><span>село, посёлок, станица…</span>", `city:${L.CUSTOM}`, "rt-pick--center")}</div>
+      ${custom ? `<div class="rt-locality"><label class="field">Населённый пункт<input type="text" data-rt-obj="localityName" value="${esc(i.localityName || "")}" maxlength="100" placeholder="Например, станица Старощербиновская" autocomplete="off"></label>
+        <label class="field">Регион · необязательно<input type="text" data-rt-obj="localityRegion" value="${esc(i.localityRegion || "")}" maxlength="100" placeholder="Краснодарский край" autocomplete="off"></label>
+        <p class="small">${esc(L.CAVEAT)}</p><p class="field-error" data-rt-wq-err role="alert" ${err ? "" : "hidden"}>${esc(err)}</p></div>` : ""}`;
+    } },
+  { id: "area", title: (i) => (i.scope === "room" ? "Какая площадь всего объекта?" : "Какая площадь?"),
+    hint: (i) => (i.scope === "room" && i.roomType ? `Как в калькуляторе на сайте: одну комнату считаем долей от ремонта всего объекта. ${by(EST().rooms, i.roomType).label} — ${Math.round((by(EST().rooms, i.roomType).factor || 0.15) * 100)} %.` : "Примерно — потом можно уточнить"), valid: (i) => i.area >= 10,
+    render: (i) => `<div class="rt-bignum"><input type="number" data-rt-obj="area" inputmode="decimal" min="10" step="1" value="${i.area || ""}" placeholder="64" aria-label="Площадь, м²"><span>м²</span></div>
+      <div class="rt-qchips">${[35, 45, 60, 80, 100, 150, 250].map((a) => `<button type="button" class="rt-chip" aria-pressed="${i.area === a}" data-rt-action="wq:area:${a}">${a}</button>`).join("")}</div>` },
+  { id: "rooms", title: "Сколько комнат?", auto: true, when: (i) => i.scope !== "room", valid: (i) => i.rooms >= 1,
+    render: (i) => `<div class="rt-picks rt-picks--5 rt-picks--num">${[1, 2, 3, 4, 5].map((n) => pick(i.rooms === n || (n === 5 && i.rooms > 5), `<b>${n}${n === 5 ? "+" : ""}</b>`, `rooms:${n}`, "rt-pick--center")).join("")}</div>
+      ${i.rooms >= 5 ? `<div class="rt-bignum rt-bignum--sm"><input type="number" data-rt-obj="rooms" min="5" step="1" value="${i.rooms}" aria-label="Точное количество комнат"><span>комнат</span></div>` : ""}` },
+  { id: "stage", title: "В каком состоянии сейчас?", auto: true, valid: (i) => !!i.stage,
+    render: (i) => `<div class="rt-picks rt-picks--2">${EST().stages.map((s) => pick(i.stage === s.id, `<b>${s.label}</b><span>${s.desc}</span>${s.cost !== 1 ? `<em class="rt-pick-tag ${s.cost > 1 ? "is-up" : "is-down"}">${pctRu(s.cost)}</em>` : ""}`, `stage:${s.id}`)).join("")}</div>` },
+  { id: "segment", title: "Какой уровень ремонта?", auto: true, valid: (i) => !!i.segment,
+    render: (i) => `<div class="rt-picks rt-picks--2">${EST().segments.map((s) => { const c = estFor({ ...i, style: null }, s.id), k = i.scope === "room" && i.roomType ? by(EST().rooms, i.roomType).factor || 0.15 : 1; return pick(i.segment === s.id, `${s.popular ? '<span class="pill accent">Чаще всего</span>' : ""}<b class="rt-pick-lg">${s.label}</b><span>${s.desc}</span><strong>≈ ${moneyShort(c.total * k)} · ${duration(k !== 1 ? Math.max(14, c.days * k) : c.days)}</strong>`, `segment:${s.id}`); }).join("")}</div>` },
+  { id: "style", title: "Какой стиль нравится?", hint: "Если заказчик уже определился. Стиль влияет на цену материалов.", optional: true, valid: () => true,
+    render: (i) => `<div class="rt-styles">${EST().styles.map((s) => `<button type="button" class="rt-style ${i.style === s.id ? "is-on" : ""}" data-rt-action="wq:style:${s.id}" aria-pressed="${i.style === s.id}"><span class="rt-style-img"><img src="../client/assets/styles/${s.id}.webp" alt="" loading="lazy"></span><span class="rt-style-body"><b>${s.label}</b><em>${s.cost === 1 ? "базовая цена" : `${pctRu(s.cost)} к материалам`}</em></span></button>`).join("")}</div>` },
+  { id: "options", title: "Что-то из этого нужно?", hint: "Можно несколько", optional: true, valid: () => true,
+    render: (i) => `<div class="rt-picks rt-picks--2">${EST().options.map((o) => pick(i.options.includes(o.id), `<span class="rt-pick-box">${ic("check")}</span><span class="rt-pick-grow"><b>${o.label}</b><span>+${fmt(o.perM2)} ₽/м²</span></span>`, `opt:${o.id}`, "rt-pick--check")).join("")}</div>` },
+  { id: "furn", title: "Мебель считать?", optional: true, auto: true, valid: () => true,
+    render: (i) => `<div class="rt-picks rt-picks--2">${EST().furniture.map((f) => pick(i.furniture === f.id, `<b>${f.label}</b><span>${f.perM2 ? `${fmt(f.perM2)} ₽/м²` : "не считаем"}</span>`, `furn:${f.id}`, "rt-pick--center")).join("")}</div>` },
+  { id: "appl", title: "А технику?", optional: true, auto: true, last: true, valid: () => true,
+    render: (i) => `<div class="rt-picks rt-picks--2">${EST().appliances.map((a) => pick(i.appliance === a.id, `<b>${a.label}</b><span>${a.fixed ? rub(a.fixed) : "не считаем"}</span>`, `appl:${a.id}`, "rt-pick--center")).join("")}</div>` },
+];
+const wqVisible = (w) => WQ.filter((q) => !q.when || q.when(w.obj));
+const wqCur = (w) => { const v = wqVisible(w); w.q = Math.max(0, Math.min(w.q, v.length - 1)); return v[w.q]; };
+const wqEst = (i) => { if (!objReady(i)) return ""; const e = estimate(i); return `<small>Пока выходит</small><b>${moneyShort(e.min)} – ${moneyShort(e.max)}</b>`; };
+function renderQuestion(w) {
+  const v = wqVisible(w), q = wqCur(w), k = w.q, i = w.obj, ok = q.valid(i), optional = fn(q.optional, i), last = fn(q.last, i);
+  return `<div class="rt-q" data-testid="rt-wq" data-rt-q="${q.id}">
+    <div class="rt-q-top"><button type="button" class="btn icon ghost" data-rt-action="wq-prev" aria-label="Назад" ${k === 0 ? "disabled" : ""}>${ic("arrow-left")}</button><div class="rt-q-bar" role="img" aria-label="Вопрос ${k + 1} из ${v.length}"><i style="width:${((k + 1) / (v.length + 1)) * 100}%"></i></div></div>
+    <div class="rt-q-body"><span class="rt-q-eyebrow">${k + 1} из ${v.length}${optional ? " · необязательно" : ""}</span><h3 class="rt-q-title">${fn(q.title, i)}</h3>${q.hint ? `<p class="muted rt-q-hint">${fn(q.hint, i)}</p>` : ""}<div class="rt-q-content">${q.render(i)}</div></div>
+    <div class="rt-q-foot"><div class="rt-q-est" data-rt-wq-est>${wqEst(i)}</div><div class="row rt-q-actions">
+      ${optional ? `<button type="button" class="linkbtn" data-rt-action="wq-skip-all" data-testid="rt-wq-skip-all">Сразу к моим этапам</button>${btn("Пропустить", "wq-skip", "ghost", 'data-testid="rt-wq-skip"')}` : ""}
+      ${!fn(q.auto, i) || last || (ok && !w.auto) ? `<button type="button" class="btn primary" data-rt-action="wq-next" data-testid="rt-wq-next" ${ok ? "" : "disabled"}>${last ? "К моим этапам" : "Далее"} ${ic("arrow-right")}</button>` : ""}
+    </div></div>
+  </div>`;
+}
+
 /* ───────── Создание маршрута ───────── */
 function newWizard() {
-  return { step: 1, name: "", type: "flat", area: "", address: "", start: "", finish: "", scope: "whole", kind: "foreman", works: null, custMode: "existing", custKind: "person", client: DEMO_CLIENTS[0].name, members: [{ name: "", main: true }], org: "", consent: false, join: true, error: "" };
+  return { step: 1, q: 0, obj: freshObj(), name: "", nameTouched: false, address: "", start: "", finish: "", finishTouched: false, scope: "whole", kind: "foreman", works: null, custMode: "existing", custKind: "person", client: DEMO_CLIENTS[0].name, members: [{ name: "", main: true }], org: "", consent: false, join: true, error: "" };
 }
-const wizardStages = (w) => RT_STAGES.filter((st) => w.type === "house" || !st.house);
+const wizardStages = (w) => { const ids = objStageIds(w.obj); return RT_STAGES.filter((st) => ids.has(st.id)); };
 function presetWorks(w) {
-  const kind = KINDS[w.kind];
-  if (w.scope === "whole") return new Set(wizardStages(w).flatMap((st) => st.works.map((x) => x.id)));
-  return new Set(kind.works);
+  const kind = KINDS[w.kind], allowed = new Set(wizardStages(w).flatMap((st) => st.works.map((x) => x.id)));
+  if (w.scope === "whole") return allowed;
+  return new Set(kind.works.filter((x) => allowed.has(x)));
 }
+const addDays = (iso, n) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 function renderWizard(s) {
   const w = s.wizard;
-  if (!w.works) w.works = presetWorks(w);
   const steps = ["Объект", "Мои этапы", "Заказчик"];
   const head = `<ol class="rt-steps">${steps.map((t, n) => `<li class="${w.step === n + 1 ? "is-current" : w.step > n + 1 ? "is-done" : ""}"><span>${w.step > n + 1 ? ic("check") : n + 1}</span>${t}</li>`).join("")}</ol>`;
-  const field = (label, name, attrs = "", hint = "") => `<label class="field">${label}<input data-rt-field="${name}" value="${esc(w[name])}" ${attrs}>${hint ? `<small>${hint}</small>` : ""}</label>`;
+  const field = (label, name, attrs = "", hint = "", value = w[name]) => `<label class="field">${label}<input data-rt-field="${name}" value="${esc(value)}" ${attrs}>${hint ? `<small>${hint}</small>` : ""}</label>`;
   let body = "";
-  if (w.step === 1) {
-    body = `<div class="rt-form">
-      <label class="field">Тип объекта<select data-rt-field="type" data-rt-rerender>${Object.entries(OBJECT_TYPES).map(([k, l]) => `<option value="${k}" ${w.type === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
-      ${field("Площадь, м²", "area", 'inputmode="decimal" placeholder="64"')}
-      ${field("Название маршрута", "name", 'placeholder="Квартира 64 м² · ЖК «Аврора»"', "Так маршрут увидят заказчик и команда.")}
-      ${field("Адрес объекта", "address", 'placeholder="Город, улица, дом, квартира"', "Адрес увидят заказчик и специалисты, которым вы поручите этапы. Больше никто.")}
-      ${field("Начало работ", "start", 'type="date"')}${field("Сдача объекта", "finish", 'type="date"')}
-    </div>
-    <fieldset class="rt-choice"><legend>Что вы берёте на себя</legend>
-      ${[["whole", "Весь ремонт", "Веду маршрут от старта до финиша и поручаю этапы своей команде."], ["part", "Только свою часть", "Отвечаю за отдельные работы: например, электрику или двери."]].map(([k, t, d]) => `<label class="rt-radio ${w.scope === k ? "is-on" : ""}"><input type="radio" name="rt-scope" value="${k}" data-rt-field="scope" data-rt-rerender data-rt-reset-works ${w.scope === k ? "checked" : ""}><span><strong>${t}</strong><small>${d}</small></span></label>`).join("")}
-    </fieldset>`;
-  }
+  if (w.step === 1) body = renderQuestion(w);
+  const est = w.step > 1 ? estimate(w.obj) : null;
   if (w.step === 2) {
-    const picked = w.works;
-    body = `<div class="rt-form rt-form--one"><label class="field">Специализация<select data-rt-field="kind" data-rt-rerender data-rt-reset-works>${Object.entries(KINDS).map(([k, v]) => `<option value="${k}" ${w.kind === k ? "selected" : ""}>${v.label}${k === "foreman" ? " · из профиля" : ""}</option>`).join("")}</select><small>Подставили этапы по специализации из профиля. Отметьте или снимите работы — список можно менять и после создания.</small></label></div>
-    <div class="rt-stagepick">${wizardStages(w).map((st) => {
-      const on = st.works.filter((x) => picked.has(x.id)).length;
-      return `<div class="rt-stagepick-row ${on ? "is-on" : ""}"><div class="rt-stagepick-name"><span class="rt-ico">${ic(st.icon)}</span><div><strong>${st.name}</strong><small>${on ? `Мои работы: ${on} из ${st.works.length}` : "Не моя часть"}</small></div></div>
+    if (!w.works) w.works = presetWorks(w);
+    const picked = w.works, sums = new Map(est.breakdown.map((b) => [b.id, b]));
+    const stages = wizardStages(w), mine = stages.filter((st) => st.works.some((x) => picked.has(x.id)));
+    const mineSum = mine.reduce((a, st) => a + (sums.get(st.id)?.total || 0), 0);
+    body = `<div class="rt-est" data-testid="rt-wiz-est"><div><small>Расчёт по объекту — как в калькуляторе «Весь ремонт»</small><strong>${moneyShort(est.min)} – ${moneyShort(est.max)}</strong><span>${esc(objSummary(w.obj))} · срок ${durationRange(est.dmin, est.dmax)}</span></div>${btn(`${ic("pencil")} Изменить ответы`, "wiz-edit", "rt-btn-sm")}</div>
+    <div class="rt-block"><p class="rt-label" id="rt-scope-label">Что вы берёте на себя</p><div class="rt-choice" role="radiogroup" aria-labelledby="rt-scope-label">
+      ${[["whole", "Весь ремонт", "Веду маршрут от старта до финиша и поручаю этапы своей команде."], ["part", "Только свою часть", "Отвечаю за отдельные работы: например, электрику или двери."]].map(([k, t, d]) => `<label class="rt-radio ${w.scope === k ? "is-on" : ""}"><input type="radio" name="rt-scope" value="${k}" data-rt-field="scope" data-rt-rerender data-rt-reset-works ${w.scope === k ? "checked" : ""}><span><strong>${t}</strong><small>${d}</small></span></label>`).join("")}
+    </div></div>
+    <div class="rt-form rt-form--one"><label class="field">Специализация<select data-rt-field="kind" data-rt-rerender data-rt-reset-works>${Object.entries(KINDS).map(([k, v]) => `<option value="${k}" ${w.kind === k ? "selected" : ""}>${v.label}${k === "foreman" ? " · из профиля" : ""}</option>`).join("")}</select><small>Подставили этапы по специализации из профиля. Отметьте или снимите работы — список можно менять и после создания.</small></label></div>
+    <div class="rt-block"><p class="rt-label">План по этапам — тот же путь, что в навигаторе на сайте</p><div class="rt-stagepick">${stages.map((st) => {
+      const on = st.works.filter((x) => picked.has(x.id)).length, sum = sums.get(st.id);
+      return `<div class="rt-stagepick-row ${on ? "is-on" : ""}"><div class="rt-stagepick-name"><span class="rt-ico">${ic(st.icon)}</span><div><strong>${st.name}</strong><small>${on ? `Мои работы: ${on} из ${st.works.length}` : "Не моя часть"}</small>${sum ? `<small class="rt-stagepick-plan">${sum.total ? `≈ ${moneyShort(sum.total)} · ` : ""}${daysRu(sum.days)}</small>` : ""}</div></div>
         <div class="rt-works">${st.works.map((x) => `<label class="rt-work ${picked.has(x.id) ? "is-on" : ""}"><input type="checkbox" data-rt-work="${x.id}" ${picked.has(x.id) ? "checked" : ""}><span>${esc(x.name)}${x.calc.length ? `<em title="Есть калькулятор">${ic("calculator")}</em>` : ""}</span></label>`).join("")}</div></div>`;
-    }).join("")}</div>
-    ${note(`${ic("calculator")} — для работы есть калькулятор. Где калькулятора нет, смету можно внести вручную. В любом калькуляторе можно включить «Свой расчёт».`, "info")}`;
+    }).join("")}</div></div>
+    <p class="rt-picked" data-testid="rt-wiz-picked">${ic("sigma")}<span>${w.scope === "whole" && mine.length === stages.length ? `Все ${stages.length} этапов маршрута ваши. По расчёту: <strong>${moneyShort(est.total)}</strong>.` : `Этапов с вашими работами: ${mine.length} из ${stages.length}. По расчёту эти этапы целиком: <strong>≈ ${moneyShort(mineSum)}</strong> из ${moneyShort(est.total)}.`} Суммы по этапам — ориентир; точную сумму дадут калькуляторы работ. Шаги навигатора по вашим работам станут задачами этапов.</span></p>
+    ${note(`${ic("calculator")} — для работы есть калькулятор: площадь, комнаты и город подставятся из ваших ответов. Где калькулятора нет, смету можно внести вручную. В любом калькуляторе можно включить «Свой расчёт».`, "info")}`;
   }
   if (w.step === 3) {
     const client = DEMO_CLIENTS.find((c) => c.name === w.client);
@@ -347,17 +479,22 @@ function renderWizard(s) {
       <div class="rt-members">${w.members.map((m, n) => `<div class="rt-member"><label class="field">${w.custKind === "org" ? "Представитель" : n === 0 ? "Имя заказчика" : `Участник ${n + 1}`}<input data-rt-member="${n}" value="${esc(m.name)}" placeholder="Имя"></label>${w.custKind !== "person" ? `<label class="rt-check"><input type="radio" name="rt-main" data-rt-main="${n}" ${m.main ? "checked" : ""}><span>Главный</span></label>` : ""}${n > 0 ? `<button type="button" class="btn icon ghost" data-rt-action="wiz-member-del:${n}" aria-label="Убрать участника">${ic("x")}</button>` : ""}</div>`).join("")}</div>
       ${w.custKind !== "person" ? `<div>${btn(`${ic("user-plus")} Добавить участника`, "wiz-member-add")}</div>${note("Сторона заказчика одна. Маршрут видят все её участники. Сметы и этапы принимает главный заказчик; он может дать это право другим участникам.")}` : ""}
       ${note("После создания вы получите ссылку-приглашение. Заказчик откроет её и увидит маршрут у себя на remcard.ru в разделе «Мой ремонт». Телефон заказчика вводить не нужно.", "link")}` : ""}
-    ${w.custMode === "later" ? note("Маршрут можно создать без заказчика: сделать расчёт и подготовить этапы. Заказчика добавите позже на вкладке «Команда».") : ""}
-    ${w.custMode !== "later" ? `<label class="rt-check rt-check--box"><input type="checkbox" data-rt-field="consent" data-rt-rerender ${w.consent ? "checked" : ""}><span><strong>Подтверждаю: заказчик разрешил показать адрес объекта назначенным специалистам</strong><small>Заказчик сам подтвердит это, когда откроет приглашение. Без согласия адрес в маршруте не сохраняется.</small></span></label>` : ""}`;
+    ${w.custMode === "later" ? note("Маршрут можно создать без заказчика: расчёт по объекту уже готов, этапы выбраны. Заказчика добавите позже на вкладке «Команда».") : ""}
+    <div class="rt-block rt-block--line"><p class="rt-label">Адрес и сроки</p><div class="rt-form">
+      ${field("Название маршрута", "name", `placeholder="${esc(objName(w.obj))}"`, "Составили из ваших ответов. Так маршрут увидят заказчик и команда.", w.nameTouched ? w.name : objName(w.obj))}
+      ${field(`Адрес объекта · ${esc(objCity(w.obj))}`, "address", 'placeholder="Улица, дом, квартира"', "Можно добавить позже. Адрес увидят заказчик и специалисты, которым вы поручите этапы. Больше никто.")}
+      ${field("Начало работ", "start", 'type="date" data-rt-rerender')}${field("Сдача объекта", "finish", 'type="date"', `По расчёту работы займут ${durationRange(est.dmin, est.dmax)}. Дату можно поправить.`)}
+    </div></div>
+    ${w.custMode !== "later" ? `<label class="rt-check rt-check--box"><input type="checkbox" data-rt-field="consent" data-rt-rerender ${w.consent ? "checked" : ""}><span><strong>Подтверждаю: заказчик разрешил показать адрес объекта назначенным специалистам</strong><small>Нужно, если вы указали адрес. Заказчик сам подтвердит это, когда откроет приглашение. Без согласия адрес в маршруте не сохраняется.</small></span></label>` : ""}`;
   }
   return `${back("Маршруты", "list")}
-  <section class="panel stack rt-wizard" data-testid="rt-wizard"><div class="rt-wizard-head"><h2>Новый маршрут</h2>${head}</div>
+  <section class="panel stack rt-wizard" data-testid="rt-wizard" data-rt-step="${w.step}"><div class="rt-wizard-head"><h2>Новый маршрут</h2>${head}</div>
     ${body}${w.error ? `<p class="field-error" role="alert">${esc(w.error)}</p>` : ""}
-    <div class="rt-wizard-foot">${w.step > 1 ? btn("Назад", "wiz-prev") : btn("Отмена", "list", "ghost")}${w.step < 3 ? btn("Дальше", "wiz-next", "primary", 'data-testid="rt-wiz-next"') : btn("Создать маршрут", "wiz-create", "primary", 'data-testid="rt-wiz-create"')}</div>
+    ${w.step === 1 ? "" : `<div class="rt-wizard-foot">${btn("Назад", "wiz-prev")}${w.step < 3 ? btn("Дальше", "wiz-next", "primary", 'data-testid="rt-wiz-next"') : btn("Создать маршрут", "wiz-create", "primary", 'data-testid="rt-wiz-create"')}</div>`}
   </section>`;
 }
 function createRoute(s) {
-  const w = s.wizard;
+  const w = s.wizard, est = estimate(w.obj), city = objCity(w.obj);
   const stages = wizardStages(w).map((st) => ({ st, works: st.works.filter((x) => w.works.has(x.id)).map((x) => x.id) })).filter((x) => x.works.length);
   const dt = (v) => v ? v.split("-").reverse().join(".") : "";
   const kind = KINDS[w.kind];
@@ -369,14 +506,28 @@ function createRoute(s) {
     const title = w.custKind === "org" ? w.org.trim() || "Организация" : members.map((m) => m.name).join(", ") || "Заказчик";
     customer = { kind: w.custKind === "group" && members.length < 2 ? "person" : w.custKind, title, members: members.length ? members : [{ name: title, main: true, access: "Приглашение по ссылке" }] };
   }
+  const addr = w.address.trim();
   const r = {
-    id: id("r"), name: w.name.trim() || `${OBJECT_TYPES[w.type]}${w.area ? ` ${w.area} м²` : ""}`, type: w.type, area: +w.area || 0, address: w.consent || w.custMode === "later" ? w.address.trim() || "Адрес не указан" : "Адрес не сохранён: нет согласия заказчика",
-    start: dt(w.start) || "не задано", finish: dt(w.finish) || "срок не задан", lead: ME, scope: w.scope, role: w.scope === "whole" ? "Веду весь маршрут" : `Моя часть: ${kind.label === "Свой вариант" ? "выбранные работы" : stages.flatMap((x) => x.works.map((id2) => workById(id2).name)).slice(0, 2).join(", ")}`,
-    state: "draft", consent: w.consent, customer, received: 0, stages: stages.map((x) => mkStage(x.st.id, { works: x.works })), calcs: [], team: [], files: [],
+    id: id("r"), name: (w.nameTouched && w.name.trim()) || objName(w.obj), type: routeType(w.obj), area: +w.obj.area || 0, obj: est.input, estimate: est,
+    address: addr ? `${city}, ${addr}` : `${city} · адрес не указан`,
+    start: dt(w.start) || "не задано", finish: dt(w.finish) || `по расчёту ${durationRange(est.dmin, est.dmax)}`, lead: ME, scope: w.scope, role: w.scope === "whole" ? "Веду весь маршрут" : `Моя часть: ${kind.label === "Свой вариант" ? "выбранные работы" : stages.flatMap((x) => x.works.map((id2) => workById(id2).name)).slice(0, 2).join(", ")}`,
+    state: "draft", consent: !!addr && w.consent, customer, received: 0, stages: stages.map((x) => mkStage(x.st.id, { works: x.works, tasks: navSteps(w.obj, x.st.id, x.works).map((n) => ({ ...task(n.title, ME, 0, n.duration), nav: n.id })) })), calcs: [], team: [], files: [],
   };
   s.routes.unshift(r);
   s.wizard = null; s.view = "route"; s.routeId = r.id; s.tab = "overview";
   return r;
+}
+/* Блок «Расчёт всего ремонта» в маршруте: результат калькулятора или свой расчёт по этапам. */
+function estPanel(r) {
+  const e = r.estimate;
+  if (!e || !leads(r) || r.scope !== "whole") return "";
+  const own = !!e.own, locked = r.state === "done";
+  return `<section class="panel stack rt-estpanel" data-testid="rt-estimate"><div class="row between"><div><h3>Расчёт всего ремонта</h3><small>${esc(objSummary(e.input))}</small></div>${pill(own ? "Свой расчёт" : "По калькулятору", own ? "accent" : "")}</div>
+    <div class="rt-totals">${own ? "" : `<div><small>Работы</small><strong>${moneyShort(e.works)}</strong></div><div><small>Материалы</small><strong>${moneyShort(e.materials)}</strong></div>`}<div><small>Срок</small><strong>${durationRange(e.dmin, e.dmax)}</strong></div>${e.furniture ? `<div><small>Мебель, отдельно</small><strong>${moneyShort(e.furniture)}</strong></div>` : ""}${e.appliance ? `<div><small>Техника, отдельно</small><strong>${moneyShort(e.appliance)}</strong></div>` : ""}<div class="is-main"><small>${own ? "Итого по своему расчёту" : "Ремонт под ключ"}</small><strong>${estLabel(e)}</strong></div></div>
+    <details class="rt-estrows" ${own || e.open ? "open" : ""} ><summary data-rt-action="est-open">По этапам</summary>
+      ${e.breakdown.map((b) => { const v = own && e.own[b.id] != null ? e.own[b.id] : b.total; return `<div class="rt-estrow ${own && v !== b.total ? "is-changed" : ""}"><span><strong>${esc(stageById(b.id)?.name || b.title)}</strong><small>${daysRu(b.days)}${own && v !== b.total ? ` · по калькулятору ${rub(b.total)}` : ""}</small></span>${own ? `<input class="rt-num" inputmode="numeric" value="${v}" data-rt-est="${b.id}" aria-label="Сумма, ${esc(b.title)}">` : `<strong class="rt-sum">${rub(v)}</strong>`}</div>`; }).join("")}</details>
+    ${locked ? "" : `<div class="rt-calc-foot"><div class="row">${own ? btn(`${ic("rotate-ccw")} Вернуть расчёт калькулятора`, "est-own:off") : btn(`${ic("pencil")} Свой расчёт`, "est-own:on", "", 'data-testid="rt-est-own"')}${btn(`${ic("sliders-horizontal")} Изменить ответы`, "demo:Откроются те же вопросы об объекте, что при создании маршрута. После изменения расчёт пересчитается.")}</div>${showToggle(e.show, "est-show")}</div>`}
+    <small>Это ориентир по объекту${own ? ": суммы по этапам вы поправили сами" : " — считает так же, как калькулятор «Весь ремонт» на сайте"}. Смета для заказчика складывается из расчётов по работам ниже.</small></section>`;
 }
 
 /* ───────── Маршрут ───────── */
@@ -397,7 +548,8 @@ function routeHead(s, r) {
 }
 function routeLine(r) {
   const mine = new Map(r.stages.map((st) => [st.id, st]));
-  const all = RT_STAGES.filter((st) => r.type === "house" || !st.house || mine.has(st.id));
+  const ids = r.obj ? objStageIds(r.obj) : null;
+  const all = RT_STAGES.filter((st) => (ids ? ids.has(st.id) : r.type === "house" || !st.house) || mine.has(st.id));
   return `<ol class="rt-line">${all.map((st) => {
     const m = mine.get(st.id);
     const cls = m ? `is-mine is-${m.status}` : "is-other";
@@ -412,7 +564,7 @@ function tabOverview(s, r) {
   ${done ? `<section class="panel stack"><h3>Объект сдан</h3><p class="muted">Все этапы приняты заказчиком ${esc(r.finish)}.</p><div class="row">${btn(`${ic("image")} Добавить в портфолио`, "demo:Фото объекта добавятся в портфолио профиля после согласия заказчика.")}${btn(`${ic("message-circle")} Попросить отзыв`, "demo:Заказчик получит просьбу оставить отзыв о работе.")}${btn(`${ic("copy")} Создать копию маршрута`, "demo:Создан новый маршрут с теми же этапами, расчётами и расценками, без заказчика и дат.")}</div></section>` : ""}
   <section class="panel stack"><div class="row between"><h3>Маршрут: от старта до финиша</h3><small>${r.scope === "part" ? "Выделена ваша часть" : `Этапов: ${r.stages.length}`}</small></div>${routeLine(r)}
     ${r.scope === "part" ? note("В этом маршруте вы видите только свою часть. Остальные этапы ведут другие специалисты, их данные вам не показываются.", "lock") : ""}</section>
-  <div class="rt-stats">${!leads(r) ? `${stat("Мой расчёт", total ? rub(total) : "—", "по моей части")}${stat("Назначено мне", r.myPay?.sum ? rub(r.myPay.sum) : "—", r.myPay?.sum ? `внёс ${esc(r.lead)}` : "сумму вносит ведущий")}${stat("Мои расходы", rub(routeSpent(r)))}` : `${stat("Смета всего", total ? rub(total) : "—", accepted ? `согласовано ${rub(accepted)}` : "ещё не согласована")}${stat("Получено от заказчика", rub(r.received))}${stat("Расходы", rub(routeSpent(r)))}`}${leads(r) && r.scope === "whole" ? stat("Фонд оплаты мастерам", rub(routeFund(r)), `выплачено ${rub(routeFundPaid(r))}`) : ""}</div>
+  <div class="rt-stats">${!leads(r) ? `${stat("Мой расчёт", total ? rub(total) : "—", "по моей части")}${stat("Назначено мне", r.myPay?.sum ? rub(r.myPay.sum) : "—", r.myPay?.sum ? `внёс ${esc(r.lead)}` : "сумму вносит ведущий")}${stat("Мои расходы", rub(routeSpent(r)))}` : `${stat("Смета всего", total ? rub(total) : "—", accepted ? `согласовано ${rub(accepted)}` : !total && r.estimate && r.scope === "whole" ? `ориентир по расчёту: ${estLabel(r.estimate)}` : "ещё не согласована")}${stat("Получено от заказчика", rub(r.received))}${stat("Расходы", rub(routeSpent(r)))}`}${leads(r) && r.scope === "whole" ? stat("Фонд оплаты мастерам", rub(routeFund(r)), `выплачено ${rub(routeFundPaid(r))}`) : ""}</div>
   ${!done ? `<div class="row">${!leads(r) ? "" : r.customer ? btn(`${ic("share-2")} Ссылка для заказчика`, "share") : btn(`${ic("user-plus")} Добавить заказчика`, "tab:team", "primary")}${btn(`${ic("calculator")} Добавить расчёт`, "calc-add")}${leads(r) ? btn(`${ic("user-plus")} Поручить этап`, "assign") : ""}</div>` : ""}
   ${r.customer?.ownRoute ? note(`Ваши этапы добавлены в маршрут заказчика «${esc(r.customer.ownRoute)}» на remcard.ru. Этап сохраняется и у заказчика, и у вас.`, "link") : ""}`;
 }
@@ -437,8 +589,8 @@ function calcRow(c) {
 function tabCalcs(s, r) {
   const total = routeTotal(r), mat = r.calcs.reduce((a, c) => a + calcSum(c, "m"), 0);
   const drafts = r.calcs.filter((c) => c.status === "draft" && c.show).length;
-  return `<div class="rt-toolbar">${btn(`${ic("plus")} Добавить расчёт`, "calc-add", "primary", 'data-testid="rt-calc-add"')}<p class="muted">${leads(r) ? "Расчёт привязан к этапу. Из расчётов складывается смета для заказчика." : `Расчёт привязан к этапу. ${leadNom(r)} включает ваши расчёты в общую смету.`}</p></div>
-  <section class="panel stack">${r.calcs.length ? r.calcs.map(calcRow).join("") : '<p class="muted">Расчётов пока нет. Выберите калькулятор или внесите смету вручную.</p>'}</section>
+  return `${estPanel(r)}<div class="rt-toolbar">${btn(`${ic("plus")} Добавить расчёт`, "calc-add", "primary", 'data-testid="rt-calc-add"')}<p class="muted">${leads(r) ? "Расчёт привязан к этапу. Из расчётов складывается смета для заказчика." : `Расчёт привязан к этапу. ${leadNom(r)} включает ваши расчёты в общую смету.`}</p></div>
+  <section class="panel stack">${r.calcs.length ? r.calcs.map(calcRow).join("") : '<p class="muted">Расчётов по работам пока нет. Выберите калькулятор или внесите смету вручную.</p>'}</section>
   ${r.calcs.length ? `<section class="panel stack rt-total"><h3>${leads(r) ? "Смета по маршруту" : "Смета по моей части"}</h3><div class="rt-totals"><div><small>Материалы</small><strong>${rub(mat)}</strong></div><div><small>Работы</small><strong>${rub(total - mat)}</strong></div><div class="is-main"><small>Итого</small><strong>${rub(total)}</strong></div></div>
     <div class="row">${btn(`${ic("send")} ${leads(r) ? "Отправить смету заказчику" : `Передать смету ${leadDat(r)}`}`, "send-estimate", "primary")}${btn(`${ic("file-text")} Скачать PDF`, "demo:Смета сохранится в PDF с вашим именем и контактами из профиля.")}</div>
     <small>${!leads(r) ? `${leadNom(r)} получит ваши расчёты, включит их в общую смету и согласует её с заказчиком. Каждая передача сохраняется как версия.</small></section>` : `Заказчик увидит только расчёты с отметкой «Показать заказчику»${drafts ? `. Черновиков с отметкой: ${drafts} — они отправятся вместе со сметой` : ""}. Он может согласовать смету или попросить правки; каждая отправка сохраняется как версия.</small></section>`}` : ""}
@@ -505,7 +657,7 @@ function renderStage(s) {
     : st.status === "active" ? btn(`${ic("flag")} Сдать ${r.lead === ME ? "заказчику" : leadDat(r)}`, "stage-submit", "primary", 'data-testid="rt-stage-submit"')
     : st.status === "review" ? btn("Отозвать со сдачи", "stage-recall") : "";
   let body = "";
-  if (s.stageTab === "tasks") body = `<div class="rt-tasks">${st.tasks.map((t) => `<label class="rt-task ${t.done ? "is-done" : ""}"><input type="checkbox" data-rt-task="${t.id}" ${t.done ? "checked" : ""}><span><strong>${esc(t.title)}</strong><small>${t.who === ME ? "Вы" : esc(t.who)}${t.due && !t.done ? ` · срок: ${esc(t.due)}` : ""}${t.done ? " · выполнено" : ""}</small></span></label>`).join("") || '<p class="muted">Задач пока нет.</p>'}</div>
+  if (s.stageTab === "tasks") body = `<div class="rt-tasks">${st.tasks.map((t) => `<label class="rt-task ${t.done ? "is-done" : ""}"><input type="checkbox" data-rt-task="${t.id}" ${t.done ? "checked" : ""}><span><strong>${esc(t.title)}</strong><small>${t.who === ME ? "Вы" : esc(t.who)}${t.due && !t.done ? ` · ${t.nav ? "обычно" : "срок:"} ${esc(t.due)}` : ""}${t.done ? " · выполнено" : ""}${t.nav ? " · шаг навигатора" : ""}</small></span></label>`).join("") || '<p class="muted">Задач пока нет.</p>'}</div>
       ${st.status !== "done" ? `<form class="rt-add" data-rt-form="task"><input name="title" placeholder="Новая задача" aria-label="Новая задача"><select name="who" aria-label="Исполнитель"><option>${ME}</option>${lead ? r.team.map((m) => `<option>${esc(m.name)}</option>`).join("") : ""}</select><button class="btn" type="submit">${ic("plus")} Добавить</button></form>` : ""}`;
   if (s.stageTab === "photos") body = `${st.photos.length ? `<div class="rt-photos">${st.photos.map((ph) => `<figure class="rt-photo"><div>${ic("image")}</div><figcaption>${esc(ph.title)}${showToggle(ph.show, `photo-show:${ph.id}`, "Заказчику")}</figcaption></figure>`).join("")}</div>` : '<p class="muted">Добавьте фото: до начала, скрытые работы, результат. Они пригодятся при сдаче этапа.</p>'}
       ${st.status !== "done" ? `<div>${btn(`${ic("camera")} Добавить фото`, "photo-add")}</div>` : ""}`;
@@ -652,6 +804,8 @@ export function hydrateRoutes(config) {
   const calcOf = (s, r) => r?.calcs.find((x) => x.id === s.calcId);
   const toOwn = (c) => { if (c.source === "calc") { c.source = "own"; } };
   const today = "сегодня";
+  let wqTimer = null;
+  const wqNext = (w) => { clearTimeout(wqTimer); w.auto = false; const v = wqVisible(w), q = wqCur(w); if (!q.valid(w.obj)) return; if (fn(q.last, w.obj) || w.q >= v.length - 1) w.step = 2; else w.q += 1; rerender(true); };
 
   function assignDialog(s, r, stId, workId) {
     const st = r.stages.find((x) => x.id === stId) || currentStage(r);
@@ -716,15 +870,37 @@ export function hydrateRoutes(config) {
       case "wiz-cust": s.wizard.custMode = a; return rerender();
       case "wiz-member-add": s.wizard.members.push({ name: "", main: false }); return rerender();
       case "wiz-member-del": s.wizard.members.splice(+a, 1); if (!s.wizard.members.some((m) => m.main)) s.wizard.members[0].main = true; return rerender();
-      case "wiz-prev": s.wizard.step -= 1; s.wizard.error = ""; return rerender(true);
+      case "wq": { const w = s.wizard, i = w.obj; clearTimeout(wqTimer); w.error = ""; let adv = false;
+        if (a === "type") { i.objectType = b; w.works = null; adv = true; }
+        else if (a === "scope") { i.scope = b; if (b === "full") i.roomType = null; i.rooms = b === "room" ? 1 : i.rooms > 1 ? i.rooms : 2; w.works = null; adv = true; }
+        else if (a === "room") { i.roomType = b; w.works = null; adv = true; }
+        else if (a === "city") { i.city = b; if (b !== LOC().CUSTOM) { i.localityName = ""; i.localityRegion = ""; adv = true; } }
+        else if (a === "area") { i.area = +b; adv = true; }
+        else if (a === "rooms") { if (+b === 5 && i.rooms < 5) i.rooms = 5; else { i.rooms = +b; adv = +b < 5; } }
+        else if (a === "stage") { i.stage = b; adv = true; }
+        else if (a === "segment") { i.segment = b; adv = true; }
+        else if (a === "style") i.style = i.style === b ? null : b;
+        else if (a === "opt") i.options = i.options.includes(b) ? i.options.filter((o) => o !== b) : [...i.options, b];
+        else if (a === "furn") { i.furniture = b; adv = true; }
+        else if (a === "appl") { i.appliance = b; adv = true; }
+        w.auto = adv; rerender();
+        if (adv) { const qid = wqCur(w).id; wqTimer = setTimeout(() => { if (cur().wizard !== w || w.step !== 1 || wqCur(w).id !== qid) return; wqNext(w); }, 220); }
+        return; }
+      case "wq-prev": { const w = s.wizard; clearTimeout(wqTimer); w.auto = false; if (w.q > 0) w.q -= 1; return rerender(true); }
+      case "wq-next": return wqNext(s.wizard);
+      case "wq-skip": { const w = s.wizard, q = wqCur(w); if (q.id === "style") w.obj.style = null; if (q.id === "options") w.obj.options = []; if (q.id === "furn") w.obj.furniture = "none"; if (q.id === "appl") w.obj.appliance = "none"; return wqNext(w); }
+      case "wq-skip-all": { const w = s.wizard; clearTimeout(wqTimer); w.auto = false; w.step = 2; return rerender(true); }
+      case "wiz-edit": { const w = s.wizard; w.step = 1; w.q = 0; w.error = ""; return rerender(true); }
+      case "wiz-prev": { const w = s.wizard; w.step -= 1; w.error = ""; if (w.step === 1) w.q = wqVisible(w).length - 1; return rerender(true); }
       case "wiz-next": { const w = s.wizard; w.error = "";
-        if (w.step === 1 && !w.address.trim()) w.error = "Укажите адрес объекта: по нему заказчик и команда поймут, о каком объекте речь.";
-        else if (w.step === 2 && !w.works.size) w.error = "Отметьте хотя бы одну работу, за которую отвечаете.";
+        if (w.step === 2 && !w.works.size) w.error = "Отметьте хотя бы одну работу, за которую отвечаете.";
         else w.step += 1;
         return rerender(true); }
+      case "est-own": r.estimate.own = a === "on" ? {} : null; rerender(); return say(a === "on" ? "Свой расчёт: поправьте суммы по этапам. Расчёт калькулятора сохранён." : "Возвращён расчёт калькулятора.");
+      case "est-open": e.preventDefault(); r.estimate.open = !r.estimate.open; return rerender();
       case "wiz-create": { const w = s.wizard; w.error = "";
         if (w.custMode === "new" && !w.members.some((m) => m.name.trim()) && !(w.custKind === "org" && w.org.trim())) { w.error = "Укажите имя заказчика или выберите «Добавлю позже»."; return rerender(); }
-        if (w.custMode !== "later" && !w.consent) { w.error = "Подтвердите, что заказчик разрешил показать адрес назначенным специалистам."; return rerender(); }
+        if (w.custMode !== "later" && w.address.trim() && !w.consent) { w.error = "Вы указали адрес. Подтвердите, что заказчик разрешил показать его назначенным специалистам, или оставьте адрес пустым."; return rerender(); }
         const made = createRoute(s); rerender(true); return say(`Маршрут «${made.name}» создан. ${made.customer ? "Отправьте заказчику ссылку и сделайте первый расчёт." : "Сделайте первый расчёт."}`); }
       case "share": return shareDialog(r);
       case "share-copy": { const v = document.getElementById("rt-share-url")?.value || ""; try { navigator.clipboard?.writeText(v); } catch {} return say("Ссылка скопирована."); }
@@ -735,7 +911,7 @@ export function hydrateRoutes(config) {
       case "stage-recall": stageOf(s, r).status = "active"; rerender(); return say("Этап возвращён в работу.");
       case "photo-add": { const st = stageOf(s, r); st.photos.push({ id: id("p"), title: `Фото ${st.photos.length + 1}`, show: false }); rerender(); return say("Фото добавлено. Включите «Заказчику», чтобы показать его."); }
       case "calc-add": if (s.view !== "route") { s.view = "route"; s.tab = "calcs"; rerender(true); } return config.openDialog("Добавить расчёт", calcAddDialog(routeOf(cur())));
-      case "calc-new": { const made = mkCalc({ calc: a, inputs: { area: r.area || 20, rooms: 2, level: "std" } }); if (!r.stages.some((x) => x.id === made.stage)) made.stage = r.stages[0].id; r.calcs.push(made); s.view = "calc"; s.calcId = made.id; config.closeDialog(); return rerender(true); }
+      case "calc-new": { const made = mkCalc({ calc: a, inputs: { area: workArea(r), rooms: r.obj?.scope === "room" ? 1 : r.obj?.rooms || 2, level: "std" } }); if (!r.stages.some((x) => x.id === made.stage)) made.stage = r.stages[0].id; r.calcs.push(made); s.view = "calc"; s.calcId = made.id; config.closeDialog(); return rerender(true); }
       case "calc-manual": { const made = mkCalc({ title: workById(b).name, work: b, stage: a, source: "manual", lines: [] }); r.calcs.push(made); s.view = "calc"; s.calcId = made.id; config.closeDialog(); return rerender(true); }
       case "calc-mode": { const cc = calcOf(s, r); cc.source = a; return rerender(); }
       case "calc-restore": { const cc = calcOf(s, r); cc.source = "calc"; cc.replaced = false; cc.lines = []; rerender(); return say("Вернули расчёт калькулятора."); }
@@ -758,8 +934,12 @@ export function hydrateRoutes(config) {
     if (!active() || !t.closest?.('[data-testid="routes-section"], .rt-dialog')) return;
     const s = cur(), r = routeOf(s), w = s.wizard;
     if (t.dataset.rtField && w) {
-      w[t.dataset.rtField] = t.type === "checkbox" ? t.checked : t.value;
+      const f = t.dataset.rtField;
+      w[f] = t.type === "checkbox" ? t.checked : t.value;
       w.error = "";
+      if (f === "name") w.nameTouched = true;
+      if (f === "finish") w.finishTouched = true;
+      if (f === "start" && w.start && !w.finishTouched) w.finish = addDays(w.start, estimate(w.obj).dmax);
       if ("rtResetWorks" in t.dataset) w.works = presetWorks(w);
       if ("rtRerender" in t.dataset) rerender();
       return;
@@ -769,6 +949,7 @@ export function hydrateRoutes(config) {
     if (t.dataset.rtToggle) {
       const [name, a, b] = t.dataset.rtToggle.split(":");
       if (name === "calc-show") r.calcs.find((c) => c.id === a).show = t.checked;
+      if (name === "est-show") r.estimate.show = t.checked;
       if (name === "exp-show") r.stages.find((x) => x.id === a).expenses.find((x) => x.id === b).show = t.checked;
       if (name === "file-show") r.files[+a].show = t.checked;
       if (name === "photo-show") stageOf(s, r).photos.find((p) => p.id === a).show = t.checked;
@@ -778,6 +959,7 @@ export function hydrateRoutes(config) {
     if (t.dataset.rtTask) { const st = stageOf(s, r); st.tasks.find((x) => x.id === t.dataset.rtTask).done = t.checked; return rerender(); }
     if (t.dataset.rtTaskGlobal) { const [rid, sid, tid] = t.dataset.rtTaskGlobal.split(":"); s.routes.find((x) => x.id === rid).stages.find((x) => x.id === sid).tasks.find((x) => x.id === tid).done = t.checked; return rerender(); }
     if (t.dataset.rtFund) { const [sid, fid, key] = t.dataset.rtFund.split(":"); r.stages.find((x) => x.id === sid).fund.find((x) => x.id === fid)[key] = Math.max(0, +String(t.value).replace(/\s/g, "").replace(",", ".") || 0); return rerender(); }
+    if (t.dataset.rtEst) { r.estimate.own = { ...(r.estimate.own || {}), [t.dataset.rtEst]: Math.max(0, +String(t.value).replace(/\s/g, "").replace(",", ".") || 0) }; return rerender(); }
     if (t.dataset.rtRate) { s.rates.find((q) => q.id === t.dataset.rtRate).price = Math.max(0, +String(t.value).replace(",", ".") || 0); return say("Расценка сохранена."); }
     if (t.dataset.rtCalcInput) { const c = calcOf(s, r); c.inputs[t.dataset.rtCalcInput] = t.tagName === "SELECT" ? t.value : Math.max(0, +String(t.value).replace(",", ".") || 0); return rerender(); }
     if (t.dataset.rtLine) {
@@ -791,8 +973,21 @@ export function hydrateRoutes(config) {
   document.addEventListener("input", (e) => {
     const t = e.target, s = active() ? cur() : null, w = s?.wizard;
     if (!w) return;
-    if (t.dataset.rtField && t.tagName === "INPUT" && !["checkbox", "radio"].includes(t.type)) w[t.dataset.rtField] = t.value;
+    if (t.dataset.rtField && t.tagName === "INPUT" && !["checkbox", "radio"].includes(t.type)) { w[t.dataset.rtField] = t.value; if (t.dataset.rtField === "name") w.nameTouched = true; }
+    if (t.dataset.rtObj) {
+      const k = t.dataset.rtObj, i = w.obj;
+      i[k] = k === "area" || k === "rooms" ? Math.max(0, +String(t.value).replace(",", ".") || 0) : t.value;
+      const q = wqCur(w), box = t.closest(".rt-q"), next = box?.querySelector('[data-rt-action="wq-next"]'), est = box?.querySelector("[data-rt-wq-est]"), err = box?.querySelector("[data-rt-wq-err]");
+      if (next) next.disabled = !q.valid(i);
+      if (est) est.innerHTML = wqEst(i);
+      if (err) { const L = LOC(), vn = L.validateName(i.localityName), vr = L.validateRegion(i.localityRegion), m = !vn.ok ? vn.msg : !vr.ok ? vr.msg : ""; err.textContent = m; err.hidden = !m; }
+    }
     if (t.dataset.rtMember) w.members[+t.dataset.rtMember].name = t.value;
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || !e.target.dataset?.rtObj || !active()) return;
+    const w = cur().wizard;
+    if (w && w.step === 1) { e.preventDefault(); wqNext(w); }
   });
   document.addEventListener("submit", (e) => {
     const f = e.target.closest?.("[data-rt-form]");
