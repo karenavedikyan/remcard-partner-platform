@@ -321,7 +321,7 @@ function pubPreview(s) {
   const typeLabel = role === "store" ? "Магазин" : role === "company" ? "Компания" : "Специалист";
   const terms = pubTerms(role).filter(([k]) => d[k]).map(([k, l]) => `<li><span>${l}</span> ${esc(d[k])}</li>`).join("");
   const facts = [d.experience && d.experience !== NS ? `Опыт ${d.experience}` : "", d.team && d.team !== NS ? d.team : "", d.segment && d.segment !== NS ? d.segment : ""].filter(Boolean);
-  return `<article class="pw-pubcard" data-testid="pw-pubcard"><div class="pw-pubcard-head"><div class="pw-avatar">${esc(name.slice(0, 2).toUpperCase())}</div><div><strong>${esc(name)}</strong><span>${typeLabel} · ${esc(d.city || "город")}</span></div></div>
+  return `<article class="pw-pubcard" data-testid="pw-pubcard"><div class="pw-pubcard-head"><div class="pw-avatar">${d.logo ? `<img class="pw-avatar-img" src="${esc(d.logo)}" alt="">` : esc(name.slice(0, 2).toUpperCase())}</div><div><strong>${esc(name)}</strong><span>${typeLabel} · ${esc(d.city || "город")}</span></div></div>
     ${(d.works || []).length ? `<div class="pw-pubcard-cover"><img src="${esc(d.works[0].src)}" alt=""><span>${d.works.length} фото</span></div>` : ""}
     ${d.tagline ? `<p class="pw-pubcard-tag">${esc(d.tagline)}</p>` : `<p class="pw-pubcard-empty">Строка о себе появится здесь</p>`}
     ${pubChips(s)}
@@ -353,7 +353,7 @@ function publicProfile(s) {
     <fieldset class="pw-terms"><legend>${store ? "Как работаете с клиентами" : "Как проходит работа"}</legend>
       ${pubTerms(role).map(([k, l, ph]) => field(s, k, l, { placeholder: ph })).join("")}
     </fieldset>
-    <div class="pw-media"><div><strong>Логотип</strong><p>Показывается в карточке вместо двух букв.</p><span class="pw-media-btn" aria-disabled="true">Загрузить логотип</span></div></div>
+    <div class="pw-media" data-testid="pw-logo"><div><strong>Логотип</strong><p>Показывается в карточке вместо двух букв.</p>${s.draft.logo ? `<img class="pw-logo-thumb" src="${esc(s.draft.logo)}" alt="Логотип">` : ""}<label class="pw-media-btn" data-testid="pw-logo-add">${s.draft.logo ? "Заменить логотип" : "Загрузить логотип"}<input type="file" accept="image/*" hidden data-pw-logo-input></label>${s.draft.logo ? '<button type="button" class="pw-works-btn danger" data-pw-action="logo-del">Убрать логотип</button>' : ""}</div></div>
     ${worksBlock(s)}
     <p class="pw-pub-auto">Рейтинг, отзывы, «Проверен RemCard», «Рекомендуют N партнёров» и скорость ответа считает RemCard. Менять их нельзя.</p>
   </div>
@@ -665,6 +665,15 @@ export function hydrateProfileWizards() {
         paint(s, false);
         return;
       }
+      if (target.matches("[data-pw-logo-input]")) {
+        capture(s, root);
+        const f = [...target.files].find((x) => x.type.startsWith("image/"));
+        if (f) s.draft.logo = URL.createObjectURL(f);
+        const scroll = window.scrollY;
+        paint(s, false);
+        window.scrollTo(0, scroll);
+        return;
+      }
       if (target.matches("[data-pw-works-input]")) {
         capture(s, root);
         const room = WORKS_MAX - (s.draft.works || []).length;
@@ -777,6 +786,8 @@ export function hydrateProfileWizards() {
         const [group, id] = button.dataset.pwRemove.split(":");
         s.draft[group] = (s.draft[group] || []).filter((x) => x !== id);
         if (s.draft.primary === `${group}:${id}`) s.draft.primary = "";
+      } else if (action === "logo-del") {
+        s.draft.logo = "";
       } else if (action.startsWith("work-main:")) {
         const id = action.slice(10), list = s.draft.works || [];
         s.draft.works = [...list.filter((w) => w.id === id), ...list.filter((w) => w.id !== id)];
