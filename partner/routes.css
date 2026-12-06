@@ -800,7 +800,7 @@
 /* Групповые действия с задачами шага, убранные задачи, пропущенные шаги */
 .rt-bulk{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);min-width:0}
 .rt-bulk .rt-chip svg{width:14px;height:14px}
-.rt-bulk.is-on{position:sticky;top:var(--s2);z-index:3;gap:var(--s2) var(--s4);padding:var(--s2) var(--s3);border:1px solid var(--accent);border-radius:12px;background:var(--surface);box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.rt-bulk.is-on{position:sticky;top:var(--s2);z-index:3;gap:var(--s2) var(--s4);padding:var(--s2) var(--s3);border:1px solid var(--accent);border-radius:12px;background:var(--surface);box-shadow:0 -10px 0 2px var(--surface),0 6px 18px rgba(0,0,0,.18)}
 .rt-bulk.is-on .rt-check{font-weight:700;min-height:40px}
 .rt-bulk-n{font-size:var(--text-sm);color:var(--muted);font-variant-numeric:tabular-nums}
 .rt-bulk-acts{display:flex;flex-wrap:wrap;gap:var(--s2);margin-left:auto;min-width:0}
