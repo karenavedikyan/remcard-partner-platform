@@ -291,6 +291,7 @@
 .rt-bignum--sm input{width:120px;min-height:56px;font-size:1.5rem}
 .rt-qchips{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s2);margin-top:var(--s4)}
 .rt-qchips .rt-chip{min-width:52px;justify-content:center;color:var(--ink);cursor:pointer}
+.rt-qchips .rt-chip[aria-pressed=true]{color:var(--surface)}
 .rt-locality{display:grid;gap:var(--s3);margin-top:var(--s4);padding:var(--s4);border:1px solid var(--line);border-radius:12px;background:var(--offset)}
 .rt-locality .field{max-width:none;font-size:var(--text-sm)}
 .rt-locality p{margin:0}
