@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { PartnerSearchResultCard } from "@/components/partners/PartnerSearchResultCard";
 import type { ProfileDraft } from "@/lib/profile-save";
+import type { PartnerPortfolioItem } from "@/lib/partner-portfolio-api";
 import {
   clampText,
   formatBrandsForTextField,
@@ -20,6 +20,8 @@ import {
   type PartnerPublicTerms,
 } from "@/lib/partner-public-profile/fields";
 import { buildPartnerSearchPreviewFromDraft } from "@/lib/partner-public-profile/preview-partner";
+import { PartnerLogoBlock } from "@/components/profile/shared/PartnerLogoBlock";
+import { PartnerPortfolioBlock } from "@/components/profile/shared/PartnerPortfolioBlock";
 import stepStyles from "../specialist/SpecialistWorkingProfileWizard.module.css";
 import styles from "./WorkingProfilePartnerPublicStep.module.css";
 
@@ -41,6 +43,7 @@ export function WorkingProfilePartnerPublicStep({
   onChange,
 }: Props) {
   const [brandsText, setBrandsText] = useState(() => formatBrandsForTextField(draft.brands));
+  const [portfolioItems, setPortfolioItems] = useState<PartnerPortfolioItem[]>([]);
   const termFields = partnerPublicTermFields(role);
   const store = role === "store";
 
@@ -50,14 +53,18 @@ export function WorkingProfilePartnerPublicStep({
         draft,
         partnerType,
         labelByKey,
+        portfolioCount: portfolioItems.length,
+        portfolioCoverUrl: portfolioItems[0]?.imageUrl ?? null,
       }),
-    [draft, partnerType, labelByKey],
+    [draft, partnerType, labelByKey, portfolioItems],
   );
 
   const previewTitle =
     store || role === "company"
       ? draft.organizationName.trim() || draft.displayName.trim() || "Ваше название"
       : draft.displayName.trim() || "Ваше название";
+
+  const portfolioCoverUrl = portfolioItems[0]?.imageUrl ?? null;
 
   const setTerm = (key: keyof PartnerPublicTerms, value: string) => {
     const next = clampText(value, PARTNER_TERM_MAX);
@@ -226,22 +233,12 @@ export function WorkingProfilePartnerPublicStep({
             ))}
           </fieldset>
 
-          <div className={styles.mediaGrid}>
-            <div className={styles.mediaTile}>
-              <strong>Логотип</strong>
-              <p>Показывается в карточке вместо двух букв.</p>
-              <span className={styles.mediaBtn} aria-disabled="true">
-                Загрузить логотип
-              </span>
-            </div>
-            <div className={styles.mediaTile}>
-              <strong>Фото {store ? "ассортимента" : "работ"}</strong>
-              <p>Первое фото станет крупным в профиле. Загрузка в разделе «Каталог».</p>
-              <Link href="/profile?section=catalog" className={styles.mediaLink}>
-                Открыть «Каталог»
-              </Link>
-            </div>
-          </div>
+          <PartnerLogoBlock
+            logoUrl={draft.catalogImageUrl}
+            disabled={disabled}
+            onChange={(url) => onChange({ catalogImageUrl: url })}
+          />
+          <PartnerPortfolioBlock disabled={disabled} onItemsChange={setPortfolioItems} />
 
           <p className={styles.autoNote}>
             Рейтинг, отзывы, «Проверен RemCard», «Рекомендуют N партнёров» и скорость ответа считает
@@ -258,6 +255,8 @@ export function WorkingProfilePartnerPublicStep({
             inviteDisabled
             onInvite={() => {}}
             wizardPreview
+            wizardCoverImageUrl={portfolioCoverUrl}
+            wizardPortfolioCount={portfolioItems.length}
           />
         </aside>
       </div>

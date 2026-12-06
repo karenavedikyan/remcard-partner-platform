@@ -64,6 +64,9 @@ export type PartnerSearchResultCardProps = {
    */
   /** Wizard live preview: no invite, terms fetch, or footer actions. */
   wizardPreview?: boolean;
+  /** Wizard preview: first portfolio photo (prototype `.pw-pubcard-cover`). */
+  wizardCoverImageUrl?: string | null;
+  wizardPortfolioCount?: number;
   directionContext?: {
     audience?: PartnersHubAudience;
     viewerSide: PartnerSideProfile;
@@ -456,6 +459,8 @@ export function PartnerSearchResultCard({
   onDetail,
   onPublicSummaryStateChange,
   wizardPreview = false,
+  wizardCoverImageUrl = null,
+  wizardPortfolioCount = 0,
   directionContext,
 }: PartnerSearchResultCardProps) {
   const typeLabel = searchResultTypeLabel(partner);
@@ -560,6 +565,14 @@ export function PartnerSearchResultCard({
             </p>
           </div>
         </div>
+
+        {wizardPreview && wizardCoverImageUrl?.trim() ? (
+          <div className={styles.pcWizardCover} data-testid="partner-wizard-public-preview-cover">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={wizardCoverImageUrl.trim()} alt="" />
+            {wizardPortfolioCount > 0 ? <span>{wizardPortfolioCount} фото</span> : null}
+          </div>
+        ) : null}
 
         {shortBio ? (
           <p className={styles.pcTagline} data-testid="agent-partner-search-result-tagline">

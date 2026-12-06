@@ -9,6 +9,7 @@ import {
   type WorkingProfileValidationScope,
   type WorkingSaveOptions,
 } from "@/lib/working-profile-patch";
+import { persistPartnerPublicLogoIfDirty } from "@/lib/partner-public-profile/persist";
 
 export type WorkingProfileValidationContext = {
   profile: ProProfileResponse;
@@ -217,7 +218,8 @@ export async function persistWorkingProfileDraft(
     await persistOrganizationFromDraft(draft, profile);
   }
 
-  const refreshed = await remcardFetch<ProProfileResponse>("/api/pro/profile", { method: "GET" });
+  let refreshed = await remcardFetch<ProProfileResponse>("/api/pro/profile", { method: "GET" });
+  refreshed = await persistPartnerPublicLogoIfDirty(refreshed, draft.catalogImageUrl);
   return {
     ...refreshed,
     user: { ...refreshed.user, displayName: trimmedName },
