@@ -1271,16 +1271,22 @@ function renderCalc(s) {
   const group = (k, title) => {
     const rows = lines.filter((x) => x.k === k);
     if (!rows.length && locked) return "";
-    return `<div class="rt-lines"><div class="rt-line-row is-head"><span>${title}</span><span>Кол-во</span><span>Цена, ₽</span><span>Сумма</span></div>
+    const one = k === "m" ? "материал" : "работу", changed = rows.filter((x) => own && !manual && x.base != null && (x.qty !== x.base || x.price !== x.basePrice)).length;
+    const meta = rows.length ? `${rows.length} ${plural(rows.length, "позиция", "позиции", "позиций")}${changed ? ` · <b class="rt-group-ch">${changed} ${plural(changed, "изменена", "изменены", "изменено")}</b>` : ""}` : "строк пока нет";
+    const adding = s.lineAdd === k;
+    return `<div class="rt-lines rt-group" data-testid="rt-group-${k}"><div class="rt-group-head"><span class="rt-ico">${ic(k === "m" ? "package" : "hammer")}</span><div class="rt-group-title"><h3>${title}</h3><small>${meta}</small></div><div class="rt-group-sum"><small>Всего</small><strong data-testid="rt-group-sum-${k}">${rub(calcSum(c, k))}</strong></div></div>
+      ${rows.length ? `<div class="rt-line-row is-head"><span>Наименование</span><span>Кол-во</span><span>Цена, ₽</span><span>Сумма</span></div>` : ""}
       ${rows.map((x) => {
         const idx = lines.indexOf(x), ch = own && !manual && x.base != null && (x.qty !== x.base || x.price !== x.basePrice);
         const edit = own && !locked;
         return `<div class="rt-line-row ${ch ? "is-changed" : ""}"><span data-l="${title}"><strong>${esc(x.name)}</strong>${ch ? `<small>по калькулятору: ${num(x.base)} ${esc(x.unit)} × ${num(x.basePrice)} ₽</small>` : ""}</span>
-          <span data-l="Кол-во">${edit ? `<input class="rt-num" inputmode="decimal" value="${x.qty}" data-rt-line="${idx}:qty" aria-label="Количество, ${esc(x.name)}">` : num(x.qty)} <em>${esc(x.unit)}</em></span>
+          <span data-l="Кол-во${edit && x.unit ? `, ${esc(x.unit)}` : ""}" class="rt-line-qty${edit ? " is-edit" : ""}">${edit ? `<em>${esc(x.unit)}</em><input class="rt-num" inputmode="decimal" value="${x.qty}" data-rt-line="${idx}:qty" aria-label="Количество, ${esc(x.unit)}, ${esc(x.name)}">` : `${num(x.qty)} <em>${esc(x.unit)}</em>`}</span>
           <span data-l="Цена, ₽">${edit ? `<input class="rt-num" inputmode="decimal" value="${x.price}" data-rt-line="${idx}:price" aria-label="Цена, ${esc(x.name)}">` : num(x.price)}</span>
-          <span data-l="Сумма"><strong>${rub(x.qty * x.price)}</strong></span></div>`;
-      }).join("") || `<p class="muted rt-lines-empty">Строк пока нет.</p>`}
-      ${own && !locked ? `<form class="rt-add rt-add--line" data-rt-form="line:${k}"><input name="name" placeholder="${k === "m" ? "Материал" : "Работа"}" aria-label="Название"><input name="unit" placeholder="Ед." aria-label="Единица" class="rt-unit"><input name="qty" inputmode="decimal" placeholder="Кол-во" aria-label="Количество" class="rt-num"><input name="price" inputmode="decimal" placeholder="Цена" aria-label="Цена" class="rt-num"><button class="btn" type="submit">${ic("plus")}<span>Добавить</span></button></form>` : ""}</div>`;
+          <span data-l="Сумма" class="rt-line-sum"><strong>${rub(x.qty * x.price)}</strong></span></div>`;
+      }).join("")}
+      ${own && !locked ? (adding
+        ? `<form class="rt-add rt-add--line" data-rt-form="line:${k}"><input name="name" placeholder="${k === "m" ? "Материал" : "Работа"}" aria-label="Название"><input name="unit" placeholder="Ед." aria-label="Единица" class="rt-unit"><input name="qty" inputmode="decimal" placeholder="Кол-во" aria-label="Количество" class="rt-num"><input name="price" inputmode="decimal" placeholder="Цена, ₽" aria-label="Цена" class="rt-num"><button class="btn primary" type="submit">${ic("plus")}<span>Добавить</span></button><button class="btn ghost" type="button" data-rt-action="line-add:">Готово</button></form>`
+        : `<button type="button" class="rt-line-more" data-rt-action="line-add:${k}" data-testid="rt-line-add-${k}">${ic("plus")}<span>Добавить ${one}</span></button>`) : ""}</div>`;
   };
   const mat = calcSum(c, "m"), total = calcSum(c);
   return `${back(`${r.name} · Расчёты`, "route-calcs")}
@@ -1290,9 +1296,9 @@ function renderCalc(s) {
     ${c.comment ? note(esc(c.comment), "message-circle") : ""}
   </section>
   ${inputs}
-  <section class="panel stack">${group("m", "Материалы")}${group("w", "Работы")}
-    ${own && !manual && !locked ? `<div class="row">${btn("Заменить расчёт целиком", "calc-replace")}${btn("Вернуть значения калькулятора", "calc-reset", "ghost")}${btn(`${ic("tags")} Подставить мои расценки`, "calc-rates", "ghost")}</div>` : ""}
-    ${manual && !locked ? `<div class="row">${btn(`${ic("tags")} Подставить мои расценки`, "calc-rates", "ghost")}${c.replaced ? btn(`${ic("calculator")} Вернуть калькулятор`, "calc-restore", "ghost") : ""}</div>` : ""}</section>
+  <section class="panel stack rt-calc-lines" data-testid="rt-calc-lines">${group("m", "Материалы")}${group("w", "Работы")}
+    ${own && !manual && !locked ? `<div class="rt-calc-tools"><small>Весь расчёт</small><div class="row">${btn(`${ic("tags")} Подставить мои расценки`, "calc-rates", "rt-btn-sm")}${btn(`${ic("rotate-ccw")} Вернуть значения калькулятора`, "calc-reset", "ghost rt-btn-sm")}${btn(`${ic("pencil")} Заменить расчёт целиком`, "calc-replace", "ghost rt-btn-sm")}</div></div>` : ""}
+    ${manual && !locked ? `<div class="rt-calc-tools"><small>Весь расчёт</small><div class="row">${btn(`${ic("tags")} Подставить мои расценки`, "calc-rates", "rt-btn-sm")}${c.replaced ? btn(`${ic("calculator")} Вернуть калькулятор`, "calc-restore", "ghost rt-btn-sm") : ""}</div></div>` : ""}</section>
   <section class="panel stack rt-total"><div class="rt-totals"><div><small>Материалы</small><strong>${rub(mat)}</strong></div><div><small>Работы</small><strong>${rub(total - mat)}</strong></div><div class="is-main"><small>Итого</small><strong>${rub(total)}</strong></div></div>
     <div class="rt-calc-foot">${showToggle(c.show, `calc-show:${c.id}`)}<div class="row">${locked ? btn("Создать новую версию", "calc-version") : `${btn("Сохранить версию", "calc-version")}${btn(`${ic("send")} ${leads(r) ? "Отправить заказчику" : `Передать ${leadDat(r)}`}`, "calc-send", "primary", 'data-testid="rt-calc-send"')}`}</div></div>
     ${c.history.length ? `<details class="rt-history"><summary>История версий · ${c.history.length}</summary>${c.history.map((h) => `<div class="rt-row"><div class="rt-row-main"><strong>Версия ${h.v}</strong><small>${esc(h.date)} · ${esc(h.note)}</small></div></div>`).join("")}</details>` : ""}
@@ -1729,6 +1735,7 @@ export function hydrateRoutes(config) {
       case "calc-new": { const made = mkCalc({ calc: a, inputs: { area: workArea(r), rooms: r.obj?.scope === "room" ? 1 : r.obj?.rooms || 2, level: "std" } }); if (!r.stages.some((x) => x.id === made.stage)) made.stage = r.stages[0].id; r.calcs.push(made); s.view = "calc"; s.calcId = made.id; config.closeDialog(); return rerender(true); }
       case "calc-manual": { const made = mkCalc({ title: workById(b).name, work: b, stage: a, source: "manual", lines: [] }); r.calcs.push(made); s.view = "calc"; s.calcId = made.id; config.closeDialog(); return rerender(true); }
       case "calc-mode": { const cc = calcOf(s, r); cc.source = a; return rerender(); }
+      case "line-add": { const was = s.lineAdd; s.lineAdd = a || null; rerender(); document.querySelector(a ? `form[data-rt-form="line:${a}"] [name="name"]` : `[data-rt-action="line-add:${was || "m"}"]`)?.focus({ preventScroll: true }); return null; }
       case "calc-restore": { const cc = calcOf(s, r); cc.source = "calc"; cc.replaced = false; cc.lines = []; rerender(); return say("Вернули расчёт калькулятора."); }
       case "calc-reset": { const cc = calcOf(s, r); cc.over = {}; cc.extra = []; rerender(); return say("Вернули значения калькулятора."); }
       case "calc-replace": { const cc = calcOf(s, r); cc.source = "manual"; cc.title = calcTitle(cc); cc.lines = []; cc.replaced = true; rerender(); return say("Расчёт калькулятора убран. Внесите свои материалы и работы."); }
@@ -1888,7 +1895,7 @@ export function hydrateRoutes(config) {
     if (kind === "extra") { if (!d.title?.trim() || !n(d.sum)) return say("Опишите работу и укажите сумму."); st.extras.push({ id: id("x"), title: d.title.trim(), sum: n(d.sum), status: "sent" }); rerender(); return say("Предложение отправлено заказчику."); }
     if (kind === "fund") { if (!d.work?.trim()) return say("Укажите тип работ."); st.fund.push({ id: id("f"), work: d.work.trim(), who: d.who, sum: n(d.sum), paid: 0 }); return rerender(); }
     if (kind === "rate") { if (!d.name?.trim() || !n(d.price)) return say("Укажите работу и цену."); s.rates.push({ id: id("q"), name: d.name.trim(), unit: d.unit?.trim() || "шт", price: n(d.price), work: "" }); return rerender(); }
-    if (kind.startsWith("line:")) { const c = calcOf(s, r); if (!d.name?.trim()) return say("Укажите название строки."); const line = { k: kind.split(":")[1], name: d.name.trim(), unit: d.unit?.trim() || "шт", qty: n(d.qty) || 1, price: n(d.price) }; (c.source === "manual" ? c.lines : c.extra).push(line); return rerender(); }
+    if (kind.startsWith("line:")) { const c = calcOf(s, r); if (!d.name?.trim()) return say("Укажите название строки."); const line = { k: kind.split(":")[1], name: d.name.trim(), unit: d.unit?.trim() || "шт", qty: n(d.qty) || 1, price: n(d.price) }; (c.source === "manual" ? c.lines : c.extra).push(line); s.lineAdd = line.k; rerender(); document.querySelector(`form[data-rt-form="line:${line.k}"] [name="name"]`)?.focus({ preventScroll: true }); return say(`Добавлено: ${line.name}.`); }
     if (kind === "submit") { st.status = "review"; config.closeDialog(); rerender(); setTimeout(toNext, 80); return say(r.lead === ME ? "Этап отправлен заказчику на приёмку." : `Этап сдан ${leadDat(r)}.`); }
     if (kind.startsWith("assign:")) {
       const target = r.stages.find((x) => x.id === kind.split(":")[1]);
