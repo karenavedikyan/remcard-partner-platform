@@ -452,10 +452,14 @@ export function WizardStepQuestions({
                   }}
                 >
                   {optAll ? (
-                    "Снять все"
+                    <>
+                      <RtIconByName name="square" />
+                      Снять все
+                    </>
                   ) : (
                     <>
-                      Выбрать все <RtIconByName name="check-check" />
+                      <RtIconByName name="check-check" />
+                      Выбрать все
                     </>
                   )}
                 </button>
@@ -525,7 +529,7 @@ export function WizardStepQuestions({
               </div>
               <div className="rt-custom" data-testid="rt-custom">
                 <p className="rt-label">Свой пункт</p>
-                <div className="rt-custom-form rt-custom-form--dashed">
+                <div className="rt-custom-form">
                   <RtField label="Что добавить">
                     <RtInput
                       type="text"
@@ -584,13 +588,14 @@ export function WizardStepQuestions({
                       );
                     }}
                   >
-                    Добавить <RtIconByName name="plus" />
+                    <RtIconByName name="plus" />
+                    Добавить
                   </Button>
-                  <p className="muted rt-opt-foot">
-                    Сумма прибавится к расчёту целиком: работы и материалы вместе. Пункт увидите в
-                    «Расчёте всего ремонта».
-                  </p>
                 </div>
+                <p className="muted rt-opt-foot">
+                  Сумма прибавится к расчёту целиком: работы и материалы вместе. Пункт увидите в
+                  «Расчёте всего ремонта».
+                </p>
                 {customErr ? (
                   <p className="field-error" role="alert">
                     {customErr}
