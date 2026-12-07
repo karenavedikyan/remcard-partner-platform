@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/Button";
-import { RtLucide } from "@/components/repair-projects/RtLucide";
+import { RtIconByName, RtIconInfo } from "@/components/repair-projects/RepairProjectIcons";
 import { RtNote } from "@/components/repair-projects/RtNote";
 import { RtRadio, RtChoice } from "@/components/repair-projects/RtChoice";
 import { RtField, RtInput } from "@/components/repair-projects/RtField";
@@ -119,7 +119,7 @@ export function WizardStepCustomer({
                 onChange={() => onCustKind(key)}
                 label={
                   <>
-                    <RtLucide name={icon} />
+                    <RtIconByName name={icon} />
                     <strong>{title}</strong>
                   </>
                 }
@@ -184,7 +184,7 @@ export function WizardStepCustomer({
                     aria-label="Убрать участника"
                     onClick={() => onMembers(members.filter((_, i) => i !== n))}
                   >
-                    <RtLucide name="x" />
+                    <RtIconByName name="x" />
                   </Button>
                 ) : null}
               </div>
@@ -224,7 +224,12 @@ export function WizardStepCustomer({
             <RtInput type="date" value={start} onChange={(e) => onStart(e.target.value)} />
           </RtField>
           <label className="field rt-tipfield" data-testid="rt-finish-field">
-            <span className="rt-tipfield-label">Сдача объекта</span>
+            <span className="rt-tipfield-label">
+              Сдача объекта
+              <span className="rt-tip-ico" tabIndex={0}>
+                <RtIconInfo />
+              </span>
+            </span>
             <RtInput type="date" value={finish} onChange={(e) => onFinish(e.target.value)} />
             <span className="rt-tip" role="tooltip">
               По расчёту работы займут {durationHint}. Дату можно поправить.
@@ -250,7 +255,7 @@ function MemberAddBlock({
         variant="secondary"
         onClick={() => onMembers([...members, { name: "", main: false }])}
       >
-        <RtLucide name="user-plus" /> Добавить участника
+        <RtIconByName name="user-plus" /> Добавить участника
       </Button>
       <RtNote>
         Сторона заказчика одна. Проект видят все её участники. Сметы и этапы принимает главный

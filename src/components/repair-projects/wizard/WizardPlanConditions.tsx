@@ -1,7 +1,8 @@
 "use client";
 
+import { useMemo } from "react";
 import { Button } from "@/components/ui/Button";
-import { RtLucide } from "@/components/repair-projects/RtLucide";
+import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RtField, RtInput } from "@/components/repair-projects/RtField";
 import { fmt, signRub } from "@/lib/repair-projects/format";
 import type {
@@ -47,11 +48,21 @@ export function WizardPlanConditions({
   onExclOpen,
   onExclDraftChange,
 }: Props) {
-  const rows = estimate.condRows ?? [];
+  const rows = useMemo(() => {
+    const base = estimate.condRows ?? [];
+    return base.map((c) => {
+      if (c.own) return c;
+      const over = plan.conds[c.id];
+      if (!over) return c;
+      return { ...c, on: over.on, value: over.value, unit: over.unit, off: over.off };
+    });
+  }, [estimate.condRows, plan.conds]);
   const on = rows.filter((c) => c.on);
-  const sum = rows.reduce((a, c) => a + c.sum, 0);
+  const sum = rows.reduce((a, c) => a + (c.on ? c.sum : 0), 0);
   const exclusions = estimate.exclRows ?? [];
-  const exOn = exclusions.filter((x) => x.on).length;
+  const exOn = exclusions.filter((x) =>
+    x.own ? true : x.on && !plan.exclOff.includes(x.text),
+  ).length;
 
   return (
     <div className="rt-block rt-conds" data-testid="rt-conds">
@@ -71,7 +82,7 @@ export function WizardPlanConditions({
           >
             {c.own ? (
               <span className="rt-reco-check">
-                <RtLucide name="check" />
+                <RtIconByName name="check" />
               </span>
             ) : (
               <input
@@ -138,7 +149,7 @@ export function WizardPlanConditions({
                   })
                 }
               >
-                <RtLucide name="trash-2" />
+                <RtIconByName name="trash-2" />
               </button>
             ) : (
               <span className="rt-cond-pad" />
@@ -154,7 +165,7 @@ export function WizardPlanConditions({
           data-testid="rt-cond-form"
           onClick={() => onCondFormOpen(true)}
         >
-          <RtLucide name="plus" /> Своё условие
+          <RtIconByName name="plus" /> Своё условие
         </button>
       ) : (
         <div className="rt-reco-add" data-testid="rt-cond-add">
@@ -222,7 +233,7 @@ export function WizardPlanConditions({
                 onCondDraftChange({ label: "", value: "", kind: "add-rub", err: "" });
               }}
             >
-              <RtLucide name="plus" /> Добавить
+              <RtIconByName name="plus" /> Добавить
             </Button>
           </div>
           {condDraft.err ? (
@@ -241,12 +252,12 @@ export function WizardPlanConditions({
           aria-expanded={exclOpen}
           onClick={() => onExclOpen(!exclOpen)}
         >
-          <RtLucide name="ban" />
+          <RtIconByName name="ban" />
           <span>
             <b>Не входит в стоимость · {exOn}</b>
             <small>Попадёт в коммерческое предложение</small>
           </span>
-          <RtLucide name={exclOpen ? "chevron-up" : "chevron-down"} />
+          <RtIconByName name={exclOpen ? "chevron-up" : "chevron-down"} />
         </button>
         {exclOpen ? (
           <>
@@ -255,7 +266,7 @@ export function WizardPlanConditions({
                 x.own ? (
                   <span key={`own-${k}`} className="rt-excl-item is-on is-own" data-testid="rt-excl-item">
                     <span className="rt-reco-check">
-                      <RtLucide name="check" />
+                      <RtIconByName name="check" />
                     </span>
                     <span>{x.text}</span>
                     <button
@@ -269,7 +280,7 @@ export function WizardPlanConditions({
                         })
                       }
                     >
-                      <RtLucide name="x" />
+                      <RtIconByName name="x" />
                     </button>
                   </span>
                 ) : (
@@ -280,7 +291,7 @@ export function WizardPlanConditions({
                   >
                     <input
                       type="checkbox"
-                      checked={x.on}
+                      checked={x.on && !plan.exclOff.includes(x.text)}
                       onChange={(e) => {
                         const text = x.text;
                         const off = plan.exclOff;
@@ -322,7 +333,7 @@ export function WizardPlanConditions({
                   onExclDraftChange({ text: "", err: "" });
                 }}
               >
-                <RtLucide name="plus" /> Добавить
+                <RtIconByName name="plus" /> Добавить
               </Button>
             </div>
             {exclDraft.err ? (

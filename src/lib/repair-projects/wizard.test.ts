@@ -1,15 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { levelDeltaLabel } from "@/lib/repair-projects/format";
+import { levelDeltaLabel, pluralCustomItems, pluralLevels } from "@/lib/repair-projects/format";
 import {
   buildCreatePayload,
   buildEstimateRequest,
   freshWizardState,
   presetWorks,
   shouldAutoAdvanceQuestion,
+  shouldShowWqNextButton,
+  validateWizardCreate,
   visibleWizardQuestions,
+  WIZARD_NEW_CUSTOMER_ERROR,
   WIZARD_QUESTIONS,
+  workFinishDateForWizard,
 } from "@/lib/repair-projects/wizard-mapper";
 import type { RepairCalculatorRef, RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 
@@ -122,6 +126,40 @@ describe("repair wizard mapper", () => {
     expect(levelDeltaLabel(1_000_000, 1_100_000, false)).toBe("дороже на 10 %");
     expect(levelDeltaLabel(1_000_000, 900_000, false)).toBe("дешевле на 10 %");
     expect(levelDeltaLabel(1_000_000, 1_000_000, true)).toBe("выбран");
+  });
+
+  it("shows «Далее» only when prototype rule allows", () => {
+    const state = freshWizardState();
+    const typeQ = visibleWizardQuestions(state.obj).find((q) => q.id === "type")!;
+    expect(shouldShowWqNextButton(typeQ, state.obj, calcStub.cities, false)).toBe(false);
+    state.obj.objectType = "apartment-new";
+    expect(shouldShowWqNextButton(typeQ, state.obj, calcStub.cities, true)).toBe(false);
+    const areaQ = visibleWizardQuestions(state.obj).find((q) => q.id === "area")!;
+    expect(shouldShowWqNextButton(areaQ, state.obj, calcStub.cities, false)).toBe(true);
+  });
+
+  it("rejects new customer without names", () => {
+    const state = freshWizardState();
+    state.custMode = "new";
+    state.custKind = "person";
+    expect(validateWizardCreate(state)).toBe(WIZARD_NEW_CUSTOMER_ERROR);
+    state.members = [{ name: "Иван", main: true }];
+    expect(validateWizardCreate(state)).toBeNull();
+    expect(buildCreatePayload(state, calcStub, "").customer?.title).toBe("Иван");
+  });
+
+  it("computes work finish date only after start unless touched", () => {
+    expect(workFinishDateForWizard("", 90, false, "")).toBe("");
+    const auto = workFinishDateForWizard("2026-01-01", 90, false, "");
+    expect(auto).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(workFinishDateForWizard("2026-01-01", 90, true, "2027-05-01")).toBe("2027-05-01");
+  });
+
+  it("pluralizes levels and custom items", () => {
+    expect(pluralLevels(1)).toBe("уровень");
+    expect(pluralLevels(4)).toBe("уровня");
+    expect(pluralLevels(5)).toBe("уровней");
+    expect(pluralCustomItems(2)).toBe("своих пункта");
   });
 
   it("does not embed estimate formulas in wizard-mapper", () => {

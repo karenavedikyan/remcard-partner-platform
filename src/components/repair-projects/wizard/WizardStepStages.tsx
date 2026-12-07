@@ -1,6 +1,6 @@
 "use client";
 
-import { RtLucide } from "@/components/repair-projects/RtLucide";
+import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RtNote } from "@/components/repair-projects/RtNote";
 import { RtRadio, RtChoice } from "@/components/repair-projects/RtChoice";
 import { RtField } from "@/components/repair-projects/RtField";
@@ -70,7 +70,7 @@ export function WizardStepStages({
           </span>
         </div>
         <button type="button" className="btn rt-btn-sm" onClick={onEditAnswers}>
-          <RtLucide name="pencil" /> Изменить ответы
+          <RtIconByName name="pencil" /> Изменить ответы
         </button>
       </div>
 
@@ -129,7 +129,7 @@ export function WizardStepStages({
               <div key={st.id} className={`rt-stagepick-row ${selected ? "is-on" : ""}`}>
                 <div className="rt-stagepick-name">
                   <span className="rt-ico">
-                    <RtLucide name={st.icon} />
+                    <RtIconByName name={st.icon} />
                   </span>
                   <div>
                     <strong>{st.title}</strong>
@@ -159,7 +159,7 @@ export function WizardStepStages({
                         {w.name}
                         {w.calc.length ? (
                           <em title="Есть калькулятор">
-                            <RtLucide name="calculator" />
+                            <RtIconByName name="calculator" />
                           </em>
                         ) : null}
                       </span>
@@ -173,7 +173,7 @@ export function WizardStepStages({
       </div>
 
       <p className="rt-picked" data-testid="rt-wiz-picked">
-        <RtLucide name="sigma" />
+        <RtIconByName name="sigma" />
         <span>
           {scope === "whole" && mine.length === stages.length ? (
             <>
@@ -196,8 +196,13 @@ export function WizardStepStages({
         </span>
       </p>
 
+      <p className="muted rt-stage-hint">
+        Подэтапы навигатора по вашим работам станут задачами этапов.
+      </p>
+      <p className="muted rt-stage-hint">В любом калькуляторе можно включить «Свой расчёт».</p>
+
       <RtNote>
-        <RtLucide name="calculator" /> — для работы есть калькулятор: площадь, комнаты и город
+        <RtIconByName name="calculator" /> — для работы есть калькулятор: площадь, комнаты и город
         подставятся из ваших ответов. Где калькулятора нет, смету можно внести вручную.
       </RtNote>
     </>

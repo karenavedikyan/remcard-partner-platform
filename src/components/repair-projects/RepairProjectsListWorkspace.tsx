@@ -37,8 +37,8 @@ function CreatedProjectBanner({ name }: { name: string }) {
     <div className="rt-created-banner" data-testid="rt-created-banner" role="status">
       <Panel>
         <p>
-          Проект «<strong>{name}</strong>» создан. Карточка появится в списке, когда сервер вернёт
-          её в разделе «Проекты».
+          Проект «<strong>{name}</strong>» создан. План взят из расчёта, факт вносите в этапах по
+          ходу работ.
         </p>
       </Panel>
     </div>
