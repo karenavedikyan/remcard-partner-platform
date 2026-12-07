@@ -298,7 +298,7 @@ function routeCard(r) {
     <button type="button" class="rt-card-open" data-rt-action="open:${r.id}" aria-label="Открыть проект ${esc(r.name)}"></button>
     <div class="rt-rr-main"><h3>${esc(r.name)}</h3><small>${who}</small></div>
     <div class="rt-card-progress"><div><strong>${done ? "Все этапы приняты" : `${esc(stageById(cur.id).name)}${r.scope === "part" ? "" : ` · этап ${r.stages.indexOf(cur) + 1} из ${r.stages.length}`}`}</strong><span>${p}%</span></div>${bar(p)}</div>
-    <div class="rt-rr-sum"><strong>${total ? rub(total) : r.estimate && r.scope === "whole" ? estLabel(r.estimate) : "Без расчёта"}</strong><small>${done ? `сдан ${esc(r.finish)}` : `до ${esc(r.finish)}`}</small></div>
+    <div class="rt-rr-sum"><strong>${total ? rub(total) : r.estimate && r.scope === "whole" ? estLabel(r.estimate) : "Без расчёта"}</strong><small>${done ? `сдан ${esc(doneDate(r))}` : `до ${esc(r.finish)}`}</small></div>
     <div class="rt-rr-state">${mine && !done ? `<span class="pill accent" data-testid="rt-card-act">Ваш ход · ${mine}</span>` : pill(stLabel, stTone === "accent" ? "" : stTone)}</div>
     ${ic("chevron-right")}
   </article>`;
@@ -1130,6 +1130,22 @@ const routeOf = (s) => s.routes.find((r) => r.id === s.routeId);
 const leads = (r) => r.lead === ME;
 const leadDat = (r) => (r.leadRole === "прораб" ? "прорабу" : r.leadRole === "дизайнер" ? "дизайнеру" : "ведущему проекта");
 const leadNom = (r) => (r.leadRole === "прораб" ? "Прораб" : r.leadRole === "дизайнер" ? "Дизайнер" : "Ведущий проекта");
+const leadGen = (r) => (r.leadRole === "прораб" ? "прораба" : r.leadRole === "дизайнер" ? "дизайнера" : "ведущего проекта");
+/* Статус этапа словами: исполнитель сдаёт не заказчику, а ведущему. */
+const stageStatus = (r, st) => { const [l, tone] = STAGE_STATUS[st.status]; return [st.status === "review" && !leads(r) ? `На приёмке у ${leadGen(r)}` : l, tone]; };
+const doneDate = (r) => (leads(r) ? r.finish : r.stages[r.stages.length - 1]?.finish || r.finish);
+/* Путь этапа: три шага от задач до приёмки. Один блок — в обзоре проекта и в шапке этапа: видно, что сделано, что сейчас и что потом. */
+function stagePath(r, st) {
+  const mine = leads(r), n = st.tasks.length, d = st.tasks.filter((t) => t.done).length;
+  const at = st.status === "done" ? 3 : st.status === "review" ? 2 : st.status === "active" && n && d === n ? 1 : 0;
+  const steps = [
+    ["Выполнить задачи", at > 0 ? (n ? `${n} из ${n}` : "готово") : st.status === "todo" ? "после старта этапа" : n ? `${d} из ${n}` : "задач пока нет"],
+    [`Сдать ${mine ? "заказчику" : leadDat(r)}`, at > 1 ? "сдан" : at === 1 ? "пора сдавать" : "когда всё выполнено"],
+    [`${mine ? "Заказчик" : leadNom(r)} принимает`, at > 2 ? `принят${st.finish ? ` ${esc(st.finish)}` : ""}` : at === 2 ? "ждём ответа" : "этап закрыт"],
+  ];
+  const fill = at === 0 && st.status === "active" ? stageProgress(st) : 0;
+  return `<ol class="rt-path" data-testid="rt-path" data-rt-at="${at}" aria-label="Путь этапа">${steps.map(([b, sm], k) => `<li class="${k < at ? "is-ok" : k === at ? "is-now" : ""}"${k === at ? ' aria-current="step"' : ""}${k === 0 && fill ? ` style="--fill:${fill}%"` : ""}><span class="rt-path-dot">${k < at ? ic("check") : k + 1}</span><span class="rt-path-text"><b>${b}</b><small>${sm}</small></span></li>`).join("")}</ol>`;
+}
 /* Шапка проекта — «навигатор ремонта»: где мы на пути, сколько пройдено, идём ли по графику. */
 const parseDmy = (v) => { const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(String(v || "")); return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null; };
 function routePace(r) {
@@ -1149,7 +1165,7 @@ function routeHead(s, r) {
     <div class="rt-hero-main">
       <div class="rt-head-top"><div><p class="rt-eyebrow">Навигатор ремонта</p><h2>${esc(r.name)}</h2><small>${ic("map-pin")}${esc(r.address)}</small></div><div class="rt-head-pills">${pill(stLabel, stTone)}${pill(r.role)}</div></div>
       <div class="rt-head-meta"><span>${ic("user-round")}${r.customer ? `${esc(r.customer.title)} <em>${custKind(r.customer)}</em>` : "Заказчик не добавлен"}</span><span>${ic("calendar")}${esc(r.start)} — ${esc(r.finish)}</span>${r.lead !== ME ? `<span>${ic("hard-hat")}Ведёт ${esc(r.lead)}, ${esc(r.leadRole || "")}</span>` : ""}</div>
-      <div class="rt-facts" data-testid="rt-facts">${fact("Этапы", `${dSt} <i>из ${nSt}</i>`, "принято")}${fact("Задачи", `${dT} <i>из ${nT}</i>`, "выполнено")}${pace ? fact("Срок", pace.day ? `День ${pace.day} <i>из ${pace.total}</i>` : `${pace.total} ${plural(pace.total, "день", "дня", "дней")}`, pace.label, pace.tone) : fact("Срок", "—", "даты не заданы")}</div>
+      <div class="rt-facts" data-testid="rt-facts">${fact("Этапы", `${dSt} <i>из ${nSt}</i>`, "принято")}${fact("Задачи", `${dT} <i>из ${nT}</i>`, "выполнено")}${r.state === "done" && !leads(r) ? fact("Принят", esc(doneDate(r)), `принял ${esc(leadNom(r).toLowerCase())}`, "good") : pace ? fact("Срок", pace.day ? `День ${pace.day} <i>из ${pace.total}</i>` : `${pace.total} ${plural(pace.total, "день", "дня", "дней")}`, pace.label, pace.tone) : fact("Срок", "—", "даты не заданы")}</div>
     </div>
     <div class="rt-hero-ring">${ring(p, `Готово по ${r.scope === "part" ? "моей части" : "проекту"}`)}<small>по ${r.scope === "part" ? "моей части" : "проекту"}</small></div>
   </section>
@@ -1174,9 +1190,9 @@ function routeLegend(r) {
   const part = r.scope === "part" || r.lead !== ME;
   const st = (cls, dot, name, text) => `<li class="rt-legend-st ${cls}"><span class="rt-track-dot">${dot}</span><span><strong>${name}</strong><small>${text}</small></span></li>`;
   const go = (text) => `<li class="rt-legend-go" aria-hidden="true">${ic("arrow-right")}<small>${text}</small></li>`;
-  return `<div class="rt-legend" data-testid="rt-legend"><p class="rt-label">Как меняется карта</p>
+  return `<details class="rt-legend" data-testid="rt-legend"><summary>${ic("circle-help")}Как меняется карта${ic("chevron-down")}</summary>
     <ol class="rt-legend-chain">${st("is-todo", "<b>1</b>", "Впереди", "номер и дата старта")}${go("«Начать этап»")}${st("is-active", ic("hammer"), "В работе", "процент по задачам")}${go(part ? "«Сдать этап»" : "«Сдать заказчику»")}${st("is-review", ic("hourglass"), "На приёмке", part ? "ждёт ведущего" : "ждёт заказчика")}${go(part ? "ведущий принял" : "заказчик принял")}${st("is-done", ic("check"), "Принят", "галочка и дата")}</ol>
-    <p class="rt-legend-note">Метка «Вы здесь» стоит на текущем этапе и сама переходит дальше, когда этап принят. Линия закрашивается по мере выполнения задач. Добавили или убрали этап в «Мои этапы» — станция появится или исчезнет.</p></div>`;
+    <p class="rt-legend-note">Метка «Вы здесь» стоит на текущем этапе и сама переходит дальше, когда этап принят. Линия закрашивается по мере выполнения задач. Добавили или убрали этап в «Мои этапы» — станция появится или исчезнет.</p></details>`;
 }
 /* Вехи проекта: считаются из данных проекта. Знак получен — когда событие произошло. */
 function routeMiles(r) {
@@ -1192,21 +1208,51 @@ function routeMiles(r) {
     ["trophy", r.scope === "part" ? "Моя часть сдана" : "Объект сдан", r.state === "done"],
   ];
 }
-/* Главная карточка обзора: где вы сейчас и одно следующее действие. */
+/* Главная карточка обзора: какой этап ваш, три шага до приёмки и одно следующее действие. После приёмки всех этапов — итог и что дальше. */
 function routeNow(r) {
-  if (r.state === "done" || !r.stages.length) return "";
-  const cur = currentStage(r), meta = stageById(cur.id), p = stageProgress(cur), left = cur.tasks.filter((t) => !t.done), nextT = left.find((t) => t.who === ME) || left[0];
+  if (!r.stages.length) return "";
+  if (r.state === "done") return routeDone(r);
+  const cur = currentStage(r), meta = stageById(cur.id), left = cur.tasks.filter((t) => !t.done), nextT = left.find((t) => t.who === ME) || left[0];
   const also = r.stages.filter((x) => x !== cur && (x.status === "active" || x.status === "review"));
-  const k = r.stages.indexOf(cur) + 1;
-  const eyebrow = cur.status === "todo" ? "Следующий этап" : cur.status === "review" ? "Этап на приёмке" : "Сейчас в работе";
-  const cta = cur.status === "todo" ? `${ic("play")} Открыть и начать этап` : cur.status === "review" ? `${ic("arrow-right")} Открыть этап` : left.length ? `${ic("arrow-right")} Продолжить этап` : `${ic("flag")} Сдать этап`;
+  const k = r.stages.indexOf(cur) + 1, part = !leads(r), to = part ? leadDat(r) : "заказчику", ready = cur.status === "active" && cur.tasks.length && !left.length;
+  const eyebrow = `${part ? (cur.status === "review" ? "Ваш этап на приёмке" : "Вам поручен этап") : cur.status === "todo" ? "Следующий этап" : cur.status === "review" ? "Этап на приёмке" : "Сейчас в работе"}${part && r.stages.length === 1 ? "" : ` · этап ${k} из ${r.stages.length}`}`;
+  const cta = cur.status === "todo" ? btn(`${ic("play")} Открыть и начать этап`, `stage:${cur.id}:tasks`, "primary", 'data-testid="rt-now-open"')
+    : cur.status === "review" ? btn(`${ic("arrow-right")} Открыть этап`, `stage:${cur.id}:tasks`, "", 'data-testid="rt-now-open"')
+    : ready ? btn(`${ic("flag")} Сдать ${to}`, `stage-submit-at:${cur.id}`, "primary", 'data-testid="rt-now-submit"')
+    : btn(`${ic("arrow-right")} ${left.length < cur.tasks.length ? "Продолжить этап" : "Перейти к задачам"}`, `stage:${cur.id}:tasks`, "primary", 'data-testid="rt-now-open"');
+  const line = (icon, html) => `<p class="rt-now-next" data-testid="rt-now-next">${ic(icon)}<span>${html}</span></p>`;
+  const now = cur.status === "todo" ? line("corner-down-right", `<b>Сейчас:</b> начните этап, когда приступите к работам — ${part ? leadNom(r).toLowerCase() : "заказчик"} увидит, что работы идут.`)
+    : cur.status === "review" ? line("clock", `<b>Этап сдан ${to}.</b> Ответ придёт уведомлением: этап примут или вернут с замечаниями.`)
+    : nextT ? line("corner-down-right", `<b>${nextT.who === ME ? "Ваша следующая задача" : "Следующая задача"}:</b> ${esc(nextT.title)}${nextT.who !== ME ? ` — ${esc(nextT.who)}` : ""}${nextT.due ? ` · срок: ${esc(nextT.due)}` : nextT.date ? ` · до ${dateRu(nextT.date)}` : ""}`)
+    : ready ? line("circle-check", `<b>Все задачи выполнены.</b> Осталось сдать этап ${to}.`) : "";
   return `<section class="panel rt-now" data-testid="rt-now"><span class="rt-now-ico">${ic(meta.icon)}</span>
-    <div class="rt-now-main"><p class="rt-eyebrow">${eyebrow} · этап ${k} из ${r.stages.length}</p><h3>${meta.name}</h3>
-      <small>${cur.tasks.length ? `${cur.tasks.length - left.length} из ${cur.tasks.length} ${plural(cur.tasks.length, "задачи", "задач", "задач")}` : "задач пока нет"}${cur.start ? ` · ${esc(cur.start)} — ${esc(cur.finish)}` : ""}${pauseNow(cur) ? ` · ${pauseNow(cur)}` : ""}</small>
-      ${cur.status === "todo" ? "" : bar(p)}
-      ${nextT ? `<p class="rt-now-next">${ic("corner-down-right")}<span><b>${nextT.who === ME ? "Ваша следующая задача" : "Следующая задача"}:</b> ${esc(nextT.title)}${nextT.who !== ME ? ` — ${esc(nextT.who)}` : ""}${nextT.due ? ` · срок: ${esc(nextT.due)}` : nextT.date ? ` · до ${dateRu(nextT.date)}` : ""}</span></p>` : cur.status === "active" && cur.tasks.length ? `<p class="rt-now-next">${ic("circle-check")}<span><b>Все задачи выполнены.</b> Осталось сдать этап ${r.lead === ME ? "заказчику" : leadDat(r)}.</span></p>` : ""}
+    <div class="rt-now-main"><p class="rt-eyebrow">${eyebrow}</p><h3>${meta.name}</h3>
+      <small>${[part ? esc(workNames(cur).join(", ")) : "", cur.start ? `${esc(cur.start)} — ${esc(cur.finish)}` : "", part ? `поручил ${esc(r.lead)}${r.leadRole ? `, ${esc(r.leadRole)}` : ""}` : "", pauseNow(cur)].filter(Boolean).join(" · ")}</small>
+      ${stagePath(r, cur)}
+      ${now}
       ${also.length ? `<p class="rt-now-also">Ещё в работе: ${also.map((x) => `<button type="button" class="linkbtn" data-rt-action="stage:${x.id}">${stageById(x.id).name} · ${stageProgress(x)}%</button>`).join(", ")}</p>` : ""}</div>
-    <div class="rt-now-cta">${btn(cta, `stage:${cur.id}:tasks`, "primary", 'data-testid="rt-now-open"')}</div></section>`;
+    <div class="rt-now-cta">${cta}</div></section>`;
+}
+/* Все этапы приняты: что получилось и что делать дальше. */
+function routeDone(r) {
+  const part = !leads(r), one = r.stages.length === 1, last = r.stages[r.stages.length - 1], mp = r.myPay || { sum: 0, paid: 0 }, when = doneDate(r);
+  const text = part ? `${leadNom(r)} ${esc(r.lead)} принял ${one ? `этап «${stageById(last.id).name}»` : `все ваши этапы — ${r.stages.length}`}${when ? ` ${esc(when)}` : ""}. Работы по этому проекту у вас закрыты.` : `Все этапы приняты заказчиком${when ? ` ${esc(when)}` : ""}.`;
+  const row = (icon, html, b = "") => `<li>${ic(icon)}<span>${html}</span>${b}</li>`;
+  const next = part ? [
+    row("wallet", mp.sum ? `<b>Оплата за вашу часть.</b> Назначено ${rub(mp.sum)}, получено ${rub(mp.paid)}${mp.paid < mp.sum ? ` — осталось ${rub(mp.sum - mp.paid)}` : ""}.` : `<b>Оплата за вашу часть.</b> Сумму вносит ${leadNom(r).toLowerCase()}.`, btn("Открыть «Деньги»", "tab:money", "rt-btn-sm", 'data-testid="rt-done-money"')),
+    row("image", "<b>Покажите работу.</b> Фото этапа можно добавить в портфолио профиля.", btn("В портфолио", "demo:Фото этапа добавятся в портфолио профиля после согласия заказчика.", "rt-btn-sm")),
+    row("bell", `Если ${leadNom(r).toLowerCase()} поручит вам ещё этап, он появится здесь, а проект вернётся в работу.`),
+  ] : [
+    row("image", "<b>Покажите работу.</b> Фото объекта можно добавить в портфолио профиля.", btn("В портфолио", "demo:Фото объекта добавятся в портфолио профиля после согласия заказчика.", "rt-btn-sm")),
+    row("message-circle", "<b>Попросите отзыв.</b> Заказчик получит просьбу оценить работу.", btn("Попросить отзыв", "demo:Заказчик получит просьбу оставить отзыв о работе.", "rt-btn-sm")),
+    row("copy", "<b>Похожий объект.</b> Копия проекта сохранит этапы, расчёты и расценки.", btn("Создать копию", "demo:Создан новый проект с теми же этапами, расчётами и расценками, без заказчика и дат.", "rt-btn-sm")),
+  ];
+  return `<section class="panel rt-now is-done" data-testid="rt-done"><span class="rt-now-ico">${ic("circle-check-big")}</span>
+    <div class="rt-now-main"><p class="rt-eyebrow">${part ? "Ваша часть проекта закрыта" : "Проект завершён"}</p><h3>${part ? (one ? "Этап принят" : "Все ваши этапы приняты") : "Объект сдан"}</h3>
+      <small>${text}</small>
+      ${one ? stagePath(r, last) : ""}
+      <p class="rt-label rt-done-label">Что дальше</p>
+      <ul class="rt-done-next" data-testid="rt-done-next">${next.join("")}</ul></div></section>`;
 }
 /* Обзор: план из расчёта и факт по ходу работ. По умолчанию — текущий этап, остальные по кнопке. */
 function planFact(s, r) {
@@ -1226,7 +1272,6 @@ function tabOverview(s, r) {
   const miles = routeMiles(r), got = miles.filter((m) => m[2]).length, pct = (a, b) => (b ? Math.min(100, Math.round((a / b) * 100)) : 0);
   const statBar = (label, value, noteText, share) => `<div class="rt-stat">${`<small>${label}</small><strong>${value}</strong>`}${noteText ? `<span>${noteText}</span>` : ""}${share != null ? `<div class="rt-bar rt-bar--thin" role="img" aria-label="${share}%"><span style="width:${share}%"></span></div>` : ""}</div>`;
   return `${routeNow(r)}
-  ${done ? `<section class="panel stack"><h3>Объект сдан</h3><p class="muted">Все этапы приняты заказчиком ${esc(r.finish)}.</p><div class="row">${btn(`${ic("image")} Добавить в портфолио`, "demo:Фото объекта добавятся в портфолио профиля после согласия заказчика.")}${btn(`${ic("message-circle")} Попросить отзыв`, "demo:Заказчик получит просьбу оставить отзыв о работе.")}${btn(`${ic("copy")} Создать копию проекта`, "demo:Создан новый проект с теми же этапами, расчётами и расценками, без заказчика и дат.")}</div></section>` : ""}
   <section class="panel stack rt-map" data-testid="rt-map"><div class="row between"><h3>Проект: от старта до финиша</h3><small>${r.scope === "part" ? "Выделена ваша часть" : `Принято ${r.stages.filter((x) => x.status === "done").length} из ${r.stages.length} ${plural(r.stages.length, "этапа", "этапов", "этапов")}`}</small></div>${routeLine(r)}
     ${done ? "" : routeLegend(r)}
     ${r.scope === "part" ? note("В этом проекте вы видите только свою часть. Остальные этапы ведут другие специалисты, их данные вам не показываются.", "lock") : ""}
@@ -1239,7 +1284,7 @@ function tabOverview(s, r) {
   ${r.customer?.ownRoute ? note(`Ваши этапы добавлены в маршрут ремонта заказчика «${esc(r.customer.ownRoute)}» на remcard.ru. Этап сохраняется и у заказчика, и у вас.`, "link") : ""}`;
 }
 function stageCard(r, st) {
-  const meta = stageById(st.id), p = stageProgress(st), [l, tone] = STAGE_STATUS[st.status];
+  const meta = stageById(st.id), p = stageProgress(st), [l, tone] = stageStatus(r, st);
   const who = stageWho(r, st);
   return `<article class="rt-stage" data-testid="rt-stage-${st.id}"><button type="button" class="rt-card-open" data-rt-action="stage:${st.id}" aria-label="Открыть этап ${meta.name}"></button>
     <div class="rt-stage-head"><span class="rt-ico">${ic(meta.icon)}</span><div><h3>${meta.name}</h3><small>${workNames(st).join(" · ")}</small></div>${pill(l, tone)}</div>
@@ -1331,16 +1376,15 @@ function stageNext(r, st, compact = false) {
     return `<div class="rt-next" data-testid="rt-next"><p class="rt-next-title">${ic("circle-check")}<strong>Все задачи выполнены. Что дальше</strong></p>
       <ol class="rt-next-steps">
         <li class="${okPh ? "is-ok" : "is-warn"}"><b>Проверьте, что увидит ${mine ? "заказчик" : leadNom(r).toLowerCase()}</b><small>${shown ? `Фото для заказчика: ${shown}` : "Нет фото, которые видит заказчик"}${needHid ? ` · ${hid ? `скрытые работы: ${hid}` : "нет фото скрытых работ"}` : ""}${pauses.length ? ` · идёт пауза до ${dm(pauses[0].end)}` : ""}. <button type="button" class="linkbtn" data-rt-action="stage-tab:photos" data-testid="rt-next-photos">${okPh ? "Открыть фото" : "Добавить фото"}</button></small></li>
-        <li class="is-now"><b>Сдайте этап ${to}</b><small>${who} получит уведомление и ${mine ? "примет этап или вернёт его с замечаниями" : "проверит вашу часть и сдаст этап заказчику"}.</small></li>
-        <li><b>${nx ? `После приёмки — этап «${nxName}»` : "После приёмки ваша часть проекта закрыта"}</b><small>${nx ? "Начать его можно уже сейчас, не дожидаясь ответа." : "Итог по деньгам и файлам останется в проекте."}</small></li>
       </ol>
+      <p class="rt-next-text">${who} получит уведомление и ${mine ? "примет этап или вернёт его с замечаниями" : "проверит вашу часть и сдаст этап заказчику"}. ${nx ? `Этап «${nxName}» можно начать уже сейчас, не дожидаясь ответа.` : `После приёмки ${mine ? "проект будет сдан" : "ваша часть проекта закрыта"}, итог по деньгам и файлам останется в проекте.`}</p>
       <div class="row rt-next-cta">${submit}${nx ? goNext : ""}</div></div>`;
   }
   if (compact) { const go2 = nx ? goNext.replace('data-testid="rt-next-stage"', 'data-testid="rt-next-stage-bottom"') : "";
     return st.status === "review" ? `<div class="rt-next rt-next--line" data-testid="rt-next-bottom">${ic("clock")}<span><strong>Этап сдан ${to}.</strong> ${nx ? `Пока ждёте ответа — этап «${nxName}».` : "Ответ придёт уведомлением."}</span>${go2}</div>`
       : st.status === "done" ? `<div class="rt-next rt-next--line" data-testid="rt-next-bottom">${ic("circle-check")}<span><strong>Этап принят.</strong> ${nx ? `Дальше — этап «${nxName}».` : "Ваша часть проекта закрыта."}</span>${go2 || goNext.replace('data-testid="rt-next-route"', 'data-testid="rt-next-route-bottom"')}</div>` : ""; }
   if (st.status === "review") return `<div class="rt-next" data-testid="rt-next"><p class="rt-next-title">${ic("clock")}<strong>Этап на приёмке. Что дальше</strong></p>
-      <ol class="rt-next-steps"><li class="is-ok"><b>Этап сдан ${to}</b><small>Ответ придёт уведомлением: этап примут или вернут с замечаниями.</small></li><li class="is-now"><b>${nx ? `Пока ждёте — этап «${nxName}»` : "Ждём ответа"}</b><small>${nx ? "Работы можно продолжать, приёмка идёт параллельно." : "Больше этапов в вашей части нет."}</small></li></ol>
+      <p class="rt-next-text">Этап сдан ${to}. Ответ придёт уведомлением: этап примут или вернут с замечаниями. ${nx ? `Пока ждёте, можно перейти к этапу «${nxName}»: приёмка идёт параллельно.` : "Больше этапов в вашей части нет."}</p>
       <div class="row rt-next-cta">${nx ? goNext : ""}${btn("Отозвать со сдачи", "stage-recall", "", 'data-testid="rt-stage-recall"')}<button type="button" class="linkbtn" data-rt-action="stage-accept-demo" data-testid="rt-accept-demo">В макете: показать, что этап принят</button></div></div>`;
   if (st.status === "done") return `<div class="rt-next is-done" data-testid="rt-next"><p class="rt-next-title">${ic("circle-check")}<strong>Этап принят${nx ? `. Дальше — этап «${nxName}»` : ". Ваша часть проекта закрыта"}</strong></p><div class="row rt-next-cta">${goNext}</div></div>`;
   return "";
@@ -1350,12 +1394,12 @@ function stageNext(r, st, compact = false) {
 function renderStage(s) {
   const r = routeOf(s), st = r?.stages.find((x) => x.id === s.stageId);
   if (!st) { s.view = "route"; return renderRoute(s); }
-  const meta = stageById(st.id), p = stageProgress(st), [l, tone] = STAGE_STATUS[st.status], lead = leads(r);
+  const meta = stageById(st.id), p = stageProgress(st), [l, tone] = stageStatus(r, st), lead = leads(r);
   const left = st.tasks.filter((t) => !t.done).length;
   const tabs = [["tasks", `Задачи · ${st.tasks.length}`], ["photos", `Фото · ${st.photos.length}`], ["buy", `Покупки${buyItems(r, st).all.length ? ` · ${buyItems(r, st).all.length}` : ""}`], ["expenses", `Расходы · ${st.expenses.length}`], ["extras", `Доп. работы · ${st.extras.length}`], ...(lead && r.scope === "whole" ? [["fund", "Фонд оплаты"]] : [])];
   if (!tabs.some(([k]) => k === s.stageTab)) s.stageTab = "tasks";
   const cta = st.status === "todo" ? btn(`${ic("play")} Начать этап`, "stage-start", "primary", 'data-testid="rt-stage-start"')
-    : st.status === "active" ? btn(`${ic("flag")} Сдать ${r.lead === ME ? "заказчику" : leadDat(r)}`, "stage-submit", "primary", 'data-testid="rt-stage-submit"')
+    : st.status === "active" ? btn(`${ic("flag")} Сдать ${r.lead === ME ? "заказчику" : leadDat(r)}`, "stage-submit", left ? "" : "primary", 'data-testid="rt-stage-submit"')
     : "";
   const next = st.tasks.length ? stageNext(r, st) : "";
   let body = "";
@@ -1374,8 +1418,9 @@ function renderStage(s) {
       <small>Заказчик фонд не видит. Мастер видит только свою строку. RemCard деньги не переводит, это ваш учёт.</small>`;
   return `${back(r.name, "route")}
   <section class="panel rt-head" data-testid="rt-stage-page"><div class="rt-head-top"><div class="rt-stage-title"><span class="rt-ico">${ic(meta.icon)}</span><div><h2>${meta.name}</h2><small>${workNames(st).join(" · ")}</small></div></div><div class="rt-head-pills">${pill(l, tone)}</div></div>
-    <div class="rt-head-meta">${st.start ? `<span>${ic("calendar")}${esc(st.start)} — ${esc(st.finish)}</span>` : ""}<span>${ic("list-checks")}${left ? `осталось ${left} ${plural(left, "задача", "задачи", "задач")}` : "все задачи выполнены"}</span>${stageTimers(st).filter((x) => !x.over).map((x) => `<span data-testid="rt-stage-pause">${ic("hourglass")}${esc(x.tm.title)}: пауза до ${dm(x.end)}</span>`).join("")}</div>
-    ${st.status === "todo" ? "" : `<div class="rt-card-progress"><div><strong>Готово</strong><span>${p}%</span></div>${bar(p)}</div>`}
+    ${st.start || stageTimers(st).some((x) => !x.over) ? `<div class="rt-head-meta">${st.start ? `<span>${ic("calendar")}${esc(st.start)} — ${esc(st.finish)}</span>` : ""}${stageTimers(st).filter((x) => !x.over).map((x) => `<span data-testid="rt-stage-pause">${ic("hourglass")}${esc(x.tm.title)}: пауза до ${dm(x.end)}</span>`).join("")}</div>` : ""}
+    ${stagePath(r, st)}
+    ${st.status === "active" && left ? `<p class="rt-now-next" data-testid="rt-path-hint">${ic("corner-down-right")}<span><b>Сейчас:</b> отмечайте задачи ниже по мере выполнения. Когда все будут закрыты — сдайте этап ${r.lead === ME ? "заказчику" : leadDat(r)}.</span></p>` : st.status === "todo" ? `<p class="rt-now-next" data-testid="rt-path-hint">${ic("corner-down-right")}<span><b>Сейчас:</b> начните этап, когда приступите к работам.</span></p>` : ""}
     ${next}
     <div class="row rt-head-cta">${next ? "" : cta}${lead && st.status !== "done" ? btn(`${ic("user-plus")} Поручить`, `assign:${st.id}`, "", 'data-testid="rt-stage-assign"') : ""}</div>
   </section>
@@ -1779,7 +1824,7 @@ export function hydrateRoutes(config) {
   }
   function submitDialog(r, st) {
     const left = st.tasks.filter((t) => !t.done).length, shown = st.photos.filter((p) => p.show).length;
-    const to = r.lead === ME ? "заказчику" : "прорабу";
+    const to = r.lead === ME ? "заказчику" : leadDat(r);
     config.openDialog(`Сдать этап ${to}`, `<form class="stack rt-dialog" data-rt-form="submit"><div class="rt-checklist">
         <div class="${left ? "is-warn" : "is-ok"}">${ic(left ? "triangle-alert" : "circle-check")}<span>${left ? `Не закрыто задач: ${left}` : "Все задачи выполнены"}</span></div>
         <div class="${shown ? "is-ok" : "is-warn"}">${ic(shown ? "circle-check" : "triangle-alert")}<span>${shown ? `Фото для заказчика: ${shown}` : "Нет фото, которые видит заказчик"}</span></div>
@@ -1990,7 +2035,8 @@ export function hydrateRoutes(config) {
       case "reassign": { const m = r.team[+a]; const st = currentStage(r); return m ? assignDialog(s, r, st.id) : null; }
       case "stage-start": { const st = stageOf(s, r); st.status = "active"; if (r.state !== "active") r.state = "active"; rerender(); return say("Этап начат. Заказчик видит, что работы идут."); }
       case "stage-submit": return submitDialog(r, stageOf(s, r));
-      case "stage-accept-demo": { const st2 = stageOf(s, r); st2.status = "done"; rerender(true); return say("Этап принят. Так это будет выглядеть после ответа заказчика."); }
+      case "stage-submit-at": { s.view = "stage"; s.stageId = a; s.stageTab = "tasks"; rerender(true); return submitDialog(r, stageOf(s, r)); }
+      case "stage-accept-demo": { const st2 = stageOf(s, r), all = r.stages.every((x) => x === st2 || x.status === "done"); st2.status = "done"; if (all) r.state = "done"; rerender(true); return say(all ? (leads(r) ? "Последний этап принят: объект сдан." : "Этап принят: ваша часть проекта закрыта.") : `Этап принят. Так это будет выглядеть после ответа ${leads(r) ? "заказчика" : leadGen(r)}.`); }
       case "stage-recall": stageOf(s, r).status = "active"; rerender(); return say("Этап возвращён в работу.");
       case "photo-add": { addPhoto(stageOf(s, r), a, b); rerender(); return say("Фото добавлено (в прототипе — без загрузки файла). Включите «Заказчику», чтобы показать его."); }
       case "timer-start": { const st = stageOf(s, r), tm = (NAVD().timerConfigs || []).find((x) => x.taskId === a); if (!tm) return null; st.timers = { ...(st.timers || {}), [a]: Date.now() }; rerender(); return say(`Таймер запущен: ${tm.title}, до ${dm(Date.now() + tm.durationHours * 3600e3)}. Заказчик видит паузу в своём проекте.`); }
