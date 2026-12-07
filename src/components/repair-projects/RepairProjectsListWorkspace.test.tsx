@@ -1,0 +1,171 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { RepairProjectsListWorkspace } from "./RepairProjectsListWorkspace";
+import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
+import { RemcardApiError } from "@/lib/api-client";
+import "@/components/repair-projects/repair-projects.global.css";
+
+const fetchRepairProjects = vi.fn();
+
+vi.mock("@/lib/repair-projects/api", () => ({
+  fetchRepairProjects: () => fetchRepairProjects(),
+}));
+
+function demoList(): RepairProjectListResponse {
+  return {
+    counts: { all: 4, action: 1, active: 3, done: 1 },
+    projects: [
+      {
+        id: "pr-alpha",
+        name: "Квартира · ЖК «Север»",
+        state: "active",
+        scope: "whole",
+        viewerRole: "lead",
+        roleLabel: "Веду весь проект",
+        leadName: null,
+        customerTitle: "Семья Ивановых",
+        currentStage: { id: "st-1", name: "Инженерия", index: 5, total: 10 },
+        progress: 42,
+        total: 1_250_000,
+        totalKind: "calcs",
+        estimateRange: null,
+        finishDate: "2027-03-15",
+        finishLabel: null,
+        doneAt: null,
+        myMoves: 2,
+      },
+      {
+        id: "pr-foreign",
+        name: "Дом · пос. Лесной",
+        state: "active",
+        scope: "part",
+        viewerRole: "executor",
+        roleLabel: "Моя часть: Электрика",
+        leadName: "Пётр Орлов",
+        customerTitle: null,
+        currentStage: { id: "st-2", name: "Инженерия", index: 1, total: 1 },
+        progress: 18,
+        total: null,
+        totalKind: null,
+        estimateRange: null,
+        finishDate: "2027-05-01",
+        finishLabel: null,
+        doneAt: null,
+        myMoves: 0,
+      },
+      {
+        id: "pr-done",
+        name: "Студия · ул. Примерная",
+        state: "done",
+        scope: "whole",
+        viewerRole: "lead",
+        roleLabel: "Веду весь проект",
+        leadName: null,
+        customerTitle: "Заказчик Демонов",
+        currentStage: null,
+        progress: 100,
+        total: 640_000,
+        totalKind: "calcs",
+        estimateRange: null,
+        finishDate: null,
+        finishLabel: null,
+        doneAt: "2026-10-14",
+        myMoves: 0,
+      },
+      {
+        id: "pr-estimate",
+        name: "Комната · ул. Тестовая",
+        state: "waiting",
+        scope: "whole",
+        viewerRole: "lead",
+        roleLabel: "Веду весь проект",
+        leadName: null,
+        customerTitle: "Анна Примерова",
+        currentStage: { id: "st-3", name: "Планирование", index: 1, total: 4 },
+        progress: 5,
+        total: null,
+        totalKind: "estimate",
+        estimateRange: { min: 180_000, max: 240_000 },
+        finishDate: null,
+        finishLabel: "по расчёту 3–4 месяца",
+        doneAt: null,
+        myMoves: 0,
+      },
+    ],
+  };
+}
+
+describe("RepairProjectsListWorkspace", () => {
+  beforeEach(() => {
+    fetchRepairProjects.mockReset();
+  });
+
+  it("renders onboarding when list is empty", async () => {
+    fetchRepairProjects.mockResolvedValue({
+      projects: [],
+      counts: { all: 0, action: 0, active: 0, done: 0 },
+    });
+    render(<RepairProjectsListWorkspace />);
+    expect(await screen.findByTestId("rt-empty")).toBeTruthy();
+    expect(screen.getByTestId("rt-top-routes")).toBeTruthy();
+    expect(screen.queryByTestId("es-show-demo")).toBeNull();
+  });
+
+  it("renders cards, filters, and footnote with data", async () => {
+    fetchRepairProjects.mockResolvedValue(demoList());
+    render(<RepairProjectsListWorkspace />);
+    await screen.findByTestId("rt-list");
+    expect(screen.getByTestId("rt-card-pr-alpha")).toBeTruthy();
+    const foreign = screen.getByTestId("rt-card-pr-foreign");
+    expect(within(foreign).getByText(/ведёт Пётр Орлов/)).toBeTruthy();
+    expect(within(foreign).queryByText(/этап \d+ из/)).toBeNull();
+
+    const done = screen.getByTestId("rt-card-pr-done");
+    expect(done.className).toContain("is-done");
+    expect(within(done).getByText("Все этапы приняты")).toBeTruthy();
+    expect(within(done).getByText("сдан 14.10.2026")).toBeTruthy();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /Ваш ход/i }));
+    expect(screen.getByTestId("rt-card-pr-alpha")).toBeTruthy();
+    expect(screen.queryByTestId("rt-card-pr-foreign")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: /^Сданы/i }));
+    expect(screen.getByTestId("rt-card-pr-done")).toBeTruthy();
+    expect(screen.queryByTestId("rt-card-pr-alpha")).toBeNull();
+
+    expect(screen.getByText("В чужом проекте вы видите только свою часть.")).toBeTruthy();
+  });
+
+  it("shows estimate range and waiting status", async () => {
+    fetchRepairProjects.mockResolvedValue(demoList());
+    render(<RepairProjectsListWorkspace />);
+    const card = await screen.findByTestId("rt-card-pr-estimate");
+    expect(within(card).getByText(/180 тыс\. ₽ – 240 тыс\. ₽/)).toBeTruthy();
+    expect(within(card).getByText("Смета у заказчика")).toBeTruthy();
+    expect(within(card).getByText(/до по расчёту 3–4 месяца/)).toBeTruthy();
+  });
+
+  it("shows error with retry", async () => {
+    fetchRepairProjects.mockRejectedValueOnce(new RemcardApiError(500, "Сбой сервиса"));
+    fetchRepairProjects.mockResolvedValueOnce(demoList());
+    const user = userEvent.setup();
+    render(<RepairProjectsListWorkspace />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Сбой сервиса");
+    await user.click(screen.getByRole("button", { name: "Повторить" }));
+    expect(await screen.findByTestId("rt-list")).toBeTruthy();
+  });
+
+  it("shows empty filter message", async () => {
+    fetchRepairProjects.mockResolvedValue({
+      counts: { all: 1, action: 0, active: 0, done: 1 },
+      projects: [demoList().projects.find((p) => p.id === "pr-done")!],
+    });
+    const user = userEvent.setup();
+    render(<RepairProjectsListWorkspace />);
+    await screen.findByTestId("rt-list");
+    await user.click(screen.getByRole("button", { name: /^В работе/i }));
+    expect(screen.getByText("В этом фильтре проектов нет.")).toBeTruthy();
+  });
+});

@@ -1,9 +1,10 @@
 import {
-  BUSINESS_MOBILE_BOTTOM,
   businessNavMoreItems,
   businessPageTitleWithSection,
   COMPANY_DESKTOP_NAV,
+  COMPANY_MOBILE_BOTTOM,
   STORE_DESKTOP_NAV,
+  STORE_MOBILE_BOTTOM,
 } from "@/lib/business-nav/sections";
 import type { CabinetNavMode } from "@/lib/cabinet-nav/mode";
 import {
@@ -35,16 +36,16 @@ export function cabinetNavConfig(mode: CabinetNavMode): CabinetNavConfig | null 
     case "business-store":
       return {
         desktop: STORE_DESKTOP_NAV,
-        mobileBottom: BUSINESS_MOBILE_BOTTOM,
-        moreItems: () => businessNavMoreItems(STORE_DESKTOP_NAV),
+        mobileBottom: STORE_MOBILE_BOTTOM,
+        moreItems: () => businessNavMoreItems(STORE_DESKTOP_NAV, STORE_MOBILE_BOTTOM),
         pageTitle: (pathname, section) =>
           businessPageTitleWithSection(pathname, section, STORE_DESKTOP_NAV),
       };
     case "business-company":
       return {
         desktop: COMPANY_DESKTOP_NAV,
-        mobileBottom: BUSINESS_MOBILE_BOTTOM,
-        moreItems: () => businessNavMoreItems(COMPANY_DESKTOP_NAV),
+        mobileBottom: COMPANY_MOBILE_BOTTOM,
+        moreItems: () => businessNavMoreItems(COMPANY_DESKTOP_NAV, COMPANY_MOBILE_BOTTOM),
         pageTitle: (pathname, section) =>
           businessPageTitleWithSection(pathname, section, COMPANY_DESKTOP_NAV),
       };

@@ -10,6 +10,7 @@ export type MasterNavItem = {
 /** Standalone MASTER sidebar order (reference roles.js pa). */
 export const MASTER_DESKTOP_NAV: MasterNavItem[] = [
   { href: "/", label: "Главная", icon: "home" },
+  { href: "/projects", label: "Проекты", icon: "route" },
   { href: "/clients", label: "Клиенты", icon: "clients" },
   { href: "/recommendations", label: "Сертификаты", icon: "recommendations" },
   { href: "/scanner", label: "Сканер", icon: "scanner" },
@@ -22,9 +23,9 @@ export const MASTER_MOBILE_BOTTOM_KEYS = ["home", "scanner", "wallet", "profile"
 
 export const MASTER_MOBILE_BOTTOM: MasterNavItem[] = [
   { href: "/", label: "Главная", icon: "home" },
+  { href: "/projects", label: "Проекты", icon: "route" },
   { href: "/scanner", label: "Сканер", icon: "scanner" },
   { href: "/settlements", label: "Кошелёк", icon: "wallet" },
-  { href: "/profile", label: "Профиль", icon: "profile" },
 ];
 
 export function masterNavMoreItems(): MasterNavItem[] {
@@ -41,6 +42,7 @@ export function masterPageTitle(pathname: string): string {
     "/partners": "Партнёры",
     "/settlements": "Кошелёк",
     "/profile": "Профиль",
+    "/projects": "Проекты",
     "/notifications": "Уведомления",
     "/login": "Вход",
     "/join": "Регистрация",

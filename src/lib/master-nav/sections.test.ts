@@ -7,9 +7,10 @@ import {
 } from "./sections";
 
 describe("MASTER nav sections", () => {
-  it("lists seven desktop items in prototype order", () => {
+  it("lists eight desktop items in prototype order", () => {
     expect(MASTER_DESKTOP_NAV.map((i) => i.label)).toEqual([
       "Главная",
+      "Проекты",
       "Клиенты",
       "Сертификаты",
       "Сканер",
@@ -17,15 +18,15 @@ describe("MASTER nav sections", () => {
       "Кошелёк",
       "Профиль",
     ]);
-    expect(MASTER_DESKTOP_NAV).toHaveLength(7);
+    expect(MASTER_DESKTOP_NAV).toHaveLength(8);
   });
 
   it("exposes mobile bottom without duplicate more targets", () => {
     expect(MASTER_MOBILE_BOTTOM.map((i) => i.label)).toEqual([
       "Главная",
+      "Проекты",
       "Сканер",
       "Кошелёк",
-      "Профиль",
     ]);
     const bottomHrefs = new Set(MASTER_MOBILE_BOTTOM.map((i) => i.href));
     for (const item of masterNavMoreItems()) {
@@ -35,7 +36,12 @@ describe("MASTER nav sections", () => {
       "Клиенты",
       "Сертификаты",
       "Партнёры",
+      "Профиль",
     ]);
+  });
+
+  it("maps projects route title", () => {
+    expect(masterPageTitle("/projects")).toBe("Проекты");
   });
 
   it("titles certificates route as Сертификаты", () => {
