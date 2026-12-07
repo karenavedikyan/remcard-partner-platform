@@ -1,0 +1,148 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { WizardStepQuestions } from "@/components/repair-projects/wizard/WizardStepQuestions";
+import type { RepairCalculatorRef, RepairEstimateResponse } from "@/lib/repair-projects/wizard-types";
+import { freshWizardState, visibleWizardQuestions } from "@/lib/repair-projects/wizard-mapper";
+
+const calc: RepairCalculatorRef = {
+  cities: [{ id: "krasnodar", label: "Краснодар", cost: 1 }],
+  objectTypes: [
+    {
+      id: "apartment-new",
+      label: "Квартира",
+      desc: "Новостройка",
+      full: "Квартира в новостройке",
+      icon: "building",
+      cost: 1,
+    },
+  ],
+  stages: [{ id: "bare", label: "Без отделки", desc: "", cost: 1 }],
+  segments: [
+    { id: "economy", label: "Эконом", desc: "d", popular: false, basePerM2: 1, daysPerM2: 0, min: 0, max: 0, workShare: 0.5 },
+    { id: "comfort", label: "Комфорт", desc: "d", popular: true, basePerM2: 1, daysPerM2: 0, min: 0, max: 0, workShare: 0.5 },
+    { id: "business", label: "Бизнес", desc: "d", popular: false, basePerM2: 1, daysPerM2: 0, min: 0, max: 0, workShare: 0.5 },
+    { id: "premium", label: "Премиум", desc: "d", popular: false, basePerM2: 1, daysPerM2: 0, min: 0, max: 0, workShare: 0.5 },
+  ],
+  styles: [{ id: "modern", label: "Современный", cost: 1 }],
+  options: [],
+  furniture: [{ id: "none", label: "Не считаем", perM2: 0 }],
+  appliances: [{ id: "none", label: "Не считаем", fixed: 0 }],
+  rooms: [],
+  reservePercent: 10,
+  exclusions: [],
+  priceConditions: [],
+  kinds: { foreman: { label: "Прораб", whole: true, works: [] } },
+  limits: { areaMin: 10, areaMax: 500, roomsMin: 1, roomsMax: 20 },
+  locality: { otherCityId: "other", nameMax: 100, regionMax: 100, pricingCity: "krasnodar", caveat: "" },
+};
+
+const comparisonEstimate: RepairEstimateResponse = {
+  input: freshWizardState().obj,
+  total: 1_000_000,
+  extra: 0,
+  min: 900_000,
+  max: 1_100_000,
+  works: 500_000,
+  materials: 500_000,
+  options: 0,
+  perM2: 15_000,
+  furniture: 0,
+  appliance: 0,
+  turnkey: 1_000_000,
+  reserve: 100_000,
+  reservePercent: 10,
+  factors: [],
+  exclusions: [],
+  comparison: [
+    { id: "economy", label: "Эконом", total: 736_000, perM2: 11_000, days: 49, daysLabel: "7 недель" },
+    { id: "comfort", label: "Комфорт", total: 900_000, perM2: 14_000, days: 70, daysLabel: "10 недель", popular: true },
+    { id: "business", label: "Бизнес", total: 1_200_000, perM2: 18_000, days: 84, daysLabel: "12 недель" },
+    { id: "premium", label: "Премиум", total: 1_500_000, perM2: 22_000, days: 98, daysLabel: "14 недель" },
+  ],
+  dmin: 60,
+  dmax: 90,
+  breakdown: [],
+  segment: "Комфорт",
+  planDelta: 0,
+  stageDelta: 0,
+  condSum: 0,
+  displayTotal: 1_000_000,
+  planChanged: false,
+  planTouched: false,
+  plan: { own: {}, items: {}, conds: {}, condsOwn: [], exclOff: [], exclOwn: [] },
+  planBars: [],
+  condRows: [],
+  exclRows: [],
+  summary: { reserve: 0, perM2: 0, turnkey: 0, durationLabel: "" },
+  defaultName: "",
+  objectSummary: "",
+  placeLabel: "",
+};
+
+function renderSegmentQuestion(segmentComparison: RepairEstimateResponse | null) {
+  const state = freshWizardState();
+  state.obj.objectType = "apartment-new";
+  state.obj.scope = "full";
+  state.obj.city = "krasnodar";
+  state.obj.area = 64;
+  state.obj.rooms = 2;
+  state.obj.stage = "bare";
+  state.obj.segment = null;
+  const qIndex = visibleWizardQuestions(state.obj).findIndex((q) => q.id === "segment");
+
+  return render(
+    <WizardStepQuestions
+      calc={calc}
+      obj={state.obj}
+      qIndex={qIndex}
+      estimatePreview={null}
+      segmentComparison={segmentComparison}
+      segmentError=""
+      wqAutoAfterPick={false}
+      onObjChange={vi.fn()}
+      onCustomChange={vi.fn()}
+      onNext={vi.fn()}
+      onPrev={vi.fn()}
+      onSkip={vi.fn()}
+      onSkipAll={vi.fn()}
+    />,
+  );
+}
+
+describe("WizardStepQuestions segment level", () => {
+  it("shows four comparison lines and no footer before level is chosen", () => {
+    renderSegmentQuestion(comparisonEstimate);
+    expect(screen.getAllByText(/≈/).length).toBe(4);
+    expect(screen.queryByText("Пока выходит")).toBeNull();
+  });
+
+  it("shows footer only after segment is selected", async () => {
+    const state = freshWizardState();
+    state.obj.objectType = "apartment-new";
+    state.obj.scope = "full";
+    state.obj.city = "krasnodar";
+    state.obj.area = 64;
+    state.obj.rooms = 2;
+    state.obj.stage = "bare";
+    state.obj.segment = "comfort";
+
+    render(
+      <WizardStepQuestions
+        calc={calc}
+        obj={state.obj}
+        qIndex={0}
+        estimatePreview={comparisonEstimate}
+        segmentComparison={null}
+        wqAutoAfterPick={false}
+        onObjChange={vi.fn()}
+        onCustomChange={vi.fn()}
+        onNext={vi.fn()}
+        onPrev={vi.fn()}
+        onSkip={vi.fn()}
+        onSkipAll={vi.fn()}
+      />,
+    );
+    expect(await screen.findByText("Пока выходит")).toBeTruthy();
+  });
+});

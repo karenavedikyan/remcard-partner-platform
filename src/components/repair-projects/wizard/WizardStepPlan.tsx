@@ -415,7 +415,7 @@ export function WizardStepPlan({
                 data-testid="rt-planbar-custom"
               >
                 <span className="rt-ico">
-                  <RtIconByName name="file-text" />
+                  <RtIconByName name="plus" />
                 </span>
                 <span className="rt-planbar-name">
                   <strong>{c.label}</strong>

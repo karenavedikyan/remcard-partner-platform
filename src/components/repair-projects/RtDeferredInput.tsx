@@ -18,6 +18,10 @@ export function RtDeferredInput({ inputKey, value, onValueChange, ...props }: Pr
     if (!focused.current) setLocal(value);
   }, [inputKey, value]);
 
+  const commit = () => {
+    onValueChange(local);
+  };
+
   return (
     <RtInput
       {...props}
@@ -28,8 +32,15 @@ export function RtDeferredInput({ inputKey, value, onValueChange, ...props }: Pr
       }}
       onBlur={(e) => {
         focused.current = false;
-        onValueChange(local);
+        commit();
         props.onBlur?.(e);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          (e.target as HTMLInputElement).blur();
+        }
+        props.onKeyDown?.(e);
       }}
       onChange={(e) => setLocal(e.target.value)}
     />

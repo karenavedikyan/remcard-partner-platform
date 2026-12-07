@@ -193,10 +193,15 @@ describe("repair wizard mapper", () => {
       ],
     };
     expect(previewSegmentId(calcLocal)).toBe("comfort");
-    expect(buildEstimateDepsKey(state, calcLocal, 1)).not.toBe("");
-    state.step = 1;
-    const req = buildEstimateRequest(state, calcStub, { segmentFallback: true });
-    expect(req.calculatorAnswers).toBeTruthy();
+    const previewKey = buildEstimateDepsKey(state, calcLocal, 1);
+    expect(previewKey).not.toBe("");
+    expect(JSON.parse(previewKey).mode).toBe("segment-preview");
+    state.obj.segment = "comfort";
+    const fullKey = buildEstimateDepsKey(state, calcLocal, 1);
+    expect(JSON.parse(fullKey).mode).toBe("full");
+    expect(previewKey).not.toBe(fullKey);
+    const req = buildEstimateRequest(state, calcLocal, { segmentFallback: true });
+    expect(req.calculatorAnswers?.segment).toBe("comfort");
   });
 
   it("computes work finish date only after start unless touched", () => {

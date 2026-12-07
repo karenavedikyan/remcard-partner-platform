@@ -255,6 +255,105 @@ describe("RepairProjectsNewWorkspace", () => {
     expect(createRepairProject).not.toHaveBeenCalled();
   });
 
+  async function reachSegmentQuestion(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole("button", { name: /Квартира/i }));
+    await user.click(screen.getByRole("button", { name: /Весь объект/i }));
+    await user.click(screen.getByRole("button", { name: /Краснодар/i }));
+    await user.click(screen.getByTestId("rt-wq-next"));
+    await user.click(screen.getByRole("button", { name: "2" }));
+    await user.click(screen.getByRole("button", { name: /Без отделки/i }));
+    await waitFor(() => expect(screen.getByText(/Какой уровень ремонта/i)).toBeTruthy());
+  }
+
+  it("posts preview segment on level question without server error", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await screen.findByTestId("rt-wizard");
+    await reachSegmentQuestion(user);
+    postRepairEstimate.mockClear();
+    vi.advanceTimersByTime(400);
+    await waitFor(() => expect(postRepairEstimate).toHaveBeenCalled());
+    const body = postRepairEstimate.mock.calls.at(-1)?.[0] as {
+      calculatorAnswers: { segment: string };
+    };
+    expect(body.calculatorAnswers.segment).toBe("comfort");
+    expect(screen.queryByRole("alert")).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it("shows running total after picking comfort when preview used the same fallback", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await screen.findByTestId("rt-wizard");
+    await reachSegmentQuestion(user);
+    vi.advanceTimersByTime(400);
+    await waitFor(() => expect(postRepairEstimate).toHaveBeenCalled());
+    const before = postRepairEstimate.mock.calls.length;
+    await user.click(screen.getByRole("button", { name: /Комфорт/i }));
+    vi.advanceTimersByTime(400);
+    await waitFor(() => expect(postRepairEstimate.mock.calls.length).toBeGreaterThan(before));
+    await waitFor(() => expect(screen.getByText(/Пока выходит/i)).toBeTruthy());
+    vi.useRealTimers();
+  });
+
+  it("keeps plan step mounted during estimate reload", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let resolveSecond!: (value: RepairEstimateResponse) => void;
+    postRepairEstimate
+      .mockResolvedValueOnce(estimateStub)
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveSecond = resolve;
+          }),
+      );
+
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await screen.findByTestId("rt-wizard");
+    await completeObjectQuestions(user);
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-plan")).toBeTruthy());
+    await user.click(screen.getByTestId("rt-plan-edit"));
+    const sumInput = screen.getByLabelText(/Сумма этапа/i);
+    await user.clear(sumInput);
+    await user.type(sumInput, "500000");
+    await user.tab();
+    vi.advanceTimersByTime(400);
+    await waitFor(() => expect(postRepairEstimate.mock.calls.length).toBeGreaterThan(1));
+    expect(screen.getByTestId("rt-wiz-plan")).toBeTruthy();
+    expect(screen.queryByTestId("rt-wiz-plan-loading")).toBeNull();
+    resolveSecond(estimateStub);
+    vi.useRealTimers();
+  });
+
+  it("flushes stage sum before advancing to step 3", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const totals = [
+      { ...estimateStub, displayTotal: 900_000 },
+      { ...estimateStub, displayTotal: 1_200_000 },
+    ];
+    let i = 0;
+    postRepairEstimate.mockImplementation(() => Promise.resolve(totals[Math.min(i++, totals.length - 1)]!));
+
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await screen.findByTestId("rt-wizard");
+    await completeObjectQuestions(user);
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-plan")).toBeTruthy());
+    await user.click(screen.getByTestId("rt-plan-edit"));
+    const sumInput = screen.getByLabelText(/Сумма этапа/i);
+    await user.clear(sumInput);
+    await user.type(sumInput, "1200000");
+    await user.click(screen.getByTestId("rt-wiz-next"));
+    vi.advanceTimersByTime(400);
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-est")).toBeTruthy());
+    const lastBody = postRepairEstimate.mock.calls.at(-1)?.[0] as { plan?: { own: Record<string, number> } };
+    expect(lastBody.plan?.own?.["L1-7"]).toBe(1_200_000);
+    vi.useRealTimers();
+  });
+
   it("shows 400 error from create and prevents duplicate POST on double click", async () => {
     let rejectCreate!: (reason: unknown) => void;
     createRepairProject.mockImplementation(

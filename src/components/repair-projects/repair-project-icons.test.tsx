@@ -1,5 +1,6 @@
+import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { RT_ICON_NAMES } from "@/components/repair-projects/RepairProjectIcons";
+import { RT_ICON_NAMES, RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 
 const WIZARD_UI_ICONS = [
   "arrow-left",
@@ -30,6 +31,7 @@ const WIZARD_UI_ICONS = [
   "users-round",
   "building-2",
   "file-text",
+  "check-check",
 ];
 
 /** Иконки типов объекта (reference/calculator, шесть типов в кабинете). */
@@ -64,5 +66,10 @@ describe("repair project icons", () => {
   for (const name of required) {
       expect(RT_ICON_NAMES, `missing icon: ${name}`).toContain(name);
     }
+  });
+
+  it("renders placeholder for unknown server icon names", () => {
+    const { container } = render(<RtIconByName name="server-only-icon-xyz" />);
+    expect(container.querySelector(".rt-icon-missing")).toBeTruthy();
   });
 });
