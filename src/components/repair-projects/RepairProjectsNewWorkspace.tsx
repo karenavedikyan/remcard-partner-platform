@@ -138,11 +138,7 @@ export function RepairProjectsNewWorkspace(_props: Props) {
     [calc, state.obj],
   );
 
-  const estimateDepsKey = useMemo(() => {
-    if (!calc) return "";
-    const snapshot = stateRef.current;
-    return buildEstimateDepsKey(snapshot, calc, snapshot.step);
-  }, [calc, state.obj, state.plan, state.step]);
+  const estimateDepsKey = calc ? buildEstimateDepsKey(state, calc, state.step) : "";
 
   const refreshEstimate = useCallback(
     async (depsKey: string, snapshot: RepairWizardState) => {
