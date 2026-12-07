@@ -21,6 +21,10 @@ export const LOCALITY_CAVEAT =
 
 const strip = (s: string) => String(s || "").replace(/[\s\u00a0]+/g, " ").trim();
 
+export function isLatestEstimateSeq(requestSeq: number, latestSeq: number): boolean {
+  return requestSeq === latestSeq;
+}
+
 export function isCustomLocality(obj: Pick<CalculatorObjectAnswers, "city">): boolean {
   return obj.city === CUSTOM_CITY_ID;
 }
@@ -140,6 +144,46 @@ export function objReady(obj: CalculatorObjectAnswers, cities: RepairCalculatorR
     cityStepValid(obj, cities) &&
     (obj.scope !== "room" || obj.roomType)
   );
+}
+
+/** Ответы готовы для превью comparison на вопросе «уровень» (без выбранного segment). */
+export function objReadyForSegmentComparison(
+  obj: CalculatorObjectAnswers,
+  cities: RepairCalculatorRef["cities"],
+): boolean {
+  return !!(
+    obj.objectType &&
+    obj.stage &&
+    obj.area >= 10 &&
+    cityStepValid(obj, cities) &&
+    (obj.scope !== "room" || obj.roomType)
+  );
+}
+
+export function previewSegmentId(calc: RepairCalculatorRef): string | null {
+  return calc.segments.find((s) => s.popular)?.id ?? calc.segments[0]?.id ?? null;
+}
+
+export function resolveWizardWorks(
+  state: RepairWizardState,
+  navigator: RepairNavigatorRef,
+  calc: RepairCalculatorRef,
+): Set<string> {
+  return state.works ?? presetWorks(state, navigator, calc);
+}
+
+export const WIZARD_WORKS_EMPTY_ERROR =
+  "Отметьте хотя бы одну работу, за которую отвечаете.";
+
+export function validateWizardWorks(
+  state: RepairWizardState,
+  navigator: RepairNavigatorRef,
+  calc: RepairCalculatorRef,
+): string | null {
+  if (resolveWizardWorks(state, navigator, calc).size === 0) {
+    return WIZARD_WORKS_EMPTY_ERROR;
+  }
+  return null;
 }
 
 export type WizardQuestionId =
@@ -321,17 +365,30 @@ export function buildCalculatorAnswers(state: RepairWizardState): CalculatorObje
 export function buildEstimateDepsKey(
   state: RepairWizardState,
   calc: RepairCalculatorRef,
+  step: RepairWizardState["step"],
 ): string {
-  if (!objReady(state.obj, calc.cities)) return "";
-  return JSON.stringify(buildEstimateRequest(state, calc));
+  const preview =
+    step === 1 &&
+    !state.obj.segment &&
+    objReadyForSegmentComparison(state.obj, calc.cities);
+  if (!objReady(state.obj, calc.cities) && !preview) return "";
+  return JSON.stringify(
+    buildEstimateRequest(state, calc, { segmentFallback: preview }),
+  );
 }
 
 export function buildEstimateRequest(
   state: RepairWizardState,
   calc: RepairCalculatorRef,
+  options?: { segmentFallback?: boolean },
 ): RepairEstimateRequest {
+  let answersObj = buildCalculatorAnswers(state);
+  if (options?.segmentFallback && !answersObj.segment) {
+    const fallback = previewSegmentId(calc);
+    if (fallback) answersObj = { ...answersObj, segment: fallback };
+  }
   const answers = toApiCalculatorAnswers(
-    buildCalculatorAnswers(state),
+    answersObj,
     calc.locality?.otherCityId ?? "other",
   );
   const hasPlan =
@@ -350,9 +407,10 @@ export function buildEstimateRequest(
 export function buildCreatePayload(
   state: RepairWizardState,
   calc: RepairCalculatorRef,
+  navigator: RepairNavigatorRef,
   clientLabel: string,
 ): CreateRepairProjectBody {
-  const works = state.works ? [...state.works] : [];
+  const works = [...resolveWizardWorks(state, navigator, calc)];
   const body: CreateRepairProjectBody = {
     calculatorAnswers: buildEstimateRequest(state, calc).calculatorAnswers,
     plan: toApiPlan(state.plan),

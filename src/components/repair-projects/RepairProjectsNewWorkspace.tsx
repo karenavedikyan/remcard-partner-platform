@@ -27,7 +27,9 @@ import {
   objReady,
   presetWorks,
   shouldAutoAdvanceQuestion,
+  isLatestEstimateSeq,
   validateWizardCreate,
+  validateWizardWorks,
   visibleWizardQuestions,
   wizardStages,
   workFinishDateForWizard,
@@ -45,8 +47,21 @@ const LOAD_ERROR = "Не удалось загрузить данные маст
 const GENERIC_CREATE_ERROR = "Не удалось создать проект. Проверьте данные и повторите.";
 
 type Props = {
-  pageEyebrow: string;
+  pageEyebrow?: string;
 };
+
+function scrollWizardIntoView(el: HTMLElement | null) {
+  if (!el) return;
+  const topbar = document.querySelector("header[class*='topbar'], [class*='topbar']");
+  const headerH = topbar instanceof HTMLElement ? topbar.getBoundingClientRect().height : 76;
+  const offset = headerH + 16;
+  const top = el.getBoundingClientRect().top + window.scrollY - offset;
+  try {
+    window.scrollTo({ top: Math.max(0, top), behavior: "auto" });
+  } catch {
+    /* jsdom */
+  }
+}
 
 function PlanStepSkeleton() {
   return (
@@ -58,7 +73,7 @@ function PlanStepSkeleton() {
   );
 }
 
-export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
+export function RepairProjectsNewWorkspace(_props: Props) {
   const router = useRouter();
   const [calc, setCalc] = useState<RepairCalculatorRef | null>(null);
   const [navigator, setNavigator] = useState<RepairNavigatorRef | null>(null);
@@ -113,8 +128,8 @@ export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
   );
 
   const estimateDepsKey = useMemo(
-    () => (calc ? buildEstimateDepsKey(state, calc) : ""),
-    [calc, state.obj, state.plan],
+    () => (calc ? buildEstimateDepsKey(state, calc, state.step) : ""),
+    [calc, state.obj, state.plan, state.step],
   );
 
   const refreshEstimate = useCallback(
@@ -133,7 +148,7 @@ export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
         const estimate = await postRepairEstimate(buildEstimateRequest(snapshot, calc), {
           signal: ac.signal,
         });
-        if (seq !== estimateSeq.current) return;
+        if (!isLatestEstimateSeq(seq, estimateSeq.current)) return;
         setState((s) => ({
           ...s,
           estimate,
@@ -142,7 +157,7 @@ export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
         }));
       } catch (caught) {
         if (caught instanceof DOMException && caught.name === "AbortError") return;
-        if (seq !== estimateSeq.current) return;
+        if (!isLatestEstimateSeq(seq, estimateSeq.current)) return;
         const message =
           caught instanceof RemcardApiError && caught.status === 400
             ? caught.message
@@ -181,7 +196,7 @@ export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
 
   useEffect(() => {
     setWqAutoAfterPick(false);
-    wizardRef.current?.scrollIntoView?.({ block: "start" });
+    scrollWizardIntoView(wizardRef.current);
     const focusEl = wizardRef.current?.querySelector<HTMLElement>(
       ".rt-q-title, .rt-plan h3, .rt-est strong, .rt-seg",
     );
@@ -204,13 +219,22 @@ export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
       setState((s) => ({ ...s, error: validationError }));
       return;
     }
+    if (!navigator) {
+      setState((s) => ({ ...s, error: LOAD_ERROR }));
+      return;
+    }
+    const worksError = validateWizardWorks(state, navigator, calc!);
+    if (worksError) {
+      setState((s) => ({ ...s, error: worksError }));
+      return;
+    }
     createInFlight.current = true;
     setCreating(true);
     setState((s) => ({ ...s, error: "" }));
     try {
       const clientLabel =
         clients.find((c) => c.appealId === state.clientAppealId)?.label ?? "";
-      const payload = buildCreatePayload(state, calc!, clientLabel);
+      const payload = buildCreatePayload(state, calc!, navigator, clientLabel);
       const created = await createRepairProject(payload);
       const href = `${repairProjectAfterCreatePath(created.id)}?created=${encodeURIComponent(created.name)}`;
       router.push(href);
@@ -255,7 +279,6 @@ export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
 
   return (
     <>
-      <p className="eyebrow">{pageEyebrow}</p>
       <div className="stack rt-section" data-testid="routes-section" data-rt-view="new">
         <Link href="/projects" className="rt-back">
           <RtIconByName name="arrow-left" />

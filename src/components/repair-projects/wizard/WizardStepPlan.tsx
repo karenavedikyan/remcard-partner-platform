@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/Button";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
+import { RtDeferredInput } from "@/components/repair-projects/RtDeferredInput";
 import { RtField, RtInput } from "@/components/repair-projects/RtField";
 import {
   displayCityLabel,
@@ -91,6 +92,7 @@ export function WizardStepPlan({
   const cur = estimate.comparison.find((c) => c.id === obj.segment);
   const placeholder = estimate.defaultName || objName(obj, calc.cities, calc.rooms);
   const customLines = obj.custom.filter((c) => c.on);
+  const customOnCount = customLines.length;
   const displayTotal = estimate.displayTotal;
   const changed = estimate.planChanged;
   const touched = estimate.planTouched;
@@ -251,16 +253,17 @@ export function WizardStepPlan({
                   <div className="rt-planedit" data-testid="rt-plan-editor">
                     <div className="rt-planedit-sum">
                       <RtField label="Сумма этапа, ₽">
-                        <RtInput
+                        <RtDeferredInput
                           className="rt-num"
                           inputMode="numeric"
+                          inputKey={bar.id}
                           value={String(base)}
                           placeholder={String(bar.calcTotal)}
-                          onChange={(e) => {
-                            const raw = Number(e.target.value.replace(/\s/g, "")) || 0;
+                          onValueChange={(raw) => {
+                            const num = Number(raw.replace(/\s/g, "")) || 0;
                             onPlanChange({
                               ...plan,
-                              own: { ...plan.own, [bar.id]: raw },
+                              own: { ...plan.own, [bar.id]: num },
                             });
                           }}
                         />
@@ -412,7 +415,7 @@ export function WizardStepPlan({
                 data-testid="rt-planbar-custom"
               >
                 <span className="rt-ico">
-                  <RtIconByName name="circle" />
+                  <RtIconByName name="file-text" />
                 </span>
                 <span className="rt-planbar-name">
                   <strong>{c.label}</strong>
@@ -464,7 +467,7 @@ export function WizardStepPlan({
           ) : null}
           {estimate.extra ? (
             <div>
-              <span>Свои пункты</span>
+              <span>Свои пункты{customOnCount ? ` (${customOnCount})` : ""}</span>
               <b>{formatRub(estimate.extra)}</b>
             </div>
           ) : null}
