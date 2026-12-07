@@ -73,7 +73,37 @@ export type RepairEstimateComparisonRow = {
   total: number;
   perM2: number;
   days: number;
+  daysLabel?: string;
   popular?: boolean;
+};
+
+export type RepairPlanBar = {
+  id: string;
+  name: string;
+  icon: string;
+  days: number;
+  calcTotal: number;
+  work: number;
+  material: number;
+  own: boolean;
+  base: number;
+  items: RepairPlanItem[];
+  add: number;
+  total: number;
+  percent: number;
+};
+
+export type RepairExclRow = {
+  text: string;
+  on: boolean;
+  own?: boolean;
+};
+
+export type RepairEstimateSummary = {
+  reserve: number;
+  perM2: number;
+  turnkey: number;
+  durationLabel: string;
 };
 
 export type RepairEstimateResponse = {
@@ -106,7 +136,15 @@ export type RepairEstimateResponse = {
   /** Sum of selected stages (server-computed for step 3 summary). */
   mineStagesTotal?: number;
   planChanged: boolean;
-  condRows?: RepairPlanConditionView[];
+  planTouched: boolean;
+  plan: RepairPlanEdits;
+  planBars: RepairPlanBar[];
+  condRows: RepairPlanConditionView[];
+  exclRows: RepairExclRow[];
+  summary: RepairEstimateSummary;
+  defaultName: string;
+  objectSummary: string;
+  placeLabel: string;
 };
 
 export type RepairPlanConditionView = RepairPlanCondition & {
@@ -135,6 +173,15 @@ export type RepairCalculatorRef = {
     value: number;
     off?: boolean;
   }>;
+  kinds: Record<string, { label: string; whole?: boolean; works: string[] }>;
+  limits: { areaMin: number; areaMax: number; roomsMin: number; roomsMax: number };
+  locality: {
+    otherCityId: string;
+    nameMax: number;
+    regionMax: number;
+    pricingCity: string;
+    caveat: string;
+  };
 };
 
 export type RepairNavigatorWork = {
@@ -152,29 +199,14 @@ export type RepairNavigatorStage = {
 };
 
 export type RepairNavigatorRef = {
-  stagesL1: Array<{ id: string; title: string; applicableTo: string[] }>;
-  stageEstimates: Array<{
-    stageId: string;
-    workPricePerM2: Record<string, number>;
-    materialPricePerM2: Record<string, number>;
-    durationDays: Record<string, number>;
-  }>;
-  roomStages: Record<string, string[]>;
+  objectType: string;
+  roomType: string | null;
   stages: RepairNavigatorStage[];
-  kinds: Record<
-    string,
-    {
-      label: string;
-      whole?: boolean;
-      works: string[];
-      default?: boolean;
-    }
-  >;
 };
 
 export type RepairEstimateRequest = {
-  answers: CalculatorObjectAnswers;
-  plan: RepairPlanEdits;
+  calculatorAnswers: Record<string, unknown>;
+  plan?: Record<string, unknown>;
 };
 
 export type RepairProjectScope = "whole" | "part";
@@ -219,27 +251,26 @@ export type RepairWizardState = {
   planDraft: { label: string; sum: string; err: string };
   condOpen: boolean;
   exclOpen: boolean;
+  condDraft: { label: string; value: string; kind: string; err: string };
+  exclDraft: { text: string; err: string };
 };
 
 export type CreateRepairProjectBody = {
-  name: string;
-  calculatorAnswers: CalculatorObjectAnswers;
-  plan: RepairPlanEdits;
-  projectScope: RepairProjectScope;
-  specializationKind: string;
+  calculatorAnswers: Record<string, unknown>;
+  plan?: Record<string, unknown>;
   workIds: string[];
-  customer:
-    | { mode: "later" }
-    | { mode: "existing"; appealId: string }
-    | {
-        mode: "new";
-        kind: WizardCustomerKind;
-        title: string;
-        members: Array<{ name: string; main: boolean }>;
-      };
+  name?: string;
+  scope: RepairProjectScope;
+  specializationKind: string;
   address?: string;
-  startDate?: string;
-  finishDate?: string;
+  workStartDate?: string;
+  workFinishDate?: string;
+  customer?: {
+    mode: "existing" | "new";
+    kind?: WizardCustomerKind;
+    title?: string;
+    members?: Array<{ name: string; main?: boolean }>;
+  };
 };
 
 export type CreateRepairProjectResponse = {

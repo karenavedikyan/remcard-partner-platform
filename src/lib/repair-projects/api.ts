@@ -5,6 +5,14 @@ import {
   wizardClientLabel,
 } from "@/lib/repair-projects/wizard-mapper";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
+import {
+  mapCalculatorWire,
+  mapEstimateWire,
+  mapNavigatorWire,
+  type CalculatorWire,
+  type EstimateWire,
+  type NavigatorWire,
+} from "@/lib/repair-projects/wizard-api";
 import type {
   CreateRepairProjectBody,
   CreateRepairProjectResponse,
@@ -15,32 +23,50 @@ import type {
   WizardClientOption,
 } from "@/lib/repair-projects/wizard-types";
 
+const CALCULATOR_PATH = "/api/pro/repair-projects/reference/calculator";
+const NAVIGATOR_PATH = "/api/pro/repair-projects/reference/navigator";
+const ESTIMATE_PATH = "/api/pro/repair-projects/estimate";
+
 export async function fetchRepairProjects(): Promise<RepairProjectListResponse> {
   return remcardFetch<RepairProjectListResponse>("/api/pro/repair-projects");
 }
 
 export async function fetchCalculatorRef(): Promise<RepairCalculatorRef> {
-  return remcardFetch<RepairCalculatorRef>("/api/pro/repair-projects/calculator");
+  const wire = await remcardFetch<CalculatorWire>(CALCULATOR_PATH);
+  return mapCalculatorWire(wire);
 }
 
-export async function fetchNavigatorRef(): Promise<RepairNavigatorRef> {
-  return remcardFetch<RepairNavigatorRef>("/api/pro/repair-projects/navigator");
+export async function fetchNavigatorRef(
+  objectType: string,
+  roomType: string | null,
+): Promise<RepairNavigatorRef> {
+  const params = new URLSearchParams({ objectType });
+  if (roomType) params.set("roomType", roomType);
+  const wire = await remcardFetch<NavigatorWire>(`${NAVIGATOR_PATH}?${params.toString()}`);
+  return mapNavigatorWire(wire);
 }
 
-export async function postRepairEstimate(body: RepairEstimateRequest): Promise<RepairEstimateResponse> {
-  return remcardFetch<RepairEstimateResponse>("/api/pro/repair-projects/estimate", {
+export async function postRepairEstimate(
+  body: RepairEstimateRequest,
+): Promise<RepairEstimateResponse> {
+  const wire = await remcardFetch<EstimateWire>(ESTIMATE_PATH, {
     method: "POST",
     body,
   });
+  return mapEstimateWire(wire);
 }
 
 export async function createRepairProject(
   body: CreateRepairProjectBody,
 ): Promise<CreateRepairProjectResponse> {
-  return remcardFetch<CreateRepairProjectResponse>("/api/pro/repair-projects", {
+  const wire = await remcardFetch<{ r: { id: string; name?: string } }>("/api/pro/repair-projects", {
     method: "POST",
     body,
   });
+  return {
+    id: wire.r.id,
+    name: wire.r.name ?? body.name ?? "Проект",
+  };
 }
 
 /** Clients picker — same visible label as ReceivingAppealsProfTable primary name cell. */

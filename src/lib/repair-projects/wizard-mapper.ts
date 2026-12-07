@@ -1,3 +1,7 @@
+import {
+  toApiCalculatorAnswers,
+  toApiPlan,
+} from "@/lib/repair-projects/wizard-api";
 import type {
   CalculatorObjectAnswers,
   CreateRepairProjectBody,
@@ -5,6 +9,7 @@ import type {
   RepairEstimateRequest,
   RepairNavigatorRef,
   RepairNavigatorStage,
+  RepairPlanBar,
   RepairWizardState,
   WizardClientOption,
 } from "@/lib/repair-projects/wizard-types";
@@ -108,6 +113,8 @@ export function freshWizardState(): RepairWizardState {
     planDraft: { label: "", sum: "", err: "" },
     condOpen: false,
     exclOpen: false,
+    condDraft: { label: "", value: "", kind: "add-rub", err: "" },
+    exclDraft: { text: "", err: "" },
   };
 }
 
@@ -205,37 +212,19 @@ export function shouldAutoAdvanceQuestion(
   return questionAuto(q, obj) && questionValid(q, obj, cities) && !q.last;
 }
 
-export function objStageIds(
-  obj: CalculatorObjectAnswers,
-  navigator: RepairNavigatorRef,
-): Set<string> {
-  const roomList =
-    obj.scope === "room" && obj.roomType ? navigator.roomStages[obj.roomType] ?? [] : null;
-  return new Set(
-    navigator.stagesL1
-      .filter(
-        (s) =>
-          obj.objectType &&
-          s.applicableTo.includes(obj.objectType) &&
-          (obj.scope !== "room" || !obj.roomType || roomList?.includes(s.id)),
-      )
-      .map((s) => s.id),
-  );
-}
-
 export function wizardStages(
-  obj: CalculatorObjectAnswers,
+  _obj: CalculatorObjectAnswers,
   navigator: RepairNavigatorRef,
 ): RepairNavigatorStage[] {
-  const ids = objStageIds(obj, navigator);
-  return navigator.stages.filter((st) => ids.has(st.id));
+  return navigator.stages;
 }
 
 export function presetWorks(
   state: Pick<RepairWizardState, "scope" | "kind" | "obj">,
   navigator: RepairNavigatorRef,
+  calc: RepairCalculatorRef,
 ): Set<string> {
-  const kind = navigator.kinds[state.kind];
+  const kind = calc.kinds[state.kind];
   const allowed = new Set(
     wizardStages(state.obj, navigator).flatMap((st) => st.works.map((w) => w.id)),
   );
@@ -243,9 +232,19 @@ export function presetWorks(
   return new Set((kind?.works ?? []).filter((id) => allowed.has(id)));
 }
 
-export function defaultSpecializationKind(navigator: RepairNavigatorRef): string {
-  const entry = Object.entries(navigator.kinds).find(([, v]) => v.default);
-  return entry?.[0] ?? "foreman";
+export function defaultSpecializationKind(calc: RepairCalculatorRef): string {
+  if (calc.kinds.foreman) return "foreman";
+  return Object.keys(calc.kinds)[0] ?? "foreman";
+}
+
+export function sumPickedStageTotals(
+  planBars: RepairPlanBar[],
+  stages: RepairNavigatorStage[],
+  works: Set<string>,
+): number {
+  return stages
+    .filter((st) => st.works.some((w) => works.has(w.id)))
+    .reduce((acc, st) => acc + (planBars.find((b) => b.id === st.id)?.total ?? 0), 0);
 }
 
 export function objName(obj: CalculatorObjectAnswers, cities: RepairCalculatorRef["cities"]): string {
@@ -274,31 +273,46 @@ export function buildCalculatorAnswers(state: RepairWizardState): CalculatorObje
   };
 }
 
-export function buildEstimateRequest(state: RepairWizardState): RepairEstimateRequest {
+export function buildEstimateRequest(
+  state: RepairWizardState,
+  calc: RepairCalculatorRef,
+): RepairEstimateRequest {
+  const answers = toApiCalculatorAnswers(
+    buildCalculatorAnswers(state),
+    calc.locality?.otherCityId ?? "other",
+  );
+  const hasPlan =
+    Object.keys(state.plan.own).length > 0 ||
+    Object.keys(state.plan.items).length > 0 ||
+    Object.keys(state.plan.conds).length > 0 ||
+    state.plan.condsOwn.length > 0 ||
+    state.plan.exclOff.length > 0 ||
+    state.plan.exclOwn.length > 0;
   return {
-    answers: buildCalculatorAnswers(state),
-    plan: {
-      own: { ...state.plan.own },
-      items: Object.fromEntries(
-        Object.entries(state.plan.items).map(([k, v]) => [k, v.map((x) => ({ ...x }))]),
-      ),
-      conds: { ...state.plan.conds },
-      condsOwn: state.plan.condsOwn.map((c) => ({ ...c })),
-      exclOff: [...state.plan.exclOff],
-      exclOwn: [...state.plan.exclOwn],
-    },
+    calculatorAnswers: answers,
+    ...(hasPlan ? { plan: toApiPlan(state.plan) } : {}),
   };
 }
 
-export function buildCreatePayload(state: RepairWizardState): CreateRepairProjectBody {
-  const name = state.nameTouched && state.name.trim() ? state.name.trim() : "";
+export function buildCreatePayload(
+  state: RepairWizardState,
+  calc: RepairCalculatorRef,
+  clientLabel: string,
+): CreateRepairProjectBody {
   const works = state.works ? [...state.works] : [];
-  let customer: CreateRepairProjectBody["customer"];
-  if (state.custMode === "later") {
-    customer = { mode: "later" };
-  } else if (state.custMode === "existing") {
-    customer = { mode: "existing", appealId: state.clientAppealId };
-  } else {
+  const body: CreateRepairProjectBody = {
+    calculatorAnswers: buildEstimateRequest(state, calc).calculatorAnswers,
+    plan: toApiPlan(state.plan),
+    scope: state.scope,
+    specializationKind: state.kind,
+    workIds: works,
+    address: state.address.trim() || undefined,
+    workStartDate: state.start || undefined,
+    workFinishDate: state.finish || undefined,
+  };
+  if (state.nameTouched && state.name.trim()) body.name = state.name.trim();
+
+  if (state.custMode === "new") {
     const members = state.members
       .map((m) => ({ name: m.name.trim(), main: m.main }))
       .filter((m) => m.name);
@@ -307,26 +321,23 @@ export function buildCreatePayload(state: RepairWizardState): CreateRepairProjec
       state.custKind === "org"
         ? state.org.trim() || "Организация"
         : members.map((m) => m.name).join(", ") || "Заказчик";
-    customer = {
+    body.customer = {
       mode: "new",
       kind: state.custKind === "group" && members.length < 2 ? "person" : state.custKind,
       title,
       members: members.length ? members : [{ name: title, main: true }],
     };
+  } else if (state.custMode === "existing" && clientLabel.trim()) {
+    const title = clientLabel.trim();
+    body.customer = {
+      mode: "existing",
+      kind: "person",
+      title,
+      members: [{ name: title, main: true }],
+    };
   }
 
-  return {
-    name,
-    calculatorAnswers: buildCalculatorAnswers(state),
-    plan: buildEstimateRequest(state).plan,
-    projectScope: state.scope,
-    specializationKind: state.kind,
-    workIds: works,
-    customer,
-    address: state.address.trim() || undefined,
-    startDate: state.start || undefined,
-    finishDate: state.finish || undefined,
-  };
+  return body;
 }
 
 export function wizardClientLabel(row: {

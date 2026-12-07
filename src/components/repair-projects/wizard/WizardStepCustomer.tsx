@@ -62,7 +62,9 @@ export function WizardStepCustomer({
   onStart,
   onFinish,
 }: Props) {
-  const city = displayCityLabel(obj, calc.cities);
+  const placeLabel = estimate.placeLabel || displayCityLabel(obj, calc.cities);
+  const durationHint =
+    estimate.summary?.durationLabel ?? durationRange(estimate.dmin, estimate.dmax);
   const modes: Array<[WizardCustomerMode, string]> = [
     ["existing", "Из моих клиентов"],
     ["new", "Новый заказчик"],
@@ -209,7 +211,7 @@ export function WizardStepCustomer({
         <p className="rt-label">Адрес и сроки</p>
         <div className="rt-form rt-form--addr">
           <RtField
-            label={`Адрес объекта · ${city}`}
+            label={`Адрес объекта · ${placeLabel}`}
             hint="Можно добавить позже. Вы вносите адрес сами. Его увидят заказчик и специалисты, которым вы поручите этапы. Больше никто."
           >
             <RtInput
@@ -225,8 +227,7 @@ export function WizardStepCustomer({
             <span className="rt-tipfield-label">Сдача объекта</span>
             <RtInput type="date" value={finish} onChange={(e) => onFinish(e.target.value)} />
             <span className="rt-tip" role="tooltip">
-              По расчёту работы займут {durationRange(estimate.dmin, estimate.dmax)}. Дату можно
-              поправить.
+              По расчёту работы займут {durationHint}. Дату можно поправить.
             </span>
           </label>
         </div>
