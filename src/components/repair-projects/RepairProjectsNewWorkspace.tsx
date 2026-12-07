@@ -60,19 +60,24 @@ export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
   const loadRefs = useCallback(async () => {
     setLoadError(null);
     try {
-      const [c, n, clientRows] = await Promise.all([
-        fetchCalculatorRef(),
-        fetchNavigatorRef(),
-        fetchWizardClients(),
-      ]);
+      const [c, clientRows] = await Promise.all([fetchCalculatorRef(), fetchWizardClients()]);
       setCalc(c);
-      setNavigator(n);
       setClients(clientRows);
       setState((prev) => ({
         ...prev,
-        kind: defaultSpecializationKind(n),
+        kind: defaultSpecializationKind(c),
         clientAppealId: clientRows[0]?.appealId ?? "",
+        custMode: clientRows.length ? "existing" : "new",
       }));
+    } catch {
+      setLoadError(LOAD_ERROR);
+    }
+  }, []);
+
+  const loadNavigator = useCallback(async (objectType: string, roomType: string | null) => {
+    try {
+      const n = await fetchNavigatorRef(objectType, roomType);
+      setNavigator(n);
     } catch {
       setLoadError(LOAD_ERROR);
     }
@@ -93,17 +98,24 @@ export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
       return;
     }
     try {
-      const estimate = await postRepairEstimate(buildEstimateRequest(next));
+      const estimate = await postRepairEstimate(buildEstimateRequest(next, calc));
       setState((s) => ({
         ...s,
         estimate,
+        plan: estimate.plan ?? s.plan,
+        name: s.nameTouched ? s.name : estimate.defaultName ?? s.name,
         finish:
           s.finishTouched || s.finish
             ? s.finish
-            : defaultFinishFromEstimate(estimate.dmax),
+            : defaultFinishFromEstimate(estimate.dmax, s.start),
+        error: "",
       }));
-    } catch {
-      setState((s) => ({ ...s, error: "Не удалось пересчитать смету. Повторите." }));
+    } catch (caught) {
+      const message =
+        caught instanceof RemcardApiError && caught.status === 400
+          ? caught.message
+          : "Не удалось пересчитать смету. Повторите.";
+      setState((s) => ({ ...s, error: message }));
     }
   }, [calc]);
 
@@ -116,6 +128,14 @@ export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
     },
     [refreshEstimate],
   );
+
+  useEffect(() => {
+    if (!calc || !state.obj.objectType) return;
+    void loadNavigator(
+      state.obj.objectType,
+      state.obj.scope === "room" ? state.obj.roomType : null,
+    );
+  }, [calc, state.obj.objectType, state.obj.roomType, state.obj.scope, loadNavigator]);
 
   useEffect(() => {
     if (!calc) return;
@@ -142,7 +162,9 @@ export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
     setCreating(true);
     setState((s) => ({ ...s, error: "" }));
     try {
-      const payload = buildCreatePayload(state);
+      const clientLabel =
+        clients.find((c) => c.appealId === state.clientAppealId)?.label ?? "";
+      const payload = buildCreatePayload(state, calc!, clientLabel);
       const created = await createRepairProject(payload);
       const href = `${repairProjectAfterCreatePath(created.id)}?created=${encodeURIComponent(created.name)}`;
       router.push(href);
@@ -169,12 +191,19 @@ export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
     );
   }
 
-  if (!calc || !navigator) {
+  if (!calc) {
     return <p className="muted">Загрузка мастера…</p>;
   }
 
-  const stages = wizardStages(state.obj, navigator);
-  const works = state.works ?? presetWorks(state, navigator);
+  if (state.step >= 3 && !navigator) {
+    return <p className="muted">Загрузка этапов навигатора…</p>;
+  }
+
+  const stages = navigator ? wizardStages(state.obj, navigator) : [];
+  const works =
+    state.step >= 3 && navigator
+      ? state.works ?? presetWorks(state, navigator, calc)
+      : state.works ?? new Set<string>();
 
   return (
   <>
@@ -259,7 +288,9 @@ export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
         {state.step === 2 && state.estimate ? (
           <WizardStepPlan
             calc={calc}
-            navigator={navigator}
+            navigator={
+              navigator ?? { objectType: state.obj.objectType ?? "", roomType: null, stages: [] }
+            }
             obj={state.obj}
             plan={state.plan}
             estimate={state.estimate}
@@ -288,15 +319,24 @@ export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
             onResetPlan={() =>
               setState((s) => ({
                 ...s,
-                plan: { own: {}, items: {}, conds: {}, condsOwn: [], exclOff: [], exclOwn: [] },
+                plan: { ...s.plan, own: {}, items: {} },
                 error: "",
               }))
             }
+            condFormOpen={state.condOpen}
+            condDraft={state.condDraft}
+            exclOpen={state.exclOpen}
+            exclDraft={state.exclDraft}
+            onCondFormOpen={(condOpen) => setState((s) => ({ ...s, condOpen }))}
+            onCondDraftChange={(condDraft) => setState((s) => ({ ...s, condDraft }))}
+            onExclOpen={(exclOpen) => setState((s) => ({ ...s, exclOpen }))}
+            onExclDraftChange={(exclDraft) => setState((s) => ({ ...s, exclDraft }))}
           />
         ) : null}
 
-        {state.step === 3 && state.estimate ? (
+        {state.step === 3 && state.estimate && navigator ? (
           <WizardStepStages
+            calc={calc}
             navigator={navigator}
             obj={state.obj}
             estimate={state.estimate}
@@ -309,7 +349,7 @@ export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
               setState((s) => ({
                 ...s,
                 scope,
-                works: presetWorks({ ...s, scope }, navigator),
+                works: presetWorks({ ...s, scope }, navigator!, calc),
                 error: "",
               }))
             }
@@ -317,13 +357,13 @@ export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
               setState((s) => ({
                 ...s,
                 kind,
-                works: presetWorks({ ...s, kind }, navigator),
+                works: presetWorks({ ...s, kind }, navigator!, calc),
                 error: "",
               }))
             }
             onToggleWork={(workId) =>
               setState((s) => {
-                const base = new Set(s.works ?? presetWorks(s, navigator));
+                const base = new Set(s.works ?? presetWorks(s, navigator!, calc));
                 if (base.has(workId)) base.delete(workId);
                 else base.add(workId);
                 return { ...s, works: base, error: "" };
@@ -352,7 +392,17 @@ export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
             onMembers={(members) => setState((s) => ({ ...s, members, error: "" }))}
             onOrg={(org) => setState((s) => ({ ...s, org, error: "" }))}
             onAddress={(address) => setState((s) => ({ ...s, address, error: "" }))}
-            onStart={(start) => setState((s) => ({ ...s, start, error: "" }))}
+            onStart={(start) =>
+              setState((s) => ({
+                ...s,
+                start,
+                finish:
+                  s.finishTouched || !s.estimate
+                    ? s.finish
+                    : defaultFinishFromEstimate(s.estimate.dmax, start),
+                error: "",
+              }))
+            }
             onFinish={(finish) => setState((s) => ({ ...s, finish, finishTouched: true, error: "" }))}
           />
         ) : null}
@@ -378,7 +428,16 @@ export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
                 variant={state.step === 2 ? "secondary" : "primary"}
                 data-testid="rt-wiz-next"
                 disabled={state.step === 2 && !state.estimate}
-                onClick={() => goToStep((state.step + 1) as RepairWizardState["step"])}
+                onClick={() => {
+                  if (state.step === 3 && works.size === 0) {
+                    setState((s) => ({
+                      ...s,
+                      error: "Отметьте хотя бы одну работу, за которую отвечаете.",
+                    }));
+                    return;
+                  }
+                  goToStep((state.step + 1) as RepairWizardState["step"]);
+                }}
               >
                 {state.step === 2 ? "Дальше: мои этапы" : "Дальше"}
               </Button>
@@ -399,7 +458,12 @@ export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
   );
 }
 
-function defaultFinishFromEstimate(dmax: number): string {
+function defaultFinishFromEstimate(dmax: number, startIso: string): string {
+  if (startIso) {
+    const d = new Date(`${startIso}T12:00:00`);
+    d.setDate(d.getDate() + Math.max(1, Math.round(dmax)));
+    return d.toISOString().slice(0, 10);
+  }
   const d = new Date();
   d.setDate(d.getDate() + Math.max(1, Math.round(dmax)));
   return d.toISOString().slice(0, 10);

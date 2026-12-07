@@ -4,15 +4,18 @@ import { RtLucide } from "@/components/repair-projects/RtLucide";
 import { RtNote } from "@/components/repair-projects/RtNote";
 import { RtRadio, RtChoice } from "@/components/repair-projects/RtChoice";
 import { RtField } from "@/components/repair-projects/RtField";
+import { sumPickedStageTotals } from "@/lib/repair-projects/wizard-mapper";
 import { daysRu, durationRange, moneyShort } from "@/lib/repair-projects/format";
 import type {
   CalculatorObjectAnswers,
+  RepairCalculatorRef,
   RepairEstimateResponse,
   RepairNavigatorRef,
   RepairProjectScope,
 } from "@/lib/repair-projects/wizard-types";
 
 type Props = {
+  calc: RepairCalculatorRef;
   navigator: RepairNavigatorRef;
   obj: CalculatorObjectAnswers;
   estimate: RepairEstimateResponse;
@@ -27,6 +30,7 @@ type Props = {
 };
 
 export function WizardStepStages({
+  calc,
   navigator,
   obj,
   estimate,
@@ -39,11 +43,12 @@ export function WizardStepStages({
   onKindChange,
   onToggleWork,
 }: Props) {
-  const sums = new Map(estimate.breakdown.map((b) => [b.id, b]));
+  const planBars = estimate.planBars ?? [];
+  const barById = new Map(planBars.map((b) => [b.id, b]));
   const estAll = estimate.displayTotal;
   const mine = stages.filter((st) => st.works.some((w) => works.has(w.id)));
-  const mineSum = estimate.mineStagesTotal;
-  const changed = estimate.planChanged;
+  const mineSum = sumPickedStageTotals(planBars, stages, works);
+  const changed = estimate.planTouched;
 
   return (
     <>
@@ -60,7 +65,8 @@ export function WizardStepStages({
               : `${moneyShort(estimate.min)} – ${moneyShort(estimate.max)}`}
           </strong>
           <span>
-            {obj.objectType ?? "Объект"} · срок {durationRange(estimate.dmin, estimate.dmax)}
+            {estimate.objectSummary} · срок{" "}
+            {estimate.summary?.durationLabel ?? durationRange(estimate.dmin, estimate.dmax)}
           </span>
         </div>
         <button type="button" className="btn rt-btn-sm" onClick={onEditAnswers}>
@@ -103,12 +109,13 @@ export function WizardStepStages({
       <div className="rt-form rt-form--one">
         <RtField label="Специализация">
           <select value={kind} onChange={(e) => onKindChange(e.target.value)}>
-            {Object.entries(navigator.kinds).map(([key, v]) => (
+            {Object.entries(calc.kinds).map(([key, v]) => (
               <option key={key} value={key}>
                 {v.label}
               </option>
             ))}
           </select>
+          <small>Отметьте или снимите работы — список можно менять и после создания.</small>
         </RtField>
       </div>
 
@@ -117,7 +124,7 @@ export function WizardStepStages({
         <div className="rt-stagepick">
           {stages.map((st) => {
             const selected = st.works.filter((w) => works.has(w.id)).length;
-            const sum = sums.get(st.id);
+            const bar = barById.get(st.id);
             return (
               <div key={st.id} className={`rt-stagepick-row ${selected ? "is-on" : ""}`}>
                 <div className="rt-stagepick-name">
@@ -131,10 +138,10 @@ export function WizardStepStages({
                         ? `Мои работы: ${selected} из ${st.works.length}`
                         : "Не моя часть"}
                     </small>
-                    {sum ? (
+                    {bar ? (
                       <small className="rt-stagepick-plan">
-                        {sum.total ? `≈ ${moneyShort(sum.total)} · ` : ""}
-                        {daysRu(sum.days)}
+                        {bar.total ? `≈ ${moneyShort(bar.total)} · ` : ""}
+                        {daysRu(bar.days)}
                       </small>
                     ) : null}
                   </div>
@@ -176,7 +183,7 @@ export function WizardStepStages({
           ) : (
             <>
               Этапов с вашими работами: {mine.length} из {stages.length}.
-              {mineSum != null ? (
+              {mineSum > 0 ? (
                 <>
                   {" "}
                   По расчёту эти этапы целиком: <strong>≈ {moneyShort(mineSum)}</strong> из{" "}

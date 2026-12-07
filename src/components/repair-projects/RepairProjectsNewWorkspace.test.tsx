@@ -64,12 +64,22 @@ const calcRef: RepairCalculatorRef = {
   reservePercent: 10,
   exclusions: [],
   priceConditions: [],
+  kinds: {
+    foreman: { label: "Прораб", whole: true, works: ["electric", "plumbing"] },
+  },
+  limits: { areaMin: 10, areaMax: 500, roomsMin: 1, roomsMax: 20 },
+  locality: {
+    otherCityId: "other",
+    nameMax: 100,
+    regionMax: 100,
+    pricingCity: "krasnodar",
+    caveat: "",
+  },
 };
 
 const navigatorRef: RepairNavigatorRef = {
-  stagesL1: [{ id: "L1-7", title: "Инженерия", applicableTo: ["apartment-new"] }],
-  stageEstimates: [],
-  roomStages: {},
+  objectType: "apartment-new",
+  roomType: null,
   stages: [
     {
       id: "L1-7",
@@ -78,7 +88,6 @@ const navigatorRef: RepairNavigatorRef = {
       works: [{ id: "electric", name: "Электрика", calc: ["electrical"] }],
     },
   ],
-  kinds: { foreman: { label: "Прораб", whole: true, works: [], default: true } },
 };
 
 const estimateStub: RepairEstimateResponse = {
@@ -137,6 +146,31 @@ const estimateStub: RepairEstimateResponse = {
   condSum: 0,
   displayTotal: 900_000,
   planChanged: false,
+  planTouched: false,
+  plan: { own: {}, items: {}, conds: {}, condsOwn: [], exclOff: [], exclOwn: [] },
+  planBars: [
+    {
+      id: "L1-7",
+      name: "Инженерия",
+      icon: "zap",
+      days: 30,
+      calcTotal: 900_000,
+      work: 450_000,
+      material: 450_000,
+      own: false,
+      base: 900_000,
+      items: [],
+      add: 0,
+      total: 900_000,
+      percent: 100,
+    },
+  ],
+  condRows: [],
+  exclRows: [],
+  summary: { reserve: 90_000, perM2: 15_000, turnkey: 900_000, durationLabel: "2–3 месяца" },
+  defaultName: "Квартира 64 м² · Краснодар",
+  objectSummary: "Квартира · 64 м² · 2 комнаты · Краснодар",
+  placeLabel: "Краснодар",
 };
 
 async function completeObjectQuestions(user: ReturnType<typeof userEvent.setup>) {

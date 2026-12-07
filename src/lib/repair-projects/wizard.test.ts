@@ -13,14 +13,36 @@ import {
 } from "@/lib/repair-projects/wizard-mapper";
 import type { RepairCalculatorRef, RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 
-const calcCities: RepairCalculatorRef["cities"] = [
-  { id: "krasnodar", label: "Краснодар", cost: 1 },
-];
+const calcStub: RepairCalculatorRef = {
+  cities: [{ id: "krasnodar", label: "Краснодар", cost: 1 }],
+  objectTypes: [],
+  stages: [],
+  segments: [],
+  styles: [],
+  options: [],
+  furniture: [],
+  appliances: [],
+  rooms: [],
+  reservePercent: 10,
+  exclusions: [],
+  priceConditions: [],
+  kinds: {
+    foreman: { label: "Прораб", whole: true, works: [] },
+    electric: { label: "Электрик", works: ["electric", "light"] },
+  },
+  limits: { areaMin: 10, areaMax: 500, roomsMin: 1, roomsMax: 20 },
+  locality: {
+    otherCityId: "other",
+    nameMax: 100,
+    regionMax: 100,
+    pricingCity: "krasnodar",
+    caveat: "Тест",
+  },
+};
 
 const navigatorStub: RepairNavigatorRef = {
-  stagesL1: [{ id: "L1-7", title: "Инженерия", applicableTo: ["apartment-new"] }],
-  stageEstimates: [],
-  roomStages: {},
+  objectType: "apartment-new",
+  roomType: null,
   stages: [
     {
       id: "L1-7",
@@ -32,10 +54,6 @@ const navigatorStub: RepairNavigatorRef = {
       ],
     },
   ],
-  kinds: {
-    foreman: { label: "Прораб", whole: true, works: [] },
-    electric: { label: "Электрик", works: ["electric", "light"] },
-  },
 };
 
 describe("repair wizard mapper", () => {
@@ -68,9 +86,9 @@ describe("repair wizard mapper", () => {
     const state = freshWizardState();
     state.obj.city = "krasnodar";
     const cityQ = visibleWizardQuestions(state.obj).find((q) => q.id === "city")!;
-    expect(shouldAutoAdvanceQuestion(cityQ, state.obj, calcCities, false)).toBe(true);
+    expect(shouldAutoAdvanceQuestion(cityQ, state.obj, calcStub.cities, false)).toBe(true);
     state.obj.city = "__custom__";
-    expect(shouldAutoAdvanceQuestion(cityQ, state.obj, calcCities, false)).toBe(false);
+    expect(shouldAutoAdvanceQuestion(cityQ, state.obj, calcStub.cities, false)).toBe(false);
   });
 
   it("builds estimate request and create payload for existing client", () => {
@@ -80,19 +98,24 @@ describe("repair wizard mapper", () => {
     state.obj.segment = "comfort";
     state.obj.area = 64;
     state.clientAppealId = "appeal-42";
-    state.works = presetWorks(state, navigatorStub);
+    state.works = presetWorks(state, navigatorStub, calcStub);
     state.name = "Тестовый проект";
     state.nameTouched = true;
 
-    const estimateBody = buildEstimateRequest(state);
-    expect(estimateBody.answers.objectType).toBe("apartment-new");
-    expect(estimateBody.plan.own).toEqual({});
+    const estimateBody = buildEstimateRequest(state, calcStub);
+    expect(estimateBody.calculatorAnswers.objectType).toBe("apartment-new");
 
-    const createBody = buildCreatePayload(state);
-    expect(createBody.customer).toEqual({ mode: "existing", appealId: "appeal-42" });
+    const createBody = buildCreatePayload(state, calcStub, "Заявка · Иван");
+    expect(createBody.customer).toEqual({
+      mode: "existing",
+      kind: "person",
+      title: "Заявка · Иван",
+      members: [{ name: "Заявка · Иван", main: true }],
+    });
     expect(createBody.workIds).toContain("electric");
     expect(createBody.workIds).toContain("plumbing");
     expect(createBody.name).toBe("Тестовый проект");
+    expect(createBody.scope).toBe("whole");
   });
 
   it("levelDeltaLabel is the only permitted client-side percent comparison", () => {

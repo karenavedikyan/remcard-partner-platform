@@ -267,21 +267,84 @@ const stubServer = createServer(async (request, response) => {
     return;
   }
 
-  if (url.pathname === "/api/pro/repair-projects/calculator" && request.method === "GET") {
+  if (
+    url.pathname === "/api/pro/repair-projects/reference/calculator" &&
+    request.method === "GET"
+  ) {
     response.writeHead(200, { "content-type": "application/json" });
-    response.end(JSON.stringify({ cities: [], objectTypes: [], stages: [], segments: [], styles: [], options: [], furniture: [], appliances: [], rooms: [], reservePercent: 10, exclusions: [], priceConditions: [] }));
+    response.end(
+      JSON.stringify({
+        cities: [],
+        objectTypes: [],
+        objectStages: [],
+        segments: [],
+        styles: [],
+        options: [],
+        furnitureLevels: [],
+        applianceLevels: [],
+        rooms: [],
+        kinds: {},
+        limits: { areaMin: 10, areaMax: 500, roomsMin: 1, roomsMax: 20 },
+        locality: { otherCityId: "other", nameMax: 100, regionMax: 100, pricingCity: "krasnodar", caveat: "" },
+      }),
+    );
     return;
   }
 
-  if (url.pathname === "/api/pro/repair-projects/navigator" && request.method === "GET") {
+  if (
+    url.pathname === "/api/pro/repair-projects/reference/navigator" &&
+    request.method === "GET"
+  ) {
     response.writeHead(200, { "content-type": "application/json" });
-    response.end(JSON.stringify({ stagesL1: [], stageEstimates: [], roomStages: {}, stages: [], kinds: {} }));
+    response.end(JSON.stringify({ objectType: "apartment-new", roomType: null, rtStages: [] }));
     return;
   }
 
   if (url.pathname === "/api/pro/repair-projects/estimate" && request.method === "POST") {
     response.writeHead(200, { "content-type": "application/json" });
-    response.end(JSON.stringify({ total: 0, displayTotal: 0, min: 0, max: 0, works: 0, materials: 0, options: 0, extra: 0, perM2: 0, furniture: 0, appliance: 0, turnkey: 0, reserve: 0, reservePercent: 10, factors: [], exclusions: [], comparison: [], dmin: 30, dmax: 60, breakdown: [], segment: "", planDelta: 0, stageDelta: 0, condSum: 0, planChanged: false, input: {} }));
+    response.end(
+      JSON.stringify({
+        estimate: {
+          total: 0,
+          min: 0,
+          max: 0,
+          works: 0,
+          materials: 0,
+          options: 0,
+          extra: 0,
+          perM2: 0,
+          furniture: 0,
+          appliance: 0,
+          turnkey: 0,
+          reserve: 0,
+          reservePercent: 10,
+          factors: [],
+          exclusions: [],
+          comparison: [],
+          dmin: 30,
+          dmax: 60,
+          breakdown: [],
+          segment: "",
+          input: {},
+        },
+        plan: { own: {}, items: {}, conds: {}, condsOwn: [], exclOff: [], exclOwn: [] },
+        total: 0,
+        totalLabel: "",
+        planDelta: 0,
+        stageDelta: 0,
+        condSum: 0,
+        planChanged: false,
+        planTouched: false,
+        planBars: [],
+        condRows: [],
+        exclRows: [],
+        summary: { reserve: 0, perM2: 0, turnkey: 0, durationLabel: "30–60 дней" },
+        defaultName: "Проект",
+        objectSummary: "",
+        placeLabel: "Краснодар",
+        engineVersion: "1",
+      }),
+    );
     return;
   }
 
@@ -298,7 +361,7 @@ const stubServer = createServer(async (request, response) => {
 
   if (url.pathname === "/api/pro/repair-projects" && request.method === "POST") {
     response.writeHead(201, { "content-type": "application/json" });
-    response.end(JSON.stringify({ id: "pr-stub", name: "Тестовый проект" }));
+    response.end(JSON.stringify({ r: { id: "pr-stub", name: "Тестовый проект" }, viewer: {} }));
     return;
   }
 
@@ -419,8 +482,14 @@ describe("remcard proxy transport checks", () => {
     assert.equal(isAllowedProxyRoute("DELETE", "/api/pro/portfolio/item-1"), true);
     assert.equal(isAllowedProxyRoute("GET", "/api/pro/repair-projects"), true);
     assert.equal(isAllowedProxyRoute("POST", "/api/pro/repair-projects"), true);
-    assert.equal(isAllowedProxyRoute("GET", "/api/pro/repair-projects/calculator"), true);
-    assert.equal(isAllowedProxyRoute("GET", "/api/pro/repair-projects/navigator"), true);
+    assert.equal(
+      isAllowedProxyRoute("GET", "/api/pro/repair-projects/reference/calculator"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("GET", "/api/pro/repair-projects/reference/navigator"),
+      true,
+    );
     assert.equal(isAllowedProxyRoute("POST", "/api/pro/repair-projects/estimate"), true);
     assert.equal(isAllowedProxyRoute("GET", "/api/pro/repair-projects/x"), false);
     assert.equal(isAllowedProxyRoute("DELETE", "/api/pro/repair-projects"), false);
