@@ -43,6 +43,19 @@ export type RepairProjectRouteTask = {
   responsibleMemberId: string | null;
   dueDate: string | null;
   workId: string | null;
+  isCustom?: boolean;
+  sum: number | null;
+  note: string | null;
+  stepId: string | null;
+  nestedSubStageId: string | null;
+};
+
+export type RepairProjectSubStage = {
+  id: string;
+  title: string;
+  parentStepL2Id: string;
+  parentSubStageId: string | null;
+  sortOrder: number;
 };
 
 export type RepairProjectRouteStage = {
@@ -55,6 +68,7 @@ export type RepairProjectRouteStage = {
   startDate: string | null;
   finishDate: string | null;
   progress: number;
+  subs?: RepairProjectSubStage[];
   tasks: RepairProjectRouteTask[];
 };
 

@@ -190,12 +190,20 @@ export type RepairNavigatorWork = {
   calc: string[];
 };
 
+export type RepairNavigatorStep = {
+  id: string;
+  title: string;
+  description?: string;
+  duration?: number;
+};
+
 export type RepairNavigatorStage = {
   id: string;
   title: string;
   icon: string;
   house?: boolean;
   works: RepairNavigatorWork[];
+  steps?: RepairNavigatorStep[];
 };
 
 export type RepairNavigatorRef = {
