@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef } from "react";
+import { RemcardApiError } from "@/lib/api-client";
 import type {
   RepairProjectDetailResponse,
   RepairProjectRouteTask,
@@ -37,9 +38,7 @@ function patchStageInData(
     r: {
       ...data.r,
       stages: data.r.stages.map((st) =>
-        st.id === stageRowId
-          ? { ...st, tasks: patchTasks(st.tasks) }
-          : st,
+        st.id === stageRowId ? { ...st, tasks: patchTasks(st.tasks) } : st,
       ),
     },
   };
@@ -52,7 +51,7 @@ export function useRepairProjectMutations(
   setData: (next: RepairProjectDetailResponse) => void,
   say: RepairProjectSay,
 ) {
-  const queueRef = useRef(Promise.resolve());
+  const queueRef = useRef(Promise.resolve(true));
   const epochRef = useRef(0);
   const dataRef = useRef(data);
   dataRef.current = data;
@@ -61,27 +60,33 @@ export function useRepairProjectMutations(
     <T>(
       optimistic: (snapshot: RepairProjectDetailResponse) => RepairProjectDetailResponse,
       request: () => Promise<RepairProjectDetailResponse>,
-    ) => {
+    ): Promise<boolean> => {
       const snapshot = dataRef.current;
-      if (!snapshot) return Promise.resolve();
+      if (!snapshot) return Promise.resolve(false);
       const epoch = ++epochRef.current;
       const optimisticData = optimistic(snapshot);
       setData(optimisticData);
       dataRef.current = optimisticData;
 
-      const work = queueRef.current.then(async () => {
+      const work = queueRef.current.then(async (): Promise<boolean> => {
         try {
           const response = await request();
           if (epochRef.current === epoch) {
             setData(response);
             dataRef.current = response;
           }
-        } catch {
+          return true;
+        } catch (caught) {
           if (epochRef.current === epoch && snapshot) {
             setData(snapshot);
             dataRef.current = snapshot;
           }
-          say("Не удалось сохранить изменения. Повторите.");
+          if (caught instanceof RemcardApiError) {
+            say(caught.message);
+          } else {
+            say("Не удалось сохранить изменения. Повторите.");
+          }
+          return false;
         }
       });
       queueRef.current = work;
@@ -112,10 +117,18 @@ export function useRepairProjectMutations(
                 : t,
             ),
           ),
-        () => patchRepairProjectTask(projectId, stageRowId, taskId, body),
+        () => patchRepairProjectTask(projectId, taskId, body),
       );
     },
     [enqueue, projectId, stageRowId],
+  );
+
+  const withStageId = useCallback(
+    (body: PostRepairProjectTaskBody): PostRepairProjectTaskBody => ({
+      ...body,
+      stageId: body.stageId ?? stageRowId,
+    }),
+    [stageRowId],
   );
 
   return {
@@ -128,10 +141,10 @@ export function useRepairProjectMutations(
     deleteSub: (subId: string, body: DeleteRepairProjectSubBody) =>
       enqueue((s) => s, () => deleteRepairProjectSub(projectId, stageRowId, subId, body)),
     postTask: (body: PostRepairProjectTaskBody) =>
-      enqueue((s) => s, () => postRepairProjectTask(projectId, stageRowId, body)),
+      enqueue((s) => s, () => postRepairProjectTask(projectId, withStageId(body))),
     patchTask,
     deleteTask: (taskId: string) =>
-      enqueue((s) => s, () => deleteRepairProjectTask(projectId, stageRowId, taskId)),
+      enqueue((s) => s, () => deleteRepairProjectTask(projectId, taskId)),
     bulkTasks: (body: PostRepairProjectTasksBulkBody) =>
       enqueue(
         (snapshot) =>
@@ -143,7 +156,7 @@ export function useRepairProjectMutations(
               return { ...t, skipped: false };
             }),
           ),
-        () => postRepairProjectTasksBulk(projectId, stageRowId, body),
+        () => postRepairProjectTasksBulk(projectId, body),
       ),
   };
 }

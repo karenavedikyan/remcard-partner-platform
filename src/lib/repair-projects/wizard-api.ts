@@ -68,10 +68,40 @@ export type NavigatorWire = {
       title?: string;
       name?: string;
       description?: string;
-      duration?: number;
+      duration?: number | string;
+    }>;
+  }>;
+  stagesL1?: Array<{
+    id: string;
+    name?: string;
+    title?: string;
+    stages: Array<{
+      id: string;
+      title?: string;
+      name?: string;
+      description?: string;
+      duration?: number | string;
     }>;
   }>;
 };
+
+function mapNavigatorSteps(
+  steps: Array<{
+    id: string;
+    title?: string;
+    name?: string;
+    description?: string;
+    duration?: number | string;
+  }>,
+) {
+  return steps.map((step) => ({
+    id: step.id,
+    title: step.title ?? step.name ?? step.id,
+    description: step.description,
+    duration:
+      step.duration === undefined || step.duration === null ? null : String(step.duration),
+  }));
+}
 
 export type EstimateWire = {
   estimate: {
@@ -224,21 +254,20 @@ const LOCALITY_FALLBACK_CAVEAT =
   "Для этого населённого пункта расчёт ориентировочный, по базовым ценам Краснодара. Местные цены могут отличаться.";
 
 export function mapNavigatorWire(wire: NavigatorWire): RepairNavigatorRef {
-  const stages: RepairNavigatorStage[] = wire.rtStages.map((st) => ({
-    id: st.id,
-    title: st.name,
-    icon: st.icon,
-    works: st.works.map((w) => ({ id: w.id, name: w.name, calc: w.calc ?? [] })),
-    steps: st.stages?.map((step) => ({
-      id: step.id,
-      title: step.title ?? step.name ?? step.id,
-      description: step.description,
-      duration:
-        step.duration === undefined || step.duration === null
-          ? null
-          : String(step.duration),
-    })),
-  }));
+  const stepsByL1Id = new Map(
+    (wire.stagesL1 ?? []).map((l1) => [l1.id, l1.stages ?? []]),
+  );
+  const stages: RepairNavigatorStage[] = wire.rtStages.map((st) => {
+    const stepsWire = stepsByL1Id.get(st.id);
+    const steps = stepsWire ? mapNavigatorSteps(stepsWire) : mapNavigatorSteps(st.stages ?? []);
+    return {
+      id: st.id,
+      title: st.name,
+      icon: st.icon,
+      works: st.works.map((w) => ({ id: w.id, name: w.name, calc: w.calc ?? [] })),
+      steps,
+    };
+  });
   return {
     objectType: wire.objectType,
     roomType: wire.roomType,

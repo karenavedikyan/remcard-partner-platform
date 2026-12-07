@@ -64,6 +64,10 @@ function stageBasePath(projectId: string, stageId: string): string {
   return `/api/pro/repair-projects/${encodeURIComponent(projectId)}/stages/${encodeURIComponent(stageId)}`;
 }
 
+function projectTasksBasePath(projectId: string): string {
+  return `/api/pro/repair-projects/${encodeURIComponent(projectId)}/tasks`;
+}
+
 export async function patchRepairProjectStage(
   projectId: string,
   stageId: string,
@@ -119,10 +123,9 @@ export async function deleteRepairProjectSub(
 
 export async function postRepairProjectTask(
   projectId: string,
-  stageId: string,
   body: PostRepairProjectTaskBody,
 ): Promise<RepairProjectDetailResponse> {
-  return remcardFetch<RepairProjectDetailResponse>(`${stageBasePath(projectId, stageId)}/tasks`, {
+  return remcardFetch<RepairProjectDetailResponse>(projectTasksBasePath(projectId), {
     method: "POST",
     body: buildPostTaskBody(body),
   });
@@ -130,37 +133,36 @@ export async function postRepairProjectTask(
 
 export async function patchRepairProjectTask(
   projectId: string,
-  stageId: string,
   taskId: string,
   body: PatchRepairProjectTaskBody,
 ): Promise<RepairProjectDetailResponse> {
   return remcardFetch<RepairProjectDetailResponse>(
-    `${stageBasePath(projectId, stageId)}/tasks/${encodeURIComponent(taskId)}`,
+    `${projectTasksBasePath(projectId)}/${encodeURIComponent(taskId)}`,
     { method: "PATCH", body: buildPatchTaskBody(body) },
   );
 }
 
 export async function deleteRepairProjectTask(
   projectId: string,
-  stageId: string,
   taskId: string,
 ): Promise<RepairProjectDetailResponse> {
   return remcardFetch<RepairProjectDetailResponse>(
-    `${stageBasePath(projectId, stageId)}/tasks/${encodeURIComponent(taskId)}`,
+    `${projectTasksBasePath(projectId)}/${encodeURIComponent(taskId)}`,
     { method: "DELETE" },
   );
 }
 
 export async function postRepairProjectTasksBulk(
   projectId: string,
-  stageId: string,
   body: PostRepairProjectTasksBulkBody,
 ): Promise<RepairProjectDetailResponse> {
-  return remcardFetch<RepairProjectDetailResponse>(
-    `${stageBasePath(projectId, stageId)}/tasks/bulk`,
-    { method: "POST", body: buildBulkBody(body) },
-  );
+  return remcardFetch<RepairProjectDetailResponse>(`${projectTasksBasePath(projectId)}/bulk`, {
+    method: "POST",
+    body: buildBulkBody(body),
+  });
 }
+
+export { projectTasksBasePath };
 
 export async function fetchCalculatorRef(): Promise<RepairCalculatorRef> {
   const wire = await remcardFetch<CalculatorWire>(CALCULATOR_PATH);
