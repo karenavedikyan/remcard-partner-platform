@@ -149,35 +149,34 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
       <RepairProjectSay>{sayMessage}</RepairProjectSay>
       <RepairProjectStageHead
         projectId={projectId}
+        projectName={data.r.name}
         stage={stage}
         viewer={data.viewer}
         navigator={navigator}
+        startBusy={busy}
+        onStartStage={
+          readOnly
+            ? undefined
+            : () =>
+                void run(async () => {
+                  const next = await patchRepairProjectStageStart(projectId, stage.id);
+                  setData(next);
+                  say("Этап начат. Заказчик видит, что работы идут.");
+                })
+        }
       />
-      {stage.status === "todo" && !readOnly ? (
-        <section className="panel row between">
-          <p className="muted">Этап ещё не начат — старт откроет задачи для команды и заказчика.</p>
-          <RtButton
-            variant="primary"
-            data-testid="rt-stage-start"
-            onClick={() =>
-              void run(() => patchRepairProjectStageStart(projectId, stage.id).then(setData))
-            }
-          >
-            Начать этап
-          </RtButton>
-        </section>
-      ) : null}
       <RepairProjectStageTasksPanel
         stage={stage}
         members={data.r.members}
         viewer={data.viewer}
         navigator={navigator}
-        onToggleDone={(task, done) => void mutations.patchTask(task.id, { done })}
+        mutations={mutations}
+        say={say}
         onOpenTask={(task) => setDialog({ kind: "task", task })}
-        onDeleteTask={(task) => void mutations.deleteTask(task.id)}
-        onAddTask={(ctx) => setDialog({ kind: "addTask", ...ctx })}
-        onAssign={(ctx) => setDialog({ kind: "assign", ...ctx })}
         onAddSub={(ctx) => setDialog({ kind: "sub", ...ctx })}
+        onRenameSub={(subId, title) => setDialog({ kind: "renameSub", subId, title })}
+        onDeleteSub={(subId) => setDialog({ kind: "delSub", subId })}
+        onWorkAdd={() => setDialog({ kind: "workAdd" })}
       />
       <RepairProjectStageDialogs
         mode={dialog}
@@ -185,14 +184,29 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
         busy={busy}
         onClose={() => setDialog({ kind: "closed" })}
         onSaveTask={(taskId, patch) =>
-          void run(() => mutations.patchTask(taskId, patch))
+          void run(() => mutations.patchTask(taskId, patch).then(() => say("План по задаче сохранён.")))
         }
-        onCreateTask={(body) => void run(() => mutations.postTask(body))}
-        onAssign={() => {
-          setDialog({ kind: "closed" });
-          say("Поручение применено к выбранным задачам.");
-        }}
-        onCreateSub={(body) => void run(() => mutations.postSub(body))}
+        onCreateSub={(body) =>
+          void run(() =>
+            mutations.postSub(body).then(() => {
+              if (body.parentStepL2Id) {
+                say(`Подэтап добавлен: «${body.title}». Добавьте в него задачи.`);
+              } else {
+                say(`Подэтап добавлен: «${body.title}». Добавьте в него задачи.`);
+              }
+            }),
+          )
+        }
+        onRenameSub={(subId, title) =>
+          void run(() =>
+            mutations.patchSub(subId, { title }).then(() => say("Название подэтапа сохранено.")),
+          )
+        }
+        onDeleteSub={(subId, transferTo) =>
+          void run(() =>
+            mutations.deleteSub(subId, { transferTo }).then(() => say("Подэтап удалён.")),
+          )
+        }
       />
       <p className="small">
         <Link href={repairProjectPath(projectId)} className="linkbtn">

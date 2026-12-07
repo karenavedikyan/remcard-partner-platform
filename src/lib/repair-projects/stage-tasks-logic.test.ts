@@ -70,8 +70,8 @@ describe("stage-tasks-logic", () => {
     expect(head.done).toBe(1);
     expect(head.total).toBe(5);
     expect(head.planLabel).toBe("30 тыс. ₽");
-    expect(stageTasksPathHint({ ...stage, status: "todo" }, viewer)).toMatch(/начните этап/i);
-    expect(stageTasksPathHint(stage, viewer)).toMatch(/Осмотреть вводы/);
+    expect(stageTasksPathHint({ ...stage, status: "todo" })).toMatch(/начните этап/i);
+    expect(stageTasksPathHint(stage)).toMatch(/отмечайте задачи ниже/);
   });
 
   it("formats task meta and step who labels", () => {

@@ -299,28 +299,15 @@ export function stepWhoLabel(
   return uniq.join(", ");
 }
 
-function firstOpenTask(stage: RepairProjectRouteStage, viewer: RepairProjectViewer) {
-  const open = activeTasks(stage).filter((t) => !t.done);
-  if (!open.length) return null;
-  return (
-    open.find((t) => t.responsibleMemberId && t.responsibleMemberId === viewer.memberId) ??
-    open[0]!
-  );
-}
-
-export function stageTasksPathHint(stage: RepairProjectRouteStage, viewer: RepairProjectViewer): string | null {
+export function stageTasksPathHint(stage: RepairProjectRouteStage): string | null {
   if (stage.status === "todo") {
-    return "начните этап, когда приступите к работам — заказчик увидит, что работы идут.";
+    return "начните этап, когда приступите к работам.";
   }
   if (stage.status !== "active") return null;
-  const next = firstOpenTask(stage, viewer);
-  if (!next) return null;
-  const parts = [next.title];
-  if (next.dueDate) {
-    const d = formatIsoDateRu(next.dueDate);
-    if (d) parts.push(`до ${d}`);
-  }
-  return parts.join(" · ");
+  const tasks = activeTasks(stage);
+  const left = tasks.filter((t) => !t.done).length;
+  if (!left) return null;
+  return "отмечайте задачи ниже по мере выполнения. Когда все будут закрыты — сдайте этап заказчику.";
 }
 
 export function stagePathHint(stage: RepairProjectRouteStage): string {
