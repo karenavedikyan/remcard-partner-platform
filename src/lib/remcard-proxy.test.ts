@@ -267,6 +267,17 @@ const stubServer = createServer(async (request, response) => {
     return;
   }
 
+  if (url.pathname === "/api/pro/repair-projects" && request.method === "GET") {
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end(
+      JSON.stringify({
+        projects: [],
+        counts: { all: 0, action: 0, active: 0, done: 0 },
+      }),
+    );
+    return;
+  }
+
   if (url.pathname === "/api/auth/me") {
     const mode = url.searchParams.get("mode");
     if (mode === "redirect-relative") {
@@ -382,6 +393,10 @@ describe("remcard proxy transport checks", () => {
     assert.equal(isAllowedProxyRoute("POST", "/api/pro/portfolio"), true);
     assert.equal(isAllowedProxyRoute("PATCH", "/api/pro/portfolio/item-1"), true);
     assert.equal(isAllowedProxyRoute("DELETE", "/api/pro/portfolio/item-1"), true);
+    assert.equal(isAllowedProxyRoute("GET", "/api/pro/repair-projects"), true);
+    assert.equal(isAllowedProxyRoute("POST", "/api/pro/repair-projects"), false);
+    assert.equal(isAllowedProxyRoute("GET", "/api/pro/repair-projects/x"), false);
+    assert.equal(isAllowedProxyRoute("DELETE", "/api/pro/repair-projects"), false);
     assert.equal(
       isAllowedProxyRoute("GET", "/api/pro/organization/partner-products/access"),
       true,
@@ -1067,6 +1082,23 @@ describe("remcard proxy transport checks", () => {
     });
 
     assert.equal(response.headers.get("set-cookie"), null);
+  });
+
+  it("proxies GET repair-projects list", async () => {
+    const result = await proxyRemcardRequest({
+      method: "GET",
+      pathname: "/api/pro/repair-projects",
+      search: "",
+      contentType: null,
+      cookieHeader: "remcard-token=abc",
+      origin: null,
+    });
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.equal(result.status, 200);
+      const payload = JSON.parse(new TextDecoder().decode(result.body));
+      assert.ok(Array.isArray(payload.projects));
+    }
   });
 
   it("proxies PDF bytes without text corruption", async () => {

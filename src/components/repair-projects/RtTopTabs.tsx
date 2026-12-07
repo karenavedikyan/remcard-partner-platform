@@ -14,6 +14,10 @@ type Props = {
 const DEFAULT_TABS: TabDef[] = [{ key: "routes", label: "Проекты", testId: "rt-top-routes" }];
 
 export function RtTopTabs({ active, tabs = DEFAULT_TABS }: Props) {
+  if (tabs.length <= 1) {
+    return null;
+  }
+
   return (
     <div className="tabs proc-tabs rt-top" role="tablist">
       {tabs.map((tab) => (

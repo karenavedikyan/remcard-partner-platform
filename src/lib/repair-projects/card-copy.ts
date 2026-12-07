@@ -56,7 +56,7 @@ export function repairProjectDeadlineLine(project: RepairProjectCard): string {
   }
   const until = formatIsoDateRu(project.finishDate);
   if (until) return `до ${until}`;
-  if (project.finishLabel) return `до ${project.finishLabel}`;
+  if (project.finishLabel) return project.finishLabel;
   return "";
 }
 

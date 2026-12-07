@@ -1980,3 +1980,13 @@
   .rt-done-next li>svg{margin-top:3px}
 }
 .rt-next-text{margin:0;max-width:none;font-size:var(--text-sm)}
+
+.rt-section .rt-list-skeleton{pointer-events:none}
+.rt-section .rt-skeleton-row{grid-template-columns:minmax(0,1fr);gap:var(--s3);padding:var(--s4) var(--s5);border-radius:14px;overflow:hidden}
+.rt-section .rt-skeleton-block{border-radius:8px;background:linear-gradient(90deg,var(--offset) 0%,color-mix(in srgb,var(--line) 55%,var(--offset)) 50%,var(--offset) 100%);background-size:200% 100%;animation:rt-skeleton-shimmer 1.2s ease-in-out infinite}
+.rt-section .rt-skeleton-title{height:18px;width:min(72%,320px)}
+.rt-section .rt-skeleton-line{height:12px;width:min(58%,240px)}
+.rt-section .rt-skeleton-bar{height:6px;width:100%;border-radius:999px}
+.rt-section .rt-skeleton-pill{height:28px;width:120px;justify-self:end;border-radius:999px}
+@keyframes rt-skeleton-shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+.rt-section .rt-error-panel{display:grid;gap:var(--s4);max-width:40rem}
