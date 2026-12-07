@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import { DETAIL_FIXTURE_ACTIVE, DETAIL_FIXTURE_FRESH } from "@/lib/repair-projects/detail-fixtures";
+import {
+  activeTasks,
+  countTasksProgress,
+  currentProjectStage,
+  repairProjectActionHref,
+  repairProjectTabFromParam,
+  routeMilestones,
+  routePace,
+  stagePathSteps,
+  visibleRouteActions,
+} from "@/lib/repair-projects/project-route-logic";
+
+describe("project-route-logic", () => {
+  it("resolves tab param with overview default", () => {
+    expect(repairProjectTabFromParam(null)).toBe("overview");
+    expect(repairProjectTabFromParam("stages")).toBe("stages");
+    expect(repairProjectTabFromParam("unknown")).toBe("overview");
+  });
+
+  it("builds action hrefs for stage and tabs only", () => {
+    expect(repairProjectActionHref("p1", "stage:L1-0:tasks")).toBe(
+      "/projects/p1/stages/L1-0?tab=tasks",
+    );
+    expect(repairProjectActionHref("p1", "tab:overview")).toBe("/projects/p1");
+    expect(repairProjectActionHref("p1", "tab:team")).toBeNull();
+  });
+
+  it("picks current stage and path from fixture", () => {
+    const st = currentProjectStage(DETAIL_FIXTURE_ACTIVE.r.stages);
+    expect(st?.stageL1Id).toBe("L1-0");
+    const path = stagePathSteps(st!);
+    expect(path.at).toBe(0);
+    expect(path.fillPercent).toBe(39);
+    expect(path.steps[0]!.subtitle).toBe("1 из 3");
+  });
+
+  it("counts tasks without skipped", () => {
+    const withSkip = {
+      ...DETAIL_FIXTURE_ACTIVE.r.stages[0]!,
+      tasks: [
+        ...DETAIL_FIXTURE_ACTIVE.r.stages[0]!.tasks,
+        {
+          id: "skip",
+          title: "skip",
+          done: false,
+          skipped: true,
+          responsibleMemberId: null,
+          dueDate: null,
+          workId: null,
+        },
+      ],
+    };
+    const { total } = countTasksProgress([withSkip]);
+    expect(total).toBe(activeTasks(withSkip).length);
+    expect(total).toBe(3);
+  });
+
+  it("computes route pace with fixed now and server progress", () => {
+    const r = DETAIL_FIXTURE_ACTIVE.r;
+    const now = new Date("2027-03-01T12:00:00");
+    const pace = routePace(r, r.progress, now);
+    expect(pace?.label).toBeTruthy();
+    expect(pace?.total).toBeGreaterThan(0);
+  });
+
+  it("filters duplicate task actions from overview list", () => {
+    const acts = visibleRouteActions(DETAIL_FIXTURE_ACTIVE.r.actions);
+    expect(acts).toHaveLength(0);
+    const freshActs = visibleRouteActions(DETAIL_FIXTURE_FRESH.r.actions);
+    expect(freshActs).toHaveLength(1);
+    expect(repairProjectActionHref("p1", freshActs[0]!.act)).toBeNull();
+  });
+
+  it("marks milestone flags on fresh project", () => {
+    const miles = routeMilestones(DETAIL_FIXTURE_FRESH.r);
+    expect(miles.find((m) => m.label === "Проект создан")?.got).toBe(true);
+    expect(miles.find((m) => m.label === "Заказчик в проекте")?.got).toBe(false);
+  });
+});

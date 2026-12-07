@@ -1,0 +1,118 @@
+/** GET /api/pro/repair-projects/:id — contract M1.3 */
+
+export type RepairProjectStageStatus = "todo" | "active" | "review" | "done";
+export type RepairProjectRouteState = "draft" | "waiting" | "active" | "done";
+export type RepairProjectRouteScope = "whole" | "part";
+export type RepairProjectDetailTab = "overview" | "stages";
+
+export type RouteEstimate = {
+  total?: number;
+  min?: number;
+  max?: number;
+  dmin: number;
+  dmax: number;
+  [key: string]: unknown;
+};
+
+export type RepairProjectPlan = {
+  own: Record<string, number>;
+  items: Record<string, Array<{ id: string; label: string; sum: number }>>;
+  conds: Record<string, { on: boolean; val: string }>;
+  condsOwn: Array<{ id: string; label: string; on: boolean; val: string }>;
+  exclOff: string[];
+  exclOwn: Array<{ id: string; label: string }>;
+};
+
+export type RepairProjectCalculatorAnswers = {
+  objectType: string;
+  city: string;
+  scope?: string;
+  area?: number;
+  rooms?: number;
+  segment?: string | null;
+  localityName?: string;
+  localityRegion?: string;
+  [key: string]: unknown;
+};
+
+export type RepairProjectRouteTask = {
+  id: string;
+  title: string;
+  done: boolean;
+  skipped: boolean;
+  responsibleMemberId: string | null;
+  dueDate: string | null;
+  workId: string | null;
+};
+
+export type RepairProjectRouteStage = {
+  id: string;
+  stageL1Id: string;
+  name: string;
+  status: RepairProjectStageStatus;
+  workIds: string[];
+  sortOrder: number;
+  startDate: string | null;
+  finishDate: string | null;
+  progress: number;
+  tasks: RepairProjectRouteTask[];
+};
+
+export type RepairProjectCustomer = {
+  kind: string;
+  title: string | null;
+  members: Array<{ name: string; main?: boolean; access?: string }>;
+};
+
+export type RepairProjectAction = {
+  text: string;
+  cta: string;
+  act: string;
+  tag?: string;
+  wait?: boolean;
+};
+
+export type RepairProjectMember = {
+  id: string;
+  userId: string | null;
+  role: string;
+  status: string;
+  displayName: string | null;
+};
+
+export type RepairProjectRoute = {
+  id: string;
+  name: string;
+  type: "flat" | "house" | "office" | "room";
+  area: number;
+  address: string | null;
+  city: string;
+  scope: RepairProjectRouteScope;
+  roomScope: "whole" | "room";
+  roomType: string | null;
+  state: RepairProjectRouteState;
+  role: string | null;
+  obj: RepairProjectCalculatorAnswers;
+  estimate: RouteEstimate;
+  plan: RepairProjectPlan;
+  estimateTotal: number;
+  start: string | null;
+  finish: string | null;
+  customer: RepairProjectCustomer | null;
+  stages: RepairProjectRouteStage[];
+  members: RepairProjectMember[];
+  progress: number;
+  actions: RepairProjectAction[];
+};
+
+export type RepairProjectViewer = {
+  userId: string;
+  memberId: string | null;
+  role: "lead" | "executor" | "observer" | null;
+  isLead: boolean;
+};
+
+export type RepairProjectDetailResponse = {
+  r: RepairProjectRoute;
+  viewer: RepairProjectViewer;
+};

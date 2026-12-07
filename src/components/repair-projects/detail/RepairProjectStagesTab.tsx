@@ -1,0 +1,92 @@
+import Link from "next/link";
+import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
+import { RtPill } from "@/components/repair-projects/RtPill";
+import { RtProgressBar } from "@/components/repair-projects/RtProgressBar";
+import type { RepairProjectRoute, RepairProjectViewer } from "@/lib/repair-projects/detail-types";
+import {
+  activeTasks,
+  formatDateShortRu,
+  navigatorStageIcon,
+  stageResponsibleLabels,
+  STAGE_STATUS_LABELS,
+  workNamesForStage,
+} from "@/lib/repair-projects/project-route-logic";
+import { repairProjectStagePath } from "@/lib/repair-projects/routes";
+import { pluralRu } from "@/lib/repair-projects/format";
+import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
+
+type Props = {
+  r: RepairProjectRoute;
+  viewer: RepairProjectViewer;
+  navigator: RepairNavigatorRef;
+};
+
+export function RepairProjectStagesTab({ r, viewer, navigator }: Props) {
+  const leadId = r.members.find((m) => m.role === "lead")?.id ?? viewer.memberId;
+
+  return (
+    <div data-testid="rt-tab-body-stages">
+      <div className="rt-toolbar">
+        <p className="muted">
+          Мои этапы — часть проекта, за которую отвечаете вы. Внутри этапа видно, кто делает каждую
+          работу.
+        </p>
+      </div>
+      <div className="rt-stagelist">
+        {r.stages.map((st) => {
+          const icon = navigatorStageIcon(navigator, st.stageL1Id);
+          const status = STAGE_STATUS_LABELS[st.status];
+          const tasks = activeTasks(st);
+          const done = tasks.filter((t) => t.done).length;
+          const works = workNamesForStage(navigator, st.workIds).join(" · ");
+          const resp = stageResponsibleLabels(st, r.members, viewer, leadId ?? null).join(", ");
+          const dates =
+            st.startDate && st.finishDate
+              ? `${formatDateShortRu(st.startDate)} — ${formatDateShortRu(st.finishDate)}`
+              : null;
+          return (
+            <article
+              key={st.id}
+              className="rt-stage"
+              data-testid={`rt-stage-${st.stageL1Id}`}
+            >
+              <Link
+                href={repairProjectStagePath(r.id, st.stageL1Id, "tasks")}
+                className="rt-card-open"
+                aria-label={`Открыть этап ${st.name}`}
+              />
+              <div className="rt-stage-head">
+                <span className="rt-ico">
+                  <RtIconByName name={icon} />
+                </span>
+                <div>
+                  <h3>{st.name}</h3>
+                  <small>{works}</small>
+                </div>
+                <RtPill tone={status.tone}>{status.label}</RtPill>
+              </div>
+              <div className="rt-stage-meta">
+                <span>
+                  <RtIconByName name="list-checks" />
+                  {done} из {tasks.length}{" "}
+                  {pluralRu(tasks.length, "задачи", "задач", "задач")}
+                </span>
+                <span>
+                  <RtIconByName name="users-round" />
+                  {resp}
+                </span>
+                {dates ? (
+                  <span>
+                    <RtIconByName name="calendar" />
+                    {dates}
+                  </span>
+                ) : null}
+              </div>
+              {st.status !== "todo" ? <RtProgressBar percent={st.progress} /> : null}
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

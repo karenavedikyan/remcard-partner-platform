@@ -1,0 +1,184 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Panel } from "@/components/ui/Panel";
+import { CreatedProjectBanner } from "@/components/repair-projects/CreatedProjectBanner";
+import { RepairProjectDetailSkeleton } from "@/components/repair-projects/RepairProjectDetailSkeleton";
+import { RepairProjectDetailTabs } from "@/components/repair-projects/detail/RepairProjectDetailTabs";
+import { RepairProjectHead } from "@/components/repair-projects/detail/RepairProjectHead";
+import { RepairProjectRouteActions } from "@/components/repair-projects/detail/RepairProjectRouteActions";
+import { RepairProjectRouteMap } from "@/components/repair-projects/detail/RepairProjectRouteMap";
+import { RepairProjectRouteNow } from "@/components/repair-projects/detail/RepairProjectRouteNow";
+import { RepairProjectStagesTab } from "@/components/repair-projects/detail/RepairProjectStagesTab";
+import { RemcardApiError } from "@/lib/api-client";
+import {
+  fetchCalculatorRef,
+  fetchNavigatorRef,
+  fetchRepairProjectDetail,
+} from "@/lib/repair-projects/api";
+import type {
+  RepairProjectDetailResponse,
+  RepairProjectDetailTab,
+} from "@/lib/repair-projects/detail-types";
+import { repairProjectTabFromParam } from "@/lib/repair-projects/project-route-logic";
+import { repairProjectPath, REPAIR_PROJECTS_HREF } from "@/lib/repair-projects/routes";
+import type { RepairCalculatorRef, RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
+
+type LoadError =
+  | { kind: "not-found" }
+  | { kind: "forbidden" }
+  | { kind: "network"; message: string };
+
+type Props = {
+  projectId: string;
+};
+
+export function RepairProjectDetailWorkspace({ projectId }: Props) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const tab = repairProjectTabFromParam(searchParams.get("tab"));
+  const createdName = searchParams.get("created");
+  const [data, setData] = useState<RepairProjectDetailResponse | null>(null);
+  const [calc, setCalc] = useState<RepairCalculatorRef | null>(null);
+  const [navigator, setNavigator] = useState<RepairNavigatorRef | null>(null);
+  const [initialLoad, setInitialLoad] = useState(true);
+  const [error, setError] = useState<LoadError | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const calcRef = useRef<RepairCalculatorRef | null>(null);
+  const dataRef = useRef<RepairProjectDetailResponse | null>(null);
+  dataRef.current = data;
+
+  const loadNavigatorFor = useCallback(async (detail: RepairProjectDetailResponse) => {
+    const roomType =
+      detail.r.roomScope === "room" ? detail.r.roomType : null;
+    const nav = await fetchNavigatorRef(detail.r.obj.objectType, roomType);
+    setNavigator(nav);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    abortRef.current?.abort();
+    const ac = new AbortController();
+    abortRef.current = ac;
+    try {
+      const detail = await fetchRepairProjectDetail(projectId, { signal: ac.signal });
+      if (!detail.viewer.isLead) {
+        setError({ kind: "forbidden" });
+        return;
+      }
+      let calculator = calcRef.current;
+      if (!calculator) {
+        calculator = await fetchCalculatorRef();
+        calcRef.current = calculator;
+        setCalc(calculator);
+      }
+      setData(detail);
+      setError(null);
+      await loadNavigatorFor(detail);
+    } catch (caught) {
+      if (caught instanceof DOMException && caught.name === "AbortError") return;
+      const hadData = !!dataRef.current;
+      if (caught instanceof RemcardApiError) {
+        if (caught.status === 404) {
+          setError({ kind: "not-found" });
+          return;
+        }
+        if (caught.status === 403) {
+          setError({ kind: "forbidden" });
+          return;
+        }
+        if (!hadData) setError({ kind: "network", message: caught.message });
+        return;
+      }
+      if (!hadData) {
+        setError({ kind: "network", message: "Не удалось загрузить проект. Повторите." });
+      }
+    } finally {
+      setInitialLoad(false);
+    }
+  }, [projectId, loadNavigatorFor]);
+
+  useEffect(() => {
+    void refresh();
+    return () => abortRef.current?.abort();
+  }, [refresh]);
+
+  useEffect(() => {
+    const onFocus = () => void refresh();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [refresh]);
+
+  useEffect(() => {
+    if (createdName) {
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
+  }, [createdName, projectId]);
+
+  const setTab = (next: RepairProjectDetailTab) => {
+    const href = repairProjectPath(projectId, next);
+    router.replace(href, { scroll: false });
+  };
+
+  if (error?.kind === "not-found") {
+    return (
+      <Panel className="rt-error-panel">
+        <p role="alert">Проект не найден</p>
+        <Link href={REPAIR_PROJECTS_HREF} className="btn secondary">
+          К проектам
+        </Link>
+      </Panel>
+    );
+  }
+
+  if (error?.kind === "forbidden") {
+    return (
+      <Panel className="rt-error-panel">
+        <p role="alert">Нет доступа к проекту</p>
+        <Link href={REPAIR_PROJECTS_HREF} className="btn secondary">
+          К проектам
+        </Link>
+      </Panel>
+    );
+  }
+
+  if (error?.kind === "network") {
+    return (
+      <Panel className="rt-error-panel">
+        <p role="alert">{error.message}</p>
+        <Button type="button" variant="secondary" onClick={() => void refresh()}>
+          Повторить
+        </Button>
+      </Panel>
+    );
+  }
+
+  const showSkeleton = initialLoad && !data;
+
+  return (
+    <div className="stack rt-section" data-testid="routes-section" data-rt-view={tab}>
+      {createdName ? <CreatedProjectBanner name={createdName} /> : null}
+      {showSkeleton ? <RepairProjectDetailSkeleton /> : null}
+      {data && calc && navigator ? (
+        <>
+          <RepairProjectHead r={data.r} calc={calc} />
+          <RepairProjectDetailTabs tab={tab} onTab={setTab} />
+          {tab === "overview" ? (
+            <div className="stack" data-testid="rt-tab-body-overview">
+              <RepairProjectRouteNow r={data.r} viewer={data.viewer} navigator={navigator} />
+              <RepairProjectRouteMap r={data.r} navigator={navigator} />
+              <RepairProjectRouteActions r={data.r} />
+            </div>
+          ) : (
+            <RepairProjectStagesTab r={data.r} viewer={data.viewer} navigator={navigator} />
+          )}
+        </>
+      ) : null}
+      {!showSkeleton && data && (!calc || !navigator) ? (
+        <p className="muted">Загрузка справочников…</p>
+      ) : null}
+    </div>
+  );
+}
