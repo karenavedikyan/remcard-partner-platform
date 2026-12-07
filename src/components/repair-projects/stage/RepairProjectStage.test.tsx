@@ -3,7 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { RepairProjectStageWorkspace } from "@/components/repair-projects/stage/RepairProjectStageWorkspace";
 import {
+  DETAIL_FIXTURE_APP_B,
   DETAIL_FIXTURE_STAGE_TASKS,
+  NAVIGATOR_FIXTURE_APP_B,
   NAVIGATOR_FIXTURE_STAGE_TASKS,
 } from "@/lib/repair-projects/detail-fixtures";
 import { RemcardApiError } from "@/lib/api-client";
@@ -41,6 +43,29 @@ describe("RepairProjectStageWorkspace", () => {
     fetchNavigatorRef.mockReset();
     fetchRepairProjectDetail.mockResolvedValue(DETAIL_FIXTURE_STAGE_TASKS);
     fetchNavigatorRef.mockResolvedValue(NAVIGATOR_FIXTURE_STAGE_TASKS);
+  });
+
+  it("renders APP_B engineering stage with navigator L2 steps, not only own tasks", async () => {
+    fetchRepairProjectDetail.mockResolvedValue(DETAIL_FIXTURE_APP_B);
+    fetchNavigatorRef.mockResolvedValue(NAVIGATOR_FIXTURE_APP_B);
+    render(
+      <RepairProjectStageWorkspace projectId={DETAIL_FIXTURE_APP_B.r.id} stageL1Id="L1-7" />,
+    );
+    await screen.findByTestId("rt-stage-workspace");
+    expect(screen.getByText(/Электромонтаж \(скрытый\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Слаботочка/)).toBeInTheDocument();
+    expect(screen.getByTestId("rt-step-own")).toHaveTextContent(/Свои задачи ·/);
+  });
+
+  it("does not render rt-icon-missing on stage tasks UI", async () => {
+    const { container } = render(
+      <RepairProjectStageWorkspace
+        projectId={DETAIL_FIXTURE_STAGE_TASKS.r.id}
+        stageL1Id="L1-0"
+      />,
+    );
+    await screen.findByTestId("rt-stage-workspace");
+    expect(container.querySelector(".rt-icon-missing")).toBeNull();
   });
 
   it("renders stage tasks from fixtures with grouping", async () => {

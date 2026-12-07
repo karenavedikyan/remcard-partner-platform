@@ -199,7 +199,20 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
         onOpenTask={(task) =>
           setDialog({ kind: "task", task, stage, navigator, groups })
         }
-        onAddSub={(ctx) => setDialog({ kind: "sub", ...ctx })}
+        onAddSub={(ctx) => {
+          const parentLabel = ctx.parentSubStageId
+            ? (subById(ctx.parentSubStageId)?.title ??
+              groups.find((g) => g.id === ctx.parentSubStageId)?.title ??
+              "")
+            : (groups.find((g) => g.id === ctx.parentStepL2Id)?.title ?? "");
+          setDialog({
+            kind: "sub",
+            stage,
+            parentLabel,
+            parentStepL2Id: ctx.parentStepL2Id,
+            parentSubStageId: ctx.parentSubStageId,
+          });
+        }}
         onRenameSub={(subId, title) => setDialog({ kind: "renameSub", subId, title })}
         onDeleteSub={(subId) => {
           const sub = subById(subId);
@@ -252,6 +265,14 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
         }
         onCreateSub={(body) =>
           void run(async () => {
+            if (!body.title.trim()) {
+              say(
+                body.parentStepL2Id || body.parentSubStageId
+                  ? "Напишите название подэтапа."
+                  : workAddValidationMessage(null),
+              );
+              return false;
+            }
             const ok = await mutations.postSub(body);
             if (ok) {
               say(`Подэтап добавлен: «${body.title}». Добавьте в него задачи.`);

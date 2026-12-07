@@ -492,7 +492,11 @@ function StepGroupBlock({
               );
             },
             onAddNestedSub: () =>
-              onAddSub({ parentStepL2Id: group.id, parentSubStageId: null }),
+              onAddSub(
+                group.isOwn
+                  ? { parentStepL2Id: null, parentSubStageId: group.id }
+                  : { parentStepL2Id: group.id, parentSubStageId: null },
+              ),
             onRename: () => onRenameSub(group.id, group.title),
             onDeleteSub: () => onDeleteSub(group.id),
             onSkipStep: () => {
