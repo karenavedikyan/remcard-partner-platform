@@ -77,6 +77,33 @@ createServer((req, res) => {
     });
     return;
   }
+  if (p === "/api/pro/repair-projects" && req.method === "GET") {
+    j(200, {
+      projects: [
+        {
+          id: detail.r.id,
+          name: detail.r.name,
+          state: detail.r.state,
+          scope: detail.r.scope,
+          viewerRole: "lead",
+          roleLabel: detail.r.role,
+          leadName: "Smoke",
+          customerTitle: detail.r.customer?.title ?? null,
+          currentStage: { id: "L1-0", name: "Диагностика", index: 1, total: 9 },
+          progress: detail.r.progress,
+          total: detail.r.estimateTotal,
+          totalKind: "estimate",
+          estimateRange: { min: detail.r.estimate.min, max: detail.r.estimate.max },
+          finishDate: detail.r.finish,
+          finishLabel: null,
+          doneAt: null,
+          myMoves: 1,
+        },
+      ],
+      counts: { all: 1, action: 1, active: 1, done: 0 },
+    });
+    return;
+  }
   if (p === "/api/pro/repair-projects/cmxdibkpf0001215rfxcu1sfv" && req.method === "GET") {
     j(200, detail);
     return;
