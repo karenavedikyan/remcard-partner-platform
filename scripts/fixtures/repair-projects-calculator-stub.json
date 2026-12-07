@@ -19,7 +19,15 @@
       "icon": "building"
     }
   ],
-  "objectStages": [],
+  "objectStages": [
+    {
+      "id": "bare",
+      "label": "Без отделки",
+      "description": "",
+      "cost": 1,
+      "time": 1
+    }
+  ],
   "segments": [
     {
       "id": "comfort",
@@ -29,10 +37,10 @@
       "popular": true
     }
   ],
-  "styles": [],
+  "styles": [{ "id": "modern", "label": "Современный", "description": "", "cost": 0 }],
   "options": [],
-  "furnitureLevels": [],
-  "applianceLevels": [],
+  "furnitureLevels": [{ "id": "none", "label": "Не считаем", "costPerM2": 0 }],
+  "applianceLevels": [{ "id": "none", "label": "Не считаем", "fixedCost": 0 }],
   "rooms": [],
   "kinds": {
     "foreman": { "label": "Прораб", "whole": true, "works": [] }
