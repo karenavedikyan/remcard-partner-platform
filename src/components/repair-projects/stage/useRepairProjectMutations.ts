@@ -26,7 +26,7 @@ import {
   postRepairProjectTasksBulk,
 } from "@/lib/repair-projects/api";
 
-export type RepairProjectSay = (message: string) => void;
+export type RepairProjectSay = (message: string | null) => void;
 
 function patchStageInData(
   data: RepairProjectDetailResponse,
@@ -132,6 +132,7 @@ export function useRepairProjectMutations(
   );
 
   return {
+    getData: () => dataRef.current,
     patchStage: (body: PatchRepairProjectStageBody) =>
       enqueue((s) => s, () => patchRepairProjectStage(projectId, stageRowId, body)),
     postSub: (body: PostRepairProjectSubBody) =>

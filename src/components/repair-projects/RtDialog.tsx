@@ -68,41 +68,43 @@ export function RtDialog({
   if (!open || typeof document === "undefined") return null;
 
   return createPortal(
-    <div
-      className="rt-dialog-backdrop"
-      role="presentation"
-      data-testid={`${testId}-backdrop`}
-      onClick={() => {
-        if (busy) return;
-        onCloseRef.current();
-      }}
-    >
+    <div className="rt-scope" data-rt-dialog-root>
       <div
-        ref={sheetRef}
-        className={["rt-dialog rt-dialog-sheet", sheetClassName].filter(Boolean).join(" ")}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        data-testid={testId}
-        onClick={(event) => event.stopPropagation()}
+        className="rt-dialog-backdrop"
+        role="presentation"
+        data-testid={`${testId}-backdrop`}
+        onClick={() => {
+          if (busy) return;
+          onCloseRef.current();
+        }}
       >
-        <header className="rt-dialog-head row between">
-          <h2 id={titleId}>{title}</h2>
-          <button
-            type="button"
-            className="btn icon ghost"
-            aria-label="Закрыть"
-            data-testid={`${testId}-close`}
-            disabled={busy}
-            onClick={() => {
-              if (busy) return;
-              onCloseRef.current();
-            }}
-          >
-            <RtIconByName name="x" />
-          </button>
-        </header>
-        <div className="rt-dialog-body">{children}</div>
+        <div
+          ref={sheetRef}
+          className={["rt-dialog rt-dialog-sheet", sheetClassName].filter(Boolean).join(" ")}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          data-testid={testId}
+          onClick={(event) => event.stopPropagation()}
+        >
+          <header className="rt-dialog-head row between">
+            <h2 id={titleId}>{title}</h2>
+            <button
+              type="button"
+              className="btn icon ghost"
+              aria-label="Закрыть"
+              data-testid={`${testId}-close`}
+              disabled={busy}
+              onClick={() => {
+                if (busy) return;
+                onCloseRef.current();
+              }}
+            >
+              <RtIconByName name="x" />
+            </button>
+          </header>
+          <div className="rt-dialog-body">{children}</div>
+        </div>
       </div>
     </div>,
     document.body,

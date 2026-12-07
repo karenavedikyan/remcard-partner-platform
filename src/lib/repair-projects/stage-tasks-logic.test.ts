@@ -25,6 +25,7 @@ import {
   taskMetaLine,
   taskSum,
   tasksHeadCopy,
+  formatWorkAddAfterResponse,
 } from "@/lib/repair-projects/stage-tasks-logic";
 
 describe("stage-tasks-logic", () => {
@@ -182,6 +183,39 @@ describe("stage-tasks-logic", () => {
         place: "L2-survey",
       }),
     ).toEqual({ dueDate: "2026-12-15" });
+  });
+
+  it("formatWorkAddAfterResponse counts new L2 steps and tasks from server diff", () => {
+    const before = DETAIL_FIXTURE_APP_B.r.stages[0]!;
+    const tpl = before.tasks[0]!;
+    const extra = (id: string, title: string): (typeof before.tasks)[number] => ({
+      ...tpl,
+      id,
+      title,
+      stepId: "L2-7-3",
+      workId: "plumbing",
+      nestedSubStageId: null,
+    });
+    const after = {
+      ...before,
+      tasks: [...before.tasks, extra("new-1", "Новая из навигатора"), extra("new-2", "Ещё задача L2-7-3")],
+    };
+    const msg = formatWorkAddAfterResponse(
+      before,
+      after,
+      null,
+      NAVIGATOR_FIXTURE_APP_B,
+      "L1-7",
+    );
+    expect(msg).toBe("Добавлено: 1 подэтап · 2 задачи.");
+    const withOwn = formatWorkAddAfterResponse(
+      before,
+      after,
+      "Мой узел",
+      NAVIGATOR_FIXTURE_APP_B,
+      "L1-7",
+    );
+    expect(withOwn).toBe("Добавлено: 2 подэтапа · 2 задачи.");
   });
 
   it("shouldDeleteSubImmediately for nested or empty top-level subs", () => {

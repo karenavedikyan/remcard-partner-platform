@@ -673,20 +673,56 @@ export function workAddValidationMessage(parentStepL2Id: string | null): string 
     : "Назовите свой подэтап или отметьте подэтап навигатора.";
 }
 
-export function formatWorkAddMessage(opts: {
-  ownName: string | null;
-  pickedWorkCount: number;
-}): string {
-  const { ownName, pickedWorkCount } = opts;
-  if (ownName && pickedWorkCount === 0) {
-    return `Подэтап добавлен: «${ownName}». Добавьте в него задачи.`;
+export function findCreatedSubStage(
+  stage: RepairProjectRouteStage,
+  body: {
+    title: string;
+    parentStepL2Id?: string | null;
+    parentSubStageId?: string | null;
+  },
+): string | null {
+  const title = body.title.trim();
+  if (!title) return null;
+  const parentStepL2Id = body.parentStepL2Id ?? null;
+  const parentSubStageId = body.parentSubStageId ?? null;
+  const match = (stage.subs ?? []).filter(
+    (s) =>
+      s.title === title &&
+      (s.parentStepL2Id ?? null) === parentStepL2Id &&
+      (s.parentSubStageId ?? null) === parentSubStageId,
+  );
+  if (!match.length) return null;
+  return match.sort((a, b) => b.sortOrder - a.sortOrder)[0]!.id;
+}
+
+/** Сообщение после work-add по diff ответа сервера (как routes.js:2480). */
+export function formatWorkAddAfterResponse(
+  before: RepairProjectRouteStage,
+  after: RepairProjectRouteStage,
+  ownName: string | null,
+  navigator: RepairNavigatorRef,
+  stageL1Id: string,
+): string {
+  const beforeIds = new Set(before.tasks.map((t) => t.id));
+  const newTasks = after.tasks.filter((t) => !beforeIds.has(t.id));
+  const addedTasks = newTasks.length;
+  const navStage = navigator.stages.find((s) => s.id === stageL1Id);
+  const l2Ids = new Set((navStage?.steps ?? []).map((s) => s.id));
+  const newNavSteps = new Set(
+    newTasks.map((t) => t.stepId).filter((id): id is string => !!id && l2Ids.has(id)),
+  );
+  const steps = newNavSteps.size;
+  const own = ownName?.trim() || null;
+
+  if (steps > 0) {
+    const subCount = steps + (own ? 1 : 0);
+    return `Добавлено: ${subCount} ${pluralRu(subCount, "подэтап", "подэтапа", "подэтапов")} · ${addedTasks} ${pluralRu(addedTasks, "задача", "задачи", "задач")}.`;
   }
-  if (ownName && pickedWorkCount > 0) {
-    const steps = 1 + pickedWorkCount;
-    return `Добавлено: ${steps} ${pluralRu(steps, "подэтап", "подэтапа", "подэтапов")}.`;
+  if (own) {
+    return `Подэтап добавлен: «${own}». Добавьте в него задачи.`;
   }
-  if (pickedWorkCount > 0) {
-    return `Добавлено задач: ${pickedWorkCount}.`;
+  if (addedTasks > 0) {
+    return `Добавлено задач: ${addedTasks}.`;
   }
   return "";
 }

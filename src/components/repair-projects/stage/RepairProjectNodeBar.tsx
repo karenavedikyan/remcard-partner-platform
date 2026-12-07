@@ -13,6 +13,8 @@ export type StepNodeActions = {
 type Props = {
   isNavigatorStep: boolean;
   isOwnSub: boolean;
+  /** Вложенный свой подэтап (не верхний узел) */
+  isNestedSub?: boolean;
   hasTasks: boolean;
   hasOpenTasks: boolean;
   readOnly: boolean;
@@ -24,6 +26,7 @@ type Props = {
 export function RepairProjectNodeBar({
   isNavigatorStep,
   isOwnSub,
+  isNestedSub = false,
   hasTasks,
   hasOpenTasks,
   readOnly,
@@ -62,7 +65,7 @@ export function RepairProjectNodeBar({
   }
 
   const menuItems = [
-    !isOwnSub && hasTasks
+    !isNestedSub && hasTasks
       ? {
           key: "sel",
           icon: "list-checks" as const,
@@ -80,7 +83,7 @@ export function RepairProjectNodeBar({
           onClick: actions.onMarkAllDone,
         }
       : null,
-    isNavigatorStep && !isOwnSub
+    !isNestedSub
       ? {
           key: "nested",
           icon: "folder-plus" as const,
@@ -107,7 +110,7 @@ export function RepairProjectNodeBar({
           onClick: actions.onDeleteSub,
         }
       : null,
-    isNavigatorStep && !isOwnSub
+    isNavigatorStep && !isNestedSub && !isOwnSub
       ? {
           key: "skip",
           icon: "circle-slash" as const,
