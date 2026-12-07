@@ -21,7 +21,8 @@ import {
   deleteSubTargetOptions,
   formatDeleteSubMessage,
   formatImmediateDeleteSubMessage,
-  formatWorkAddMessage,
+  findCreatedSubStage,
+  formatWorkAddAfterResponse,
   isReadOnlyStage,
   shouldDeleteSubImmediately,
   stepGroups,
@@ -48,6 +49,11 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
   const [sayMessage, setSayMessage] = useState<string | null>(null);
   const [dialog, setDialog] = useState<StageDialogMode>({ kind: "closed" });
   const [busy, setBusy] = useState(false);
+  const [revealSub, setRevealSub] = useState<{
+    subId: string;
+    parentStepL2Id: string | null;
+    parentSubStageId: string | null;
+  } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   const stage = useMemo(
@@ -60,7 +66,7 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
     [stage, navigator, stageL1Id],
   );
 
-  const say = useCallback((message: string) => {
+  const say = useCallback((message: string | null) => {
     setSayMessage(message);
   }, []);
 
@@ -196,6 +202,8 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
         navigator={navigator}
         mutations={mutations}
         say={say}
+        revealSub={revealSub}
+        onRevealSubDone={() => setRevealSub(null)}
         onOpenTask={(task) =>
           setDialog({ kind: "task", task, stage, navigator, groups })
         }
@@ -273,11 +281,21 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
               );
               return false;
             }
+            const before = mutations.getData()?.r.stages.find((s) => s.id === stage.id) ?? stage;
             const ok = await mutations.postSub(body);
-            if (ok) {
-              say(`Подэтап добавлен: «${body.title}». Добавьте в него задачи.`);
+            if (!ok) return false;
+            const afterStage =
+              mutations.getData()?.r.stages.find((s) => s.id === stage.id) ?? before;
+            const subId = findCreatedSubStage(afterStage, body);
+            if (subId) {
+              setRevealSub({
+                subId,
+                parentStepL2Id: body.parentStepL2Id ?? null,
+                parentSubStageId: body.parentSubStageId ?? null,
+              });
             }
-            return ok;
+            say(`Подэтап добавлен: «${body.title}». Добавьте в него задачи.`);
+            return true;
           })
         }
         onRenameSub={(subId, title) =>
@@ -312,23 +330,41 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
               say(workAddValidationMessage(null));
               return false;
             }
+            const before =
+              mutations.getData()?.r.stages.find((s) => s.id === stage.id) ?? stage;
             if (pickedWorkIds.length) {
               const nextWorkIds = [...new Set([...stage.workIds, ...pickedWorkIds])];
               const ok = await mutations.patchStage({ workIds: nextWorkIds });
               if (!ok) return false;
             }
+            let afterStage =
+              mutations.getData()?.r.stages.find((s) => s.id === stage.id) ?? before;
             if (ownName) {
-              const ok = await mutations.postSub({
+              const subBody = {
                 title: ownName,
                 parentStepL2Id: null,
                 parentSubStageId: null,
-              });
+              };
+              const ok = await mutations.postSub(subBody);
               if (!ok) return false;
+              afterStage =
+                mutations.getData()?.r.stages.find((s) => s.id === stage.id) ?? afterStage;
+              const subId = findCreatedSubStage(afterStage, subBody);
+              if (subId) {
+                setRevealSub({
+                  subId,
+                  parentStepL2Id: null,
+                  parentSubStageId: null,
+                });
+              }
             }
-            const message = formatWorkAddMessage({
-              ownName: ownName || null,
-              pickedWorkCount: pickedWorkIds.length,
-            });
+            const message = formatWorkAddAfterResponse(
+              before,
+              afterStage,
+              ownName || null,
+              navigator,
+              stageL1Id,
+            );
             if (message) say(message);
             return true;
           })

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import {
@@ -48,6 +48,12 @@ type Props = {
   onRenameSub: (subId: string, title: string) => void;
   onDeleteSub: (subId: string) => void;
   onWorkAdd: () => void;
+  revealSub: {
+    subId: string;
+    parentStepL2Id: string | null;
+    parentSubStageId: string | null;
+  } | null;
+  onRevealSubDone: () => void;
 };
 
 type SelState = { nodeKey: string; stepId: string | null; taskIds: string[] } | null;
@@ -64,6 +70,8 @@ export function RepairProjectStageTasksPanel({
   onRenameSub,
   onDeleteSub,
   onWorkAdd,
+  revealSub,
+  onRevealSubDone,
 }: Props) {
   const readOnly = isReadOnlyStage(viewer);
   const groups = useMemo(
@@ -81,6 +89,25 @@ export function RepairProjectStageTasksPanel({
   const toggleStepOpen = (id: string, open: boolean) => {
     setOpenSteps((prev) => ({ ...prev, [id]: open }));
   };
+
+  useEffect(() => {
+    if (!revealSub) return;
+    const opens: Record<string, boolean> = {
+      [revealSub.subId]: true,
+    };
+    if (revealSub.parentStepL2Id) opens[revealSub.parentStepL2Id] = true;
+    if (revealSub.parentSubStageId) opens[revealSub.parentSubStageId] = true;
+    setOpenSteps((prev) => ({ ...prev, ...opens }));
+    const timer = window.setTimeout(() => {
+      const input = document.querySelector<HTMLInputElement>(
+        `[data-rt-step-add="${revealSub.subId}"] input[name=title]`,
+      );
+      input?.scrollIntoView({ block: "center", behavior: "smooth" });
+      input?.focus({ preventScroll: true });
+      onRevealSubDone();
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [revealSub, onRevealSubDone]);
 
   const liveTasksForNode = (nodeTasks: RepairProjectRouteTask[]) =>
     nodeTasks.filter((t) => !t.skipped);
@@ -144,6 +171,8 @@ export function RepairProjectStageTasksPanel({
               onRenameSub={onRenameSub}
               onDeleteSub={onDeleteSub}
               runBulk={runBulk}
+              openSteps={openSteps}
+              onToggleStepOpen={toggleStepOpen}
             />
           ) : (
             <StepGroupBlock
@@ -234,6 +263,8 @@ function OwnStepBlock({
   onRenameSub,
   onDeleteSub,
   runBulk,
+  openSteps,
+  onToggleStepOpen,
 }: {
   group: StageTaskStepGroup;
   members: RepairProjectMember[];
@@ -254,6 +285,8 @@ function OwnStepBlock({
     ids: string[],
     message: string,
   ) => Promise<void>;
+  openSteps: Record<string, boolean>;
+  onToggleStepOpen: (id: string, open: boolean) => void;
 }) {
   const flatTasks = [...group.tasks, ...group.subs.flatMap(collectSubTasks)];
   const live = liveTasksForNode(flatTasks);
@@ -360,12 +393,18 @@ function OwnStepBlock({
             onRenameSub={onRenameSub}
             onDeleteSub={onDeleteSub}
             runBulk={runBulk}
+            openSteps={openSteps}
+            onToggleStepOpen={onToggleStepOpen}
           />
         ))}
         <SkippedExtras
           tasks={skippedForNode}
           readOnly={readOnly}
-          onRestore={(task) => void mutations.patchTask(task.id, { skipped: false })}
+          onRestore={(task) =>
+            void mutations.patchTask(task.id, { skipped: false }).then((ok) => {
+              if (ok) say(null);
+            })
+          }
         />
       </div>
     </div>
@@ -477,6 +516,7 @@ function StepGroupBlock({
         <RepairProjectNodeBar
           isNavigatorStep={isNavigatorStep}
           isOwnSub={group.isOwn && group.id !== "__own__"}
+          isNestedSub={false}
           hasTasks={live.length > 0}
           hasOpenTasks={live.some((t) => !t.done)}
           isOwnTaskBlock={isOwnBlock}
@@ -553,6 +593,8 @@ function StepGroupBlock({
           onRenameSub={onRenameSub}
           onDeleteSub={onDeleteSub}
           runBulk={runBulk}
+          openSteps={openSteps}
+          onToggleStepOpen={onToggleStepOpen}
         />
       ))}
       {!readOnly ? (
@@ -573,7 +615,11 @@ function StepGroupBlock({
       <SkippedExtras
         tasks={skippedForNode}
         readOnly={readOnly}
-        onRestore={(task) => void mutations.patchTask(task.id, { skipped: false })}
+        onRestore={(task) =>
+          void mutations.patchTask(task.id, { skipped: false }).then((ok) => {
+            if (ok) say(null);
+          })
+        }
       />
     </div>
   );
@@ -596,7 +642,7 @@ function StepGroupBlock({
       <summary>
         {!isOwnBlock || live.length ? (
           <>
-            <span className="rt-step-n" style={{ ["--p" as string]: `${group.progress}%` }}>
+            <span className="rt-step-n" style={{ ["--p" as string]: String(group.progress) }}>
               <span>{group.done ? <RtIconByName name="check" /> : stepNumber || null}</span>
             </span>
             <span className="rt-step-title">
@@ -649,6 +695,8 @@ function SubGroupBlock({
   onRenameSub,
   onDeleteSub,
   runBulk,
+  openSteps,
+  onToggleStepOpen,
 }: {
   sub: StageTaskSubGroup;
   subIndex: number;
@@ -669,16 +717,24 @@ function SubGroupBlock({
     ids: string[],
     message: string,
   ) => Promise<void>;
+  openSteps: Record<string, boolean>;
+  onToggleStepOpen: (id: string, open: boolean) => void;
 }) {
   const live = sub.tasks.filter((t) => !t.skipped);
   const done = live.filter((t) => t.done).length;
   const who = stepWhoLabel(live, members, viewer, leadId);
+  const subOpen = openSteps[sub.id] ?? false;
   return (
-    <details className={`rt-sub${sub.done ? " is-done" : ""}`} open data-testid="rt-sub">
+    <details
+      className={`rt-sub${sub.done ? " is-done" : ""}`}
+      open={subOpen}
+      data-testid="rt-sub"
+      onToggle={(e) => onToggleStepOpen(sub.id, (e.target as HTMLDetailsElement).open)}
+    >
       <summary>
         <span
           className="rt-step-n"
-          style={{ ["--p" as string]: `${sub.progress}%` }}
+          style={{ ["--p" as string]: String(sub.progress) }}
         >
           <span>
             {sub.done ? (
@@ -710,6 +766,7 @@ function SubGroupBlock({
         <RepairProjectNodeBar
           isNavigatorStep={false}
           isOwnSub
+          isNestedSub
           hasTasks={live.length > 0}
           hasOpenTasks={live.some((t) => !t.done)}
           readOnly={readOnly}
@@ -838,6 +895,7 @@ function StepAddTaskForm({
     <form
       className={`rt-add rt-add--step${sub ? " rt-add--sub" : ""}`}
       data-testid={testId}
+      data-rt-step-add={nestedSubStageId ?? stepId ?? "__own__"}
       onSubmit={submit}
     >
       <input
