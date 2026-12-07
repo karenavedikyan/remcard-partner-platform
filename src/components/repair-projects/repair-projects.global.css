@@ -11,6 +11,7 @@
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:32px;--s10:40px;
   --radius:16px;
 }
+[data-theme="dark"] .rt-section{--onaccent:#271b1a}
 .rt-section.stack{display:grid;gap:var(--s5);min-width:0}
 .rt-section[data-rt-view="new"]{overflow-x:clip;max-width:100%}
 :where(.rt-section) .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:var(--s6);min-width:0;box-sizing:border-box}
