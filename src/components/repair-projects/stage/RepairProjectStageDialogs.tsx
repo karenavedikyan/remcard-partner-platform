@@ -10,7 +10,6 @@ import type {
   RepairProjectRouteStage,
   RepairProjectRouteTask,
 } from "@/lib/repair-projects/detail-types";
-import { workNamesForStage } from "@/lib/repair-projects/project-route-logic";
 import {
   deleteSubTargetOptions,
   diffTaskPatch,
@@ -177,7 +176,7 @@ function RenameSubBody({
         <input
           maxLength={60}
           value={title}
-          autoFocus
+          data-rt-autofocus
           onChange={(e) => setTitle(e.target.value)}
         />
       </RtField>
@@ -425,8 +424,6 @@ function WorkAddBody({
   const [ownName, setOwnName] = useState("");
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
 
-  const worksLine = workNamesForStage(navigator, stage.workIds).join(" · ");
-
   const submit = (e: FormEvent) => {
     e.preventDefault();
     onSubmit({ ownName: ownName.trim(), pickedWorkIds: [...picked] });
@@ -434,12 +431,6 @@ function WorkAddBody({
 
   return (
     <form className="stack rt-dialog rt-workdlg" data-testid="rt-work-dialog" onSubmit={submit}>
-      {worksLine ? (
-        <div className="rt-taskdlg-head">
-          <strong>{stage.name}</strong>
-          <small>{worksLine}</small>
-        </div>
-      ) : null}
       <RtField label="Свой подэтап">
         <input
           name="own"
@@ -448,6 +439,7 @@ function WorkAddBody({
           placeholder="Например, Слаботочные сети"
           autoComplete="off"
           data-testid="rt-sub-name"
+          data-rt-autofocus
           onChange={(e) => setOwnName(e.target.value)}
         />
         <small className="muted">Назовите как удобно. Задачи добавите внутри.</small>
@@ -529,7 +521,7 @@ function NestedSubAddBody({
           placeholder="Например, Слаботочные сети"
           autoComplete="off"
           data-testid="rt-sub-name"
-          autoFocus
+          data-rt-autofocus
           onChange={(e) => setTitle(e.target.value)}
         />
         <small className="muted">Назовите как удобно. Задачи добавите внутри.</small>
