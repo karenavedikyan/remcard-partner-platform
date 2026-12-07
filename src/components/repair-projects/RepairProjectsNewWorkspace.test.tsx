@@ -1,0 +1,208 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { RepairProjectsNewWorkspace } from "./RepairProjectsNewWorkspace";
+import type {
+  RepairCalculatorRef,
+  RepairEstimateResponse,
+  RepairNavigatorRef,
+} from "@/lib/repair-projects/wizard-types";
+import { RemcardApiError } from "@/lib/api-client";
+import "@/components/repair-projects/repair-projects.global.css";
+
+const mockPush = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: mockPush }),
+}));
+
+const fetchCalculatorRef = vi.fn();
+const fetchNavigatorRef = vi.fn();
+const fetchWizardClients = vi.fn();
+const postRepairEstimate = vi.fn();
+const createRepairProject = vi.fn();
+
+vi.mock("@/lib/repair-projects/api", () => ({
+  fetchCalculatorRef: () => fetchCalculatorRef(),
+  fetchNavigatorRef: () => fetchNavigatorRef(),
+  fetchWizardClients: () => fetchWizardClients(),
+  postRepairEstimate: (body: unknown) => postRepairEstimate(body),
+  createRepairProject: (body: unknown) => createRepairProject(body),
+}));
+
+const calcRef: RepairCalculatorRef = {
+  cities: [{ id: "krasnodar", label: "Краснодар", cost: 1 }],
+  objectTypes: [
+    {
+      id: "apartment-new",
+      label: "Квартира",
+      desc: "Новостройка",
+      full: "Квартира в новостройке",
+      icon: "building",
+      cost: 1,
+    },
+  ],
+  stages: [{ id: "bare", label: "Без отделки", desc: "", cost: 1 }],
+  segments: [
+    {
+      id: "comfort",
+      label: "Комфорт",
+      desc: "",
+      popular: true,
+      basePerM2: 10000,
+      daysPerM2: 1,
+      min: 0.9,
+      max: 1.1,
+      workShare: 0.5,
+    },
+  ],
+  styles: [{ id: "modern", label: "Современный", cost: 1 }],
+  options: [],
+  furniture: [{ id: "none", label: "Не считаем", perM2: 0 }],
+  appliances: [{ id: "none", label: "Не считаем", fixed: 0 }],
+  rooms: [],
+  reservePercent: 10,
+  exclusions: [],
+  priceConditions: [],
+};
+
+const navigatorRef: RepairNavigatorRef = {
+  stagesL1: [{ id: "L1-7", title: "Инженерия", applicableTo: ["apartment-new"] }],
+  stageEstimates: [],
+  roomStages: {},
+  stages: [
+    {
+      id: "L1-7",
+      title: "Инженерия",
+      icon: "zap",
+      works: [{ id: "electric", name: "Электрика", calc: ["electrical"] }],
+    },
+  ],
+  kinds: { foreman: { label: "Прораб", whole: true, works: [], default: true } },
+};
+
+const estimateStub: RepairEstimateResponse = {
+  input: {
+    objectType: "apartment-new",
+    city: "krasnodar",
+    scope: "full",
+    roomType: null,
+    area: 60,
+    rooms: 2,
+    stage: "bare",
+    segment: "comfort",
+    style: null,
+    options: [],
+    custom: [],
+    customDraft: { label: "", sum: "", err: "" },
+    furniture: "none",
+    appliance: "none",
+    localityName: "",
+    localityRegion: "",
+  },
+  total: 900_000,
+  extra: 0,
+  min: 850_000,
+  max: 950_000,
+  works: 450_000,
+  materials: 450_000,
+  options: 0,
+  perM2: 14000,
+  furniture: 0,
+  appliance: 0,
+  turnkey: 900_000,
+  reserve: 90_000,
+  reservePercent: 10,
+  factors: ["Фактор"],
+  exclusions: [],
+  comparison: [
+    { id: "comfort", label: "Комфорт", total: 900_000, perM2: 14000, days: 90, popular: true },
+  ],
+  dmin: 60,
+  dmax: 90,
+  breakdown: [
+    {
+      id: "L1-7",
+      title: "Инженерия",
+      total: 900_000,
+      work: 450_000,
+      material: 450_000,
+      percent: 100,
+      days: 30,
+    },
+  ],
+  segment: "Комфорт",
+  planDelta: 0,
+  stageDelta: 0,
+  condSum: 0,
+  displayTotal: 900_000,
+  planChanged: false,
+};
+
+async function completeObjectQuestions(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: /Квартира/i }));
+  await user.click(screen.getByRole("button", { name: /Весь объект/i }));
+  await user.click(screen.getByRole("button", { name: /Краснодар/i }));
+  await user.click(screen.getByTestId("rt-wq-next"));
+  await user.click(screen.getByRole("button", { name: "2" }));
+  await user.click(screen.getByRole("button", { name: /Без отделки/i }));
+  await user.click(screen.getByRole("button", { name: /Комфорт/i }));
+  await user.click(screen.getByTestId("rt-wq-skip-all"));
+}
+
+describe("RepairProjectsNewWorkspace", () => {
+  beforeEach(() => {
+    mockPush.mockReset();
+    fetchCalculatorRef.mockReset();
+    fetchNavigatorRef.mockReset();
+    fetchWizardClients.mockReset();
+    postRepairEstimate.mockReset();
+    createRepairProject.mockReset();
+
+    fetchCalculatorRef.mockResolvedValue(calcRef);
+    fetchNavigatorRef.mockResolvedValue(navigatorRef);
+    fetchWizardClients.mockResolvedValue([{ appealId: "a1", label: "Заявка · Иван" }]);
+    postRepairEstimate.mockResolvedValue(estimateStub);
+    createRepairProject.mockResolvedValue({ id: "pr-1", name: "Квартира 64 м²" });
+  });
+
+  it("loads wizard and uses mocked POST estimate amounts", async () => {
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    expect(await screen.findByTestId("rt-wizard")).toBeTruthy();
+
+    const user = userEvent.setup();
+    await completeObjectQuestions(user);
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-plan")).toBeTruthy());
+    await waitFor(() => expect(postRepairEstimate).toHaveBeenCalled());
+    expect(screen.getByTestId("rt-plan-sum")).toHaveTextContent("900");
+  });
+
+  it("shows 400 error from create and prevents duplicate POST on double click", async () => {
+    let rejectCreate!: (reason: unknown) => void;
+    createRepairProject.mockImplementation(
+      () =>
+        new Promise((_, reject) => {
+          rejectCreate = reject;
+        }),
+    );
+
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    await screen.findByTestId("rt-wizard");
+    const user = userEvent.setup();
+    await completeObjectQuestions(user);
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-plan")).toBeTruthy());
+
+    await user.click(screen.getByTestId("rt-wiz-next"));
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-est")).toBeTruthy());
+    await user.click(screen.getByTestId("rt-wiz-next"));
+    await waitFor(() => expect(screen.getByTestId("rt-finish-field")).toBeTruthy());
+
+    const createBtn = screen.getByTestId("rt-wiz-create");
+    await user.click(createBtn);
+    await user.click(createBtn);
+
+    expect(createRepairProject).toHaveBeenCalledTimes(1);
+    rejectCreate(new RemcardApiError(400, "Укажите хотя бы одну работу"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Укажите хотя бы одну работу");
+  });
+});

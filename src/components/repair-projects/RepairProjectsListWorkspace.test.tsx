@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import { Suspense } from "react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { RepairProjectsListWorkspace } from "./RepairProjectsListWorkspace";
@@ -7,6 +8,11 @@ import { RemcardApiError } from "@/lib/api-client";
 import "@/components/repair-projects/repair-projects.global.css";
 
 const fetchRepairProjects = vi.fn();
+const navigationMock = vi.hoisted(() => ({ search: "" }));
+
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(navigationMock.search),
+}));
 
 vi.mock("@/lib/repair-projects/api", () => ({
   fetchRepairProjects: () => fetchRepairProjects(),
@@ -14,8 +20,13 @@ vi.mock("@/lib/repair-projects/api", () => ({
 
 const PAGE_EYEBROW = "Специалист";
 
-function renderWorkspace() {
-  return render(<RepairProjectsListWorkspace pageEyebrow={PAGE_EYEBROW} />);
+function renderWorkspace(search = "") {
+  navigationMock.search = search.startsWith("?") ? search.slice(1) : search;
+  return render(
+    <Suspense fallback={null}>
+      <RepairProjectsListWorkspace pageEyebrow={PAGE_EYEBROW} />
+    </Suspense>,
+  );
 }
 
 function demoList(): RepairProjectListResponse {
@@ -178,6 +189,12 @@ describe("RepairProjectsListWorkspace", () => {
     expect(screen.queryByText("Сбой сервиса")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Повторить" }));
     expect(await screen.findByTestId("rt-list")).toBeTruthy();
+  });
+
+  it("shows success banner when ?created= query is present", async () => {
+    fetchRepairProjects.mockResolvedValue(demoList());
+    renderWorkspace("?created=Квартира%2064%20м²");
+    expect(await screen.findByTestId("rt-created-banner")).toHaveTextContent("Квартира 64 м²");
   });
 
   it("shows empty filter message", async () => {
