@@ -20,6 +20,25 @@ type Props = {
   testId?: string;
 };
 
+function focusDialogInitial(sheet: HTMLElement): void {
+  const body = sheet.querySelector(".rt-dialog-body");
+  const scope = body instanceof HTMLElement ? body : sheet;
+  const auto = scope.querySelector<HTMLElement>("[data-rt-autofocus]");
+  if (auto) {
+    auto.focus({ preventScroll: true });
+    return;
+  }
+  const primary = scope.querySelector<HTMLElement>(".btn.primary");
+  if (primary) {
+    primary.focus({ preventScroll: true });
+    return;
+  }
+  const focusables = getFocusableElements(sheet);
+  const inBody =
+    body instanceof HTMLElement ? focusables.filter((el) => body.contains(el)) : focusables;
+  (inBody[0] ?? focusables[0])?.focus({ preventScroll: true });
+}
+
 export function RtDialog({
   open,
   title,
@@ -32,7 +51,28 @@ export function RtDialog({
   const titleId = useId();
   const sheetRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
   onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!open) return;
+    const active = document.activeElement;
+    returnFocusRef.current = active instanceof HTMLElement ? active : null;
+
+    const frame = window.requestAnimationFrame(() => {
+      const sheet = sheetRef.current;
+      if (sheet) focusDialogInitial(sheet);
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      const el = returnFocusRef.current;
+      if (el?.isConnected) {
+        el.focus({ preventScroll: true });
+      }
+      returnFocusRef.current = null;
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -87,11 +127,11 @@ export function RtDialog({
           data-testid={testId}
           onClick={(event) => event.stopPropagation()}
         >
-          <header className="rt-dialog-head row between">
+          <header className="rt-dialog-head">
             <h2 id={titleId}>{title}</h2>
             <button
               type="button"
-              className="btn icon ghost"
+              className="btn icon"
               aria-label="Закрыть"
               data-testid={`${testId}-close`}
               disabled={busy}
