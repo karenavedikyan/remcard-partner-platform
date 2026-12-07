@@ -15,6 +15,7 @@ import {
   skippedStepsList,
   skippedTasksForNode,
   stagePathHint,
+  stageTasksPathHint,
   stepGroups,
   stepWhoLabel,
   taskMetaLine,
@@ -56,32 +57,42 @@ describe("stage-tasks-logic", () => {
       ),
     };
     const groups = stepGroups(onlySkipped, NAVIGATOR_FIXTURE_STAGE_TASKS, "L1-0");
-    expect(skippedStepsList(groups)).toEqual(["Отчёт заказчику"]);
+    expect(groups.map((g) => g.id)).not.toContain("L2-report");
+    expect(skippedStepsList(groups)).toEqual([]);
   });
 
-  it("builds path hint and tasks head copy from stage status", () => {
+  it("builds path hints and tasks head copy from stage status", () => {
     expect(stagePathHint({ ...stage, status: "todo", tasks: [] })).toMatch(/после старта/i);
     expect(stagePathHint(stage)).toMatch(/из 5/);
     const groups = stepGroups(stage, NAVIGATOR_FIXTURE_STAGE_TASKS, "L1-0");
     const head = tasksHeadCopy(groups, stage);
-    expect(head.lead).toMatch(/В работе: 1 из 5/);
-    expect(head.sumLabel).toBe("30 тыс. ₽");
+    expect(head.substagesCount).toBe(2);
+    expect(head.done).toBe(1);
+    expect(head.total).toBe(5);
+    expect(head.planLabel).toBe("30 тыс. ₽");
+    expect(stageTasksPathHint({ ...stage, status: "todo" }, viewer)).toMatch(/начните этап/i);
+    expect(stageTasksPathHint(stage, viewer)).toMatch(/Осмотреть вводы/);
   });
 
   it("formats task meta and step who labels", () => {
     const task = stage.tasks.find((t) => t.id === "st-t2")!;
     const line = taskMetaLine(task, members, viewer);
-    expect(line).toContain("Я");
-    expect(line).toContain("срок 09.12");
-    expect(line).toContain("12");
-    expect(line).toContain("С фотоотчётом");
+    expect(line).toContain("Вы");
+    expect(line).toContain("до 09.12.2026");
+    expect(line.replace(/\u00a0/g, " ")).toContain("план 12 000 ₽");
+    expect(line).toContain("есть заметка");
     const who = stepWhoLabel(stage.tasks, members, viewer, members[0]!.id);
-    expect(who).toBe("Я");
+    expect(who).toBe("отвечаете вы");
   });
 
   it("builds mutation request bodies for API", () => {
-    expect(buildPatchStageBody({ status: "review" })).toEqual({ status: "review" });
-    expect(buildPostSubBody({ title: "Узел", parentStepL2Id: "L2-survey" })).toEqual({
+    expect(buildPatchStageBody({ status: "review", start: true })).toEqual({
+      status: "review",
+      start: true,
+    });
+    expect(
+      buildPostSubBody({ title: "Узел", parentStepL2Id: "L2-survey" }),
+    ).toEqual({
       title: "Узел",
       parentStepL2Id: "L2-survey",
     });
@@ -93,21 +104,22 @@ describe("stage-tasks-logic", () => {
     ).toEqual({ title: "Новая", stepId: "L2-survey", sum: 1000 });
     expect(
       buildBulkBody({
-        tasks: [{ title: "a", stepId: "L2-survey" }, { title: "b", isCustom: true }],
+        action: "complete",
+        taskIds: ["st-t1", "st-t2"],
       }),
     ).toEqual({
-      tasks: [
-        { title: "a", stepId: "L2-survey" },
-        { title: "b", isCustom: true },
-      ],
+      action: "complete",
+      taskIds: ["st-t1", "st-t2"],
     });
   });
 
-  it("treats observer and missing membership as read-only", () => {
-    expect(isReadOnlyStage({ ...viewer, role: "lead" })).toBe(false);
-    expect(isReadOnlyStage({ ...viewer, role: "executor" })).toBe(false);
-    expect(isReadOnlyStage({ ...viewer, role: "observer" })).toBe(true);
-    expect(isReadOnlyStage({ ...viewer, memberId: null, role: null })).toBe(true);
+  it("treats non-lead viewer as read-only", () => {
+    expect(isReadOnlyStage({ ...viewer, isLead: true })).toBe(false);
+    expect(isReadOnlyStage({ ...viewer, isLead: false, role: "lead" })).toBe(true);
+    expect(isReadOnlyStage({ ...viewer, isLead: false, role: "observer" })).toBe(true);
+    expect(isReadOnlyStage({ ...viewer, isLead: false, memberId: null, role: null })).toBe(
+      true,
+    );
   });
 
   it("maps navigator wire L2 stages onto steps", () => {
@@ -128,7 +140,7 @@ describe("stage-tasks-logic", () => {
       id: "L2-a",
       title: "Шаг",
       description: "d",
-      duration: 3,
+      duration: "3",
     });
   });
 });

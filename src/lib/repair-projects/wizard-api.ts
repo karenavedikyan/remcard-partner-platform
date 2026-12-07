@@ -233,7 +233,10 @@ export function mapNavigatorWire(wire: NavigatorWire): RepairNavigatorRef {
       id: step.id,
       title: step.title ?? step.name ?? step.id,
       description: step.description,
-      duration: step.duration,
+      duration:
+        step.duration === undefined || step.duration === null
+          ? null
+          : String(step.duration),
     })),
   }));
   return {

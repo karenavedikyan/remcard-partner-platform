@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import type { RepairProjectRoute, RepairProjectRouteStage } from "@/lib/repair-projects/detail-types";
+import { RepairProjectStagePath } from "@/components/repair-projects/detail/RepairProjectStagePath";
 import {
   currentProjectStage,
   formatDateShortRu,
@@ -49,7 +50,7 @@ export function RepairProjectRouteNow({ r, viewer, navigator }: Props) {
         <p className="rt-eyebrow">{routeNowEyebrow(cur, idx, r.stages.length)}</p>
         <h3>{cur.name}</h3>
         {dateLine ? <small>{dateLine}</small> : null}
-        <StagePath at={path.at} fillPercent={path.fillPercent} steps={path.steps} />
+        <RepairProjectStagePath at={path.at} fillPercent={path.fillPercent} steps={path.steps} />
         <NowNext line={next} />
         {also.length ? (
           <p className="rt-now-also">
@@ -79,43 +80,6 @@ export function RepairProjectRouteNow({ r, viewer, navigator }: Props) {
         </Link>
       </div>
     </section>
-  );
-}
-
-function StagePath({
-  at,
-  fillPercent,
-  steps,
-}: {
-  at: number;
-  fillPercent: number;
-  steps: Array<{ title: string; subtitle: string }>;
-}) {
-  return (
-    <ol className="rt-path" data-testid="rt-path" data-rt-at={at} aria-label="Путь этапа">
-      {steps.map((step, k) => {
-        const cls =
-          k < at ? "is-ok" : k === at ? "is-now" : "";
-        const style =
-          k === 0 && fillPercent ? ({ ["--fill" as string]: `${fillPercent}%` } as const) : undefined;
-        return (
-          <li
-            key={step.title}
-            className={cls}
-            aria-current={k === at ? "step" : undefined}
-            style={style}
-          >
-            <span className="rt-path-dot">
-              {k < at ? <RtIconByName name="check" /> : k + 1}
-            </span>
-            <span className="rt-path-text">
-              <b>{step.title}</b>
-              <small>{step.subtitle}</small>
-            </span>
-          </li>
-        );
-      })}
-    </ol>
   );
 }
 

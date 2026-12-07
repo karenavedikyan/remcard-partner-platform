@@ -53,7 +53,7 @@ export type RepairProjectRouteTask = {
 export type RepairProjectSubStage = {
   id: string;
   title: string;
-  parentStepL2Id: string;
+  parentStepL2Id: string | null;
   parentSubStageId: string | null;
   sortOrder: number;
 };

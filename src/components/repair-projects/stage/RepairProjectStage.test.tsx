@@ -1,0 +1,92 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { RepairProjectStageWorkspace } from "@/components/repair-projects/stage/RepairProjectStageWorkspace";
+import {
+  DETAIL_FIXTURE_STAGE_TASKS,
+  NAVIGATOR_FIXTURE_STAGE_TASKS,
+} from "@/lib/repair-projects/detail-fixtures";
+import "@/components/repair-projects/repair-projects.global.css";
+
+const replace = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+const fetchRepairProjectDetail = vi.fn();
+const fetchNavigatorRef = vi.fn();
+const patchRepairProjectStageStart = vi.fn();
+
+vi.mock("@/lib/repair-projects/api", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("@/lib/repair-projects/api")>();
+  return {
+    ...mod,
+    fetchRepairProjectDetail: (...args: unknown[]) => fetchRepairProjectDetail(...args),
+    fetchNavigatorRef: (...args: unknown[]) => fetchNavigatorRef(...args),
+    patchRepairProjectStageStart: (...args: unknown[]) => patchRepairProjectStageStart(...args),
+    patchRepairProjectTask: vi.fn(),
+    postRepairProjectTask: vi.fn(),
+    deleteRepairProjectTask: vi.fn(),
+    postRepairProjectSub: vi.fn(),
+    patchRepairProjectStage: vi.fn(),
+  };
+});
+
+describe("RepairProjectStageWorkspace", () => {
+  beforeEach(() => {
+    replace.mockReset();
+    fetchRepairProjectDetail.mockReset();
+    fetchNavigatorRef.mockReset();
+    fetchRepairProjectDetail.mockResolvedValue(DETAIL_FIXTURE_STAGE_TASKS);
+    fetchNavigatorRef.mockResolvedValue(NAVIGATOR_FIXTURE_STAGE_TASKS);
+  });
+
+  it("renders stage tasks from fixtures with grouping", async () => {
+    render(
+      <RepairProjectStageWorkspace
+        projectId={DETAIL_FIXTURE_STAGE_TASKS.r.id}
+        stageL1Id="L1-0"
+      />,
+    );
+    expect(await screen.findByTestId("rt-stage-workspace")).toBeInTheDocument();
+    expect(screen.getByTestId("rt-step-L2-survey")).toBeInTheDocument();
+    expect(screen.getByTestId("rt-task-st-t2")).toBeInTheDocument();
+    expect(screen.getByTestId("rt-tasks-head-count")).toHaveTextContent(/2 подэтапа · 1 из 5/);
+  });
+
+  it("is read-only when viewer is not lead", async () => {
+    fetchRepairProjectDetail.mockResolvedValue({
+      ...DETAIL_FIXTURE_STAGE_TASKS,
+      viewer: { ...DETAIL_FIXTURE_STAGE_TASKS.viewer, isLead: false },
+    });
+    render(
+      <RepairProjectStageWorkspace
+        projectId={DETAIL_FIXTURE_STAGE_TASKS.r.id}
+        stageL1Id="L1-0"
+      />,
+    );
+    await screen.findByTestId("rt-stage-workspace");
+    const checkbox = screen.getByRole("checkbox", { name: /Осмотреть вводы/ });
+    expect(checkbox).toBeDisabled();
+    expect(screen.queryByTestId("rt-stage-start")).not.toBeInTheDocument();
+  });
+
+  it("allows toggling task when lead", async () => {
+    const user = userEvent.setup();
+    const { patchRepairProjectTask } = await import("@/lib/repair-projects/api");
+  const patchMock = vi.mocked(patchRepairProjectTask);
+    patchMock.mockResolvedValue(DETAIL_FIXTURE_STAGE_TASKS);
+
+    render(
+      <RepairProjectStageWorkspace
+        projectId={DETAIL_FIXTURE_STAGE_TASKS.r.id}
+        stageL1Id="L1-0"
+      />,
+    );
+    await screen.findByTestId("rt-task-st-t2");
+    const checkbox = screen.getByRole("checkbox", { name: /Осмотреть вводы/ });
+    await user.click(checkbox);
+    await waitFor(() => expect(patchMock).toHaveBeenCalled());
+  });
+});

@@ -37,6 +37,11 @@ export function repairProjectTabFromParam(value: string | null): RepairProjectDe
   return "overview";
 }
 
+export function repairProjectStageTabFromParam(value: string | null): "tasks" {
+  if (value === "tasks") return "tasks";
+  return "tasks";
+}
+
 export function repairProjectActionHref(projectId: string, act: string): string | null {
   if (act.startsWith("stage:")) {
     const parts = act.split(":");
