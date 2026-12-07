@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "pageCount": 184,
+  "pageCount": 185,
   "pages": [
     {
       "n": 1,
@@ -1527,6 +1527,15 @@
       "n": 184,
       "id": "partner:specialist:routes-offer",
       "title": "Кабинет специалиста · Проект · коммерческое предложение",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Проекты: новый раздел, на проде нет. Согласуется в прототипе, выпуск этапами М1–М5"
+    },
+    {
+      "n": 185,
+      "id": "partner:specialist:routes-request",
+      "title": "Кабинет специалиста · Проект · заявка на материалы",
       "zone": "partner",
       "r2": false,
       "status": "todo",

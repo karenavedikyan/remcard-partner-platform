@@ -160,7 +160,7 @@ function seedRoutes() {
       mkCalc({ calc: "drywall", status: "accepted", show: true, inputs: { area: 46 } }),
       mkCalc({ calc: "electrical", source: "own", version: 2, status: "accepted", show: true, over: { 0: { qty: 200 }, 7: { price: 380 } }, history: [{ v: 1, note: "По калькулятору", date: "22.11" }, { v: 2, note: "Свой расчёт: кабеля больше, штробление дороже", date: "25.11" }] }),
       mkCalc({ title: "Сантехника", work: "plumbing", stage: "L1-7", source: "manual", status: "sent", show: true, lines: [
-        { k: "m", name: "Трубы PPR 20–25 мм", unit: "м", qty: 46, price: 190 }, { k: "m", name: "Фитинги и краны", unit: "компл.", qty: 1, price: 15200 }, { k: "m", name: "Коллектор с шкафом", unit: "шт", qty: 1, price: 18600 },
+        { k: "m", name: "Трубы PPR 20–25 мм", unit: "м", qty: 46, price: 190 }, { k: "m", name: "Фитинги и краны", unit: "компл.", qty: 1, price: 15200 }, { k: "m", name: "Коллектор со шкафом", unit: "шт", qty: 1, price: 18600 },
         { k: "w", name: "Разводка воды и канализации", unit: "точка", qty: 9, price: 6500 }, { k: "w", name: "Опрессовка", unit: "усл.", qty: 1, price: 4500 },
       ] }),
       mkCalc({ calc: "warmfloor", inputs: { area: 11 } }),
@@ -574,6 +574,8 @@ const OFFER_TERMS = [
 ];
 const HINT_LEGAL = "Справочные подсказки. Не заменяют проект, нормы (СП, ГОСТ) и решение специалиста.";
 /* Лист КП: всегда светлая «бумага», одинаковый на экране, у заказчика и в PDF. */
+/* Шапка листа с логотипом исполнителя — общая для КП и заявки на материалы. */
+const kpBrand = (pt, logo, demo) => `<div class="rt-kp-brand">${logo ? `<span class="rt-kp-logo is-file"><img src="${logo}" alt="Логотип: ${esc(pt.name)}" data-testid="rt-kp-logo-img"></span>` : demo ? `<span class="rt-kp-logo is-img" role="img" aria-label="Логотип">${ic("hammer")}</span>` : `<span class="rt-kp-logo" aria-hidden="true">${initials(pt.name)}</span>`}<div><strong>${esc(pt.name)}</strong><small>${esc(pt.about)} · ${esc(pt.city)}</small></div></div>`;
 function offerSheet(c) {
   const { o, e, p, partner: pt } = c, E = EST(), i = e.input, S = o.stages, mine = i.custom || [];
   const rows = e.breakdown.map((b) => ({ b, v: planRow(p, b) })), repair = offerRepair(c), turnkey = repair + e.furniture + e.appliance, extras = e.furniture || e.appliance;
@@ -583,7 +585,7 @@ function offerSheet(c) {
   const includes = [`Работы и материалы по ${rows.length} ${plural(rows.length, "этапу", "этапам", "этапам")}`, `Уровень ремонта «${esc(e.segment)}»${i.style ? `, стиль «${esc(by(E.styles, i.style).label)}»` : ""}`, ...i.options.map((x) => esc(by(E.options, x).label)), "Поэтапная сдача работ и отчёты в RemCard"];
   const chip = (icon, k, v) => `<span class="rt-kp-chip">${ic(icon)}<span><small>${k}</small><b>${v}</b></span></span>`;
   return `<article class="rt-kp" data-testid="rt-kp-sheet">
-    <header class="rt-kp-head"><div class="rt-kp-brand">${c.logo ? `<span class="rt-kp-logo is-file"><img src="${c.logo}" alt="Логотип: ${esc(pt.name)}" data-testid="rt-kp-logo-img"></span>` : o.logo ? `<span class="rt-kp-logo is-img" role="img" aria-label="Логотип">${ic("hammer")}</span>` : `<span class="rt-kp-logo" aria-hidden="true">${initials(pt.name)}</span>`}<div><strong>${esc(pt.name)}</strong><small>${esc(pt.about)} · ${esc(pt.city)}</small></div></div>
+    <header class="rt-kp-head">${kpBrand(pt, c.logo, o.logo)}
       <div class="rt-kp-meta"><b>Коммерческое предложение</b><span>№ ${esc(o.num)}${o.ver > 1 ? ` · версия ${o.ver}` : ""} от ${o.date}</span><span>Действует до ${dateAdd(o.date, +o.valid)}</span></div></header>
     <p class="rt-kp-exec" data-testid="rt-kp-exec">Исполнитель: <b>${esc(pt.name)}</b>${c.exec.legal ? `, ${esc(c.exec.legal)}${c.exec.inn ? `, ИНН ${esc(c.exec.inn)}` : ""}` : ""}</p>
     <section class="rt-kp-hero"><div class="rt-kp-title"><small data-rt-kp-to ${c.to ? "" : "hidden"}>Для: <b>${esc(c.to)}</b></small><h2>${esc(c.name)}</h2><p>${esc(objSummary(i))}${c.address ? ` · ${esc(c.address)}` : ""}</p></div>
@@ -718,7 +720,7 @@ function buyTab(s, r, st) {
   const open = s.memoOpen != null ? s.memoOpen : !all.length;
   const row = (x) => { const on = !!st.buy?.done[x.key], hint = x.nav ? memo.find((m) => m.id === x.nav)?.hint : "";
     return `<div class="rt-buy ${on ? "is-done" : ""}" data-testid="rt-buy-row"><input type="checkbox" data-rt-buy="${esc(x.key)}" ${on ? "checked" : ""} ${locked ? "disabled" : ""} aria-label="Куплено: ${esc(x.name)}"><span class="rt-buy-main"><strong>${esc(x.name)}</strong><small>${x.own ? esc(hint || (x.nav ? "из памятки навигатора" : "своя позиция")) : `${esc(x.qty)} · ${rub(x.sum)} · расчёт «${esc(x.from)}»`}</small></span>${x.own ? `<span class="rt-buy-tail"><input class="rt-num" data-rt-buy-qty="${esc(x.key)}" value="${esc(x.qty || "")}" placeholder="${x.unit ? `сколько, ${esc(x.unit)}` : "сколько"}" aria-label="Количество: ${esc(x.name)}" ${locked ? "disabled" : ""}>${locked ? "" : `<button type="button" class="btn icon ghost" data-rt-action="buy-del:${x.key}" aria-label="Убрать из списка: ${esc(x.name)}">${ic("x")}</button>`}</span>` : ""}</div>`; };
-  return `<div class="rt-tasks-head" data-testid="rt-buy-head"><span>${all.length ? `Куплено ${bought} из ${all.length}` : "Список пока пуст"}</span><span>${sum ? `Материалы по расчётам: <strong>${rub(sum)}</strong>` : ""}</span></div>
+  return `${reqCard(r, st, all.length - bought)}<div class="rt-tasks-head" data-testid="rt-buy-head"><span>${all.length ? `Куплено ${bought} из ${all.length}` : "Список пока пуст"}</span><span>${sum ? `Материалы по расчётам: <strong>${rub(sum)}</strong>` : ""}</span></div>
     ${calc.length ? `<div class="rt-buy-group" data-testid="rt-buy-calc"><p class="rt-label">Из расчётов этапа · ${calc.length}</p><div class="rt-tasks">${calc.map(row).join("")}</div><small>Количество и цены меняются в расчёте — список обновится сам.</small></div>` : `<p class="notice rt-note">${ic("calculator")}<span>Расчётов с материалами по этому этапу пока нет. Сделайте расчёт — материалы с количеством и суммой попадут сюда сами.</span></p>`}
     ${own.length ? `<div class="rt-buy-group" data-testid="rt-buy-own"><p class="rt-label">Добавлено вручную · ${own.length}</p><div class="rt-tasks">${own.map(row).join("")}</div></div>` : ""}
     ${memo.length ? `<details class="rt-step rt-memo" data-testid="rt-buy-memo" ${open ? "open" : ""}><summary data-rt-action="memo-toggle:${open ? 0 : 1}"><span class="rt-step-n">${ic("lightbulb")}</span><span class="rt-step-title"><strong>Памятка навигатора: что обычно покупают</strong><small>${memo.length} ${plural(memo.length, "позиция", "позиции", "позиций")} · тот же список, что видит клиент на сайте</small></span>${ic("chevron-down")}</summary>
@@ -726,6 +728,75 @@ function buyTab(s, r, st) {
     ${locked ? "" : `<form class="rt-add" data-rt-form="buy"><input name="name" placeholder="Что купить" aria-label="Что купить"><input name="qty" placeholder="Сколько" aria-label="Сколько" class="rt-num"><button class="btn" type="submit">${ic("plus")} Добавить</button></form>`}
     <div class="row">${btn(`${ic("shopping-bag")} Найти товары в каталоге`, `demo:Откроется каталог remcard.ru — товары и магазины партнёров для этапа «${stageById(st.id).name}».`)}</div>
     <small>Список видите вы и исполнители этапа, заказчик его не видит. Что купили — внесите во вкладку «Расходы», чтобы сумма попала в «Деньги».</small>`;
+}
+/* Заявка на материалы этапа: собирается из списка покупок — что и сколько нужно, с разбивкой по работам. Цен в заявке нет: их называет продавец.
+   Лист, отправка ссылкой и PDF — те же общие блоки, что у КП. Продавцы — партнёры RemCard, которые торгуют материалами этого этапа. */
+const SELLERS = [
+  { id: "sl1", name: "Стройбаза «Южная» · демо", about: "Черновые и отделочные материалы", city: "Краснодар", stages: ["L1-3", "L1-4", "L1-5", "L1-6", "L1-8", "L1-9"] },
+  { id: "sl2", name: "ЭлектроСантех · демо", about: "Электрика, сантехника, тёплый пол", city: "Краснодар", stages: ["L1-7", "L1-10"] },
+  { id: "sl3", name: "Инженерный центр «Контур» · демо", about: "Трубы, отопление, щитовое оборудование", city: "Краснодар", stages: ["L1-7"] },
+  { id: "sl4", name: "Тандор", about: "Двери, фурнитура, погонаж", city: "Краснодар", stages: ["L1-9"] },
+];
+const REQ_STATUS = { draft: ["Черновик", ""], sent: ["Отправлена", "accent"] };
+const isoRu = (v) => (v ? v.split("-").reverse().join(".") : "");
+const nowT = () => `сегодня, ${new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}`;
+const reqOf = (r, st) => st.req || (st.req = { num: `ЗМ-${String(21 + r.stages.indexOf(st)).padStart(3, "0")}`, date: dateFull(new Date()), need: REL(3), get: "delivery", note: "", off: {}, sellers: [], sent: {}, status: "draft", log: [], touched: false });
+const reqQty = (x) => (x.own ? (x.qty ? `${x.qty}${x.unit && /^[\d\s.,]+$/.test(x.qty) ? ` ${x.unit}` : ""}` : "") : x.qty);
+const reqGroups = (list) => { const out = []; list.forEach((x) => { const t = x.own ? "Дополнительно" : x.from; (out.find((g) => g.title === t) || out[out.push({ title: t, list: [] }) - 1]).list.push(x); }); return out; };
+function reqCtx(s, key) {
+  const r = routeOf(s), st = r?.stages.find((x) => x.id === s.stageId);
+  if (!st) return null;
+  const q = reqOf(r, st), open = buyItems(r, st).all.filter((x) => !st.buy?.done[x.key]), items = open.filter((x) => !q.off[x.key]), near = SELLERS.filter((x) => x.stages.includes(st.id));
+  return { r, st, q, open, items, groups: reqGroups(items), noQty: items.filter((x) => !reqQty(x)).length, sellers: near.length ? near : SELLERS, partner: partnerOf(key), logo: s.brandLogo || "",
+    contacts: contactsOf(s, key).filter((x) => x.base && x.kind !== "page"), address: q.get === "delivery" && !/адрес не указан/.test(r.address) ? r.address.replace(/,\s*(кв|оф)\.\s*\S+$/i, "") : "", url: `remcard.ru/z/${q.num.replace(/\D/g, "")}-DEMO` };
+}
+function reqSheet(c) {
+  const { q, st, r, partner: pt, items, groups } = c, meta = stageById(st.id), delivery = q.get === "delivery"; let k = 0;
+  const chip = (icon, a, b) => `<span class="rt-kp-chip">${ic(icon)}<span><small>${a}</small><b>${b}</b></span></span>`;
+  return `<article class="rt-kp rt-req" data-testid="rt-req-sheet">
+    <header class="rt-kp-head">${kpBrand(pt, c.logo)}<div class="rt-kp-meta"><b>Заявка на материалы</b><span>№ ${esc(q.num)} от ${q.date}</span></div></header>
+    <section class="rt-kp-hero"><div class="rt-kp-title"><small>Объект: <b>${esc(r.name)}</b></small><h2>Материалы: ${esc(meta.name)}</h2><p>${workNames(st).map(esc).join(" · ")}</p></div>
+      <div class="rt-kp-price"><small>В заявке</small><strong data-testid="rt-req-count">${items.length} ${plural(items.length, "позиция", "позиции", "позиций")}</strong><span>${groups.length > 1 ? `по ${groups.length} видам работ` : "что и сколько нужно"}</span></div>
+      <div class="rt-kp-chips rt-req-chips">${chip("calendar-days", "Нужно к", q.need ? isoRu(q.need) : "по договорённости")}${chip(delivery ? "truck" : "store", "Получение", delivery ? "Доставка на объект" : "Самовывоз")}${chip("map-pin", delivery && c.address ? "Адрес доставки" : "Город", esc(c.address || pt.city))}</div></section>
+    ${items.length ? `<table class="rt-kp-table rt-req-table"><thead><tr><th class="n">№</th><th>Наименование</th><th class="s">Количество</th></tr></thead>
+      <tbody>${groups.map((g) => `<tr class="rt-req-group"><td colspan="3"><b>${esc(g.title)}</b><small>${g.list.length} ${plural(g.list.length, "позиция", "позиции", "позиций")}</small></td></tr>${g.list.map((x) => `<tr><td class="n"><i>${(k += 1)}</i></td><td><b>${esc(x.name)}</b></td><td class="s">${reqQty(x) ? esc(reqQty(x)) : "<em>уточнить</em>"}</td></tr>`).join("")}`).join("")}</tbody></table>` : '<p class="rt-req-empty" data-testid="rt-req-empty">В заявке пока нет позиций. Отметьте их в блоке «Что в заявке».</p>'}
+    <div class="rt-kp-note" data-rt-req-note ${q.note.trim() ? "" : "hidden"}><h3>Комментарий специалиста</h3><p>${esc(q.note.trim())}</p></div>
+    <section class="rt-kp-rc" data-testid="rt-req-rc">${rcBrand()}<p><b>Заявка сформирована в RemCard.</b> Ответьте по ссылке: цена, наличие и срок по каждой позиции — специалист получит ответ сразу.</p>
+      <div class="rt-kp-rc-qr">${qrMock(q.num)}<span><small>Ответить онлайн</small><b>${c.url}</b></span></div></section>
+    <div class="rt-kp-fine"><p>Заявка — это запрос цен и наличия, а не заказ. Количество рассчитал специалист. Замену позиций согласуйте с ним.${c.address ? " Номер квартиры и время доставки специалист сообщит при заказе." : ""}</p></div>
+    <footer class="rt-kp-foot"><div class="rt-kp-contacts"><b>${esc(pt.name)}</b>${c.contacts.map((x) => `<span>${esc(x.value)}</span>`).join("")}</div></footer>
+  </article>`;
+}
+const reqCard = (r, st, left) => { const q = st.req, made = !!q?.touched, sent = q?.status === "sent";
+  if (!made && (!left || st.status === "done")) return "";
+  return `<div class="rt-kpcard" data-testid="rt-req-card"><span class="rt-ico">${ic("clipboard-list")}</span><div><strong>Заявка на материалы${made ? ` № ${esc(q.num)}` : ""}</strong><small>${sent ? `Отправлена${q.log[0] ? ` · ${esc(q.log[0].t)}` : ""}` : "Лист с разбивкой: что и сколько нужно по этапу. Отправьте продавцам RemCard или PDF-файлом — на почту и в мессенджер."}</small></div>${sent ? pill(REQ_STATUS.sent[0], REQ_STATUS.sent[1]) : ""}${btn(`${ic(made ? "eye" : "file-plus-2")} ${made ? "Открыть заявку" : "Сформировать заявку"}`, "req-open", made ? "" : "primary", 'data-testid="rt-req-open"')}</div>`; };
+function requestScreen(s, key) {
+  const c = reqCtx(s, key);
+  if (!c) { s.view = "route"; return renderRoute(s); }
+  const { q, st, r, open, items } = c, meta = stageById(st.id), stt = REQ_STATUS[q.status], pick = !!s.reqPick, chosen = c.sellers.filter((x) => q.sellers.includes(x.id)), fresh = chosen.filter((x) => !q.sent[x.id]).length;
+  q.touched = true;
+  const set = `<section class="panel stack rt-offer-set" data-testid="rt-req-set"><h3>Что в заявке</h3>
+    <details class="rt-req-pick" data-testid="rt-req-pick" ${pick ? "open" : ""}><summary data-rt-action="req-pick:${pick ? 0 : 1}"><span><strong>Позиции: ${items.length} из ${open.length}</strong><small>Купленное в заявку не попадает</small></span>${ic("chevron-down")}</summary>
+      ${pick ? `<div class="rt-req-pick-body">${reqGroups(open).map((g) => `<p class="rt-label">${esc(g.title)}</p>${g.list.map((x) => `<label class="rt-check"><input type="checkbox" data-rt-req-item="${esc(x.key)}" ${q.off[x.key] ? "" : "checked"}><span><b>${esc(x.name)}</b><small>${esc(reqQty(x) || "количество не указано")}</small></span></label>`).join("")}`).join("") || '<p class="muted">Все позиции этапа уже куплены.</p>'}</div>` : ""}</details>
+    <label class="field">Нужно к<input type="date" data-rt-req="need" value="${esc(q.need)}"></label>
+    <label class="field">Получение<select data-rt-req="get"><option value="delivery" ${q.get === "delivery" ? "selected" : ""}>Доставка на объект</option><option value="pickup" ${q.get === "pickup" ? "selected" : ""}>Самовывоз</option></select></label>
+    <label class="field">Комментарий для продавца<textarea data-rt-req="note" rows="3" maxlength="400" placeholder="Например: нужен счёт на ИП, разгрузка до квартиры">${esc(q.note)}</textarea></label>
+    ${btn(`${ic("pencil")} Изменить список покупок`, "req-close", "", 'data-testid="rt-req-edit"')}
+    <small>Количество берётся из расчётов этапа и списка покупок. Заявку видите вы и исполнители этапа.</small></section>`;
+  const send = `<section class="panel stack rt-offer-send" data-testid="rt-req-send"><div class="row between"><h3>Отправить заявку</h3><span data-testid="rt-req-status">${pill(stt[0], stt[1])}</span></div>
+    ${c.noQty ? `<p class="notice accent rt-note" data-testid="rt-req-noqty">${ic("triangle-alert")}<span>У ${c.noQty} ${plural(c.noQty, "позиции", "позиций", "позиций")} не указано количество. Впишите его в списке покупок — продавец посчитает точнее.</span></p>` : ""}
+    <div class="rt-send">
+      <div class="rt-send-row is-col"><span class="rt-ico">${ic("store")}</span><div><strong>Продавцам RemCard</strong><small>Заявка придёт в кабинет продавца. Цены, наличие и срок он пришлёт вам в ответ.</small></div>
+        <div class="rt-send-body"><div class="rt-req-sellers" data-testid="rt-req-sellers">${c.sellers.map((x) => `<label class="rt-check rt-req-seller"><input type="checkbox" data-rt-req-seller="${x.id}" ${q.sellers.includes(x.id) ? "checked" : ""}><span><b>${esc(x.name)}</b><small>${esc(x.about)} · ${esc(x.city)}</small></span>${q.sent[x.id] ? "<em>Ждём ответа</em>" : ""}</label>`).join("")}</div>
+          ${btn(`${ic("send")} ${chosen.length && !fresh ? "Отправить ещё раз" : fresh ? `Отправить · ${fresh}` : "Отправить"}`, "req-send:sellers", chosen.length && !fresh ? "" : "primary", 'data-testid="rt-req-send-sellers"')}</div></div>
+      <div class="rt-send-row is-col"><span class="rt-ico">${ic("link")}</span><div><strong>Ссылкой</strong><small>Для любого продавца: откроет заявку в браузере и ответит без регистрации.</small></div><div class="rt-send-body">${linkShare(`https://${c.url}`, "rt-req-url", "req-send:copy", "req-send:chat", "req-send:mail")}</div></div>
+      <div class="rt-send-row"><span class="rt-ico">${ic("file-down")}</span><div><strong>PDF-файлом</strong><small>Лист А4 с разбивкой: приложить к письму, переслать в мессенджере или распечатать.</small></div>${btn(`${ic("download")} Скачать PDF`, "req-pdf", "rt-btn-sm", 'data-testid="rt-req-pdf"')}</div>
+    </div>
+    ${q.log.length ? `<ul class="rt-offer-log" data-testid="rt-req-log">${q.log.map((x) => `<li><span>${esc(x.text)}</span><small>${esc(x.t)}</small></li>`).join("")}</ul>` : ""}</section>`;
+  return `${back(`${meta.name} · покупки`, "req-close")}
+  <section class="rt-offer rt-reqpage" data-testid="rt-req"><div class="rt-offer-head"><div><h2 tabindex="-1">Заявка на материалы</h2><small>${esc(r.name)} · ${esc(meta.name)} · № ${esc(q.num)}</small></div>${pill(stt[0], stt[1])}</div>
+    <div class="rt-offer-grid">${set}<div class="rt-offer-sheet">${reqSheet(c)}</div>${send}</div>
+  </section>`;
 }
 function photosTab(st) {
   const l1 = NAVD().stagesL1.find((x) => x.id === st.id), steps = (l1?.stages || []).filter((x) => st.tasks.some((t) => t.step === x.id));
@@ -1599,7 +1670,7 @@ export function renderRoutes(config) {
   let body;
   if (s.top === "tasks") body = renderTasks(s);
   else if (s.top === "rates") body = renderRates(s);
-  else body = s.view === "new" && s.wizard ? renderWizard(s, config.key) : s.view === "offer" ? offerScreen(s, config.key) : s.view === "route" ? renderRoute(s) : s.view === "stage" ? renderStage(s) : s.view === "calc" ? renderCalc(s) : renderList(s);
+  else body = s.view === "new" && s.wizard ? renderWizard(s, config.key) : s.view === "offer" ? offerScreen(s, config.key) : s.view === "request" ? requestScreen(s, config.key) : s.view === "route" ? renderRoute(s) : s.view === "stage" ? renderStage(s) : s.view === "calc" ? renderCalc(s) : renderList(s);
   const deep = s.top === "routes" && s.view !== "list";
   return `<div class="stack rt-section" data-testid="routes-section" data-rt-view="${s.top === "routes" ? s.view : s.top}" data-rt-page="${s.top !== "routes" ? s.top : s.view === "route" ? s.tab : s.view}">${deep ? "" : topTabs(s)}${body}</div>`;
 }
@@ -1681,6 +1752,7 @@ export function primeRoutesView(key, view) {
   else if (view === "stage") { open("stages"); s.view = "stage"; s.stageId = "L1-7"; s.stageTab = "tasks"; }
   else if (view === "calc") { open("calcs"); s.view = "calc"; s.calcId = (r1.calcs.find((c) => c.calc === "tile") || r1.calcs[0])?.id; }
   else if (view === "offer") { open("calcs"); s.view = "offer"; if (!r1.offer) r1.offer = newOffer({ date: "06.11.2026", status: "approved", okDate: "08.11.2026", touched: true, sentTotal: estTotal(r1.estimate), note: "Начать можем 10 ноября. Черновые материалы закупаю со скидкой партнёра.", log: [{ text: "Согласовано заказчиком: Семён Рогов", t: "08.11.2026" }, { text: "Отправлено в кабинет RemCard", t: "06.11.2026" }] }); }
+  else if (view === "request") { open("stages"); s.view = "request"; s.stageId = "L1-7"; }
   else if (view === "tasks" || view === "rates") s.top = view;
 }
 
@@ -1711,6 +1783,15 @@ export function hydrateRoutes(config) {
   const rerender = (top) => { const prevBar = top ? document.querySelector(".rt-q-bar i")?.style.width : ""; config.refresh(); if (top) enter(top, prevBar); centerTrack(); };
   setTimeout(centerTrack, 60); setTimeout(centerTrack, 600);
   const say = (m) => config.notify(m);
+  /* Печать листа А4 — одна для КП и заявки на материалы. */
+  const printSheet = (sel) => { const sheet = document.querySelector(sel); if (!sheet) return false;
+    let box = document.getElementById("rt-print"); if (!box) { box = document.createElement("div"); box.id = "rt-print"; document.body.append(box); }
+    box.innerHTML = sheet.outerHTML; document.documentElement.classList.add("rt-printing");
+    const done = () => { document.documentElement.classList.remove("rt-printing"); box.innerHTML = ""; };
+    window.addEventListener("afterprint", done, { once: true });
+    say("В продукте сразу скачается PDF-файл. В макете открывается печать листа: выберите «Сохранить как PDF».");
+    setTimeout(() => { try { window.print(); } catch {} setTimeout(done, 1500); rerender(); }, 150);
+    return true; };
   /* После действия, которое меняет «что дальше» (все задачи выполнены, этап сдан, этап принят), страница переходит к блоку следующего действия. */
   const toNext = () => { const box = document.querySelector('[data-testid="rt-next"]'); if (!box) return; const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     box.setAttribute("tabindex", "-1"); box.classList.remove("is-flash"); void box.offsetWidth; box.classList.add("is-flash");
@@ -2011,15 +2092,21 @@ export function hydrateRoutes(config) {
         else { o.ask = (document.getElementById("rt-offer-ask")?.value || "").trim(); o.status = "changes"; o.log.unshift({ text: `Заказчик запросил изменения${o.ask ? `: ${o.ask}` : ""}`, t }); }
         o.preview = false; rerender(true);
         return say(a === "ok" ? "Заказчик согласовал предложение. Вы получили уведомление." : "Заказчик запросил изменения. Вы получили уведомление."); }
-      case "offer-pdf": { const sheet = document.querySelector('[data-testid="rt-kp-sheet"]'); if (!sheet) return null;
-        let box = document.getElementById("rt-print"); if (!box) { box = document.createElement("div"); box.id = "rt-print"; document.body.append(box); }
-        box.innerHTML = sheet.outerHTML; document.documentElement.classList.add("rt-printing");
-        const done = () => { document.documentElement.classList.remove("rt-printing"); box.innerHTML = ""; };
-        window.addEventListener("afterprint", done, { once: true });
-        const c = offerCtx(s, config.key()); c.o.log.unshift({ text: "Скачан PDF-файл", t: `сегодня, ${new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}` });
-        say("В продукте сразу скачается PDF-файл. В макете открывается печать листа: выберите «Сохранить как PDF».");
-        setTimeout(() => { try { window.print(); } catch {} setTimeout(done, 1500); rerender(); }, 150);
-        return null; }
+      case "offer-pdf": { if (!printSheet('[data-testid="rt-kp-sheet"]')) return null; const c = offerCtx(s, config.key()); c.o.log.unshift({ text: "Скачан PDF-файл", t: nowT() }); return null; }
+      case "req-open": s.view = "request"; s.reqPick = false; return rerender(true);
+      case "req-close": s.view = "stage"; s.stageTab = "buy"; return rerender("back");
+      case "req-pick": e.preventDefault(); s.reqPick = a === "1"; return rerender();
+      case "req-pdf": { const c = reqCtx(s, config.key()); if (!c) return null; if (!c.items.length) return say("В заявке нет позиций. Отметьте их в блоке «Что в заявке»."); if (!printSheet('[data-testid="rt-req-sheet"]')) return null; c.q.log.unshift({ text: "Скачан PDF-файл", t: nowT() }); return null; }
+      case "req-send": { const c = reqCtx(s, config.key()); if (!c) return null; const q = c.q;
+        if (!c.items.length) return say("В заявке нет позиций. Отметьте их в блоке «Что в заявке».");
+        const to = c.sellers.filter((x) => q.sellers.includes(x.id));
+        if (a === "sellers" && !to.length) return say("Отметьте продавцов, которым отправить заявку.");
+        if (a === "copy") { try { navigator.clipboard?.writeText(document.getElementById("rt-req-url")?.value || ""); } catch {} }
+        if (a === "sellers") to.forEach((x) => { q.sent[x.id] = true; });
+        const how = { sellers: `Отправлено продавцам RemCard: ${to.map((x) => x.name.replace(" · демо", "")).join(", ")}`, copy: "Ссылка скопирована — отправьте её продавцу", chat: "Отправлено ссылкой в Telegram или MAX", mail: "Отправлено ссылкой на почту" }[a];
+        q.status = "sent"; q.log.unshift({ text: `${how} · ${c.items.length} ${plural(c.items.length, "позиция", "позиции", "позиций")}`, t: nowT() });
+        rerender();
+        return say(a === "copy" ? "Ссылка на заявку скопирована." : `${a === "sellers" ? `Заявка отправлена: ${to.length} ${plural(to.length, "продавцу", "продавцам", "продавцам")}` : how}. Ответ с ценами придёт в уведомлениях.`); }
       case "hint-form": s.hintForm = a ? `${a}:${b || ""}` : null; rerender(); document.querySelector(".rt-hint-form textarea")?.focus({ preventScroll: true }); return null;
       case "exp-toggle": { e.preventDefault(); const k = `${a}:${b || ""}`; s.expOpen = s.expOpen === k ? null : k; return rerender(); }
       case "hint-del": { const st = r.stages.find((x) => x.id === a); st.hints = st.hints.filter((h) => h.id !== b); return rerender(); }
@@ -2115,6 +2202,12 @@ export function hydrateRoutes(config) {
       rerender();
       return say(t.checked ? "Заказчик это увидит." : "Скрыто от заказчика.");
     }
+    if (t.dataset.rtReqItem || t.dataset.rtReqSeller || t.dataset.rtReq) { const c = reqCtx(s, config.key()); if (!c) return; const q = c.q;
+      if (t.dataset.rtReqItem) { if (t.checked) delete q.off[t.dataset.rtReqItem]; else q.off[t.dataset.rtReqItem] = true; }
+      else if (t.dataset.rtReqSeller) q.sellers = t.checked ? [...new Set([...q.sellers, t.dataset.rtReqSeller])] : q.sellers.filter((x) => x !== t.dataset.rtReqSeller);
+      else if (t.dataset.rtReq === "note") { q.note = t.value; return; }
+      else q[t.dataset.rtReq] = t.value;
+      return rerender(); }
     if (t.dataset.rtBuy) { const st = stageOf(s, r); if (t.checked) st.buy.done[t.dataset.rtBuy] = true; else delete st.buy.done[t.dataset.rtBuy]; return rerender(); }
     if (t.dataset.rtBuyQty) { const o = stageOf(s, r).buy.own.find((x) => x.id === t.dataset.rtBuyQty); if (o) o.qty = t.value.trim(); return; }
     if (t.dataset.rtKnow) { const tgt = s.view === "new" ? s.wizard : r; if (!tgt) return; tgt.know = t.dataset.rtKnow; rerender(); return say(`Команда проекта видит: ${knowRu(tgt.know).toLowerCase()}.`); }
@@ -2181,6 +2274,7 @@ export function hydrateRoutes(config) {
     if (s && t.dataset?.rtStaffDraft && s.staffDraft) { s.staffDraft[t.dataset.rtStaffDraft] = t.value; if (s.staffDraft.err) { s.staffDraft.err = ""; const err = t.closest(".rt-contact-add")?.querySelector(".field-error"); if (err) err.hidden = true; } return; }
     if (s?.wizard && t.dataset?.rtRecoDraft) { const d = s.wizard.recoDraft || (s.wizard.recoDraft = { title: "", step: "", err: "" }); d[t.dataset.rtRecoDraft] = t.value; if (d.err) { d.err = ""; const err = t.closest(".rt-reco-add")?.querySelector(".field-error"); if (err) err.hidden = true; } return; }
     if (s && t.dataset?.rtPlanItem) { const d = s.planDraft || (s.planDraft = { label: "", sum: "", err: "" }); d[t.dataset.rtPlanItem] = t.value; if (d.err) { d.err = ""; const err = t.closest(".rt-planedit")?.querySelector(".field-error"); if (err) err.hidden = true; } return; }
+    if (s && t.dataset?.rtReq === "note") { const c = reqCtx(s, config.key()); if (c) c.q.note = t.value; const box = document.querySelector("[data-rt-req-note]"); if (box) { box.hidden = !t.value.trim(); box.querySelector("p").textContent = t.value.trim(); } return; }
     if (s && t.dataset?.rtOffer === "note") { const c = offerCtx(s, config.key()); if (c) c.o.note = t.value; const box = document.querySelector("[data-rt-kp-note]"); if (box) { box.hidden = !t.value.trim(); box.querySelector("p").textContent = t.value.trim(); } return; }
     if (w && "rtOfferName" in (t.dataset || {})) { w.members[0].name = t.value; const box = document.querySelector("[data-rt-kp-to]"); if (box) { box.hidden = !t.value.trim(); box.querySelector("b").textContent = t.value.trim(); } return; }
     if (!w) return;
