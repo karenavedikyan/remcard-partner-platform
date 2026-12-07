@@ -1,7 +1,8 @@
 import type { CabinetPresentationSnapshot } from "@/lib/cabinet-presentation/types";
 import type { MasterNavItem } from "@/lib/master-nav/sections";
+import { REPAIR_PROJECTS_HREF } from "@/lib/repair-projects/routes";
 
-export const REPAIR_PROJECTS_HREF = "/projects";
+export { REPAIR_PROJECTS_HREF };
 
 export function repairProjectsNavVisible(
   presentation: Pick<CabinetPresentationSnapshot, "navMode">,
