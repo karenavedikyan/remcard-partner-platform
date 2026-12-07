@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
+import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RtDeferredInput } from "@/components/repair-projects/RtDeferredInput";
 import { RtField, RtInput } from "@/components/repair-projects/RtField";
@@ -337,7 +337,7 @@ export function WizardStepPlan({
                             }
                           />
                         </RtField>
-                        <Button
+                        <RtButton
                           type="button"
                           data-testid="rt-plan-item-add"
                           onClick={() => {
@@ -364,7 +364,7 @@ export function WizardStepPlan({
                           }}
                         >
                           Добавить
-                        </Button>
+                        </RtButton>
                       </div>
                       {planDraft.err ? (
                         <p className="field-error" role="alert">
@@ -387,17 +387,16 @@ export function WizardStepPlan({
                       </small>
                       <div className="row">
                         {planBars[k + 1] ? (
-                          <Button
+                          <RtButton
                             type="button"
-                            variant="secondary"
                             onClick={() => onPlanOpenStage(planBars[k + 1]!.id)}
                           >
                             Сохранить и к этапу «{planBars[k + 1]!.name ?? stageMeta(navigator, planBars[k + 1]!.id)?.title}»
-                          </Button>
+                          </RtButton>
                         ) : null}
-                        <Button type="button" onClick={() => onPlanOpenStage(null)}>
+                        <RtButton type="button" onClick={() => onPlanOpenStage(null)}>
                           Сохранить и закрыть
-                        </Button>
+                        </RtButton>
                       </div>
                     </div>
                   </div>

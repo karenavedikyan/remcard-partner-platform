@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Button } from "@/components/ui/Button";
+import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RtPick } from "@/components/repair-projects/RtPick";
 import { RtField, RtInput } from "@/components/repair-projects/RtField";
@@ -121,16 +121,15 @@ export function WizardStepQuestions({
   return (
     <div className="rt-q" data-testid="rt-wq" data-rt-q={q?.id}>
       <div className="rt-q-top">
-        <Button
+        <RtButton
           type="button"
-          variant="text"
-          className="btn icon ghost"
+          variant="icon"
           aria-label="Назад"
           disabled={qIndex === 0}
           onClick={onPrev}
         >
           <RtIconByName name="arrow-left" />
-        </Button>
+        </RtButton>
         <div
           className="rt-q-bar"
           role="img"
@@ -560,9 +559,8 @@ export function WizardStepQuestions({
                       }
                     />
                   </RtField>
-                  <Button
+                  <RtButton
                     type="button"
-                    variant="secondary"
                     data-testid="rt-custom-add"
                     onClick={() => {
                       const label = obj.customDraft.label.trim();
@@ -590,7 +588,7 @@ export function WizardStepQuestions({
                   >
                     <RtIconByName name="plus" />
                     Добавить
-                  </Button>
+                  </RtButton>
                 </div>
                 <p className="muted rt-opt-foot">
                   Сумма прибавится к расчёту целиком: работы и материалы вместе. Пункт увидите в
@@ -656,20 +654,21 @@ export function WizardStepQuestions({
               <button type="button" className="linkbtn" data-testid="rt-wq-skip-all" onClick={onSkipAll}>
                 Сразу к расчёту
               </button>
-              <button type="button" className="linkbtn" data-testid="rt-wq-skip" onClick={onSkip}>
+              <RtButton type="button" variant="ghost" data-testid="rt-wq-skip" onClick={onSkip}>
                 Пропустить
-              </button>
+              </RtButton>
             </>
           ) : null}
           {showNext ? (
-            <Button
+            <RtButton
               type="button"
+              variant="primary"
               data-testid="rt-wq-next"
               disabled={!valid}
               onClick={onNext}
             >
               {last ? "К моим этапам" : "Далее"} <RtIconByName name="arrow-right" />
-            </Button>
+            </RtButton>
           ) : null}
         </div>
       </div>

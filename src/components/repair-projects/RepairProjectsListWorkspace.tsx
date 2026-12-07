@@ -17,7 +17,7 @@ import { RepairProjectsListSkeleton } from "@/components/repair-projects/RepairP
 import { RepairProjectsOnboarding } from "@/components/repair-projects/RepairProjectsOnboarding";
 import { RtIconPlus } from "@/components/repair-projects/RepairProjectIcons";
 import { RtTopTabs } from "@/components/repair-projects/RtTopTabs";
-import { Button } from "@/components/ui/Button";
+import { RtButton } from "@/components/repair-projects/RtButton";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { Panel } from "@/components/ui/Panel";
 
@@ -79,9 +79,9 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
         {loadState === "error" ? (
           <Panel className="rt-error-panel">
             <p role="alert">{LOAD_ERROR_MESSAGE}</p>
-            <Button variant="secondary" type="button" onClick={() => void load()}>
+            <RtButton type="button" onClick={() => void load()}>
               Повторить
-            </Button>
+            </RtButton>
           </Panel>
         ) : null}
 
