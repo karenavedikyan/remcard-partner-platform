@@ -1,0 +1,82 @@
+{
+  "estimate": {
+    "input": {},
+    "total": 900000,
+    "extra": 0,
+    "min": 850000,
+    "max": 950000,
+    "works": 450000,
+    "materials": 450000,
+    "options": 0,
+    "perM2": 15000,
+    "furniture": 0,
+    "appliance": 0,
+    "turnkey": 900000,
+    "reserve": 90000,
+    "reservePercent": 10,
+    "factors": [],
+    "exclusions": [],
+    "comparison": [
+      {
+        "id": "comfort",
+        "label": "Комфорт",
+        "total": 900000,
+        "perM2": 15000,
+        "days": 90,
+        "daysLabel": "≈ 3 мес",
+        "popular": true
+      }
+    ],
+    "dmin": 60,
+    "dmax": 90,
+    "segment": "comfort",
+    "breakdown": [
+      {
+        "id": "L1-0",
+        "title": "Диагностика",
+        "total": 100000,
+        "work": 50000,
+        "material": 50000,
+        "percent": 11,
+        "days": 5
+      }
+    ]
+  },
+  "plan": { "own": {}, "items": {}, "conds": {}, "condsOwn": [], "exclOff": [], "exclOwn": [] },
+  "total": 900000,
+  "totalLabel": "900 000 ₽",
+  "planDelta": 0,
+  "stageDelta": 0,
+  "condSum": 0,
+  "planChanged": false,
+  "planTouched": false,
+  "planBars": [
+    {
+      "id": "L1-0",
+      "name": "Диагностика",
+      "icon": "hammer",
+      "days": 5,
+      "calcTotal": 900000,
+      "work": 450000,
+      "material": 450000,
+      "own": false,
+      "base": 900000,
+      "items": [],
+      "add": 0,
+      "total": 900000,
+      "percent": 100
+    }
+  ],
+  "condRows": [],
+  "exclRows": [],
+  "summary": {
+    "reserve": 90000,
+    "perM2": 15000,
+    "turnkey": 900000,
+    "durationLabel": "2–3 месяца"
+  },
+  "defaultName": "Квартира 60 м² · Краснодар",
+  "objectSummary": "Квартира · 60 м² · 2 комнаты · Краснодар",
+  "placeLabel": "Краснодар",
+  "engineVersion": "1"
+}

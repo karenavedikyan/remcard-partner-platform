@@ -12,6 +12,9 @@ const detail = JSON.parse(
 const CAL = JSON.parse(
   readFileSync(path.join(ROOT, "scripts/fixtures/repair-projects-calculator-stub.json"), "utf8"),
 );
+const ESTIMATE_WIRE = JSON.parse(
+  readFileSync(path.join(ROOT, "scripts/fixtures/repair-projects-estimate-wire.json"), "utf8"),
+);
 const NAV = {
   objectType: "apartment-new",
   roomType: null,
@@ -114,6 +117,10 @@ createServer((req, res) => {
   }
   if (p === "/api/pro/repair-projects/reference/navigator" && req.method === "GET") {
     j(200, NAV);
+    return;
+  }
+  if (p === "/api/pro/repair-projects/estimate" && req.method === "POST") {
+    j(200, ESTIMATE_WIRE);
     return;
   }
   j(404, { error: "not found", path: p });
