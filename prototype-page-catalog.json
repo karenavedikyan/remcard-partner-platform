@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "pageCount": 188,
+  "pageCount": 189,
   "pages": [
     {
       "n": 1,
@@ -1563,6 +1563,15 @@
       "n": 188,
       "id": "partner:specialist:routes-replies",
       "title": "Кабинет специалиста · Проект · ответы продавцов на заявку",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Проекты: новый раздел, на проде нет. Согласуется в прототипе, выпуск этапами М1–М5"
+    },
+    {
+      "n": 189,
+      "id": "partner:store:goods-mr",
+      "title": "Кабинет магазина · каталог · заявка на материалы от специалиста",
       "zone": "partner",
       "r2": false,
       "status": "todo",

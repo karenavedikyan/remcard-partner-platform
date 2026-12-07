@@ -771,3 +771,47 @@ html:has(.pc-section.is-full){overflow:hidden}
   .of-form,.of-assign-tools{grid-template-columns:1fr}
   .of-row{grid-template-columns:1fr;gap:var(--s2)}
 }
+
+/* Заявка на материалы от специалиста: ответ продавца (partner/material-requests.js). */
+.pc-mr-ico{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--tint);color:var(--accent);flex-shrink:0}
+.pc-mr-ico svg,.pc-mr-ico i{width:22px;height:22px}
+.pc-mr-wait{font-size:var(--text-sm);color:var(--muted);white-space:nowrap}
+.pc-mr-group{display:grid}
+.pc-mr-group h4{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s3);margin:0;padding:var(--s2) var(--s3);border-radius:8px;background:var(--offset);font-size:var(--text-sm)}
+.pc-mr-group h4 small{font-weight:400;color:var(--muted);font-size:var(--text-xs);white-space:nowrap}
+.pc-mr-row{display:grid;grid-template-columns:minmax(0,1fr) 116px 128px 104px;gap:var(--s2) var(--s3);align-items:end;padding:var(--s3) 0;border-bottom:1px solid var(--line)}
+.pc-mr-group .pc-mr-row:last-child{border-bottom:0}
+.pc-mr-name{display:grid;min-width:0;align-self:center}
+.pc-mr-name strong{font-size:var(--text-sm);overflow-wrap:anywhere}
+.pc-mr-name small{font-size:var(--text-xs);color:var(--muted)}
+.pc-mr-row label,.pc-mr-sum{display:grid;gap:2px;font-size:var(--text-xs);color:var(--muted);min-width:0}
+.pc-mr-row input,.pc-mr-row select{width:100%;min-height:42px;padding:0 var(--s3);border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-size:var(--text-sm);font-variant-numeric:tabular-nums}
+.pc-mr-row input:disabled{background:var(--offset);color:var(--muted)}
+.pc-mr-sum{justify-items:end;align-self:center}
+.pc-mr-sum strong{font-size:var(--text-base);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pc-mr-sub{grid-column:1/-1}
+.pc-mr-row.is-off .pc-mr-name,.pc-mr-row.is-off .pc-mr-price,.pc-mr-row.is-off .pc-mr-sum{opacity:.5}
+.pc-mr-row.is-miss .pc-mr-price input{border-color:var(--accent);box-shadow:0 0 0 3px var(--tint)}
+.pc-mr-terms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s4)}
+.pc-mr-terms .field input,.pc-mr-terms .field select,.pc-mr-form textarea{width:100%}
+.pc-mr-total{padding-top:var(--s3);border-top:1px solid var(--line);font-weight:700}
+.pc-mr-actions{align-items:center}
+.pc-mr-lines{display:grid}
+.pc-mr-line{display:flex;justify-content:space-between;align-items:center;gap:var(--s4);padding:var(--s3) 0;border-bottom:1px solid var(--line)}
+.pc-mr-line>strong{font-size:var(--text-sm);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pc-mr-line.is-off>strong{color:var(--muted);font-weight:400}
+.pc-mr-banner{display:flex;align-items:center;gap:var(--s4);padding:var(--s4);border:1px solid var(--accent);border-radius:12px;background:var(--tint);min-width:0}
+.pc-mr-banner>div{display:grid;gap:2px;min-width:0;flex:1}
+.pc-mr-banner small{font-size:var(--text-sm)}
+.pc-mr-banner .pc-mr-ico{background:var(--surface)}
+.pc-mr-banner .btn{flex-shrink:0}
+@media(max-width:680px){
+  .pc-mr-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pc-mr-name{grid-column:1/-1}
+  .pc-mr-sum{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline}
+  .pc-mr-terms{grid-template-columns:1fr}
+  .pc-mr-banner{flex-wrap:wrap}
+  .pc-mr-banner .btn{flex:1 1 100%}
+  .pc-mr-card .pc-order-body{grid-template-columns:auto minmax(0,1fr)}
+  .pc-mr-card .pc-order-sum,.pc-mr-card .pc-mr-wait{grid-column:1/-1}
+}

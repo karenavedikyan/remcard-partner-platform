@@ -10,6 +10,7 @@ import { supStatusBlock, supApplyPage, supSiteHint, handleSupMeAction, handleSup
 import { SUP, addedProducts, addedForSite, supplierView, renderSuppliersTab, renderSupplierPage, supplierModelPanel, supplierOrderBlock, lineSupplierTag, supplierOnboarding, handleSupplierAction, handleSupplierInput } from "./catalog-suppliers.js?v=sup2";
 import { renderOwnFilters, handleOwnFilterAction, handleOwnFilterInput } from "./catalog-own-filters.js?v=sa12";
 import { certTotals, certIncome, certPanel, handleCertAction } from "./catalog-cert.js?v=cert2";
+import { isMr, seedMaterialRequests, mrCard, renderMaterialRequest, handleMrAction, handleMrInput } from "./material-requests.js?v=mr1";
 
 const SELLER_ID = "s6";
 const SELLER_NAME = "Оптовик";
@@ -207,7 +208,8 @@ const DOOR_BACK = (() => {
 const workspaces = new Map();
 function ws(key) {
   if (!workspaces.has(key)) {
-    const orders = seedOrders().filter((o) => !INCOMING || o.id !== INCOMING.id);
+    /* Заявки на материалы от специалистов приходят в тот же список, что и заявки клиентов с сайта. */
+    const orders = [...seedMaterialRequests(), ...seedOrders().filter((o) => !INCOMING || o.id !== INCOMING.id)];
     workspaces.set(key, {
       tab: INCOMING ? "orders" : ["suppliers", "filters"].includes(new URLSearchParams(location.search).get("pc_tab")) ? new URLSearchParams(location.search).get("pc_tab") : "items", q: "", section: "", status: "", branch: "", low: false, onlySup: false, supOrders: [], f: LK.blank(),
       /* закупка и наценка: показываются только партнёру, можно скрыть (например, при клиенте) */
@@ -422,19 +424,19 @@ function renderOrders(s, icon) {
   const list = s.orders.filter((o) => !s.ofilter || o.status === s.ofilter);
   const chips = [["", "Все", s.orders.length], ...Object.entries(ORDER_STATUS).map(([code, [label]]) => [code, label, count(code)])];
   return `<div class="stats pc-stats">
-      <div class="stat"><span class="small">Новые</span><strong>${count("new")}</strong><small>ждут ответа клиенту</small></div>
+      <div class="stat"><span class="small">Новые</span><strong>${count("new")}</strong><small>ждут вашего ответа</small></div>
       <div class="stat"><span class="small">В обработке</span><strong>${count("accepted") + count("progress")}</strong><small>приняты и в работе</small></div>
       <div class="stat"><span class="small">Выполнено</span><strong>${count("done")}</strong><small>за ноябрь · демо</small></div>
     </div>
     <div class="pc-chips" role="group" aria-label="Статус заявки">${chips.map(([code, label, n]) => `<button type="button" class="${s.ofilter === code ? "selected" : ""}" data-pc-action="ofilter:${code}">${label} <em>${n}</em></button>`).join("")}</div>
-    ${list.length ? `<section class="pc-orders">${list.map((o) => `<article class="panel pc-order ${o.fresh ? "is-fresh" : ""}" data-testid="pc-order-${esc(o.id)}">
+    ${list.length ? `<section class="pc-orders">${list.map((o) => isMr(o) ? mrCard(o, icon) : `<article class="panel pc-order ${o.fresh ? "is-fresh" : ""}" data-testid="pc-order-${esc(o.id)}">
         <div class="pc-order-head"><div><strong>Заявка № ${esc(o.id)}</strong><small>${esc(o.date)}${o.fresh ? " · только что с сайта" : ""}</small></div>${orderPill(o.status)}</div>
         <div class="pc-order-body"><div class="pc-order-thumbs">${o.items.slice(0, 4).map((i) => (i.img ? `<img src="${esc(i.img)}" alt="" loading="lazy">` : "")).join("")}</div>
           <div class="pc-order-meta"><span><b>${esc(o.client)}</b> · бот RemCard в ${esc(o.via)}${o.unread ? ` <em class="pc-unread" data-testid="pc-unread-${esc(o.id)}">${o.unread} ${plural(o.unread, "новое сообщение", "новых сообщения", "новых сообщений")}</em>` : ""}</span><span class="muted">${o.items.length} ${plural(o.items.length, "позиция", "позиции", "позиций")} · ${esc(o.receive)}</span></div>
           <strong class="pc-order-sum">${rub(o.sum)}</strong></div>
         <div class="row pc-order-actions"><button type="button" class="btn ${o.status === "new" ? "primary" : ""}" data-pc-action="order:${esc(o.id)}">${o.status === "new" ? "Открыть и ответить" : "Открыть"}</button></div>
       </article>`).join("")}</section>` : `<div class="panel empty"><h3>Заявок с таким статусом нет</h3><button type="button" class="btn" data-pc-action="ofilter:">Показать все</button></div>`}
-    <p class="small pc-foot">Заявка — это список товаров, который клиент собрал в каталоге на remcard.ru и отправил вам. Новые заявки и сообщения клиентов приходят сюда и в ваш бот RemCard PROF. Продажа, скидка и начисления по сертификату оформляются как обычно — в разделе «Сканер».</p>`;
+    <p class="small pc-foot">Заявка — это список товаров, который клиент собрал в каталоге на remcard.ru и отправил вам. Заявки на материалы от специалистов RemCard приходят сюда же: укажите цены и наличие — специалист сравнит ответы продавцов. Новые заявки и сообщения клиентов приходят сюда и в ваш бот RemCard PROF. Продажа, скидка и начисления по сертификату оформляются как обычно — в разделе «Сканер».</p>`;
 }
 
 
@@ -455,6 +457,7 @@ function doorPanel(icon, o) {
 const clientSrc = (o, m) => (m.src === "site" ? "с сайта" : `из бота в ${o.via}`);
 const sellerSrc = (m) => (m.src === "bot" ? "из бота RemCard PROF" : "из кабинета");
 function renderOrder(s, icon, o) {
+  if (isMr(o)) return renderMaterialRequest(s, icon, o);
   const actions = {
     new: `<button type="button" class="btn primary" data-pc-action="status:accepted" data-testid="pc-order-accept">${icon("check")} Принять заявку</button><button type="button" class="btn" data-pc-action="decline">Отказать</button>`,
     accepted: `<button type="button" class="btn primary" data-pc-action="status:progress">Взять в работу</button><button type="button" class="btn" data-pc-action="decline">Отказать</button>`,
@@ -802,6 +805,7 @@ export function hydrateProductCatalog(config) {
     if (handleSupMeAction({ s, config, rerender }, kind, id, el)) return;
     if (handleSupplierAction({ s, icon: config.icon, config, rerender, modelById, BRANCHES, stamp }, kind, id, el)) return;
     if (handleOwnFilterAction({ s, config, rerender, models }, kind, id)) return;
+    if (handleMrAction({ order, config, rerender, stamp }, kind)) return;
     if (handleCertAction({ s, order, config, rerender, modelById, stamp }, kind)) return;
     if (kind === "tab") { SME.page = false; s.tab = id; s.view = ""; s.order = ""; s.full = false; s.draft = ""; }
     if (kind === "open") {
@@ -991,6 +995,7 @@ export function hydrateProductCatalog(config) {
     if (handleSupMeInput(e)) return;
     if (handleOwnFilterInput(e, { rerender })) return;
     if (handleSupplierInput(e)) return;
+    if (handleMrInput(e, { order: cur().orders.find((o) => o.id === cur().order), rerender })) return;
     const el = e.target.closest?.("[data-pc-input]");
     if (!el) return;
     const s = cur();

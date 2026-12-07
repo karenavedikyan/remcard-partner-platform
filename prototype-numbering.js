@@ -344,8 +344,9 @@ const PAGE_DEFS = [
   { n: 186, id: "partner:specialist:routes-buy", title: "Кабинет специалиста · Проект · покупки", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "buy" },
   { n: 187, id: "partner:specialist:routes-buys", title: "Кабинет специалиста · Проекты · покупки по всем проектам", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "buys" },
   { n: 188, id: "partner:specialist:routes-replies", title: "Кабинет специалиста · Проект · ответы продавцов на заявку", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "replies" },
+  { n: 189, id: "partner:store:goods-mr", title: "Кабинет магазина · каталог · заявка на материалы от специалиста", zone: "partner", r2: false, partnerRole: "store", partnerSection: "goods", goodsView: "mr" },
 ];
-// TOTAL 188
+// TOTAL 189
 
 /**
  * Статус страницы относительно кода на проде. Обновлять при каждом выпуске.
@@ -429,6 +430,7 @@ const PAGE_STATUS = {
   186: ["todo", ROUTES_NOTE],
   187: ["todo", ROUTES_NOTE],
   188: ["todo", ROUTES_NOTE],
+  189: ["todo", ROUTES_NOTE],
 };
 for (const p of PAGE_DEFS) {
   const st = PAGE_STATUS[p.n];
@@ -641,6 +643,7 @@ for (const p of PAGE_DEFS) {
   /** Раздел «Каталог» партнёра: подстраница по открытому экрану (см. partner/product-catalog.js). */
   function readGoodsView() {
     if (document.querySelector('[data-testid="pc-model-view"]')) return "model";
+    if (document.querySelector('[data-testid="pc-mr-view"]')) return "mr";
     if (document.querySelector('[data-testid="pc-order-view"]')) return "order";
     if (document.querySelector('[data-testid="pc-supplier-view"]')) return "supplier";
     if (document.querySelector('[data-testid="pc-me-page"]')) return "apply";
@@ -682,7 +685,7 @@ for (const p of PAGE_DEFS) {
     }
     if (section === "goods") {
       const view = readGoodsView();
-      return (view && byId.get(`partner:${role}:goods-${view}`)) || byId.get(`partner:${role}:goods`) || byId.get(`partner:${role}:home`);
+      return (view && byId.get(`partner:${role}:goods-${view}`)) || (view === "mr" && byId.get("partner:store:goods-mr")) || byId.get(`partner:${role}:goods`) || byId.get(`partner:${role}:home`);
     }
     return byId.get(`partner:${role}:${section}`) || byId.get(`partner:${role}:home`);
   }
@@ -850,14 +853,15 @@ for (const p of PAGE_DEFS) {
       setTimeout(() => {
         const pick = (sel) => document.querySelector(sel)?.click();
         if (page.goodsView === "items" || page.goodsView === "model") pick('[data-testid="pc-tab-items"]');
-        if (page.goodsView === "orders" || page.goodsView === "order") pick('[data-testid="pc-tab-orders"]');
+        if (page.goodsView === "orders" || page.goodsView === "order" || page.goodsView === "mr") pick('[data-testid="pc-tab-orders"]');
         if (page.goodsView === "exchange") pick('[data-testid="pc-tab-exchange"]');
         if (page.goodsView === "site") pick('[data-testid="pc-tab-site"]');
         if (page.goodsView === "suppliers" || page.goodsView === "supplier" || page.goodsView === "apply") pick('[data-testid="pc-tab-suppliers"]');
         if (page.goodsView === "supplier") pick('[data-testid="pc-sup-open-tandoor"]');
         if (page.goodsView === "apply") pick('[data-testid="pc-me-apply"]');
         if (page.goodsView === "model") pick('[data-pc-action^="open:"]');
-        if (page.goodsView === "order") pick('[data-testid^="pc-order-"] [data-pc-action]');
+        if (page.goodsView === "order") pick('[data-testid^="pc-order-"]:not(.pc-mr-card) [data-pc-action]');
+        if (page.goodsView === "mr") pick('.pc-mr-card [data-pc-action]');
         scheduleRefresh();
       }, 60);
     }
