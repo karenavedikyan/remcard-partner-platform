@@ -9,13 +9,10 @@ import type { RepairProjectMember, RepairProjectRouteTask } from "@/lib/repair-p
 export type StageDialogMode =
   | { kind: "closed" }
   | { kind: "task"; task: RepairProjectRouteTask }
-  | { kind: "assign"; stepId: string | null; nestedSubStageId: string | null }
   | { kind: "sub"; parentStepL2Id: string | null; parentSubStageId: string | null }
-  | {
-      kind: "addTask";
-      stepId: string | null;
-      nestedSubStageId: string | null;
-    };
+  | { kind: "renameSub"; subId: string; title: string }
+  | { kind: "delSub"; subId: string }
+  | { kind: "workAdd" };
 
 type Props = {
   mode: StageDialogMode;
@@ -32,21 +29,13 @@ type Props = {
       sum?: number | null;
     },
   ) => void;
-  onCreateTask: (body: {
-    title: string;
-    stepId: string | null;
-    nestedSubStageId: string | null;
-  }) => void;
-  onAssign: (body: {
-    stepId: string | null;
-    nestedSubStageId: string | null;
-    memberId: string | null;
-  }) => void;
   onCreateSub: (body: {
     title: string;
     parentStepL2Id: string | null;
     parentSubStageId: string | null;
   }) => void;
+  onRenameSub: (subId: string, title: string) => void;
+  onDeleteSub: (subId: string, transferTo: string) => void;
 };
 
 export function RepairProjectStageDialogs({
@@ -55,21 +44,23 @@ export function RepairProjectStageDialogs({
   busy = false,
   onClose,
   onSaveTask,
-  onCreateTask,
-  onAssign,
   onCreateSub,
+  onRenameSub,
+  onDeleteSub,
 }: Props) {
   const open = mode.kind !== "closed";
   const title =
     mode.kind === "task"
-      ? "Задача"
-      : mode.kind === "assign"
-        ? "Поручить"
-        : mode.kind === "sub"
-          ? "Новый подэтап"
-          : mode.kind === "addTask"
-            ? "Новая задача"
-            : "";
+      ? "План по задаче"
+      : mode.kind === "sub"
+        ? "Добавить подэтап внутри"
+        : mode.kind === "renameSub"
+          ? "Переименовать подэтап"
+          : mode.kind === "delSub"
+            ? "Удалить подэтап"
+            : mode.kind === "workAdd"
+              ? "Добавить подэтап"
+              : "";
 
   return (
     <RtDialog open={open} title={title} onClose={onClose} busy={busy} sheetClassName="rt-taskdlg">
@@ -81,33 +72,6 @@ export function RepairProjectStageDialogs({
           busy={busy}
           onClose={onClose}
           onSave={(patch) => onSaveTask(mode.task.id, patch)}
-        />
-      ) : null}
-      {mode.kind === "addTask" ? (
-        <CreateTaskBody
-          busy={busy}
-          onClose={onClose}
-          onCreate={(title) =>
-            onCreateTask({
-              title,
-              stepId: mode.stepId,
-              nestedSubStageId: mode.nestedSubStageId,
-            })
-          }
-        />
-      ) : null}
-      {mode.kind === "assign" ? (
-        <AssignBody
-          members={members}
-          busy={busy}
-          onClose={onClose}
-          onAssign={(memberId) =>
-            onAssign({
-              stepId: mode.stepId,
-              nestedSubStageId: mode.nestedSubStageId,
-              memberId,
-            })
-          }
         />
       ) : null}
       {mode.kind === "sub" ? (
@@ -123,7 +87,110 @@ export function RepairProjectStageDialogs({
           }
         />
       ) : null}
+      {mode.kind === "renameSub" ? (
+        <RenameSubBody
+          key={mode.subId}
+          initial={mode.title}
+          busy={busy}
+          onClose={onClose}
+          onSave={(title) => onRenameSub(mode.subId, title)}
+        />
+      ) : null}
+      {mode.kind === "delSub" ? (
+        <DeleteSubBody
+          busy={busy}
+          onClose={onClose}
+          onDelete={() => onDeleteSub(mode.subId, "__del")}
+        />
+      ) : null}
+      {mode.kind === "workAdd" ? (
+        <CreateSubBody
+          busy={busy}
+          onClose={onClose}
+          label="Название подэтапа"
+          onCreate={(t) =>
+            onCreateSub({ title: t, parentStepL2Id: null, parentSubStageId: null })
+          }
+        />
+      ) : null}
     </RtDialog>
+  );
+}
+
+function RenameSubBody({
+  initial,
+  busy,
+  onClose,
+  onSave,
+}: {
+  initial: string;
+  busy: boolean;
+  onClose: () => void;
+  onSave: (title: string) => void;
+}) {
+  const [title, setTitle] = useState(initial);
+  return (
+    <form
+      className="stack rt-dialog"
+      data-testid="rt-sub-rename-dialog"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (title.trim()) onSave(title.trim());
+      }}
+    >
+      <RtField label="Название подэтапа">
+        <input
+          maxLength={60}
+          value={title}
+          autoFocus
+          onChange={(e) => setTitle(e.target.value)}
+        />
+      </RtField>
+      <div className="rt-dialog-foot row between">
+        <RtButton variant="ghost" type="button" onClick={onClose} disabled={busy}>
+          Отмена
+        </RtButton>
+        <RtButton
+          variant="primary"
+          type="submit"
+          data-testid="rt-sub-rename-save"
+          disabled={busy || !title.trim()}
+        >
+          Сохранить
+        </RtButton>
+      </div>
+    </form>
+  );
+}
+
+function DeleteSubBody({
+  busy,
+  onClose,
+  onDelete,
+}: {
+  busy: boolean;
+  onClose: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <form
+      className="stack rt-dialog"
+      data-testid="rt-sub-del-dialog"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onDelete();
+      }}
+    >
+      <p className="muted">Задачи подэтапа будут удалены вместе с ним.</p>
+      <div className="rt-dialog-foot row between">
+        <RtButton variant="ghost" type="button" onClick={onClose} disabled={busy}>
+          Отмена
+        </RtButton>
+        <RtButton variant="primary" type="submit" data-testid="rt-sub-del-save" disabled={busy}>
+          Удалить
+        </RtButton>
+      </div>
+    </form>
   );
 }
 
@@ -287,15 +354,17 @@ function CreateSubBody({
   busy,
   onClose,
   onCreate,
+  label = "Название подэтапа",
 }: {
   busy: boolean;
   onClose: () => void;
   onCreate: (title: string) => void;
+  label?: string;
 }) {
   const [title, setTitle] = useState("");
   return (
     <div className="stack">
-      <RtField label="Название подэтапа">
+      <RtField label={label}>
         <input value={title} onChange={(e) => setTitle(e.target.value)} />
       </RtField>
       <div className="rt-dialog-foot row between">

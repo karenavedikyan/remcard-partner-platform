@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RepairProjectStagePath } from "@/components/repair-projects/detail/RepairProjectStagePath";
 import { RtPill } from "@/components/repair-projects/RtPill";
@@ -10,68 +11,98 @@ import {
   workNamesForStage,
 } from "@/lib/repair-projects/project-route-logic";
 import { repairProjectPath } from "@/lib/repair-projects/routes";
-import { stageTasksPathHint } from "@/lib/repair-projects/stage-tasks-logic";
+import { isReadOnlyStage, stageTasksPathHint } from "@/lib/repair-projects/stage-tasks-logic";
 import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
-
 type Props = {
   projectId: string;
+  projectName: string;
   stage: RepairProjectRouteStage;
   viewer: RepairProjectViewer;
   navigator: RepairNavigatorRef;
+  onStartStage?: () => void;
+  startBusy?: boolean;
 };
 
-export function RepairProjectStageHead({ projectId, stage, viewer, navigator }: Props) {
+export function RepairProjectStageHead({
+  projectId,
+  projectName,
+  stage,
+  viewer,
+  navigator,
+  onStartStage,
+  startBusy,
+}: Props) {
   const navStage = navigator.stages.find((s) => s.id === stage.stageL1Id);
   const icon = navStage?.icon ?? "circle";
   const status = STAGE_STATUS_LABELS[stage.status];
   const path = stagePathSteps(stage);
-  const hint = stageTasksPathHint(stage, viewer);
+  const hint = stageTasksPathHint(stage);
   const works = workNamesForStage(navigator, stage.workIds).join(" · ");
-  const dates =
+  const readOnly = isReadOnlyStage(viewer);
+  const showStart = stage.status === "todo" && !readOnly && onStartStage;
+  const dateLine =
     stage.startDate && stage.finishDate
       ? `${formatDateShortRu(stage.startDate) ?? ""} — ${formatDateShortRu(stage.finishDate) ?? ""}`
       : stage.startDate
-        ? formatDateShortRu(stage.startDate)
+        ? (formatDateShortRu(stage.startDate) ?? "")
         : null;
 
   return (
     <>
       <Link
-        href={repairProjectPath(projectId, "stages")}
+        href={repairProjectPath(projectId)}
         className="rt-back"
-        data-testid="rt-back-stages"
+        data-testid="rt-back"
       >
         <RtIconByName name="arrow-left" />
-        <span>Этапы проекта</span>
+        <span>{projectName}</span>
       </Link>
-      <section className="panel rt-head stack" data-testid="rt-stage-head">
+      <section className="panel rt-head" data-testid="rt-stage-page">
         <div className="rt-head-top">
           <div className="rt-stage-title">
             <span className="rt-ico">
               <RtIconByName name={icon} />
             </span>
             <div>
-              <p className="rt-eyebrow">Этап навигатора</p>
               <h2>{stage.name}</h2>
               {works ? <small>{works}</small> : null}
-              {dates ? (
-                <small>
-                  <RtIconByName name="calendar" />
-                  {dates}
-                </small>
-              ) : null}
             </div>
           </div>
-          <RtPill tone={status.tone}>{status.label}</RtPill>
+          <div className="rt-head-pills">
+            <RtPill tone={status.tone}>{status.label}</RtPill>
+          </div>
         </div>
+        {stage.startDate ? (
+          <div className="rt-head-meta">
+            {dateLine ? (
+              <span>
+                <RtIconByName name="calendar" />
+                {dateLine}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
         <RepairProjectStagePath at={path.at} fillPercent={path.fillPercent} steps={path.steps} />
         {hint ? (
-          <p className="rt-now-next" data-testid="rt-stage-path-hint">
+          <p className="rt-now-next" data-testid="rt-path-hint">
             <RtIconByName name="corner-down-right" />
             <span>
               <b>Сейчас:</b> {hint}
             </span>
           </p>
+        ) : null}
+        {showStart ? (
+          <div className="row rt-head-cta">
+            <RtButton
+              variant="primary"
+              data-testid="rt-stage-start"
+              disabled={startBusy}
+              onClick={onStartStage}
+            >
+              <RtIconByName name="play" />
+              Начать этап
+            </RtButton>
+          </div>
         ) : null}
       </section>
     </>

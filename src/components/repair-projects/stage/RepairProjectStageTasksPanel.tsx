@@ -1,6 +1,12 @@
-import { useMemo, useState } from "react";
+"use client";
+
+import { FormEvent, useMemo, useState } from "react";
+import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
-import { RepairProjectNodeBar } from "@/components/repair-projects/stage/RepairProjectNodeBar";
+import {
+  RepairProjectBulkBar,
+  RepairProjectNodeBar,
+} from "@/components/repair-projects/stage/RepairProjectNodeBar";
 import { RepairProjectTaskRow } from "@/components/repair-projects/stage/RepairProjectTaskRow";
 import type {
   RepairProjectMember,
@@ -8,10 +14,13 @@ import type {
   RepairProjectRouteTask,
   RepairProjectViewer,
 } from "@/lib/repair-projects/detail-types";
-import { pluralRu } from "@/lib/repair-projects/format";
+import { formatRub, pluralRu } from "@/lib/repair-projects/format";
 import {
+  activeTasks,
   isReadOnlyStage,
   leadMemberIdFromRoute,
+  skippedStepsList,
+  skippedTasksForNode,
   stepGroups,
   stepWhoLabel,
   tasksHeadCopy,
@@ -19,31 +28,39 @@ import {
   type StageTaskSubGroup,
 } from "@/lib/repair-projects/stage-tasks-logic";
 import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
+import type { useRepairProjectMutations } from "@/components/repair-projects/stage/useRepairProjectMutations";
+import type { RepairProjectSay } from "@/components/repair-projects/stage/useRepairProjectMutations";
+
+type Mutations = ReturnType<typeof useRepairProjectMutations>;
 
 type Props = {
   stage: RepairProjectRouteStage;
   members: RepairProjectMember[];
   viewer: RepairProjectViewer;
   navigator: RepairNavigatorRef;
-  onToggleDone: (task: RepairProjectRouteTask, done: boolean) => void;
+  mutations: Mutations;
+  say: RepairProjectSay;
   onOpenTask: (task: RepairProjectRouteTask) => void;
-  onDeleteTask: (task: RepairProjectRouteTask) => void;
-  onAddTask: (ctx: { stepId: string | null; nestedSubStageId: string | null }) => void;
-  onAssign: (ctx: { stepId: string | null; nestedSubStageId: string | null }) => void;
   onAddSub: (ctx: { parentStepL2Id: string | null; parentSubStageId: string | null }) => void;
+  onRenameSub: (subId: string, title: string) => void;
+  onDeleteSub: (subId: string) => void;
+  onWorkAdd: () => void;
 };
+
+type SelState = { nodeKey: string; stepId: string | null; taskIds: string[] } | null;
 
 export function RepairProjectStageTasksPanel({
   stage,
   members,
   viewer,
   navigator,
-  onToggleDone,
+  mutations,
+  say,
   onOpenTask,
-  onDeleteTask,
-  onAddTask,
-  onAssign,
   onAddSub,
+  onRenameSub,
+  onDeleteSub,
+  onWorkAdd,
 }: Props) {
   const readOnly = isReadOnlyStage(viewer);
   const groups = useMemo(
@@ -52,19 +69,49 @@ export function RepairProjectStageTasksPanel({
   );
   const head = tasksHeadCopy(groups, stage);
   const leadId = leadMemberIdFromRoute({ members });
+  const hasSteps = groups.some((g) => g.id !== "__own__");
+  const [sel, setSel] = useState<SelState>(null);
+  const [openSteps, setOpenSteps] = useState<Record<string, boolean>>({});
+
+  const skippedSteps = skippedStepsList(groups);
+
+  const toggleStepOpen = (id: string, open: boolean) => {
+    setOpenSteps((prev) => ({ ...prev, [id]: open }));
+  };
+
+  const liveTasksForNode = (nodeTasks: RepairProjectRouteTask[]) =>
+    nodeTasks.filter((t) => !t.skipped);
+
+  const runBulk = async (
+    action: "complete" | "skip" | "unskip",
+    ids: string[],
+    message: string,
+  ) => {
+    if (!ids.length) return;
+    await mutations.bulkTasks({ action, taskIds: ids });
+    say(message);
+  };
 
   return (
-    <section className="panel stack" data-testid="rt-stage-tasks">
-      <div className="rt-tasks-top">
-        <div>
-          <strong data-testid="rt-tasks-head-count">
+    <section className="panel stack" data-testid="rt-stage-body-tasks">
+      {hasSteps ? (
+        <div className="rt-tasks-head" data-testid="rt-tasks-head">
+          <span>
             {head.substagesCount}{" "}
             {pluralRu(head.substagesCount, "подэтап", "подэтапа", "подэтапов")} · {head.done} из{" "}
             {head.total} {pluralRu(head.total, "задачи", "задач", "задач")}
-          </strong>
-          {head.planLabel ? <small>План этапа: {head.planLabel}</small> : null}
+          </span>
+          <span>
+            {head.planLabel ? (
+              <>
+                План по задачам: <strong>{head.planLabel}</strong>
+              </>
+            ) : (
+              "Плановые суммы не внесены"
+            )}
+          </span>
         </div>
-      </div>
+      ) : null}
       <div className="rt-steps-list">
         {groups.map((group, index) => (
           <StepGroupBlock
@@ -75,15 +122,48 @@ export function RepairProjectStageTasksPanel({
             viewer={viewer}
             leadId={leadId}
             readOnly={readOnly}
-            onToggleDone={onToggleDone}
+            groups={groups}
+            openSteps={openSteps}
+            sel={sel}
+            onToggleStepOpen={toggleStepOpen}
+            onSetSel={setSel}
+            liveTasksForNode={liveTasksForNode}
+            mutations={mutations}
+            say={say}
             onOpenTask={onOpenTask}
-            onDeleteTask={onDeleteTask}
-            onAddTask={onAddTask}
-            onAssign={onAssign}
             onAddSub={onAddSub}
+            onRenameSub={onRenameSub}
+            onDeleteSub={onDeleteSub}
+            runBulk={runBulk}
+            hasStructuredSteps={hasSteps}
           />
         ))}
       </div>
+      {skippedSteps.length ? (
+        <div className="rt-skipsteps" data-testid="rt-skipped-steps">
+          <p className="rt-label">
+            Пропущенные подэтапы · {skippedSteps.length}
+          </p>
+          {skippedSteps.map((title) => (
+            <div key={title}>
+              <span>
+                <strong>{title}</strong>
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {!readOnly ? (
+        <button
+          type="button"
+          className="rt-chip rt-chip--add rt-steps-add"
+          data-testid="rt-work-add"
+          onClick={onWorkAdd}
+        >
+          <RtIconByName name="plus" />
+          Добавить подэтап
+        </button>
+      ) : null}
     </section>
   );
 }
@@ -95,12 +175,20 @@ function StepGroupBlock({
   viewer,
   leadId,
   readOnly,
-  onToggleDone,
+  groups,
+  openSteps,
+  sel,
+  onToggleStepOpen,
+  onSetSel,
+  liveTasksForNode,
+  mutations,
+  say,
   onOpenTask,
-  onDeleteTask,
-  onAddTask,
-  onAssign,
   onAddSub,
+  onRenameSub,
+  onDeleteSub,
+  runBulk,
+  hasStructuredSteps,
 }: {
   group: StageTaskStepGroup;
   index: number;
@@ -108,172 +196,346 @@ function StepGroupBlock({
   viewer: RepairProjectViewer;
   leadId: string | null;
   readOnly: boolean;
-  onToggleDone: Props["onToggleDone"];
-  onOpenTask: Props["onOpenTask"];
-  onDeleteTask: Props["onDeleteTask"];
-  onAddTask: Props["onAddTask"];
-  onAssign: Props["onAssign"];
+  groups: StageTaskStepGroup[];
+  openSteps: Record<string, boolean>;
+  sel: SelState;
+  onToggleStepOpen: (id: string, open: boolean) => void;
+  onSetSel: (s: SelState) => void;
+  liveTasksForNode: (tasks: RepairProjectRouteTask[]) => RepairProjectRouteTask[];
+  mutations: Mutations;
+  say: RepairProjectSay;
+  onOpenTask: (task: RepairProjectRouteTask) => void;
   onAddSub: Props["onAddSub"];
+  onRenameSub: Props["onRenameSub"];
+  onDeleteSub: Props["onDeleteSub"];
+  runBulk: (
+    action: "complete" | "skip" | "unskip",
+    ids: string[],
+    message: string,
+  ) => Promise<void>;
+  hasStructuredSteps: boolean;
 }) {
   const flatTasks = [...group.tasks, ...group.subs.flatMap(collectSubTasks)];
-  const who = stepWhoLabel(flatTasks, members, viewer, leadId);
-  const [open, setOpen] = useState(group.id === "__own__" ? true : index === 0);
+  const live = liveTasksForNode(flatTasks);
+  const done = live.filter((t) => t.done).length;
+  const who = stepWhoLabel(live, members, viewer, leadId);
+  const isOwnBlock = group.id === "__own__";
+  const stepNumber = isOwnBlock ? 0 : index + 1;
+  const defaultOpen =
+    openSteps[group.id] ??
+    (isOwnBlock ? true : groups.findIndex((g) => liveTasksForNode([...g.tasks, ...g.subs.flatMap(collectSubTasks)]).some((t) => !t.done)) === index);
+  const nodeKey = group.id;
+  const selecting = sel?.nodeKey === nodeKey;
+  const stepId = isOwnBlock ? null : group.isOwn ? group.id : group.id;
+  const isNavigatorStep = !group.isOwn && group.id !== "__own__";
+  const planPart =
+    group.planSum != null && group.planSum > 0 ? ` · план ${formatRub(group.planSum)}` : "";
+  const desc =
+    group.description || group.duration
+      ? `${group.description ?? ""}${group.description && group.duration ? " · " : ""}${group.duration ? `обычно ${group.duration}` : ""}`
+      : null;
 
-  const stepId =
-    group.isOwn && group.id === "__own__" ? null : group.isOwn ? null : group.id;
-  const parentStepForSub = group.isOwn ? null : group.id;
+  const skippedForNode = flatTasks.filter((t) => t.skipped);
 
   return (
     <details
-      className={`rt-step${group.done ? " is-done" : ""}${group.isOwn ? " rt-step--own" : ""}`}
-      open={open}
-      onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}
-      data-testid={`rt-step-${group.id}`}
+      className={`rt-step${group.done ? " is-done" : ""}${isOwnBlock ? " rt-step--own" : ""}`}
+      open={defaultOpen}
+      data-testid={isOwnBlock ? "rt-step-own" : "rt-step"}
+      onToggle={(e) => onToggleStepOpen(group.id, (e.target as HTMLDetailsElement).open)}
     >
       <summary>
-        <span className="rt-step-n" style={{ ["--p" as string]: group.progress }}>
-          <span>{group.done ? <RtIconByName name="check" /> : index + 1}</span>
-        </span>
-        <span className="rt-step-title">
-          <strong>
-            {group.title}
-            {group.isOwn ? <i className="rt-own-tag">свои</i> : null}
-          </strong>
-          {group.description ? <small>{group.description}</small> : null}
-        </span>
-        <RtIconByName name="chevron-down" />
+        {!isOwnBlock || live.length ? (
+          <>
+            <span className="rt-step-n" style={{ ["--p" as string]: `${group.progress}%` }}>
+              <span>{group.done ? <RtIconByName name="check" /> : stepNumber || null}</span>
+            </span>
+            <span className="rt-step-title">
+              <strong>
+                {group.title}
+                {group.isOwn && group.id !== "__own__" ? (
+                  <em className="rt-own-tag" data-testid="rt-own-tag">
+                    добавлен вручную
+                  </em>
+                ) : null}
+              </strong>
+              {isOwnBlock && groups.length > 1 ? (
+                <small className="rt-label">
+                  Свои задачи · {done} из {live.length}
+                </small>
+              ) : (
+                <small>
+                  {live.length
+                    ? `${done} из ${live.length} · `
+                    : "задач пока нет"}
+                  <span className="rt-step-who" data-testid="rt-step-who">
+                    {live.length ? who : ""}
+                  </span>
+                  {planPart}
+                </small>
+              )}
+            </span>
+            <RtIconByName name="chevron-down" />
+          </>
+        ) : null}
       </summary>
-      <div className="rt-step-body">
-        {group.description ? <p className="rt-step-desc">{group.description}</p> : null}
-        <RepairProjectNodeBar
-          whoLabel={who}
-          planSum={group.planSum}
-          readOnly={readOnly}
-          onAssign={() =>
-            onAssign({ stepId, nestedSubStageId: group.isOwn ? null : null })
-          }
-          onAddTask={() => onAddTask({ stepId, nestedSubStageId: null })}
-          onAddSub={() =>
-            onAddSub({
-              parentStepL2Id: parentStepForSub,
-              parentSubStageId: null,
-            })
-          }
-        />
-        <TaskList
-          tasks={group.tasks}
-          members={members}
-          viewer={viewer}
-          readOnly={readOnly}
-          onToggleDone={onToggleDone}
-          onOpenTask={onOpenTask}
-          onDeleteTask={onDeleteTask}
-        />
-        {group.subs.map((sub) => (
-          <SubGroupBlock
-            key={sub.id}
-            sub={sub}
+      {isOwnBlock && !groups.some((g) => g.id !== "__own__") ? null : (
+        <div className="rt-step-body">
+          {desc ? <p className="rt-step-desc">{desc}</p> : null}
+          {selecting ? (
+            <RepairProjectBulkBar
+              total={live.length}
+              selectedIds={sel?.taskIds ?? []}
+              onToggleAll={() => {
+                const all = sel?.taskIds.length === live.length;
+                onSetSel({
+                  nodeKey,
+                  stepId,
+                  taskIds: all ? [] : live.map((t) => t.id),
+                });
+              }}
+              onComplete={() =>
+                void runBulk(
+                  "complete",
+                  sel?.taskIds ?? [],
+                  `Отмечено выполненными: ${sel?.taskIds.length ?? 0}.`,
+                ).then(() => onSetSel(null))
+              }
+              onSkip={() =>
+                void runBulk(
+                  "skip",
+                  sel?.taskIds ?? [],
+                  `Убрано из проекта: ${sel?.taskIds.length ?? 0}. Вернуть можно в списке «Убрано из этого проекта».`,
+                ).then(() => onSetSel(null))
+              }
+              onCancel={() => onSetSel(null)}
+            />
+          ) : (
+            <RepairProjectNodeBar
+              isNavigatorStep={isNavigatorStep}
+              isOwnSub={group.isOwn && group.id !== "__own__"}
+              hasTasks={live.length > 0}
+              hasOpenTasks={live.some((t) => !t.done)}
+              isOwnTaskBlock={isOwnBlock}
+              readOnly={readOnly}
+              actions={{
+                onSelect: () => onSetSel({ nodeKey, stepId, taskIds: [] }),
+                onMarkAllDone: () => {
+                  const ids = live.filter((t) => !t.done).map((t) => t.id);
+                  void runBulk(
+                    "complete",
+                    ids,
+                    `Подэтап отмечен выполненным: ${ids.length} ${pluralRu(ids.length, "задача", "задачи", "задач")}.`,
+                  );
+                },
+                onAddNestedSub: () =>
+                  onAddSub({ parentStepL2Id: group.id, parentSubStageId: null }),
+                onRename: () => onRenameSub(group.id, group.title),
+                onDeleteSub: () => onDeleteSub(group.id),
+                onSkipStep: () => {
+                  const ids = live.map((t) => t.id);
+                  void runBulk(
+                    "skip",
+                    ids,
+                    `Подэтап пропущен: ${ids.length} ${pluralRu(ids.length, "задача", "задачи", "задач")} не входят в прогресс. Вернуть можно внизу списка.`,
+                  );
+                },
+              }}
+            />
+          )}
+          <TaskList
+            tasks={live}
             members={members}
             viewer={viewer}
-            leadId={leadId}
             readOnly={readOnly}
-            parentStepL2Id={parentStepForSub}
-            onToggleDone={onToggleDone}
+            selectMode={selecting}
+            selectedIds={new Set(sel?.taskIds ?? [])}
+            onToggleSelect={(task) => {
+              const ids = new Set(sel?.taskIds ?? []);
+              if (ids.has(task.id)) ids.delete(task.id);
+              else ids.add(task.id);
+              onSetSel({ nodeKey, stepId, taskIds: [...ids] });
+            }}
+            onToggleDone={(task, done) => void mutations.patchTask(task.id, { done })}
             onOpenTask={onOpenTask}
-            onDeleteTask={onDeleteTask}
-            onAddTask={onAddTask}
-            onAssign={onAssign}
-            onAddSub={onAddSub}
+            onSkip={(task) => {
+              void mutations.patchTask(task.id, { skipped: true }).then(() =>
+                say(`Задача убрана: «${task.title}». Вернуть — в списке «Убрано из этого проекта» под подэтапом.`),
+              );
+            }}
           />
-        ))}
-      </div>
+          {group.subs.map((sub, subIndex) => (
+            <SubGroupBlock
+              key={sub.id}
+              sub={sub}
+              subIndex={subIndex + 1}
+              parentIndex={stepNumber}
+              members={members}
+              viewer={viewer}
+              leadId={leadId}
+              readOnly={readOnly}
+              parentStepL2Id={stepId}
+              mutations={mutations}
+              say={say}
+              onOpenTask={onOpenTask}
+              onAddSub={onAddSub}
+              onRenameSub={onRenameSub}
+              onDeleteSub={onDeleteSub}
+              runBulk={runBulk}
+            />
+          ))}
+          {!readOnly ? (
+            <StepAddTaskForm
+              stepId={stepId}
+              nestedSubStageId={null}
+              placeholder={
+                isOwnBlock && !hasStructuredSteps ? "Добавить свою задачу" : "Добавить задачу"
+              }
+              testId="rt-step-add"
+              onAdd={(title) =>
+                void mutations
+                  .postTask({ title, stepId, nestedSubStageId: null })
+                  .then(() => say(`Задача добавлена: «${title}».`))
+              }
+            />
+          ) : null}
+          <SkippedExtras
+            tasks={skippedForNode}
+            readOnly={readOnly}
+            onRestore={(task) =>
+              void mutations.patchTask(task.id, { skipped: false })
+            }
+          />
+        </div>
+      )}
     </details>
   );
 }
 
 function SubGroupBlock({
   sub,
+  subIndex,
+  parentIndex,
   members,
   viewer,
   leadId,
   readOnly,
   parentStepL2Id,
-  onToggleDone,
+  mutations,
+  say,
   onOpenTask,
-  onDeleteTask,
-  onAddTask,
-  onAssign,
   onAddSub,
+  onRenameSub,
+  onDeleteSub,
+  runBulk,
 }: {
   sub: StageTaskSubGroup;
+  subIndex: number;
+  parentIndex: number;
   members: RepairProjectMember[];
   viewer: RepairProjectViewer;
   leadId: string | null;
   readOnly: boolean;
   parentStepL2Id: string | null;
-  onToggleDone: Props["onToggleDone"];
-  onOpenTask: Props["onOpenTask"];
-  onDeleteTask: Props["onDeleteTask"];
-  onAddTask: Props["onAddTask"];
-  onAssign: Props["onAssign"];
+  mutations: Mutations;
+  say: RepairProjectSay;
+  onOpenTask: (task: RepairProjectRouteTask) => void;
   onAddSub: Props["onAddSub"];
+  onRenameSub: Props["onRenameSub"];
+  onDeleteSub: Props["onDeleteSub"];
+  runBulk: (
+    action: "complete" | "skip" | "unskip",
+    ids: string[],
+    message: string,
+  ) => Promise<void>;
 }) {
-  const flat = [...sub.tasks, ...collectSubTasks(sub)];
-  const who = stepWhoLabel(flat, members, viewer, leadId);
+  const live = sub.tasks.filter((t) => !t.skipped);
+  const done = live.filter((t) => t.done).length;
+  const who = stepWhoLabel(live, members, viewer, leadId);
   return (
-    <details
-      className={`rt-sub${sub.done ? " is-done" : ""}`}
-      open
-      data-testid={`rt-sub-${sub.id}`}
-    >
+    <details className={`rt-sub${sub.done ? " is-done" : ""}`} open data-testid="rt-sub">
       <summary>
-        <span className="rt-step-n" style={{ ["--p" as string]: sub.progress }}>
-          <span>{sub.progress}%</span>
+        <span
+          className="rt-step-n"
+          style={{ ["--p" as string]: `${sub.progress}%` }}
+        >
+          <span>
+            {sub.done ? (
+              <RtIconByName name="check" />
+            ) : (
+              `${parentIndex}.${subIndex}`
+            )}
+          </span>
         </span>
         <span className="rt-step-title">
-          <strong>{sub.title}</strong>
+          <strong>
+            {sub.title}
+            <em className="rt-own-tag" data-testid="rt-own-tag">
+              добавлен вручную
+            </em>
+          </strong>
+          <small>
+            {live.length
+              ? `${done} из ${live.length} · `
+              : "задач пока нет"}
+            <span className="rt-step-who" data-testid="rt-sub-who">
+              {live.length ? who : ""}
+            </span>
+          </small>
         </span>
         <RtIconByName name="chevron-down" />
       </summary>
       <div className="rt-sub-body">
         <RepairProjectNodeBar
-          whoLabel={who}
-          planSum={null}
+          isNavigatorStep={false}
+          isOwnSub
+          hasTasks={live.length > 0}
+          hasOpenTasks={live.some((t) => !t.done)}
           readOnly={readOnly}
-          onAssign={() => onAssign({ stepId: parentStepL2Id, nestedSubStageId: sub.id })}
-          onAddTask={() => onAddTask({ stepId: parentStepL2Id, nestedSubStageId: sub.id })}
-          onAddSub={() =>
-            onAddSub({ parentStepL2Id: parentStepL2Id, parentSubStageId: sub.id })
-          }
+          actions={{
+            onMarkAllDone: () => {
+              const ids = live.filter((t) => !t.done).map((t) => t.id);
+              void runBulk(
+                "complete",
+                ids,
+                `Подэтап отмечен выполненным: ${ids.length} ${pluralRu(ids.length, "задача", "задачи", "задач")}.`,
+              );
+            },
+            onRename: () => onRenameSub(sub.id, sub.title),
+            onDeleteSub: () => onDeleteSub(sub.id),
+          }}
         />
         <TaskList
-          tasks={sub.tasks}
+          tasks={live}
           members={members}
           viewer={viewer}
           readOnly={readOnly}
-          onToggleDone={onToggleDone}
+          onToggleDone={(task, done) => void mutations.patchTask(task.id, { done })}
           onOpenTask={onOpenTask}
-          onDeleteTask={onDeleteTask}
+          onSkip={(task) => {
+            void mutations.patchTask(task.id, { skipped: true }).then(() =>
+              say(`Задача убрана: «${task.title}». Вернуть — в списке «Убрано из этого проекта» под подэтапом.`),
+            );
+          }}
         />
-        <div className="rt-subs">
-          {sub.subs.map((child) => (
-            <SubGroupBlock
-              key={child.id}
-              sub={child}
-              members={members}
-              viewer={viewer}
-              leadId={leadId}
-              readOnly={readOnly}
-              parentStepL2Id={parentStepL2Id}
-              onToggleDone={onToggleDone}
-              onOpenTask={onOpenTask}
-              onDeleteTask={onDeleteTask}
-              onAddTask={onAddTask}
-              onAssign={onAssign}
-              onAddSub={onAddSub}
-            />
-          ))}
-        </div>
+        {!readOnly ? (
+          <StepAddTaskForm
+            stepId={parentStepL2Id}
+            nestedSubStageId={sub.id}
+            placeholder="Добавить задачу"
+            testId="rt-sub-add"
+            sub
+            onAdd={(title) =>
+              void mutations
+                .postTask({
+                  title,
+                  stepId: parentStepL2Id,
+                  nestedSubStageId: sub.id,
+                })
+                .then(() => say(`Задача добавлена: «${title}».`))
+            }
+          />
+        ) : null}
       </div>
     </details>
   );
@@ -284,17 +546,23 @@ function TaskList({
   members,
   viewer,
   readOnly,
+  selectMode,
+  selectedIds,
+  onToggleSelect,
   onToggleDone,
   onOpenTask,
-  onDeleteTask,
+  onSkip,
 }: {
   tasks: RepairProjectRouteTask[];
   members: RepairProjectMember[];
   viewer: RepairProjectViewer;
   readOnly: boolean;
-  onToggleDone: Props["onToggleDone"];
-  onOpenTask: Props["onOpenTask"];
-  onDeleteTask: Props["onDeleteTask"];
+  selectMode?: boolean;
+  selectedIds?: Set<string>;
+  onToggleSelect?: (task: RepairProjectRouteTask) => void;
+  onToggleDone: (task: RepairProjectRouteTask, done: boolean) => void;
+  onOpenTask: (task: RepairProjectRouteTask) => void;
+  onSkip?: (task: RepairProjectRouteTask) => void;
 }) {
   if (!tasks.length) return null;
   return (
@@ -306,11 +574,117 @@ function TaskList({
           members={members}
           viewer={viewer}
           readOnly={readOnly}
+          selectMode={selectMode}
+          selected={selectedIds?.has(task.id)}
+          onToggleSelect={onToggleSelect}
           onToggleDone={onToggleDone}
           onOpen={onOpenTask}
-          onDelete={readOnly ? undefined : onDeleteTask}
+          onSkip={onSkip}
         />
       ))}
+    </div>
+  );
+}
+
+function StepAddTaskForm({
+  stepId,
+  nestedSubStageId,
+  placeholder,
+  testId,
+  sub,
+  onAdd,
+}: {
+  stepId: string | null;
+  nestedSubStageId: string | null;
+  placeholder: string;
+  testId: string;
+  sub?: boolean;
+  onAdd: (title: string) => void;
+}) {
+  const [title, setTitle] = useState("");
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const t = title.trim();
+    if (!t) return;
+    onAdd(t);
+    setTitle("");
+  };
+  return (
+    <form
+      className={`rt-add rt-add--step${sub ? " rt-add--sub" : ""}`}
+      data-testid={testId}
+      onSubmit={submit}
+    >
+      <input
+        name="title"
+        value={title}
+        placeholder={placeholder}
+        autoComplete="off"
+        onChange={(e) => setTitle(e.target.value)}
+      />
+      <RtButton type="submit" className="rt-btn-sm" data-testid="rt-add-task">
+        <RtIconByName name="plus" />
+        Задача
+      </RtButton>
+    </form>
+  );
+}
+
+function SkippedExtras({
+  tasks,
+  readOnly,
+  onRestore,
+}: {
+  tasks: RepairProjectRouteTask[];
+  readOnly: boolean;
+  onRestore: (task: RepairProjectRouteTask) => void;
+}) {
+  if (!tasks.length) return null;
+  return (
+    <div className="rt-extras" data-testid="rt-extras">
+      <div className="rt-extras-tabs">
+        <span className="rt-chip rt-chip--add is-on" data-testid="rt-step-skipped">
+          <RtIconByName name="circle-slash" />
+          Убрано · {tasks.length}
+        </span>
+      </div>
+      <div className="rt-extras-panel">
+        <SkippedList tasks={tasks} readOnly={readOnly} onRestore={onRestore} />
+      </div>
+    </div>
+  );
+}
+
+function SkippedList({
+  tasks,
+  readOnly,
+  onRestore,
+}: {
+  tasks: RepairProjectRouteTask[];
+  readOnly: boolean;
+  onRestore: (task: RepairProjectRouteTask) => void;
+}) {
+  return (
+    <div className="rt-skipped">
+      {tasks.map((t) => (
+        <div key={t.id}>
+          <span>{t.title}</span>
+          {!readOnly ? (
+            <button
+              type="button"
+              className="linkbtn"
+              data-testid="rt-task-restore"
+              onClick={() => onRestore(t)}
+            >
+              Вернуть
+            </button>
+          ) : null}
+        </div>
+      ))}
+      <small>
+        На другие проекты это не влияет. RemCard учтёт ваш выбор в рекомендациях для
+        похожих объектов.
+      </small>
     </div>
   );
 }

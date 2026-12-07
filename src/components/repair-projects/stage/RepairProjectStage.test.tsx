@@ -35,6 +35,7 @@ vi.mock("@/lib/repair-projects/api", async (importOriginal) => {
 
 describe("RepairProjectStageWorkspace", () => {
   beforeEach(() => {
+    window.scrollTo = vi.fn() as typeof window.scrollTo;
     replace.mockReset();
     fetchRepairProjectDetail.mockReset();
     fetchNavigatorRef.mockReset();
@@ -50,9 +51,9 @@ describe("RepairProjectStageWorkspace", () => {
       />,
     );
     expect(await screen.findByTestId("rt-stage-workspace")).toBeInTheDocument();
-    expect(screen.getByTestId("rt-step-L2-survey")).toBeInTheDocument();
-    expect(screen.getByTestId("rt-task-st-t2")).toBeInTheDocument();
-    expect(screen.getByTestId("rt-tasks-head-count")).toHaveTextContent(/2 подэтапа · 1 из 5/);
+    expect(screen.getAllByTestId("rt-step").length).toBeGreaterThan(0);
+    expect(screen.getAllByTestId("rt-task-open").length).toBeGreaterThan(0);
+    expect(screen.getByTestId("rt-tasks-head")).toHaveTextContent(/2 подэтапа · 1 из 5/);
   });
 
   it("is read-only when viewer is not lead", async () => {
@@ -84,8 +85,8 @@ describe("RepairProjectStageWorkspace", () => {
         stageL1Id="L1-0"
       />,
     );
-    await screen.findByTestId("rt-task-st-t2");
-    const checkbox = screen.getByRole("checkbox", { name: /Осмотреть вводы/ });
+    await screen.findAllByTestId("rt-task-row");
+    const checkbox = screen.getByRole("checkbox", { name: /Выполнено: Осмотреть вводы/ });
     await user.click(checkbox);
     await waitFor(() => expect(patchMock).toHaveBeenCalled());
   });
