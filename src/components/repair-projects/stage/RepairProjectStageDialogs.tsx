@@ -30,7 +30,13 @@ export type StageDialogMode =
       navigator: RepairNavigatorRef;
       groups: StageTaskStepGroup[];
     }
-  | { kind: "sub"; parentStepL2Id: string | null; parentSubStageId: string | null }
+  | {
+      kind: "sub";
+      stage: RepairProjectRouteStage;
+      parentStepL2Id: string | null;
+      parentSubStageId: string | null;
+      parentLabel: string;
+    }
   | { kind: "renameSub"; subId: string; title: string }
   | {
       kind: "delSub";
@@ -99,12 +105,14 @@ export function RepairProjectStageDialogs({
         />
       ) : null}
       {mode.kind === "sub" ? (
-        <CreateSubBody
+        <NestedSubAddBody
+          stage={mode.stage}
+          parentLabel={mode.parentLabel}
           busy={busy}
           onClose={onClose}
-          onCreate={(t) =>
+          onCreate={(title) =>
             onCreateSub({
-              title: t,
+              title,
               parentStepL2Id: mode.parentStepL2Id,
               parentSubStageId: mode.parentSubStageId,
             })
@@ -442,9 +450,7 @@ function WorkAddBody({
           data-testid="rt-sub-name"
           onChange={(e) => setOwnName(e.target.value)}
         />
-        <small className="muted">
-          Назовите как удобно. Задачи, ответственных, план и расходы добавите внутри.
-        </small>
+        <small className="muted">Назовите как удобно. Задачи добавите внутри.</small>
       </RtField>
       {freeWorks.length ? (
         <>
@@ -487,35 +493,61 @@ function WorkAddBody({
   );
 }
 
-function CreateSubBody({
+function NestedSubAddBody({
+  stage,
+  parentLabel,
   busy,
   onClose,
   onCreate,
-  label = "Название подэтапа",
 }: {
+  stage: RepairProjectRouteStage;
+  parentLabel: string;
   busy: boolean;
   onClose: () => void;
   onCreate: (title: string) => void;
-  label?: string;
 }) {
   const [title, setTitle] = useState("");
   return (
-    <div className="stack">
-      <RtField label={label}>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} />
+    <form
+      className="stack rt-dialog rt-workdlg"
+      data-testid="rt-sub-in-dialog"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const t = title.trim();
+        if (t) onCreate(t);
+      }}
+    >
+      <div className="rt-taskdlg-head">
+        <strong>{parentLabel}</strong>
+        <small>{stage.name} · новый подэтап появится внутри этого</small>
+      </div>
+      <RtField label="Название">
+        <input
+          name="own"
+          maxLength={60}
+          value={title}
+          placeholder="Например, Слаботочные сети"
+          autoComplete="off"
+          data-testid="rt-sub-name"
+          autoFocus
+          onChange={(e) => setTitle(e.target.value)}
+        />
+        <small className="muted">Назовите как удобно. Задачи добавите внутри.</small>
       </RtField>
       <div className="rt-dialog-foot row between">
-        <RtButton variant="ghost" onClick={onClose} disabled={busy}>
+        <RtButton variant="ghost" type="button" onClick={onClose} disabled={busy}>
           Отмена
         </RtButton>
         <RtButton
           variant="primary"
-          disabled={busy || title.trim().length < 2}
-          onClick={() => onCreate(title.trim())}
+          type="submit"
+          data-testid="rt-work-save"
+          disabled={busy || !title.trim()}
         >
-          Создать
+          <RtIconByName name="plus" />
+          Добавить
         </RtButton>
       </div>
-    </div>
+    </form>
   );
 }
