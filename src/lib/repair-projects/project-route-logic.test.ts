@@ -51,6 +51,10 @@ describe("project-route-logic", () => {
           responsibleMemberId: null,
           dueDate: null,
           workId: null,
+          sum: null,
+          note: null,
+          stepId: null,
+          nestedSubStageId: null,
         },
       ],
     };

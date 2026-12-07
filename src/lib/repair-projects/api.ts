@@ -5,6 +5,22 @@ import {
   wizardClientLabel,
 } from "@/lib/repair-projects/wizard-mapper";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
+import type {
+  PatchRepairProjectStageBody,
+  PatchRepairProjectSubBody,
+  PatchRepairProjectTaskBody,
+  PostRepairProjectSubBody,
+  PostRepairProjectTaskBody,
+  PostRepairProjectTasksBulkBody,
+} from "@/lib/repair-projects/stage-tasks-logic";
+import {
+  buildBulkBody,
+  buildPatchStageBody,
+  buildPatchSubBody,
+  buildPatchTaskBody,
+  buildPostSubBody,
+  buildPostTaskBody,
+} from "@/lib/repair-projects/stage-tasks-logic";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
 import {
   mapCalculatorWire,
@@ -39,6 +55,100 @@ export async function fetchRepairProjectDetail(
   return remcardFetch<RepairProjectDetailResponse>(
     `/api/pro/repair-projects/${encodeURIComponent(id)}`,
     { signal: options?.signal },
+  );
+}
+
+function stageBasePath(projectId: string, stageId: string): string {
+  return `/api/pro/repair-projects/${encodeURIComponent(projectId)}/stages/${encodeURIComponent(stageId)}`;
+}
+
+export async function patchRepairProjectStage(
+  projectId: string,
+  stageId: string,
+  body: PatchRepairProjectStageBody,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(stageBasePath(projectId, stageId), {
+    method: "PATCH",
+    body: buildPatchStageBody(body),
+  });
+}
+
+export async function postRepairProjectSub(
+  projectId: string,
+  stageId: string,
+  body: PostRepairProjectSubBody,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(`${stageBasePath(projectId, stageId)}/subs`, {
+    method: "POST",
+    body: buildPostSubBody(body),
+  });
+}
+
+export async function patchRepairProjectSub(
+  projectId: string,
+  stageId: string,
+  subId: string,
+  body: PatchRepairProjectSubBody,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `${stageBasePath(projectId, stageId)}/subs/${encodeURIComponent(subId)}`,
+    { method: "PATCH", body: buildPatchSubBody(body) },
+  );
+}
+
+export async function deleteRepairProjectSub(
+  projectId: string,
+  stageId: string,
+  subId: string,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `${stageBasePath(projectId, stageId)}/subs/${encodeURIComponent(subId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export async function postRepairProjectTask(
+  projectId: string,
+  stageId: string,
+  body: PostRepairProjectTaskBody,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(`${stageBasePath(projectId, stageId)}/tasks`, {
+    method: "POST",
+    body: buildPostTaskBody(body),
+  });
+}
+
+export async function patchRepairProjectTask(
+  projectId: string,
+  stageId: string,
+  taskId: string,
+  body: PatchRepairProjectTaskBody,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `${stageBasePath(projectId, stageId)}/tasks/${encodeURIComponent(taskId)}`,
+    { method: "PATCH", body: buildPatchTaskBody(body) },
+  );
+}
+
+export async function deleteRepairProjectTask(
+  projectId: string,
+  stageId: string,
+  taskId: string,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `${stageBasePath(projectId, stageId)}/tasks/${encodeURIComponent(taskId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export async function postRepairProjectTasksBulk(
+  projectId: string,
+  stageId: string,
+  body: PostRepairProjectTasksBulkBody,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `${stageBasePath(projectId, stageId)}/tasks/bulk`,
+    { method: "POST", body: buildBulkBody(body) },
   );
 }
 

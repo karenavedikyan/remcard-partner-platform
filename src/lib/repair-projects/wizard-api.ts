@@ -63,6 +63,13 @@ export type NavigatorWire = {
     name: string;
     icon: string;
     works: Array<{ id: string; name: string; calc: string[] }>;
+    stages?: Array<{
+      id: string;
+      title?: string;
+      name?: string;
+      description?: string;
+      duration?: number;
+    }>;
   }>;
 };
 
@@ -222,6 +229,12 @@ export function mapNavigatorWire(wire: NavigatorWire): RepairNavigatorRef {
     title: st.name,
     icon: st.icon,
     works: st.works.map((w) => ({ id: w.id, name: w.name, calc: w.calc ?? [] })),
+    steps: st.stages?.map((step) => ({
+      id: step.id,
+      title: step.title ?? step.name ?? step.id,
+      description: step.description,
+      duration: step.duration,
+    })),
   }));
   return {
     objectType: wire.objectType,

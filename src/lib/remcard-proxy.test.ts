@@ -512,6 +512,17 @@ describe("remcard proxy transport checks", () => {
     assert.equal(isAllowedProxyRoute("GET", "/api/pro/repair-projects/pr-abc123"), true);
     assert.equal(isAllowedProxyRoute("PATCH", "/api/pro/repair-projects/pr-abc123"), false);
     assert.equal(isAllowedProxyRoute("DELETE", "/api/pro/repair-projects/pr-abc123"), false);
+    const rpStage = "/api/pro/repair-projects/pr-abc123/stages/stg-1";
+    assert.equal(isAllowedProxyRoute("PATCH", rpStage), true);
+    assert.equal(isAllowedProxyRoute("POST", `${rpStage}/subs`), true);
+    assert.equal(isAllowedProxyRoute("PATCH", `${rpStage}/subs/sub-1`), true);
+    assert.equal(isAllowedProxyRoute("DELETE", `${rpStage}/subs/sub-1`), true);
+    assert.equal(isAllowedProxyRoute("POST", `${rpStage}/tasks`), true);
+    assert.equal(isAllowedProxyRoute("PATCH", `${rpStage}/tasks/t-1`), true);
+    assert.equal(isAllowedProxyRoute("DELETE", `${rpStage}/tasks/t-1`), true);
+    assert.equal(isAllowedProxyRoute("POST", `${rpStage}/tasks/bulk`), true);
+    assert.equal(isAllowedProxyRoute("GET", `${rpStage}/tasks`), false);
+    assert.equal(isAllowedProxyRoute("PATCH", "/api/pro/repair-projects/pr-abc123/stages"), false);
     assert.equal(
       isAllowedProxyRoute("GET", "/api/pro/repair-projects/pr-abc123/stages"),
       false,

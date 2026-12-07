@@ -1,4 +1,22 @@
-import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
+import type {
+  RepairProjectDetailResponse,
+  RepairProjectRouteTask,
+} from "@/lib/repair-projects/detail-types";
+import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
+
+const taskBase = (
+  task: Omit<
+    RepairProjectRouteTask,
+    "sum" | "note" | "stepId" | "nestedSubStageId"
+  > &
+    Partial<Pick<RepairProjectRouteTask, "sum" | "note" | "stepId" | "nestedSubStageId" | "isCustom">>,
+): RepairProjectRouteTask => ({
+  sum: null,
+  note: null,
+  stepId: null,
+  nestedSubStageId: null,
+  ...task,
+});
 
 /** Contract sample: project with active stage (section 7). */
 export const DETAIL_FIXTURE_ACTIVE: RepairProjectDetailResponse = {
@@ -52,7 +70,7 @@ export const DETAIL_FIXTURE_ACTIVE: RepairProjectDetailResponse = {
         finishDate: "2026-12-10",
         progress: 39,
         tasks: [
-          {
+          taskBase({
             id: "t1",
             title: "Проверить входную дверь",
             done: true,
@@ -60,8 +78,8 @@ export const DETAIL_FIXTURE_ACTIVE: RepairProjectDetailResponse = {
             responsibleMemberId: "cmxdibkpf0003215rx8uyizh3",
             dueDate: null,
             workId: "survey",
-          },
-          {
+          }),
+          taskBase({
             id: "t2",
             title: "Осмотреть вводы электрики, водоснабжения и канализации",
             done: false,
@@ -69,8 +87,8 @@ export const DETAIL_FIXTURE_ACTIVE: RepairProjectDetailResponse = {
             responsibleMemberId: "cmxdibkpf0003215rx8uyizh3",
             dueDate: "2026-12-09",
             workId: "survey",
-          },
-          {
+          }),
+          taskBase({
             id: "t3",
             title: "Проверить вентиляцию в санузлах и кухне",
             done: false,
@@ -78,7 +96,7 @@ export const DETAIL_FIXTURE_ACTIVE: RepairProjectDetailResponse = {
             responsibleMemberId: "cmxdibkpf0003215rx8uyizh3",
             dueDate: null,
             workId: "survey",
-          },
+          }),
         ],
       },
       {
@@ -92,7 +110,7 @@ export const DETAIL_FIXTURE_ACTIVE: RepairProjectDetailResponse = {
         finishDate: null,
         progress: 0,
         tasks: [
-          {
+          taskBase({
             id: "t4",
             title: "Выполнить обмерный план с фактическими размерами",
             done: false,
@@ -100,7 +118,7 @@ export const DETAIL_FIXTURE_ACTIVE: RepairProjectDetailResponse = {
             responsibleMemberId: "cmxdibkpf0003215rx8uyizh3",
             dueDate: null,
             workId: "design",
-          },
+          }),
         ],
       },
     ],
@@ -149,6 +167,136 @@ export const DETAIL_FIXTURE_FRESH: RepairProjectDetailResponse = {
         text: "В проекте пока нет заказчика",
         cta: "Добавить заказчика",
         act: "tab:team",
+      },
+    ],
+  },
+};
+
+/** Navigator L1-0 with L2 steps for stage-tasks grouping tests (M1.4). */
+export const NAVIGATOR_FIXTURE_STAGE_TASKS: RepairNavigatorRef = {
+  objectType: "apartment-new",
+  roomType: null,
+  stages: [
+    {
+      id: "L1-0",
+      title: "Диагностика",
+      icon: "search",
+      works: [
+        { id: "survey", name: "Обследование", calc: [] },
+        { id: "inspect", name: "Инспекция", calc: [] },
+      ],
+      steps: [
+        {
+          id: "L2-survey",
+          title: "Обследование объекта",
+          description: "Чек-лист осмотра",
+          duration: 2,
+        },
+        {
+          id: "L2-report",
+          title: "Отчёт заказчику",
+          duration: 1,
+        },
+      ],
+    },
+  ],
+};
+
+/** Stage with subs, step binding and plan sums (M1.4). */
+export const DETAIL_FIXTURE_STAGE_TASKS: RepairProjectDetailResponse = {
+  viewer: DETAIL_FIXTURE_ACTIVE.viewer,
+  r: {
+    ...DETAIL_FIXTURE_ACTIVE.r,
+    stages: [
+      {
+        id: "cmxdibkpk0005215rg89hfuxo",
+        stageL1Id: "L1-0",
+        name: "Диагностика",
+        status: "active",
+        workIds: ["survey", "inspect"],
+        sortOrder: 0,
+        startDate: "2026-12-01",
+        finishDate: null,
+        progress: 50,
+        subs: [
+          {
+            id: "sub-vents",
+            title: "Вентиляция",
+            parentStepL2Id: "L2-survey",
+            parentSubStageId: null,
+            sortOrder: 0,
+          },
+        ],
+        tasks: [
+          taskBase({
+            id: "st-t1",
+            title: "Проверить дверь",
+            done: true,
+            skipped: false,
+            responsibleMemberId: "cmxdibkpf0003215rx8uyizh3",
+            dueDate: null,
+            workId: "survey",
+            stepId: "L2-survey",
+            sum: 5_000,
+          }),
+          taskBase({
+            id: "st-t2",
+            title: "Осмотреть вводы",
+            done: false,
+            skipped: false,
+            responsibleMemberId: "cmxdibkpf0003215rx8uyizh3",
+            dueDate: "2026-12-09",
+            workId: "survey",
+            stepId: "L2-survey",
+            sum: 12_000,
+            note: "С фотоотчётом",
+          }),
+          taskBase({
+            id: "st-t3",
+            title: "Проверить вентиляцию",
+            done: false,
+            skipped: false,
+            responsibleMemberId: "cmxdibkpf0003215rx8uyizh3",
+            dueDate: null,
+            workId: "survey",
+            stepId: "L2-survey",
+            nestedSubStageId: "sub-vents",
+            sum: 3_000,
+          }),
+          taskBase({
+            id: "st-t4",
+            title: "Сформировать отчёт",
+            done: false,
+            skipped: false,
+            responsibleMemberId: "cmxdibkpf0003215rx8uyizh3",
+            dueDate: null,
+            workId: "inspect",
+            stepId: "L2-report",
+            sum: 8_000,
+          }),
+          taskBase({
+            id: "st-skip",
+            title: "Пропущенный шаг целиком",
+            done: false,
+            skipped: true,
+            responsibleMemberId: null,
+            dueDate: null,
+            workId: null,
+            stepId: "L2-report",
+            sum: 1_000,
+          }),
+          taskBase({
+            id: "st-own",
+            title: "Своя задача без шага",
+            done: false,
+            skipped: false,
+            responsibleMemberId: "cmxdibkpf0003215rx8uyizh3",
+            dueDate: null,
+            workId: null,
+            isCustom: true,
+            sum: 2_000,
+          }),
+        ],
       },
     ],
   },
