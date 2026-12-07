@@ -217,6 +217,10 @@ function seedRoutes() {
   const st7 = r1.stages.find((x) => x.id === "L1-7"), bought = ["Кабель ВВГнг-LS 3×2,5", "Автоматы и УЗО", "Щит на 24 модуля", "Трубы PPR 20–25 мм", "Фитинги и краны"];
   r1.calcs.filter((c) => c.stage === "L1-7").forEach((c) => buildLines(c).forEach((l) => { if (l.k === "m" && bought.includes(l.name)) st7.buy.done[buyKey(c, l)] = true; }));
   st7.buy.own = [{ id: id("b"), name: "Трубы канализационные 50/110 мм", unit: "м", qty: "12 м", nav: "mat-7-8" }, { id: id("b"), name: "Хомуты и крепёж для труб", unit: "", qty: "2 уп." }];
+  /* Демо заявки с ответами: по черновой отделке заявка отправлена, продавцы уже ответили — видно в покупках проекта. */
+  const st8 = r1.stages.find((x) => x.id === "L1-8"), items8 = st8 ? buyItems(r1, st8).all : [];
+  if (items8.length) { const q8 = reqOf(r1, st8); Object.assign(q8, { touched: true, sellers: ["sl1"], sent: { sl1: true }, linkSent: true }); demoReplies(q8, items8, SELLERS);
+    q8.log = [{ text: "Пришли ответы продавцов: 2", t: "сегодня, 10:15" }, { text: "Отправлено ссылкой в Telegram или MAX", t: "вчера, 16:30" }, { text: `Отправлено продавцам RemCard: Стройбаза «Южная» · ${items8.length} ${plural(items8.length, "позиция", "позиции", "позиций")}`, t: "вчера, 16:20" }]; }
   /* Демо вложенного подэтапа: внутри «Электромонтажа» — слаботочные сети у другого исполнителя, со своим планом и расходом. */
   const low = subNew(st7, "Слаботочные сети: интернет и ТВ", "L2-7-1"), lowTask = (title, done, o = {}) => ({ ...task(title, "Олег Дёмин", done), step: "L2-7-1", sub: low.id, ...o });
   st7.tasks.push(lowTask("Проложить витую пару к роутеру и ТВ-зонам", 1), lowTask("Вывести кабель под видеодомофон", 0, { date: REL(4) }), lowTask("Собрать слаботочный щиток", 0));
@@ -284,8 +288,8 @@ const back = (label, act) => `<button type="button" class="rt-back" data-rt-acti
 const stat = (label, value, note = "") => `<div class="rt-stat"><small>${label}</small><strong>${value}</strong>${note ? `<span>${note}</span>` : ""}</div>`;
 const note = (text, icon = "info") => `<p class="notice rt-note">${ic(icon)}<span>${text}</span></p>`;
 function topTabs(s) {
-  const tasks = allTasks(s).filter((t) => !t.done && t.who === ME).length;
-  return `<div class="tabs proc-tabs rt-top" role="tablist">${[["routes", "Проекты"], ["tasks", `Мои задачи${tasks ? ` · ${tasks}` : ""}`], ["rates", "Мои расценки"]].map(([k, l]) => `<button type="button" role="tab" aria-selected="${s.top === k}" class="${s.top === k ? "selected" : ""}" data-rt-action="top:${k}" data-testid="rt-top-${k}">${l}</button>`).join("")}</div>`;
+  const tasks = allTasks(s).filter((t) => !t.done && t.who === ME).length, buys = buyGroups(s.routes.filter((r) => r.state !== "done")).reduce((a, g) => a + g.todo.length, 0);
+  return `<div class="tabs proc-tabs rt-top" role="tablist" data-testid="rt-top">${[["routes", "Проекты"], ["tasks", `Мои задачи${tasks ? ` · ${tasks}` : ""}`], ["buys", `Покупки${buys ? ` · ${buys}` : ""}`], ["rates", "Мои расценки"]].map(([k, l]) => `<button type="button" role="tab" aria-selected="${s.top === k}" class="${s.top === k ? "selected" : ""}" data-rt-action="top:${k}" data-testid="rt-top-${k}">${l}</button>`).join("")}</div>`;
 }
 const allTasks = (s) => s.routes.filter((r) => r.state !== "done").flatMap((r) => r.stages.flatMap((st) => st.tasks.filter((t) => !t.nav || st.status !== "todo" || t.date).map((t) => ({ ...t, ref: t, route: r, stage: st }))));
 
@@ -715,11 +719,15 @@ function buyItems(r, st) {
   const all = [...calc, ...own];
   return { calc, own, all, bought: all.filter((x) => st.buy?.done[x.key]).length, sum: calc.reduce((a, x) => a + x.sum, 0) };
 }
+/* Строка покупки — одна на вкладке этапа, в покупках проекта и в покупках по всем проектам. Проект и этап записаны на самой строке. */
+function buyRow(r, st, x, memo = navMats(st)) {
+  const locked = st.status === "done", on = !!st.buy?.done[x.key], hint = x.nav ? memo.find((m) => m.id === x.nav)?.hint : "";
+  return `<div class="rt-buy ${on ? "is-done" : ""}" data-testid="rt-buy-row" data-rt-buy-at="${r.id}:${st.id}"><input type="checkbox" data-rt-buy="${esc(x.key)}" ${on ? "checked" : ""} ${locked ? "disabled" : ""} aria-label="Куплено: ${esc(x.name)}"><span class="rt-buy-main"><strong>${esc(x.name)}</strong><small>${x.own ? esc(hint || (x.nav ? "из памятки навигатора" : "своя позиция")) : `${esc(x.qty)} · ${rub(x.sum)} · расчёт «${esc(x.from)}»`}</small></span>${x.own ? `<span class="rt-buy-tail"><input class="rt-num" data-rt-buy-qty="${esc(x.key)}" value="${esc(x.qty || "")}" placeholder="${x.unit ? `сколько, ${esc(x.unit)}` : "сколько"}" aria-label="Количество: ${esc(x.name)}" ${locked ? "disabled" : ""}>${locked ? "" : `<button type="button" class="btn icon ghost" data-rt-action="buy-del:${x.key}" aria-label="Убрать из списка: ${esc(x.name)}">${ic("x")}</button>`}</span>` : ""}</div>`;
+}
 function buyTab(s, r, st) {
   const { calc, own, all, bought, sum } = buyItems(r, st), locked = st.status === "done", memo = navMats(st), added = new Set((st.buy?.own || []).map((o) => o.nav).filter(Boolean));
   const open = s.memoOpen != null ? s.memoOpen : !all.length;
-  const row = (x) => { const on = !!st.buy?.done[x.key], hint = x.nav ? memo.find((m) => m.id === x.nav)?.hint : "";
-    return `<div class="rt-buy ${on ? "is-done" : ""}" data-testid="rt-buy-row"><input type="checkbox" data-rt-buy="${esc(x.key)}" ${on ? "checked" : ""} ${locked ? "disabled" : ""} aria-label="Куплено: ${esc(x.name)}"><span class="rt-buy-main"><strong>${esc(x.name)}</strong><small>${x.own ? esc(hint || (x.nav ? "из памятки навигатора" : "своя позиция")) : `${esc(x.qty)} · ${rub(x.sum)} · расчёт «${esc(x.from)}»`}</small></span>${x.own ? `<span class="rt-buy-tail"><input class="rt-num" data-rt-buy-qty="${esc(x.key)}" value="${esc(x.qty || "")}" placeholder="${x.unit ? `сколько, ${esc(x.unit)}` : "сколько"}" aria-label="Количество: ${esc(x.name)}" ${locked ? "disabled" : ""}>${locked ? "" : `<button type="button" class="btn icon ghost" data-rt-action="buy-del:${x.key}" aria-label="Убрать из списка: ${esc(x.name)}">${ic("x")}</button>`}</span>` : ""}</div>`; };
+  const row = (x) => buyRow(r, st, x, memo);
   return `${reqCard(r, st, all.length - bought)}<div class="rt-tasks-head" data-testid="rt-buy-head"><span>${all.length ? `Куплено ${bought} из ${all.length}` : "Список пока пуст"}</span><span>${sum ? `Материалы по расчётам: <strong>${rub(sum)}</strong>` : ""}</span></div>
     ${calc.length ? `<div class="rt-buy-group" data-testid="rt-buy-calc"><p class="rt-label">Из расчётов этапа · ${calc.length}</p><div class="rt-tasks">${calc.map(row).join("")}</div><small>Количество и цены меняются в расчёте — список обновится сам.</small></div>` : `<p class="notice rt-note">${ic("calculator")}<span>Расчётов с материалами по этому этапу пока нет. Сделайте расчёт — материалы с количеством и суммой попадут сюда сами.</span></p>`}
     ${own.length ? `<div class="rt-buy-group" data-testid="rt-buy-own"><p class="rt-label">Добавлено вручную · ${own.length}</p><div class="rt-tasks">${own.map(row).join("")}</div></div>` : ""}
@@ -729,6 +737,35 @@ function buyTab(s, r, st) {
     <div class="row">${btn(`${ic("shopping-bag")} Найти товары в каталоге`, `demo:Откроется каталог remcard.ru — товары и магазины партнёров для этапа «${stageById(st.id).name}».`)}</div>
     <small>Список видите вы и исполнители этапа, заказчик его не видит. Что купили — внесите во вкладку «Расходы», чтобы сумма попала в «Деньги».</small>`;
 }
+/* Покупки проекта и покупки по всем проектам — один блок. Группа — этап: сколько осталось купить и что с заявкой; внутри те же строки, что на вкладке этапа. */
+const buyGroups = (routes) => routes.flatMap((r) => r.stages.map((st) => { const all = buyItems(r, st).all, todo = all.filter((x) => !st.buy?.done[x.key]); return { r, st, key: `${r.id}:${st.id}`, all, todo, done: all.filter((x) => st.buy?.done[x.key]), sum: todo.reduce((a, x) => a + (x.sum || 0), 0) }; }).filter((g) => g.all.length));
+const reqPill = (q) => (!q?.touched ? "" : q.status === "replied" ? pill(`Ответы · ${q.replies.length}`, "accent") : q.status === "draft" ? pill("Заявка: черновик") : q.status === "sent" ? pill("Заявка отправлена") : pill(REQ_STATUS[q.status][0], REQ_STATUS[q.status][1]));
+function buyBoard(s, routes, one) {
+  const groups = buyGroups(routes), show = s.buyShow === "done" ? "done" : "todo", from = one ? "project" : "all";
+  const projs = [...new Map(groups.map((g) => [g.r.id, g.r])).values()];
+  const fr = one ? "" : projs.some((r) => r.id === s.buyRoute) ? s.buyRoute : (s.buyRoute = "");
+  const byRoute = groups.filter((g) => !fr || g.r.id === fr), stageIds = [...new Set(byRoute.map((g) => g.st.id))];
+  const fs = one ? "" : stageIds.includes(s.buyStage) ? s.buyStage : (s.buyStage = "");
+  const base = byRoute.filter((g) => !fs || g.st.id === fs), list = base.filter((g) => g[show].length), filtered = !!(fr || fs);
+  const nTodo = base.reduce((a, g) => a + g.todo.length, 0), nDone = base.reduce((a, g) => a + g.done.length, 0), money = base.reduce((a, g) => a + g.sum, 0);
+  const openOf = (g) => s.buyOpen?.[g.key] ?? (list.length === 1 || g.st.status === "active");
+  const group = (g) => { const meta = stageById(g.st.id), open = openOf(g), q = g.st.req, made = !!q?.touched, cmp = made && q.status === "replied";
+    const sub = show === "todo" ? `Купить ${g.todo.length} из ${g.all.length}${g.sum ? ` · <span class="rt-nw">по расчётам ${rub(g.sum)}</span>` : ""}` : `Куплено ${g.done.length} из ${g.all.length}`;
+    const reqBtn = made ? btn(`${ic(cmp ? "scale" : "eye")} ${cmp ? `Сравнить ответы · ${q.replies.length}` : "Открыть заявку"}`, `buy-req:${g.key}:${from}`, cmp ? "primary rt-btn-sm" : "rt-btn-sm", 'data-testid="rt-buys-req"') : g.todo.length && g.st.status !== "done" ? btn(`${ic("file-plus-2")} Сформировать заявку`, `buy-req:${g.key}:${from}`, "rt-btn-sm", 'data-testid="rt-buys-req"') : "";
+    return `<details class="rt-tg rt-bg" data-testid="rt-buys-stage" ${open ? "open" : ""}><summary class="rt-tg-head" data-rt-action="buys-toggle:${g.key}:${open ? 0 : 1}"><span class="rt-ico">${ic(meta.icon)}</span><div class="rt-tg-title"><strong>${meta.name}</strong><small>${sub}</small></div>${made ? `<span class="rt-bg-pill">${reqPill(q)}</span>` : ""}${ic("chevron-down")}</summary>
+      ${open ? `<div class="rt-tasks">${g[show].map((x) => buyRow(g.r, g.st, x)).join("")}</div><div class="rt-bg-foot">${reqBtn}${btn(`<span>Открыть этап</span>${ic("arrow-right")}`, `buy-stage:${g.key}`, "ghost rt-btn-sm", 'data-testid="rt-buys-stage-open"')}</div>` : ""}</details>`; };
+  const body = list.map((g, n) => `${!one && (!n || list[n - 1].r !== g.r) ? `<div class="rt-bp" data-testid="rt-buys-proj"><strong>${esc(g.r.name)}</strong><button type="button" class="linkbtn" data-rt-action="open-buy:${g.r.id}">Покупки проекта</button></div>` : ""}${group(g)}`).join("");
+  const empty = !groups.length ? "Покупок пока нет. Сделайте расчёт этапа — материалы с количеством и суммой попадут сюда сами." : show === "todo" ? (filtered ? "По этому фильтру всё куплено." : "Всё куплено.") : filtered ? "По этому фильтру купленного пока нет." : "Купленного пока нет. Отмечайте позиции галочкой — они перейдут сюда.";
+  return `<div class="rt-toolbar rt-taskbar"><div class="rt-chips" role="group" aria-label="Что показать">${[["todo", "Купить", nTodo], ["done", "Куплено", nDone]].map(([k, l, n]) => `<button type="button" class="rt-chip" aria-pressed="${show === k}" data-rt-action="buys-show:${k}" data-testid="rt-buys-${k}">${l} <b>${n}</b></button>`).join("")}</div>
+    ${one ? "" : `<div class="rt-taskfilters" data-testid="rt-buys-filters"><select data-rt-tf="buyRoute" aria-label="Объект"><option value="">Все объекты</option>${projs.map((r) => `<option value="${r.id}" ${fr === r.id ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select>
+      <select data-rt-tf="buyStage" aria-label="Этап"><option value="">Все этапы</option>${stageIds.map((k) => `<option value="${k}" ${fs === k ? "selected" : ""}>${stageById(k).name}</option>`).join("")}</select>
+      ${filtered ? `<button type="button" class="btn ghost rt-btn-sm" data-rt-action="buys-reset" data-testid="rt-buys-reset">${ic("x")} Сбросить</button>` : ""}</div>`}</div>
+  <section class="panel stack" data-testid="rt-buys"><div class="rt-tasks-top"><div><h3>${show === "todo" ? "Нужно купить" : "Куплено"}</h3><small data-testid="rt-buys-sum">${show === "todo" ? (nTodo ? `${nTodo} ${plural(nTodo, "позиция", "позиции", "позиций")}${money ? ` · по расчётам ${rub(money)}` : ""}` : "открытых покупок нет") : `${nDone} ${plural(nDone, "позиция", "позиции", "позиций")}`}${filtered ? " · по фильтру" : ""}</small></div></div>
+    ${body || `<p class="muted">${empty}</p>`}</section>
+  ${note(`Список собирается сам из расчётов ${one ? "этапов" : "по всем проектам"}. Свою позицию и памятку навигатора добавляйте внутри этапа. Заказчик покупки не видит.`)}`;
+}
+const tabBuy = (s, r) => buyBoard(s, [r], true);
+const renderBuys = (s) => buyBoard(s, s.routes.filter((r) => r.state !== "done"), false);
 /* Заявка на материалы этапа: собирается из списка покупок — что и сколько нужно, с разбивкой по работам. Цен в заявке нет: их называет продавец.
    Лист, отправка ссылкой и PDF — те же общие блоки, что у КП. Продавцы — партнёры RemCard, которые торгуют материалами этого этапа. */
 const SELLERS = [
@@ -737,10 +774,10 @@ const SELLERS = [
   { id: "sl3", name: "Инженерный центр «Контур» · демо", about: "Трубы, отопление, щитовое оборудование", city: "Краснодар", stages: ["L1-7"] },
   { id: "sl4", name: "Тандор", about: "Двери, фурнитура, погонаж", city: "Краснодар", stages: ["L1-9"] },
 ];
-const REQ_STATUS = { draft: ["Черновик", ""], sent: ["Отправлена", "accent"] };
+const REQ_STATUS = { draft: ["Черновик", ""], sent: ["Отправлена", "accent"], replied: ["Есть ответы", "accent"], chosen: ["Выбран продавец", "good"], bought: ["Куплено", "good"] };
 const isoRu = (v) => (v ? v.split("-").reverse().join(".") : "");
 const nowT = () => `сегодня, ${new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}`;
-const reqOf = (r, st) => st.req || (st.req = { num: `ЗМ-${String(21 + r.stages.indexOf(st)).padStart(3, "0")}`, date: dateFull(new Date()), need: REL(3), get: "delivery", note: "", off: {}, sellers: [], sent: {}, status: "draft", log: [], touched: false });
+const reqOf = (r, st) => st.req || (st.req = { num: `ЗМ-${String(21 + r.stages.indexOf(st)).padStart(3, "0")}`, date: dateFull(new Date()), need: REL(3), get: "delivery", note: "", off: {}, sellers: [], sent: {}, status: "draft", log: [], touched: false, replies: [], rows: [], pick: "" });
 const reqQty = (x) => (x.own ? (x.qty ? `${x.qty}${x.unit && /^[\d\s.,]+$/.test(x.qty) ? ` ${x.unit}` : ""}` : "") : x.qty);
 const reqGroups = (list) => { const out = []; list.forEach((x) => { const t = x.own ? "Дополнительно" : x.from; (out.find((g) => g.title === t) || out[out.push({ title: t, list: [] }) - 1]).list.push(x); }); return out; };
 function reqCtx(s, key) {
@@ -767,35 +804,84 @@ function reqSheet(c) {
     <footer class="rt-kp-foot"><div class="rt-kp-contacts"><b>${esc(pt.name)}</b>${c.contacts.map((x) => `<span>${esc(x.value)}</span>`).join("")}</div></footer>
   </article>`;
 }
-const reqCard = (r, st, left) => { const q = st.req, made = !!q?.touched, sent = q?.status === "sent";
+/* Ответы продавцов: по каждой позиции — сумма за нужное количество и наличие, плюс срок и доставка. Специалист сравнивает и выбирает одного продавца.
+   RemCard деньги не принимает: заказ подтверждается у продавца напрямую. В макете ответы демонстрационные. */
+const REPLY_DEMO = [
+  { k: 0.95, days: 1, delivery: 0, miss: [], sub: {}, note: "Счёт выставим на ИП. Разгрузка до квартиры — бесплатно.", phone: "+7 861 200-00-11" },
+  { k: 1.02, days: 0, delivery: 900, miss: [3], sub: {}, note: "", phone: "+7 861 200-00-22" },
+  { k: 0.91, days: 3, delivery: 1500, miss: [], sub: { 1: "аналог другой марки" }, note: "Цена действует до конца недели.", phone: "+7 918 000-00-33" },
+];
+function demoReplies(q, items, sellers) {
+  q.rows = items.map((x, i) => ({ key: x.key, name: x.name, qty: reqQty(x), base: x.sum || [4800, 1300, 2600][i % 3] }));
+  const who = sellers.filter((x) => q.sent[x.id]).slice(0, 3).map((x) => ({ name: x.name.replace(" · демо", ""), via: "remcard" }));
+  if (q.linkSent || who.length < 2) who.splice(2, 1, { name: "Строительный двор", via: "link" });
+  q.replies = who.map((w, j) => { const d = REPLY_DEMO[j % 3], lines = {};
+    q.rows.forEach((row, i) => { lines[row.key] = d.miss.includes(i) && q.rows.length > 3 ? { stock: "no" } : { sum: Math.round((row.base * d.k * (1 + (((i * 3 + j * 2) % 5) - 2) * 0.045)) / 10) * 10, stock: d.sub[i] ? "sub" : "yes", ...(d.sub[i] ? { sub: d.sub[i] } : {}) }; });
+    return { id: `rp${j + 1}`, name: w.name, via: w.via, t: ["сегодня, 09:40", "сегодня, 10:15", "вчера, 18:05"][j % 3], days: d.days, delivery: q.get === "delivery" ? d.delivery : 0, note: d.note, phone: d.phone, lines }; });
+  q.status = "replied"; q.pick = "";
+}
+const dayRu = (n) => (n <= 0 ? "сегодня" : n === 1 ? "завтра" : `через ${n} ${plural(n, "день", "дня", "дней")}`);
+const replyStat = (q, x) => { const ok = q.rows.filter((w) => x.lines[w.key] && x.lines[w.key].stock !== "no"), goods = ok.reduce((a, w) => a + x.lines[w.key].sum, 0); return { ok: ok.length, n: q.rows.length, goods, total: goods + (x.delivery || 0) }; };
+const replyBest = (q) => { const st = new Map(q.replies.map((x) => [x.id, replyStat(q, x)])), full = Math.max(...q.replies.map((x) => st.get(x.id).ok)); return { st, cheap: q.replies.filter((x) => st.get(x.id).ok === full).sort((a, b) => st.get(a.id).total - st.get(b.id).total)[0] }; };
+const posRu = (n) => `${n} ${plural(n, "позиция", "позиции", "позиций")}`;
+function reqReplies(c) {
+  const { q, st } = c, rows = q.rows, list = q.replies;
+  if (!list.length) return `<section class="panel rt-rp-empty" data-testid="rt-reply-empty"><span class="rt-ico">${ic("hourglass")}</span><h3>Ждём ответы продавцов</h3><p class="muted">Продавец укажет цену, наличие и срок по каждой позиции. Ответы появятся здесь, уведомление придёт в бот RemCard PROF.</p>${btn(`${ic("eye")} Показать пример ответов`, "req-demo", "", 'data-testid="rt-reply-demo"')}<small>Кнопка есть только в макете: в сервисе ответы присылают продавцы.</small></section>`;
+  const { st: stats, cheap } = replyBest(q), minDays = Math.min(...list.map((x) => x.days)), fast = list.filter((x) => x.days === minDays).length === 1 ? list.find((x) => x.days === minDays) : null;
+  const picked = list.find((x) => x.id === q.pick), bought = q.status === "bought", many = list.length > 1;
+  const best = (w) => Math.min(...list.map((x) => x.lines[w.key]).filter((l) => l && l.stock !== "no").map((l) => l.sum));
+  const card = (x) => { const t = stats.get(x.id), on = q.pick === x.id, tags = `${many && x === cheap ? '<span class="rt-rp-tag is-good">Лучшая цена</span>' : ""}${many && x === fast ? '<span class="rt-rp-tag">Быстрее всех</span>' : ""}`;
+    return `<article class="rt-rp-card${on ? " is-on" : q.pick ? " is-off" : ""}" data-testid="rt-reply-card"><div class="rt-rp-top"><strong>${esc(x.name)}</strong><small>${x.via === "link" ? "ответ по ссылке" : "продавец RemCard"} · ${esc(x.t)}</small></div>
+      <p class="rt-rp-sum"><span><strong>${rub(t.total)}</strong>${tags}</span><small>${q.get !== "delivery" ? "самовывоз" : x.delivery ? `с доставкой ${rub(x.delivery)}` : "доставка бесплатно"}</small></p>
+      <ul class="rt-rp-facts"><li class="${t.ok === t.n ? "is-ok" : "is-warn"}">${ic(t.ok === t.n ? "circle-check" : "triangle-alert")}В наличии ${t.ok} из ${t.n}</li><li>${ic(q.get === "delivery" ? "truck" : "store")}${q.get === "delivery" ? "Привезут" : "Можно забрать"} ${dayRu(x.days)}</li></ul>
+      ${x.note ? `<p class="rt-rp-note">«${esc(x.note)}»</p>` : ""}
+      ${bought ? (on ? `<span class="rt-buy-in">${ic("check")} Куплено здесь</span>` : "") : on ? btn("Изменить выбор", "req-unpick", "ghost", 'data-testid="rt-reply-unpick"') : btn("Выбрать", `req-choose:${x.id}`, x === cheap && !q.pick ? "primary" : "", 'data-testid="rt-reply-choose"')}</article>`; };
+  const cell = (x, w) => { const l = x.lines[w.key], on = q.pick === x.id ? " is-on" : "";
+    return !l || l.stock === "no" ? `<td class="is-no${on}" data-l="${esc(x.name)}"><span>нет в наличии</span></td>` : `<td class="${many && l.sum === best(w) ? "is-best" : ""}${on}" data-l="${esc(x.name)}"><span><b>${rub(l.sum)}</b>${l.stock === "sub" ? `<small>замена: ${esc(l.sub)}</small>` : ""}</span></td>`; };
+  const foot = (label, f, cls = "") => `<tr class="${cls}"><th scope="row">${label}</th>${list.map((x) => `<td class="${q.pick === x.id ? "is-on" : ""}" data-l="${esc(x.name)}"><span><b>${f(x)}</b></span></td>`).join("")}</tr>`;
+  const banner = picked ? (() => { const t = stats.get(picked.id), miss = t.n - t.ok;
+    return `<div class="rt-kpcard rt-rp-pick" data-testid="rt-reply-pick"><span class="rt-ico">${ic(bought ? "circle-check" : "handshake")}</span><div><strong>${bought ? "Куплено" : "Выбран продавец"}: ${esc(picked.name)} · ${rub(t.total)}</strong><small>${bought ? `Расход внесён в этап, ${posRu(t.ok)} ${plural(t.ok, "отмечена купленной", "отмечены купленными", "отмечено купленными")}.${miss ? ` Осталось купить: ${posRu(miss)}.` : ""}` : `Подтвердите заказ у продавца: ${esc(picked.phone)}. Оплата — напрямую продавцу, RemCard деньги не принимает.${miss ? ` Нет в наличии: ${posRu(miss)} — ${plural(miss, "останется", "останутся", "останутся")} в списке покупок.` : ""}`}</small></div>${bought ? btn("Расходы этапа", `stage:${st.id}:expenses`, "", 'data-testid="rt-reply-expenses"') : btn(`${ic("check")} Куплено — внести в расходы`, "req-bought", "primary", 'data-testid="rt-reply-bought"')}</div>`; })() : "";
+  return `<div class="rt-rp" data-testid="rt-replies">${banner}
+    <div class="rt-rp-cards">${list.map(card).join("")}</div>
+    <section class="panel stack"><div class="rt-tasks-top"><div><h3>Цены по позициям</h3><small>${posRu(rows.length)} · сумма за нужное количество${many ? " · лучшая цена выделена" : ""}</small></div></div>
+      <table class="rt-rp-table" data-testid="rt-reply-table"><thead><tr><th>Позиция</th>${list.map((x) => `<th class="${q.pick === x.id ? "is-on" : ""}">${esc(x.name)}</th>`).join("")}</tr></thead>
+        <tbody>${rows.map((w) => `<tr><th scope="row"><b>${esc(w.name)}</b><small>${esc(w.qty || "количество уточнить")}</small></th>${list.map((x) => cell(x, w)).join("")}</tr>`).join("")}</tbody>
+        <tfoot>${q.get === "delivery" ? foot("Доставка", (x) => (x.delivery ? rub(x.delivery) : "бесплатно")) : ""}${foot("Итого", (x) => rub(stats.get(x.id).total), "is-total")}</tfoot></table></section>
+    <small>Цены, наличие и срок указал продавец. RemCard не продаёт и не принимает оплату: заказ вы подтверждаете у продавца напрямую.</small></div>`;
+}
+const reqBrief = (q) => { if (q.status === "sent") return `Отправлена${q.log[0] ? ` · ${esc(q.log[0].t)}` : ""}. Ждём ответы продавцов.`; const { st, cheap } = replyBest(q), p = q.replies.find((x) => x.id === q.pick);
+  return q.status === "replied" ? `${q.replies.length} ${plural(q.replies.length, "ответ", "ответа", "ответов")} продавцов · лучшая цена ${rub(st.get(cheap.id).total)}` : `${q.status === "bought" ? "Куплено у продавца" : "Выбран продавец"}: ${esc(p.name)} · ${rub(st.get(p.id).total)}`; };
+const reqCard = (r, st, left) => { const q = st.req, made = !!q?.touched, live = made && q.status !== "draft", cmp = live && q.status === "replied";
   if (!made && (!left || st.status === "done")) return "";
-  return `<div class="rt-kpcard" data-testid="rt-req-card"><span class="rt-ico">${ic("clipboard-list")}</span><div><strong>Заявка на материалы${made ? ` № ${esc(q.num)}` : ""}</strong><small>${sent ? `Отправлена${q.log[0] ? ` · ${esc(q.log[0].t)}` : ""}` : "Лист с разбивкой: что и сколько нужно по этапу. Отправьте продавцам RemCard или PDF-файлом — на почту и в мессенджер."}</small></div>${sent ? pill(REQ_STATUS.sent[0], REQ_STATUS.sent[1]) : ""}${btn(`${ic(made ? "eye" : "file-plus-2")} ${made ? "Открыть заявку" : "Сформировать заявку"}`, "req-open", made ? "" : "primary", 'data-testid="rt-req-open"')}</div>`; };
+  return `<div class="rt-kpcard" data-testid="rt-req-card"><span class="rt-ico">${ic("clipboard-list")}</span><div><strong>Заявка на материалы${made ? ` № ${esc(q.num)}` : ""}</strong><small>${live ? reqBrief(q) : "Лист с разбивкой: что и сколько нужно по этапу. Отправьте продавцам RemCard или PDF-файлом — на почту и в мессенджер."}</small></div>${live ? pill(REQ_STATUS[q.status][0], REQ_STATUS[q.status][1]) : ""}${btn(`${ic(cmp ? "scale" : made ? "eye" : "file-plus-2")} ${cmp ? "Сравнить ответы" : made ? "Открыть заявку" : "Сформировать заявку"}`, "req-open", made && !cmp ? "" : "primary", 'data-testid="rt-req-open"')}</div>`; };
 function requestScreen(s, key) {
   const c = reqCtx(s, key);
   if (!c) { s.view = "route"; return renderRoute(s); }
   const { q, st, r, open, items } = c, meta = stageById(st.id), stt = REQ_STATUS[q.status], pick = !!s.reqPick, chosen = c.sellers.filter((x) => q.sellers.includes(x.id)), fresh = chosen.filter((x) => !q.sent[x.id]).length;
   q.touched = true;
+  const view = (s.reqView = q.status !== "draft" && s.reqView === "replies" ? "replies" : "form"), from = s.reqFrom === "all" ? "Покупки" : s.reqFrom === "project" ? `${r.name} · покупки` : `${meta.name} · покупки`;
+  const tabs = q.status === "draft" ? "" : `<div class="tabs proc-tabs rt-reqtabs" role="tablist">${[["form", "Заявка"], ["replies", `Ответы${q.replies.length ? ` · ${q.replies.length}` : ""}`]].map(([k, l]) => `<button type="button" role="tab" aria-selected="${view === k}" class="${view === k ? "selected" : ""}" data-rt-action="req-view:${k}" data-testid="rt-req-tab-${k}">${l}</button>`).join("")}</div>`;
   const set = `<section class="panel stack rt-offer-set" data-testid="rt-req-set"><h3>Что в заявке</h3>
     <details class="rt-req-pick" data-testid="rt-req-pick" ${pick ? "open" : ""}><summary data-rt-action="req-pick:${pick ? 0 : 1}"><span><strong>Позиции: ${items.length} из ${open.length}</strong><small>Купленное в заявку не попадает</small></span>${ic("chevron-down")}</summary>
       ${pick ? `<div class="rt-req-pick-body">${reqGroups(open).map((g) => `<p class="rt-label">${esc(g.title)}</p>${g.list.map((x) => `<label class="rt-check"><input type="checkbox" data-rt-req-item="${esc(x.key)}" ${q.off[x.key] ? "" : "checked"}><span><b>${esc(x.name)}</b><small>${esc(reqQty(x) || "количество не указано")}</small></span></label>`).join("")}`).join("") || '<p class="muted">Все позиции этапа уже куплены.</p>'}</div>` : ""}</details>
     <label class="field">Нужно к<input type="date" data-rt-req="need" value="${esc(q.need)}"></label>
     <label class="field">Получение<select data-rt-req="get"><option value="delivery" ${q.get === "delivery" ? "selected" : ""}>Доставка на объект</option><option value="pickup" ${q.get === "pickup" ? "selected" : ""}>Самовывоз</option></select></label>
     <label class="field">Комментарий для продавца<textarea data-rt-req="note" rows="3" maxlength="400" placeholder="Например: нужен счёт на ИП, разгрузка до квартиры">${esc(q.note)}</textarea></label>
-    ${btn(`${ic("pencil")} Изменить список покупок`, "req-close", "", 'data-testid="rt-req-edit"')}
+    ${btn(`${ic("pencil")} Изменить список покупок`, "req-edit", "", 'data-testid="rt-req-edit"')}
     <small>Количество берётся из расчётов этапа и списка покупок. Заявку видите вы и исполнители этапа.</small></section>`;
   const send = `<section class="panel stack rt-offer-send" data-testid="rt-req-send"><div class="row between"><h3>Отправить заявку</h3><span data-testid="rt-req-status">${pill(stt[0], stt[1])}</span></div>
     ${c.noQty ? `<p class="notice accent rt-note" data-testid="rt-req-noqty">${ic("triangle-alert")}<span>У ${c.noQty} ${plural(c.noQty, "позиции", "позиций", "позиций")} не указано количество. Впишите его в списке покупок — продавец посчитает точнее.</span></p>` : ""}
     <div class="rt-send">
       <div class="rt-send-row is-col"><span class="rt-ico">${ic("store")}</span><div><strong>Продавцам RemCard</strong><small>Заявка придёт в кабинет продавца. Цены, наличие и срок он пришлёт вам в ответ.</small></div>
-        <div class="rt-send-body"><div class="rt-req-sellers" data-testid="rt-req-sellers">${c.sellers.map((x) => `<label class="rt-check rt-req-seller"><input type="checkbox" data-rt-req-seller="${x.id}" ${q.sellers.includes(x.id) ? "checked" : ""}><span><b>${esc(x.name)}</b><small>${esc(x.about)} · ${esc(x.city)}</small></span>${q.sent[x.id] ? "<em>Ждём ответа</em>" : ""}</label>`).join("")}</div>
+        <div class="rt-send-body"><div class="rt-req-sellers" data-testid="rt-req-sellers">${c.sellers.map((x) => `<label class="rt-check rt-req-seller"><input type="checkbox" data-rt-req-seller="${x.id}" ${q.sellers.includes(x.id) ? "checked" : ""}><span><b>${esc(x.name)}</b><small>${esc(x.about)} · ${esc(x.city)}</small></span>${q.replies.some((p) => p.via === "remcard" && p.name === x.name.replace(" · демо", "")) ? "<em>Ответил</em>" : q.sent[x.id] ? "<em>Ждём ответа</em>" : ""}</label>`).join("")}</div>
           ${btn(`${ic("send")} ${chosen.length && !fresh ? "Отправить ещё раз" : fresh ? `Отправить · ${fresh}` : "Отправить"}`, "req-send:sellers", chosen.length && !fresh ? "" : "primary", 'data-testid="rt-req-send-sellers"')}</div></div>
       <div class="rt-send-row is-col"><span class="rt-ico">${ic("link")}</span><div><strong>Ссылкой</strong><small>Для любого продавца: откроет заявку в браузере и ответит без регистрации.</small></div><div class="rt-send-body">${linkShare(`https://${c.url}`, "rt-req-url", "req-send:copy", "req-send:chat", "req-send:mail")}</div></div>
       <div class="rt-send-row"><span class="rt-ico">${ic("file-down")}</span><div><strong>PDF-файлом</strong><small>Лист А4 с разбивкой: приложить к письму, переслать в мессенджере или распечатать.</small></div>${btn(`${ic("download")} Скачать PDF`, "req-pdf", "rt-btn-sm", 'data-testid="rt-req-pdf"')}</div>
     </div>
     ${q.log.length ? `<ul class="rt-offer-log" data-testid="rt-req-log">${q.log.map((x) => `<li><span>${esc(x.text)}</span><small>${esc(x.t)}</small></li>`).join("")}</ul>` : ""}</section>`;
-  return `${back(`${meta.name} · покупки`, "req-close")}
+  return `${back(from, "req-close")}
   <section class="rt-offer rt-reqpage" data-testid="rt-req"><div class="rt-offer-head"><div><h2 tabindex="-1">Заявка на материалы</h2><small>${esc(r.name)} · ${esc(meta.name)} · № ${esc(q.num)}</small></div>${pill(stt[0], stt[1])}</div>
-    <div class="rt-offer-grid">${set}<div class="rt-offer-sheet">${reqSheet(c)}</div>${send}</div>
+    ${tabs}${view === "replies" ? reqReplies(c) : `<div class="rt-offer-grid">${set}<div class="rt-offer-sheet">${reqSheet(c)}</div>${send}</div>`}
   </section>`;
 }
 function photosTab(st) {
@@ -1228,7 +1314,7 @@ function routePace(r) {
 const ring = (p, label) => { const c = 2 * Math.PI * 52; return `<div class="rt-ring" role="img" aria-label="${label}: ${p}%"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="rt-ring-bg" cx="60" cy="60" r="52"/>${p ? "" : "<!--"}<circle class="rt-ring-fg" cx="60" cy="60" r="52" stroke-dasharray="${((c * p) / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 60 60)"/>${p ? "" : "-->"}</svg><span><strong>${p}<i>%</i></strong><small>готово</small></span></div>`; };
 function routeHead(s, r) {
   const p = routeProgress(r), [stLabel, stTone] = STATE[r.state] || STATE.draft, pace = routePace(r);
-  const tabs = [["overview", "Обзор"], ["stages", "Мои этапы"], ["calcs", "Расчёты и смета"], ["team", "Команда"], ["money", "Деньги"], ["files", "Файлы"]];
+  const tabs = [["overview", "Обзор"], ["stages", "Мои этапы"], ["calcs", "Расчёты и смета"], ...(r.state !== "done" ? [["buy", "Покупки"]] : []), ["team", "Команда"], ["money", "Деньги"], ["files", "Файлы"]];
   const nSt = r.stages.length, dSt = r.stages.filter((x) => x.status === "done").length, nT = r.stages.reduce((a, x) => a + x.tasks.length, 0), dT = r.stages.reduce((a, x) => a + x.tasks.filter((t) => t.done).length, 0);
   const fact = (k, v, sub = "", tone = "") => `<div class="rt-fact${tone ? ` is-${tone}` : ""}"><small>${k}</small><strong>${v}</strong>${sub ? `<span>${sub}</span>` : ""}</div>`;
   return `${back("Проекты", "list")}
@@ -1429,7 +1515,8 @@ function tabFiles(s, r) {
 function renderRoute(s) {
   const r = routeOf(s);
   if (!r) { s.view = "list"; return renderList(s); }
-  const body = { overview: tabOverview, stages: tabStages, calcs: tabCalcs, team: tabTeam, money: tabMoney, files: tabFiles }[s.tab](s, r);
+  if (s.tab === "buy" && r.state === "done") s.tab = "overview";
+  const body = { overview: tabOverview, stages: tabStages, calcs: tabCalcs, buy: tabBuy, team: tabTeam, money: tabMoney, files: tabFiles }[s.tab](s, r);
   return `${routeHead(s, r)}<div class="stack rt-tabbody" data-testid="rt-tab-body-${s.tab}">${body}</div>`;
 }
 
@@ -1669,10 +1756,11 @@ export function renderRoutes(config) {
   const s = ws(config.key, config.empty);
   let body;
   if (s.top === "tasks") body = renderTasks(s);
+  else if (s.top === "buys") body = renderBuys(s);
   else if (s.top === "rates") body = renderRates(s);
   else body = s.view === "new" && s.wizard ? renderWizard(s, config.key) : s.view === "offer" ? offerScreen(s, config.key) : s.view === "request" ? requestScreen(s, config.key) : s.view === "route" ? renderRoute(s) : s.view === "stage" ? renderStage(s) : s.view === "calc" ? renderCalc(s) : renderList(s);
   const deep = s.top === "routes" && s.view !== "list";
-  return `<div class="stack rt-section" data-testid="routes-section" data-rt-view="${s.top === "routes" ? s.view : s.top}" data-rt-page="${s.top !== "routes" ? s.top : s.view === "route" ? s.tab : s.view}">${deep ? "" : topTabs(s)}${body}</div>`;
+  return `<div class="stack rt-section" data-testid="routes-section" data-rt-view="${s.top === "routes" ? s.view : s.top}" data-rt-page="${s.top !== "routes" ? s.top : s.view === "route" ? s.tab : s.view === "request" && s.reqView === "replies" ? "replies" : s.view}">${deep ? "" : topTabs(s)}${body}</div>`;
 }
 
 /* Блок «Сегодня» на главной кабинета. */
@@ -1748,11 +1836,16 @@ export function primeRoutesView(key, view) {
   if (!r1) return;
   const open = (tab) => { s.view = "route"; s.routeId = r1.id; s.tab = tab; };
   if (view === "new") { s.view = "new"; s.wizard = newWizard(); }
-  else if (["overview", "stages", "calcs", "team", "money", "files"].includes(view)) open(view);
+  else if (["overview", "stages", "calcs", "buy", "team", "money", "files"].includes(view)) open(view);
+  else if (view === "buys") { s.top = "buys"; s.buyShow = "todo"; s.buyRoute = ""; s.buyStage = ""; }
   else if (view === "stage") { open("stages"); s.view = "stage"; s.stageId = "L1-7"; s.stageTab = "tasks"; }
   else if (view === "calc") { open("calcs"); s.view = "calc"; s.calcId = (r1.calcs.find((c) => c.calc === "tile") || r1.calcs[0])?.id; }
   else if (view === "offer") { open("calcs"); s.view = "offer"; if (!r1.offer) r1.offer = newOffer({ date: "06.11.2026", status: "approved", okDate: "08.11.2026", touched: true, sentTotal: estTotal(r1.estimate), note: "Начать можем 10 ноября. Черновые материалы закупаю со скидкой партнёра.", log: [{ text: "Согласовано заказчиком: Семён Рогов", t: "08.11.2026" }, { text: "Отправлено в кабинет RemCard", t: "06.11.2026" }] }); }
-  else if (view === "request") { open("stages"); s.view = "request"; s.stageId = "L1-7"; }
+  else if (view === "request") { open("stages"); s.view = "request"; s.stageId = "L1-7"; s.reqView = "form"; s.reqFrom = "stage"; }
+  else if (view === "replies") { open("stages"); s.view = "request"; s.stageId = "L1-7"; s.reqView = "replies"; s.reqFrom = "stage";
+    const st = r1.stages.find((x) => x.id === "L1-7"), q = st && reqOf(r1, st);
+    if (q && !q.replies.length) { const items = buyItems(r1, st).all.filter((x) => !st.buy?.done[x.key] && !q.off[x.key]); Object.assign(q, { touched: true, sellers: ["sl2", "sl3"], sent: { sl2: true, sl3: true }, linkSent: true }); demoReplies(q, items, SELLERS);
+      q.log = [{ text: "Пришли ответы продавцов: 3", t: "сегодня, 10:15" }, { text: "Отправлено ссылкой в Telegram или MAX", t: "вчера, 16:30" }, { text: `Отправлено продавцам RemCard: ЭлектроСантех, Инженерный центр «Контур» · ${posRu(items.length)}`, t: "вчера, 16:20" }, ...q.log]; } }
   else if (view === "tasks" || view === "rates") s.top = view;
 }
 
@@ -1797,6 +1890,7 @@ export function hydrateRoutes(config) {
     box.setAttribute("tabindex", "-1"); box.classList.remove("is-flash"); void box.offsetWidth; box.classList.add("is-flash");
     box.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" }); box.focus({ preventScroll: true }); };
   const stageOf = (s, r) => r?.stages.find((x) => x.id === s.stageId);
+  const buyAt = (t, s) => { const [rid, sid] = (t.closest?.("[data-rt-buy-at]")?.dataset.rtBuyAt || "").split(":"); return s.routes.find((x) => x.id === rid)?.stages.find((x) => x.id === sid); };
   const addPhoto = (st, step, cat) => { const n = st.photos.filter((p) => (p.step || "") === (step || "")).length + 1; st.photos.push({ id: id("p"), title: step ? `${catRu(cat) || "Фото"} ${n}` : `Фото ${st.photos.length + 1}`, show: false, date: today, ...(step ? { step } : {}), ...(cat ? { cat } : {}) }); };
   const calcOf = (s, r) => r?.calcs.find((x) => x.id === s.calcId);
   const toOwn = (c) => { if (c.source === "calc") { c.source = "own"; } };
@@ -2093,8 +2187,23 @@ export function hydrateRoutes(config) {
         o.preview = false; rerender(true);
         return say(a === "ok" ? "Заказчик согласовал предложение. Вы получили уведомление." : "Заказчик запросил изменения. Вы получили уведомление."); }
       case "offer-pdf": { if (!printSheet('[data-testid="rt-kp-sheet"]')) return null; const c = offerCtx(s, config.key()); c.o.log.unshift({ text: "Скачан PDF-файл", t: nowT() }); return null; }
-      case "req-open": s.view = "request"; s.reqPick = false; return rerender(true);
-      case "req-close": s.view = "stage"; s.stageTab = "buy"; return rerender("back");
+      case "req-open": { s.view = "request"; s.reqPick = false; s.reqFrom = "stage"; const q = stageOf(s, r)?.req; s.reqView = q && q.status !== "draft" && q.status !== "sent" ? "replies" : "form"; return rerender(true); }
+      case "buy-req": { const q = s.routes.find((x) => x.id === a)?.stages.find((x) => x.id === b)?.req; s.top = "routes"; s.routeId = a; s.stageId = b; s.view = "request"; s.reqPick = false; s.reqFrom = c; s.reqView = q && q.status !== "draft" && q.status !== "sent" ? "replies" : "form"; return rerender(true); }
+      case "buy-stage": s.top = "routes"; s.routeId = a; s.stageId = b; s.view = "stage"; s.stageTab = "buy"; return rerender(true);
+      case "open-buy": s.top = "routes"; s.routeId = a; s.view = "route"; s.tab = "buy"; return rerender(true);
+      case "buys-toggle": e.preventDefault(); (s.buyOpen ||= {})[`${a}:${b}`] = c === "1"; return rerender();
+      case "buys-show": s.buyShow = a; return rerender();
+      case "buys-reset": s.buyRoute = ""; s.buyStage = ""; return rerender();
+      case "req-close": if (s.reqFrom === "all") { s.top = "buys"; s.view = "list"; } else if (s.reqFrom === "project") { s.view = "route"; s.tab = "buy"; } else { s.view = "stage"; s.stageTab = "buy"; } return rerender("back");
+      case "req-edit": s.view = "stage"; s.stageTab = "buy"; return rerender(true);
+      case "req-view": s.reqView = a; return rerender();
+      case "req-demo": { const c = reqCtx(s, config.key()); if (!c) return null; if (!c.items.length) return say("В заявке нет позиций."); demoReplies(c.q, c.items, c.sellers); c.q.log.unshift({ text: `Пришли ответы продавцов: ${c.q.replies.length}`, t: nowT() }); s.reqView = "replies"; rerender(); return say("Это пример: в сервисе ответы присылают продавцы."); }
+      case "req-choose": { const c = reqCtx(s, config.key()), x = c?.q.replies.find((p) => p.id === a); if (!x) return null; c.q.pick = a; c.q.status = "chosen"; c.q.log.unshift({ text: `Выбран продавец: ${x.name}`, t: nowT() }); rerender(); return say(`Выбран продавец: ${x.name}. Подтвердите заказ у продавца.`); }
+      case "req-unpick": { const c = reqCtx(s, config.key()); if (!c || c.q.status === "bought") return null; c.q.pick = ""; c.q.status = "replied"; return rerender(); }
+      case "req-bought": { const c = reqCtx(s, config.key()), q = c?.q, x = q?.replies.find((p) => p.id === q.pick); if (!x || q.status === "bought") return null; const t = replyStat(q, x);
+        q.rows.forEach((w) => { if (x.lines[w.key] && x.lines[w.key].stock !== "no") c.st.buy.done[w.key] = true; });
+        c.st.expenses.push({ id: id("e"), title: `Материалы по заявке № ${q.num} · ${x.name}`, sum: t.total, kind: "m", who: ME, date: today, show: false, bill: false });
+        q.status = "bought"; q.log.unshift({ text: `Куплено у продавца ${x.name} · ${rub(t.total)}`, t: nowT() }); rerender(); return say(`Расход ${rub(t.total)} внесён в этап, ${posRu(t.ok)} — в «Куплено».`); }
       case "req-pick": e.preventDefault(); s.reqPick = a === "1"; return rerender();
       case "req-pdf": { const c = reqCtx(s, config.key()); if (!c) return null; if (!c.items.length) return say("В заявке нет позиций. Отметьте их в блоке «Что в заявке»."); if (!printSheet('[data-testid="rt-req-sheet"]')) return null; c.q.log.unshift({ text: "Скачан PDF-файл", t: nowT() }); return null; }
       case "req-send": { const c = reqCtx(s, config.key()); if (!c) return null; const q = c.q;
@@ -2102,9 +2211,9 @@ export function hydrateRoutes(config) {
         const to = c.sellers.filter((x) => q.sellers.includes(x.id));
         if (a === "sellers" && !to.length) return say("Отметьте продавцов, которым отправить заявку.");
         if (a === "copy") { try { navigator.clipboard?.writeText(document.getElementById("rt-req-url")?.value || ""); } catch {} }
-        if (a === "sellers") to.forEach((x) => { q.sent[x.id] = true; });
+        if (a === "sellers") to.forEach((x) => { q.sent[x.id] = true; }); else q.linkSent = true;
         const how = { sellers: `Отправлено продавцам RemCard: ${to.map((x) => x.name.replace(" · демо", "")).join(", ")}`, copy: "Ссылка скопирована — отправьте её продавцу", chat: "Отправлено ссылкой в Telegram или MAX", mail: "Отправлено ссылкой на почту" }[a];
-        q.status = "sent"; q.log.unshift({ text: `${how} · ${c.items.length} ${plural(c.items.length, "позиция", "позиции", "позиций")}`, t: nowT() });
+        if (q.status === "draft") q.status = "sent"; q.log.unshift({ text: `${how} · ${c.items.length} ${plural(c.items.length, "позиция", "позиции", "позиций")}`, t: nowT() });
         rerender();
         return say(a === "copy" ? "Ссылка на заявку скопирована." : `${a === "sellers" ? `Заявка отправлена: ${to.length} ${plural(to.length, "продавцу", "продавцам", "продавцам")}` : how}. Ответ с ценами придёт в уведомлениях.`); }
       case "hint-form": s.hintForm = a ? `${a}:${b || ""}` : null; rerender(); document.querySelector(".rt-hint-form textarea")?.focus({ preventScroll: true }); return null;
@@ -2130,7 +2239,7 @@ export function hydrateRoutes(config) {
       case "timer-stop": { const st = stageOf(s, r); const next = { ...(st.timers || {}) }; delete next[a]; st.timers = next; rerender(); return say("Таймер сброшен."); }
       case "memo-toggle": e.preventDefault(); s.memoOpen = a === "1"; return rerender();
       case "buy-memo": { const st = stageOf(s, r), m = navMats(st).find((x) => x.id === a); if (!m || st.buy.own.some((o) => o.nav === a)) return null; st.buy.own.push({ id: id("b"), name: m.name, unit: m.unit, qty: "", nav: m.id }); rerender(); return say("Добавлено в список покупок. Укажите количество."); }
-      case "buy-del": { const st = stageOf(s, r); st.buy.own = st.buy.own.filter((o) => o.id !== a); delete st.buy.done[a]; return rerender(); }
+      case "buy-del": { const st = buyAt(el, s) || stageOf(s, r); st.buy.own = st.buy.own.filter((o) => o.id !== a); delete st.buy.done[a]; return rerender(); }
       case "calc-add": if (s.view !== "route") { s.view = "route"; s.tab = "calcs"; rerender(true); } return config.openDialog("Добавить расчёт", calcAddDialog(routeOf(cur())));
       case "calc-new": { const made = mkCalc({ calc: a, inputs: { area: workArea(r), rooms: r.obj?.scope === "room" ? 1 : r.obj?.rooms || 2, level: "std" } }); if (!r.stages.some((x) => x.id === made.stage)) made.stage = r.stages[0].id; r.calcs.push(made); s.view = "calc"; s.calcId = made.id; config.closeDialog(); return rerender(true); }
       case "calc-manual": { const made = mkCalc({ title: workById(b).name, work: b, stage: a, source: "manual", lines: [] }); r.calcs.push(made); s.view = "calc"; s.calcId = made.id; config.closeDialog(); return rerender(true); }
@@ -2208,8 +2317,8 @@ export function hydrateRoutes(config) {
       else if (t.dataset.rtReq === "note") { q.note = t.value; return; }
       else q[t.dataset.rtReq] = t.value;
       return rerender(); }
-    if (t.dataset.rtBuy) { const st = stageOf(s, r); if (t.checked) st.buy.done[t.dataset.rtBuy] = true; else delete st.buy.done[t.dataset.rtBuy]; return rerender(); }
-    if (t.dataset.rtBuyQty) { const o = stageOf(s, r).buy.own.find((x) => x.id === t.dataset.rtBuyQty); if (o) o.qty = t.value.trim(); return; }
+    if (t.dataset.rtBuy) { const st = buyAt(t, s) || stageOf(s, r); if (t.checked) st.buy.done[t.dataset.rtBuy] = true; else delete st.buy.done[t.dataset.rtBuy]; return rerender(); }
+    if (t.dataset.rtBuyQty) { const o = (buyAt(t, s) || stageOf(s, r)).buy.own.find((x) => x.id === t.dataset.rtBuyQty); if (o) o.qty = t.value.trim(); return; }
     if (t.dataset.rtKnow) { const tgt = s.view === "new" ? s.wizard : r; if (!tgt) return; tgt.know = t.dataset.rtKnow; rerender(); return say(`Команда проекта видит: ${knowRu(tgt.know).toLowerCase()}.`); }
     if ("rtOfferResp" in (t.dataset || {})) { const c = offerCtx(s, config.key()); if (!c) return null; if (t.value === "add") { s.staffDraft = { name: "", role: "", phone: "", err: "" }; rerender(); document.querySelector('[data-rt-staff-draft="name"]')?.focus({ preventScroll: true }); return null; } s.staffDraft = null; c.o.resp = t.value; return rerender(); }
     if (t.dataset?.rtOfferContact) { const c = offerCtx(s, config.key()); if (!c) return null; const id = t.dataset.rtOfferContact, ids = c.o.contactIds;

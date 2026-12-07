@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "pageCount": 185,
+  "pageCount": 188,
   "pages": [
     {
       "n": 1,
@@ -1536,6 +1536,33 @@
       "n": 185,
       "id": "partner:specialist:routes-request",
       "title": "Кабинет специалиста · Проект · заявка на материалы",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Проекты: новый раздел, на проде нет. Согласуется в прототипе, выпуск этапами М1–М5"
+    },
+    {
+      "n": 186,
+      "id": "partner:specialist:routes-buy",
+      "title": "Кабинет специалиста · Проект · покупки",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Проекты: новый раздел, на проде нет. Согласуется в прототипе, выпуск этапами М1–М5"
+    },
+    {
+      "n": 187,
+      "id": "partner:specialist:routes-buys",
+      "title": "Кабинет специалиста · Проекты · покупки по всем проектам",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Проекты: новый раздел, на проде нет. Согласуется в прототипе, выпуск этапами М1–М5"
+    },
+    {
+      "n": 188,
+      "id": "partner:specialist:routes-replies",
+      "title": "Кабинет специалиста · Проект · ответы продавцов на заявку",
       "zone": "partner",
       "r2": false,
       "status": "todo",

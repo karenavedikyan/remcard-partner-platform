@@ -341,8 +341,11 @@ const PAGE_DEFS = [
   { n: 183, id: "partner:company:routes", title: "Кабинет компании · Проекты", zone: "partner", r2: false, partnerRole: "company", partnerSection: "routes", routesView: "list" },
   { n: 184, id: "partner:specialist:routes-offer", title: "Кабинет специалиста · Проект · коммерческое предложение", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "offer" },
   { n: 185, id: "partner:specialist:routes-request", title: "Кабинет специалиста · Проект · заявка на материалы", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "request" },
+  { n: 186, id: "partner:specialist:routes-buy", title: "Кабинет специалиста · Проект · покупки", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "buy" },
+  { n: 187, id: "partner:specialist:routes-buys", title: "Кабинет специалиста · Проекты · покупки по всем проектам", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "buys" },
+  { n: 188, id: "partner:specialist:routes-replies", title: "Кабинет специалиста · Проект · ответы продавцов на заявку", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "replies" },
 ];
-// TOTAL 185
+// TOTAL 188
 
 /**
  * Статус страницы относительно кода на проде. Обновлять при каждом выпуске.
@@ -423,6 +426,9 @@ const PAGE_STATUS = {
   183: ["todo", ROUTES_NOTE],
   184: ["todo", ROUTES_NOTE],
   185: ["todo", ROUTES_NOTE],
+  186: ["todo", ROUTES_NOTE],
+  187: ["todo", ROUTES_NOTE],
+  188: ["todo", ROUTES_NOTE],
 };
 for (const p of PAGE_DEFS) {
   const st = PAGE_STATUS[p.n];
