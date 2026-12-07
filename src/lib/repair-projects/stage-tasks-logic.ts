@@ -1,4 +1,4 @@
-import { formatIsoDateRu, moneyShort, pluralRu } from "@/lib/repair-projects/format";
+import { formatIsoDateRu, formatRub, moneyShort, pluralRu } from "@/lib/repair-projects/format";
 import type {
   RepairProjectMember,
   RepairProjectRoute,
@@ -26,7 +26,7 @@ export type StageTaskStepGroup = {
   id: string;
   title: string;
   description?: string;
-  duration?: number;
+  duration?: string | null;
   sortOrder: number;
   isOwn: boolean;
   tasks: RepairProjectRouteTask[];
@@ -67,8 +67,7 @@ export function skippedTasksForNode(tasks: RepairProjectRouteTask[]): RepairProj
 }
 
 function flattenGroupTasks(group: StageTaskStepGroup): RepairProjectRouteTask[] {
-  const out: RepairProjectRouteTask[] = [...group.tasks, ...flattenSubTasks(group.subs)];
-  return out;
+  return [...group.tasks, ...flattenSubTasks(group.subs)];
 }
 
 function flattenSubTasks(subs: StageTaskSubGroup[]): RepairProjectRouteTask[] {
@@ -107,50 +106,71 @@ function isNodeDone(tasks: RepairProjectRouteTask[], subs: StageTaskSubGroup[]):
   return all.every((t) => t.done);
 }
 
+function collectSubIdsUnderStep(subs: RepairProjectSubStage[], stepId: string): Set<string> {
+  const ids = new Set<string>();
+  const walk = (parentSubId: string | null) => {
+    const children = subs.filter(
+      (s) =>
+        s.parentStepL2Id === stepId &&
+        (s.parentSubStageId ?? null) === parentSubId,
+    );
+    for (const child of children) {
+      ids.add(child.id);
+      walk(child.id);
+    }
+  };
+  walk(null);
+  return ids;
+}
+
+function stepHasLiveTasks(
+  stepId: string,
+  subs: RepairProjectSubStage[],
+  tasks: RepairProjectRouteTask[],
+): boolean {
+  const subIds = collectSubIdsUnderStep(subs, stepId);
+  return tasks.some((t) => {
+    if (t.skipped) return false;
+    if (t.stepId === stepId) return true;
+    return t.nestedSubStageId != null && subIds.has(t.nestedSubStageId);
+  });
+}
+
 function buildSubTree(
   subs: RepairProjectSubStage[],
-  parentStepId: string,
+  parentStepId: string | null,
   parentSubId: string | null,
   stageTasks: RepairProjectRouteTask[],
 ): StageTaskSubGroup[] {
   return subs
     .filter(
       (s) =>
-        s.parentStepL2Id === parentStepId &&
+        (s.parentStepL2Id ?? null) === parentStepId &&
         (s.parentSubStageId ?? null) === parentSubId,
     )
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((sub) => {
-      const tasks = stageTasks.filter((t) => t.nestedSubStageId === sub.id);
+      const subTasks = stageTasks.filter((t) => t.nestedSubStageId === sub.id);
       const children = buildSubTree(subs, parentStepId, sub.id, stageTasks);
+      const flat = [...subTasks, ...flattenSubTasks(children)];
       return {
         id: sub.id,
         title: sub.title,
         sortOrder: sub.sortOrder,
-        tasks,
+        tasks: subTasks,
         subs: children,
-        progress: progressForTasks(tasks),
-        done: isNodeDone(tasks, children),
+        progress: progressForTasks(flat),
+        done: isNodeDone(subTasks, children),
       };
     });
 }
 
-function stepsForStage(navigator: RepairNavigatorRef, stageL1Id: string): StageTaskStepGroup[] {
-  const navStage = navigator.stages.find((s) => s.id === stageL1Id);
-  const template = navStage?.steps ?? [];
-  return template.map((step, index) => ({
-    id: step.id,
-    title: step.title,
-    description: step.description,
-    duration: step.duration,
-    sortOrder: index,
-    isOwn: false,
-    tasks: [],
-    subs: [],
-    progress: 0,
-    done: false,
-    planSum: null,
-  }));
+function collectAssignedIds(groups: StageTaskStepGroup[]): Set<string> {
+  const assigned = new Set<string>();
+  for (const g of groups) {
+    for (const t of flattenGroupTasks(g)) assigned.add(t.id);
+  }
+  return assigned;
 }
 
 export function stepGroups(
@@ -160,59 +180,67 @@ export function stepGroups(
 ): StageTaskStepGroup[] {
   const subs = stage.subs ?? [];
   const tasks = stage.tasks;
-  const templates = stepsForStage(navigator, stageL1Id);
+  const navStage = navigator.stages.find((s) => s.id === stageL1Id);
+  const template = navStage?.steps ?? [];
 
-  const groups: StageTaskStepGroup[] = templates.map((tpl) => {
-    const stepTasks = tasks.filter((t) => t.stepId === tpl.id && !t.nestedSubStageId);
-    const stepSubs = buildSubTree(subs, tpl.id, null, tasks);
+  const groups: StageTaskStepGroup[] = [];
+
+  template.forEach((step, index) => {
+    if (!stepHasLiveTasks(step.id, subs, tasks)) return;
+    const stepSubs = buildSubTree(subs, step.id, null, tasks);
+    const stepTasks = tasks.filter((t) => t.stepId === step.id && !t.nestedSubStageId);
     const flat = [...stepTasks, ...flattenSubTasks(stepSubs)];
-    return {
-      ...tpl,
+    groups.push({
+      id: step.id,
+      title: step.title,
+      description: step.description,
+      duration: step.duration ?? null,
+      sortOrder: index,
+      isOwn: false,
       tasks: stepTasks,
       subs: stepSubs,
       progress: progressForTasks(flat),
       done: isNodeDone(stepTasks, stepSubs),
       planSum: nodePlanSum(flat),
-    };
+    });
   });
 
-  const assigned = new Set<string>();
-  for (const g of groups) {
-    for (const t of flattenGroupTasks(g)) assigned.add(t.id);
+  const topSubs = subs
+    .filter((s) => (s.parentStepL2Id ?? null) === null && (s.parentSubStageId ?? null) === null)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+
+  for (const sub of topSubs) {
+    const children = buildSubTree(subs, null, sub.id, tasks);
+    const subTasks = tasks.filter((t) => t.nestedSubStageId === sub.id);
+    const flat = [...subTasks, ...flattenSubTasks(children)];
+    groups.push({
+      id: sub.id,
+      title: sub.title,
+      sortOrder: sub.sortOrder,
+      isOwn: true,
+      tasks: subTasks,
+      subs: children,
+      progress: progressForTasks(flat),
+      done: isNodeDone(subTasks, children),
+      planSum: nodePlanSum(flat),
+    });
   }
 
+  const assigned = collectAssignedIds(groups);
   const orphan = tasks.filter((t) => !assigned.has(t.id));
   if (orphan.length) {
+    const ownTasks = orphan.filter((t) => !t.nestedSubStageId);
+    const ownSubs = buildSubTree(subs, OWN_STEP_ID, null, orphan);
     groups.push({
       id: OWN_STEP_ID,
       title: "Свои задачи",
       sortOrder: groups.length,
       isOwn: true,
-      tasks: orphan.filter((t) => !t.nestedSubStageId),
-      subs: buildSubTree(
-        subs,
-        OWN_STEP_ID,
-        null,
-        orphan,
-      ),
+      tasks: ownTasks,
+      subs: ownSubs,
       progress: progressForTasks(orphan),
-      done: isNodeDone(orphan, []),
+      done: isNodeDone(ownTasks, ownSubs),
       planSum: nodePlanSum(orphan),
-    });
-  }
-
-  if (!groups.length) {
-    const live = activeTasks(stage);
-    groups.push({
-      id: OWN_STEP_ID,
-      title: "Задачи этапа",
-      sortOrder: 0,
-      isOwn: true,
-      tasks: live,
-      subs: [],
-      progress: progressForTasks(live),
-      done: isNodeDone(live, []),
-      planSum: nodePlanSum(live),
     });
   }
 
@@ -224,8 +252,8 @@ function memberLabel(
   members: RepairProjectMember[],
   viewer: RepairProjectViewer,
 ): string | null {
-  if (!memberId) return null;
-  if (viewer.memberId && memberId === viewer.memberId) return "Я";
+  if (!memberId) return "Вы";
+  if (viewer.memberId && memberId === viewer.memberId) return "Вы";
   const m = members.find((x) => x.id === memberId);
   return m?.displayName ?? null;
 }
@@ -238,12 +266,14 @@ export function taskMetaLine(
   const parts: string[] = [];
   const who = memberLabel(task.responsibleMemberId, members, viewer);
   if (who) parts.push(who);
-  if (task.dueDate) {
-    const d = formatDateShortRu(task.dueDate);
-    if (d) parts.push(`срок ${d}`);
+  if (task.done) {
+    parts.push("выполнено");
+  } else if (task.dueDate) {
+    const d = formatIsoDateRu(task.dueDate);
+    if (d) parts.push(`до ${d}`);
   }
-  if (task.sum != null) parts.push(moneyShort(task.sum));
-  if (task.note?.trim()) parts.push(task.note.trim());
+  if (task.sum != null) parts.push(`план ${formatRub(task.sum)}`);
+  if (task.note?.trim()) parts.push("есть заметка");
   return parts.join(" · ");
 }
 
@@ -251,26 +281,46 @@ export function stepWhoLabel(
   tasks: RepairProjectRouteTask[],
   members: RepairProjectMember[],
   viewer: RepairProjectViewer,
-  leadMemberId: string | null,
+  _leadMemberId: string | null,
 ): string {
-  const ids = [
-    ...new Set(
-      tasks
-        .filter((t) => !t.skipped)
-        .map((t) => t.responsibleMemberId)
-        .filter((id): id is string => !!id),
-    ),
-  ];
-  if (!ids.length && leadMemberId) {
-    const lead = memberLabel(leadMemberId, members, viewer);
-    return lead ?? "Не назначено";
-  }
-  const labels = ids
-    .map((id) => memberLabel(id, members, viewer))
+  const live = tasks.filter((t) => !t.skipped);
+  if (!live.length) return "Не назначено";
+  const allYours = live.every((t) => {
+    if (!t.responsibleMemberId) return true;
+    return !!viewer.memberId && t.responsibleMemberId === viewer.memberId;
+  });
+  if (allYours && viewer.memberId) return "отвечаете вы";
+
+  const labels = live
+    .map((t) => memberLabel(t.responsibleMemberId, members, viewer))
     .filter((x): x is string => !!x);
   const uniq = [...new Set(labels)];
   if (!uniq.length) return "Не назначено";
   return uniq.join(", ");
+}
+
+function firstOpenTask(stage: RepairProjectRouteStage, viewer: RepairProjectViewer) {
+  const open = activeTasks(stage).filter((t) => !t.done);
+  if (!open.length) return null;
+  return (
+    open.find((t) => t.responsibleMemberId && t.responsibleMemberId === viewer.memberId) ??
+    open[0]!
+  );
+}
+
+export function stageTasksPathHint(stage: RepairProjectRouteStage, viewer: RepairProjectViewer): string | null {
+  if (stage.status === "todo") {
+    return "начните этап, когда приступите к работам — заказчик увидит, что работы идут.";
+  }
+  if (stage.status !== "active") return null;
+  const next = firstOpenTask(stage, viewer);
+  if (!next) return null;
+  const parts = [next.title];
+  if (next.dueDate) {
+    const d = formatIsoDateRu(next.dueDate);
+    if (d) parts.push(`до ${d}`);
+  }
+  return parts.join(" · ");
 }
 
 export function stagePathHint(stage: RepairProjectRouteStage): string {
@@ -291,48 +341,31 @@ export function stagePathHint(stage: RepairProjectRouteStage): string {
 export function tasksHeadCopy(
   groups: StageTaskStepGroup[],
   stage: RepairProjectRouteStage,
-): { lead: string; sumLabel: string | null } {
+): { substagesCount: number; done: number; total: number; planLabel: string | null } {
   const tasks = activeTasks(stage);
   const done = tasks.filter((t) => t.done).length;
   const total = tasks.length;
+  const substagesCount = groups.filter((g) => g.id !== OWN_STEP_ID).length;
   const plan = nodePlanSum(tasks);
-  const skipped = skippedStepsList(groups);
-
-  let lead: string;
-  if (stage.status === "todo") {
-    lead = "После старта этапа здесь появятся шаги и задачи";
-  } else if (stage.status === "review") {
-    lead = "Этап сдан заказчику — дождитесь приёмки";
-  } else if (!total) {
-    lead = "Добавьте задачи или выберите шаблон шагов";
-  } else if (done === total) {
-    lead = "Все задачи отмечены выполненными";
-  } else {
-    lead = `В работе: ${done} из ${total} ${pluralRu(total, "задачи", "задач", "задач")}`;
-  }
-  if (skipped.length) {
-    lead += ` · пропущено шагов: ${skipped.length}`;
-  }
-
-  const sumLabel = plan != null && plan > 0 ? moneyShort(plan) : null;
-  return { lead, sumLabel };
+  const planLabel = plan != null && plan > 0 ? moneyShort(plan) : null;
+  return { substagesCount, done, total, planLabel };
 }
 
 export function isReadOnlyStage(viewer: RepairProjectViewer): boolean {
-  if (!viewer.memberId) return true;
-  if (viewer.role === "observer") return true;
-  return false;
+  return !viewer.isLead;
 }
 
 export type PatchRepairProjectStageBody = {
   status?: RepairProjectRouteStage["status"];
   startDate?: string | null;
   finishDate?: string | null;
+  start?: boolean;
+  workIds?: string[];
 };
 
 export type PostRepairProjectSubBody = {
   title: string;
-  parentStepL2Id: string;
+  parentStepL2Id: string | null;
   parentSubStageId?: string | null;
   sortOrder?: number;
 };
@@ -340,6 +373,10 @@ export type PostRepairProjectSubBody = {
 export type PatchRepairProjectSubBody = {
   title?: string;
   sortOrder?: number;
+};
+
+export type DeleteRepairProjectSubBody = {
+  transferTo: string;
 };
 
 export type PostRepairProjectTaskBody = {
@@ -366,10 +403,9 @@ export type PatchRepairProjectTaskBody = {
   nestedSubStageId?: string | null;
 };
 
-export type BulkRepairProjectTaskItem = PostRepairProjectTaskBody & { id?: string };
-
 export type PostRepairProjectTasksBulkBody = {
-  tasks: BulkRepairProjectTaskItem[];
+  action: "complete" | "skip" | "unskip";
+  taskIds: string[];
 };
 
 export function buildPatchStageBody(
@@ -379,6 +415,8 @@ export function buildPatchStageBody(
   if (patch.status !== undefined) body.status = patch.status;
   if (patch.startDate !== undefined) body.startDate = patch.startDate;
   if (patch.finishDate !== undefined) body.finishDate = patch.finishDate;
+  if (patch.start !== undefined) body.start = patch.start;
+  if (patch.workIds !== undefined) body.workIds = patch.workIds;
   return body;
 }
 
@@ -396,6 +434,10 @@ export function buildPatchSubBody(body: PatchRepairProjectSubBody): Record<strin
   if (body.title !== undefined) out.title = body.title;
   if (body.sortOrder !== undefined) out.sortOrder = body.sortOrder;
   return out;
+}
+
+export function buildDeleteSubBody(body: DeleteRepairProjectSubBody): Record<string, unknown> {
+  return { transferTo: body.transferTo };
 }
 
 export function buildPostTaskBody(body: PostRepairProjectTaskBody): Record<string, unknown> {
@@ -426,9 +468,7 @@ export function buildPatchTaskBody(body: PatchRepairProjectTaskBody): Record<str
 }
 
 export function buildBulkBody(body: PostRepairProjectTasksBulkBody): Record<string, unknown> {
-  return {
-    tasks: body.tasks.map((t) => buildPostTaskBody(t)),
-  };
+  return { action: body.action, taskIds: body.taskIds };
 }
 
 export function leadMemberIdFromRoute(r: Pick<RepairProjectRoute, "members">): string | null {

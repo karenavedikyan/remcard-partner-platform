@@ -194,7 +194,7 @@ export type RepairNavigatorStep = {
   id: string;
   title: string;
   description?: string;
-  duration?: number;
+  duration?: string | null;
 };
 
 export type RepairNavigatorStage = {

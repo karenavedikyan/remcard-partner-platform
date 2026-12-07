@@ -6,6 +6,7 @@ import {
 } from "@/lib/repair-projects/wizard-mapper";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
 import type {
+  DeleteRepairProjectSubBody,
   PatchRepairProjectStageBody,
   PatchRepairProjectSubBody,
   PatchRepairProjectTaskBody,
@@ -15,6 +16,7 @@ import type {
 } from "@/lib/repair-projects/stage-tasks-logic";
 import {
   buildBulkBody,
+  buildDeleteSubBody,
   buildPatchStageBody,
   buildPatchSubBody,
   buildPatchTaskBody,
@@ -73,6 +75,13 @@ export async function patchRepairProjectStage(
   });
 }
 
+export async function patchRepairProjectStageStart(
+  projectId: string,
+  stageId: string,
+): Promise<RepairProjectDetailResponse> {
+  return patchRepairProjectStage(projectId, stageId, { start: true });
+}
+
 export async function postRepairProjectSub(
   projectId: string,
   stageId: string,
@@ -100,10 +109,11 @@ export async function deleteRepairProjectSub(
   projectId: string,
   stageId: string,
   subId: string,
+  body: DeleteRepairProjectSubBody,
 ): Promise<RepairProjectDetailResponse> {
   return remcardFetch<RepairProjectDetailResponse>(
     `${stageBasePath(projectId, stageId)}/subs/${encodeURIComponent(subId)}`,
-    { method: "DELETE" },
+    { method: "DELETE", body: buildDeleteSubBody(body) },
   );
 }
 
