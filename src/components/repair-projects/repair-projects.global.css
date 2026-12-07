@@ -478,6 +478,7 @@
   .rt-form,.rt-form--calc,.rt-choice,.rt-choice--3{grid-template-columns:1fr}
   .rt-stagepick-row{grid-template-columns:1fr;gap:var(--s3)}
   .rt-wizard-foot .btn,.rt-dialog-foot .btn{flex:1}
+  .rt-wizard-foot .btn:first-child{flex:0 0 auto}
   .rt-fund-row,.rt-line-row,.rt-rate-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2) var(--s3);align-items:start}
   .rt-fund-row.is-head{display:none}
   .rt-line-row.is-head{display:block;padding-bottom:var(--s2)}
