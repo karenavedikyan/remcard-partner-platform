@@ -53,7 +53,7 @@
 :where(.rt-section) .proc-tabs{display:inline-flex;flex-wrap:wrap;padding:var(--s1);background:var(--offset);border-radius:10px;gap:var(--s1);margin:0;width:max-content;max-width:100%}
 :where(.rt-section) .proc-tabs button{font:inherit;border:0;background:transparent;padding:var(--s2) var(--s4);border-radius:7px;font-size:var(--text-sm);font-weight:700;color:var(--muted);cursor:pointer}
 :where(.rt-section) .proc-tabs button.selected{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px #0001}
-.rt-section .notice{display:flex;gap:var(--s3);align-items:flex-start;font-size:var(--text-sm);color:var(--muted);margin:0}
+.rt-section .notice{display:flex;gap:var(--s3);align-items:flex-start;padding:var(--s4);background:var(--offset);border-radius:10px;font-size:var(--text-sm);color:var(--muted);margin:0}
 .rt-section .notice svg{width:18px;height:18px;flex-shrink:0;margin-top:2px;color:var(--muted)}
 .rt-section .linkbtn{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--accent);cursor:pointer;text-decoration:none;text-underline-offset:3px}
 .rt-section .linkbtn:hover{text-decoration:underline}
@@ -296,7 +296,6 @@
 .rt-check--box span{display:grid;gap:2px}
 .rt-check--box small{font-size:var(--text-xs)}
 .rt-wizard-foot,.rt-dialog-foot{display:flex;justify-content:space-between;gap:var(--s3);padding-top:var(--s4);border-top:1px solid var(--line)}
-.rt-wizard-foot .btn,.rt-dialog-foot .btn{white-space:nowrap}
 
 /* Команда */
 .rt-people{display:grid;gap:var(--s3)}
@@ -478,7 +477,7 @@
   .rt-row{align-items:flex-start}
   .rt-form,.rt-form--calc,.rt-choice,.rt-choice--3{grid-template-columns:1fr}
   .rt-stagepick-row{grid-template-columns:1fr;gap:var(--s3)}
-  .rt-wizard-foot .btn,.rt-dialog-foot .btn{flex:1 1 0;min-width:0;justify-content:center}
+  .rt-wizard-foot .btn,.rt-dialog-foot .btn{flex:1}
   .rt-fund-row,.rt-line-row,.rt-rate-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2) var(--s3);align-items:start}
   .rt-fund-row.is-head{display:none}
   .rt-line-row.is-head{display:block;padding-bottom:var(--s2)}

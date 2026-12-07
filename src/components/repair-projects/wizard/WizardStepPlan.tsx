@@ -363,6 +363,7 @@ export function WizardStepPlan({
                             onPlanDraftChange({ label: "", sum: "", err: "" });
                           }}
                         >
+                          <RtIconByName name="plus" />
                           Добавить
                         </RtButton>
                       </div>
@@ -389,12 +390,19 @@ export function WizardStepPlan({
                         {planBars[k + 1] ? (
                           <RtButton
                             type="button"
+                            data-testid="rt-plan-save-next"
                             onClick={() => onPlanOpenStage(planBars[k + 1]!.id)}
                           >
                             Сохранить и к этапу «{planBars[k + 1]!.name ?? stageMeta(navigator, planBars[k + 1]!.id)?.title}»
                           </RtButton>
                         ) : null}
-                        <RtButton type="button" onClick={() => onPlanOpenStage(null)}>
+                        <RtButton
+                          type="button"
+                          variant="primary"
+                          data-testid="rt-plan-save"
+                          onClick={() => onPlanOpenStage(null)}
+                        >
+                          <RtIconByName name="check" />
                           Сохранить и закрыть
                         </RtButton>
                       </div>
