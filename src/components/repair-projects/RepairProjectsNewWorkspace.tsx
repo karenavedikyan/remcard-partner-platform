@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { RtButton } from "@/components/repair-projects/RtButton";
 import { Panel } from "@/components/ui/Panel";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { WizardStepCustomer } from "@/components/repair-projects/wizard/WizardStepCustomer";
@@ -277,9 +277,9 @@ export function RepairProjectsNewWorkspace(_props: Props) {
     return (
       <Panel className="rt-error-panel">
         <p role="alert">{loadError}</p>
-        <Button type="button" variant="secondary" onClick={() => void loadRefs()}>
+        <RtButton type="button" onClick={() => void loadRefs()}>
           Повторить
-        </Button>
+        </RtButton>
       </Panel>
     );
   }
@@ -539,17 +539,16 @@ export function RepairProjectsNewWorkspace(_props: Props) {
 
           {state.step > 1 ? (
             <div className="rt-wizard-foot">
-              <Button
+              <RtButton
                 type="button"
-                variant="secondary"
                 onClick={() => goToStep((state.step - 1) as RepairWizardState["step"])}
               >
                 Назад
-              </Button>
+              </RtButton>
               {state.step < 4 ? (
-                <Button
+                <RtButton
                   type="button"
-                  variant={state.step === 2 ? "secondary" : "primary"}
+                  variant={state.step === 2 ? "default" : "primary"}
                   data-testid="rt-wiz-next"
                   disabled={state.step === 2 && !state.estimate}
                   onClick={() => {
@@ -565,16 +564,17 @@ export function RepairProjectsNewWorkspace(_props: Props) {
                   }}
                 >
                   {state.step === 2 ? "Дальше: мои этапы" : "Дальше"}
-                </Button>
+                </RtButton>
               ) : (
-                <Button
+                <RtButton
                   type="button"
+                  variant="primary"
                   data-testid="rt-wiz-create"
                   disabled={creating || works.size === 0}
                   onClick={() => void handleCreate()}
                 >
                   {creating ? "Создаём…" : "Создать проект"}
-                </Button>
+                </RtButton>
               )}
             </div>
           ) : null}

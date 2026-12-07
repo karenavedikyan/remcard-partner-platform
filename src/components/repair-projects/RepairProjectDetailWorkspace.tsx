@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { RtButton } from "@/components/repair-projects/RtButton";
 import { Panel } from "@/components/ui/Panel";
 import { CreatedProjectBanner } from "@/components/repair-projects/CreatedProjectBanner";
 import { RepairProjectDetailSkeleton } from "@/components/repair-projects/RepairProjectDetailSkeleton";
@@ -144,9 +144,9 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
     return (
       <Panel className="rt-error-panel">
         <p role="alert">{error.message}</p>
-        <Button type="button" variant="secondary" onClick={() => void refresh()}>
+        <RtButton type="button" onClick={() => void refresh()}>
           Повторить
-        </Button>
+        </RtButton>
       </Panel>
     );
   }

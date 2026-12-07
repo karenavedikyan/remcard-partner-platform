@@ -45,6 +45,8 @@
 .rt-section .btn:hover{background:var(--offset)}
 .rt-section .btn.primary{background:var(--accent);color:var(--onaccent);border-color:transparent}
 .rt-section .btn.primary:hover{filter:brightness(.96)}
+.rt-section .btn.ghost{background:transparent;border-color:transparent}
+.rt-section .btn.ghost:hover{background:var(--offset)}
 .rt-section .pill{display:inline-flex;align-items:center;gap:var(--s2);padding:var(--s1) var(--s3);border:1px solid var(--line);border-radius:999px;font-size:var(--text-xs);font-weight:700;white-space:nowrap}
 .rt-section .pill.accent{color:var(--accent);background:var(--tint);border-color:transparent}
 .rt-section .pill.good{color:var(--good);border-color:color-mix(in srgb,var(--good) 35%,var(--line))}
@@ -294,6 +296,7 @@
 .rt-check--box span{display:grid;gap:2px}
 .rt-check--box small{font-size:var(--text-xs)}
 .rt-wizard-foot,.rt-dialog-foot{display:flex;justify-content:space-between;gap:var(--s3);padding-top:var(--s4);border-top:1px solid var(--line)}
+.rt-wizard-foot .btn,.rt-dialog-foot .btn{white-space:nowrap}
 
 /* Команда */
 .rt-people{display:grid;gap:var(--s3)}
@@ -475,7 +478,7 @@
   .rt-row{align-items:flex-start}
   .rt-form,.rt-form--calc,.rt-choice,.rt-choice--3{grid-template-columns:1fr}
   .rt-stagepick-row{grid-template-columns:1fr;gap:var(--s3)}
-  .rt-wizard-foot .btn,.rt-dialog-foot .btn{flex:1}
+  .rt-wizard-foot .btn,.rt-dialog-foot .btn{flex:1 1 0;min-width:0;justify-content:center}
   .rt-fund-row,.rt-line-row,.rt-rate-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2) var(--s3);align-items:start}
   .rt-fund-row.is-head{display:none}
   .rt-line-row.is-head{display:block;padding-bottom:var(--s2)}

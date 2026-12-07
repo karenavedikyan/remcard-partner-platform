@@ -31,10 +31,9 @@
   "include": [
     "**/*.ts",
     "**/*.tsx",
-    ".next-r06-local-plat/types/**/*.ts",
     ".next/types/**/*.ts",
     "next-env.d.ts",
-    ".next-rp-m13-smoke/types/**/*.ts"
+    ".next-r06-local-plat/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

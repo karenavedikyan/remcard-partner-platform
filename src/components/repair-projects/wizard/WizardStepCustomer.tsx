@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
+import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName, RtIconInfo } from "@/components/repair-projects/RepairProjectIcons";
 import { RtNote } from "@/components/repair-projects/RtNote";
 import { RtRadio, RtChoice } from "@/components/repair-projects/RtChoice";
@@ -177,15 +177,14 @@ export function WizardStepCustomer({
                   </label>
                 ) : null}
                 {n > 0 ? (
-                  <Button
+                  <RtButton
                     type="button"
-                    variant="text"
-                    className="btn icon ghost"
+                    variant="icon"
                     aria-label="Убрать участника"
                     onClick={() => onMembers(members.filter((_, i) => i !== n))}
                   >
                     <RtIconByName name="x" />
-                  </Button>
+                  </RtButton>
                 ) : null}
               </div>
             ))}
@@ -250,13 +249,9 @@ function MemberAddBlock({
 }) {
   return (
     <div>
-      <Button
-        type="button"
-        variant="secondary"
-        onClick={() => onMembers([...members, { name: "", main: false }])}
-      >
+      <RtButton type="button" onClick={() => onMembers([...members, { name: "", main: false }])}>
         <RtIconByName name="user-plus" /> Добавить участника
-      </Button>
+      </RtButton>
       <RtNote>
         Сторона заказчика одна. Проект видят все её участники. Сметы и этапы принимает главный
         заказчик.

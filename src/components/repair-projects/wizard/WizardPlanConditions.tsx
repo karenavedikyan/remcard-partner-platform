@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Button } from "@/components/ui/Button";
+import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RtDeferredInput } from "@/components/repair-projects/RtDeferredInput";
 import { RtField, RtInput } from "@/components/repair-projects/RtField";
@@ -203,7 +203,7 @@ export function WizardPlanConditions({
                 onChange={(e) => onCondDraftChange({ ...condDraft, value: e.target.value, err: "" })}
               />
             </RtField>
-            <Button
+            <RtButton
               type="button"
               data-testid="rt-cond-own-add"
               onClick={() => {
@@ -236,7 +236,7 @@ export function WizardPlanConditions({
               }}
             >
               <RtIconByName name="plus" /> Добавить
-            </Button>
+            </RtButton>
           </div>
           {condDraft.err ? (
             <p className="field-error" role="alert">
@@ -319,7 +319,7 @@ export function WizardPlanConditions({
                   onChange={(e) => onExclDraftChange({ text: e.target.value, err: "" })}
                 />
               </RtField>
-              <Button
+              <RtButton
                 type="button"
                 data-testid="rt-excl-add"
                 onClick={() => {
@@ -336,7 +336,7 @@ export function WizardPlanConditions({
                 }}
               >
                 <RtIconByName name="plus" /> Добавить
-              </Button>
+              </RtButton>
             </div>
             {exclDraft.err ? (
               <p className="field-error" role="alert">
