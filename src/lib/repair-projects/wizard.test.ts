@@ -4,9 +4,13 @@ import path from "node:path";
 import { levelDeltaLabel, pluralCustomItems, pluralLevels } from "@/lib/repair-projects/format";
 import {
   buildCreatePayload,
+  buildEstimateDepsKey,
+  isLatestEstimateSeq,
   buildEstimateRequest,
   freshWizardState,
+  previewSegmentId,
   presetWorks,
+  resolveWizardWorks,
   shouldAutoAdvanceQuestion,
   shouldShowWqNextButton,
   validateWizardCreate,
@@ -109,7 +113,7 @@ describe("repair wizard mapper", () => {
     const estimateBody = buildEstimateRequest(state, calcStub);
     expect(estimateBody.calculatorAnswers.objectType).toBe("apartment-new");
 
-    const createBody = buildCreatePayload(state, calcStub, "Заявка · Иван");
+    const createBody = buildCreatePayload(state, calcStub, navigatorStub, "Заявка · Иван");
     expect(createBody.customer).toEqual({
       mode: "existing",
       kind: "person",
@@ -145,7 +149,54 @@ describe("repair wizard mapper", () => {
     expect(validateWizardCreate(state)).toBe(WIZARD_NEW_CUSTOMER_ERROR);
     state.members = [{ name: "Иван", main: true }];
     expect(validateWizardCreate(state)).toBeNull();
-    expect(buildCreatePayload(state, calcStub, "").customer?.title).toBe("Иван");
+    expect(buildCreatePayload(state, calcStub, navigatorStub, "").customer?.title).toBe("Иван");
+  });
+
+  it("uses preset works in create payload when step 3 was not touched", () => {
+    const state = freshWizardState();
+    state.obj.objectType = "apartment-new";
+    state.obj.stage = "bare";
+    state.obj.segment = "comfort";
+    state.obj.area = 64;
+    state.works = null;
+    state.scope = "whole";
+    const body = buildCreatePayload(state, calcStub, navigatorStub, "");
+    expect(body.workIds).toEqual(expect.arrayContaining(["electric", "plumbing"]));
+    expect(resolveWizardWorks(state, navigatorStub, calcStub).size).toBe(2);
+  });
+
+  it("ignores stale estimate responses by sequence", () => {
+    expect(isLatestEstimateSeq(1, 2)).toBe(false);
+    expect(isLatestEstimateSeq(2, 2)).toBe(true);
+  });
+
+  it("builds estimate deps for segment comparison before level is picked", () => {
+    const state = freshWizardState();
+    state.obj.objectType = "apartment-new";
+    state.obj.stage = "bare";
+    state.obj.segment = null;
+    state.obj.area = 64;
+    const calcLocal = {
+      ...calcStub,
+      segments: [
+        {
+          id: "comfort",
+          label: "Комфорт",
+          desc: "",
+          popular: true,
+          basePerM2: 1,
+          daysPerM2: 0,
+          min: 0,
+          max: 0,
+          workShare: 0.5,
+        },
+      ],
+    };
+    expect(previewSegmentId(calcLocal)).toBe("comfort");
+    expect(buildEstimateDepsKey(state, calcLocal, 1)).not.toBe("");
+    state.step = 1;
+    const req = buildEstimateRequest(state, calcStub, { segmentFallback: true });
+    expect(req.calculatorAnswers).toBeTruthy();
   });
 
   it("computes work finish date only after start unless touched", () => {

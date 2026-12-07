@@ -505,14 +505,8 @@ export function WizardStepQuestions({
                   </div>
                 ))}
               </div>
-              <p className="muted rt-opt-foot">
-                Сумма прибавится к расчёту целиком: работы и материалы вместе. Пункт увидите в
-                «Расчёте всего ремонта».
-              </p>
               <div className="rt-custom" data-testid="rt-custom">
-                <p className="rt-label">
-                  Свои пункты{customOn.length ? ` (${customOn.length})` : ""}
-                </p>
+                <p className="rt-label">Свой пункт</p>
                 <div className="rt-custom-form">
                   <RtField label="Что добавить">
                     <RtInput
@@ -575,6 +569,10 @@ export function WizardStepQuestions({
                   </p>
                 ) : null}
               </div>
+              <p className="muted rt-opt-foot">
+                Сумма прибавится к расчёту целиком: работы и материалы вместе. Пункт увидите в
+                «Расчёте всего ремонта».
+              </p>
             </>
           ) : null}
 

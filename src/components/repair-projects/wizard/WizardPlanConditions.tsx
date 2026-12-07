@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { Button } from "@/components/ui/Button";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
+import { RtDeferredInput } from "@/components/repair-projects/RtDeferredInput";
 import { RtField, RtInput } from "@/components/repair-projects/RtField";
 import { fmt, signRub } from "@/lib/repair-projects/format";
 import type {
@@ -111,14 +112,15 @@ export function WizardPlanConditions({
               <small>{c.own ? "ваше условие" : c.hint}</small>
             </label>
             <span className="rt-cond-val">
-              <input
+              <RtDeferredInput
                 type="text"
                 className="rt-num"
                 inputMode="decimal"
+                inputKey={c.id}
                 value={fmt(c.value)}
                 aria-label={`Значение: ${c.label ?? c.id}`}
-                onChange={(e) => {
-                  const value = Number(e.target.value.replace(/\s/g, "")) || 0;
+                onValueChange={(raw) => {
+                  const value = Number(raw.replace(/\s/g, "")) || 0;
                   onPlanChange({
                     ...plan,
                     conds: {

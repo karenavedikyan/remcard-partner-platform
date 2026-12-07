@@ -165,7 +165,7 @@ const estimateStub: RepairEstimateResponse = {
       percent: 100,
     },
   ],
-  condRows: [],
+  condRows: [] as RepairEstimateResponse["condRows"],
   exclRows: [],
   summary: { reserve: 90_000, perM2: 15_000, turnkey: 900_000, durationLabel: "2–3 месяца" },
   defaultName: "Квартира 64 м² · Краснодар",
@@ -200,6 +200,15 @@ describe("RepairProjectsNewWorkspace", () => {
     createRepairProject.mockResolvedValue({ id: "pr-1", name: "Квартира 64 м²" });
   });
 
+  async function reachCreateStep(user: ReturnType<typeof userEvent.setup>) {
+    await completeObjectQuestions(user);
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-plan")).toBeTruthy());
+    await user.click(screen.getByTestId("rt-wiz-next"));
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-est")).toBeTruthy());
+    await user.click(screen.getByTestId("rt-wiz-next"));
+    await waitFor(() => expect(screen.getByTestId("rt-finish-field")).toBeTruthy());
+  }
+
   it("loads wizard and uses mocked POST estimate amounts", async () => {
     render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
     expect(await screen.findByTestId("rt-wizard")).toBeTruthy();
@@ -224,16 +233,22 @@ describe("RepairProjectsNewWorkspace", () => {
     vi.useRealTimers();
   });
 
+  it("sends preset workIds when step 3 was left unchanged", async () => {
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    await screen.findByTestId("rt-wizard");
+    const user = userEvent.setup();
+    await reachCreateStep(user);
+    await user.click(screen.getByTestId("rt-wiz-create"));
+    await waitFor(() => expect(createRepairProject).toHaveBeenCalled());
+    const body = createRepairProject.mock.calls[0]![0] as { workIds: string[] };
+    expect(body.workIds).toContain("electric");
+  });
+
   it("shows validation when new customer has no name", async () => {
     render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
     await screen.findByTestId("rt-wizard");
     const user = userEvent.setup();
-    await completeObjectQuestions(user);
-    await waitFor(() => expect(screen.getByTestId("rt-wiz-plan")).toBeTruthy());
-    await user.click(screen.getByTestId("rt-wiz-next"));
-    await waitFor(() => expect(screen.getByTestId("rt-wiz-est")).toBeTruthy());
-    await user.click(screen.getByTestId("rt-wiz-next"));
-    await waitFor(() => expect(screen.getByTestId("rt-finish-field")).toBeTruthy());
+    await reachCreateStep(user);
     await user.click(screen.getByRole("button", { name: "Новый заказчик" }));
     await user.click(screen.getByTestId("rt-wiz-create"));
     expect(await screen.findByRole("alert")).toHaveTextContent("Укажите имя заказчика");

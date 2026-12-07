@@ -73,7 +73,7 @@ export function WizardStepCustomer({
 
   return (
     <>
-      <div className="tabs proc-tabs rt-seg">
+      <div className="tabs proc-tabs rt-seg rt-cust-tabs">
         {modes.map(([key, label]) => (
           <button
             key={key}
