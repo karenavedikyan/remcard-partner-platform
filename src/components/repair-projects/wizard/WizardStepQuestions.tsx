@@ -2,13 +2,14 @@
 
 import { useMemo } from "react";
 import { Button } from "@/components/ui/Button";
-import { RtLucide } from "@/components/repair-projects/RtLucide";
+import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RtPick } from "@/components/repair-projects/RtPick";
 import { RtField, RtInput } from "@/components/repair-projects/RtField";
 import {
   CUSTOM_CITY_ID,
   LOCALITY_CAVEAT,
   questionValid,
+  shouldShowWqNextButton,
   validateLocalityName,
   validateLocalityRegion,
   visibleWizardQuestions,
@@ -37,6 +38,7 @@ type Props = {
   obj: CalculatorObjectAnswers;
   qIndex: number;
   estimatePreview: RepairEstimateResponse | null;
+  wqAutoAfterPick: boolean;
   onObjChange: (patch: Partial<CalculatorObjectAnswers>) => void;
   onCustomChange: (custom: CalculatorObjectAnswers["custom"]) => void;
   onNext: () => void;
@@ -81,6 +83,7 @@ export function WizardStepQuestions({
   obj,
   qIndex,
   estimatePreview,
+  wqAutoAfterPick,
   onObjChange,
   onCustomChange,
   onNext,
@@ -93,6 +96,8 @@ export function WizardStepQuestions({
   const valid = q ? questionValid(q, obj, calc.cities) : false;
   const optional = !!q?.optional;
   const last = !!q?.last;
+  const showNext =
+    q && shouldShowWqNextButton(q, obj, calc.cities, wqAutoAfterPick);
 
   const customErr = obj.customDraft.err;
   const customOn = obj.custom.filter((c) => c.on);
@@ -120,7 +125,7 @@ export function WizardStepQuestions({
           disabled={qIndex === 0}
           onClick={onPrev}
         >
-          <RtLucide name="arrow-left" />
+          <RtIconByName name="arrow-left" />
         </Button>
         <div
           className="rt-q-bar"
@@ -138,6 +143,9 @@ export function WizardStepQuestions({
         <h3 className="rt-q-title" tabIndex={-1}>
           {q ? titleFor(q.id, obj) : ""}
         </h3>
+        {q?.id === "area" && obj.scope === "full" ? (
+          <p className="muted rt-q-hint">Примерно — потом можно уточнить</p>
+        ) : null}
         {q?.id === "area" && obj.scope === "room" && obj.roomType ? (
           <p className="muted rt-q-hint">
             Как в калькуляторе на сайте: одну комнату считаем долей от ремонта всего объекта.
@@ -166,7 +174,7 @@ export function WizardStepQuestions({
                     onClick={() => onObjChange({ objectType: t.id })}
                   >
                     <span className="rt-pick-ico">
-                      <RtLucide name={t.icon} />
+                      <RtIconByName name={t.icon} />
                     </span>
                     <b>{t.label}</b>
                     <span>{t.desc}</span>
@@ -183,7 +191,7 @@ export function WizardStepQuestions({
                 onClick={() => onObjChange({ scope: "full" })}
               >
                 <span className="rt-pick-ico">
-                  <RtLucide name="home" />
+                  <RtIconByName name="home" />
                 </span>
                 <b>Весь объект</b>
               </RtPick>
@@ -193,7 +201,7 @@ export function WizardStepQuestions({
                 onClick={() => onObjChange({ scope: "room" })}
               >
                 <span className="rt-pick-ico">
-                  <RtLucide name="door-open" />
+                  <RtIconByName name="door-open" />
                 </span>
                 <b>Одну комнату</b>
               </RtPick>
@@ -210,7 +218,7 @@ export function WizardStepQuestions({
                   onClick={() => onObjChange({ roomType: r.id })}
                 >
                   <span className="rt-pick-ico">
-                    <RtLucide name={ROOM_ICONS[r.id] ?? "door-open"} />
+                    <RtIconByName name={ROOM_ICONS[r.id] ?? "door-open"} />
                   </span>
                   <b>{r.label}</b>
                 </RtPick>
@@ -378,6 +386,9 @@ export function WizardStepQuestions({
                   {estimatePreview?.comparison.find((c) => c.id === s.id) ? (
                     <strong>
                       ≈ {moneyShort(estimatePreview.comparison.find((c) => c.id === s.id)!.total)}
+                      {estimatePreview.comparison.find((c) => c.id === s.id)!.daysLabel
+                        ? ` · ${estimatePreview.comparison.find((c) => c.id === s.id)!.daysLabel}`
+                        : ""}
                     </strong>
                   ) : null}
                 </RtPick>
@@ -448,7 +459,7 @@ export function WizardStepQuestions({
                       }}
                     >
                       <span className="rt-pick-box">
-                        <RtLucide name="check" />
+                        <RtIconByName name="check" />
                       </span>
                       <span className="rt-pick-grow">
                         <b>{o.label}</b>
@@ -474,7 +485,7 @@ export function WizardStepQuestions({
                       }
                     >
                       <span className="rt-pick-box">
-                        <RtLucide name="check" />
+                        <RtIconByName name="check" />
                       </span>
                       <span className="rt-pick-grow">
                         <b>{c.label}</b>
@@ -489,13 +500,19 @@ export function WizardStepQuestions({
                       aria-label={`Удалить пункт «${c.label}»`}
                       onClick={() => onCustomChange(obj.custom.filter((x) => x.id !== c.id))}
                     >
-                      <RtLucide name="x" />
+                      <RtIconByName name="x" />
                     </button>
                   </div>
                 ))}
               </div>
+              <p className="muted rt-opt-foot">
+                Сумма прибавится к расчёту целиком: работы и материалы вместе. Пункт увидите в
+                «Расчёте всего ремонта».
+              </p>
               <div className="rt-custom" data-testid="rt-custom">
-                <p className="rt-label">Свой пункт</p>
+                <p className="rt-label">
+                  Свои пункты{customOn.length ? ` (${customOn.length})` : ""}
+                </p>
                 <div className="rt-custom-form">
                   <RtField label="Что добавить">
                     <RtInput
@@ -617,14 +634,16 @@ export function WizardStepQuestions({
               </Button>
             </>
           ) : null}
-          <Button
-            type="button"
-            data-testid="rt-wq-next"
-            disabled={!valid}
-            onClick={onNext}
-          >
-            {last ? "К моим этапам" : "Далее"} <RtLucide name="arrow-right" />
-          </Button>
+          {showNext ? (
+            <Button
+              type="button"
+              data-testid="rt-wq-next"
+              disabled={!valid}
+              onClick={onNext}
+            >
+              {last ? "К моим этапам" : "Далее"} <RtIconByName name="arrow-right" />
+            </Button>
+          ) : null}
         </div>
       </div>
     </div>

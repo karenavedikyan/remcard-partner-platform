@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
-import { RtLucide } from "@/components/repair-projects/RtLucide";
+import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { WizardStepCustomer } from "@/components/repair-projects/wizard/WizardStepCustomer";
 import { WizardStepPlan } from "@/components/repair-projects/wizard/WizardStepPlan";
 import { WizardStepQuestions } from "@/components/repair-projects/wizard/WizardStepQuestions";
@@ -20,14 +20,17 @@ import {
 import { repairProjectAfterCreatePath } from "@/lib/repair-projects/routes";
 import {
   buildCreatePayload,
+  buildEstimateDepsKey,
   buildEstimateRequest,
   defaultSpecializationKind,
   freshWizardState,
   objReady,
   presetWorks,
   shouldAutoAdvanceQuestion,
+  validateWizardCreate,
   visibleWizardQuestions,
   wizardStages,
+  workFinishDateForWizard,
 } from "@/lib/repair-projects/wizard-mapper";
 import type {
   RepairCalculatorRef,
@@ -45,6 +48,16 @@ type Props = {
   pageEyebrow: string;
 };
 
+function PlanStepSkeleton() {
+  return (
+    <div className="rt-plan rt-plan--loading" data-testid="rt-wiz-plan-loading" aria-busy="true">
+      <div className="rt-skeleton-block rt-skeleton-title" />
+      <div className="rt-skeleton-block rt-skeleton-line" />
+      <div className="rt-skeleton-block rt-skeleton-bar" />
+    </div>
+  );
+}
+
 export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
   const router = useRouter();
   const [calc, setCalc] = useState<RepairCalculatorRef | null>(null);
@@ -53,9 +66,16 @@ export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
   const [state, setState] = useState<RepairWizardState>(() => freshWizardState());
   const [loadError, setLoadError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [estimateLoading, setEstimateLoading] = useState(false);
+  const [wqAutoAfterPick, setWqAutoAfterPick] = useState(false);
   const estimateTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const estimateSeq = useRef(0);
+  const estimateAbort = useRef<AbortController | null>(null);
   const manualQuestionNav = useRef(false);
   const createInFlight = useRef(false);
+  const wizardRef = useRef<HTMLElement | null>(null);
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   const loadRefs = useCallback(async () => {
     setLoadError(null);
@@ -92,42 +112,64 @@ export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
     [calc, state.obj],
   );
 
-  const refreshEstimate = useCallback(async (next: RepairWizardState) => {
-    if (!calc || !objReady(next.obj, calc.cities)) {
+  const estimateDepsKey = useMemo(
+    () => (calc ? buildEstimateDepsKey(state, calc) : ""),
+    [calc, state.obj, state.plan],
+  );
+
+  const refreshEstimate = useCallback(
+    async (depsKey: string, snapshot: RepairWizardState) => {
+      if (!calc || !depsKey) {
+        setState((s) => ({ ...s, estimate: null }));
+        setEstimateLoading(false);
+        return;
+      }
+      const seq = ++estimateSeq.current;
+      estimateAbort.current?.abort();
+      const ac = new AbortController();
+      estimateAbort.current = ac;
+      setEstimateLoading(true);
+      try {
+        const estimate = await postRepairEstimate(buildEstimateRequest(snapshot, calc), {
+          signal: ac.signal,
+        });
+        if (seq !== estimateSeq.current) return;
+        setState((s) => ({
+          ...s,
+          estimate,
+          name: s.nameTouched ? s.name : estimate.defaultName ?? s.name,
+          error: "",
+        }));
+      } catch (caught) {
+        if (caught instanceof DOMException && caught.name === "AbortError") return;
+        if (seq !== estimateSeq.current) return;
+        const message =
+          caught instanceof RemcardApiError && caught.status === 400
+            ? caught.message
+            : "Не удалось пересчитать смету. Повторите.";
+        setState((s) => ({ ...s, error: message }));
+      } finally {
+        if (seq === estimateSeq.current) setEstimateLoading(false);
+      }
+    },
+    [calc],
+  );
+
+  useEffect(() => {
+    if (!calc || (state.step !== 1 && state.step !== 2)) return;
+    if (estimateTimer.current) clearTimeout(estimateTimer.current);
+    if (!estimateDepsKey) {
       setState((s) => ({ ...s, estimate: null }));
+      setEstimateLoading(false);
       return;
     }
-    try {
-      const estimate = await postRepairEstimate(buildEstimateRequest(next, calc));
-      setState((s) => ({
-        ...s,
-        estimate,
-        plan: estimate.plan ?? s.plan,
-        name: s.nameTouched ? s.name : estimate.defaultName ?? s.name,
-        finish:
-          s.finishTouched || s.finish
-            ? s.finish
-            : defaultFinishFromEstimate(estimate.dmax, s.start),
-        error: "",
-      }));
-    } catch (caught) {
-      const message =
-        caught instanceof RemcardApiError && caught.status === 400
-          ? caught.message
-          : "Не удалось пересчитать смету. Повторите.";
-      setState((s) => ({ ...s, error: message }));
-    }
-  }, [calc]);
-
-  const scheduleEstimate = useCallback(
-    (next: RepairWizardState) => {
+    estimateTimer.current = setTimeout(() => {
+      void refreshEstimate(estimateDepsKey, stateRef.current);
+    }, 300);
+    return () => {
       if (estimateTimer.current) clearTimeout(estimateTimer.current);
-      estimateTimer.current = setTimeout(() => {
-        void refreshEstimate(next);
-      }, 300);
-    },
-    [refreshEstimate],
-  );
+    };
+  }, [calc, state.step, estimateDepsKey, refreshEstimate]);
 
   useEffect(() => {
     if (!calc || !state.obj.objectType) return;
@@ -138,14 +180,13 @@ export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
   }, [calc, state.obj.objectType, state.obj.roomType, state.obj.scope, loadNavigator]);
 
   useEffect(() => {
-    if (!calc) return;
-    if (state.step === 1 || state.step === 2) {
-      scheduleEstimate(state);
-    }
-    return () => {
-      if (estimateTimer.current) clearTimeout(estimateTimer.current);
-    };
-  }, [calc, state.step, state.obj, state.plan, scheduleEstimate]);
+    setWqAutoAfterPick(false);
+    wizardRef.current?.scrollIntoView?.({ block: "start" });
+    const focusEl = wizardRef.current?.querySelector<HTMLElement>(
+      ".rt-q-title, .rt-plan h3, .rt-est strong, .rt-seg",
+    );
+    focusEl?.focus();
+  }, [state.step, state.q]);
 
   const goToStep = (step: RepairWizardState["step"]) => {
     setState((s) => ({ ...s, step, error: "" }));
@@ -158,6 +199,11 @@ export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
 
   const handleCreate = async () => {
     if (createInFlight.current || creating) return;
+    const validationError = validateWizardCreate(state);
+    if (validationError) {
+      setState((s) => ({ ...s, error: validationError }));
+      return;
+    }
     createInFlight.current = true;
     setCreating(true);
     setState((s) => ({ ...s, error: "" }));
@@ -205,266 +251,279 @@ export function RepairProjectsNewWorkspace({ pageEyebrow }: Props) {
       ? state.works ?? presetWorks(state, navigator, calc)
       : state.works ?? new Set<string>();
 
+  const planStepReady = state.step === 2 && state.estimate && !estimateLoading;
+
   return (
-  <>
+    <>
       <p className="eyebrow">{pageEyebrow}</p>
-      <Link href="/projects" className="rt-back">
-        <RtLucide name="arrow-left" />
-        <span>Проекты</span>
-      </Link>
-      <section className="panel stack rt-wizard" data-testid="rt-wizard" data-rt-step={state.step}>
-        <div className="rt-wizard-head">
-          <h2>Новый проект</h2>
-          <ol className="rt-steps">
-            {STEP_LABELS.map((label, index) => {
-              const n = index + 1;
-              const current = state.step === n;
-              const done = state.step > n;
-              return (
-                <li key={label} className={current ? "is-current" : done ? "is-done" : ""}>
-                  <span>{done ? <RtLucide name="check" /> : n}</span>
-                  <b>{label}</b>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-
-        {state.step === 1 ? (
-          <WizardStepQuestions
-            calc={calc}
-            obj={state.obj}
-            qIndex={state.q}
-            estimatePreview={state.estimate}
-            onObjChange={(patch) => {
-              manualQuestionNav.current = false;
-              setState((s) => {
-                const obj = { ...s.obj, ...patch };
-                const next = { ...s, obj, error: "" };
-                const q = visibleWizardQuestions(obj)[s.q];
-                if (
-                  q &&
-                  shouldAutoAdvanceQuestion(q, obj, calc.cities, manualQuestionNav.current)
-                ) {
-                  const v = visibleWizardQuestions(obj);
-                  const at = Math.min(s.q + 1, v.length - 1);
-                  return { ...next, q: at };
-                }
-                return next;
-              });
-            }}
-            onCustomChange={(custom) =>
-              setState((s) => ({ ...s, obj: { ...s.obj, custom }, error: "" }))
-            }
-            onNext={() => {
-              manualQuestionNav.current = true;
-              const q = visible[state.q];
-              if (q?.last) {
-                finishQuestions();
-                return;
-              }
-              setState((s) => ({
-                ...s,
-                q: Math.min(s.q + 1, visible.length - 1),
-                error: "",
-              }));
-            }}
-            onPrev={() => {
-              manualQuestionNav.current = true;
-              setState((s) => ({ ...s, q: Math.max(0, s.q - 1), error: "" }));
-            }}
-            onSkip={() => {
-              manualQuestionNav.current = true;
-              setState((s) => ({
-                ...s,
-                q: Math.min(s.q + 1, visible.length - 1),
-                error: "",
-              }));
-            }}
-            onSkipAll={finishQuestions}
-          />
-        ) : null}
-
-        {state.step === 2 && state.estimate ? (
-          <WizardStepPlan
-            calc={calc}
-            navigator={
-              navigator ?? { objectType: state.obj.objectType ?? "", roomType: null, stages: [] }
-            }
-            obj={state.obj}
-            plan={state.plan}
-            estimate={state.estimate}
-            name={state.name}
-            nameTouched={state.nameTouched}
-            levelsOpen={state.levelsOpen}
-            planOpenStageId={state.planOpenStageId}
-            planDraft={state.planDraft}
-            onNameChange={(name, touched) =>
-              setState((s) => ({ ...s, name, nameTouched: touched, error: "" }))
-            }
-            onEditAnswers={() => goToStep(1)}
-            onToggleLevels={() => setState((s) => ({ ...s, levelsOpen: !s.levelsOpen }))}
-            onSelectSegment={(segmentId) =>
-              setState((s) => ({
-                ...s,
-                obj: { ...s.obj, segment: segmentId },
-                error: "",
-              }))
-            }
-            onPlanChange={(plan) => setState((s) => ({ ...s, plan, error: "" }))}
-            onPlanOpenStage={(planOpenStageId) =>
-              setState((s) => ({ ...s, planOpenStageId, planDraft: { label: "", sum: "", err: "" } }))
-            }
-            onPlanDraftChange={(planDraft) => setState((s) => ({ ...s, planDraft }))}
-            onResetPlan={() =>
-              setState((s) => ({
-                ...s,
-                plan: { ...s.plan, own: {}, items: {} },
-                error: "",
-              }))
-            }
-            condFormOpen={state.condOpen}
-            condDraft={state.condDraft}
-            exclOpen={state.exclOpen}
-            exclDraft={state.exclDraft}
-            onCondFormOpen={(condOpen) => setState((s) => ({ ...s, condOpen }))}
-            onCondDraftChange={(condDraft) => setState((s) => ({ ...s, condDraft }))}
-            onExclOpen={(exclOpen) => setState((s) => ({ ...s, exclOpen }))}
-            onExclDraftChange={(exclDraft) => setState((s) => ({ ...s, exclDraft }))}
-          />
-        ) : null}
-
-        {state.step === 3 && state.estimate && navigator ? (
-          <WizardStepStages
-            calc={calc}
-            navigator={navigator}
-            obj={state.obj}
-            estimate={state.estimate}
-            scope={state.scope}
-            kind={state.kind}
-            works={works}
-            stages={stages}
-            onEditAnswers={() => goToStep(1)}
-            onScopeChange={(scope) =>
-              setState((s) => ({
-                ...s,
-                scope,
-                works: presetWorks({ ...s, scope }, navigator!, calc),
-                error: "",
-              }))
-            }
-            onKindChange={(kind) =>
-              setState((s) => ({
-                ...s,
-                kind,
-                works: presetWorks({ ...s, kind }, navigator!, calc),
-                error: "",
-              }))
-            }
-            onToggleWork={(workId) =>
-              setState((s) => {
-                const base = new Set(s.works ?? presetWorks(s, navigator!, calc));
-                if (base.has(workId)) base.delete(workId);
-                else base.add(workId);
-                return { ...s, works: base, error: "" };
-              })
-            }
-          />
-        ) : null}
-
-        {state.step === 4 && state.estimate ? (
-          <WizardStepCustomer
-            calc={calc}
-            obj={state.obj}
-            estimate={state.estimate}
-            custMode={state.custMode}
-            custKind={state.custKind}
-            clientAppealId={state.clientAppealId}
-            clients={clients}
-            members={state.members}
-            org={state.org}
-            address={state.address}
-            start={state.start}
-            finish={state.finish}
-            onCustMode={(custMode) => setState((s) => ({ ...s, custMode, error: "" }))}
-            onCustKind={(custKind) => setState((s) => ({ ...s, custKind, error: "" }))}
-            onClientAppealId={(clientAppealId) => setState((s) => ({ ...s, clientAppealId, error: "" }))}
-            onMembers={(members) => setState((s) => ({ ...s, members, error: "" }))}
-            onOrg={(org) => setState((s) => ({ ...s, org, error: "" }))}
-            onAddress={(address) => setState((s) => ({ ...s, address, error: "" }))}
-            onStart={(start) =>
-              setState((s) => ({
-                ...s,
-                start,
-                finish:
-                  s.finishTouched || !s.estimate
-                    ? s.finish
-                    : defaultFinishFromEstimate(s.estimate.dmax, start),
-                error: "",
-              }))
-            }
-            onFinish={(finish) => setState((s) => ({ ...s, finish, finishTouched: true, error: "" }))}
-          />
-        ) : null}
-
-        {state.error ? (
-          <p className="field-error" role="alert">
-            {state.error}
-          </p>
-        ) : null}
-
-        {state.step > 1 ? (
-          <div className="rt-wizard-foot">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => goToStep((state.step - 1) as RepairWizardState["step"])}
-            >
-              Назад
-            </Button>
-            {state.step < 4 ? (
-              <Button
-                type="button"
-                variant={state.step === 2 ? "secondary" : "primary"}
-                data-testid="rt-wiz-next"
-                disabled={state.step === 2 && !state.estimate}
-                onClick={() => {
-                  if (state.step === 3 && works.size === 0) {
-                    setState((s) => ({
-                      ...s,
-                      error: "Отметьте хотя бы одну работу, за которую отвечаете.",
-                    }));
-                    return;
-                  }
-                  goToStep((state.step + 1) as RepairWizardState["step"]);
-                }}
-              >
-                {state.step === 2 ? "Дальше: мои этапы" : "Дальше"}
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                data-testid="rt-wiz-create"
-                disabled={creating || works.size === 0}
-                onClick={() => void handleCreate()}
-              >
-                {creating ? "Создаём…" : "Создать проект"}
-              </Button>
-            )}
+      <div className="stack rt-section" data-testid="routes-section" data-rt-view="new">
+        <Link href="/projects" className="rt-back">
+          <RtIconByName name="arrow-left" />
+          <span>Проекты</span>
+        </Link>
+        <section
+          ref={wizardRef}
+          className="panel stack rt-wizard"
+          data-testid="rt-wizard"
+          data-rt-step={state.step}
+        >
+          <div className="rt-wizard-head">
+            <h2 tabIndex={-1}>Новый проект</h2>
+            <ol className="rt-steps">
+              {STEP_LABELS.map((label, index) => {
+                const n = index + 1;
+                const current = state.step === n;
+                const done = state.step > n;
+                return (
+                  <li key={label} className={current ? "is-current" : done ? "is-done" : ""}>
+                    <span>{done ? <RtIconByName name="check" /> : n}</span>
+                    <b>{label}</b>
+                  </li>
+                );
+              })}
+            </ol>
           </div>
-        ) : null}
-      </section>
+
+          {state.step === 1 ? (
+            <WizardStepQuestions
+              calc={calc}
+              obj={state.obj}
+              qIndex={state.q}
+              estimatePreview={state.estimate}
+              wqAutoAfterPick={wqAutoAfterPick}
+              onObjChange={(patch) => {
+                manualQuestionNav.current = false;
+                setState((s) => {
+                  const obj = { ...s.obj, ...patch };
+                  const next = { ...s, obj, error: "" };
+                  const q = visibleWizardQuestions(obj)[s.q];
+                  if (
+                    q &&
+                    shouldAutoAdvanceQuestion(q, obj, calc.cities, manualQuestionNav.current)
+                  ) {
+                    setWqAutoAfterPick(true);
+                    const v = visibleWizardQuestions(obj);
+                    const at = Math.min(s.q + 1, v.length - 1);
+                    return { ...next, q: at };
+                  }
+                  return next;
+                });
+              }}
+              onCustomChange={(custom) =>
+                setState((s) => ({ ...s, obj: { ...s.obj, custom }, error: "" }))
+              }
+              onNext={() => {
+                manualQuestionNav.current = true;
+                const q = visible[state.q];
+                if (q?.last) {
+                  finishQuestions();
+                  return;
+                }
+                setState((s) => ({
+                  ...s,
+                  q: Math.min(s.q + 1, visible.length - 1),
+                  error: "",
+                }));
+              }}
+              onPrev={() => {
+                manualQuestionNav.current = true;
+                setState((s) => ({ ...s, q: Math.max(0, s.q - 1), error: "" }));
+              }}
+              onSkip={() => {
+                manualQuestionNav.current = true;
+                setState((s) => ({
+                  ...s,
+                  q: Math.min(s.q + 1, visible.length - 1),
+                  error: "",
+                }));
+              }}
+              onSkipAll={finishQuestions}
+            />
+          ) : null}
+
+          {state.step === 2 && !planStepReady ? <PlanStepSkeleton /> : null}
+
+          {planStepReady ? (
+            <WizardStepPlan
+              calc={calc}
+              navigator={
+                navigator ?? { objectType: state.obj.objectType ?? "", roomType: null, stages: [] }
+              }
+              obj={state.obj}
+              plan={state.plan}
+              estimate={state.estimate!}
+              name={state.name}
+              nameTouched={state.nameTouched}
+              levelsOpen={state.levelsOpen}
+              planOpenStageId={state.planOpenStageId}
+              planDraft={state.planDraft}
+              onNameChange={(name, touched) =>
+                setState((s) => ({ ...s, name, nameTouched: touched, error: "" }))
+              }
+              onEditAnswers={() => goToStep(1)}
+              onToggleLevels={() => setState((s) => ({ ...s, levelsOpen: !s.levelsOpen }))}
+              onSelectSegment={(segmentId) =>
+                setState((s) => ({
+                  ...s,
+                  obj: { ...s.obj, segment: segmentId },
+                  levelsOpen: false,
+                  error: "",
+                }))
+              }
+              onPlanChange={(plan) => setState((s) => ({ ...s, plan, error: "" }))}
+              onPlanOpenStage={(planOpenStageId) =>
+                setState((s) => ({
+                  ...s,
+                  planOpenStageId,
+                  planDraft: { label: "", sum: "", err: "" },
+                }))
+              }
+              onPlanDraftChange={(planDraft) => setState((s) => ({ ...s, planDraft }))}
+              onResetPlan={() =>
+                setState((s) => ({
+                  ...s,
+                  plan: { ...s.plan, own: {}, items: {} },
+                  error: "",
+                }))
+              }
+              condFormOpen={state.condOpen}
+              condDraft={state.condDraft}
+              exclOpen={state.exclOpen}
+              exclDraft={state.exclDraft}
+              onCondFormOpen={(condOpen) => setState((s) => ({ ...s, condOpen }))}
+              onCondDraftChange={(condDraft) => setState((s) => ({ ...s, condDraft }))}
+              onExclOpen={(exclOpen) => setState((s) => ({ ...s, exclOpen }))}
+              onExclDraftChange={(exclDraft) => setState((s) => ({ ...s, exclDraft }))}
+            />
+          ) : null}
+
+          {state.step === 3 && state.estimate && navigator ? (
+            <WizardStepStages
+              calc={calc}
+              navigator={navigator}
+              obj={state.obj}
+              estimate={state.estimate}
+              scope={state.scope}
+              kind={state.kind}
+              works={works}
+              stages={stages}
+              onEditAnswers={() => goToStep(1)}
+              onScopeChange={(scope) =>
+                setState((s) => ({
+                  ...s,
+                  scope,
+                  works: presetWorks({ ...s, scope }, navigator!, calc),
+                  error: "",
+                }))
+              }
+              onKindChange={(kind) =>
+                setState((s) => ({
+                  ...s,
+                  kind,
+                  works: presetWorks({ ...s, kind }, navigator!, calc),
+                  error: "",
+                }))
+              }
+              onToggleWork={(workId) =>
+                setState((s) => {
+                  const base = new Set(s.works ?? presetWorks(s, navigator!, calc));
+                  if (base.has(workId)) base.delete(workId);
+                  else base.add(workId);
+                  return { ...s, works: base, error: "" };
+                })
+              }
+            />
+          ) : null}
+
+          {state.step === 4 && state.estimate ? (
+            <WizardStepCustomer
+              calc={calc}
+              obj={state.obj}
+              estimate={state.estimate}
+              custMode={state.custMode}
+              custKind={state.custKind}
+              clientAppealId={state.clientAppealId}
+              clients={clients}
+              members={state.members}
+              org={state.org}
+              address={state.address}
+              start={state.start}
+              finish={state.finish}
+              onCustMode={(custMode) => setState((s) => ({ ...s, custMode, error: "" }))}
+              onCustKind={(custKind) => setState((s) => ({ ...s, custKind, error: "" }))}
+              onClientAppealId={(clientAppealId) =>
+                setState((s) => ({ ...s, clientAppealId, error: "" }))
+              }
+              onMembers={(members) => setState((s) => ({ ...s, members, error: "" }))}
+              onOrg={(org) => setState((s) => ({ ...s, org, error: "" }))}
+              onAddress={(address) => setState((s) => ({ ...s, address, error: "" }))}
+              onStart={(start) =>
+                setState((s) => ({
+                  ...s,
+                  start,
+                  finish: workFinishDateForWizard(
+                    start,
+                    s.estimate?.dmax ?? 0,
+                    s.finishTouched,
+                    s.finish,
+                  ),
+                  error: "",
+                }))
+              }
+              onFinish={(finish) =>
+                setState((s) => ({ ...s, finish, finishTouched: true, error: "" }))
+              }
+            />
+          ) : null}
+
+          {state.error ? (
+            <p className="field-error" role="alert">
+              {state.error}
+            </p>
+          ) : null}
+
+          {state.step > 1 ? (
+            <div className="rt-wizard-foot">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => goToStep((state.step - 1) as RepairWizardState["step"])}
+              >
+                Назад
+              </Button>
+              {state.step < 4 ? (
+                <Button
+                  type="button"
+                  variant={state.step === 2 ? "secondary" : "primary"}
+                  data-testid="rt-wiz-next"
+                  disabled={state.step === 2 && !planStepReady}
+                  onClick={() => {
+                    if (state.step === 3 && works.size === 0) {
+                      setState((s) => ({
+                        ...s,
+                        error: "Отметьте хотя бы одну работу, за которую отвечаете.",
+                      }));
+                      return;
+                    }
+                    goToStep((state.step + 1) as RepairWizardState["step"]);
+                  }}
+                >
+                  {state.step === 2 ? "Дальше: мои этапы" : "Дальше"}
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  data-testid="rt-wiz-create"
+                  disabled={creating || works.size === 0}
+                  onClick={() => void handleCreate()}
+                >
+                  {creating ? "Создаём…" : "Создать проект"}
+                </Button>
+              )}
+            </div>
+          ) : null}
+        </section>
+      </div>
     </>
   );
-}
-
-function defaultFinishFromEstimate(dmax: number, startIso: string): string {
-  if (startIso) {
-    const d = new Date(`${startIso}T12:00:00`);
-    d.setDate(d.getDate() + Math.max(1, Math.round(dmax)));
-    return d.toISOString().slice(0, 10);
-  }
-  const d = new Date();
-  d.setDate(d.getDate() + Math.max(1, Math.round(dmax)));
-  return d.toISOString().slice(0, 10);
 }

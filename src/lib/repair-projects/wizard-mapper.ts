@@ -86,6 +86,19 @@ export function freshCalculatorAnswers(): CalculatorObjectAnswers {
   };
 }
 
+export function workFinishDateForWizard(
+  start: string,
+  dmax: number,
+  finishTouched: boolean,
+  currentFinish: string,
+): string {
+  if (finishTouched) return currentFinish;
+  if (!start) return "";
+  const d = new Date(`${start}T12:00:00`);
+  d.setDate(d.getDate() + Math.max(1, Math.round(dmax)));
+  return d.toISOString().slice(0, 10);
+}
+
 export function freshWizardState(): RepairWizardState {
   return {
     step: 1,
@@ -212,6 +225,34 @@ export function shouldAutoAdvanceQuestion(
   return questionAuto(q, obj) && questionValid(q, obj, cities) && !q.last;
 }
 
+/** Кнопка «Далее» — как в прототипе: !auto || last || (ok && !autoAfterPick). */
+export function shouldShowWqNextButton(
+  q: WizardQuestionDef,
+  obj: CalculatorObjectAnswers,
+  cities: RepairCalculatorRef["cities"],
+  autoAfterPick: boolean,
+): boolean {
+  const auto = questionAuto(q, obj);
+  const ok = questionValid(q, obj, cities);
+  const last = !!q.last;
+  return !auto || last || (ok && !autoAfterPick);
+}
+
+export const WIZARD_NEW_CUSTOMER_ERROR =
+  "Укажите имя заказчика или выберите «Добавлю позже».";
+
+export function validateWizardCreate(state: RepairWizardState): string | null {
+  if (state.custMode !== "new") return null;
+  const hasMember = state.members.some((m) => m.name.trim());
+  const hasOrg = state.org.trim().length > 0;
+  if (state.custKind === "org") {
+    if (!hasMember && !hasOrg) return WIZARD_NEW_CUSTOMER_ERROR;
+    return null;
+  }
+  if (!hasMember) return WIZARD_NEW_CUSTOMER_ERROR;
+  return null;
+}
+
 export function wizardStages(
   _obj: CalculatorObjectAnswers,
   navigator: RepairNavigatorRef,
@@ -247,17 +288,21 @@ export function sumPickedStageTotals(
     .reduce((acc, st) => acc + (planBars.find((b) => b.id === st.id)?.total ?? 0), 0);
 }
 
-export function objName(obj: CalculatorObjectAnswers, cities: RepairCalculatorRef["cities"]): string {
+export function objName(
+  obj: CalculatorObjectAnswers,
+  cities: RepairCalculatorRef["cities"],
+  rooms?: RepairCalculatorRef["rooms"],
+): string {
   const city = displayCityLabel(obj, cities);
-  const kind =
-    obj.scope === "room" && obj.roomType
-      ? "Комната"
-      : obj.objectType?.startsWith("house")
-        ? "Дом"
-        : obj.objectType === "commercial"
-          ? "Помещение"
-          : "Квартира";
-  if (obj.scope === "room") return `${kind} · ${city}`;
+  if (obj.scope === "room" && obj.roomType) {
+    const roomLabel = rooms?.find((r) => r.id === obj.roomType)?.label ?? obj.roomType;
+    return `${roomLabel} · ${city}`;
+  }
+  const kind = obj.objectType?.startsWith("house")
+    ? "Дом"
+    : obj.objectType === "commercial"
+      ? "Помещение"
+      : "Квартира";
   return `${kind} ${fmt(obj.area)} м² · ${city}`;
 }
 
@@ -271,6 +316,14 @@ export function buildCalculatorAnswers(state: RepairWizardState): CalculatorObje
     localityName: isCustomLocality(state.obj) ? strip(state.obj.localityName) : "",
     localityRegion: isCustomLocality(state.obj) ? strip(state.obj.localityRegion) : "",
   };
+}
+
+export function buildEstimateDepsKey(
+  state: RepairWizardState,
+  calc: RepairCalculatorRef,
+): string {
+  if (!objReady(state.obj, calc.cities)) return "";
+  return JSON.stringify(buildEstimateRequest(state, calc));
 }
 
 export function buildEstimateRequest(
@@ -317,16 +370,23 @@ export function buildCreatePayload(
       .map((m) => ({ name: m.name.trim(), main: m.main }))
       .filter((m) => m.name);
     if (members.length && !members.some((m) => m.main)) members[0]!.main = true;
-    const title =
-      state.custKind === "org"
-        ? state.org.trim() || "Организация"
-        : members.map((m) => m.name).join(", ") || "Заказчик";
-    body.customer = {
-      mode: "new",
-      kind: state.custKind === "group" && members.length < 2 ? "person" : state.custKind,
-      title,
-      members: members.length ? members : [{ name: title, main: true }],
-    };
+    if (state.custKind === "org" && state.org.trim()) {
+      const title = state.org.trim();
+      body.customer = {
+        mode: "new",
+        kind: "org",
+        title,
+        members: members.length ? members : [{ name: title, main: true }],
+      };
+    } else if (members.length) {
+      const title = members.map((m) => m.name).join(", ");
+      body.customer = {
+        mode: "new",
+        kind: state.custKind === "group" && members.length < 2 ? "person" : state.custKind,
+        title,
+        members,
+      };
+    }
   } else if (state.custMode === "existing" && clientLabel.trim()) {
     const title = clientLabel.trim();
     body.customer = {

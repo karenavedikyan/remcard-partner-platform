@@ -10,7 +10,7 @@ export function signRub(n: number): string {
   return `${n < 0 ? "−" : "+"} ${formatRub(Math.abs(n))}`;
 }
 
-function pluralRu(n: number, one: string, few: string, many: string): string {
+export function pluralRu(n: number, one: string, few: string, many: string): string {
   const a = Math.abs(n) % 100;
   const b = a % 10;
   if (a > 10 && a < 20) return many;
@@ -62,6 +62,14 @@ export function levelDeltaLabel(currentTotal: number, otherTotal: number, isSele
 }
 
 /** Как в прототипе routes.js (`moneyShort`). */
+export function pluralLevels(n: number): string {
+  return pluralRu(n, "уровень", "уровня", "уровней");
+}
+
+export function pluralCustomItems(n: number): string {
+  return pluralRu(n, "свой пункт", "своих пункта", "своих пунктов");
+}
+
 export function moneyShort(n: number): string {
   if (n >= 1e6) {
     return `${(Math.round(n / 1e5) / 10).toLocaleString("ru-RU")} млн ₽`;

@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { RepairProjectsNewWorkspace } from "./RepairProjectsNewWorkspace";
 import type {
   RepairCalculatorRef,
@@ -209,6 +209,35 @@ describe("RepairProjectsNewWorkspace", () => {
     await waitFor(() => expect(screen.getByTestId("rt-wiz-plan")).toBeTruthy());
     await waitFor(() => expect(postRepairEstimate).toHaveBeenCalled());
     expect(screen.getByTestId("rt-plan-sum")).toHaveTextContent("900");
+  });
+
+  it("does not repeat estimate while idle on step 2", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await screen.findByTestId("rt-wizard");
+    await completeObjectQuestions(user);
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-plan")).toBeTruthy());
+    const settledCalls = postRepairEstimate.mock.calls.length;
+    vi.advanceTimersByTime(3500);
+    expect(postRepairEstimate.mock.calls.length).toBe(settledCalls);
+    vi.useRealTimers();
+  });
+
+  it("shows validation when new customer has no name", async () => {
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    await screen.findByTestId("rt-wizard");
+    const user = userEvent.setup();
+    await completeObjectQuestions(user);
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-plan")).toBeTruthy());
+    await user.click(screen.getByTestId("rt-wiz-next"));
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-est")).toBeTruthy());
+    await user.click(screen.getByTestId("rt-wiz-next"));
+    await waitFor(() => expect(screen.getByTestId("rt-finish-field")).toBeTruthy());
+    await user.click(screen.getByRole("button", { name: "Новый заказчик" }));
+    await user.click(screen.getByTestId("rt-wiz-create"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Укажите имя заказчика");
+    expect(createRepairProject).not.toHaveBeenCalled();
   });
 
   it("shows 400 error from create and prevents duplicate POST on double click", async () => {

@@ -48,10 +48,12 @@ export async function fetchNavigatorRef(
 
 export async function postRepairEstimate(
   body: RepairEstimateRequest,
+  options?: { signal?: AbortSignal },
 ): Promise<RepairEstimateResponse> {
   const wire = await remcardFetch<EstimateWire>(ESTIMATE_PATH, {
     method: "POST",
     body,
+    signal: options?.signal,
   });
   return mapEstimateWire(wire);
 }

@@ -194,7 +194,9 @@ describe("RepairProjectsListWorkspace", () => {
   it("shows success banner when ?created= query is present", async () => {
     fetchRepairProjects.mockResolvedValue(demoList());
     renderWorkspace("?created=Квартира%2064%20м²");
-    expect(await screen.findByTestId("rt-created-banner")).toHaveTextContent("Квартира 64 м²");
+    const banner = await screen.findByTestId("rt-created-banner");
+    expect(banner).toHaveTextContent("Квартира 64 м²");
+    expect(banner).toHaveTextContent("План взят из расчёта");
   });
 
   it("shows empty filter message", async () => {

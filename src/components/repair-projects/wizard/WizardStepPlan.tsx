@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/Button";
-import { RtLucide } from "@/components/repair-projects/RtLucide";
+import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RtField, RtInput } from "@/components/repair-projects/RtField";
 import {
   displayCityLabel,
@@ -9,12 +9,13 @@ import {
 } from "@/lib/repair-projects/wizard-mapper";
 import {
   daysRu,
-  duration,
   durationRange,
   fmt,
   formatRub,
   levelDeltaLabel,
   moneyShort,
+  pluralCustomItems,
+  pluralLevels,
   signRub,
 } from "@/lib/repair-projects/format";
 import { WizardPlanConditions } from "@/components/repair-projects/wizard/WizardPlanConditions";
@@ -88,7 +89,8 @@ export function WizardStepPlan({
   onExclDraftChange,
 }: Props) {
   const cur = estimate.comparison.find((c) => c.id === obj.segment);
-  const placeholder = estimate.defaultName || objName(obj, calc.cities);
+  const placeholder = estimate.defaultName || objName(obj, calc.cities, calc.rooms);
+  const customLines = obj.custom.filter((c) => c.on);
   const displayTotal = estimate.displayTotal;
   const changed = estimate.planChanged;
   const touched = estimate.planTouched;
@@ -104,7 +106,7 @@ export function WizardStepPlan({
           <small>{estimate.objectSummary}</small>
         </div>
         <button type="button" className="btn rt-btn-sm" onClick={onEditAnswers}>
-          <RtLucide name="pencil" /> Изменить ответы
+          <RtIconByName name="pencil" /> Изменить ответы
         </button>
       </div>
 
@@ -128,22 +130,20 @@ export function WizardStepPlan({
           onClick={onToggleLevels}
         >
           <span className="rt-ico">
-            <RtLucide name="layers" />
+            <RtIconByName name="layers" />
           </span>
           <span className="rt-levelbar-main">
             <small>Уровень ремонта</small>
             <b>
               {cur?.label ?? estimate.segment} · {moneyShort(cur?.total ?? estimate.total)}
             </b>
-            <small>
-              {cur ? `${fmt(cur.perM2)} ₽/м² · ${duration(cur.days)}` : ""}
-            </small>
+            <small>{cur ? `${fmt(cur.perM2)} ₽/м² · ${cur.daysLabel ?? ""}` : ""}</small>
           </span>
           <span className="rt-levelbar-cta">
             {levelsOpen
               ? "Свернуть сравнение"
-              : `Сравнить ${estimate.comparison.length} уровней и выбрать другой`}
-            <RtLucide name={levelsOpen ? "chevron-up" : "chevron-down"} />
+              : `Сравнить ${estimate.comparison.length} ${pluralLevels(estimate.comparison.length)} и выбрать другой`}
+            <RtIconByName name={levelsOpen ? "chevron-up" : "chevron-down"} />
           </span>
         </button>
         {levelsOpen ? (
@@ -163,7 +163,7 @@ export function WizardStepPlan({
                   >
                     <b>{c.label}</b>
                     <span className="rt-level-m2">{fmt(c.perM2)} ₽/м²</span>
-                    <span className="rt-level-days">{duration(c.days)}</span>
+                    <span className="rt-level-days">{c.daysLabel ?? daysRu(c.days)}</span>
                     <span className="rt-level-sum">
                       <strong>{moneyShort(c.total)}</strong>
                       <small>
@@ -201,6 +201,8 @@ export function WizardStepPlan({
             const base = plan.own[bar.id] ?? bar.base;
             const lineTotal = bar.total;
             const on = planOpenStageId === bar.id;
+            const itemsSum = items.reduce((acc, item) => acc + item.sum, 0);
+            const hasOwnSum = Object.prototype.hasOwnProperty.call(plan.own, bar.id);
             return (
               <li
                 key={bar.id}
@@ -209,7 +211,7 @@ export function WizardStepPlan({
                 data-rt-stage={bar.id}
               >
                 <span className="rt-ico">
-                  <RtLucide name={bar.icon ?? stageMeta(navigator, bar.id)?.icon ?? "circle"} />
+                  <RtIconByName name={bar.icon ?? stageMeta(navigator, bar.id)?.icon ?? "circle"} />
                 </span>
                 <span className="rt-planbar-name">
                   <strong>
@@ -219,9 +221,7 @@ export function WizardStepPlan({
                     {[
                       daysRu(bar.days),
                       own ? `своя сумма, по калькулятору ${moneyShort(bar.calcTotal)}` : "",
-                      items.length
-                        ? `+ ${items.length} ${items.length === 1 ? "свой пункт" : "своих пункта"}`
-                        : "",
+                      items.length ? `+ ${items.length} ${pluralCustomItems(items.length)}` : "",
                     ]
                       .filter(Boolean)
                       .join(" · ")}
@@ -244,18 +244,18 @@ export function WizardStepPlan({
                     else onPlanOpenStage(bar.id);
                   }}
                 >
-                  <RtLucide name={on ? "check" : "pencil"} />
+                  <RtIconByName name={on ? "check" : "pencil"} />
                   <span>{on ? "Сохранить" : "Изменить"}</span>
                 </button>
                 {on ? (
                   <div className="rt-planedit" data-testid="rt-plan-editor">
-                    <a href={`#stage-${bar.id}`} id={`stage-${bar.id}`} />
                     <div className="rt-planedit-sum">
                       <RtField label="Сумма этапа, ₽">
                         <RtInput
                           className="rt-num"
                           inputMode="numeric"
                           value={String(base)}
+                          placeholder={String(bar.calcTotal)}
                           onChange={(e) => {
                             const raw = Number(e.target.value.replace(/\s/g, "")) || 0;
                             onPlanChange({
@@ -266,12 +266,30 @@ export function WizardStepPlan({
                         />
                       </RtField>
                       <p>
-                        По калькулятору {formatRub(bar.calcTotal)}: работы {formatRub(bar.work)}, материалы{" "}
+                        Поставьте свою сумму, если считаете иначе. По калькулятору{" "}
+                        {formatRub(bar.calcTotal)}: работы {formatRub(bar.work)}, материалы{" "}
                         {formatRub(bar.material)}.
+                        {hasOwnSum ? (
+                          <>
+                            {" "}
+                            <button
+                              type="button"
+                              className="linkbtn"
+                              onClick={() => {
+                                const { [bar.id]: _omit, ...rest } = plan.own;
+                                onPlanChange({ ...plan, own: rest });
+                              }}
+                            >
+                              Вернуть сумму калькулятора
+                            </button>
+                          </>
+                        ) : null}
                       </p>
                     </div>
                     <div className="rt-planedit-items">
-                      <p className="rt-label">Свои пункты этапа</p>
+                      <p className="rt-label">
+                        Свои пункты этапа{items.length ? ` (${items.length})` : ""}
+                      </p>
                       {items.map((item) => (
                         <div key={item.id} className="rt-planitem" data-testid="rt-plan-item">
                           <span>{item.label}</span>
@@ -290,7 +308,7 @@ export function WizardStepPlan({
                               })
                             }
                           >
-                            <RtLucide name="x" />
+                            <RtIconByName name="x" />
                           </button>
                         </div>
                       ))}
@@ -299,6 +317,7 @@ export function WizardStepPlan({
                           <RtInput
                             value={planDraft.label}
                             maxLength={60}
+                            placeholder="Например, ниша под технику"
                             onChange={(e) =>
                               onPlanDraftChange({ ...planDraft, label: e.target.value, err: "" })
                             }
@@ -309,6 +328,7 @@ export function WizardStepPlan({
                             className="rt-num"
                             inputMode="numeric"
                             value={planDraft.sum}
+                            placeholder="25 000"
                             onChange={(e) =>
                               onPlanDraftChange({ ...planDraft, sum: e.target.value, err: "" })
                             }
@@ -350,11 +370,61 @@ export function WizardStepPlan({
                       ) : null}
                     </div>
                     <div className="rt-planedit-total">
-                      <span>Итого по этапу</span>
+                      <span>
+                        {items.length
+                          ? `Итого по этапу: ${formatRub(bar.calcTotal)} + свои пункты ${formatRub(itemsSum)}`
+                          : "Итого по этапу"}
+                      </span>
                       <b>{formatRub(lineTotal)}</b>
+                    </div>
+                    <div className="rt-planedit-foot">
+                      <small>
+                        <RtIconByName name="check" />
+                        Сумма и пункты попадут в план и в коммерческое предложение.
+                      </small>
+                      <div className="row">
+                        {planBars[k + 1] ? (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={() => onPlanOpenStage(planBars[k + 1]!.id)}
+                          >
+                            Сохранить и к этапу «{planBars[k + 1]!.name ?? stageMeta(navigator, planBars[k + 1]!.id)?.title}»
+                          </Button>
+                        ) : null}
+                        <Button type="button" onClick={() => onPlanOpenStage(null)}>
+                          Сохранить и закрыть
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 ) : null}
+              </li>
+            );
+          })}
+          {customLines.map((c) => {
+            const pct =
+              displayTotal > 0 ? Math.max(1, Math.round((c.sum / displayTotal) * 100)) : 0;
+            return (
+              <li
+                key={c.id}
+                className="rt-planbar rt-planbar--custom"
+                data-testid="rt-planbar-custom"
+              >
+                <span className="rt-ico">
+                  <RtIconByName name="circle" />
+                </span>
+                <span className="rt-planbar-name">
+                  <strong>{c.label}</strong>
+                  <small>свой пункт ко всему ремонту</small>
+                </span>
+                <span className="rt-planbar-track" aria-hidden="true">
+                  <i style={{ width: `${Math.max(3, pct)}%` }} />
+                </span>
+                <span className="rt-planbar-sum">
+                  <strong>{moneyShort(c.sum)}</strong>
+                  <small>{pct} %</small>
+                </span>
               </li>
             );
           })}
@@ -422,7 +492,7 @@ export function WizardStepPlan({
           <ul className="rt-plan-list">
             {estimate.factors.map((f) => (
               <li key={f}>
-                <RtLucide name="trending-up" />
+                <RtIconByName name="trending-up" />
                 <span>{f}</span>
               </li>
             ))}
