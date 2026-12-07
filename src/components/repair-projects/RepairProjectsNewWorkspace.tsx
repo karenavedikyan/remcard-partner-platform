@@ -21,8 +21,9 @@ import { repairProjectAfterCreatePath } from "@/lib/repair-projects/routes";
 import {
   buildCreatePayload,
   buildEstimateDepsKey,
-  buildEstimateRequest,
+  buildEstimateRequestByMode,
   defaultSpecializationKind,
+  resolveEstimateRequestMode,
   freshWizardState,
   objReady,
   presetWorks,
@@ -36,6 +37,7 @@ import {
 } from "@/lib/repair-projects/wizard-mapper";
 import type {
   RepairCalculatorRef,
+  RepairEstimateResponse,
   RepairNavigatorRef,
   RepairWizardState,
   WizardClientOption,
@@ -63,6 +65,13 @@ function scrollWizardIntoView(el: HTMLElement | null) {
   }
 }
 
+function flushFocusedInput() {
+  const el = document.activeElement;
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+    el.blur();
+  }
+}
+
 function PlanStepSkeleton() {
   return (
     <div className="rt-plan rt-plan--loading" data-testid="rt-wiz-plan-loading" aria-busy="true">
@@ -82,6 +91,8 @@ export function RepairProjectsNewWorkspace(_props: Props) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [estimateLoading, setEstimateLoading] = useState(false);
+  const [segmentComparison, setSegmentComparison] =
+    useState<RepairEstimateResponse | null>(null);
   const [wqAutoAfterPick, setWqAutoAfterPick] = useState(false);
   const estimateTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const estimateSeq = useRef(0);
@@ -127,14 +138,16 @@ export function RepairProjectsNewWorkspace(_props: Props) {
     [calc, state.obj],
   );
 
-  const estimateDepsKey = useMemo(
-    () => (calc ? buildEstimateDepsKey(state, calc, state.step) : ""),
-    [calc, state.obj, state.plan, state.step],
-  );
+  const estimateDepsKey = useMemo(() => {
+    if (!calc) return "";
+    const snapshot = stateRef.current;
+    return buildEstimateDepsKey(snapshot, calc, snapshot.step);
+  }, [calc, state.obj, state.plan, state.step]);
 
   const refreshEstimate = useCallback(
     async (depsKey: string, snapshot: RepairWizardState) => {
       if (!calc || !depsKey) {
+        setSegmentComparison(null);
         setState((s) => ({ ...s, estimate: null }));
         setEstimateLoading(false);
         return;
@@ -143,18 +156,26 @@ export function RepairProjectsNewWorkspace(_props: Props) {
       estimateAbort.current?.abort();
       const ac = new AbortController();
       estimateAbort.current = ac;
+      const mode = resolveEstimateRequestMode(snapshot, calc, snapshot.step);
       setEstimateLoading(true);
       try {
-        const estimate = await postRepairEstimate(buildEstimateRequest(snapshot, calc), {
-          signal: ac.signal,
-        });
+        const estimate = await postRepairEstimate(
+          buildEstimateRequestByMode(snapshot, calc, mode),
+          { signal: ac.signal },
+        );
         if (!isLatestEstimateSeq(seq, estimateSeq.current)) return;
-        setState((s) => ({
-          ...s,
-          estimate,
-          name: s.nameTouched ? s.name : estimate.defaultName ?? s.name,
-          error: "",
-        }));
+        if (mode === "segment-preview") {
+          setSegmentComparison(estimate);
+          setState((s) => ({ ...s, error: "" }));
+        } else {
+          setSegmentComparison(null);
+          setState((s) => ({
+            ...s,
+            estimate,
+            name: s.nameTouched ? s.name : estimate.defaultName ?? s.name,
+            error: "",
+          }));
+        }
       } catch (caught) {
         if (caught instanceof DOMException && caught.name === "AbortError") return;
         if (!isLatestEstimateSeq(seq, estimateSeq.current)) return;
@@ -162,6 +183,9 @@ export function RepairProjectsNewWorkspace(_props: Props) {
           caught instanceof RemcardApiError && caught.status === 400
             ? caught.message
             : "Не удалось пересчитать смету. Повторите.";
+        if (mode === "segment-preview") {
+          setSegmentComparison(null);
+        }
         setState((s) => ({ ...s, error: message }));
       } finally {
         if (seq === estimateSeq.current) setEstimateLoading(false);
@@ -171,9 +195,10 @@ export function RepairProjectsNewWorkspace(_props: Props) {
   );
 
   useEffect(() => {
-    if (!calc || (state.step !== 1 && state.step !== 2)) return;
+    if (!calc || state.step > 3) return;
     if (estimateTimer.current) clearTimeout(estimateTimer.current);
     if (!estimateDepsKey) {
+      setSegmentComparison(null);
       setState((s) => ({ ...s, estimate: null }));
       setEstimateLoading(false);
       return;
@@ -204,10 +229,12 @@ export function RepairProjectsNewWorkspace(_props: Props) {
   }, [state.step, state.q]);
 
   const goToStep = (step: RepairWizardState["step"]) => {
+    flushFocusedInput();
     setState((s) => ({ ...s, step, error: "" }));
   };
 
   const finishQuestions = () => {
+    flushFocusedInput();
     if (!calc || !objReady(state.obj, calc.cities)) return;
     setState((s) => ({ ...s, step: 2, error: "" }));
   };
@@ -275,7 +302,10 @@ export function RepairProjectsNewWorkspace(_props: Props) {
       ? state.works ?? presetWorks(state, navigator, calc)
       : state.works ?? new Set<string>();
 
-  const planStepReady = state.step === 2 && state.estimate && !estimateLoading;
+  const planStepReady = state.step === 2 && !!state.estimate;
+  const segmentQuestionActive = visible[state.q]?.id === "segment";
+  const hideGlobalErrorForSegmentPreview =
+    state.step === 1 && segmentQuestionActive && !state.obj.segment && !!state.error;
 
   return (
     <>
@@ -312,7 +342,11 @@ export function RepairProjectsNewWorkspace(_props: Props) {
               calc={calc}
               obj={state.obj}
               qIndex={state.q}
-              estimatePreview={state.estimate}
+              estimatePreview={state.obj.segment ? state.estimate : null}
+              segmentComparison={segmentComparison}
+              segmentError={
+                segmentQuestionActive && !state.obj.segment ? state.error : ""
+              }
               wqAutoAfterPick={wqAutoAfterPick}
               onObjChange={(patch) => {
                 manualQuestionNav.current = false;
@@ -367,6 +401,7 @@ export function RepairProjectsNewWorkspace(_props: Props) {
           {state.step === 2 && !planStepReady ? <PlanStepSkeleton /> : null}
 
           {planStepReady ? (
+            <div className="rt-plan-wrap" aria-busy={estimateLoading || undefined}>
             <WizardStepPlan
               calc={calc}
               navigator={
@@ -418,6 +453,7 @@ export function RepairProjectsNewWorkspace(_props: Props) {
               onExclOpen={(exclOpen) => setState((s) => ({ ...s, exclOpen }))}
               onExclDraftChange={(exclDraft) => setState((s) => ({ ...s, exclDraft }))}
             />
+            </div>
           ) : null}
 
           {state.step === 3 && state.estimate && navigator ? (
@@ -499,7 +535,7 @@ export function RepairProjectsNewWorkspace(_props: Props) {
             />
           ) : null}
 
-          {state.error ? (
+          {state.error && !hideGlobalErrorForSegmentPreview ? (
             <p className="field-error" role="alert">
               {state.error}
             </p>
@@ -519,8 +555,9 @@ export function RepairProjectsNewWorkspace(_props: Props) {
                   type="button"
                   variant={state.step === 2 ? "secondary" : "primary"}
                   data-testid="rt-wiz-next"
-                  disabled={state.step === 2 && !planStepReady}
+                  disabled={state.step === 2 && !state.estimate}
                   onClick={() => {
+                    flushFocusedInput();
                     if (state.step === 3 && works.size === 0) {
                       setState((s) => ({
                         ...s,

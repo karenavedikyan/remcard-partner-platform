@@ -38,6 +38,8 @@ type Props = {
   obj: CalculatorObjectAnswers;
   qIndex: number;
   estimatePreview: RepairEstimateResponse | null;
+  segmentComparison: RepairEstimateResponse | null;
+  segmentError?: string;
   wqAutoAfterPick: boolean;
   onObjChange: (patch: Partial<CalculatorObjectAnswers>) => void;
   onCustomChange: (custom: CalculatorObjectAnswers["custom"]) => void;
@@ -83,6 +85,8 @@ export function WizardStepQuestions({
   obj,
   qIndex,
   estimatePreview,
+  segmentComparison,
+  segmentError = "",
   wqAutoAfterPick,
   onObjChange,
   onCustomChange,
@@ -373,27 +377,35 @@ export function WizardStepQuestions({
           ) : null}
 
           {q?.id === "segment" ? (
-            <div className="rt-picks rt-picks--2">
-              {calc.segments.map((s) => (
-                <RtPick
-                  key={s.id}
-                  pressed={obj.segment === s.id}
-                  onClick={() => onObjChange({ segment: s.id })}
-                >
-                  {s.popular ? <span className="pill accent">Чаще всего</span> : null}
-                  <b className="rt-pick-lg">{s.label}</b>
-                  <span>{s.desc}</span>
-                  {estimatePreview?.comparison.find((c) => c.id === s.id) ? (
-                    <strong>
-                      ≈ {moneyShort(estimatePreview.comparison.find((c) => c.id === s.id)!.total)}
-                      {estimatePreview.comparison.find((c) => c.id === s.id)!.daysLabel
-                        ? ` · ${estimatePreview.comparison.find((c) => c.id === s.id)!.daysLabel}`
-                        : ""}
-                    </strong>
-                  ) : null}
-                </RtPick>
-              ))}
-            </div>
+            <>
+              <div className="rt-picks rt-picks--2">
+                {calc.segments.map((s) => {
+                  const row = segmentComparison?.comparison.find((c) => c.id === s.id);
+                  return (
+                    <RtPick
+                      key={s.id}
+                      pressed={obj.segment === s.id}
+                      onClick={() => onObjChange({ segment: s.id })}
+                    >
+                      {s.popular ? <span className="pill accent">Чаще всего</span> : null}
+                      <b className="rt-pick-lg">{s.label}</b>
+                      <span>{s.desc}</span>
+                      {row ? (
+                        <strong>
+                          ≈ {moneyShort(row.total)}
+                          {row.daysLabel ? ` · ${row.daysLabel}` : ""}
+                        </strong>
+                      ) : null}
+                    </RtPick>
+                  );
+                })}
+              </div>
+              {segmentError ? (
+                <p className="field-error" role="alert">
+                  {segmentError}
+                </p>
+              ) : null}
+            </>
           ) : null}
 
           {q?.id === "style" ? (
@@ -439,7 +451,13 @@ export function WizardStepQuestions({
                     }
                   }}
                 >
-                  {optAll ? "Снять все" : "Выбрать все"}
+                  {optAll ? (
+                    "Снять все"
+                  ) : (
+                    <>
+                      Выбрать все <RtIconByName name="check-check" />
+                    </>
+                  )}
                 </button>
               </div>
               <div className="rt-picks rt-picks--2">
@@ -507,7 +525,7 @@ export function WizardStepQuestions({
               </div>
               <div className="rt-custom" data-testid="rt-custom">
                 <p className="rt-label">Свой пункт</p>
-                <div className="rt-custom-form">
+                <div className="rt-custom-form rt-custom-form--dashed">
                   <RtField label="Что добавить">
                     <RtInput
                       type="text"
@@ -540,6 +558,7 @@ export function WizardStepQuestions({
                   </RtField>
                   <Button
                     type="button"
+                    variant="secondary"
                     data-testid="rt-custom-add"
                     onClick={() => {
                       const label = obj.customDraft.label.trim();
@@ -558,10 +577,19 @@ export function WizardStepQuestions({
                         { id: `c-${Date.now()}`, label, sum, on: true },
                       ]);
                       onObjChange({ customDraft: { label: "", sum: "", err: "" } });
+                      requestAnimationFrame(() =>
+                        document
+                          .querySelector<HTMLInputElement>('[data-testid="rt-custom-add-label"]')
+                          ?.focus(),
+                      );
                     }}
                   >
-                    Добавить
+                    Добавить <RtIconByName name="plus" />
                   </Button>
+                  <p className="muted rt-opt-foot">
+                    Сумма прибавится к расчёту целиком: работы и материалы вместе. Пункт увидите в
+                    «Расчёте всего ремонта».
+                  </p>
                 </div>
                 {customErr ? (
                   <p className="field-error" role="alert">
@@ -569,10 +597,6 @@ export function WizardStepQuestions({
                   </p>
                 ) : null}
               </div>
-              <p className="muted rt-opt-foot">
-                Сумма прибавится к расчёту целиком: работы и материалы вместе. Пункт увидите в
-                «Расчёте всего ремонта».
-              </p>
             </>
           ) : null}
 
@@ -627,9 +651,9 @@ export function WizardStepQuestions({
               <button type="button" className="linkbtn" data-testid="rt-wq-skip-all" onClick={onSkipAll}>
                 Сразу к расчёту
               </button>
-              <Button type="button" variant="secondary" data-testid="rt-wq-skip" onClick={onSkip}>
+              <button type="button" className="linkbtn" data-testid="rt-wq-skip" onClick={onSkip}>
                 Пропустить
-              </Button>
+              </button>
             </>
           ) : null}
           {showNext ? (

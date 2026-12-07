@@ -362,19 +362,48 @@ export function buildCalculatorAnswers(state: RepairWizardState): CalculatorObje
   };
 }
 
+export type EstimateFetchMode = "none" | "segment-preview" | "full";
+
+export function resolveEstimateRequestMode(
+  state: RepairWizardState,
+  calc: RepairCalculatorRef,
+  step: RepairWizardState["step"],
+): EstimateFetchMode {
+  if (
+    step === 1 &&
+    !state.obj.segment &&
+    objReadyForSegmentComparison(state.obj, calc.cities)
+  ) {
+    return "segment-preview";
+  }
+  if (objReady(state.obj, calc.cities)) return "full";
+  return "none";
+}
+
 export function buildEstimateDepsKey(
   state: RepairWizardState,
   calc: RepairCalculatorRef,
   step: RepairWizardState["step"],
 ): string {
-  const preview =
-    step === 1 &&
-    !state.obj.segment &&
-    objReadyForSegmentComparison(state.obj, calc.cities);
-  if (!objReady(state.obj, calc.cities) && !preview) return "";
-  return JSON.stringify(
-    buildEstimateRequest(state, calc, { segmentFallback: preview }),
-  );
+  const mode = resolveEstimateRequestMode(state, calc, step);
+  if (mode === "none") return "";
+  return JSON.stringify({
+    mode,
+    selectedSegment: state.obj.segment,
+    request: buildEstimateRequest(state, calc, {
+      segmentFallback: mode === "segment-preview",
+    }),
+  });
+}
+
+export function buildEstimateRequestByMode(
+  state: RepairWizardState,
+  calc: RepairCalculatorRef,
+  mode: EstimateFetchMode,
+): RepairEstimateRequest {
+  return buildEstimateRequest(state, calc, {
+    segmentFallback: mode === "segment-preview",
+  });
 }
 
 export function buildEstimateRequest(
