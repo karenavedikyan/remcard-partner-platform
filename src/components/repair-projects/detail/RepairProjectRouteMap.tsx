@@ -91,7 +91,7 @@ export function RepairProjectRouteMap({ r, navigator }: Props) {
               >
                 {m ? (
                   <Link
-                    href={repairProjectStagePath(r.id, st.id, "tasks")}
+                    href={repairProjectStagePath(r.id, st.id)}
                     data-testid={`rt-line-${st.id}`}
                   >
                     {inner}
@@ -129,7 +129,7 @@ export function RepairProjectRouteMap({ r, navigator }: Props) {
       </div>
       <ul className="rt-miles" data-testid="rt-miles">
         {miles.map((m) => (
-          <li key={m.label} className={m.got ? "is-got" : ""}>
+          <li key={m.label} className={`rt-mile${m.got ? " is-got" : ""}`}>
             <span>
               <RtIconByName name={m.got ? m.icon : "lock"} />
             </span>

@@ -58,7 +58,7 @@ export function RepairProjectRouteNow({ r, viewer, navigator }: Props) {
               <span key={st.stageL1Id}>
                 {i ? ", " : ""}
                 <Link
-                  href={repairProjectStagePath(r.id, st.stageL1Id, "tasks")}
+                  href={repairProjectStagePath(r.id, st.stageL1Id)}
                   className="linkbtn"
                 >
                   {st.name} · {st.progress}%

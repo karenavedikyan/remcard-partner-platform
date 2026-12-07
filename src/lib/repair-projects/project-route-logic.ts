@@ -372,7 +372,7 @@ export function routeNowEyebrow(
   total: number,
 ): string {
   const k = index + 1;
-  const suffix = total > 1 ? ` · этап ${k} из ${total}` : "";
+  const suffix = ` · этап ${k} из ${total}`;
   if (stage.status === "todo") return `Следующий этап${suffix}`;
   if (stage.status === "review") return `Этап на приёмке${suffix}`;
   return `Сейчас в работе${suffix}`;
@@ -388,6 +388,10 @@ export function routeNowCta(
     return { label: "Открыть этап", icon: "arrow-right", primary: false };
   }
   const tasks = activeTasks(stage);
+  const open = tasks.filter((t) => !t.done);
+  if (tasks.length && !open.length) {
+    return { label: "Открыть этап", icon: "arrow-right", primary: false };
+  }
   const doneCount = tasks.filter((t) => t.done).length;
   if (doneCount > 0) {
     return { label: "Продолжить этап", icon: "arrow-right", primary: true };

@@ -25,7 +25,7 @@ export function RepairProjectStagesTab({ r, viewer, navigator }: Props) {
   const leadId = r.members.find((m) => m.role === "lead")?.id ?? viewer.memberId;
 
   return (
-    <div data-testid="rt-tab-body-stages">
+    <div>
       <div className="rt-toolbar">
         <p className="muted">
           Мои этапы — часть проекта, за которую отвечаете вы. Внутри этапа видно, кто делает каждую
@@ -51,7 +51,7 @@ export function RepairProjectStagesTab({ r, viewer, navigator }: Props) {
               data-testid={`rt-stage-${st.stageL1Id}`}
             >
               <Link
-                href={repairProjectStagePath(r.id, st.stageL1Id, "tasks")}
+                href={repairProjectStagePath(r.id, st.stageL1Id)}
                 className="rt-card-open"
                 aria-label={`Открыть этап ${st.name}`}
               />

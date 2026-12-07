@@ -359,6 +359,24 @@ const stubServer = createServer(async (request, response) => {
     return;
   }
 
+  const repairProjectDetail = /^\/api\/pro\/repair-projects\/([^/]+)$/.exec(url.pathname);
+  if (repairProjectDetail && request.method === "GET") {
+    const id = repairProjectDetail[1]!;
+    if (id === "reference" || id === "estimate") {
+      response.writeHead(404, { "content-type": "application/json" });
+      response.end(JSON.stringify({ error: "not found" }));
+      return;
+    }
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end(
+      JSON.stringify({
+        r: { id, name: "Stub project", progress: 0, stages: [] },
+        viewer: { userId: "u", memberId: "m", role: "lead", isLead: true },
+      }),
+    );
+    return;
+  }
+
   if (url.pathname === "/api/pro/repair-projects" && request.method === "POST") {
     response.writeHead(201, { "content-type": "application/json" });
     response.end(JSON.stringify({ r: { id: "pr-stub", name: "Тестовый проект" }, viewer: {} }));
@@ -491,7 +509,15 @@ describe("remcard proxy transport checks", () => {
       true,
     );
     assert.equal(isAllowedProxyRoute("POST", "/api/pro/repair-projects/estimate"), true);
-    assert.equal(isAllowedProxyRoute("GET", "/api/pro/repair-projects/x"), false);
+    assert.equal(isAllowedProxyRoute("GET", "/api/pro/repair-projects/pr-abc123"), true);
+    assert.equal(isAllowedProxyRoute("PATCH", "/api/pro/repair-projects/pr-abc123"), false);
+    assert.equal(isAllowedProxyRoute("DELETE", "/api/pro/repair-projects/pr-abc123"), false);
+    assert.equal(
+      isAllowedProxyRoute("GET", "/api/pro/repair-projects/pr-abc123/stages"),
+      false,
+    );
+    assert.equal(isAllowedProxyRoute("GET", "/api/pro/repair-projects/reference"), false);
+    assert.equal(isAllowedProxyRoute("GET", "/api/pro/repair-projects/estimate"), false);
     assert.equal(isAllowedProxyRoute("DELETE", "/api/pro/repair-projects"), false);
     assert.equal(
       isAllowedProxyRoute("GET", "/api/pro/organization/partner-products/access"),
@@ -1178,6 +1204,23 @@ describe("remcard proxy transport checks", () => {
     });
 
     assert.equal(response.headers.get("set-cookie"), null);
+  });
+
+  it("proxies GET repair-project detail by id", async () => {
+    const result = await proxyRemcardRequest({
+      method: "GET",
+      pathname: "/api/pro/repair-projects/cm-stub-id",
+      search: "",
+      contentType: null,
+      cookieHeader: "remcard-token=abc",
+      origin: null,
+    });
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.equal(result.status, 200);
+      const payload = JSON.parse(new TextDecoder().decode(result.body)) as { r: { id: string } };
+      assert.equal(payload.r.id, "cm-stub-id");
+    }
   });
 
   it("proxies GET repair-projects list", async () => {
