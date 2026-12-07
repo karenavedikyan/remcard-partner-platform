@@ -2,18 +2,24 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { RemcardApiError } from "@/lib/api-client";
 import { fetchRepairProjects } from "@/lib/repair-projects/api";
 import { filterRepairProjects } from "@/lib/repair-projects/card-copy";
+import {
+  REPAIR_PROJECTS_PAGE_DESCRIPTION,
+  REPAIR_PROJECTS_PAGE_TITLE,
+} from "@/lib/repair-projects/copy";
 import type {
   RepairProjectListFilter,
   RepairProjectListResponse,
 } from "@/lib/repair-projects/types";
 import { RepairProjectCard } from "@/components/repair-projects/RepairProjectCard";
+import { RepairProjectsListSkeleton } from "@/components/repair-projects/RepairProjectsListSkeleton";
 import { RepairProjectsOnboarding } from "@/components/repair-projects/RepairProjectsOnboarding";
 import { RtIconPlus } from "@/components/repair-projects/RepairProjectIcons";
 import { RtTopTabs } from "@/components/repair-projects/RtTopTabs";
 import { Button } from "@/components/ui/Button";
+import { PageHeading } from "@/components/ui/PageHeading";
+import { Panel } from "@/components/ui/Panel";
 
 const FILTER_LABELS: Array<{ key: RepairProjectListFilter; label: string }> = [
   { key: "all", label: "Все" },
@@ -22,27 +28,30 @@ const FILTER_LABELS: Array<{ key: RepairProjectListFilter; label: string }> = [
   { key: "done", label: "Сданы" },
 ];
 
+const LOAD_ERROR_MESSAGE =
+  "Не удалось загрузить проекты. Проверьте соединение и повторите.";
+
 type LoadState = "loading" | "loaded" | "error";
 
-export function RepairProjectsListWorkspace() {
+type Props = {
+  pageEyebrow: string;
+};
+
+export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
   const [filter, setFilter] = useState<RepairProjectListFilter>("all");
   const [data, setData] = useState<RepairProjectListResponse | null>(null);
   const [loadState, setLoadState] = useState<LoadState>("loading");
-  const [error, setError] = useState("");
 
   const load = useCallback(async () => {
     setLoadState("loading");
-    setError("");
     try {
       const response = await fetchRepairProjects();
       setData(response);
       setLoadState("loaded");
     } catch (caught) {
+      void caught;
       setLoadState("error");
       setData(null);
-      setError(
-        caught instanceof RemcardApiError ? caught.message : "Не удалось загрузить проекты",
-      );
     }
   }, []);
 
@@ -56,57 +65,62 @@ export function RepairProjectsListWorkspace() {
   const emptyAll = loadState === "loaded" && projects.length === 0;
 
   return (
-    <div className="stack rt-section" data-testid="routes-section" data-rt-view="list">
-      <RtTopTabs active="routes" />
+    <>
+      <PageHeading
+        eyebrow={pageEyebrow}
+        title={REPAIR_PROJECTS_PAGE_TITLE}
+        description={REPAIR_PROJECTS_PAGE_DESCRIPTION}
+      />
+      <div className="stack rt-section" data-testid="routes-section" data-rt-view="list">
+        <RtTopTabs active="routes" />
 
-      {loadState === "loading" ? (
-        <p role="status">Загрузка проектов…</p>
-      ) : null}
+        {loadState === "loading" ? <RepairProjectsListSkeleton /> : null}
 
-      {loadState === "error" ? (
-        <div>
-          <p role="alert">{error}</p>
-          <Button variant="secondary" type="button" onClick={() => void load()}>
-            Повторить
-          </Button>
-        </div>
-      ) : null}
+        {loadState === "error" ? (
+          <Panel className="rt-error-panel">
+            <p role="alert">{LOAD_ERROR_MESSAGE}</p>
+            <Button variant="secondary" type="button" onClick={() => void load()}>
+              Повторить
+            </Button>
+          </Panel>
+        ) : null}
 
-      {loadState === "loaded" && emptyAll ? <RepairProjectsOnboarding /> : null}
+        {loadState === "loaded" && emptyAll ? <RepairProjectsOnboarding /> : null}
 
-      {loadState === "loaded" && !emptyAll ? (
-        <>
-          <div className="rt-toolbar rt-listbar">
-            <div className="rt-chips" role="group" aria-label="Фильтр проектов">
-              {FILTER_LABELS.map(({ key, label }) => (
-                <button
-                  key={key}
-                  type="button"
-                  className="rt-chip"
-                  aria-pressed={filter === key}
-                  onClick={() => setFilter(key)}
-                >
-                  {label} <b>{counts[key]}</b>
-                </button>
-              ))}
+        {loadState === "loaded" && !emptyAll ? (
+          <>
+            <div className="rt-toolbar rt-listbar">
+              <div className="rt-chips" role="group" aria-label="Фильтр проектов">
+                {FILTER_LABELS.map(({ key, label }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className="rt-chip"
+                    aria-pressed={filter === key}
+                    onClick={() => setFilter(key)}
+                  >
+                    {label} <b>{counts[key]}</b>
+                  </button>
+                ))}
+              </div>
+              <Link href="/projects/new" className="btn primary" data-testid="rt-new">
+                <RtIconPlus />
+                Создать проект
+              </Link>
             </div>
-            <Link href="/projects/new" className="btn primary" data-testid="rt-new">
-              <RtIconPlus />
-              Создать проект
-            </Link>
-          </div>
-          <div className="rt-list rt-list--rows" data-testid="rt-list">
-            {filtered.length > 0 ? (
-              filtered.map((project) => (
-                <RepairProjectCard key={project.id} project={project} />
-              ))
-            ) : (
-              <p className="muted">В этом фильтре проектов нет.</p>
-            )}
-          </div>
-          <p className="rt-listnote">В чужом проекте вы видите только свою часть.</p>
-        </>
-      ) : null}
-    </div>
+            <div className="rt-list rt-list--rows" data-testid="rt-list">
+              {filtered.length > 0 ? (
+                filtered.map((project) => (
+                  <RepairProjectCard key={project.id} project={project} />
+                ))
+              ) : (
+                <p className="muted">В этом фильтре проектов нет.</p>
+              )}
+            </div>
+            <p className="rt-listnote">В чужом проекте вы видите только свою часть.</p>
+          </>
+        ) : null}
+      </div>
+    </>
   );
 }

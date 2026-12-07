@@ -167,6 +167,8 @@ export default defineConfig({
       "src/lib/cabinet-nav/mode.test.ts",
       "src/lib/cabinet-nav/active.test.ts",
       "src/lib/business-nav/sections.test.ts",
+      "src/lib/repair-projects/**/*.test.ts",
+      "src/components/repair-projects/**/*.test.tsx",
       "src/lib/doorCalculator/**/*.test.ts",
       "src/lib/door-calculator/**/*.test.ts",
       "src/components/doorCalculator/**/*.test.tsx",

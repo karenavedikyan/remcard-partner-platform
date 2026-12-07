@@ -1,24 +1,29 @@
 import Link from "next/link";
+import {
+  REPAIR_PROJECTS_PAGE_DESCRIPTION,
+  REPAIR_PROJECTS_PAGE_TITLE,
+} from "@/lib/repair-projects/copy";
+import { PageHeading } from "@/components/ui/PageHeading";
+import { Panel } from "@/components/ui/Panel";
 
-export function RepairProjectsUnavailable() {
+type Props = {
+  pageEyebrow: string;
+};
+
+export function RepairProjectsUnavailable({ pageEyebrow }: Props) {
   return (
-    <section
-      style={{
-        marginTop: "1.5rem",
-        padding: "1.5rem",
-        borderRadius: "12px",
-        border: "1px solid var(--line)",
-        background: "var(--surface)",
-        maxWidth: "40rem",
-      }}
-      data-testid="repair-projects-unavailable"
-      role="status"
-    >
-      <h2 style={{ margin: "0 0 0.5rem", fontSize: "1.125rem" }}>Проекты</h2>
-      <p style={{ margin: 0, color: "var(--muted)" }}>Раздел недоступен для вашего профиля</p>
-      <p style={{ margin: "1rem 0 0" }}>
-        <Link href="/">Вернуться на главную</Link>
-      </p>
-    </section>
+    <div className="rt-section" data-testid="repair-projects-unavailable">
+      <PageHeading
+        eyebrow={pageEyebrow}
+        title={REPAIR_PROJECTS_PAGE_TITLE}
+        description={REPAIR_PROJECTS_PAGE_DESCRIPTION}
+      />
+      <Panel>
+        <p role="status">Раздел недоступен для вашего профиля</p>
+        <p>
+          <Link href="/">Вернуться на главную</Link>
+        </p>
+      </Panel>
+    </div>
   );
 }

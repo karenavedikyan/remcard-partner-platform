@@ -12,6 +12,12 @@ vi.mock("@/lib/repair-projects/api", () => ({
   fetchRepairProjects: () => fetchRepairProjects(),
 }));
 
+const PAGE_EYEBROW = "Специалист";
+
+function renderWorkspace() {
+  return render(<RepairProjectsListWorkspace pageEyebrow={PAGE_EYEBROW} />);
+}
+
 function demoList(): RepairProjectListResponse {
   return {
     counts: { all: 4, action: 1, active: 3, done: 1 },
@@ -101,20 +107,34 @@ describe("RepairProjectsListWorkspace", () => {
     fetchRepairProjects.mockReset();
   });
 
-  it("renders onboarding when list is empty", async () => {
+  it("renders page heading and onboarding when list is empty", async () => {
     fetchRepairProjects.mockResolvedValue({
       projects: [],
       counts: { all: 0, action: 0, active: 0, done: 0 },
     });
-    render(<RepairProjectsListWorkspace />);
+    renderWorkspace();
+    expect(screen.getByText(PAGE_EYEBROW)).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Проекты" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Ремонт объекта от старта до финиша: этапы, расчёты, команда и деньги.",
+      ),
+    ).toBeTruthy();
     expect(await screen.findByTestId("rt-empty")).toBeTruthy();
-    expect(screen.getByTestId("rt-top-routes")).toBeTruthy();
+    expect(screen.queryByTestId("rt-top-routes")).toBeNull();
     expect(screen.queryByTestId("es-show-demo")).toBeNull();
+  });
+
+  it("shows list skeleton while loading", () => {
+    fetchRepairProjects.mockReturnValue(new Promise(() => {}));
+    renderWorkspace();
+    expect(screen.getByTestId("rt-list-skeleton")).toBeTruthy();
+    expect(screen.getByText("Загрузка проектов", { selector: ".sr-only" })).toBeTruthy();
   });
 
   it("renders cards, filters, and footnote with data", async () => {
     fetchRepairProjects.mockResolvedValue(demoList());
-    render(<RepairProjectsListWorkspace />);
+    renderWorkspace();
     await screen.findByTestId("rt-list");
     expect(screen.getByTestId("rt-card-pr-alpha")).toBeTruthy();
     const foreign = screen.getByTestId("rt-card-pr-foreign");
@@ -140,19 +160,22 @@ describe("RepairProjectsListWorkspace", () => {
 
   it("shows estimate range and waiting status", async () => {
     fetchRepairProjects.mockResolvedValue(demoList());
-    render(<RepairProjectsListWorkspace />);
+    renderWorkspace();
     const card = await screen.findByTestId("rt-card-pr-estimate");
     expect(within(card).getByText(/180 тыс\. ₽ – 240 тыс\. ₽/)).toBeTruthy();
     expect(within(card).getByText("Смета у заказчика")).toBeTruthy();
-    expect(within(card).getByText(/до по расчёту 3–4 месяца/)).toBeTruthy();
+    expect(within(card).getByText("по расчёту 3–4 месяца")).toBeTruthy();
   });
 
-  it("shows error with retry", async () => {
+  it("shows generic error with retry and hides server message", async () => {
     fetchRepairProjects.mockRejectedValueOnce(new RemcardApiError(500, "Сбой сервиса"));
     fetchRepairProjects.mockResolvedValueOnce(demoList());
     const user = userEvent.setup();
-    render(<RepairProjectsListWorkspace />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Сбой сервиса");
+    renderWorkspace();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Не удалось загрузить проекты. Проверьте соединение и повторите.",
+    );
+    expect(screen.queryByText("Сбой сервиса")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Повторить" }));
     expect(await screen.findByTestId("rt-list")).toBeTruthy();
   });
@@ -163,7 +186,7 @@ describe("RepairProjectsListWorkspace", () => {
       projects: [demoList().projects.find((p) => p.id === "pr-done")!],
     });
     const user = userEvent.setup();
-    render(<RepairProjectsListWorkspace />);
+    renderWorkspace();
     await screen.findByTestId("rt-list");
     await user.click(screen.getByRole("button", { name: /^В работе/i }));
     expect(screen.getByText("В этом фильтре проектов нет.")).toBeTruthy();

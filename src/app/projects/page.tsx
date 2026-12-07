@@ -5,6 +5,7 @@ import { RepairProjectsListWorkspace } from "@/components/repair-projects/Repair
 import { RepairProjectsUnavailable } from "@/components/repair-projects/RepairProjectsUnavailable";
 import { fetchCabinetPresentationServer } from "@/lib/cabinet-presentation/server";
 import { repairProjectsNavVisible } from "@/lib/repair-projects/access";
+import { repairProjectsPageEyebrow } from "@/lib/repair-projects/copy";
 import { requireProPageUser } from "@/lib/session";
 import "@/components/repair-projects/repair-projects.global.css";
 
@@ -21,10 +22,15 @@ export default async function ProjectsPage() {
   const cookieHeader = (await headers()).get("cookie");
   const { presentation } = await fetchCabinetPresentationServer({ user, cookieHeader });
   const allowed = repairProjectsNavVisible(presentation);
+  const pageEyebrow = repairProjectsPageEyebrow(presentation.navMode);
 
   return (
     <CabinetShell returnTo={RETURN_PATH}>
-      {allowed ? <RepairProjectsListWorkspace /> : <RepairProjectsUnavailable />}
+      {allowed ? (
+        <RepairProjectsListWorkspace pageEyebrow={pageEyebrow} />
+      ) : (
+        <RepairProjectsUnavailable pageEyebrow={pageEyebrow} />
+      )}
     </CabinetShell>
   );
 }
