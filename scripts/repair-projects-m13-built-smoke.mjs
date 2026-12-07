@@ -102,6 +102,36 @@ function startMockBff(detailFixture) {
       });
       return;
     }
+    if (pathname === "/api/pro/repair-projects" && req.method === "GET") {
+      send(200, {
+        projects: [
+          {
+            id: detailFixture.r.id,
+            name: detailFixture.r.name,
+            state: detailFixture.r.state,
+            scope: detailFixture.r.scope,
+            viewerRole: "lead",
+            roleLabel: detailFixture.r.role,
+            leadName: "Smoke",
+            customerTitle: detailFixture.r.customer?.title ?? null,
+            currentStage: { id: "L1-0", name: "Диагностика", index: 1, total: 9 },
+            progress: detailFixture.r.progress,
+            total: detailFixture.r.estimateTotal,
+            totalKind: "estimate",
+            estimateRange: {
+              min: detailFixture.r.estimate.min,
+              max: detailFixture.r.estimate.max,
+            },
+            finishDate: detailFixture.r.finish,
+            finishLabel: null,
+            doneAt: null,
+            myMoves: 1,
+          },
+        ],
+        counts: { all: 1, action: 1, active: 1, done: 0 },
+      });
+      return;
+    }
     if (pathname === `/api/pro/repair-projects/${PROJECT_ID}` && req.method === "GET") {
       send(200, detailFixture);
       return;
@@ -286,6 +316,27 @@ async function main() {
     await openProject(pageNarrow, appOrigin, PROJECT_ID, "?created=Квартира+60");
     await pageNarrow.waitForSelector('[data-testid="rt-created-banner"]', { timeout: 10_000 });
     report.createdBanner = true;
+
+    await pageWide.goto(`${appOrigin}/projects`, { waitUntil: "domcontentloaded" });
+    await pageWide.waitForSelector('[data-testid="rt-list"], [data-testid="rt-empty"]', {
+      timeout: 20_000,
+    });
+    await pageWide.screenshot({
+      path: path.join(ARTIFACTS, "projects-list-1386-light.png"),
+      fullPage: true,
+    });
+    try {
+      await pageWide.goto(`${appOrigin}/projects/new`, { waitUntil: "domcontentloaded" });
+      await pageWide.waitForSelector('[data-testid="rt-wizard"]', { timeout: 45_000 });
+      await pageWide.screenshot({
+        path: path.join(ARTIFACTS, "projects-wizard-step1-1386-light.png"),
+        fullPage: true,
+      });
+      report.wizardStep1 = true;
+    } catch (wizardErr) {
+      report.wizardStep1 = false;
+      report.wizardError = wizardErr instanceof Error ? wizardErr.message : String(wizardErr);
+    }
 
     const stylesRows = Object.entries(report.styles)
       .map(([k, v]) => `| \`${k}\` | ${String(v).replace(/\|/g, "\\|")} |`)
