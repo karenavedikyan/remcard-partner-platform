@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { RepairProjectDetailWorkspace } from "@/components/repair-projects/RepairProjectDetailWorkspace";
-import { DETAIL_FIXTURE_ACTIVE } from "@/lib/repair-projects/detail-fixtures";
+import { DETAIL_FIXTURE_ACTIVE, DETAIL_FIXTURE_FRESH } from "@/lib/repair-projects/detail-fixtures";
 import type { RepairCalculatorRef, RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 import "@/components/repair-projects/repair-projects.global.css";
 
@@ -89,6 +89,15 @@ describe("RepairProjectDetailWorkspace", () => {
     expect(screen.getByTestId("rt-now")).toBeTruthy();
     expect(screen.getByTestId("rt-map")).toBeTruthy();
     expect(screen.getByTestId("rt-now-next")).toHaveTextContent(/Осмотреть вводы/);
+    expect(screen.queryByTestId("rt-actions")).toBeNull();
+  });
+
+  it("renders fresh project without customer or schedule in head meta", async () => {
+    fetchRepairProjectDetail.mockResolvedValue(DETAIL_FIXTURE_FRESH);
+    render(<RepairProjectDetailWorkspace projectId="fresh-project" />);
+    expect(await screen.findByTestId("rt-route")).toBeTruthy();
+    expect(screen.getByText("Заказчик не добавлен")).toBeTruthy();
+    expect(screen.getByText(/не задано/)).toBeTruthy();
     expect(screen.queryByTestId("rt-actions")).toBeNull();
   });
 
