@@ -1,0 +1,48 @@
+{
+  "cities": [
+    {
+      "id": "krasnodar",
+      "label": "Краснодар",
+      "description": "",
+      "cost": 1,
+      "time": 1
+    }
+  ],
+  "objectTypes": [
+    {
+      "id": "apartment-new",
+      "label": "Квартира в новостройке",
+      "full": "Квартира в новостройке",
+      "description": "",
+      "cost": 1,
+      "time": 1,
+      "icon": "building"
+    }
+  ],
+  "objectStages": [],
+  "segments": [
+    {
+      "id": "comfort",
+      "label": "Комфорт",
+      "description": "",
+      "basePerM2": 10000,
+      "popular": true
+    }
+  ],
+  "styles": [],
+  "options": [],
+  "furnitureLevels": [],
+  "applianceLevels": [],
+  "rooms": [],
+  "kinds": {
+    "foreman": { "label": "Прораб", "whole": true, "works": [] }
+  },
+  "limits": { "areaMin": 10, "areaMax": 500, "roomsMin": 1, "roomsMax": 20 },
+  "locality": {
+    "otherCityId": "other",
+    "nameMax": 100,
+    "regionMax": 100,
+    "pricingCity": "krasnodar",
+    "caveat": ""
+  }
+}

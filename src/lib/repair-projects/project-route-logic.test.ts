@@ -7,6 +7,8 @@ import {
   repairProjectActionHref,
   repairProjectTabFromParam,
   routeMilestones,
+  routeNowCta,
+  routeNowEyebrow,
   routePace,
   stagePathSteps,
   visibleRouteActions,
@@ -71,6 +73,22 @@ describe("project-route-logic", () => {
     const freshActs = visibleRouteActions(DETAIL_FIXTURE_FRESH.r.actions);
     expect(freshActs).toHaveLength(1);
     expect(repairProjectActionHref("p1", freshActs[0]!.act)).toBeNull();
+  });
+
+  it("routeNowEyebrow always includes stage index for lead view", () => {
+    const st = DETAIL_FIXTURE_ACTIVE.r.stages[0]!;
+    expect(routeNowEyebrow(st, 0, 1)).toBe("Сейчас в работе · этап 1 из 1");
+  });
+
+  it("routeNowCta uses secondary open when all tasks done", () => {
+    const st = {
+      ...DETAIL_FIXTURE_ACTIVE.r.stages[0]!,
+      status: "active" as const,
+      tasks: DETAIL_FIXTURE_ACTIVE.r.stages[0]!.tasks.map((t) => ({ ...t, done: true })),
+    };
+    const cta = routeNowCta(st);
+    expect(cta.label).toBe("Открыть этап");
+    expect(cta.primary).toBe(false);
   });
 
   it("marks milestone flags on fresh project", () => {

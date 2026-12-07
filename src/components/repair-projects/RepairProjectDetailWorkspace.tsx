@@ -64,10 +64,6 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
     abortRef.current = ac;
     try {
       const detail = await fetchRepairProjectDetail(projectId, { signal: ac.signal });
-      if (!detail.viewer.isLead) {
-        setError({ kind: "forbidden" });
-        return;
-      }
       let calculator = calcRef.current;
       if (!calculator) {
         calculator = await fetchCalculatorRef();
@@ -166,13 +162,15 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
           <RepairProjectHead r={data.r} calc={calc} />
           <RepairProjectDetailTabs tab={tab} onTab={setTab} />
           {tab === "overview" ? (
-            <div className="stack" data-testid="rt-tab-body-overview">
+            <div className="stack rt-tabbody" data-testid="rt-tab-body-overview">
               <RepairProjectRouteNow r={data.r} viewer={data.viewer} navigator={navigator} />
               <RepairProjectRouteMap r={data.r} navigator={navigator} />
               <RepairProjectRouteActions r={data.r} />
             </div>
           ) : (
-            <RepairProjectStagesTab r={data.r} viewer={data.viewer} navigator={navigator} />
+            <div className="stack rt-tabbody" data-testid="rt-tab-body-stages">
+              <RepairProjectStagesTab r={data.r} viewer={data.viewer} navigator={navigator} />
+            </div>
           )}
         </>
       ) : null}
