@@ -723,7 +723,7 @@ function SubGroupBlock({
   const live = sub.tasks.filter((t) => !t.skipped);
   const done = live.filter((t) => t.done).length;
   const who = stepWhoLabel(live, members, viewer, leadId);
-  const subOpen = openSteps[sub.id] ?? false;
+  const subOpen = openSteps[sub.id] ?? true;
   return (
     <details
       className={`rt-sub${sub.done ? " is-done" : ""}`}

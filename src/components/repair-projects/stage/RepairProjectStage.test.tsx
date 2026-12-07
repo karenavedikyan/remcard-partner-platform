@@ -57,6 +57,17 @@ describe("RepairProjectStageWorkspace", () => {
     expect(screen.getByTestId("rt-step-own")).toHaveTextContent(/Свои задачи ·/);
   });
 
+  it("keeps nested subs expanded by default", async () => {
+    fetchRepairProjectDetail.mockResolvedValue(DETAIL_FIXTURE_APP_B);
+    fetchNavigatorRef.mockResolvedValue(NAVIGATOR_FIXTURE_APP_B);
+    render(
+      <RepairProjectStageWorkspace projectId={DETAIL_FIXTURE_APP_B.r.id} stageL1Id="L1-7" />,
+    );
+    await screen.findByTestId("rt-stage-workspace");
+    const nested = screen.getAllByTestId("rt-sub")[0];
+    expect(nested).toHaveAttribute("open");
+  });
+
   it("does not render rt-icon-missing on stage tasks UI", async () => {
     const { container } = render(
       <RepairProjectStageWorkspace

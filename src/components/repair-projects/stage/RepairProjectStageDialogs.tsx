@@ -182,7 +182,7 @@ function RenameSubBody({
         />
       </RtField>
       <div className="rt-dialog-foot row between">
-        <RtButton variant="ghost" type="button" onClick={onClose} disabled={busy}>
+        <RtButton type="button" onClick={onClose} disabled={busy}>
           Отмена
         </RtButton>
         <RtButton
@@ -254,7 +254,7 @@ function DeleteSubBody({
         </select>
       </RtField>
       <div className="rt-dialog-foot row between">
-        <RtButton variant="ghost" type="button" onClick={onClose} disabled={busy}>
+        <RtButton type="button" onClick={onClose} disabled={busy}>
           Отмена
         </RtButton>
         <RtButton variant="primary" type="submit" data-testid="rt-sub-del-save" disabled={busy}>
@@ -387,7 +387,7 @@ function TaskDialogBody({
           <span />
         )}
         <div className="row">
-          <RtButton variant="ghost" type="button" onClick={onClose} disabled={busy}>
+          <RtButton type="button" onClick={onClose} disabled={busy}>
             Отмена
           </RtButton>
           <RtButton
@@ -481,7 +481,7 @@ function WorkAddBody({
         </>
       ) : null}
       <div className="rt-dialog-foot row between">
-        <RtButton variant="ghost" type="button" onClick={onClose} disabled={busy}>
+        <RtButton type="button" onClick={onClose} disabled={busy}>
           Отмена
         </RtButton>
         <RtButton variant="primary" type="submit" data-testid="rt-work-save" disabled={busy}>
@@ -535,7 +535,7 @@ function NestedSubAddBody({
         <small className="muted">Назовите как удобно. Задачи добавите внутри.</small>
       </RtField>
       <div className="rt-dialog-foot row between">
-        <RtButton variant="ghost" type="button" onClick={onClose} disabled={busy}>
+        <RtButton type="button" onClick={onClose} disabled={busy}>
           Отмена
         </RtButton>
         <RtButton
