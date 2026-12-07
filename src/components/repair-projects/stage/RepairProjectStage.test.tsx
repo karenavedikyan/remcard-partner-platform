@@ -6,6 +6,7 @@ import {
   DETAIL_FIXTURE_STAGE_TASKS,
   NAVIGATOR_FIXTURE_STAGE_TASKS,
 } from "@/lib/repair-projects/detail-fixtures";
+import { RemcardApiError } from "@/lib/api-client";
 import "@/components/repair-projects/repair-projects.global.css";
 
 const replace = vi.fn();
@@ -16,7 +17,6 @@ vi.mock("next/navigation", () => ({
 
 const fetchRepairProjectDetail = vi.fn();
 const fetchNavigatorRef = vi.fn();
-const patchRepairProjectStageStart = vi.fn();
 
 vi.mock("@/lib/repair-projects/api", async (importOriginal) => {
   const mod = await importOriginal<typeof import("@/lib/repair-projects/api")>();
@@ -24,12 +24,12 @@ vi.mock("@/lib/repair-projects/api", async (importOriginal) => {
     ...mod,
     fetchRepairProjectDetail: (...args: unknown[]) => fetchRepairProjectDetail(...args),
     fetchNavigatorRef: (...args: unknown[]) => fetchNavigatorRef(...args),
-    patchRepairProjectStageStart: (...args: unknown[]) => patchRepairProjectStageStart(...args),
     patchRepairProjectTask: vi.fn(),
     postRepairProjectTask: vi.fn(),
     deleteRepairProjectTask: vi.fn(),
     postRepairProjectSub: vi.fn(),
     patchRepairProjectStage: vi.fn(),
+    postRepairProjectTasksBulk: vi.fn(),
   };
 });
 
@@ -52,8 +52,13 @@ describe("RepairProjectStageWorkspace", () => {
     );
     expect(await screen.findByTestId("rt-stage-workspace")).toBeInTheDocument();
     expect(screen.getAllByTestId("rt-step").length).toBeGreaterThan(0);
+    expect(screen.getByTestId("rt-step-own")).toBeInTheDocument();
+    expect(screen.getByTestId("rt-step-own")).toHaveTextContent(/Свои задачи ·/);
+    expect(screen.queryByRole("group", { name: /Свои задачи/ })).not.toBeInTheDocument();
     expect(screen.getAllByTestId("rt-task-open").length).toBeGreaterThan(0);
     expect(screen.getByTestId("rt-tasks-head")).toHaveTextContent(/2 подэтапа · 1 из 5/);
+    expect(screen.getByTestId("rt-tasks-footer-hint")).toHaveTextContent(/срок и сумму/);
+    expect(screen.getByTestId("rt-tasks-footer-hint")).not.toHaveTextContent(/ответственного/i);
   });
 
   it("is read-only when viewer is not lead", async () => {
@@ -76,7 +81,7 @@ describe("RepairProjectStageWorkspace", () => {
   it("allows toggling task when lead", async () => {
     const user = userEvent.setup();
     const { patchRepairProjectTask } = await import("@/lib/repair-projects/api");
-  const patchMock = vi.mocked(patchRepairProjectTask);
+    const patchMock = vi.mocked(patchRepairProjectTask);
     patchMock.mockResolvedValue(DETAIL_FIXTURE_STAGE_TASKS);
 
     render(
@@ -89,5 +94,25 @@ describe("RepairProjectStageWorkspace", () => {
     const checkbox = screen.getByRole("checkbox", { name: /Выполнено: Осмотреть вводы/ });
     await user.click(checkbox);
     await waitFor(() => expect(patchMock).toHaveBeenCalled());
+  });
+
+  it("does not show success when patch task fails", async () => {
+    const user = userEvent.setup();
+    const { patchRepairProjectTask } = await import("@/lib/repair-projects/api");
+    const patchMock = vi.mocked(patchRepairProjectTask);
+    patchMock.mockRejectedValue(new RemcardApiError(500, "Сервер недоступен"));
+
+    render(
+      <RepairProjectStageWorkspace
+        projectId={DETAIL_FIXTURE_STAGE_TASKS.r.id}
+        stageL1Id="L1-0"
+      />,
+    );
+    await screen.findAllByTestId("rt-task-row");
+    const checkbox = screen.getByRole("checkbox", { name: /Выполнено: Осмотреть вводы/ });
+    await user.click(checkbox);
+    await waitFor(() => expect(patchMock).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByText("Сервер недоступен")).toBeInTheDocument());
+    expect(screen.queryByText("План по задаче сохранён.")).not.toBeInTheDocument();
   });
 });

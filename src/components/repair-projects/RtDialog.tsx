@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import {
   getFocusableElements,
   handleDialogTabKey,
@@ -98,7 +99,7 @@ export function RtDialog({
               onCloseRef.current();
             }}
           >
-            ×
+            <RtIconByName name="x" />
           </button>
         </header>
         <div className="rt-dialog-body">{children}</div>

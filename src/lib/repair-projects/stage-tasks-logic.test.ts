@@ -12,7 +12,9 @@ import {
   buildPatchTaskBody,
   buildPostSubBody,
   buildPostTaskBody,
+  diffTaskPatch,
   isReadOnlyStage,
+  shouldDeleteSubImmediately,
   nodePlanSum,
   skippedNavigatorSteps,
   skippedTasksForNode,
@@ -143,6 +145,51 @@ describe("stage-tasks-logic", () => {
     expect(isReadOnlyStage({ ...viewer, isLead: false, memberId: null, role: null })).toBe(
       true,
     );
+  });
+
+  it("diffTaskPatch sends only changed fields and skips title for navigator tasks", () => {
+    const navTask = stage.tasks.find((t) => t.id === "st-t1")!;
+    expect(diffTaskPatch(navTask, {
+      title: "Новое имя",
+      note: navTask.note ?? "",
+      dueDate: navTask.dueDate?.slice(0, 10) ?? "",
+      sum: navTask.sum != null ? String(navTask.sum) : "",
+      place: navTask.stepId ?? "",
+    })).toEqual({});
+
+    const custom = stage.tasks.find((t) => t.id === "st-own")!;
+    expect(
+      diffTaskPatch(custom, {
+        title: "Своя переименованная",
+        note: "заметка",
+        dueDate: "",
+        sum: "1000",
+        place: "",
+      }),
+    ).toEqual({
+      title: "Своя переименованная",
+      note: "заметка",
+      sum: 1000,
+    });
+
+    const t2 = stage.tasks.find((t) => t.id === "st-t2")!;
+    expect(
+      diffTaskPatch(t2, {
+        title: t2.title,
+        note: t2.note ?? "",
+        dueDate: "2026-12-15",
+        sum: String(t2.sum),
+        place: "L2-survey",
+      }),
+    ).toEqual({ dueDate: "2026-12-15" });
+  });
+
+  it("shouldDeleteSubImmediately for nested or empty top-level subs", () => {
+    const engStage = DETAIL_FIXTURE_APP_B.r.stages[0]!;
+    const nested = engStage.subs!.find((s) => s.id === "sub-nested-custom")!;
+    const top = engStage.subs!.find((s) => s.id === "sub-top-custom")!;
+    expect(shouldDeleteSubImmediately(nested, engStage)).toBe(true);
+    expect(shouldDeleteSubImmediately(top, engStage)).toBe(false);
   });
 
   it("maps navigator wire L2 stages onto steps", () => {

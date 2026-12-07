@@ -308,6 +308,7 @@
 
 /* Окна */
 .rt-dialog-backdrop{position:fixed;inset:0;z-index:140;display:flex;align-items:center;justify-content:center;padding:19px;box-sizing:border-box;background:rgb(17 17 17 / .5);backdrop-filter:blur(3px)}
+.rt-dialog-backdrop .rt-dialog.rt-dialog-sheet{width:min(520px,calc(100% - 38px))}
 .rt-dialog-sheet{max-height:min(92dvh,900px);overflow:auto;display:grid;gap:var(--s4);padding:var(--s6);border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);box-shadow:0 24px 64px #00000029}
 .rt-dialog-head h2{margin:0;font-size:var(--text-base)}
 .rt-dialog-head .btn.icon{min-width:40px;min-height:40px}
@@ -590,7 +591,7 @@
 .rt-step-title strong{font-size:var(--text-sm)}
 .rt-step-title small{font-size:var(--text-xs);color:var(--muted)}
 .rt-step-body{display:grid;gap:var(--s3);padding-bottom:var(--s4);min-width:0}
-.rt-step-desc{margin:0;font-size:var(--text-sm);color:var(--muted)}
+.rt-step-desc{margin:0;font-size:var(--text-sm);color:var(--muted);max-width:min(598px,100%)}
 .rt-step-warn{display:flex;gap:var(--s2);align-items:flex-start;margin:0;padding:var(--s3);border-radius:10px;background:var(--tint);font-size:var(--text-sm)}
 .rt-step-warn svg{color:var(--accent);margin-top:2px}
 .rt-step-body .rt-tasks{border-top:1px solid var(--line)}

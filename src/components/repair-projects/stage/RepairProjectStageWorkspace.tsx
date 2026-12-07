@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
@@ -14,11 +13,20 @@ import { RemcardApiError } from "@/lib/api-client";
 import {
   fetchNavigatorRef,
   fetchRepairProjectDetail,
-  patchRepairProjectStageStart,
 } from "@/lib/repair-projects/api";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
 import { repairProjectPath } from "@/lib/repair-projects/routes";
-import { isReadOnlyStage } from "@/lib/repair-projects/stage-tasks-logic";
+import {
+  defaultDeleteSubTransferTo,
+  deleteSubTargetOptions,
+  formatDeleteSubMessage,
+  formatImmediateDeleteSubMessage,
+  formatWorkAddMessage,
+  isReadOnlyStage,
+  shouldDeleteSubImmediately,
+  stepGroups,
+  workAddValidationMessage,
+} from "@/lib/repair-projects/stage-tasks-logic";
 import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 
 type LoadError =
@@ -45,6 +53,11 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
   const stage = useMemo(
     () => data?.r.stages.find((s) => s.stageL1Id === stageL1Id) ?? null,
     [data, stageL1Id],
+  );
+
+  const groups = useMemo(
+    () => (stage && navigator ? stepGroups(stage, navigator, stageL1Id) : []),
+    [stage, navigator, stageL1Id],
   );
 
   const say = useCallback((message: string) => {
@@ -134,14 +147,25 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
     return null;
   }
 
-  const run = async (fn: () => Promise<unknown>) => {
+  const run = async (fn: () => Promise<boolean | void>): Promise<boolean> => {
     setBusy(true);
     try {
-      await fn();
-      setDialog({ kind: "closed" });
+      const result = await fn();
+      const ok = result !== false;
+      if (ok) {
+        setDialog({ kind: "closed" });
+      }
+      return ok;
     } finally {
       setBusy(false);
     }
+  };
+
+  const subById = (subId: string) => stage.subs?.find((s) => s.id === subId);
+
+  const parentSubTitle = (subId: string | null) => {
+    if (!subId) return null;
+    return stage.subs?.find((s) => s.id === subId)?.title ?? groups.find((g) => g.id === subId)?.title ?? null;
   };
 
   return (
@@ -159,9 +183,9 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
             ? undefined
             : () =>
                 void run(async () => {
-                  const next = await patchRepairProjectStageStart(projectId, stage.id);
-                  setData(next);
-                  say("Этап начат. Заказчик видит, что работы идут.");
+                  const ok = await mutations.patchStage({ start: true });
+                  if (ok) say("Этап начат. Заказчик видит, что работы идут.");
+                  return ok;
                 })
         }
       />
@@ -172,11 +196,40 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
         navigator={navigator}
         mutations={mutations}
         say={say}
-        onOpenTask={(task) => setDialog({ kind: "task", task })}
+        onOpenTask={(task) =>
+          setDialog({ kind: "task", task, stage, navigator, groups })
+        }
         onAddSub={(ctx) => setDialog({ kind: "sub", ...ctx })}
         onRenameSub={(subId, title) => setDialog({ kind: "renameSub", subId, title })}
-        onDeleteSub={(subId) => setDialog({ kind: "delSub", subId })}
-        onWorkAdd={() => setDialog({ kind: "workAdd" })}
+        onDeleteSub={(subId) => {
+          const sub = subById(subId);
+          if (!sub) return;
+          if (shouldDeleteSubImmediately(sub, stage)) {
+            const transferTo = defaultDeleteSubTransferTo(sub);
+            const hadLive = stage.tasks.some(
+              (t) =>
+                !t.skipped &&
+                (t.nestedSubStageId === sub.id ||
+                  (t.stepId === sub.id && !t.nestedSubStageId)),
+            );
+            void run(async () => {
+              const ok = await mutations.deleteSub(subId, { transferTo });
+              if (ok) {
+                say(
+                  formatImmediateDeleteSubMessage(
+                    sub.title,
+                    parentSubTitle(sub.parentSubStageId ?? sub.parentStepL2Id),
+                    hadLive,
+                  ),
+                );
+              }
+              return ok;
+            });
+            return;
+          }
+          setDialog({ kind: "delSub", subId, stage, groups });
+        }}
+        onWorkAdd={() => setDialog({ kind: "workAdd", stage, navigator })}
       />
       <RepairProjectStageDialogs
         mode={dialog}
@@ -184,35 +237,82 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
         busy={busy}
         onClose={() => setDialog({ kind: "closed" })}
         onSaveTask={(taskId, patch) =>
-          void run(() => mutations.patchTask(taskId, patch).then(() => say("План по задаче сохранён.")))
+          void run(async () => {
+            const ok = await mutations.patchTask(taskId, patch);
+            if (ok) say("План по задаче сохранён.");
+            return ok;
+          })
+        }
+        onDeleteTask={(taskId) =>
+          void run(async () => {
+            const ok = await mutations.deleteTask(taskId);
+            if (ok) say("Задача удалена.");
+            return ok;
+          })
         }
         onCreateSub={(body) =>
-          void run(() =>
-            mutations.postSub(body).then(() => {
-              if (body.parentStepL2Id) {
-                say(`Подэтап добавлен: «${body.title}». Добавьте в него задачи.`);
-              } else {
-                say(`Подэтап добавлен: «${body.title}». Добавьте в него задачи.`);
-              }
-            }),
-          )
+          void run(async () => {
+            const ok = await mutations.postSub(body);
+            if (ok) {
+              say(`Подэтап добавлен: «${body.title}». Добавьте в него задачи.`);
+            }
+            return ok;
+          })
         }
         onRenameSub={(subId, title) =>
-          void run(() =>
-            mutations.patchSub(subId, { title }).then(() => say("Название подэтапа сохранено.")),
-          )
+          void run(async () => {
+            const ok = await mutations.patchSub(subId, { title });
+            if (ok) say("Название подэтапа сохранено.");
+            return ok;
+          })
         }
-        onDeleteSub={(subId, transferTo) =>
-          void run(() =>
-            mutations.deleteSub(subId, { transferTo }).then(() => say("Подэтап удалён.")),
-          )
+        onDeleteSub={(subId, transferTo) => {
+          const sub = subById(subId);
+          if (!sub) return;
+          const taskCount = stage.tasks.filter(
+            (t) => t.stepId === sub.id || t.nestedSubStageId === sub.id,
+          ).length;
+          const transferLabel =
+            transferTo && transferTo !== "__del"
+              ? (deleteSubTargetOptions(groups, subId).find((t) => t.value === transferTo)?.label ??
+                null)
+              : null;
+          void run(async () => {
+            const ok = await mutations.deleteSub(subId, { transferTo });
+            if (ok) {
+              say(formatDeleteSubMessage(sub.title, transferTo, taskCount, transferLabel));
+            }
+            return ok;
+          });
+        }}
+        onWorkAdd={({ ownName, pickedWorkIds }) =>
+          void run(async () => {
+            if (!pickedWorkIds.length && !ownName) {
+              say(workAddValidationMessage(null));
+              return false;
+            }
+            if (pickedWorkIds.length) {
+              const nextWorkIds = [...new Set([...stage.workIds, ...pickedWorkIds])];
+              const ok = await mutations.patchStage({ workIds: nextWorkIds });
+              if (!ok) return false;
+            }
+            if (ownName) {
+              const ok = await mutations.postSub({
+                title: ownName,
+                parentStepL2Id: null,
+                parentSubStageId: null,
+              });
+              if (!ok) return false;
+            }
+            const message = formatWorkAddMessage({
+              ownName: ownName || null,
+              pickedWorkCount: pickedWorkIds.length,
+            });
+            if (message) say(message);
+            return true;
+          })
         }
       />
-      <p className="small">
-        <Link href={repairProjectPath(projectId)} className="linkbtn">
-          Вернуться к обзору проекта
-        </Link>
-      </p>
     </div>
   );
 }
