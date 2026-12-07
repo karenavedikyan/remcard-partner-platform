@@ -19,7 +19,7 @@ import {
   activeTasks,
   isReadOnlyStage,
   leadMemberIdFromRoute,
-  skippedStepsList,
+  skippedNavigatorSteps,
   skippedTasksForNode,
   stepGroups,
   stepWhoLabel,
@@ -73,7 +73,7 @@ export function RepairProjectStageTasksPanel({
   const [sel, setSel] = useState<SelState>(null);
   const [openSteps, setOpenSteps] = useState<Record<string, boolean>>({});
 
-  const skippedSteps = skippedStepsList(groups);
+  const skippedSteps = skippedNavigatorSteps(stage, navigator, stage.stageL1Id, groups);
 
   const toggleStepOpen = (id: string, open: boolean) => {
     setOpenSteps((prev) => ({ ...prev, [id]: open }));
@@ -144,10 +144,11 @@ export function RepairProjectStageTasksPanel({
           <p className="rt-label">
             Пропущенные подэтапы · {skippedSteps.length}
           </p>
-          {skippedSteps.map((title) => (
-            <div key={title}>
+          {skippedSteps.map(({ stepId, title, count }) => (
+            <div key={stepId}>
               <span>
                 <strong>{title}</strong>
+                {count > 1 ? ` · ${count} задач` : null}
               </span>
             </div>
           ))}

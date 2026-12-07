@@ -1,4 +1,4 @@
-import { formatIsoDateRu, formatRub, moneyShort, pluralRu } from "@/lib/repair-projects/format";
+import { formatRub, pluralRu } from "@/lib/repair-projects/format";
 import type {
   RepairProjectMember,
   RepairProjectRoute,
@@ -136,6 +136,21 @@ function stepHasLiveTasks(
   });
 }
 
+function directSubTasks(
+  sub: RepairProjectSubStage,
+  parentStepId: string | null,
+  parentSubId: string | null,
+  stageTasks: RepairProjectRouteTask[],
+): RepairProjectRouteTask[] {
+  if (parentStepId != null) {
+    return stageTasks.filter((t) => t.nestedSubStageId === sub.id);
+  }
+  if (parentSubId == null) {
+    return stageTasks.filter((t) => t.stepId === sub.id && !t.nestedSubStageId);
+  }
+  return stageTasks.filter((t) => t.nestedSubStageId === sub.id);
+}
+
 function buildSubTree(
   subs: RepairProjectSubStage[],
   parentStepId: string | null,
@@ -150,7 +165,7 @@ function buildSubTree(
     )
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((sub) => {
-      const subTasks = stageTasks.filter((t) => t.nestedSubStageId === sub.id);
+      const subTasks = directSubTasks(sub, parentStepId, parentSubId, stageTasks);
       const children = buildSubTree(subs, parentStepId, sub.id, stageTasks);
       const flat = [...subTasks, ...flattenSubTasks(children)];
       return {
@@ -211,8 +226,9 @@ export function stepGroups(
 
   for (const sub of topSubs) {
     const children = buildSubTree(subs, null, sub.id, tasks);
-    const subTasks = tasks.filter((t) => t.nestedSubStageId === sub.id);
+    const subTasks = tasks.filter((t) => t.stepId === sub.id && !t.nestedSubStageId);
     const flat = [...subTasks, ...flattenSubTasks(children)];
+    if (!flat.some((t) => !t.skipped)) continue;
     groups.push({
       id: sub.id,
       title: sub.title,
@@ -228,9 +244,10 @@ export function stepGroups(
 
   const assigned = collectAssignedIds(groups);
   const orphan = tasks.filter((t) => !assigned.has(t.id));
-  if (orphan.length) {
-    const ownTasks = orphan.filter((t) => !t.nestedSubStageId);
-    const ownSubs = buildSubTree(subs, OWN_STEP_ID, null, orphan);
+  const ownTasks = orphan.filter((t) => !t.skipped && t.stepId == null);
+  const ownSubs = buildSubTree(subs, OWN_STEP_ID, null, orphan);
+  if (ownTasks.length || ownSubs.length) {
+    const ownFlat = [...ownTasks, ...flattenSubTasks(ownSubs)];
     groups.push({
       id: OWN_STEP_ID,
       title: "Свои задачи",
@@ -238,13 +255,47 @@ export function stepGroups(
       isOwn: true,
       tasks: ownTasks,
       subs: ownSubs,
-      progress: progressForTasks(orphan),
+      progress: progressForTasks(ownFlat),
       done: isNodeDone(ownTasks, ownSubs),
-      planSum: nodePlanSum(orphan),
+      planSum: nodePlanSum(ownFlat),
     });
   }
 
   return groups;
+}
+
+function tasksForNavigatorStep(
+  stepId: string,
+  subs: RepairProjectSubStage[],
+  tasks: RepairProjectRouteTask[],
+): RepairProjectRouteTask[] {
+  const subIds = collectSubIdsUnderStep(subs, stepId);
+  return tasks.filter((t) => {
+    if (t.stepId === stepId) return true;
+    return t.nestedSubStageId != null && subIds.has(t.nestedSubStageId);
+  });
+}
+
+export function skippedNavigatorSteps(
+  stage: RepairProjectRouteStage,
+  navigator: RepairNavigatorRef,
+  stageL1Id: string,
+  groups: StageTaskStepGroup[],
+): Array<{ stepId: string; title: string; count: number }> {
+  const activeStepIds = new Set(
+    groups.filter((g) => !g.isOwn && g.id !== OWN_STEP_ID).map((g) => g.id),
+  );
+  const navStage = navigator.stages.find((s) => s.id === stageL1Id);
+  const template = navStage?.steps ?? [];
+  const subs = stage.subs ?? [];
+  const out: Array<{ stepId: string; title: string; count: number }> = [];
+  for (const step of template) {
+    if (activeStepIds.has(step.id)) continue;
+    const stepTasks = tasksForNavigatorStep(step.id, subs, stage.tasks);
+    if (!stepTasks.length || !stepTasks.every((t) => t.skipped)) continue;
+    out.push({ stepId: step.id, title: step.title, count: stepTasks.length });
+  }
+  return out;
 }
 
 function memberLabel(
@@ -269,7 +320,7 @@ export function taskMetaLine(
   if (task.done) {
     parts.push("выполнено");
   } else if (task.dueDate) {
-    const d = formatIsoDateRu(task.dueDate);
+    const d = formatDateShortRu(task.dueDate);
     if (d) parts.push(`до ${d}`);
   }
   if (task.sum != null) parts.push(`план ${formatRub(task.sum)}`);
@@ -334,7 +385,7 @@ export function tasksHeadCopy(
   const total = tasks.length;
   const substagesCount = groups.filter((g) => g.id !== OWN_STEP_ID).length;
   const plan = nodePlanSum(tasks);
-  const planLabel = plan != null && plan > 0 ? moneyShort(plan) : null;
+  const planLabel = plan != null && plan > 0 ? formatRub(plan) : null;
   return { substagesCount, done, total, planLabel };
 }
 
@@ -343,7 +394,6 @@ export function isReadOnlyStage(viewer: RepairProjectViewer): boolean {
 }
 
 export type PatchRepairProjectStageBody = {
-  status?: RepairProjectRouteStage["status"];
   startDate?: string | null;
   finishDate?: string | null;
   start?: boolean;
@@ -368,14 +418,13 @@ export type DeleteRepairProjectSubBody = {
 
 export type PostRepairProjectTaskBody = {
   title: string;
+  stageId: string;
   stepId?: string | null;
   nestedSubStageId?: string | null;
-  workId?: string | null;
   responsibleMemberId?: string | null;
   dueDate?: string | null;
   sum?: number | null;
   note?: string | null;
-  isCustom?: boolean;
 };
 
 export type PatchRepairProjectTaskBody = {
@@ -399,7 +448,6 @@ export function buildPatchStageBody(
   patch: PatchRepairProjectStageBody,
 ): Record<string, unknown> {
   const body: Record<string, unknown> = {};
-  if (patch.status !== undefined) body.status = patch.status;
   if (patch.startDate !== undefined) body.startDate = patch.startDate;
   if (patch.finishDate !== undefined) body.finishDate = patch.finishDate;
   if (patch.start !== undefined) body.start = patch.start;
@@ -428,15 +476,13 @@ export function buildDeleteSubBody(body: DeleteRepairProjectSubBody): Record<str
 }
 
 export function buildPostTaskBody(body: PostRepairProjectTaskBody): Record<string, unknown> {
-  const out: Record<string, unknown> = { title: body.title };
+  const out: Record<string, unknown> = { title: body.title, stageId: body.stageId };
   if (body.stepId !== undefined) out.stepId = body.stepId;
   if (body.nestedSubStageId !== undefined) out.nestedSubStageId = body.nestedSubStageId;
-  if (body.workId !== undefined) out.workId = body.workId;
   if (body.responsibleMemberId !== undefined) out.responsibleMemberId = body.responsibleMemberId;
   if (body.dueDate !== undefined) out.dueDate = body.dueDate;
   if (body.sum !== undefined) out.sum = body.sum;
   if (body.note !== undefined) out.note = body.note;
-  if (body.isCustom !== undefined) out.isCustom = body.isCustom;
   return out;
 }
 

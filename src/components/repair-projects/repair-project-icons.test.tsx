@@ -45,6 +45,9 @@ const CALCULATOR_OBJECT_ICONS = [
 ];
 
 /** Типичные иконки этапов навигатора. */
+/** Иконки страницы этапа (панель задач, bulk, node bar). */
+const STAGE_PAGE_ICONS = ["ellipsis", "circle-slash", "undo-2", "folder-plus"];
+
 const NAVIGATOR_STAGE_ICONS = [
   "search",
   "ruler",
@@ -62,6 +65,7 @@ describe("repair project icons", () => {
       ...WIZARD_UI_ICONS,
       ...CALCULATOR_OBJECT_ICONS,
       ...NAVIGATOR_STAGE_ICONS,
+      ...STAGE_PAGE_ICONS,
     ]);
   for (const name of required) {
       expect(RT_ICON_NAMES, `missing icon: ${name}`).toContain(name);

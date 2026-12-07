@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  DETAIL_FIXTURE_APP_B,
   DETAIL_FIXTURE_STAGE_TASKS,
+  NAVIGATOR_FIXTURE_APP_B,
   NAVIGATOR_FIXTURE_STAGE_TASKS,
 } from "@/lib/repair-projects/detail-fixtures";
 import { mapNavigatorWire } from "@/lib/repair-projects/wizard-api";
@@ -12,7 +14,7 @@ import {
   buildPostTaskBody,
   isReadOnlyStage,
   nodePlanSum,
-  skippedStepsList,
+  skippedNavigatorSteps,
   skippedTasksForNode,
   stagePathHint,
   stageTasksPathHint,
@@ -40,6 +42,29 @@ describe("stage-tasks-logic", () => {
     expect(own.tasks.map((t) => t.id)).toEqual(["st-own"]);
   });
 
+  it("groups APP_B engineering stage with L2-7 ids and top sub by stepId", () => {
+    const engStage = DETAIL_FIXTURE_APP_B.r.stages[0]!;
+    const groups = stepGroups(engStage, NAVIGATOR_FIXTURE_APP_B, "L1-7");
+    expect(groups.map((g) => g.id)).toEqual(["L2-7-1", "sub-top-custom", "__own__"]);
+    const elec = groups[0]!;
+    expect(elec.tasks.map((t) => t.id)).toEqual(["b-t1", "b-t2"]);
+    expect(elec.subs[0]!.tasks.map((t) => t.id)).toEqual(["b-t3"]);
+    const topSub = groups[1]!;
+    expect(topSub.tasks.map((t) => t.id)).toEqual(["b-t6"]);
+    expect(topSub.subs[0]!.tasks.map((t) => t.id)).toEqual(["b-t7"]);
+    const own = groups[2]!;
+    expect(own.tasks.map((t) => t.id)).toEqual(["b-own"]);
+  });
+
+  it("lists navigator steps skipped entirely on APP_B", () => {
+    const engStage = DETAIL_FIXTURE_APP_B.r.stages[0]!;
+    const groups = stepGroups(engStage, NAVIGATOR_FIXTURE_APP_B, "L1-7");
+    const skipped = skippedNavigatorSteps(engStage, NAVIGATOR_FIXTURE_APP_B, "L1-7", groups);
+    expect(skipped).toEqual([
+      { stepId: "L2-7-2", title: "Водоснабжение (ХВС/ГВС)", count: 2 },
+    ]);
+  });
+
   it("sums plan amounts and skips skipped tasks in counters", () => {
     const active = stage.tasks.filter((t) => !t.skipped);
     expect(taskSum(active)).toBe(5_000 + 12_000 + 3_000 + 8_000 + 2_000);
@@ -47,18 +72,6 @@ describe("stage-tasks-logic", () => {
     expect(nodePlanSum(stage.tasks)).toBe(30_000);
     const skipped = skippedTasksForNode(stage.tasks);
     expect(skipped.map((t) => t.id)).toEqual(["st-skip"]);
-  });
-
-  it("lists template steps whose tasks are all skipped", () => {
-    const onlySkipped = {
-      ...stage,
-      tasks: stage.tasks.map((t) =>
-        t.stepId === "L2-report" && t.id !== "st-skip" ? { ...t, skipped: true } : t,
-      ),
-    };
-    const groups = stepGroups(onlySkipped, NAVIGATOR_FIXTURE_STAGE_TASKS, "L1-0");
-    expect(groups.map((g) => g.id)).not.toContain("L2-report");
-    expect(skippedStepsList(groups)).toEqual([]);
   });
 
   it("builds path hints and tasks head copy from stage status", () => {
@@ -69,7 +82,7 @@ describe("stage-tasks-logic", () => {
     expect(head.substagesCount).toBe(2);
     expect(head.done).toBe(1);
     expect(head.total).toBe(5);
-    expect(head.planLabel).toBe("30 тыс. ₽");
+    expect(head.planLabel?.replace(/\u00a0/g, " ")).toBe("30 000 ₽");
     expect(stageTasksPathHint({ ...stage, status: "todo" })).toMatch(/начните этап/i);
     expect(stageTasksPathHint(stage)).toMatch(/отмечайте задачи ниже/);
   });
@@ -78,7 +91,7 @@ describe("stage-tasks-logic", () => {
     const task = stage.tasks.find((t) => t.id === "st-t2")!;
     const line = taskMetaLine(task, members, viewer);
     expect(line).toContain("Вы");
-    expect(line).toContain("до 09.12.2026");
+    expect(line).toContain("до 09.12");
     expect(line.replace(/\u00a0/g, " ")).toContain("план 12 000 ₽");
     expect(line).toContain("есть заметка");
     const who = stepWhoLabel(stage.tasks, members, viewer, members[0]!.id);
@@ -86,9 +99,9 @@ describe("stage-tasks-logic", () => {
   });
 
   it("builds mutation request bodies for API", () => {
-    expect(buildPatchStageBody({ status: "review", start: true })).toEqual({
-      status: "review",
+    expect(buildPatchStageBody({ start: true, workIds: ["survey"] })).toEqual({
       start: true,
+      workIds: ["survey"],
     });
     expect(
       buildPostSubBody({ title: "Узел", parentStepL2Id: "L2-survey" }),
@@ -100,8 +113,18 @@ describe("stage-tasks-logic", () => {
       buildPatchTaskBody({ done: true, responsibleMemberId: null, note: "ok" }),
     ).toEqual({ done: true, responsibleMemberId: null, note: "ok" });
     expect(
-      buildPostTaskBody({ title: "Новая", stepId: "L2-survey", sum: 1000 }),
-    ).toEqual({ title: "Новая", stepId: "L2-survey", sum: 1000 });
+      buildPostTaskBody({
+        title: "Новая",
+        stageId: "stg-1",
+        stepId: "L2-7-1",
+        sum: 1000,
+      }),
+    ).toEqual({
+      title: "Новая",
+      stageId: "stg-1",
+      stepId: "L2-7-1",
+      sum: 1000,
+    });
     expect(
       buildBulkBody({
         action: "complete",
@@ -142,5 +165,29 @@ describe("stage-tasks-logic", () => {
       description: "d",
       duration: "3",
     });
+  });
+
+  it("prefers stagesL1 steps over rtStages.stages when both are present", () => {
+    const ref = mapNavigatorWire({
+      objectType: "apartment-new",
+      roomType: null,
+      rtStages: [
+        {
+          id: "L1-7",
+          name: "Инженерия",
+          icon: "zap",
+          works: [],
+          stages: [{ id: "rt-wrong", title: "Из rtStages" }],
+        },
+      ],
+      stagesL1: [
+        {
+          id: "L1-7",
+          title: "Инженерия",
+          stages: [{ id: "L2-7-1", title: "Электромонтаж (скрытый)", duration: "5" }],
+        },
+      ],
+    });
+    expect(ref.stages[0]!.steps?.map((s) => s.id)).toEqual(["L2-7-1"]);
   });
 });
