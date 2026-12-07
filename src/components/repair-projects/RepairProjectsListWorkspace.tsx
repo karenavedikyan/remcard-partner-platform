@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { fetchRepairProjects } from "@/lib/repair-projects/api";
 import { filterRepairProjects } from "@/lib/repair-projects/card-copy";
@@ -32,19 +31,6 @@ const FILTER_LABELS: Array<{ key: RepairProjectListFilter; label: string }> = [
 const LOAD_ERROR_MESSAGE =
   "Не удалось загрузить проекты. Проверьте соединение и повторите.";
 
-function CreatedProjectBanner({ name }: { name: string }) {
-  return (
-    <div className="rt-created-banner" data-testid="rt-created-banner" role="status">
-      <Panel>
-        <p>
-          Проект «<strong>{name}</strong>» создан. План взят из расчёта, факт вносите в этапах по
-          ходу работ.
-        </p>
-      </Panel>
-    </div>
-  );
-}
-
 type LoadState = "loading" | "loaded" | "error";
 
 type Props = {
@@ -52,8 +38,6 @@ type Props = {
 };
 
 export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
-  const searchParams = useSearchParams();
-  const createdName = searchParams.get("created");
   const [filter, setFilter] = useState<RepairProjectListFilter>("all");
   const [data, setData] = useState<RepairProjectListResponse | null>(null);
   const [loadState, setLoadState] = useState<LoadState>("loading");
@@ -89,10 +73,6 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
       />
       <div className="stack rt-section" data-testid="routes-section" data-rt-view="list">
         <RtTopTabs active="routes" />
-
-        {createdName ? (
-          <CreatedProjectBanner name={createdName} />
-        ) : null}
 
         {loadState === "loading" ? <RepairProjectsListSkeleton /> : null}
 

@@ -1,0 +1,112 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { RepairProjectDetailWorkspace } from "@/components/repair-projects/RepairProjectDetailWorkspace";
+import { DETAIL_FIXTURE_ACTIVE } from "@/lib/repair-projects/detail-fixtures";
+import type { RepairCalculatorRef, RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
+import "@/components/repair-projects/repair-projects.global.css";
+
+const replace = vi.fn();
+let search = "";
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace }),
+  useSearchParams: () => new URLSearchParams(search),
+}));
+
+const fetchRepairProjectDetail = vi.fn();
+const fetchCalculatorRef = vi.fn();
+const fetchNavigatorRef = vi.fn();
+
+vi.mock("@/lib/repair-projects/api", () => ({
+  fetchRepairProjectDetail: (...args: unknown[]) => fetchRepairProjectDetail(...args),
+  fetchCalculatorRef: () => fetchCalculatorRef(),
+  fetchNavigatorRef: () => fetchNavigatorRef(),
+}));
+
+const calcStub: RepairCalculatorRef = {
+  cities: [{ id: "krasnodar", label: "Краснодар", cost: 1 }],
+  objectTypes: [],
+  stages: [],
+  segments: [],
+  styles: [],
+  options: [],
+  furniture: [],
+  appliances: [],
+  rooms: [],
+  reservePercent: 10,
+  exclusions: [],
+  priceConditions: [],
+  kinds: { foreman: { label: "Прораб", whole: true, works: [] } },
+  limits: { areaMin: 10, areaMax: 500, roomsMin: 1, roomsMax: 20 },
+  locality: {
+    otherCityId: "other",
+    nameMax: 100,
+    regionMax: 100,
+    pricingCity: "krasnodar",
+    caveat: "",
+  },
+};
+
+const navStub: RepairNavigatorRef = {
+  objectType: "apartment-new",
+  roomType: null,
+  stages: [
+    {
+      id: "L1-0",
+      title: "Диагностика",
+      icon: "search",
+      works: [
+        { id: "survey", name: "Обследование", calc: [] },
+        { id: "inspect", name: "Инспекция", calc: [] },
+      ],
+    },
+    {
+      id: "L1-1",
+      title: "Планирование",
+      icon: "ruler",
+      works: [
+        { id: "design", name: "Дизайн", calc: [] },
+      ],
+    },
+  ],
+};
+
+describe("RepairProjectDetailWorkspace", () => {
+  beforeEach(() => {
+    search = "";
+    replace.mockReset();
+    fetchRepairProjectDetail.mockReset();
+    fetchCalculatorRef.mockReset();
+    fetchNavigatorRef.mockReset();
+    fetchRepairProjectDetail.mockResolvedValue(DETAIL_FIXTURE_ACTIVE);
+    fetchCalculatorRef.mockResolvedValue(calcStub);
+    fetchNavigatorRef.mockResolvedValue(navStub);
+  });
+
+  it("renders overview blocks for active project fixture", async () => {
+    render(<RepairProjectDetailWorkspace projectId="cmxdibkpf0001215rfxcu1sfv" />);
+    expect(await screen.findByTestId("rt-route")).toBeTruthy();
+    expect(screen.getByTestId("rt-now")).toBeTruthy();
+    expect(screen.getByTestId("rt-map")).toBeTruthy();
+    expect(screen.getByTestId("rt-now-next")).toHaveTextContent(/Осмотреть вводы/);
+    expect(screen.queryByTestId("rt-actions")).toBeNull();
+  });
+
+  it("shows created banner from query over project head", async () => {
+    search = "created=Квартира+64";
+    render(<RepairProjectDetailWorkspace projectId="cmxdibkpf0001215rfxcu1sfv" />);
+    const banner = await screen.findByTestId("rt-created-banner");
+    expect(banner).toHaveTextContent("Квартира 64");
+    expect(banner).toHaveTextContent("План взят из расчёта");
+  });
+
+  it("switches to stages tab via router replace", async () => {
+    const user = userEvent.setup();
+    render(<RepairProjectDetailWorkspace projectId="cmxdibkpf0001215rfxcu1sfv" />);
+    await screen.findByTestId("rt-tab-overview");
+    await user.click(screen.getByTestId("rt-tab-stages"));
+    expect(replace).toHaveBeenCalledWith("/projects/cmxdibkpf0001215rfxcu1sfv?tab=stages", {
+      scroll: false,
+    });
+  });
+});

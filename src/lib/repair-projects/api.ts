@@ -4,6 +4,7 @@ import {
   mapAppealsToWizardClients,
   wizardClientLabel,
 } from "@/lib/repair-projects/wizard-mapper";
+import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
 import {
   mapCalculatorWire,
@@ -29,6 +30,16 @@ const ESTIMATE_PATH = "/api/pro/repair-projects/estimate";
 
 export async function fetchRepairProjects(): Promise<RepairProjectListResponse> {
   return remcardFetch<RepairProjectListResponse>("/api/pro/repair-projects");
+}
+
+export async function fetchRepairProjectDetail(
+  id: string,
+  options?: { signal?: AbortSignal },
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `/api/pro/repair-projects/${encodeURIComponent(id)}`,
+    { signal: options?.signal },
+  );
 }
 
 export async function fetchCalculatorRef(): Promise<RepairCalculatorRef> {
