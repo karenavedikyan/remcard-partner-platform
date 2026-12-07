@@ -51,7 +51,33 @@ function sidebarLabels() {
 }
 
 describe("AppShell business nav matrix", () => {
-  it("renders store owner prototype labels", () => {
+  it("renders company owner with projects after home", () => {
+    mockPathname = "/";
+    mockSearch = "";
+    renderNav({
+      id: "co1",
+      displayName: "Компания",
+      role: "PRO",
+      partnerType: "COMPANY",
+      partnerActivities: ["STORE"],
+    });
+    expect(sidebarLabels()).toEqual([
+      "Главная",
+      "Проекты",
+      "Клиенты",
+      "Сертификаты",
+      "Сканер",
+      "Партнёры",
+      "Кошелёк",
+      "Сотрудники",
+      "Профиль",
+    ]);
+    const bottom = screen.getByLabelText("Мобильная навигация");
+    expect(within(bottom).getByRole("link", { name: "Проекты" })).toBeTruthy();
+    expect(within(bottom).queryByRole("link", { name: "Профиль" })).toBeNull();
+  });
+
+  it("renders store owner prototype labels without projects", () => {
     mockPathname = "/";
     mockSearch = "";
     renderNav({

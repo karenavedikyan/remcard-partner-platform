@@ -25,21 +25,37 @@ export const STORE_DESKTOP_NAV: BusinessNavItem[] = [
 export const COMPANY_TEAM_NAV_HREF = "/profile?section=team";
 
 export const COMPANY_DESKTOP_NAV: BusinessNavItem[] = [
-  ...BUSINESS_OWNER_CORE,
+  { href: "/", label: "Главная", icon: "home" },
+  { href: "/projects", label: "Проекты", icon: "route" },
+  ...BUSINESS_OWNER_CORE.slice(1),
   { href: COMPANY_TEAM_NAV_HREF, label: "Сотрудники", icon: "team" },
   { href: "/profile", label: "Профиль", icon: "profile" },
 ];
 
-/** Same mobile bottom as standalone MASTER (home / scanner / wallet / profile). */
-export const BUSINESS_MOBILE_BOTTOM: BusinessNavItem[] = [
+/** Store mobile bottom (без раздела «Проекты»). */
+export const STORE_MOBILE_BOTTOM: BusinessNavItem[] = [
   { href: "/", label: "Главная", icon: "home" },
   { href: "/scanner", label: "Сканер", icon: "scanner" },
   { href: "/settlements", label: "Кошелёк", icon: "wallet" },
   { href: "/profile", label: "Профиль", icon: "profile" },
 ];
 
-export function businessNavMoreItems(desktop: BusinessNavItem[]): BusinessNavItem[] {
-  const bottomHrefs = new Set(BUSINESS_MOBILE_BOTTOM.map((i) => i.href));
+/** Компания: как в прототипе при role=company (Проекты на панели, профиль в «Ещё»). */
+export const COMPANY_MOBILE_BOTTOM: BusinessNavItem[] = [
+  { href: "/", label: "Главная", icon: "home" },
+  { href: "/projects", label: "Проекты", icon: "route" },
+  { href: "/scanner", label: "Сканер", icon: "scanner" },
+  { href: "/settlements", label: "Кошелёк", icon: "wallet" },
+];
+
+/** @deprecated Use STORE_MOBILE_BOTTOM or COMPANY_MOBILE_BOTTOM. */
+export const BUSINESS_MOBILE_BOTTOM = STORE_MOBILE_BOTTOM;
+
+export function businessNavMoreItems(
+  desktop: BusinessNavItem[],
+  mobileBottom: BusinessNavItem[] = STORE_MOBILE_BOTTOM,
+): BusinessNavItem[] {
+  const bottomHrefs = new Set(mobileBottom.map((i) => i.href));
   return desktop.filter((item) => !bottomHrefs.has(item.href));
 }
 
@@ -54,6 +70,7 @@ export function businessPageTitle(pathname: string, desktop: BusinessNavItem[]):
     "/partners": "Партнёры",
     "/settlements": "Кошелёк",
     "/profile": "Профиль",
+    "/projects": "Проекты",
     "/notifications": "Уведомления",
     "/login": "Вход",
     "/join": "Регистрация",

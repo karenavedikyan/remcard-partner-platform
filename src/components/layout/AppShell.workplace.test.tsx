@@ -126,6 +126,7 @@ describe("F2: employees of a specialist / agent get the owner's shell", () => {
     renderClient(employee("S1-sel"), specialistEmployeeContext);
     expect(sidebarLabels()).toEqual([
       "Главная",
+      "Проекты",
       "Клиенты",
       "Сертификаты",
       "Сканер",

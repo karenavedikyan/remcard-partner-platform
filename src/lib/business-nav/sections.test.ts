@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  BUSINESS_MOBILE_BOTTOM,
   businessNavMoreItems,
   businessPageTitleWithSection,
   COMPANY_DESKTOP_NAV,
+  COMPANY_MOBILE_BOTTOM,
   STORE_DESKTOP_NAV,
+  STORE_MOBILE_BOTTOM,
 } from "./sections";
 
 describe("business nav sections", () => {
@@ -22,9 +23,10 @@ describe("business nav sections", () => {
     ]);
   });
 
-  it("inserts employees between wallet and profile for company", () => {
+  it("inserts projects after home and employees between wallet and profile for company", () => {
     expect(COMPANY_DESKTOP_NAV.map((i) => i.label)).toEqual([
       "Главная",
+      "Проекты",
       "Клиенты",
       "Сертификаты",
       "Сканер",
@@ -35,23 +37,34 @@ describe("business nav sections", () => {
       "Сотрудники",
       "Профиль",
     ]);
-    expect(COMPANY_DESKTOP_NAV[8]?.href).toBe("/profile?section=team");
+    expect(COMPANY_DESKTOP_NAV[9]?.href).toBe("/profile?section=team");
   });
 
-  it("mirrors master mobile bottom and more sheet targets", () => {
-    expect(BUSINESS_MOBILE_BOTTOM.map((i) => i.label)).toEqual([
+  it("keeps store mobile bottom without projects", () => {
+    expect(STORE_MOBILE_BOTTOM.map((i) => i.label)).toEqual([
       "Главная",
       "Сканер",
       "Кошелёк",
       "Профиль",
     ]);
-    expect(businessNavMoreItems(COMPANY_DESKTOP_NAV).map((i) => i.label)).toEqual([
+    expect(STORE_DESKTOP_NAV.map((i) => i.label)).not.toContain("Проекты");
+  });
+
+  it("uses company mobile bottom with projects and profile in more sheet", () => {
+    expect(COMPANY_MOBILE_BOTTOM.map((i) => i.label)).toEqual([
+      "Главная",
+      "Проекты",
+      "Сканер",
+      "Кошелёк",
+    ]);
+    expect(businessNavMoreItems(COMPANY_DESKTOP_NAV, COMPANY_MOBILE_BOTTOM).map((i) => i.label)).toEqual([
       "Клиенты",
       "Сертификаты",
       "Каталог",
       "Калькулятор дверей",
       "Партнёры",
       "Сотрудники",
+      "Профиль",
     ]);
   });
 

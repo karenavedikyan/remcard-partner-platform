@@ -16,6 +16,7 @@ import { isCabinetNavItemActive } from "@/lib/cabinet-nav/active";
 import { isPartnerAssistantContext, withAssistantClientsNav } from "@/lib/business-clients/assistant";
 import { cabinetNavConfig } from "@/lib/cabinet-nav/config";
 import { filterBusinessDesktopNav } from "@/lib/door-calculator/access";
+import { filterNavForRepairProjects } from "@/lib/repair-projects/access";
 import { usesCabinetPrototypeShell } from "@/lib/cabinet-nav/mode";
 import type { CabinetPresentationSnapshot } from "@/lib/cabinet-presentation/types";
 import type { MasterNavItem } from "@/lib/master-nav/sections";
@@ -141,7 +142,7 @@ export function AppShell({
   const rawDesktop =
     prototypeConfig?.desktop ?? withAssistantClientsNav(BASE_NAV, assistantClients);
   const navItems = prototypeShell
-    ? filterBusinessDesktopNav(rawDesktop, presentation)
+    ? filterNavForRepairProjects(filterBusinessDesktopNav(rawDesktop, presentation), presentation)
     : rawDesktop;
   const mobileBottom =
     prototypeConfig?.mobileBottom ?? withAssistantClientsNav(MOBILE_BOTTOM_NAV, assistantClients);
