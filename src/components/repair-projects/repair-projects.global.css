@@ -203,6 +203,7 @@
 .rt-task.is-done strong{text-decoration:line-through;color:var(--muted);font-weight:500}
 .rt-add{display:flex;gap:var(--s2);flex-wrap:wrap;padding-top:var(--s3);border-top:1px dashed var(--line)}
 .rt-add input,.rt-add select,.rt-num,.rt-dialog input:not([type=radio]):not([type=checkbox]),.rt-dialog select,.rt-dialog textarea{min-height:40px;padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:var(--text-sm);min-width:0}
+.rt-scope .rt-dialog .field input:not([type=radio]):not([type=checkbox]),.rt-scope .rt-dialog .field select,.rt-scope .rt-dialog .field textarea{min-height:40px;padding:var(--s2) var(--s3);font-size:var(--text-sm);font-weight:400}
 .rt-add input[name=title],.rt-add input[name=name],.rt-add input[name=work]{flex:1 1 200px}
 .rt-add select{flex:0 1 180px}
 .rt-num{width:104px;text-align:right;font-variant-numeric:tabular-nums}
