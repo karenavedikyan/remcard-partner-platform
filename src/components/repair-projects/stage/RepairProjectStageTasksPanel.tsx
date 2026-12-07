@@ -14,19 +14,22 @@ import type {
   RepairProjectRouteTask,
   RepairProjectViewer,
 } from "@/lib/repair-projects/detail-types";
-import { formatRub, pluralRu } from "@/lib/repair-projects/format";
+import { formatRub } from "@/lib/repair-projects/format";
 import {
   activeTasks,
   isReadOnlyStage,
   leadMemberIdFromRoute,
   skippedNavigatorSteps,
   skippedTasksForNode,
+  stageTasksFooterHint,
   stepGroups,
   stepWhoLabel,
+  tasksForNavigatorStep,
   tasksHeadCopy,
   type StageTaskStepGroup,
   type StageTaskSubGroup,
 } from "@/lib/repair-projects/stage-tasks-logic";
+import { pluralRu } from "@/lib/repair-projects/format";
 import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 import type { useRepairProjectMutations } from "@/components/repair-projects/stage/useRepairProjectMutations";
 import type { RepairProjectSay } from "@/components/repair-projects/stage/useRepairProjectMutations";
@@ -88,9 +91,18 @@ export function RepairProjectStageTasksPanel({
     message: string,
   ) => {
     if (!ids.length) return;
-    await mutations.bulkTasks({ action, taskIds: ids });
-    say(message);
+    const ok = await mutations.bulkTasks({ action, taskIds: ids });
+    if (ok) say(message);
   };
+
+  const restoreSkippedStep = async (stepId: string) => {
+    const ids = tasksForNavigatorStep(stepId, stage.subs ?? [], stage.tasks).map((t) => t.id);
+    if (!ids.length) return;
+    const ok = await mutations.bulkTasks({ action: "unskip", taskIds: ids });
+    if (ok) say("Подэтап возвращён в проект.");
+  };
+
+  const footerHint = stageTasksFooterHint(groups, stage);
 
   return (
     <section className="panel stack" data-testid="rt-stage-body-tasks">
@@ -113,31 +125,52 @@ export function RepairProjectStageTasksPanel({
         </div>
       ) : null}
       <div className="rt-steps-list">
-        {groups.map((group, index) => (
-          <StepGroupBlock
-            key={group.id}
-            group={group}
-            index={index}
-            members={members}
-            viewer={viewer}
-            leadId={leadId}
-            readOnly={readOnly}
-            groups={groups}
-            openSteps={openSteps}
-            sel={sel}
-            onToggleStepOpen={toggleStepOpen}
-            onSetSel={setSel}
-            liveTasksForNode={liveTasksForNode}
-            mutations={mutations}
-            say={say}
-            onOpenTask={onOpenTask}
-            onAddSub={onAddSub}
-            onRenameSub={onRenameSub}
-            onDeleteSub={onDeleteSub}
-            runBulk={runBulk}
-            hasStructuredSteps={hasSteps}
-          />
-        ))}
+        {groups.map((group, index) =>
+          group.id === "__own__" && hasSteps ? (
+            <OwnStepBlock
+              key={group.id}
+              group={group}
+              members={members}
+              viewer={viewer}
+              leadId={leadId}
+              readOnly={readOnly}
+              sel={sel}
+              onSetSel={setSel}
+              liveTasksForNode={liveTasksForNode}
+              mutations={mutations}
+              say={say}
+              onOpenTask={onOpenTask}
+              onAddSub={onAddSub}
+              onRenameSub={onRenameSub}
+              onDeleteSub={onDeleteSub}
+              runBulk={runBulk}
+            />
+          ) : (
+            <StepGroupBlock
+              key={group.id}
+              group={group}
+              index={index}
+              members={members}
+              viewer={viewer}
+              leadId={leadId}
+              readOnly={readOnly}
+              groups={groups}
+              openSteps={openSteps}
+              sel={sel}
+              onToggleStepOpen={toggleStepOpen}
+              onSetSel={setSel}
+              liveTasksForNode={liveTasksForNode}
+              mutations={mutations}
+              say={say}
+              onOpenTask={onOpenTask}
+              onAddSub={onAddSub}
+              onRenameSub={onRenameSub}
+              onDeleteSub={onDeleteSub}
+              runBulk={runBulk}
+              hasStructuredSteps={hasSteps}
+            />
+          ),
+        )}
       </div>
       {skippedSteps.length ? (
         <div className="rt-skipsteps" data-testid="rt-skipped-steps">
@@ -148,8 +181,23 @@ export function RepairProjectStageTasksPanel({
             <div key={stepId}>
               <span>
                 <strong>{title}</strong>
-                {count > 1 ? ` · ${count} задач` : null}
+                <small>
+                  {" "}
+                  {count}{" "}
+                  {pluralRu(count, "задача", "задачи", "задач")} · не нужен на этом объекте, в
+                  прогресс этапа не входит
+                </small>
               </span>
+              {!readOnly ? (
+                <RtButton
+                  type="button"
+                  data-testid="rt-step-restore"
+                  onClick={() => void restoreSkippedStep(stepId)}
+                >
+                  <RtIconByName name="undo-2" />
+                  Вернуть подэтап
+                </RtButton>
+              ) : null}
             </div>
           ))}
         </div>
@@ -165,7 +213,162 @@ export function RepairProjectStageTasksPanel({
           Добавить подэтап
         </button>
       ) : null}
+      {!readOnly ? <small data-testid="rt-tasks-footer-hint">{footerHint}</small> : null}
     </section>
+  );
+}
+
+function OwnStepBlock({
+  group,
+  members,
+  viewer,
+  leadId,
+  readOnly,
+  sel,
+  onSetSel,
+  liveTasksForNode,
+  mutations,
+  say,
+  onOpenTask,
+  onAddSub,
+  onRenameSub,
+  onDeleteSub,
+  runBulk,
+}: {
+  group: StageTaskStepGroup;
+  members: RepairProjectMember[];
+  viewer: RepairProjectViewer;
+  leadId: string | null;
+  readOnly: boolean;
+  sel: SelState;
+  onSetSel: (s: SelState) => void;
+  liveTasksForNode: (tasks: RepairProjectRouteTask[]) => RepairProjectRouteTask[];
+  mutations: Mutations;
+  say: RepairProjectSay;
+  onOpenTask: (task: RepairProjectRouteTask) => void;
+  onAddSub: Props["onAddSub"];
+  onRenameSub: Props["onRenameSub"];
+  onDeleteSub: Props["onDeleteSub"];
+  runBulk: (
+    action: "complete" | "skip" | "unskip",
+    ids: string[],
+    message: string,
+  ) => Promise<void>;
+}) {
+  const flatTasks = [...group.tasks, ...group.subs.flatMap(collectSubTasks)];
+  const live = liveTasksForNode(flatTasks);
+  const done = live.filter((t) => t.done).length;
+  const nodeKey = group.id;
+  const selecting = sel?.nodeKey === nodeKey;
+  const skippedForNode = flatTasks.filter((t) => t.skipped);
+
+  return (
+    <div className="rt-step rt-step--own" data-testid="rt-step-own">
+      <p className="rt-label">
+        Свои задачи · {done} из {live.length}
+      </p>
+      <div className="rt-step-body">
+        {selecting ? (
+          <RepairProjectBulkBar
+            total={live.length}
+            selectedIds={sel?.taskIds ?? []}
+            onToggleAll={() => {
+              const all = sel?.taskIds.length === live.length;
+              onSetSel({
+                nodeKey,
+                stepId: null,
+                taskIds: all ? [] : live.map((t) => t.id),
+              });
+            }}
+            onComplete={() =>
+              void runBulk(
+                "complete",
+                sel?.taskIds ?? [],
+                `Отмечено выполненными: ${sel?.taskIds.length ?? 0}.`,
+              ).then(() => onSetSel(null))
+            }
+            onSkip={() =>
+              void runBulk(
+                "skip",
+                sel?.taskIds ?? [],
+                `Убрано из проекта: ${sel?.taskIds.length ?? 0}. Вернуть можно в списке «Убрано из этого проекта».`,
+              ).then(() => onSetSel(null))
+            }
+            onCancel={() => onSetSel(null)}
+          />
+        ) : (
+          <RepairProjectNodeBar
+            isNavigatorStep={false}
+            isOwnSub={false}
+            hasTasks={live.length > 0}
+            hasOpenTasks={live.some((t) => !t.done)}
+            isOwnTaskBlock
+            readOnly={readOnly}
+            actions={{
+              onSelect: () => onSetSel({ nodeKey, stepId: null, taskIds: [] }),
+              onMarkAllDone: () => {
+                const ids = live.filter((t) => !t.done).map((t) => t.id);
+                void runBulk(
+                  "complete",
+                  ids,
+                  `Подэтап отмечен выполненным: ${ids.length} ${pluralRu(ids.length, "задача", "задачи", "задач")}.`,
+                );
+              },
+            }}
+          />
+        )}
+        <TaskList
+          tasks={live}
+          members={members}
+          viewer={viewer}
+          readOnly={readOnly}
+          selectMode={selecting}
+          selectedIds={new Set(sel?.taskIds ?? [])}
+          onToggleSelect={(task) => {
+            const ids = new Set(sel?.taskIds ?? []);
+            if (ids.has(task.id)) ids.delete(task.id);
+            else ids.add(task.id);
+            onSetSel({ nodeKey, stepId: null, taskIds: [...ids] });
+          }}
+          onToggleDone={(task, done) => void mutations.patchTask(task.id, { done })}
+          onOpenTask={onOpenTask}
+          onSkip={(task) => {
+            void mutations.patchTask(task.id, { skipped: true }).then((ok) => {
+              if (ok) {
+                say(
+                  `Задача убрана: «${task.title}». Вернуть — в списке «Убрано из этого проекта» под подэтапом.`,
+                );
+              }
+            });
+          }}
+        />
+        {group.subs.map((sub, subIndex) => (
+          <SubGroupBlock
+            key={sub.id}
+            sub={sub}
+            subIndex={subIndex + 1}
+            parentIndex={0}
+            members={members}
+            viewer={viewer}
+            leadId={leadId}
+            readOnly={readOnly}
+            parentStepL2Id={null}
+            mutations={mutations}
+            say={say}
+            onOpenTask={onOpenTask}
+            onAddSub={onAddSub}
+            onRenameSub={onRenameSub}
+            onDeleteSub={onDeleteSub}
+            runBulk={runBulk}
+          />
+        ))}
+        <SkippedExtras
+          tasks={skippedForNode}
+          readOnly={readOnly}
+          onRestore={(task) => void mutations.patchTask(task.id, { skipped: false })}
+        />
+      </div>
+    </div>
   );
 }
 
@@ -221,6 +424,7 @@ function StepGroupBlock({
   const done = live.filter((t) => t.done).length;
   const who = stepWhoLabel(live, members, viewer, leadId);
   const isOwnBlock = group.id === "__own__";
+  const onlyOwnBlock = isOwnBlock && !hasStructuredSteps;
   const stepNumber = isOwnBlock ? 0 : index + 1;
   const defaultOpen =
     openSteps[group.id] ??
@@ -237,6 +441,146 @@ function StepGroupBlock({
       : null;
 
   const skippedForNode = flatTasks.filter((t) => t.skipped);
+
+  const stepBody = (
+    <div className="rt-step-body">
+      {desc ? <p className="rt-step-desc">{desc}</p> : null}
+      {selecting ? (
+        <RepairProjectBulkBar
+          total={live.length}
+          selectedIds={sel?.taskIds ?? []}
+          onToggleAll={() => {
+            const all = sel?.taskIds.length === live.length;
+            onSetSel({
+              nodeKey,
+              stepId,
+              taskIds: all ? [] : live.map((t) => t.id),
+            });
+          }}
+          onComplete={() =>
+            void runBulk(
+              "complete",
+              sel?.taskIds ?? [],
+              `Отмечено выполненными: ${sel?.taskIds.length ?? 0}.`,
+            ).then(() => onSetSel(null))
+          }
+          onSkip={() =>
+            void runBulk(
+              "skip",
+              sel?.taskIds ?? [],
+              `Убрано из проекта: ${sel?.taskIds.length ?? 0}. Вернуть можно в списке «Убрано из этого проекта».`,
+            ).then(() => onSetSel(null))
+          }
+          onCancel={() => onSetSel(null)}
+        />
+      ) : (
+        <RepairProjectNodeBar
+          isNavigatorStep={isNavigatorStep}
+          isOwnSub={group.isOwn && group.id !== "__own__"}
+          hasTasks={live.length > 0}
+          hasOpenTasks={live.some((t) => !t.done)}
+          isOwnTaskBlock={isOwnBlock}
+          readOnly={readOnly}
+          actions={{
+            onSelect: () => onSetSel({ nodeKey, stepId, taskIds: [] }),
+            onMarkAllDone: () => {
+              const ids = live.filter((t) => !t.done).map((t) => t.id);
+              void runBulk(
+                "complete",
+                ids,
+                `Подэтап отмечен выполненным: ${ids.length} ${pluralRu(ids.length, "задача", "задачи", "задач")}.`,
+              );
+            },
+            onAddNestedSub: () =>
+              onAddSub({ parentStepL2Id: group.id, parentSubStageId: null }),
+            onRename: () => onRenameSub(group.id, group.title),
+            onDeleteSub: () => onDeleteSub(group.id),
+            onSkipStep: () => {
+              const ids = live.map((t) => t.id);
+              void runBulk(
+                "skip",
+                ids,
+                `Подэтап пропущен: ${ids.length} ${pluralRu(ids.length, "задача", "задачи", "задач")} не входят в прогресс. Вернуть можно внизу списка.`,
+              );
+            },
+          }}
+        />
+      )}
+      <TaskList
+        tasks={live}
+        members={members}
+        viewer={viewer}
+        readOnly={readOnly}
+        selectMode={selecting}
+        selectedIds={new Set(sel?.taskIds ?? [])}
+        onToggleSelect={(task) => {
+          const ids = new Set(sel?.taskIds ?? []);
+          if (ids.has(task.id)) ids.delete(task.id);
+          else ids.add(task.id);
+          onSetSel({ nodeKey, stepId, taskIds: [...ids] });
+        }}
+        onToggleDone={(task, done) => void mutations.patchTask(task.id, { done })}
+        onOpenTask={onOpenTask}
+        onSkip={(task) => {
+          void mutations.patchTask(task.id, { skipped: true }).then((ok) => {
+            if (ok) {
+              say(
+                `Задача убрана: «${task.title}». Вернуть — в списке «Убрано из этого проекта» под подэтапом.`,
+              );
+            }
+          });
+        }}
+      />
+      {group.subs.map((sub, subIndex) => (
+        <SubGroupBlock
+          key={sub.id}
+          sub={sub}
+          subIndex={subIndex + 1}
+          parentIndex={stepNumber}
+          members={members}
+          viewer={viewer}
+          leadId={leadId}
+          readOnly={readOnly}
+          parentStepL2Id={stepId}
+          mutations={mutations}
+          say={say}
+          onOpenTask={onOpenTask}
+          onAddSub={onAddSub}
+          onRenameSub={onRenameSub}
+          onDeleteSub={onDeleteSub}
+          runBulk={runBulk}
+        />
+      ))}
+      {!readOnly ? (
+        <StepAddTaskForm
+          stepId={stepId}
+          nestedSubStageId={null}
+          placeholder={
+            isOwnBlock && !hasStructuredSteps ? "Добавить свою задачу" : "Добавить задачу"
+          }
+          testId="rt-step-add"
+          onAdd={(title) =>
+            void mutations
+              .postTask({ title, stepId, nestedSubStageId: null })
+              .then(() => say(`Задача добавлена: «${title}».`))
+          }
+        />
+      ) : null}
+      <SkippedExtras
+        tasks={skippedForNode}
+        readOnly={readOnly}
+        onRestore={(task) => void mutations.patchTask(task.id, { skipped: false })}
+      />
+    </div>
+  );
+
+  if (onlyOwnBlock) {
+    return (
+      <div className="rt-step rt-step--own" data-testid="rt-step-own">
+        {stepBody}
+      </div>
+    );
+  }
 
   return (
     <details
@@ -280,135 +624,7 @@ function StepGroupBlock({
           </>
         ) : null}
       </summary>
-      {isOwnBlock && !groups.some((g) => g.id !== "__own__") ? null : (
-        <div className="rt-step-body">
-          {desc ? <p className="rt-step-desc">{desc}</p> : null}
-          {selecting ? (
-            <RepairProjectBulkBar
-              total={live.length}
-              selectedIds={sel?.taskIds ?? []}
-              onToggleAll={() => {
-                const all = sel?.taskIds.length === live.length;
-                onSetSel({
-                  nodeKey,
-                  stepId,
-                  taskIds: all ? [] : live.map((t) => t.id),
-                });
-              }}
-              onComplete={() =>
-                void runBulk(
-                  "complete",
-                  sel?.taskIds ?? [],
-                  `Отмечено выполненными: ${sel?.taskIds.length ?? 0}.`,
-                ).then(() => onSetSel(null))
-              }
-              onSkip={() =>
-                void runBulk(
-                  "skip",
-                  sel?.taskIds ?? [],
-                  `Убрано из проекта: ${sel?.taskIds.length ?? 0}. Вернуть можно в списке «Убрано из этого проекта».`,
-                ).then(() => onSetSel(null))
-              }
-              onCancel={() => onSetSel(null)}
-            />
-          ) : (
-            <RepairProjectNodeBar
-              isNavigatorStep={isNavigatorStep}
-              isOwnSub={group.isOwn && group.id !== "__own__"}
-              hasTasks={live.length > 0}
-              hasOpenTasks={live.some((t) => !t.done)}
-              isOwnTaskBlock={isOwnBlock}
-              readOnly={readOnly}
-              actions={{
-                onSelect: () => onSetSel({ nodeKey, stepId, taskIds: [] }),
-                onMarkAllDone: () => {
-                  const ids = live.filter((t) => !t.done).map((t) => t.id);
-                  void runBulk(
-                    "complete",
-                    ids,
-                    `Подэтап отмечен выполненным: ${ids.length} ${pluralRu(ids.length, "задача", "задачи", "задач")}.`,
-                  );
-                },
-                onAddNestedSub: () =>
-                  onAddSub({ parentStepL2Id: group.id, parentSubStageId: null }),
-                onRename: () => onRenameSub(group.id, group.title),
-                onDeleteSub: () => onDeleteSub(group.id),
-                onSkipStep: () => {
-                  const ids = live.map((t) => t.id);
-                  void runBulk(
-                    "skip",
-                    ids,
-                    `Подэтап пропущен: ${ids.length} ${pluralRu(ids.length, "задача", "задачи", "задач")} не входят в прогресс. Вернуть можно внизу списка.`,
-                  );
-                },
-              }}
-            />
-          )}
-          <TaskList
-            tasks={live}
-            members={members}
-            viewer={viewer}
-            readOnly={readOnly}
-            selectMode={selecting}
-            selectedIds={new Set(sel?.taskIds ?? [])}
-            onToggleSelect={(task) => {
-              const ids = new Set(sel?.taskIds ?? []);
-              if (ids.has(task.id)) ids.delete(task.id);
-              else ids.add(task.id);
-              onSetSel({ nodeKey, stepId, taskIds: [...ids] });
-            }}
-            onToggleDone={(task, done) => void mutations.patchTask(task.id, { done })}
-            onOpenTask={onOpenTask}
-            onSkip={(task) => {
-              void mutations.patchTask(task.id, { skipped: true }).then(() =>
-                say(`Задача убрана: «${task.title}». Вернуть — в списке «Убрано из этого проекта» под подэтапом.`),
-              );
-            }}
-          />
-          {group.subs.map((sub, subIndex) => (
-            <SubGroupBlock
-              key={sub.id}
-              sub={sub}
-              subIndex={subIndex + 1}
-              parentIndex={stepNumber}
-              members={members}
-              viewer={viewer}
-              leadId={leadId}
-              readOnly={readOnly}
-              parentStepL2Id={stepId}
-              mutations={mutations}
-              say={say}
-              onOpenTask={onOpenTask}
-              onAddSub={onAddSub}
-              onRenameSub={onRenameSub}
-              onDeleteSub={onDeleteSub}
-              runBulk={runBulk}
-            />
-          ))}
-          {!readOnly ? (
-            <StepAddTaskForm
-              stepId={stepId}
-              nestedSubStageId={null}
-              placeholder={
-                isOwnBlock && !hasStructuredSteps ? "Добавить свою задачу" : "Добавить задачу"
-              }
-              testId="rt-step-add"
-              onAdd={(title) =>
-                void mutations
-                  .postTask({ title, stepId, nestedSubStageId: null })
-                  .then(() => say(`Задача добавлена: «${title}».`))
-              }
-            />
-          ) : null}
-          <SkippedExtras
-            tasks={skippedForNode}
-            readOnly={readOnly}
-            onRestore={(task) =>
-              void mutations.patchTask(task.id, { skipped: false })
-            }
-          />
-        </div>
-      )}
+      {stepBody}
     </details>
   );
 }
@@ -514,9 +730,13 @@ function SubGroupBlock({
           onToggleDone={(task, done) => void mutations.patchTask(task.id, { done })}
           onOpenTask={onOpenTask}
           onSkip={(task) => {
-            void mutations.patchTask(task.id, { skipped: true }).then(() =>
-              say(`Задача убрана: «${task.title}». Вернуть — в списке «Убрано из этого проекта» под подэтапом.`),
-            );
+            void mutations.patchTask(task.id, { skipped: true }).then((ok) => {
+              if (ok) {
+                say(
+                  `Задача убрана: «${task.title}». Вернуть — в списке «Убрано из этого проекта» под подэтапом.`,
+                );
+              }
+            });
           }}
         />
         {!readOnly ? (
@@ -642,17 +862,13 @@ function SkippedExtras({
 }) {
   if (!tasks.length) return null;
   return (
-    <div className="rt-extras" data-testid="rt-extras">
-      <div className="rt-extras-tabs">
-        <span className="rt-chip rt-chip--add is-on" data-testid="rt-step-skipped">
-          <RtIconByName name="circle-slash" />
-          Убрано · {tasks.length}
-        </span>
-      </div>
-      <div className="rt-extras-panel">
-        <SkippedList tasks={tasks} readOnly={readOnly} onRestore={onRestore} />
-      </div>
-    </div>
+    <details className="rt-step-more" data-testid="rt-step-skipped">
+      <summary>
+        <RtIconByName name="circle-slash" />
+        Убрано · {tasks.length}
+      </summary>
+      <SkippedList tasks={tasks} readOnly={readOnly} onRestore={onRestore} />
+    </details>
   );
 }
 

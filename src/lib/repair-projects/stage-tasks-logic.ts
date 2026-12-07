@@ -228,7 +228,6 @@ export function stepGroups(
     const children = buildSubTree(subs, null, sub.id, tasks);
     const subTasks = tasks.filter((t) => t.stepId === sub.id && !t.nestedSubStageId);
     const flat = [...subTasks, ...flattenSubTasks(children)];
-    if (!flat.some((t) => !t.skipped)) continue;
     groups.push({
       id: sub.id,
       title: sub.title,
@@ -264,7 +263,7 @@ export function stepGroups(
   return groups;
 }
 
-function tasksForNavigatorStep(
+export function tasksForNavigatorStep(
   stepId: string,
   subs: RepairProjectSubStage[],
   tasks: RepairProjectRouteTask[],
@@ -506,4 +505,198 @@ export function buildBulkBody(body: PostRepairProjectTasksBulkBody): Record<stri
 
 export function leadMemberIdFromRoute(r: Pick<RepairProjectRoute, "members">): string | null {
   return r.members.find((m) => m.role === "lead")?.id ?? null;
+}
+
+export type TaskDialogDraft = {
+  title: string;
+  note: string;
+  dueDate: string;
+  sum: string;
+  place: string;
+};
+
+export function taskPlaceOptions(
+  groups: StageTaskStepGroup[],
+): Array<{ value: string; label: string }> {
+  const out: Array<{ value: string; label: string }> = [];
+  for (const g of groups) {
+    if (g.id === "__own__") continue;
+    out.push({ value: g.id, label: g.title });
+    for (const sub of g.subs) {
+      out.push({ value: `${g.id}|${sub.id}`, label: `— ${sub.title}` });
+    }
+  }
+  return out;
+}
+
+export function taskPlaceValue(
+  task: RepairProjectRouteTask,
+  places: Array<{ value: string }>,
+): string {
+  const step = task.stepId;
+  const nested = task.nestedSubStageId;
+  if (step && nested) {
+    const combined = `${step}|${nested}`;
+    if (places.some((p) => p.value === combined)) return combined;
+  }
+  if (step && places.some((p) => p.value === step)) return step;
+  return "";
+}
+
+function parseTaskPlace(place: string): {
+  stepId: string | null;
+  nestedSubStageId: string | null;
+} {
+  if (!place) return { stepId: null, nestedSubStageId: null };
+  const [stepId, nestedSubStageId] = place.split("|");
+  return {
+    stepId: stepId ?? null,
+    nestedSubStageId: nestedSubStageId ?? null,
+  };
+}
+
+function normalizeNote(note: string | null | undefined): string | null {
+  const trimmed = (note ?? "").trim();
+  return trimmed ? trimmed : null;
+}
+
+function normalizeDueDate(due: string): string | null {
+  return due.trim() ? due.trim() : null;
+}
+
+function normalizeSum(sum: string): number | null {
+  const digits = sum.replace(/\s/g, "");
+  if (!digits) return null;
+  const n = Number(digits);
+  return Number.isFinite(n) ? n : null;
+}
+
+export function diffTaskPatch(
+  task: RepairProjectRouteTask,
+  draft: TaskDialogDraft,
+): PatchRepairProjectTaskBody {
+  const patch: PatchRepairProjectTaskBody = {};
+  const title = draft.title.trim();
+  if (task.isCustom && title && title !== task.title) {
+    patch.title = title;
+  }
+  const note = normalizeNote(draft.note);
+  if (note !== normalizeNote(task.note)) {
+    patch.note = note;
+  }
+  const dueDate = normalizeDueDate(draft.dueDate);
+  const prevDue = task.dueDate?.slice(0, 10) ?? null;
+  if (dueDate !== prevDue) {
+    patch.dueDate = dueDate;
+  }
+  const sum = normalizeSum(draft.sum);
+  const prevSum = task.sum ?? null;
+  if (sum !== prevSum) {
+    patch.sum = sum;
+  }
+  const { stepId, nestedSubStageId } = parseTaskPlace(draft.place);
+  const prevStep = task.stepId ?? null;
+  const prevNested = task.nestedSubStageId ?? null;
+  if (stepId !== prevStep || nestedSubStageId !== prevNested) {
+    patch.stepId = stepId;
+    patch.nestedSubStageId = nestedSubStageId;
+  }
+  return patch;
+}
+
+export function liveTasksForSub(
+  sub: RepairProjectSubStage,
+  stage: RepairProjectRouteStage,
+): RepairProjectRouteTask[] {
+  const tasks = stage.tasks;
+  if (sub.parentSubStageId != null || sub.parentStepL2Id != null) {
+    return tasks.filter((t) => t.nestedSubStageId === sub.id && !t.skipped);
+  }
+  return tasks.filter(
+    (t) =>
+      !t.skipped &&
+      ((t.stepId === sub.id && !t.nestedSubStageId) || t.nestedSubStageId === sub.id),
+  );
+}
+
+export function shouldDeleteSubImmediately(
+  sub: RepairProjectSubStage,
+  stage: RepairProjectRouteStage,
+): boolean {
+  if (sub.parentSubStageId != null || sub.parentStepL2Id != null) return true;
+  return liveTasksForSub(sub, stage).length === 0;
+}
+
+export function defaultDeleteSubTransferTo(sub: RepairProjectSubStage): string {
+  return sub.parentSubStageId ?? sub.parentStepL2Id ?? "";
+}
+
+export function deleteSubTargetOptions(
+  groups: StageTaskStepGroup[],
+  subId: string,
+): Array<{ value: string; label: string }> {
+  return groups
+    .filter((g) => g.id !== "__own__" && g.id !== subId)
+    .map((g) => ({ value: g.id, label: g.title }));
+}
+
+export function formatDeleteSubMessage(
+  subTitle: string,
+  transferTo: string,
+  taskCount: number,
+  transferLabel: string | null,
+): string {
+  if (transferTo === "__del") {
+    return `Подэтап «${subTitle}» удалён. Удалено задач: ${taskCount}.`;
+  }
+  if (transferLabel) {
+    return `Подэтап «${subTitle}» удалён. Задачи перенесены в «${transferLabel}».`;
+  }
+  return `Подэтап «${subTitle}» удалён. Задачи остались в этапе.`;
+}
+
+export function formatImmediateDeleteSubMessage(
+  subTitle: string,
+  parentTitle: string | null,
+  hadLiveTasks: boolean,
+): string {
+  let msg = `Подэтап «${subTitle}» удалён.`;
+  if (hadLiveTasks && parentTitle) {
+    msg += ` Его задачи остались в подэтапе «${parentTitle}».`;
+  }
+  return msg;
+}
+
+export function workAddValidationMessage(parentStepL2Id: string | null): string {
+  return parentStepL2Id
+    ? "Напишите название подэтапа."
+    : "Назовите свой подэтап или отметьте подэтап навигатора.";
+}
+
+export function formatWorkAddMessage(opts: {
+  ownName: string | null;
+  pickedWorkCount: number;
+}): string {
+  const { ownName, pickedWorkCount } = opts;
+  if (ownName && pickedWorkCount === 0) {
+    return `Подэтап добавлен: «${ownName}». Добавьте в него задачи.`;
+  }
+  if (ownName && pickedWorkCount > 0) {
+    const steps = 1 + pickedWorkCount;
+    return `Добавлено: ${steps} ${pluralRu(steps, "подэтап", "подэтапа", "подэтапов")}.`;
+  }
+  if (pickedWorkCount > 0) {
+    return `Добавлено задач: ${pickedWorkCount}.`;
+  }
+  return "";
+}
+
+export function stageTasksFooterHint(
+  groups: StageTaskStepGroup[],
+  _stage: RepairProjectRouteStage,
+): string {
+  const hasSteps = groups.some((g) => g.id !== "__own__");
+  return `Нажмите на задачу, чтобы указать срок и сумму.${
+    hasSteps ? " Свой подэтап можно добавить и внутри любого подэтапа — меню «⋯»." : ""
+  }`;
 }

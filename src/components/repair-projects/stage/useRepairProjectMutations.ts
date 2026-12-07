@@ -124,7 +124,7 @@ export function useRepairProjectMutations(
   );
 
   const withStageId = useCallback(
-    (body: PostRepairProjectTaskBody): PostRepairProjectTaskBody => ({
+    (body: Omit<PostRepairProjectTaskBody, "stageId"> & { stageId?: string }): PostRepairProjectTaskBody => ({
       ...body,
       stageId: body.stageId ?? stageRowId,
     }),
@@ -140,7 +140,7 @@ export function useRepairProjectMutations(
       enqueue((s) => s, () => patchRepairProjectSub(projectId, stageRowId, subId, body)),
     deleteSub: (subId: string, body: DeleteRepairProjectSubBody) =>
       enqueue((s) => s, () => deleteRepairProjectSub(projectId, stageRowId, subId, body)),
-    postTask: (body: PostRepairProjectTaskBody) =>
+    postTask: (body: Omit<PostRepairProjectTaskBody, "stageId"> & { stageId?: string }) =>
       enqueue((s) => s, () => postRepairProjectTask(projectId, withStageId(body))),
     patchTask,
     deleteTask: (taskId: string) =>
