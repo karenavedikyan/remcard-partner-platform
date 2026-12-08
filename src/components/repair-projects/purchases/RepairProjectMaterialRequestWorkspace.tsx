@@ -1,0 +1,420 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { RepairProjectMaterialRequestSheet } from "@/components/repair-projects/purchases/RepairProjectMaterialRequestSheet";
+import { RtButton } from "@/components/repair-projects/RtButton";
+import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
+import { RtPill } from "@/components/repair-projects/RtPill";
+import { CopyButton } from "@/components/ui/CopyButton";
+import { remcardFetchBlob } from "@/lib/api-client";
+import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
+import {
+  canEditMaterialRequest,
+  MATERIAL_REQUEST_STATUS,
+  materialRequestPublicUrl,
+  purchaseApiMessage,
+  purchaseRowSubtitle,
+} from "@/lib/repair-projects/purchase-logic";
+import type { MaterialRequestDto, PurchaseRow } from "@/lib/repair-projects/purchase-types";
+import {
+  fetchRepairProjectMaterialRequest,
+  patchRepairProjectMaterialRequest,
+  postRepairProjectMaterialRequestRevoke,
+  postRepairProjectMaterialRequestSend,
+  repairProjectMaterialRequestPdfPath,
+} from "@/lib/repair-projects/api";
+import {
+  repairProjectStagePath,
+} from "@/lib/repair-projects/routes";
+import { copyToClipboard } from "@/components/ui/copyToClipboard";
+
+type Props = {
+  projectId: string;
+  stageL1Id: string;
+  detail: RepairProjectDetailResponse;
+  backLabel: string;
+  backHref: string;
+};
+
+export function RepairProjectMaterialRequestWorkspace({
+  projectId,
+  stageL1Id,
+  detail,
+  backLabel,
+  backHref,
+}: Props) {
+  const router = useRouter();
+  const stage = detail.r.stages.find((s) => s.stageL1Id === stageL1Id) ?? null;
+  const viewer = detail.viewer;
+  const canEdit = canEditMaterialRequest(viewer);
+  const locked = stage?.status === "done";
+
+  const [request, setRequest] = useState<MaterialRequestDto | null>(null);
+  const [openItems, setOpenItems] = useState<PurchaseRow[]>([]);
+  const [itemsByKey, setItemsByKey] = useState<Map<string, PurchaseRow>>(new Map());
+  const [pickOpen, setPickOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [say, setSay] = useState<string | null>(null);
+  const [publicUrl, setPublicUrl] = useState("");
+
+  const load = useCallback(async () => {
+    if (!stage) return;
+    try {
+      const res = await fetchRepairProjectMaterialRequest(projectId, stage.id);
+      setRequest(res.request);
+      const open = res.purchases.items.filter((i) => !i.bought);
+      setOpenItems(open);
+      setItemsByKey(new Map(res.purchases.items.map((i) => [i.key, i])));
+      if (res.request.publicToken && !res.request.linkRevoked) {
+        setPublicUrl(
+          materialRequestPublicUrl(`/api/public/repair-material-requests/${res.request.publicToken}`),
+        );
+      } else {
+        setPublicUrl("");
+      }
+    } catch (caught) {
+      setSay(purchaseApiMessage(caught));
+    }
+  }, [projectId, stage]);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    void load();
+  }, [load]);
+
+  const selectedKeys = useMemo(() => {
+    if (!request) return new Set<string>();
+    return new Set(request.lines.map((l) => l.key));
+  }, [request]);
+
+  const patch = async (body: Parameters<typeof patchRepairProjectMaterialRequest>[2]) => {
+    if (!stage || !canEdit || locked) return;
+    setBusy(true);
+    try {
+      const res = await patchRepairProjectMaterialRequest(projectId, stage.id, body);
+      setRequest(res.request);
+      setSay(null);
+    } catch (caught) {
+      setSay(purchaseApiMessage(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleLine = (key: string, on: boolean) => {
+    if (!request) return;
+    const next = new Set(selectedKeys);
+    if (on) next.add(key);
+    else next.delete(key);
+    void patch({
+      lines: [...next].map((k) => ({ key: k })),
+    });
+  };
+
+  const ensureSend = async (): Promise<string | null> => {
+    if (!stage) return null;
+    setBusy(true);
+    try {
+      const res = await postRepairProjectMaterialRequestSend(projectId, stage.id);
+      setRequest(res.request);
+      const url = materialRequestPublicUrl(res.publicUrl);
+      setPublicUrl(url);
+      setSay(null);
+      return url;
+    } catch (caught) {
+      setSay(purchaseApiMessage(caught));
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onPdf = async () => {
+    if (!stage) return;
+    setBusy(true);
+    try {
+      if (!publicUrl) {
+        const url = await ensureSend();
+        if (!url) return;
+      }
+      const { blob, filename } = await remcardFetchBlob(
+        `/api/pro/repair-projects/${encodeURIComponent(projectId)}/stages/${encodeURIComponent(stage.id)}/material-request/pdf`,
+      );
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename ?? `request-${request?.number ?? "materials"}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (caught) {
+      setSay(purchaseApiMessage(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onRevoke = async () => {
+    if (!stage) return;
+    setBusy(true);
+    try {
+      const res = await postRepairProjectMaterialRequestRevoke(projectId, stage.id);
+      setRequest(res.request);
+      setPublicUrl("");
+    } catch (caught) {
+      setSay(purchaseApiMessage(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!stage) {
+    return (
+      <PanelMessage text="Этап не найден" href={backHref} />
+    );
+  }
+
+  const req = request;
+  const statusPair = req ? MATERIAL_REQUEST_STATUS[req.status] : null;
+  const specialistName =
+    detail.r.members.find((m) => m.role === "lead")?.displayName?.trim() || "Специалист";
+
+  return (
+    <>
+      <div className="rt-back">
+        <Link href={backHref} className="linkbtn">
+          <RtIconByName name="arrow-left" />
+          {backLabel}
+        </Link>
+      </div>
+
+      <section className="rt-offer rt-reqpage" data-testid="rt-req">
+        <div className="rt-offer-head">
+          <div>
+            <h2 tabIndex={-1}>Заявка на материалы</h2>
+            <small>
+              {detail.r.name} · {stage.name}
+              {req ? ` · № ${req.number}` : ""}
+            </small>
+          </div>
+          {statusPair ? <RtPill tone={statusPair[1]}>{statusPair[0]}</RtPill> : null}
+        </div>
+
+        {say ? (
+          <p className="field-error" role="alert">
+            {say}
+          </p>
+        ) : null}
+
+        <div className="rt-offer-grid">
+          <section className="panel stack rt-offer-set" data-testid="rt-req-set">
+            <h3>Что в заявке</h3>
+            <details
+              className="rt-req-pick"
+              data-testid="rt-req-pick"
+              open={pickOpen}
+              onToggle={(e) => setPickOpen(e.currentTarget.open)}
+            >
+              <summary>
+                <span>
+                  <strong>
+                    Позиции: {selectedKeys.size} из {openItems.length}
+                  </strong>
+                  <small>Купленное в заявку не попадает</small>
+                </span>
+                <RtIconByName name="chevron-down" />
+              </summary>
+              {pickOpen ? (
+                <div className="rt-req-pick-body">
+                  {openItems.length ? (
+                    openItems.map((x) => (
+                      <label key={x.key} className="rt-check">
+                        <input
+                          type="checkbox"
+                          checked={selectedKeys.has(x.key)}
+                          disabled={!canEdit || locked}
+                          onChange={(e) => toggleLine(x.key, e.target.checked)}
+                        />
+                        <span>
+                          <b>{x.title}</b>
+                          <small>{purchaseRowSubtitle(x)}</small>
+                        </span>
+                      </label>
+                    ))
+                  ) : (
+                    <p className="muted">Все позиции этапа уже куплены.</p>
+                  )}
+                </div>
+              ) : null}
+            </details>
+            <label className="field">
+              Нужно к
+              <input
+                type="date"
+                value={req?.needDate ?? ""}
+                disabled={!canEdit || locked}
+                onChange={(e) => void patch({ needDate: e.target.value || null })}
+              />
+            </label>
+            <label className="field">
+              Получение
+              <select
+                value={req?.fulfillment ?? "delivery"}
+                disabled={!canEdit || locked}
+                onChange={(e) =>
+                  void patch({
+                    fulfillment: e.target.value === "pickup" ? "pickup" : "delivery",
+                  })
+                }
+              >
+                <option value="delivery">Доставка на объект</option>
+                <option value="pickup">Самовывоз</option>
+              </select>
+            </label>
+            <label className="field">
+              Комментарий для продавца
+              <textarea
+                rows={3}
+                maxLength={400}
+                disabled={!canEdit || locked}
+                placeholder="Например: нужен счёт на ИП, разгрузка до квартиры"
+                defaultValue={req?.comment ?? ""}
+                onBlur={(e) => void patch({ comment: e.target.value.trim() || null })}
+              />
+            </label>
+            <RtButton
+              type="button"
+              data-testid="rt-req-edit"
+              disabled={!canEdit}
+              onClick={() =>
+                router.push(repairProjectStagePath(projectId, stageL1Id, "buy"))
+              }
+            >
+              <RtIconByName name="pencil" /> Изменить список покупок
+            </RtButton>
+            <small>
+              Количество берётся из расчётов этапа и списка покупок. Заявку видите вы и исполнители
+              этапа.
+            </small>
+          </section>
+
+          <div className="rt-offer-sheet">
+            {req ? (
+              <RepairProjectMaterialRequestSheet
+                request={req}
+                projectName={detail.r.name}
+                stageName={stage.name}
+                itemsByKey={itemsByKey}
+                specialistName={specialistName}
+              />
+            ) : null}
+          </div>
+
+          <section className="panel stack rt-offer-send" data-testid="rt-req-send">
+            <div className="row between">
+              <h3>Отправить заявку</h3>
+              {req ? (
+                <span data-testid="rt-req-status">
+                  <RtPill tone={MATERIAL_REQUEST_STATUS[req.status][1]}>
+                    {MATERIAL_REQUEST_STATUS[req.status][0]}
+                  </RtPill>
+                </span>
+              ) : null}
+            </div>
+
+            <div className="rt-send">
+              <div className="rt-send-row is-col">
+                <span className="rt-ico">
+                  <RtIconByName name="link" />
+                </span>
+                <div>
+                  <strong>Ссылкой</strong>
+                  <small>Для любого продавца: откроет заявку в браузере без регистрации.</small>
+                </div>
+                <div className="rt-send-body">
+                  <label className="field">
+                    Ссылка
+                    <input readOnly value={publicUrl} data-testid="rt-req-url" />
+                  </label>
+                  <div className="rt-linkshare">
+                    <CopyButton
+                      label="Скопировать ссылку"
+                      copiedLabel="Скопировано"
+                      variant="primary"
+                      value={publicUrl}
+                      disabled={busy || !canEdit}
+                      data-testid="rt-req-send-copy"
+                      copyFn={async () => {
+                        let url = publicUrl;
+                        if (!url) {
+                          url = (await ensureSend()) ?? "";
+                        }
+                        if (!url) return false;
+                        return (await copyToClipboard(url)) !== "error";
+                      }}
+                    />
+                    {canEdit ? (
+                      <RtButton
+                        type="button"
+                        variant="primary"
+                        data-testid="rt-req-send-link"
+                        disabled={busy}
+                        onClick={() => void ensureSend()}
+                      >
+                        <RtIconByName name="send" />
+                        {publicUrl ? "Обновить ссылку" : "Создать и отправить ссылку"}
+                      </RtButton>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+              <div className="rt-send-row">
+                <span className="rt-ico">
+                  <RtIconByName name="file-down" />
+                </span>
+                <div>
+                  <strong>PDF-файлом</strong>
+                  <small>
+                    Лист А4 с разбивкой: приложить к письму, переслать в мессенджере или распечатать.
+                  </small>
+                </div>
+                <RtButton
+                  type="button"
+                  className="rt-btn-sm"
+                  data-testid="rt-req-pdf"
+                  disabled={busy || !canEdit}
+                  onClick={() => void onPdf()}
+                >
+                  <RtIconByName name="download" />
+                  Скачать PDF
+                </RtButton>
+              </div>
+            </div>
+
+            {publicUrl && !req?.linkRevoked && canEdit ? (
+              <RtButton type="button" variant="ghost" disabled={busy} onClick={() => void onRevoke()}>
+                Отозвать ссылку
+              </RtButton>
+            ) : null}
+
+            <small className="rt-offer-legal">
+              RemCard деньги не принимает: заказ и оплата — напрямую с продавцом.
+            </small>
+          </section>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function PanelMessage({ text, href }: { text: string; href: string }) {
+  return (
+    <div className="panel stack">
+      <p>{text}</p>
+      <Link href={href} className="btn secondary">
+        Назад
+      </Link>
+    </div>
+  );
+}

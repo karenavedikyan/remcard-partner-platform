@@ -2,7 +2,11 @@ import type { RepairProjectDetailTab } from "@/lib/repair-projects/detail-types"
 
 export const REPAIR_PROJECTS_HREF = "/projects";
 
-export type RepairProjectStageTab = "tasks" | "photos" | "expenses";
+export type RepairProjectStageTab = "tasks" | "photos" | "expenses" | "buy";
+
+export const REPAIR_PROJECTS_PURCHASES_HREF = `${REPAIR_PROJECTS_HREF}/purchases`;
+export const REPAIR_PROJECTS_TASKS_HREF = `${REPAIR_PROJECTS_HREF}/tasks`;
+export const REPAIR_PROJECTS_RATES_HREF = `${REPAIR_PROJECTS_HREF}/rates`;
 
 export function repairProjectPath(
   projectId: string,
@@ -33,4 +37,11 @@ export function repairProjectStagePath(
 
 export function repairProjectAfterCreatePath(projectId: string): string {
   return repairProjectPath(projectId);
+}
+
+export function repairProjectMaterialRequestPath(
+  projectId: string,
+  stageL1Id: string,
+): string {
+  return `${REPAIR_PROJECTS_HREF}/${encodeURIComponent(projectId)}/stages/${encodeURIComponent(stageL1Id)}/request`;
 }

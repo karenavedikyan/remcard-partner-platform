@@ -3,7 +3,7 @@
 export type RepairProjectStageStatus = "todo" | "active" | "review" | "done";
 export type RepairProjectRouteState = "draft" | "waiting" | "active" | "done";
 export type RepairProjectRouteScope = "whole" | "part";
-export type RepairProjectDetailTab = "overview" | "stages" | "calcs";
+export type RepairProjectDetailTab = "overview" | "stages" | "calcs" | "buy";
 
 export type RouteEstimate = {
   total?: number;
@@ -185,6 +185,7 @@ export type RepairProjectRoute = {
   progress: number;
   actions: RepairProjectAction[];
   planFactTotal?: RepairProjectPlanFactTotal;
+  showPurchasesTab?: boolean;
 };
 
 export type RepairProjectViewer = {

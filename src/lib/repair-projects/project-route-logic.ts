@@ -39,11 +39,12 @@ export const STAGE_STATUS_LABELS: Record<
 export function repairProjectTabFromParam(value: string | null): RepairProjectDetailTab {
   if (value === "stages") return "stages";
   if (value === "calcs") return "calcs";
+  if (value === "buy") return "buy";
   return "overview";
 }
 
 export function repairProjectStageTabFromParam(value: string | null): RepairProjectStageTab {
-  if (value === "photos" || value === "expenses") return value;
+  if (value === "photos" || value === "expenses" || value === "buy") return value;
   return "tasks";
 }
 
@@ -54,7 +55,7 @@ export function repairProjectActionHref(projectId: string, act: string): string 
     if (!stageL1Id) return null;
     const tabPart = parts[2];
     const tab =
-      tabPart === "photos" || tabPart === "expenses"
+      tabPart === "photos" || tabPart === "expenses" || tabPart === "buy"
         ? tabPart
         : undefined;
     return repairProjectStagePath(projectId, stageL1Id, tab);
@@ -62,6 +63,7 @@ export function repairProjectActionHref(projectId: string, act: string): string 
   if (act === "tab:overview") return repairProjectPath(projectId, "overview");
   if (act === "tab:stages") return repairProjectPath(projectId, "stages");
   if (act === "tab:calcs") return repairProjectPath(projectId, "calcs");
+  if (act === "tab:buy") return repairProjectPath(projectId, "buy");
   return null;
 }
 

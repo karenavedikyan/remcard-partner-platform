@@ -72,7 +72,7 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
         description={REPAIR_PROJECTS_PAGE_DESCRIPTION}
       />
       <div className="stack rt-section" data-testid="routes-section" data-rt-view="list">
-        <RtTopTabs active="routes" />
+        <RtTopTabs active="routes" purchasesTodoCount={data?.purchasesTodoCount} />
 
         {loadState === "loading" ? <RepairProjectsListSkeleton /> : null}
 

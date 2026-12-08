@@ -17,6 +17,7 @@ export function RepairProjectStageTabs({ tab, stage, onTab }: Props) {
     { key: "tasks", label: `Задачи · ${tasks}` },
     { key: "photos", label: `Фото · ${photos}` },
     { key: "expenses", label: `Расходы · ${expenses}` },
+    { key: "buy", label: "Покупки" },
   ];
   return (
     <div className="rt-tabwrap">

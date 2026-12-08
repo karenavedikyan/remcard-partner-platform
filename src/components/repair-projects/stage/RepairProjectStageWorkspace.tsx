@@ -8,6 +8,7 @@ import { RepairProjectSay } from "@/components/repair-projects/RepairProjectSay"
 import { RepairProjectStageDialogs, type StageDialogMode } from "@/components/repair-projects/stage/RepairProjectStageDialogs";
 import { RepairProjectStageHead } from "@/components/repair-projects/stage/RepairProjectStageHead";
 import { RepairProjectStageExpensesTab } from "@/components/repair-projects/stage/RepairProjectStageExpensesTab";
+import { RepairProjectStagePurchasesTab } from "@/components/repair-projects/stage/RepairProjectStagePurchasesTab";
 import { RepairProjectStagePhotosTab } from "@/components/repair-projects/stage/RepairProjectStagePhotosTab";
 import { RepairProjectStagePlanDialog } from "@/components/repair-projects/stage/RepairProjectStagePlanDialog";
 import { RepairProjectStageTabs } from "@/components/repair-projects/stage/RepairProjectStageTabs";
@@ -19,7 +20,11 @@ import {
   fetchRepairProjectDetail,
 } from "@/lib/repair-projects/api";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
-import { repairProjectPath, repairProjectStagePath } from "@/lib/repair-projects/routes";
+import {
+  repairProjectMaterialRequestPath,
+  repairProjectPath,
+  repairProjectStagePath,
+} from "@/lib/repair-projects/routes";
 import { repairProjectStageTabFromParam } from "@/lib/repair-projects/project-route-logic";
 import type { RepairProjectStageTab } from "@/lib/repair-projects/routes";
 import {
@@ -299,6 +304,14 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
             setScrollPhotoForm(false);
             setPhotoFormStepId(null);
           }}
+        />
+      ) : tab === "buy" ? (
+        <RepairProjectStagePurchasesTab
+          projectId={projectId}
+          stage={stage}
+          viewer={data.viewer}
+          onSay={say}
+          onOpenRequest={() => router.push(repairProjectMaterialRequestPath(projectId, stageL1Id))}
         />
       ) : (
         <RepairProjectStageExpensesTab

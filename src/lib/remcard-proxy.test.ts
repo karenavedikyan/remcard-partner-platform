@@ -570,6 +570,20 @@ describe("remcard proxy transport checks", () => {
       isAllowedProxyRoute("POST", "/api/pro/repair-projects/profile/offer/staff"),
       true,
     );
+    const rpPurchases = "/api/pro/repair-projects/pr-abc123/stages/st-1/purchases";
+    assert.equal(isAllowedProxyRoute("GET", rpPurchases), true);
+    assert.equal(isAllowedProxyRoute("POST", rpPurchases), true);
+    assert.equal(isAllowedProxyRoute("POST", `${rpPurchases}/bought`), true);
+    assert.equal(isAllowedProxyRoute("PATCH", `${rpPurchases}/pur-1`), true);
+    assert.equal(isAllowedProxyRoute("DELETE", `${rpPurchases}/pur-1`), true);
+    assert.equal(isAllowedProxyRoute("GET", "/api/pro/repair-projects/purchases"), true);
+    assert.equal(isAllowedProxyRoute("GET", "/api/pro/repair-projects/pr-abc123/purchases"), true);
+    const rpMr = "/api/pro/repair-projects/pr-abc123/stages/st-1/material-request";
+    assert.equal(isAllowedProxyRoute("GET", rpMr), true);
+    assert.equal(isAllowedProxyRoute("PATCH", rpMr), true);
+    assert.equal(isAllowedProxyRoute("POST", `${rpMr}/send`), true);
+    assert.equal(isAllowedProxyRoute("POST", `${rpMr}/revoke`), true);
+    assert.equal(isAllowedProxyRoute("GET", `${rpMr}/pdf`), true);
     assert.equal(isAllowedProxyRoute("GET", rpTasks), false);
     assert.equal(isAllowedProxyRoute("POST", `${rpStage}/tasks`), false);
     assert.equal(isAllowedProxyRoute("PATCH", `${rpStage}/tasks/t-1`), false);

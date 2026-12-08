@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
+import { RepairProjectSay } from "@/components/repair-projects/RepairProjectSay";
 import { Panel } from "@/components/ui/Panel";
 import { CreatedProjectBanner } from "@/components/repair-projects/CreatedProjectBanner";
 import { RepairProjectDetailSkeleton } from "@/components/repair-projects/RepairProjectDetailSkeleton";
@@ -14,6 +15,7 @@ import { RepairProjectRouteMap } from "@/components/repair-projects/detail/Repai
 import { RepairProjectRoutePlanFact } from "@/components/repair-projects/detail/RepairProjectRoutePlanFact";
 import { RepairProjectRouteNow } from "@/components/repair-projects/detail/RepairProjectRouteNow";
 import { RepairProjectCalcsTab } from "@/components/repair-projects/calc/RepairProjectCalcsTab";
+import { RepairProjectDetailPurchasesTab } from "@/components/repair-projects/detail/RepairProjectDetailPurchasesTab";
 import { RepairProjectStagesTab } from "@/components/repair-projects/detail/RepairProjectStagesTab";
 import { RemcardApiError } from "@/lib/api-client";
 import {
@@ -48,6 +50,7 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
   const [navigator, setNavigator] = useState<RepairNavigatorRef | null>(null);
   const [initialLoad, setInitialLoad] = useState(true);
   const [error, setError] = useState<LoadError | null>(null);
+  const [sayMessage, setSayMessage] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const calcRef = useRef<RepairCalculatorRef | null>(null);
   const dataRef = useRef<RepairProjectDetailResponse | null>(null);
@@ -172,10 +175,12 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
       {data && calc && navigator ? (
         <>
           <RepairProjectHead r={data.r} calc={calc} />
+          <RepairProjectSay>{sayMessage}</RepairProjectSay>
           <RepairProjectDetailTabs
             tab={tab}
             onTab={setTab}
             showCalcs={data.viewer.isLead}
+            showPurchases={data.r.showPurchasesTab !== false && data.r.state !== "done"}
           />
           {tab === "overview" ? (
             <div className="stack rt-tabbody" data-testid="rt-tab-body-overview">
@@ -199,6 +204,12 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
                 onDetailChange={setData}
               />
             </div>
+          ) : tab === "buy" ? (
+            <RepairProjectDetailPurchasesTab
+              projectId={projectId}
+              viewer={data.viewer}
+              onSay={setSayMessage}
+            />
           ) : (
             <div className="stack rt-tabbody" data-testid="rt-tab-body-stages">
               <RepairProjectStagesTab r={data.r} viewer={data.viewer} navigator={navigator} />
