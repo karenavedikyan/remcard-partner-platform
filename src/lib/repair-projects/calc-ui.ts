@@ -1,5 +1,6 @@
 import type { RepairProjectCustomer, RepairProjectRoute } from "@/lib/repair-projects/detail-types";
 import type {
+  CalcInputFieldDto,
   RepairCalcLine,
   RepairCalcLineKind,
   RepairCalcSource,
@@ -99,7 +100,36 @@ export function levelOptionLabel(key: string): string {
 }
 
 export function inputKeysForCalc(calc: RepairProjectCalcDto): string[] {
+  if (calc.inputFields?.length) return calc.inputFields.map((f) => f.key);
   return Object.keys(calc.inputs);
+}
+
+export function calcInputFieldsForForm(calc: RepairProjectCalcDto): CalcInputFieldDto[] {
+  if (calc.inputFields?.length) return calc.inputFields;
+  return Object.keys(calc.inputs).map((key) => {
+    const [label, unit] = calcInputFieldLabel(key);
+    const raw = calc.inputs[key];
+    if (key === "level") {
+      return {
+        key,
+        label,
+        kind: "select" as const,
+        default: String(raw ?? "std"),
+        options: [
+          { value: "eco", label: levelOptionLabel("eco") },
+          { value: "std", label: levelOptionLabel("std") },
+          { value: "lux", label: levelOptionLabel("lux") },
+        ],
+      };
+    }
+    return {
+      key,
+      label,
+      kind: "number" as const,
+      unit,
+      default: raw ?? "",
+    };
+  });
 }
 
 export function sayAfterCalcVersion(savedVersion: number, nextVersion: number): string {

@@ -25,15 +25,13 @@ import {
 } from "@/lib/repair-projects/calc-patch";
 import {
   calcGroupMeta,
-  calcInputFieldLabel,
+  calcInputFieldsForForm,
   calcOwnMode,
   CALC_SOURCE_LABEL,
   CALC_STATUS,
   formatCalcNum,
   formatVersionHistoryDate,
-  inputKeysForCalc,
   isCalcLocked,
-  levelOptionLabel,
   parseCalcDecimal,
   projectHasCustomer,
   projectLeadDisplayName,
@@ -280,7 +278,7 @@ export function RepairProjectCalcWorkspace({ projectId, calcId }: Props) {
   const own = calc ? calcOwnMode(calc) : false;
   const manual = calc?.source === "manual";
 
-  const inputKeys = useMemo(() => (calc ? inputKeysForCalc(calc) : []), [calc]);
+  const inputFields = useMemo(() => (calc ? calcInputFieldsForForm(calc) : []), [calc]);
 
   if (initialLoad && !calc) return <RepairProjectDetailSkeleton />;
 
@@ -302,7 +300,8 @@ export function RepairProjectCalcWorkspace({ projectId, calcId }: Props) {
 
   const patchInputs = async (key: string, raw: string) => {
     const next = { ...calc.inputs };
-    if (key === "level") next[key] = raw;
+    const field = calc.inputFields?.find((f) => f.key === key);
+    if (field?.kind === "text" || field?.kind === "select") next[key] = raw;
     else next[key] = parseCalcDecimal(raw);
     await mutations.patch({ inputs: next });
   };
@@ -471,36 +470,52 @@ export function RepairProjectCalcWorkspace({ projectId, calcId }: Props) {
         <section className="panel stack">
           <h3>Данные для калькулятора</h3>
           <div className="rt-form rt-form--calc">
-            {inputKeys.map((key) => {
-              const [label, unit] = calcInputFieldLabel(key);
-              if (key === "level") {
+            {inputFields.map((field) => {
+              const label =
+                field.unit && field.kind === "number" ? `${field.label}, ${field.unit}` : field.label;
+              if (field.kind === "select" && field.options?.length) {
                 return (
-                  <label key={key} className="field">
+                  <label key={field.key} className="field">
                     {label}
                     <select
-                      value={String(calc.inputs.level ?? "std")}
+                      value={String(calc.inputs[field.key] ?? field.default ?? "")}
                       disabled={locked}
-                      onChange={(e) => void patchInputs("level", e.target.value)}
+                      onChange={(e) => void patchInputs(field.key, e.target.value)}
                     >
-                      {["eco", "std", "lux"].map((k) => (
-                        <option key={k} value={k}>
-                          {levelOptionLabel(k)}
+                      {field.options.map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
                         </option>
                       ))}
                     </select>
                   </label>
                 );
               }
+              if (field.kind === "text") {
+                return (
+                  <label key={field.key} className="field">
+                    {label}
+                    <RtDeferredInput
+                      inputKey={field.key}
+                      disabled={locked}
+                      value={String(calc.inputs[field.key] ?? field.default ?? "")}
+                      onValueChange={(v) => void patchInputs(field.key, v)}
+                    />
+                  </label>
+                );
+              }
               return (
-                <label key={key} className="field">
+                <label key={field.key} className="field">
                   {label}
-                  {unit ? `, ${unit}` : ""}
                   <RtDeferredInput
-                    inputKey={key}
+                    inputKey={field.key}
                     inputMode="decimal"
                     disabled={locked}
-                    value={String(calc.inputs[key] ?? "")}
-                    onValueChange={(v) => void patchInputs(key, v)}
+                    min={field.min}
+                    max={field.max}
+                    step={field.step}
+                    value={String(calc.inputs[field.key] ?? field.default ?? "")}
+                    onValueChange={(v) => void patchInputs(field.key, v)}
                   />
                 </label>
               );

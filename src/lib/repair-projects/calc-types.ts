@@ -31,6 +31,18 @@ export type RepairProjectCalcSums = {
   material: number;
 };
 
+export type CalcInputFieldDto = {
+  key: string;
+  label: string;
+  kind: "number" | "select" | "text";
+  unit?: string;
+  min?: number;
+  max?: number;
+  step?: number;
+  default: string | number;
+  options?: Array<{ value: string; label: string }>;
+};
+
 export type RepairProjectCalcDto = {
   id: string;
   stageL1Id: string;
@@ -44,6 +56,7 @@ export type RepairProjectCalcDto = {
   show: boolean;
   customerComment: string | null;
   inputs: Record<string, string | number>;
+  inputFields?: CalcInputFieldDto[];
   over: RepairCalcOver;
   extra: RepairCalcManualLine[];
   lines: RepairCalcLine[];
@@ -75,7 +88,9 @@ export type RepairProjectCalcRefOption = {
   stageL1Id: string | null;
   workId: string | null;
   hasAutoLines: boolean;
+  hasWorks?: boolean;
   defaultInputs: Record<string, string | number>;
+  inputFields?: CalcInputFieldDto[];
 };
 
 export type RepairProjectCalcsReference = {
