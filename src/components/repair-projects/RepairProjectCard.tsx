@@ -3,6 +3,7 @@ import { RtProgressBar } from "@/components/repair-projects/RtProgressBar";
 import { RtPill } from "@/components/repair-projects/RtPill";
 import { RtIconChevronRight } from "@/components/repair-projects/RepairProjectIcons";
 import {
+  repairProjectPlanFactLine,
   repairProjectDeadlineLine,
   repairProjectRoleLine,
   repairProjectShowsYourMove,
@@ -21,6 +22,7 @@ export function RepairProjectCard({ project }: Props) {
   const showMove = repairProjectShowsYourMove(project);
   const statePill = repairProjectStatePill(project);
   const href = `/projects/${encodeURIComponent(project.id)}`;
+  const planFactLine = repairProjectPlanFactLine(project);
 
   return (
     <article
@@ -45,7 +47,10 @@ export function RepairProjectCard({ project }: Props) {
       </div>
       <div className="rt-rr-sum">
         <strong>{repairProjectSumLine(project)}</strong>
-        <small>{repairProjectDeadlineLine(project)}</small>
+        <small>
+          {planFactLine ?? repairProjectDeadlineLine(project)}
+        </small>
+        {planFactLine ? <small>{repairProjectDeadlineLine(project)}</small> : null}
       </div>
       <div className="rt-rr-state">
         {showMove ? (

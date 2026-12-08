@@ -48,6 +48,7 @@ export type RepairProjectRouteTask = {
   note: string | null;
   stepId: string | null;
   nestedSubStageId: string | null;
+  navTaskId?: string | null;
 };
 
 export type RepairProjectSubStage = {
@@ -56,6 +57,60 @@ export type RepairProjectSubStage = {
   parentStepL2Id: string | null;
   parentSubStageId: string | null;
   sortOrder: number;
+};
+
+export type RepairStagePhotoCategory = "process" | "hidden" | "result" | "defect";
+
+export type RepairStagePhoto = {
+  id: string;
+  category: RepairStagePhotoCategory;
+  title: string | null;
+  url: string;
+  showToCustomer: boolean;
+  stepId: string | null;
+  subStageId: string | null;
+  authorName: string;
+  createdAt: string;
+};
+
+export type RepairStageTimerState = "idle" | "running" | "over";
+
+export type RepairStageTimer = {
+  taskId: string;
+  title: string;
+  description: string;
+  warningText: string;
+  icon: string;
+  durationHours: number;
+  startedAt: string | null;
+  endsAt: string | null;
+  state: RepairStageTimerState;
+};
+
+export type RepairStageExpenseKind = "m" | "w";
+
+export type RepairStageExpense = {
+  id: string;
+  kind: RepairStageExpenseKind;
+  title: string;
+  sum: number;
+  date: string;
+  stepId: string | null;
+  subStageId: string | null;
+  showToCustomer: boolean;
+  hasBill: boolean;
+  source: "manual" | "purchase_request";
+  authorName: string;
+  createdAt: string;
+};
+
+export type RepairStagePlanFactDiffKind = "left" | "over" | "save" | "none";
+
+export type RepairStagePlanFact = {
+  plan: { m: number; w: number; total: number };
+  fact: { m: number; w: number; total: number; paid?: number };
+  diff: { kind: RepairStagePlanFactDiffKind; value: number };
+  planBy: "calcs" | "estimate" | "hand";
 };
 
 export type RepairProjectRouteStage = {
@@ -70,6 +125,18 @@ export type RepairProjectRouteStage = {
   progress: number;
   subs?: RepairProjectSubStage[];
   tasks: RepairProjectRouteTask[];
+  planOwn?: number | null;
+  planMat?: number | null;
+  pauseUntil?: string | null;
+  planFact?: RepairStagePlanFact;
+  photos?: RepairStagePhoto[];
+  timers?: RepairStageTimer[];
+  expenses?: RepairStageExpense[];
+};
+
+export type RepairProjectPlanFactTotal = {
+  plan: number;
+  spent: number;
 };
 
 export type RepairProjectCustomer = {
@@ -117,6 +184,7 @@ export type RepairProjectRoute = {
   members: RepairProjectMember[];
   progress: number;
   actions: RepairProjectAction[];
+  planFactTotal?: RepairProjectPlanFactTotal;
 };
 
 export type RepairProjectViewer = {

@@ -34,6 +34,12 @@ export function repairProjectStageLine(project: RepairProjectCard): string {
   return `${stage.name} · этап ${stage.index} из ${stage.total}`;
 }
 
+export function repairProjectPlanFactLine(project: RepairProjectCard): string | null {
+  if (project.viewerRole !== "lead") return null;
+  if (!project.plan && !project.spent) return null;
+  return `План ${formatRub(project.plan)} · факт ${formatRub(project.spent)}`;
+}
+
 export function repairProjectSumLine(project: RepairProjectCard): string {
   if (project.total != null && project.total > 0) {
     return formatRub(project.total);

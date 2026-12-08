@@ -10,7 +10,11 @@ import type {
   RepairProjectViewer,
 } from "@/lib/repair-projects/detail-types";
 import type { RepairCalculatorRef, RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
-import { repairProjectPath, repairProjectStagePath } from "@/lib/repair-projects/routes";
+import {
+  repairProjectPath,
+  repairProjectStagePath,
+  type RepairProjectStageTab,
+} from "@/lib/repair-projects/routes";
 
 export const PROJECT_STATE_LABELS: Record<
   RepairProjectRouteState,
@@ -38,8 +42,8 @@ export function repairProjectTabFromParam(value: string | null): RepairProjectDe
   return "overview";
 }
 
-export function repairProjectStageTabFromParam(value: string | null): "tasks" {
-  if (value === "tasks") return "tasks";
+export function repairProjectStageTabFromParam(value: string | null): RepairProjectStageTab {
+  if (value === "photos" || value === "expenses") return value;
   return "tasks";
 }
 
@@ -48,7 +52,11 @@ export function repairProjectActionHref(projectId: string, act: string): string 
     const parts = act.split(":");
     const stageL1Id = parts[1];
     if (!stageL1Id) return null;
-    const tab = parts[2] === "tasks" ? ("tasks" as const) : undefined;
+    const tabPart = parts[2];
+    const tab =
+      tabPart === "photos" || tabPart === "expenses"
+        ? tabPart
+        : undefined;
     return repairProjectStagePath(projectId, stageL1Id, tab);
   }
   if (act === "tab:overview") return repairProjectPath(projectId, "overview");

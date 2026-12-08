@@ -30,6 +30,12 @@ import {
   type StageTaskSubGroup,
 } from "@/lib/repair-projects/stage-tasks-logic";
 import { pluralRu } from "@/lib/repair-projects/format";
+import { RepairProjectStageTimerBlock } from "@/components/repair-projects/stage/RepairProjectStageTimerBlock";
+import {
+  canMutateStageExtras,
+  collectStepNavTaskIds,
+  photosForStep,
+} from "@/lib/repair-projects/stage-extras-logic";
 import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 import type { useRepairProjectMutations } from "@/components/repair-projects/stage/useRepairProjectMutations";
 import type { RepairProjectSay } from "@/components/repair-projects/stage/useRepairProjectMutations";
@@ -54,6 +60,8 @@ type Props = {
     parentSubStageId: string | null;
   } | null;
   onRevealSubDone: () => void;
+  busy?: boolean;
+  onPhotoAdd?: () => void;
 };
 
 type SelState = { nodeKey: string; stepId: string | null; taskIds: string[] } | null;
@@ -72,6 +80,8 @@ export function RepairProjectStageTasksPanel({
   onWorkAdd,
   revealSub,
   onRevealSubDone,
+  busy,
+  onPhotoAdd,
 }: Props) {
   const readOnly = isReadOnlyStage(viewer);
   const groups = useMemo(
@@ -179,6 +189,7 @@ export function RepairProjectStageTasksPanel({
               key={group.id}
               group={group}
               index={index}
+              stage={stage}
               members={members}
               viewer={viewer}
               leadId={leadId}
@@ -191,6 +202,8 @@ export function RepairProjectStageTasksPanel({
               liveTasksForNode={liveTasksForNode}
               mutations={mutations}
               say={say}
+              busy={busy}
+              onPhotoAdd={onPhotoAdd}
               onOpenTask={onOpenTask}
               onAddSub={onAddSub}
               onRenameSub={onRenameSub}
@@ -414,6 +427,7 @@ function OwnStepBlock({
 function StepGroupBlock({
   group,
   index,
+  stage,
   members,
   viewer,
   leadId,
@@ -426,6 +440,8 @@ function StepGroupBlock({
   liveTasksForNode,
   mutations,
   say,
+  busy,
+  onPhotoAdd,
   onOpenTask,
   onAddSub,
   onRenameSub,
@@ -435,6 +451,7 @@ function StepGroupBlock({
 }: {
   group: StageTaskStepGroup;
   index: number;
+  stage: RepairProjectRouteStage;
   members: RepairProjectMember[];
   viewer: RepairProjectViewer;
   leadId: string | null;
@@ -447,6 +464,8 @@ function StepGroupBlock({
   liveTasksForNode: (tasks: RepairProjectRouteTask[]) => RepairProjectRouteTask[];
   mutations: Mutations;
   say: RepairProjectSay;
+  busy?: boolean;
+  onPhotoAdd?: () => void;
   onOpenTask: (task: RepairProjectRouteTask) => void;
   onAddSub: Props["onAddSub"];
   onRenameSub: Props["onRenameSub"];
@@ -480,6 +499,10 @@ function StepGroupBlock({
       : null;
 
   const skippedForNode = flatTasks.filter((t) => t.skipped);
+  const navIds = collectStepNavTaskIds(group);
+  const stepTimers = (stage.timers ?? []).filter((tm) => navIds.has(tm.taskId));
+  const stepPhotosList = photosForStep(stage, isOwnBlock ? null : group.id, null);
+  const canPhoto = canMutateStageExtras(viewer, stage);
 
   const stepBody = (
     <div className="rt-step-body">
@@ -575,6 +598,50 @@ function StepGroupBlock({
           });
         }}
       />
+      {stepTimers.length ? (
+        <div className="rt-timers" data-testid="rt-step-timers">
+          {stepTimers.map((tm) => (
+            <RepairProjectStageTimerBlock
+              key={tm.taskId}
+              stage={stage}
+              timer={tm}
+              viewer={viewer}
+              busy={busy}
+              onStart={() =>
+                void mutations.startTimer(tm.taskId).then((ok) => {
+                  if (ok) say(`Таймер «${tm.title}» запущен.`);
+                })
+              }
+              onStop={() =>
+                void mutations.stopTimer(tm.taskId).then((ok) => {
+                  if (ok) say(`Таймер «${tm.title}» остановлен.`);
+                })
+              }
+            />
+          ))}
+        </div>
+      ) : null}
+      {stepPhotosList.length || (canPhoto && stage.status !== "done") ? (
+        <div className="rt-extras" data-testid="rt-step-photos">
+          <div className="rt-extras-panel rt-photos-box">
+            {stepPhotosList.map((ph) => (
+              <a key={ph.id} href={ph.url} className="rt-chip" target="_blank" rel="noopener noreferrer">
+                {ph.title ?? "Фото"}
+              </a>
+            ))}
+            {canPhoto && stage.status !== "done" ? (
+              <button
+                type="button"
+                className="rt-chip rt-chip--add rt-step-photo-add"
+                data-testid="rt-step-photo-add"
+                onClick={onPhotoAdd}
+              >
+                + Фото
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
       {group.subs.map((sub, subIndex) => (
         <SubGroupBlock
           key={sub.id}

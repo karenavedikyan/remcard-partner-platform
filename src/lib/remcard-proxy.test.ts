@@ -517,6 +517,14 @@ describe("remcard proxy transport checks", () => {
     assert.equal(isAllowedProxyRoute("POST", `${rpStage}/subs`), true);
     assert.equal(isAllowedProxyRoute("PATCH", `${rpStage}/subs/sub-1`), true);
     assert.equal(isAllowedProxyRoute("DELETE", `${rpStage}/subs/sub-1`), true);
+    assert.equal(isAllowedProxyRoute("POST", `${rpStage}/photos`), true);
+    assert.equal(isAllowedProxyRoute("PATCH", `${rpStage}/photos/ph-1`), true);
+    assert.equal(isAllowedProxyRoute("DELETE", `${rpStage}/photos/ph-1`), true);
+    assert.equal(isAllowedProxyRoute("POST", `${rpStage}/expenses`), true);
+    assert.equal(isAllowedProxyRoute("PATCH", `${rpStage}/expenses/ex-1`), true);
+    assert.equal(isAllowedProxyRoute("DELETE", `${rpStage}/expenses/ex-1`), true);
+    assert.equal(isAllowedProxyRoute("POST", `${rpStage}/timers/tm-1/start`), true);
+    assert.equal(isAllowedProxyRoute("POST", `${rpStage}/timers/tm-1/stop`), true);
     const rpTasks = "/api/pro/repair-projects/pr-abc123/tasks";
     assert.equal(isAllowedProxyRoute("POST", rpTasks), true);
     assert.equal(isAllowedProxyRoute("PATCH", `${rpTasks}/t-1`), true);

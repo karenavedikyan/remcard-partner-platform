@@ -441,6 +441,160 @@ export async function deleteRepairProjectOfferLogo(): Promise<RepairProjectOffer
   });
 }
 
+export type PostRepairProjectStagePhotoBody = {
+  file: File;
+  category: string;
+  title?: string;
+  stepId?: string | null;
+  subStageId?: string | null;
+};
+
+export type PatchRepairProjectStagePhotoBody = {
+  category?: string;
+  title?: string | null;
+  showToCustomer?: boolean;
+  stepId?: string | null;
+  subStageId?: string | null;
+};
+
+export type PostRepairProjectStageExpenseBody = {
+  kind: "m" | "w";
+  title: string;
+  sum: number;
+  date?: string;
+  stepId?: string | null;
+  subStageId?: string | null;
+  hasBill?: boolean;
+};
+
+export type PatchRepairProjectStageExpenseBody = Partial<
+  Omit<PostRepairProjectStageExpenseBody, "kind" | "title" | "sum">
+> & {
+  kind?: "m" | "w";
+  title?: string;
+  sum?: number;
+  showToCustomer?: boolean;
+};
+
+async function remcardMultipart<T>(path: string, formData: FormData): Promise<T> {
+  const res = await fetch(`/api/remcard${path}`, {
+    method: "POST",
+    body: formData,
+    credentials: "include",
+  });
+  if (!res.ok) {
+    let errorBody: { error?: string; message?: string } | null = null;
+    try {
+      const text = await res.text();
+      errorBody = text ? (JSON.parse(text) as { error?: string }) : null;
+    } catch {
+      // ignore
+    }
+    throw new RemcardApiError(
+      res.status,
+      errorBody?.error?.trim() || errorBody?.message?.trim() || "Не удалось загрузить файл",
+      errorBody,
+    );
+  }
+  return res.json() as Promise<T>;
+}
+
+export async function postRepairProjectStagePhoto(
+  projectId: string,
+  stageId: string,
+  body: PostRepairProjectStagePhotoBody,
+): Promise<RepairProjectDetailResponse> {
+  const formData = new FormData();
+  formData.append("file", body.file, body.file.name);
+  formData.append("category", body.category);
+  if (body.title) formData.append("title", body.title);
+  if (body.stepId) formData.append("stepId", body.stepId);
+  if (body.subStageId) formData.append("subStageId", body.subStageId);
+  return remcardMultipart<RepairProjectDetailResponse>(
+    `${stageBasePath(projectId, stageId)}/photos`,
+    formData,
+  );
+}
+
+export async function patchRepairProjectStagePhoto(
+  projectId: string,
+  stageId: string,
+  photoId: string,
+  body: PatchRepairProjectStagePhotoBody,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `${stageBasePath(projectId, stageId)}/photos/${encodeURIComponent(photoId)}`,
+    { method: "PATCH", body },
+  );
+}
+
+export async function deleteRepairProjectStagePhoto(
+  projectId: string,
+  stageId: string,
+  photoId: string,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `${stageBasePath(projectId, stageId)}/photos/${encodeURIComponent(photoId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export async function postRepairProjectStageExpense(
+  projectId: string,
+  stageId: string,
+  body: PostRepairProjectStageExpenseBody,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `${stageBasePath(projectId, stageId)}/expenses`,
+    { method: "POST", body },
+  );
+}
+
+export async function patchRepairProjectStageExpense(
+  projectId: string,
+  stageId: string,
+  expenseId: string,
+  body: PatchRepairProjectStageExpenseBody,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `${stageBasePath(projectId, stageId)}/expenses/${encodeURIComponent(expenseId)}`,
+    { method: "PATCH", body },
+  );
+}
+
+export async function deleteRepairProjectStageExpense(
+  projectId: string,
+  stageId: string,
+  expenseId: string,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `${stageBasePath(projectId, stageId)}/expenses/${encodeURIComponent(expenseId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export async function postRepairProjectStageTimerStart(
+  projectId: string,
+  stageId: string,
+  taskId: string,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `${stageBasePath(projectId, stageId)}/timers/${encodeURIComponent(taskId)}/start`,
+    { method: "POST", body: {} },
+  );
+}
+
+export async function postRepairProjectStageTimerStop(
+  projectId: string,
+  stageId: string,
+  taskId: string,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `${stageBasePath(projectId, stageId)}/timers/${encodeURIComponent(taskId)}/stop`,
+    { method: "POST", body: {} },
+  );
+}
+
 export async function uploadRepairProjectOfferLogo(
   file: File,
 ): Promise<{ logoUrl: string; profile: RepairProjectOfferProfile }> {

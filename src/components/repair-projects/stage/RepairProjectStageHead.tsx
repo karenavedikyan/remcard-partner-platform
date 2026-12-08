@@ -11,6 +11,7 @@ import {
   workNamesForStage,
 } from "@/lib/repair-projects/project-route-logic";
 import { repairProjectPath } from "@/lib/repair-projects/routes";
+import { pauseMetaLines } from "@/lib/repair-projects/stage-extras-logic";
 import { isReadOnlyStage, stageTasksPathHint } from "@/lib/repair-projects/stage-tasks-logic";
 import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 type Props = {
@@ -46,6 +47,8 @@ export function RepairProjectStageHead({
       : stage.startDate
         ? (formatDateShortRu(stage.startDate) ?? "")
         : null;
+  const pauses = pauseMetaLines(stage);
+  const showMeta = stage.startDate || pauses.length > 0;
 
   return (
     <>
@@ -72,7 +75,7 @@ export function RepairProjectStageHead({
             <RtPill tone={status.tone}>{status.label}</RtPill>
           </div>
         </div>
-        {stage.startDate ? (
+        {showMeta ? (
           <div className="rt-head-meta">
             {dateLine ? (
               <span>
@@ -80,6 +83,12 @@ export function RepairProjectStageHead({
                 {dateLine}
               </span>
             ) : null}
+            {pauses.map((line) => (
+              <span key={line} data-testid="rt-stage-pause">
+                <RtIconByName name="hourglass" />
+                {line}
+              </span>
+            ))}
           </div>
         ) : null}
         <RepairProjectStagePath at={path.at} fillPercent={path.fillPercent} steps={path.steps} />
