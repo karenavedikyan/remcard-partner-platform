@@ -21,6 +21,8 @@ function card(partial: Partial<RepairProjectCard>): RepairProjectCard {
     finishLabel: null,
     doneAt: null,
     myMoves: 0,
+    plan: 0,
+    spent: 0,
     ...partial,
   };
 }

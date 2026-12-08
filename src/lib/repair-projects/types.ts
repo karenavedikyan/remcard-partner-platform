@@ -20,6 +20,8 @@ export type RepairProjectCard = {
   finishLabel: string | null;
   doneAt: string | null;
   myMoves: number;
+  plan: number;
+  spent: number;
 };
 
 export type RepairProjectListResponse = {

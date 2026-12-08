@@ -236,6 +236,36 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
     {
       methods: new Set(["POST"]),
       pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/stages\/[^/]+\/photos$/,
+    },
+    {
+      methods: new Set(["PATCH", "DELETE"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/stages\/[^/]+\/photos\/[^/]+$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/stages\/[^/]+\/expenses$/,
+    },
+    {
+      methods: new Set(["PATCH", "DELETE"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/stages\/[^/]+\/expenses\/[^/]+$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/stages\/[^/]+\/timers\/[^/]+\/start$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/stages\/[^/]+\/timers\/[^/]+\/stop$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern:
         /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/stages\/[^/]+\/subs$/,
     },
     {

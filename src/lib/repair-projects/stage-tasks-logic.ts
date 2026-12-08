@@ -397,6 +397,8 @@ export type PatchRepairProjectStageBody = {
   finishDate?: string | null;
   start?: boolean;
   workIds?: string[];
+  planOwn?: number;
+  planMat?: number;
 };
 
 export type PostRepairProjectSubBody = {
@@ -451,6 +453,8 @@ export function buildPatchStageBody(
   if (patch.finishDate !== undefined) body.finishDate = patch.finishDate;
   if (patch.start !== undefined) body.start = patch.start;
   if (patch.workIds !== undefined) body.workIds = patch.workIds;
+  if (patch.planOwn !== undefined) body.planOwn = patch.planOwn;
+  if (patch.planMat !== undefined) body.planMat = patch.planMat;
   return body;
 }
 

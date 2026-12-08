@@ -1,12 +1,16 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RepairProjectDetailSkeleton } from "@/components/repair-projects/RepairProjectDetailSkeleton";
 import { RepairProjectSay } from "@/components/repair-projects/RepairProjectSay";
 import { RepairProjectStageDialogs, type StageDialogMode } from "@/components/repair-projects/stage/RepairProjectStageDialogs";
 import { RepairProjectStageHead } from "@/components/repair-projects/stage/RepairProjectStageHead";
+import { RepairProjectStageExpensesTab } from "@/components/repair-projects/stage/RepairProjectStageExpensesTab";
+import { RepairProjectStagePhotosTab } from "@/components/repair-projects/stage/RepairProjectStagePhotosTab";
+import { RepairProjectStagePlanDialog } from "@/components/repair-projects/stage/RepairProjectStagePlanDialog";
+import { RepairProjectStageTabs } from "@/components/repair-projects/stage/RepairProjectStageTabs";
 import { RepairProjectStageTasksPanel } from "@/components/repair-projects/stage/RepairProjectStageTasksPanel";
 import { useRepairProjectMutations } from "@/components/repair-projects/stage/useRepairProjectMutations";
 import { RemcardApiError } from "@/lib/api-client";
@@ -15,7 +19,9 @@ import {
   fetchRepairProjectDetail,
 } from "@/lib/repair-projects/api";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
-import { repairProjectPath } from "@/lib/repair-projects/routes";
+import { repairProjectPath, repairProjectStagePath } from "@/lib/repair-projects/routes";
+import { repairProjectStageTabFromParam } from "@/lib/repair-projects/project-route-logic";
+import type { RepairProjectStageTab } from "@/lib/repair-projects/routes";
 import {
   defaultDeleteSubTransferTo,
   deleteSubTargetOptions,
@@ -42,6 +48,8 @@ type Props = {
 
 export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const tab = repairProjectStageTabFromParam(searchParams.get("tab"));
   const [data, setData] = useState<RepairProjectDetailResponse | null>(null);
   const [navigator, setNavigator] = useState<RepairNavigatorRef | null>(null);
   const [initialLoad, setInitialLoad] = useState(true);
@@ -49,6 +57,8 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
   const [sayMessage, setSayMessage] = useState<string | null>(null);
   const [dialog, setDialog] = useState<StageDialogMode>({ kind: "closed" });
   const [busy, setBusy] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
+  const [scrollPhotoForm, setScrollPhotoForm] = useState(false);
   const [revealSub, setRevealSub] = useState<{
     subId: string;
     parentStepL2Id: string | null;
@@ -109,6 +119,18 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
       setInitialLoad(false);
     }
   }, [projectId]);
+
+  const setTab = useCallback(
+    (next: RepairProjectStageTab) => {
+      router.replace(repairProjectStagePath(projectId, stageL1Id, next));
+      try {
+        window.scrollTo(0, 0);
+      } catch {
+        /* jsdom */
+      }
+    },
+    [projectId, router, stageL1Id],
+  );
 
   useEffect(() => {
     try {
@@ -195,6 +217,8 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
                 })
         }
       />
+      <RepairProjectStageTabs tab={tab} stage={stage} onTab={setTab} />
+      {tab === "tasks" ? (
       <RepairProjectStageTasksPanel
         stage={stage}
         members={data.r.members}
@@ -202,8 +226,13 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
         navigator={navigator}
         mutations={mutations}
         say={say}
+        busy={busy}
         revealSub={revealSub}
         onRevealSubDone={() => setRevealSub(null)}
+        onPhotoAdd={() => {
+          setScrollPhotoForm(true);
+          setTab("photos");
+        }}
         onOpenTask={(task) =>
           setDialog({ kind: "task", task, stage, navigator, groups })
         }
@@ -251,6 +280,43 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
           setDialog({ kind: "delSub", subId, stage, groups });
         }}
         onWorkAdd={() => setDialog({ kind: "workAdd", stage, navigator })}
+      />
+      ) : tab === "photos" ? (
+        <RepairProjectStagePhotosTab
+          stage={stage}
+          stageL1Id={stageL1Id}
+          members={data.r.members}
+          viewer={data.viewer}
+          navigator={navigator}
+          mutations={mutations}
+          say={say}
+          busy={busy}
+          scrollForm={scrollPhotoForm}
+          onScrollFormDone={() => setScrollPhotoForm(false)}
+        />
+      ) : (
+        <RepairProjectStageExpensesTab
+          stage={stage}
+          members={data.r.members}
+          viewer={data.viewer}
+          mutations={mutations}
+          say={say}
+          busy={busy}
+          onSetPlan={() => setPlanOpen(true)}
+        />
+      )}
+      <RepairProjectStagePlanDialog
+        open={planOpen}
+        stage={stage}
+        busy={busy}
+        onClose={() => setPlanOpen(false)}
+        onSave={(planOwn, planMat) =>
+          void run(async () => {
+            const ok = await mutations.patchStage({ planOwn, planMat });
+            if (ok) say("План этапа сохранён.");
+            return ok;
+          })
+        }
       />
       <RepairProjectStageDialogs
         mode={dialog}

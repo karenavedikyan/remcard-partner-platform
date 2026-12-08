@@ -24,7 +24,10 @@ describe("project-route-logic", () => {
 
   it("builds action hrefs for stage and tabs only", () => {
     expect(repairProjectActionHref("p1", "stage:L1-0:tasks")).toBe(
-      "/projects/p1/stages/L1-0?tab=tasks",
+      "/projects/p1/stages/L1-0",
+    );
+    expect(repairProjectActionHref("p1", "stage:L1-0:photos")).toBe(
+      "/projects/p1/stages/L1-0?tab=photos",
     );
     expect(repairProjectActionHref("p1", "tab:overview")).toBe("/projects/p1");
     expect(repairProjectActionHref("p1", "tab:team")).toBeNull();

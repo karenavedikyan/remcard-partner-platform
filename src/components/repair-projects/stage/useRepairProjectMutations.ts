@@ -16,15 +16,28 @@ import type {
   PostRepairProjectTasksBulkBody,
 } from "@/lib/repair-projects/stage-tasks-logic";
 import {
+  deleteRepairProjectStageExpense,
+  deleteRepairProjectStagePhoto,
   deleteRepairProjectSub,
   deleteRepairProjectTask,
   patchRepairProjectStage,
+  patchRepairProjectStageExpense,
+  patchRepairProjectStagePhoto,
   patchRepairProjectSub,
   patchRepairProjectTask,
+  postRepairProjectStageExpense,
+  postRepairProjectStagePhoto,
+  postRepairProjectStageTimerStart,
+  postRepairProjectStageTimerStop,
   postRepairProjectSub,
   postRepairProjectTask,
   postRepairProjectTasksBulk,
+  type PatchRepairProjectStageExpenseBody,
+  type PatchRepairProjectStagePhotoBody,
+  type PostRepairProjectStageExpenseBody,
+  type PostRepairProjectStagePhotoBody,
 } from "@/lib/repair-projects/api";
+import { stageExtrasApiMessage } from "@/lib/repair-projects/stage-extras-logic";
 
 export type RepairProjectSay = (message: string | null) => void;
 
@@ -82,7 +95,7 @@ export function useRepairProjectMutations(
             dataRef.current = snapshot;
           }
           if (caught instanceof RemcardApiError) {
-            say(caught.message);
+            say(stageExtrasApiMessage(caught));
           } else {
             say("Не удалось сохранить изменения. Повторите.");
           }
@@ -159,5 +172,25 @@ export function useRepairProjectMutations(
           ),
         () => postRepairProjectTasksBulk(projectId, body),
       ),
+    postPhoto: (body: PostRepairProjectStagePhotoBody) =>
+      enqueue((s) => s, () => postRepairProjectStagePhoto(projectId, stageRowId, body)),
+    patchPhoto: (photoId: string, body: PatchRepairProjectStagePhotoBody) =>
+      enqueue((s) => s, () =>
+        patchRepairProjectStagePhoto(projectId, stageRowId, photoId, body),
+      ),
+    deletePhoto: (photoId: string) =>
+      enqueue((s) => s, () => deleteRepairProjectStagePhoto(projectId, stageRowId, photoId)),
+    postExpense: (body: PostRepairProjectStageExpenseBody) =>
+      enqueue((s) => s, () => postRepairProjectStageExpense(projectId, stageRowId, body)),
+    patchExpense: (expenseId: string, body: PatchRepairProjectStageExpenseBody) =>
+      enqueue((s) => s, () =>
+        patchRepairProjectStageExpense(projectId, stageRowId, expenseId, body),
+      ),
+    deleteExpense: (expenseId: string) =>
+      enqueue((s) => s, () => deleteRepairProjectStageExpense(projectId, stageRowId, expenseId)),
+    startTimer: (taskId: string) =>
+      enqueue((s) => s, () => postRepairProjectStageTimerStart(projectId, stageRowId, taskId)),
+    stopTimer: (taskId: string) =>
+      enqueue((s) => s, () => postRepairProjectStageTimerStop(projectId, stageRowId, taskId)),
   };
 }

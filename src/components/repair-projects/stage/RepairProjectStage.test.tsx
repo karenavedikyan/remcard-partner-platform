@@ -14,7 +14,7 @@ import "@/components/repair-projects/repair-projects.global.css";
 const replace = vi.fn();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams("tab=tasks"),
 }));
 
 const fetchRepairProjectDetail = vi.fn();

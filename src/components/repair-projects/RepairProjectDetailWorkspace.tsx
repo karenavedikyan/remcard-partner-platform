@@ -11,6 +11,7 @@ import { RepairProjectDetailTabs } from "@/components/repair-projects/detail/Rep
 import { RepairProjectHead } from "@/components/repair-projects/detail/RepairProjectHead";
 import { RepairProjectRouteActions } from "@/components/repair-projects/detail/RepairProjectRouteActions";
 import { RepairProjectRouteMap } from "@/components/repair-projects/detail/RepairProjectRouteMap";
+import { RepairProjectRoutePlanFact } from "@/components/repair-projects/detail/RepairProjectRoutePlanFact";
 import { RepairProjectRouteNow } from "@/components/repair-projects/detail/RepairProjectRouteNow";
 import { RepairProjectCalcsTab } from "@/components/repair-projects/calc/RepairProjectCalcsTab";
 import { RepairProjectStagesTab } from "@/components/repair-projects/detail/RepairProjectStagesTab";
@@ -181,6 +182,12 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
               <RepairProjectRouteNow r={data.r} viewer={data.viewer} navigator={navigator} />
               <RepairProjectRouteMap r={data.r} navigator={navigator} />
               <RepairProjectRouteActions r={data.r} />
+              <RepairProjectRoutePlanFact
+                projectId={projectId}
+                r={data.r}
+                viewer={data.viewer}
+                navigator={navigator}
+              />
             </div>
           ) : tab === "calcs" ? (
             <div className="stack rt-tabbody" data-testid="rt-tab-body-calcs">
