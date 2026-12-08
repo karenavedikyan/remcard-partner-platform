@@ -259,6 +259,35 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
     },
     {
       methods: new Set(["GET"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/calcs\/reference$/,
+    },
+    {
+      methods: new Set(["GET", "POST"]),
+      pattern: /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/calcs$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/calcs\/[^/]+\/versions$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/calcs\/[^/]+\/send$/,
+    },
+    {
+      methods: new Set(["GET", "PATCH", "DELETE"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/calcs\/[^/]+$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/send-estimate$/,
+    },
+    {
+      methods: new Set(["GET"]),
       pattern: /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+$/,
     },
     { methods: new Set(["GET", "POST"]), pattern: /^\/api\/pro\/partner-type\/switch$/ },

@@ -12,6 +12,7 @@ import { RepairProjectHead } from "@/components/repair-projects/detail/RepairPro
 import { RepairProjectRouteActions } from "@/components/repair-projects/detail/RepairProjectRouteActions";
 import { RepairProjectRouteMap } from "@/components/repair-projects/detail/RepairProjectRouteMap";
 import { RepairProjectRouteNow } from "@/components/repair-projects/detail/RepairProjectRouteNow";
+import { RepairProjectCalcsTab } from "@/components/repair-projects/calc/RepairProjectCalcsTab";
 import { RepairProjectStagesTab } from "@/components/repair-projects/detail/RepairProjectStagesTab";
 import { RemcardApiError } from "@/lib/api-client";
 import {
@@ -114,9 +115,19 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
   }, [createdName, projectId]);
 
   const setTab = (next: RepairProjectDetailTab) => {
+    if (next === "calcs" && data && !data.viewer.isLead) {
+      router.replace(repairProjectPath(projectId, "overview"), { scroll: false });
+      return;
+    }
     const href = repairProjectPath(projectId, next);
     router.replace(href, { scroll: false });
   };
+
+  useEffect(() => {
+    if (tab === "calcs" && data && !data.viewer.isLead) {
+      router.replace(repairProjectPath(projectId, "overview"), { scroll: false });
+    }
+  }, [tab, data, projectId, router]);
 
   if (error?.kind === "not-found") {
     return (
@@ -160,12 +171,24 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
       {data && calc && navigator ? (
         <>
           <RepairProjectHead r={data.r} calc={calc} />
-          <RepairProjectDetailTabs tab={tab} onTab={setTab} />
+          <RepairProjectDetailTabs
+            tab={tab}
+            onTab={setTab}
+            showCalcs={data.viewer.isLead}
+          />
           {tab === "overview" ? (
             <div className="stack rt-tabbody" data-testid="rt-tab-body-overview">
               <RepairProjectRouteNow r={data.r} viewer={data.viewer} navigator={navigator} />
               <RepairProjectRouteMap r={data.r} navigator={navigator} />
               <RepairProjectRouteActions r={data.r} />
+            </div>
+          ) : tab === "calcs" ? (
+            <div className="stack rt-tabbody" data-testid="rt-tab-body-calcs">
+              <RepairProjectCalcsTab
+                projectId={projectId}
+                detail={data}
+                navigator={navigator}
+              />
             </div>
           ) : (
             <div className="stack rt-tabbody" data-testid="rt-tab-body-stages">

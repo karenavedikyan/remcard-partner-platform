@@ -34,6 +34,7 @@ export const STAGE_STATUS_LABELS: Record<
 
 export function repairProjectTabFromParam(value: string | null): RepairProjectDetailTab {
   if (value === "stages") return "stages";
+  if (value === "calcs") return "calcs";
   return "overview";
 }
 
@@ -52,6 +53,7 @@ export function repairProjectActionHref(projectId: string, act: string): string 
   }
   if (act === "tab:overview") return repairProjectPath(projectId, "overview");
   if (act === "tab:stages") return repairProjectPath(projectId, "stages");
+  if (act === "tab:calcs") return repairProjectPath(projectId, "calcs");
   return null;
 }
 

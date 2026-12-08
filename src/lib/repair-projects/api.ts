@@ -23,6 +23,13 @@ import {
   buildPostSubBody,
   buildPostTaskBody,
 } from "@/lib/repair-projects/stage-tasks-logic";
+import type {
+  PatchRepairProjectCalcBody,
+  PostRepairProjectCalcBody,
+  RepairProjectCalcDto,
+  RepairProjectCalcsListResponse,
+  RepairProjectCalcsReference,
+} from "@/lib/repair-projects/calc-types";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
 import {
   mapCalculatorWire,
@@ -163,6 +170,100 @@ export async function postRepairProjectTasksBulk(
 }
 
 export { projectTasksBasePath };
+
+function calcsBasePath(projectId: string): string {
+  return `/api/pro/repair-projects/${encodeURIComponent(projectId)}/calcs`;
+}
+
+export async function fetchRepairProjectCalcs(
+  projectId: string,
+  options?: { signal?: AbortSignal },
+): Promise<RepairProjectCalcsListResponse> {
+  return remcardFetch<RepairProjectCalcsListResponse>(calcsBasePath(projectId), {
+    signal: options?.signal,
+  });
+}
+
+export async function fetchRepairProjectCalcsReference(
+  projectId: string,
+  options?: { signal?: AbortSignal },
+): Promise<RepairProjectCalcsReference> {
+  return remcardFetch<RepairProjectCalcsReference>(`${calcsBasePath(projectId)}/reference`, {
+    signal: options?.signal,
+  });
+}
+
+export async function fetchRepairProjectCalc(
+  projectId: string,
+  calcId: string,
+  options?: { signal?: AbortSignal },
+): Promise<RepairProjectCalcDto> {
+  return remcardFetch<RepairProjectCalcDto>(
+    `${calcsBasePath(projectId)}/${encodeURIComponent(calcId)}`,
+    { signal: options?.signal },
+  );
+}
+
+export async function postRepairProjectCalc(
+  projectId: string,
+  body: PostRepairProjectCalcBody,
+): Promise<RepairProjectCalcDto> {
+  return remcardFetch<RepairProjectCalcDto>(calcsBasePath(projectId), {
+    method: "POST",
+    body,
+  });
+}
+
+export async function patchRepairProjectCalc(
+  projectId: string,
+  calcId: string,
+  body: PatchRepairProjectCalcBody,
+): Promise<RepairProjectCalcDto> {
+  return remcardFetch<RepairProjectCalcDto>(
+    `${calcsBasePath(projectId)}/${encodeURIComponent(calcId)}`,
+    { method: "PATCH", body },
+  );
+}
+
+export async function deleteRepairProjectCalc(
+  projectId: string,
+  calcId: string,
+): Promise<void> {
+  await remcardFetch<unknown>(
+    `${calcsBasePath(projectId)}/${encodeURIComponent(calcId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export async function postRepairProjectCalcVersion(
+  projectId: string,
+  calcId: string,
+  note: string,
+): Promise<RepairProjectCalcDto> {
+  return remcardFetch<RepairProjectCalcDto>(
+    `${calcsBasePath(projectId)}/${encodeURIComponent(calcId)}/versions`,
+    { method: "POST", body: { note } },
+  );
+}
+
+export async function postRepairProjectCalcSend(
+  projectId: string,
+  calcId: string,
+): Promise<RepairProjectCalcDto> {
+  return remcardFetch<RepairProjectCalcDto>(
+    `${calcsBasePath(projectId)}/${encodeURIComponent(calcId)}/send`,
+    { method: "POST", body: {} },
+  );
+}
+
+export async function postRepairProjectSendEstimate(
+  projectId: string,
+): Promise<RepairProjectCalcsListResponse> {
+  return remcardFetch<RepairProjectCalcsListResponse>(
+    `/api/pro/repair-projects/${encodeURIComponent(projectId)}/send-estimate`,
+    { method: "POST", body: {} },
+  );
+}
 
 export async function fetchCalculatorRef(): Promise<RepairCalculatorRef> {
   const wire = await remcardFetch<CalculatorWire>(CALCULATOR_PATH);
