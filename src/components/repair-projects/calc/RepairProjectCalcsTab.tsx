@@ -19,12 +19,11 @@ import {
 import {
   CALC_SOURCE_LABEL,
   CALC_STATUS,
-  calcSum,
   projectHasCustomer,
   projectLeadDisplayName,
   sayAfterSendEstimate,
   stageNameForCalc,
-} from "@/lib/repair-projects/calc-logic";
+} from "@/lib/repair-projects/calc-ui";
 import type { RepairProjectCalcsListResponse, RepairProjectCalcsReference } from "@/lib/repair-projects/calc-types";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
 import { formatRub } from "@/lib/repair-projects/format";
@@ -97,8 +96,7 @@ export function RepairProjectCalcsTab({ projectId, detail, navigator }: Props) {
   };
 
   const total = list?.routeTotal ?? 0;
-  const mat =
-    list?.calcs.reduce((a, c) => a + calcSum(c.lines, "m"), 0) ?? 0;
+  const mat = list?.calcs.reduce((a, c) => a + c.sums.material, 0) ?? 0;
   const drafts =
     list?.calcs.filter((c) => c.status === "draft" && c.show).length ?? 0;
 

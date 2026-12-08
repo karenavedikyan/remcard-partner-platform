@@ -17,14 +17,16 @@ import {
   fetchRepairProjectCalc,
   fetchRepairProjectDetail,
 } from "@/lib/repair-projects/api";
+import { calcLineRowSum, calcSum } from "@/lib/repair-projects/calc-logic";
 import {
   appendManualLine,
   applyLineFieldPatch,
+  removeOwnLine,
+} from "@/lib/repair-projects/calc-patch";
+import {
   calcGroupMeta,
   calcInputFieldLabel,
-  calcLineRowSum,
   calcOwnMode,
-  calcSum,
   CALC_SOURCE_LABEL,
   CALC_STATUS,
   formatCalcNum,
@@ -35,15 +37,14 @@ import {
   parseCalcDecimal,
   projectHasCustomer,
   projectLeadDisplayName,
-  removeOwnLine,
+  SAY_CALC_REPLACE,
+  SAY_CALC_RESET,
+  SAY_CALC_RESTORE,
   sayAfterCalcSend,
   sayAfterCalcVersion,
   sayAfterLineAdd,
-  sayCalcReplace,
-  sayCalcReset,
-  sayCalcRestore,
   stageNameForCalc,
-} from "@/lib/repair-projects/calc-logic";
+} from "@/lib/repair-projects/calc-ui";
 import type { RepairCalcLineKind, RepairProjectCalcDto } from "@/lib/repair-projects/calc-types";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
 import { formatRub } from "@/lib/repair-projects/format";
@@ -293,7 +294,7 @@ export function RepairProjectCalcWorkspace({ projectId, calcId }: Props) {
   const stageName = stageNameForCalc(calc.stageL1Id, r, navigator);
   const hasCustomer = projectHasCustomer(r.customer);
   const leadName = projectLeadDisplayName(r);
-  const mat = calcSum(calc.lines, "m");
+  const mat = calc.sums.material;
   const total = calc.sums.total;
 
   const patchInputs = async (key: string, raw: string) => {
@@ -348,14 +349,14 @@ export function RepairProjectCalcWorkspace({ projectId, calcId }: Props) {
 
   const onReset = () => {
     void mutations.patch({ over: {}, extra: [] }).then((ok) => {
-      if (ok) say(sayCalcReset());
+      if (ok) say(SAY_CALC_RESET);
     });
   };
 
   const onReplace = () => {
     void mutations.patch({ source: "manual", lines: [], replaced: true, over: {}, extra: [] }).then(
       (ok) => {
-        if (ok) say(sayCalcReplace());
+        if (ok) say(SAY_CALC_REPLACE);
       },
     );
   };
@@ -368,7 +369,7 @@ export function RepairProjectCalcWorkspace({ projectId, calcId }: Props) {
       over: {},
       extra: [],
     }).then((ok) => {
-      if (ok) say(sayCalcRestore());
+      if (ok) say(SAY_CALC_RESTORE);
     });
   };
 
