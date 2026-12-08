@@ -7,7 +7,7 @@ import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RemcardApiError } from "@/lib/api-client";
 import { postRepairProjectCalc } from "@/lib/repair-projects/api";
-import { pickGroupsForAddDialog } from "@/lib/repair-projects/calc-logic";
+import { pickGroupsForAddDialog } from "@/lib/repair-projects/calc-ui";
 import type { RepairProjectCalcsReference } from "@/lib/repair-projects/calc-types";
 import type { RepairProjectRoute } from "@/lib/repair-projects/detail-types";
 import { repairProjectCalcPath } from "@/lib/repair-projects/routes";
