@@ -51,6 +51,20 @@ export function formatCalcNum(n: number): string {
   return fmt(n);
 }
 
+/** Справочная строка калькулятора (не входит в итог) — в DTO отдельного флага нет, см. API.md. */
+export function isReferenceCalcLine(line: RepairCalcLine, manual: boolean): boolean {
+  if (manual) return false;
+  return line.price === 0 && line.basePrice === 0;
+}
+
+export function calcInputFieldDisplayLabel(field: Pick<CalcInputFieldDto, "label" | "unit" | "kind">): string {
+  const { label, unit, kind } = field;
+  if (!unit?.trim() || kind !== "number") return label;
+  const u = unit.trim();
+  if (label.includes(u)) return label;
+  return `${label}, ${u}`;
+}
+
 export function calcGroupMeta(
   lines: RepairCalcLine[],
   kind: RepairCalcLineKind,
@@ -58,9 +72,9 @@ export function calcGroupMeta(
   manual: boolean,
   hasWorks = true,
 ): string {
-  const rows = lines.filter((x) => x.k === kind);
+  const rows = lines.filter((x) => x.k === kind && !isReferenceCalcLine(x, manual));
   if (!rows.length) {
-    if (kind === "w" && hasWorks === false) return "Работы вносятся вручную";
+    if (kind === "w" && hasWorks === false) return "";
     return "строк пока нет";
   }
   const changed = rows.filter(

@@ -25,7 +25,9 @@ import {
 } from "@/lib/repair-projects/calc-patch";
 import {
   calcGroupMeta,
+  calcInputFieldDisplayLabel,
   calcInputFieldsForForm,
+  isReferenceCalcLine,
   calcOwnMode,
   CALC_SOURCE_LABEL,
   CALC_STATUS,
@@ -77,14 +79,16 @@ function CalcLineGroup({
 }) {
   const own = calcOwnMode(calc);
   const manual = calc.source === "manual";
-  const lines = calc.lines.filter((x) => x.k === kind);
+  const allKindLines = calc.lines.filter((x) => x.k === kind);
+  const lines = allKindLines.filter((x) => !isReferenceCalcLine(x, manual));
+  const referenceLines = allKindLines.filter((x) => isReferenceCalcLine(x, manual));
   const allLines = calc.lines;
   const meta = calcGroupMeta(calc.lines, kind, own, manual, calc.hasWorks !== false);
   const groupSum = calcSum(calc.lines, kind);
   const one = kind === "m" ? "материал" : "работу";
   const adding = lineAdd === kind;
 
-  if (!lines.length && locked) return null;
+  if (!allKindLines.length && locked) return null;
 
   return (
     <div className="rt-lines rt-group" data-testid={`rt-group-${kind}`}>
@@ -94,15 +98,24 @@ function CalcLineGroup({
         </span>
         <div className="rt-group-title">
           <h3>{title}</h3>
-          <small>{meta}</small>
+          {meta ? <small>{meta}</small> : null}
         </div>
         <div className="rt-group-sum">
           <small>Всего</small>
           <strong data-testid={`rt-group-sum-${kind}`}>{formatRub(groupSum)}</strong>
         </div>
       </div>
-      {!lines.length && kind === "w" && calc.hasWorks === false ? (
+      {!allKindLines.length && kind === "w" && calc.hasWorks === false ? (
         <p className="muted">Работы вносятся вручную</p>
+      ) : null}
+      {referenceLines.length ? (
+        <div className="rt-calc-refhints">
+          {referenceLines.map((x) => (
+            <p key={`${x.name}-${x.qty}`} className="muted">
+              {x.name}: {formatCalcNum(x.qty)} {x.unit}
+            </p>
+          ))}
+        </div>
       ) : null}
       {lines.length ? (
         <div className="rt-line-row is-head">
@@ -471,8 +484,7 @@ export function RepairProjectCalcWorkspace({ projectId, calcId }: Props) {
           <h3>Данные для калькулятора</h3>
           <div className="rt-form rt-form--calc">
             {inputFields.map((field) => {
-              const label =
-                field.unit && field.kind === "number" ? `${field.label}, ${field.unit}` : field.label;
+              const label = calcInputFieldDisplayLabel(field);
               if (field.kind === "select" && field.options?.length) {
                 return (
                   <label key={field.key} className="field">
