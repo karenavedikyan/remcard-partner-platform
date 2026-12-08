@@ -3,6 +3,7 @@ import { RemcardApiError } from "@/lib/api-client";
 import type { RepairProjectRouteStage, RepairProjectViewer } from "@/lib/repair-projects/detail-types";
 import {
   canMutateStageExtras,
+  formatDayMonthRu,
   parseExpenseSum,
   planFactShare,
   stageExtrasApiMessage,
@@ -53,6 +54,11 @@ describe("stage-extras-logic", () => {
   it("parses expense sum", () => {
     expect(parseExpenseSum("12 500")).toBe(12500);
     expect(parseExpenseSum("0")).toBeNull();
+  });
+
+  it("formats day-month for expense rows", () => {
+    expect(formatDayMonthRu("2026-12-08")).toBe("08.12");
+    expect(formatDayMonthRu("2026-12-08T10:00:00Z")).toBe("08.12");
   });
 
   it("builds plan-fact rows", () => {

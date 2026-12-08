@@ -21,16 +21,133 @@ export const PHOTO_CATEGORIES: Array<{
   id: RepairStagePhotoCategory;
   label: string;
 }> = [
-  { id: "process", label: "Процесс" },
+  { id: "process", label: "Рабочий процесс" },
   { id: "hidden", label: "Скрытые работы" },
   { id: "result", label: "Результат" },
   { id: "defect", label: "Дефект" },
 ];
 
+/** [план-факт строка, подпись в списке расходов] — как COST в прототипе */
 export const EXPENSE_KIND_LABELS: Record<RepairStageExpenseKind, [string, string]> = {
-  m: ["Материалы", "Товар"],
-  w: ["Работы и услуги", "Услуга"],
+  m: ["Товары и материалы", "Товары"],
+  w: ["Работы и услуги", "Услуги"],
 };
+
+export type PhotoStepOption = {
+  value: string;
+  label: string;
+  stepId: string | null;
+  subStageId: string | null;
+};
+
+export type PhotoDisplayGroup = {
+  key: string;
+  title: string;
+  list: RepairStagePhoto[];
+};
+
+export function formatDayMonthRu(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const head = iso.slice(0, 10);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(head);
+  if (m) return `${m[3]}.${m[2]}`;
+  return formatIsoDateRu(iso) ?? "";
+}
+
+export function photoCategoryLabel(id: RepairStagePhotoCategory): string {
+  return PHOTO_CATEGORIES.find((c) => c.id === id)?.label ?? id;
+}
+
+export function photoStepOptions(
+  stage: RepairProjectRouteStage,
+  navigator: { stages: Array<{ id: string; steps?: Array<{ id: string; title: string }> }> },
+  stageL1Id: string,
+): PhotoStepOption[] {
+  const navStage = navigator.stages.find((s) => s.id === stageL1Id);
+  const navSteps = (navStage?.steps ?? []).filter((step) =>
+    stage.tasks.some((t) => t.stepId === step.id),
+  );
+  const opts: PhotoStepOption[] = navSteps.map((step) => ({
+    value: `step:${step.id}`,
+    label: step.title,
+    stepId: step.id,
+    subStageId: null,
+  }));
+  for (const sub of stage.subs ?? []) {
+    opts.push({
+      value: `sub:${sub.id}`,
+      label: sub.title,
+      stepId: sub.parentStepL2Id,
+      subStageId: sub.id,
+    });
+  }
+  if (navSteps.length > 0 || (stage.subs?.length ?? 0) > 0) {
+    opts.push({
+      value: "none",
+      label: "Без подэтапа",
+      stepId: null,
+      subStageId: null,
+    });
+  }
+  return opts;
+}
+
+export function resolvePhotoStepOption(
+  options: PhotoStepOption[],
+  value: string,
+): Pick<PhotoStepOption, "stepId" | "subStageId"> {
+  const row = options.find((o) => o.value === value);
+  if (!row) return { stepId: null, subStageId: null };
+  return { stepId: row.stepId, subStageId: row.subStageId };
+}
+
+export function photoDisplayGroups(
+  stage: RepairProjectRouteStage,
+  navigator: { stages: Array<{ id: string; steps?: Array<{ id: string; title: string }> }> },
+  stageL1Id: string,
+  photos: RepairStagePhoto[],
+): PhotoDisplayGroup[] {
+  const navStage = navigator.stages.find((s) => s.id === stageL1Id);
+  const navSteps = (navStage?.steps ?? []).filter((step) =>
+    stage.tasks.some((t) => t.stepId === step.id),
+  );
+  const groups: PhotoDisplayGroup[] = [];
+  const used = new Set<string>();
+
+  for (const step of navSteps) {
+    const list = photos.filter((p) => p.stepId === step.id && !p.subStageId);
+    list.forEach((p) => used.add(p.id));
+    if (list.length) groups.push({ key: step.id, title: step.title, list });
+  }
+  for (const sub of stage.subs ?? []) {
+    const list = photos.filter((p) => p.subStageId === sub.id);
+    list.forEach((p) => used.add(p.id));
+    if (list.length) groups.push({ key: sub.id, title: sub.title, list });
+  }
+  const rest = photos.filter((p) => !used.has(p.id));
+  if (rest.length) {
+    groups.push({
+      key: "rest",
+      title: navSteps.length ? "Без подэтапа" : "",
+      list: rest,
+    });
+  }
+  return groups;
+}
+
+export function defaultPhotoStepValue(
+  options: PhotoStepOption[],
+  preferredStepId: string | null,
+): string {
+  if (!options.length) return "none";
+  if (preferredStepId) {
+    const hit = options.find((o) => o.stepId === preferredStepId && !o.subStageId);
+    if (hit) return hit.value;
+    const sub = options.find((o) => o.subStageId === preferredStepId);
+    if (sub) return sub.value;
+  }
+  return options[0]?.value ?? "none";
+}
 
 const STAGE_LOCKED = "Этап сдан — изменения недоступны.";
 
@@ -205,8 +322,7 @@ export function stagePlanFactRows(
 ): PlanFactRowView[] | null {
   const pf = stage.planFact;
   if (!pf) return null;
-  const [mLabel] = EXPENSE_KIND_LABELS.m;
-  const [wLabel] = EXPENSE_KIND_LABELS.w;
+  const [mLabel, wLabel] = [EXPENSE_KIND_LABELS.m[0], EXPENSE_KIND_LABELS.w[0]];
   return [
     {
       key: "m",

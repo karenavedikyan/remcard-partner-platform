@@ -59,6 +59,7 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
   const [busy, setBusy] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
   const [scrollPhotoForm, setScrollPhotoForm] = useState(false);
+  const [photoFormStepId, setPhotoFormStepId] = useState<string | null>(null);
   const [revealSub, setRevealSub] = useState<{
     subId: string;
     parentStepL2Id: string | null;
@@ -229,7 +230,8 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
         busy={busy}
         revealSub={revealSub}
         onRevealSubDone={() => setRevealSub(null)}
-        onPhotoAdd={() => {
+        onPhotoAdd={(stepId) => {
+          setPhotoFormStepId(stepId);
           setScrollPhotoForm(true);
           setTab("photos");
         }}
@@ -292,7 +294,11 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
           say={say}
           busy={busy}
           scrollForm={scrollPhotoForm}
-          onScrollFormDone={() => setScrollPhotoForm(false)}
+          preferredStepId={photoFormStepId}
+          onScrollFormDone={() => {
+            setScrollPhotoForm(false);
+            setPhotoFormStepId(null);
+          }}
         />
       ) : (
         <RepairProjectStageExpensesTab

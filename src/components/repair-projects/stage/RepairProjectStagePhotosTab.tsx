@@ -1,13 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtShowToggle } from "@/components/repair-projects/calc/RtShowToggle";
-import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RtDialog } from "@/components/repair-projects/RtDialog";
-import {
-  RepairProjectStagePhotoForm,
-} from "@/components/repair-projects/stage/RepairProjectStageInlineForms";
+import { RepairProjectStagePhotoForm } from "@/components/repair-projects/stage/RepairProjectStageInlineForms";
 import type {
   RepairProjectMember,
   RepairProjectRouteStage,
@@ -15,10 +12,11 @@ import type {
   RepairStagePhoto,
 } from "@/lib/repair-projects/detail-types";
 import {
-  PHOTO_CATEGORIES,
   canEditStagePhoto,
   canMutateStageExtras,
-  memberAuthorLabel,
+  formatDayMonthRu,
+  photoCategoryLabel,
+  photoDisplayGroups,
 } from "@/lib/repair-projects/stage-extras-logic";
 import type { useRepairProjectMutations } from "@/components/repair-projects/stage/useRepairProjectMutations";
 import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
@@ -36,6 +34,7 @@ type Props = {
   say: RepairProjectSay;
   busy?: boolean;
   scrollForm?: boolean;
+  preferredStepId?: string | null;
   onScrollFormDone?: () => void;
 };
 
@@ -49,6 +48,7 @@ export function RepairProjectStagePhotosTab({
   say,
   busy,
   scrollForm,
+  preferredStepId,
   onScrollFormDone,
 }: Props) {
   const photos = stage.photos ?? [];
@@ -63,30 +63,16 @@ export function RepairProjectStagePhotosTab({
     onScrollFormDone?.();
   }, [scrollForm, onScrollFormDone]);
 
-  const groups = useMemo(() => {
-    const navStage = navigator.stages.find((s) => s.id === stageL1Id);
-    const steps = (navStage?.steps ?? []).filter((step) =>
-      stage.tasks.some((t) => t.stepId === step.id),
-    );
-    const buckets = steps.map((step) => ({
-      id: step.id,
-      title: step.title,
-      list: photos.filter((p) => p.stepId === step.id),
-    }));
-    const rest = photos.filter((p) => !p.stepId || !steps.some((s) => s.id === p.stepId));
-    if (rest.length) buckets.push({ id: "", title: steps.length ? "Без подэтапа" : "", list: rest });
-    return buckets.filter((g) => g.list.length);
-  }, [navigator, photos, stage.tasks, stageL1Id]);
-
+  const groups = photoDisplayGroups(stage, navigator, stageL1Id, photos);
   const hidden = photos.filter((p) => p.category === "hidden").length;
   const shown = photos.filter((p) => p.showToCustomer).length;
-  const catLabel = (id: string) => PHOTO_CATEGORIES.find((c) => c.id === id)?.label ?? id;
+  const hasNavSteps = (navigator.stages.find((s) => s.id === stageL1Id)?.steps?.length ?? 0) > 0;
 
   return (
     <section className="panel stack" data-testid="rt-stage-body-photos">
       {photos.length ? (
         <div className="rt-tasks-head" data-testid="rt-photos-head">
-          <span>{hidden ? `Скрытые работы: ${hidden}` : `Всего: ${photos.length}`}</span>
+          <span>{hidden && hasNavSteps ? `Скрытые работы: ${hidden}` : `Всего: ${photos.length}`}</span>
           <span>
             Заказчик видит: <strong>{shown} из {photos.length}</strong>
           </span>
@@ -97,7 +83,7 @@ export function RepairProjectStagePhotosTab({
         </p>
       )}
       {groups.map((g) => (
-        <div key={g.id || "rest"} className="rt-buy-group">
+        <div key={g.key} className="rt-buy-group">
           {g.title ? (
             <p className="rt-label">
               {g.title} · {g.list.length}
@@ -111,7 +97,6 @@ export function RepairProjectStagePhotosTab({
                 stage={stage}
                 members={members}
                 viewer={viewer}
-                catLabel={catLabel(ph.category)}
                 onShow={(next) =>
                   void mutations.patchPhoto(ph.id, { showToCustomer: next }).then((ok) => {
                     if (ok) say(next ? "Фото видно заказчику." : "Фото скрыто от заказчика.");
@@ -125,6 +110,10 @@ export function RepairProjectStagePhotosTab({
       ))}
       {showForm ? (
         <RepairProjectStagePhotoForm
+          stage={stage}
+          stageL1Id={stageL1Id}
+          navigator={navigator}
+          preferredStepId={preferredStepId}
           busy={busy}
           onSubmit={async (body) => {
             const ok = await mutations.postPhoto(body);
@@ -133,6 +122,9 @@ export function RepairProjectStagePhotosTab({
         />
       ) : null}
       <small>
+        {hasNavSteps
+          ? "Фото привязаны к подэтапам навигатора: их можно добавить и прямо в подэтапе на вкладке «Задачи». "
+          : ""}
         Фото скрытых работ — ваш аргумент в спорах и для гарантии. Заказчик видит только фото с
         отметкой «Заказчику».
       </small>
@@ -172,7 +164,6 @@ function PhotoFigure({
   stage,
   members,
   viewer,
-  catLabel,
   onShow,
   onDelete,
 }: {
@@ -180,41 +171,46 @@ function PhotoFigure({
   stage: RepairProjectRouteStage;
   members: RepairProjectMember[];
   viewer: RepairProjectViewer;
-  catLabel: string;
   onShow: (next: boolean) => void;
   onDelete: () => void;
 }) {
   const canEdit = canEditStagePhoto(viewer, stage, photo, members);
+  const cat = photoCategoryLabel(photo.category);
+  const metaDate = formatDayMonthRu(photo.createdAt);
+  const hasTitle = Boolean(photo.title?.trim());
+  const bold = hasTitle ? photo.title!.trim() : cat;
+  const metaSmall = hasTitle
+    ? `${cat}${metaDate ? ` ${metaDate}` : ""}`
+    : metaDate || "";
+
   return (
     <figure className="rt-photo" data-testid="rt-photo">
-      <a href={photo.url} target="_blank" rel="noopener noreferrer">
-        <img src={photo.url} alt={photo.title ?? catLabel} loading="lazy" />
+      {canEdit && stage.status !== "done" ? (
+        <details className="rt-photo-more">
+          <summary aria-label="Действия с фото">⋯</summary>
+          <menu>
+            <button type="button" onClick={onDelete}>
+              Удалить
+            </button>
+          </menu>
+        </details>
+      ) : null}
+      <a href={photo.url} target="_blank" rel="noopener noreferrer" className="rt-photo-thumb">
+        <img src={photo.url} alt={bold} loading="lazy" />
       </a>
       <figcaption>
-        <small>{catLabel}</small>
-        {photo.title ? <strong>{photo.title}</strong> : null}
-        <small>
-          внёс: {memberAuthorLabel(photo.authorName, viewer, members)}
-        </small>
+        <strong>{bold}</strong>
+        {metaSmall ? <small>{metaSmall}</small> : null}
+        {viewer.isLead ? (
+          <RtShowToggle
+            checked={photo.showToCustomer}
+            disabled={!canEdit || stage.status === "done"}
+            label="Заказчику"
+            testId="rt-photo-show"
+            onChange={onShow}
+          />
+        ) : null}
       </figcaption>
-      {viewer.isLead ? (
-        <RtShowToggle
-          checked={photo.showToCustomer}
-          disabled={!canEdit || stage.status === "done"}
-          testId="rt-photo-show"
-          onChange={onShow}
-        />
-      ) : null}
-      {canEdit && stage.status !== "done" ? (
-        <button
-          type="button"
-          className="rt-pick-del"
-          aria-label="Удалить фото"
-          onClick={onDelete}
-        >
-          <RtIconByName name="x" />
-        </button>
-      ) : null}
     </figure>
   );
 }
