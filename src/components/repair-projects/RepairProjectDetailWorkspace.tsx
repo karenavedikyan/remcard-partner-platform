@@ -187,7 +187,9 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
               <RepairProjectCalcsTab
                 projectId={projectId}
                 detail={data}
+                calc={calc}
                 navigator={navigator}
+                onDetailChange={setData}
               />
             </div>
           ) : (

@@ -81,7 +81,7 @@ function CalcLineGroup({
   const manual = calc.source === "manual";
   const lines = calc.lines.filter((x) => x.k === kind);
   const allLines = calc.lines;
-  const meta = calcGroupMeta(calc.lines, kind, own, manual);
+  const meta = calcGroupMeta(calc.lines, kind, own, manual, calc.hasWorks !== false);
   const groupSum = calcSum(calc.lines, kind);
   const one = kind === "m" ? "материал" : "работу";
   const adding = lineAdd === kind;
@@ -103,6 +103,9 @@ function CalcLineGroup({
           <strong data-testid={`rt-group-sum-${kind}`}>{formatRub(groupSum)}</strong>
         </div>
       </div>
+      {!lines.length && kind === "w" && calc.hasWorks === false ? (
+        <p className="muted">Работы вносятся вручную</p>
+      ) : null}
       {lines.length ? (
         <div className="rt-line-row is-head">
           <span>Наименование</span>

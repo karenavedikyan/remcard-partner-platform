@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RepairProjectCalcAddDialog } from "@/components/repair-projects/calc/RepairProjectCalcAddDialog";
+import { RepairProjectEstimatePanel } from "@/components/repair-projects/estimate/RepairProjectEstimatePanel";
 import { RtShowToggle } from "@/components/repair-projects/calc/RtShowToggle";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RepairProjectSay } from "@/components/repair-projects/RepairProjectSay";
@@ -28,15 +29,24 @@ import type { RepairProjectCalcsListResponse, RepairProjectCalcsReference } from
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
 import { formatRub } from "@/lib/repair-projects/format";
 import { repairProjectCalcPath } from "@/lib/repair-projects/routes";
-import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
+import { isReadOnlyStage } from "@/lib/repair-projects/stage-tasks-logic";
+import type { RepairCalculatorRef, RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 
 type Props = {
   projectId: string;
   detail: RepairProjectDetailResponse;
+  calc: RepairCalculatorRef;
   navigator: RepairNavigatorRef;
+  onDetailChange: (detail: RepairProjectDetailResponse) => void;
 };
 
-export function RepairProjectCalcsTab({ projectId, detail, navigator }: Props) {
+export function RepairProjectCalcsTab({
+  projectId,
+  detail,
+  calc,
+  navigator,
+  onDetailChange,
+}: Props) {
   const [list, setList] = useState<RepairProjectCalcsListResponse | null>(null);
   const [reference, setReference] = useState<RepairProjectCalcsReference | null>(null);
   const [addOpen, setAddOpen] = useState(false);
@@ -45,6 +55,8 @@ export function RepairProjectCalcsTab({ projectId, detail, navigator }: Props) {
   const queueRef = useRef(Promise.resolve());
   const { r, viewer } = detail;
   const isLead = viewer.isLead;
+  const showEstPanel = r.scope === "whole" && r.roomScope !== "room";
+  const estLocked = isReadOnlyStage(viewer) || r.state === "done";
   const hasCustomer = projectHasCustomer(r.customer);
   const leadName = projectLeadDisplayName(r);
 
@@ -107,6 +119,17 @@ export function RepairProjectCalcsTab({ projectId, detail, navigator }: Props) {
   return (
     <>
       <RepairProjectSay>{sayMessage}</RepairProjectSay>
+      {showEstPanel ? (
+        <RepairProjectEstimatePanel
+          projectId={projectId}
+          r={r}
+          calc={calc}
+          navigator={navigator}
+          locked={estLocked}
+          onDetailChange={onDetailChange}
+          onError={(message) => setSayMessage(message)}
+        />
+      ) : null}
       <div className="rt-toolbar">
         <RtButton
           type="button"

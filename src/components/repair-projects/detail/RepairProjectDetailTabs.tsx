@@ -15,7 +15,7 @@ const BASE_TABS: Array<{ key: RepairProjectDetailTab; label: string; testId: str
 
 export function RepairProjectDetailTabs({ tab, onTab, showCalcs }: Props) {
   const tabs = showCalcs
-    ? [...BASE_TABS, { key: "calcs" as const, label: "Расчёты", testId: "rt-tab-calcs" }]
+    ? [...BASE_TABS, { key: "calcs" as const, label: "Расчёты и смета", testId: "rt-tab-calcs" }]
     : BASE_TABS;
   return (
     <div className="rt-tabwrap">
