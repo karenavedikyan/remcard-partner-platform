@@ -47,6 +47,8 @@ export type RepairProjectCalcDto = {
   over: RepairCalcOver;
   extra: RepairCalcManualLine[];
   lines: RepairCalcLine[];
+  /** false — работы не из калькулятора, группа «Работы» поясняется отдельно */
+  hasWorks?: boolean;
   sums: RepairProjectCalcSums;
   createdAt: string;
   updatedAt: string;

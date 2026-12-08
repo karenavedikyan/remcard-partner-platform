@@ -287,6 +287,10 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
         /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/send-estimate$/,
     },
     {
+      methods: new Set(["PATCH"]),
+      pattern: /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/estimate$/,
+    },
+    {
       methods: new Set(["GET"]),
       pattern: /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+$/,
     },

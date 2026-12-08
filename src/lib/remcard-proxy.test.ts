@@ -547,6 +547,10 @@ describe("remcard proxy transport checks", () => {
     );
     assert.equal(isAllowedProxyRoute("GET", "/api/pro/repair-projects/reference"), false);
     assert.equal(isAllowedProxyRoute("GET", "/api/pro/repair-projects/estimate"), false);
+    assert.equal(
+      isAllowedProxyRoute("PATCH", "/api/pro/repair-projects/pr-abc123/estimate"),
+      true,
+    );
     assert.equal(isAllowedProxyRoute("DELETE", "/api/pro/repair-projects"), false);
     assert.equal(
       isAllowedProxyRoute("GET", "/api/pro/organization/partner-products/access"),

@@ -67,6 +67,23 @@ export async function fetchRepairProjectDetail(
   );
 }
 
+export type PatchRepairProjectEstimateBody = {
+  plan?: Record<string, unknown>;
+  calculatorAnswers?: Record<string, unknown>;
+  resetCalculator?: boolean;
+  resetPlan?: boolean;
+};
+
+export async function patchRepairProjectEstimate(
+  projectId: string,
+  body: PatchRepairProjectEstimateBody,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `/api/pro/repair-projects/${encodeURIComponent(projectId)}/estimate`,
+    { method: "PATCH", body },
+  );
+}
+
 function stageBasePath(projectId: string, stageId: string): string {
   return `/api/pro/repair-projects/${encodeURIComponent(projectId)}/stages/${encodeURIComponent(stageId)}`;
 }

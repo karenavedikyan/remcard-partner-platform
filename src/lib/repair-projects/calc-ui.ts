@@ -55,9 +55,13 @@ export function calcGroupMeta(
   kind: RepairCalcLineKind,
   own: boolean,
   manual: boolean,
+  hasWorks = true,
 ): string {
   const rows = lines.filter((x) => x.k === kind);
-  if (!rows.length) return "строк пока нет";
+  if (!rows.length) {
+    if (kind === "w" && hasWorks === false) return "Работы вносятся вручную";
+    return "строк пока нет";
+  }
   const changed = rows.filter(
     (x) => own && !manual && x.base != null && (x.qty !== x.base || x.price !== x.basePrice),
   ).length;
