@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtShowToggle } from "@/components/repair-projects/calc/RtShowToggle";
-import { RtDialog } from "@/components/repair-projects/RtDialog";
 import { RepairProjectStageExpenseForm } from "@/components/repair-projects/stage/RepairProjectStageInlineForms";
 import { RepairProjectStagePlanFactPanel } from "@/components/repair-projects/stage/RepairProjectStagePlanFactPanel";
 import { formatRub } from "@/lib/repair-projects/format";
@@ -16,12 +14,12 @@ import {
   EXPENSE_KIND_LABELS,
   canEditStageExpense,
   canMutateStageExtras,
+  formatDayMonthRu,
   memberAuthorLabel,
   showStagePlanFact,
 } from "@/lib/repair-projects/stage-extras-logic";
 import type { useRepairProjectMutations } from "@/components/repair-projects/stage/useRepairProjectMutations";
 import type { RepairProjectSay } from "@/components/repair-projects/stage/useRepairProjectMutations";
-import { useState } from "react";
 
 type Mutations = ReturnType<typeof useRepairProjectMutations>;
 
@@ -45,7 +43,6 @@ export function RepairProjectStageExpensesTab({
   onSetPlan,
 }: Props) {
   const expenses = stage.expenses ?? [];
-  const [deleteId, setDeleteId] = useState<string | null>(null);
   const canAdd = canMutateStageExtras(viewer, stage);
   const showForm = canAdd && stage.status !== "done";
 
@@ -65,14 +62,16 @@ export function RepairProjectStageExpensesTab({
       {expenses.length ? (
         expenses.map((e) => {
           const canEdit = canEditStageExpense(viewer, stage, e, members);
-          const kindSmall = EXPENSE_KIND_LABELS[e.kind][1];
+          const kindLabel = EXPENSE_KIND_LABELS[e.kind][1];
+          const dateLabel = formatDayMonthRu(e.date);
           return (
             <div key={e.id} className="rt-row">
               <div className="rt-row-main">
                 <strong>{e.title}</strong>
                 <small>
-                  {kindSmall}
-                  {e.stepId ? ` · подэтап` : ""} · {e.date} · внёс:{" "}
+                  {kindLabel}
+                  {e.stepId || e.subStageId ? " · подэтап" : ""}
+                  {dateLabel ? ` · ${dateLabel}` : ""} · внёс:{" "}
                   {memberAuthorLabel(e.authorName, viewer, members)}
                   {e.hasBill ? " · чек приложен" : ""}
                 </small>
@@ -90,11 +89,6 @@ export function RepairProjectStageExpensesTab({
                   }
                 />
               ) : null}
-              {canEdit && stage.status !== "done" ? (
-                <RtButton variant="default" className="rt-btn-sm" onClick={() => setDeleteId(e.id)}>
-                  Удалить
-                </RtButton>
-              ) : null}
             </div>
           );
         })
@@ -105,7 +99,10 @@ export function RepairProjectStageExpensesTab({
         <RepairProjectStageExpenseForm
           busy={busy}
           onSubmit={async (body) => {
-            const ok = await mutations.postExpense({ ...body, date: new Date().toISOString().slice(0, 10) });
+            const ok = await mutations.postExpense({
+              ...body,
+              date: new Date().toISOString().slice(0, 10),
+            });
             if (ok) say("Расход добавлен.");
           }}
         />
@@ -114,33 +111,6 @@ export function RepairProjectStageExpensesTab({
         Расход — это факт по этапу. Отмечайте, товар это или услуга: так видно, где перерасход, а
         где экономия. Заказчик видит расход, только если включить «Показать заказчику».
       </small>
-      <RtDialog
-        open={deleteId != null}
-        title="Удалить расход?"
-        onClose={() => setDeleteId(null)}
-        busy={busy}
-      >
-        <p>Строка исчезнет из учёта этапа.</p>
-        <div className="row">
-          <RtButton variant="default" onClick={() => setDeleteId(null)}>
-            Отмена
-          </RtButton>
-          <RtButton
-            variant="primary"
-            onClick={() => {
-              if (!deleteId) return;
-              void mutations.deleteExpense(deleteId).then((ok) => {
-                if (ok) {
-                  say("Расход удалён.");
-                  setDeleteId(null);
-                }
-              });
-            }}
-          >
-            Удалить
-          </RtButton>
-        </div>
-      </RtDialog>
     </section>
   );
 }

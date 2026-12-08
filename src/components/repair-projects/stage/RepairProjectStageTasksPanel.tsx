@@ -61,7 +61,7 @@ type Props = {
   } | null;
   onRevealSubDone: () => void;
   busy?: boolean;
-  onPhotoAdd?: () => void;
+  onPhotoAdd?: (stepId: string | null) => void;
 };
 
 type SelState = { nodeKey: string; stepId: string | null; taskIds: string[] } | null;
@@ -465,7 +465,7 @@ function StepGroupBlock({
   mutations: Mutations;
   say: RepairProjectSay;
   busy?: boolean;
-  onPhotoAdd?: () => void;
+  onPhotoAdd?: (stepId: string | null) => void;
   onOpenTask: (task: RepairProjectRouteTask) => void;
   onAddSub: Props["onAddSub"];
   onRenameSub: Props["onRenameSub"];
@@ -634,7 +634,7 @@ function StepGroupBlock({
                 type="button"
                 className="rt-chip rt-chip--add rt-step-photo-add"
                 data-testid="rt-step-photo-add"
-                onClick={onPhotoAdd}
+                onClick={() => onPhotoAdd?.(isOwnBlock ? null : group.id)}
               >
                 + Фото
               </button>

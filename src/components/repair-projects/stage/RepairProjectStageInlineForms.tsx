@@ -1,60 +1,121 @@
 "use client";
 
-import { FormEvent, useRef } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
+import type { RepairProjectRouteStage } from "@/lib/repair-projects/detail-types";
+import type { RepairStagePhotoCategory } from "@/lib/repair-projects/detail-types";
 import {
   EXPENSE_KIND_LABELS,
   PHOTO_CATEGORIES,
+  defaultPhotoStepValue,
   parseExpenseSum,
+  photoStepOptions,
+  resolvePhotoStepOption,
 } from "@/lib/repair-projects/stage-extras-logic";
-import type { RepairStagePhotoCategory } from "@/lib/repair-projects/detail-types";
+import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 
 const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp";
 
 type PhotoFormProps = {
-  stepId?: string | null;
-  subStageId?: string | null;
+  stage: RepairProjectRouteStage;
+  stageL1Id: string;
+  navigator: RepairNavigatorRef;
+  preferredStepId?: string | null;
   busy?: boolean;
   onSubmit: (body: {
     file: File;
     category: RepairStagePhotoCategory;
-    title?: string;
     stepId?: string | null;
     subStageId?: string | null;
   }) => void | Promise<void>;
 };
 
 export function RepairProjectStagePhotoForm({
-  stepId,
-  subStageId,
+  stage,
+  stageL1Id,
+  navigator,
+  preferredStepId,
   busy,
   onSubmit,
 }: PhotoFormProps) {
   const fileRef = useRef<HTMLInputElement>(null);
-  const onForm = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const fd = new FormData(e.currentTarget);
-    const file = fileRef.current?.files?.[0];
-    if (!file) return;
-    const category = String(fd.get("category") || "process") as RepairStagePhotoCategory;
-    const title = String(fd.get("title") || "").trim() || undefined;
-    await onSubmit({ file, category, title, stepId, subStageId });
-    e.currentTarget.reset();
+  const formRef = useRef<HTMLFormElement>(null);
+  const stepOptions = useMemo(
+    () => photoStepOptions(stage, navigator, stageL1Id),
+    [navigator, stage, stageL1Id],
+  );
+  const [stepValue, setStepValue] = useState(() =>
+    defaultPhotoStepValue(stepOptions, preferredStepId ?? null),
+  );
+
+  useEffect(() => {
+    setStepValue(defaultPhotoStepValue(stepOptions, preferredStepId ?? null));
+  }, [preferredStepId, stepOptions]);
+
+  const uploadFile = async (file: File) => {
+    const category = (formRef.current?.elements.namedItem("cat") as HTMLSelectElement | null)
+      ?.value;
+    const cat = (category || "process") as RepairStagePhotoCategory;
+    const { stepId, subStageId } = resolvePhotoStepOption(stepOptions, stepValue);
+    await onSubmit({ file, category: cat, stepId, subStageId });
+    formRef.current?.reset();
+    setStepValue(defaultPhotoStepValue(stepOptions, preferredStepId ?? null));
     if (fileRef.current) fileRef.current.value = "";
   };
+
+  const onPick = () => fileRef.current?.click();
+
+  const onFileChange = () => {
+    const file = fileRef.current?.files?.[0];
+    if (!file) return;
+    void uploadFile(file);
+  };
+
+  const onForm = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    onPick();
+  };
+
   return (
-    <form className="rt-add rt-add--photo" data-rt-form="photo" onSubmit={(e) => void onForm(e)}>
-      <select name="category" aria-label="Категория фото" data-testid="rt-photo-cat">
+    <form
+      ref={formRef}
+      className="rt-add"
+      data-rt-form="photo"
+      onSubmit={onForm}
+    >
+      {stepOptions.length > 1 ? (
+        <select
+          name="step"
+          aria-label="Подэтап"
+          data-testid="rt-photo-step"
+          value={stepValue}
+          onChange={(e) => setStepValue(e.target.value)}
+        >
+          {stepOptions.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      ) : null}
+      <select name="cat" aria-label="Тип фото" data-testid="rt-photo-cat">
         {PHOTO_CATEGORIES.map((c) => (
           <option key={c.id} value={c.id}>
             {c.label}
           </option>
         ))}
       </select>
-      <input name="title" placeholder="Подпись (необязательно)" aria-label="Подпись" maxLength={80} />
-      <input ref={fileRef} type="file" accept={PHOTO_ACCEPT} aria-label="Файл фото" required />
-      <RtButton type="submit" disabled={busy}>
+      <input
+        ref={fileRef}
+        type="file"
+        accept={PHOTO_ACCEPT}
+        className="sr-only"
+        aria-hidden
+        tabIndex={-1}
+        onChange={() => void onFileChange()}
+      />
+      <RtButton type="button" disabled={busy} onClick={onPick}>
         <RtIconByName name="camera" />
         Добавить фото
       </RtButton>
