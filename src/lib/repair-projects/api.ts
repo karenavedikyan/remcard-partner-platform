@@ -38,6 +38,13 @@ import type {
   RepairProjectOfferProfile,
   RepairProjectOfferResponse,
 } from "@/lib/repair-projects/offer-types";
+import type {
+  MaterialRequestScreenResponse,
+  PostMaterialRequestSendResponse,
+  RepairProjectPurchasesBoardResponse,
+  StagePurchasesPayload,
+  StagePurchasesResponse,
+} from "@/lib/repair-projects/purchase-types";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
 import {
   mapCalculatorWire,
@@ -593,6 +600,150 @@ export async function postRepairProjectStageTimerStop(
     `${stageBasePath(projectId, stageId)}/timers/${encodeURIComponent(taskId)}/stop`,
     { method: "POST", body: {} },
   );
+}
+
+export async function fetchRepairProjectStagePurchases(
+  projectId: string,
+  stageId: string,
+): Promise<StagePurchasesResponse> {
+  return remcardFetch<StagePurchasesResponse>(`${stageBasePath(projectId, stageId)}/purchases`);
+}
+
+export type PostStagePurchaseBody =
+  | { title: string; qty?: string; unit?: string }
+  | { memoMaterialId: string; qty?: string };
+
+export async function postRepairProjectStagePurchase(
+  projectId: string,
+  stageId: string,
+  body: PostStagePurchaseBody,
+): Promise<StagePurchasesResponse> {
+  return remcardFetch<StagePurchasesResponse>(`${stageBasePath(projectId, stageId)}/purchases`, {
+    method: "POST",
+    body,
+  });
+}
+
+export type PatchStagePurchaseBody = { title?: string; qty?: string | null; unit?: string | null };
+
+export async function patchRepairProjectStagePurchase(
+  projectId: string,
+  stageId: string,
+  purchaseId: string,
+  body: PatchStagePurchaseBody,
+): Promise<{ purchases: StagePurchasesPayload }> {
+  return remcardFetch<{ purchases: StagePurchasesPayload }>(
+    `${stageBasePath(projectId, stageId)}/purchases/${encodeURIComponent(purchaseId)}`,
+    { method: "PATCH", body },
+  );
+}
+
+export async function deleteRepairProjectStagePurchase(
+  projectId: string,
+  stageId: string,
+  purchaseId: string,
+): Promise<{ purchases: StagePurchasesPayload }> {
+  return remcardFetch<{ purchases: StagePurchasesPayload }>(
+    `${stageBasePath(projectId, stageId)}/purchases/${encodeURIComponent(purchaseId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export async function postRepairProjectStagePurchaseBought(
+  projectId: string,
+  stageId: string,
+  body: { key: string; bought?: boolean },
+): Promise<{ purchases: StagePurchasesPayload }> {
+  return remcardFetch<{ purchases: StagePurchasesPayload }>(
+    `${stageBasePath(projectId, stageId)}/purchases/bought`,
+    { method: "POST", body },
+  );
+}
+
+function purchasesQuery(params: {
+  show?: "todo" | "done";
+  stageL1Id?: string | null;
+  projectId?: string | null;
+}): string {
+  const q = new URLSearchParams();
+  if (params.show === "done") q.set("show", "done");
+  if (params.stageL1Id) q.set("stageL1Id", params.stageL1Id);
+  if (params.projectId) q.set("projectId", params.projectId);
+  const s = q.toString();
+  return s ? `?${s}` : "";
+}
+
+export async function fetchRepairProjectsPurchasesBoard(params?: {
+  show?: "todo" | "done";
+  projectId?: string | null;
+  stageL1Id?: string | null;
+}): Promise<RepairProjectPurchasesBoardResponse> {
+  return remcardFetch<RepairProjectPurchasesBoardResponse>(
+    `/api/pro/repair-projects/purchases${purchasesQuery(params ?? {})}`,
+  );
+}
+
+export async function fetchRepairProjectPurchasesBoard(
+  projectId: string,
+  params?: { show?: "todo" | "done"; stageL1Id?: string | null },
+): Promise<RepairProjectPurchasesBoardResponse> {
+  return remcardFetch<RepairProjectPurchasesBoardResponse>(
+    `/api/pro/repair-projects/${encodeURIComponent(projectId)}/purchases${purchasesQuery(params ?? {})}`,
+  );
+}
+
+export async function fetchRepairProjectMaterialRequest(
+  projectId: string,
+  stageId: string,
+): Promise<MaterialRequestScreenResponse> {
+  return remcardFetch<MaterialRequestScreenResponse>(
+    `${stageBasePath(projectId, stageId)}/material-request`,
+  );
+}
+
+export type PatchMaterialRequestBody = {
+  fulfillment?: "delivery" | "pickup";
+  needDate?: string | null;
+  comment?: string | null;
+  lines?: Array<{ key: string; qty?: string | null; qtyNumber?: number | null }>;
+};
+
+export async function patchRepairProjectMaterialRequest(
+  projectId: string,
+  stageId: string,
+  body: PatchMaterialRequestBody,
+): Promise<{ request: MaterialRequestScreenResponse["request"] }> {
+  return remcardFetch(`${stageBasePath(projectId, stageId)}/material-request`, {
+    method: "PATCH",
+    body,
+  });
+}
+
+export async function postRepairProjectMaterialRequestSend(
+  projectId: string,
+  stageId: string,
+): Promise<PostMaterialRequestSendResponse> {
+  return remcardFetch<PostMaterialRequestSendResponse>(
+    `${stageBasePath(projectId, stageId)}/material-request/send`,
+    { method: "POST", body: {} },
+  );
+}
+
+export async function postRepairProjectMaterialRequestRevoke(
+  projectId: string,
+  stageId: string,
+): Promise<{ request: MaterialRequestScreenResponse["request"] }> {
+  return remcardFetch(`${stageBasePath(projectId, stageId)}/material-request/revoke`, {
+    method: "POST",
+    body: {},
+  });
+}
+
+export function repairProjectMaterialRequestPdfPath(
+  projectId: string,
+  stageId: string,
+): string {
+  return `/api/remcard/api/pro/repair-projects/${encodeURIComponent(projectId)}/stages/${encodeURIComponent(stageId)}/material-request/pdf`;
 }
 
 export async function uploadRepairProjectOfferLogo(

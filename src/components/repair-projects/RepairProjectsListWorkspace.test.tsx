@@ -132,7 +132,8 @@ describe("RepairProjectsListWorkspace", () => {
       ),
     ).toBeTruthy();
     expect(await screen.findByTestId("rt-empty")).toBeTruthy();
-    expect(screen.queryByTestId("rt-top-routes")).toBeNull();
+    expect(screen.getByTestId("rt-top-routes")).toBeTruthy();
+    expect(screen.getByTestId("rt-top-buys")).toBeTruthy();
     expect(screen.queryByTestId("es-show-demo")).toBeNull();
   });
 
