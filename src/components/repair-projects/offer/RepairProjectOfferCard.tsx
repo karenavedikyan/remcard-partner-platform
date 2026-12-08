@@ -6,8 +6,7 @@ import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RtPill } from "@/components/repair-projects/RtPill";
 import { RemcardApiError } from "@/lib/api-client";
 import { fetchRepairProjectOffer } from "@/lib/repair-projects/api";
-import { offerDiffFromCalculator, OFFER_STATUS, offerMade } from "@/lib/repair-projects/offer-ui";
-import { offerPlanDelta } from "@/lib/repair-projects/offer-plan";
+import { OFFER_STATUS, offerMade } from "@/lib/repair-projects/offer-ui";
 import type { RepairProjectOfferDto } from "@/lib/repair-projects/offer-types";
 import { formatRub } from "@/lib/repair-projects/format";
 import { repairProjectOfferPath } from "@/lib/repair-projects/routes";
@@ -19,9 +18,6 @@ type Props = {
 
 export function RepairProjectOfferCard({ projectId, onError }: Props) {
   const [offer, setOffer] = useState<RepairProjectOfferDto | null>(null);
-  const [planDelta, setPlanDelta] = useState(0);
-  const [calcTotal, setCalcTotal] = useState(0);
-
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -29,8 +25,6 @@ export function RepairProjectOfferCard({ projectId, onError }: Props) {
         const data = await fetchRepairProjectOffer(projectId);
         if (cancelled) return;
         setOffer(data.offer);
-        setPlanDelta(offerPlanDelta(data.sheet.plan, data.sheet.estimate));
-        setCalcTotal(data.sheet.estimate.total);
       } catch (caught) {
         if (!cancelled) {
           onError?.(caught instanceof RemcardApiError ? caught.message : "Не удалось загрузить КП");
@@ -46,7 +40,6 @@ export function RepairProjectOfferCard({ projectId, onError }: Props) {
 
   const made = offerMade(offer);
   const st = OFFER_STATUS[offer.status];
-  const showDiff = offerDiffFromCalculator(planDelta, calcTotal);
 
   return (
     <>
@@ -82,7 +75,7 @@ export function RepairProjectOfferCard({ projectId, onError }: Props) {
           </span>
         </p>
       ) : null}
-      {showDiff ? (
+      {offer.amountWarning ? (
         <p className="notice rt-note" data-testid="rt-offer-diff">
           <RtIconByName name="triangle-alert" />
           <span>Сумма заметно отличается от расчёта калькулятора — проверьте её перед отправкой.</span>
