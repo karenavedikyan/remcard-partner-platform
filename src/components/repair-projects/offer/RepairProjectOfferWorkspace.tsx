@@ -12,6 +12,7 @@ import { RtDialog } from "@/components/repair-projects/RtDialog";
 import { RtPill } from "@/components/repair-projects/RtPill";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { copyToClipboard } from "@/components/ui/copyToClipboard";
+import { offerStr } from "@/lib/repair-projects/offer-null";
 import { RemcardApiError, remcardFetch } from "@/lib/api-client";
 import {
   deleteRepairProjectOfferContact,
@@ -196,6 +197,35 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
     }
   };
 
+  const resolvePublicLink = async (): Promise<string> => {
+    if (publicUrl) return publicUrl;
+    const ok = await ensureSend("link");
+    if (!ok) return "";
+    const refreshed = await fetchRepairProjectOffer(projectId);
+    applyOffer(refreshed);
+    if (!refreshed.offer.publicToken || refreshed.offer.tokenRevokedAt) return "";
+    return offerPublicUrl(refreshed.offer.publicToken);
+  };
+
+  const shareViaMessenger = async () => {
+    const url = await resolvePublicLink();
+    if (!url) return;
+    window.open(
+      `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent("Коммерческое предложение по ремонту")}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
+    setSayMessage("Ссылка готова — отправьте её в Telegram или MAX.");
+  };
+
+  const shareViaMail = async () => {
+    const url = await resolvePublicLink();
+    if (!url) return;
+    const subject = encodeURIComponent(`Коммерческое предложение: ${r.name}`);
+    const body = encodeURIComponent(`Здравствуйте!\n\nКоммерческое предложение по ремонту:\n${url}\n`);
+    window.location.href = `mailto:?subject=${subject}&body=${body}`;
+  };
+
   const onPrintPdf = async () => {
     const el = sheetRef.current;
     if (!el) return;
@@ -211,11 +241,11 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
   };
 
   return (
-  <>
+  <div className="stack rt-section" data-rt-view="offer" data-testid="rt-offer-page">
     <RepairProjectSay>{sayMessage}</RepairProjectSay>
     <Link href={repairProjectPath(projectId, "calcs")} className="linkbtn rt-back">
       <RtIconByName name="arrow-left" />
-      {r.name}
+      К расчёту
     </Link>
 
     <section
@@ -230,7 +260,9 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
             {offer.version > 1 ? ` · версия ${offer.version}` : ""}
           </small>
         </div>
-        <RtPill tone={st[1]}>{st[0]}</RtPill>
+        <span className={st[1] ? `pill ${st[1]}` : "pill"} data-testid="rt-offer-head-status">
+          {st[0]}
+        </span>
       </div>
 
       <div className="rt-offer-grid">
@@ -285,7 +317,7 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
                 rows={3}
                 maxLength={400}
                 placeholder="Например: начать можем с 15 декабря, материалы закупаю со скидкой"
-                value={offer.comment}
+                value={offerStr(offer.comment)}
                 onChange={(e) => void patchOffer({ comment: e.target.value })}
               />
             </label>
@@ -580,7 +612,14 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
 
         <div className="rt-offer-sheet" ref={(node) => { sheetRef.current = node; }}>
           <RepairProjectOfferSheetView
-            sheet={{ ...sheet, showStageSums: offer.showStageSums, showLogo: offer.showLogo, comment: offer.comment, recipientName: offer.recipientName }}
+            sheet={{
+              ...sheet,
+              showStageSums: offer.showStageSums,
+              showLogo: offer.showLogo,
+              comment: offer.comment ?? sheet.comment,
+              recipientName: offer.recipientName ?? sheet.recipientName,
+              execLegal: sheet.execLegal ?? "",
+            }}
             partnerName={partnerName}
             projectName={r.name}
             objectSummary={objectSummary}
@@ -675,7 +714,7 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
                     Ссылка
                     <input readOnly id="rt-offer-url" value={publicUrl} />
                   </label>
-                  <div className="row rt-linkshare">
+                  <div className="rt-linkshare">
                     <CopyButton
                       label="Скопировать ссылку"
                       copiedLabel="Скопировано"
@@ -700,19 +739,11 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
                         return result !== "error";
                       }}
                     />
-                    <RtButton
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void ensureSend("chat")}
-                    >
+                    <RtButton type="button" disabled={busy} onClick={() => void shareViaMessenger()}>
                       <RtIconByName name="send" />
                       Отправить в Telegram или MAX
                     </RtButton>
-                    <RtButton
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void ensureSend("mail")}
-                    >
+                    <RtButton type="button" disabled={busy} onClick={() => void shareViaMail()}>
                       <RtIconByName name="mail" />
                       Отправить на почту
                     </RtButton>
@@ -809,6 +840,6 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
         </RtButton>
       </div>
     </RtDialog>
-  </>
+  </div>
   );
 }

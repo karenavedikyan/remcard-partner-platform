@@ -8,7 +8,7 @@ export type RepairProjectOfferDto = {
   version: number;
   documentDate: string;
   validDays: number;
-  comment: string;
+  comment: string | null;
   showStageSums: boolean;
   showLogo: boolean;
   status: RepairOfferStatus;
@@ -79,7 +79,7 @@ export type RepairProjectOfferSheet = {
   version: number;
   documentDate: string;
   validDays: number;
-  comment: string;
+  comment: string | null;
   showStageSums: boolean;
   showLogo: boolean;
   status: RepairOfferStatus;
@@ -87,7 +87,7 @@ export type RepairProjectOfferSheet = {
   responsible: string;
   contacts: Array<{ id: string; kind: string; value: string; base?: string }>;
   logoUrl: string | null;
-  execLegal: string;
+  execLegal: string | null;
   inn: string | null;
   estimate: OfferSheetEstimate;
   plan: OfferSheetPlan;

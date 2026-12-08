@@ -4,6 +4,7 @@ import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { OfferQrMock } from "@/components/repair-projects/offer/offer-qr";
 import { offerCondRows, offerCondSum, planRow } from "@/lib/repair-projects/offer-plan";
 import { addDaysIso, offerPublicUrl } from "@/lib/repair-projects/offer-ui";
+import { offerTrimmed } from "@/lib/repair-projects/offer-null";
 import type { RepairProjectOfferSheet } from "@/lib/repair-projects/offer-types";
 import {
   daysRu,
@@ -54,7 +55,8 @@ export function RepairProjectOfferSheetView({
   const e = sheet.estimate;
   const p = sheet.plan;
   const S = sheet.showStageSums;
-  const rows = e.breakdown.map((b) => ({ b, v: planRow(p, b) }));
+  const breakdown = e.breakdown ?? [];
+  const rows = breakdown.map((b) => ({ b, v: planRow(p, b) }));
   const conds = offerCondRows(p, e).filter((c) => c.on && c.sum);
   const allConds = offerCondRows(p, e);
   const adds = allConds.filter((x) => x.on && x.sum > 0);
@@ -72,14 +74,14 @@ export function RepairProjectOfferSheetView({
   const token = sheet.publicToken;
   const linkLabel = token ? offerPublicUrl(token).replace(/^https:\/\//, "") : "remcard.ru/kp/…";
   const showLogo = sheet.showLogo && sheet.logoUrl;
+  const execLegal = offerTrimmed(sheet.execLegal);
   const execLine =
-    sheet.execLegal.trim() !== ""
-      ? `${sheet.execLegal}${sheet.inn ? `, ИНН ${sheet.inn}` : ""}`
-      : "";
+    execLegal !== "" ? `${execLegal}${sheet.inn ? `, ИНН ${sheet.inn}` : ""}` : "";
+  const commentText = offerTrimmed(sheet.comment);
 
   const includes = [
     `Работы и материалы по ${rows.length} ${pluralRu(rows.length, "этапу", "этапам", "этапам")}`,
-    `Уровень ремонта «${e.segment}»`,
+    `Уровень ремонта «${e.segment ?? ""}»`,
     "Поэтапная сдача работ и отчёты в RemCard",
   ];
 
@@ -163,7 +165,7 @@ export function RepairProjectOfferSheetView({
             <RtIconByName name="layers" />
             <span>
               <small>Уровень ремонта</small>
-              <b>«{e.segment}»</b>
+              <b>«{e.segment ?? ""}»</b>
             </span>
           </span>
           <span className="rt-kp-chip">
@@ -314,17 +316,17 @@ export function RepairProjectOfferSheetView({
         <div>
           <h3>Не входит в стоимость</h3>
           <ul className="is-x">
-            {sheet.exclusions.map((x) => (
+            {(sheet.exclusions ?? []).map((x) => (
               <li key={x}>{x}</li>
             ))}
           </ul>
         </div>
       </div>
 
-      {sheet.comment.trim() ? (
+      {commentText ? (
         <div className="rt-kp-note" data-rt-kp-note>
           <h3>Комментарий специалиста</h3>
-          <p>{sheet.comment.trim()}</p>
+          <p>{commentText}</p>
         </div>
       ) : null}
 
@@ -372,7 +374,7 @@ export function RepairProjectOfferSheetView({
       </section>
 
       <div className="rt-kp-fine" data-testid="rt-kp-fine">
-        {sheet.offerFine.map((para) => (
+        {(sheet.offerFine ?? []).map((para) => (
           <p key={para.slice(0, 40)}>{para}</p>
         ))}
         <p>
@@ -391,7 +393,7 @@ export function RepairProjectOfferSheetView({
               На вопросы ответит: <b>{sheet.responsible}</b>
             </span>
           ) : null}
-          {sheet.contacts.map((x) => (
+          {(sheet.contacts ?? []).map((x) => (
             <span key={x.id}>{x.value}</span>
           ))}
         </div>
