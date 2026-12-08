@@ -522,6 +522,19 @@ describe("remcard proxy transport checks", () => {
     assert.equal(isAllowedProxyRoute("PATCH", `${rpTasks}/t-1`), true);
     assert.equal(isAllowedProxyRoute("DELETE", `${rpTasks}/t-1`), true);
     assert.equal(isAllowedProxyRoute("POST", `${rpTasks}/bulk`), true);
+    const rpCalcs = "/api/pro/repair-projects/pr-abc123/calcs";
+    assert.equal(isAllowedProxyRoute("GET", rpCalcs), true);
+    assert.equal(isAllowedProxyRoute("POST", rpCalcs), true);
+    assert.equal(isAllowedProxyRoute("GET", `${rpCalcs}/reference`), true);
+    assert.equal(isAllowedProxyRoute("GET", `${rpCalcs}/calc-1`), true);
+    assert.equal(isAllowedProxyRoute("PATCH", `${rpCalcs}/calc-1`), true);
+    assert.equal(isAllowedProxyRoute("DELETE", `${rpCalcs}/calc-1`), true);
+    assert.equal(isAllowedProxyRoute("POST", `${rpCalcs}/calc-1/versions`), true);
+    assert.equal(isAllowedProxyRoute("POST", `${rpCalcs}/calc-1/send`), true);
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/repair-projects/pr-abc123/send-estimate"),
+      true,
+    );
     assert.equal(isAllowedProxyRoute("GET", rpTasks), false);
     assert.equal(isAllowedProxyRoute("POST", `${rpStage}/tasks`), false);
     assert.equal(isAllowedProxyRoute("PATCH", `${rpStage}/tasks/t-1`), false);

@@ -18,6 +18,7 @@ describe("project-route-logic", () => {
   it("resolves tab param with overview default", () => {
     expect(repairProjectTabFromParam(null)).toBe("overview");
     expect(repairProjectTabFromParam("stages")).toBe("stages");
+    expect(repairProjectTabFromParam("calcs")).toBe("calcs");
     expect(repairProjectTabFromParam("unknown")).toBe("overview");
   });
 

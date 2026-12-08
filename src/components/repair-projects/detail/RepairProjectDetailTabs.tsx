@@ -5,18 +5,22 @@ import type { RepairProjectDetailTab } from "@/lib/repair-projects/detail-types"
 type Props = {
   tab: RepairProjectDetailTab;
   onTab: (tab: RepairProjectDetailTab) => void;
+  showCalcs?: boolean;
 };
 
-const TABS: Array<{ key: RepairProjectDetailTab; label: string; testId: string }> = [
+const BASE_TABS: Array<{ key: RepairProjectDetailTab; label: string; testId: string }> = [
   { key: "overview", label: "Обзор", testId: "rt-tab-overview" },
   { key: "stages", label: "Мои этапы", testId: "rt-tab-stages" },
 ];
 
-export function RepairProjectDetailTabs({ tab, onTab }: Props) {
+export function RepairProjectDetailTabs({ tab, onTab, showCalcs }: Props) {
+  const tabs = showCalcs
+    ? [...BASE_TABS, { key: "calcs" as const, label: "Расчёты", testId: "rt-tab-calcs" }]
+    : BASE_TABS;
   return (
     <div className="rt-tabwrap">
       <div className="tabs proc-tabs rt-tabs" role="tablist">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button
             key={t.key}
             type="button"

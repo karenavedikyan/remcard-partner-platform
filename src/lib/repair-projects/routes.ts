@@ -13,6 +13,10 @@ export function repairProjectPath(
   return `${base}?tab=${encodeURIComponent(tab)}`;
 }
 
+export function repairProjectCalcPath(projectId: string, calcId: string): string {
+  return `${REPAIR_PROJECTS_HREF}/${encodeURIComponent(projectId)}/calcs/${encodeURIComponent(calcId)}`;
+}
+
 export function repairProjectStagePath(
   projectId: string,
   stageL1Id: string,
