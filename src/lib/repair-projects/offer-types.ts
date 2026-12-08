@@ -2,6 +2,11 @@
 
 export type RepairOfferStatus = "draft" | "sent" | "approved" | "changes";
 
+export type RepairOfferEventLogEntry = {
+  text: string;
+  at: string;
+};
+
 export type RepairProjectOfferDto = {
   id: string;
   number: string;
@@ -24,6 +29,8 @@ export type RepairProjectOfferDto = {
   offerRepair: number;
   offerStale: boolean;
   updatedAt: string;
+  amountWarning: boolean;
+  eventLog: RepairOfferEventLogEntry[];
 };
 
 export type OfferSheetEstimate = {

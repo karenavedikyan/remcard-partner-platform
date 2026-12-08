@@ -60,8 +60,3 @@ export function formatOfferLogTime(iso: string | null): string {
   if (sameDay) return `сегодня, ${time}`;
   return d.toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" });
 }
-
-export function offerDiffFromCalculator(planDelta: number, calcTotal: number): boolean {
-  if (!calcTotal) return false;
-  return Math.abs(planDelta) > calcTotal * 0.3;
-}

@@ -33,7 +33,6 @@ import { buildEstimateRequestFromRoute } from "@/lib/repair-projects/project-est
 import { projectHasCustomer, projectLeadDisplayName } from "@/lib/repair-projects/calc-ui";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
 import { formatRub } from "@/lib/repair-projects/format";
-import { offerPlanDelta } from "@/lib/repair-projects/offer-plan";
 import { printOfferSheet } from "@/lib/repair-projects/offer-print";
 import {
   addDaysIso,
@@ -41,7 +40,6 @@ import {
   CONTACT_KIND_PLACEHOLDER,
   EXEC_LEGAL_OPTIONS,
   formatOfferLogTime,
-  offerDiffFromCalculator,
   OFFER_STATUS,
   offerPublicUrl,
 } from "@/lib/repair-projects/offer-ui";
@@ -92,8 +90,12 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
     setData(offer);
     setProfile(prof);
     setMe(auth);
-    const est = await postRepairEstimate(buildEstimateRequestFromRoute(d.r));
-    setObjectSummary(est.objectSummary);
+    try {
+      const est = await postRepairEstimate(buildEstimateRequestFromRoute(d.r));
+      setObjectSummary(est.objectSummary);
+    } catch {
+      setObjectSummary("");
+    }
   }, [projectId]);
 
   useEffect(() => {
@@ -142,29 +144,9 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
     r.address && !/адрес не указан/i.test(r.address)
       ? `${r.city}${r.address ? `, ${r.address}` : ""}`
       : "";
-  const planDelta = offerPlanDelta(sheet.plan, sheet.estimate);
-  const showDiff = offerDiffFromCalculator(planDelta, sheet.estimate.total);
   const hasAck = Boolean(profile.offerAckAt);
   const publicUrl =
     offer.publicToken && !offer.tokenRevokedAt ? offerPublicUrl(offer.publicToken) : "";
-
-  const logEntries: Array<{ text: string; t: string }> = [];
-  if (offer.status === "approved" && offer.approvedAt) {
-    logEntries.push({
-      text: `Согласовано заказчиком${customerTitle ? `: ${customerTitle}` : ""}`,
-      t: formatOfferLogTime(offer.approvedAt),
-    });
-  } else if (offer.status === "changes") {
-    logEntries.push({
-      text: `Заказчик запросил изменения${offer.changesText ? `: ${offer.changesText}` : ""}`,
-      t: formatOfferLogTime(offer.updatedAt),
-    });
-  } else if (offer.status === "sent") {
-    logEntries.push({
-      text: `Отправлено на согласование${offer.version > 1 ? ` · версия ${offer.version}` : ""}`,
-      t: formatOfferLogTime(offer.updatedAt),
-    });
-  }
 
   const ensureSend = async (via: string): Promise<boolean> => {
     if (!projectHasCustomer(r.customer)) {
@@ -243,9 +225,9 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
   return (
   <div className="stack rt-section" data-rt-view="offer" data-testid="rt-offer-page">
     <RepairProjectSay>{sayMessage}</RepairProjectSay>
-    <Link href={repairProjectPath(projectId, "calcs")} className="linkbtn rt-back">
+    <Link href={repairProjectPath(projectId)} className="linkbtn rt-back" data-testid="rt-offer-back">
       <RtIconByName name="arrow-left" />
-      К расчёту
+      {r.name}
     </Link>
 
     <section
@@ -657,7 +639,7 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
                 </span>
               </p>
             ) : null}
-            {showDiff ? (
+            {offer.amountWarning ? (
               <p className="notice rt-note" data-testid="rt-offer-diff">
                 <RtIconByName name="triangle-alert" />
                 <span>
@@ -787,12 +769,12 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
               Как увидит заказчик
             </RtButton>
 
-            {logEntries.length ? (
+            {(offer.eventLog ?? []).length ? (
               <ul className="rt-offer-log" data-testid="rt-offer-log">
-                {logEntries.map((x) => (
-                  <li key={x.text}>
-                    <span>{x.text}</span>
-                    <small>{x.t}</small>
+                {(offer.eventLog ?? []).map((entry) => (
+                  <li key={`${entry.at}:${entry.text}`}>
+                    <span>{entry.text}</span>
+                    <small>{formatOfferLogTime(entry.at)}</small>
                   </li>
                 ))}
               </ul>
