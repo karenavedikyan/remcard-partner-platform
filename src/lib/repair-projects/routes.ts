@@ -17,6 +17,10 @@ export function repairProjectCalcPath(projectId: string, calcId: string): string
   return `${REPAIR_PROJECTS_HREF}/${encodeURIComponent(projectId)}/calcs/${encodeURIComponent(calcId)}`;
 }
 
+export function repairProjectOfferPath(projectId: string): string {
+  return `${REPAIR_PROJECTS_HREF}/${encodeURIComponent(projectId)}/offer`;
+}
+
 export function repairProjectStagePath(
   projectId: string,
   stageL1Id: string,

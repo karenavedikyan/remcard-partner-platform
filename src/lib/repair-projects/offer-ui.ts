@@ -1,0 +1,67 @@
+import type { RepairOfferStatus, RepairProjectOfferDto } from "@/lib/repair-projects/offer-types";
+
+export const OFFER_STATUS: Record<
+  RepairOfferStatus,
+  [label: string, tone: "" | "accent" | "good"]
+> = {
+  draft: ["Черновик", ""],
+  sent: ["Отправлено на согласование", "accent"],
+  approved: ["Согласовано", "good"],
+  changes: ["Запрошены изменения", "accent"],
+};
+
+export const EXEC_LEGAL_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: "", label: "Не указывать — частное лицо" },
+  { value: "самозанятый", label: "Самозанятый" },
+  { value: "ИП", label: "ИП" },
+  { value: "ООО", label: "ООО" },
+];
+
+export const CONTACT_KIND_LABEL: Record<string, string> = {
+  phone: "Телефон",
+  site: "Сайт",
+  chat: "Мессенджер",
+  mail: "Почта",
+  page: "Страница в RemCard",
+};
+
+export const CONTACT_KIND_PLACEHOLDER: Record<string, string> = {
+  phone: "+7 900 000-00-00",
+  site: "site.ru",
+  chat: "@имя или ссылка",
+  mail: "name@mail.ru",
+  page: "",
+};
+
+export function offerMade(offer: RepairProjectOfferDto): boolean {
+  return offer.status !== "draft" || offer.touched;
+}
+
+export function offerPublicUrl(token: string): string {
+  return `https://remcard.ru/kp/${token}`;
+}
+
+export function addDaysIso(isoDate: string, days: number): string {
+  const d = new Date(`${isoDate}T12:00:00`);
+  d.setDate(d.getDate() + days);
+  return d.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+}
+
+export function formatOfferLogTime(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const now = new Date();
+  const sameDay =
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate();
+  const time = d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+  if (sameDay) return `сегодня, ${time}`;
+  return d.toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" });
+}
+
+export function offerDiffFromCalculator(planDelta: number, calcTotal: number): boolean {
+  if (!calcTotal) return false;
+  return Math.abs(planDelta) > calcTotal * 0.3;
+}
