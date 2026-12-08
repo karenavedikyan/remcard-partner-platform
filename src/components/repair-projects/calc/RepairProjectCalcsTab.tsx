@@ -126,6 +126,7 @@ export function RepairProjectCalcsTab({
           calc={calc}
           navigator={navigator}
           locked={estLocked}
+          isLead={isLead}
           onDetailChange={onDetailChange}
           onError={(message) => setSayMessage(message)}
         />

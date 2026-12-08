@@ -291,6 +291,34 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
       pattern: /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/estimate$/,
     },
     {
+      methods: new Set(["GET", "PATCH"]),
+      pattern: /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/offer$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/offer\/send$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/offer\/revoke$/,
+    },
+    {
+      methods: new Set(["GET", "PATCH"]),
+      pattern: /^\/api\/pro\/repair-projects\/profile\/offer$/,
+    },
+    {
+      methods: new Set(["POST", "DELETE"]),
+      pattern: /^\/api\/pro\/repair-projects\/profile\/offer\/contacts$/,
+    },
+    {
+      methods: new Set(["POST", "DELETE"]),
+      pattern: /^\/api\/pro\/repair-projects\/profile\/offer\/logo$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/repair-projects\/profile\/offer\/staff$/,
+    },
+    {
       methods: new Set(["GET"]),
       pattern: /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+$/,
     },

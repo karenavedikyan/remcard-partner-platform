@@ -1,4 +1,4 @@
-import { remcardFetch } from "@/lib/api-client";
+import { RemcardApiError, remcardFetch } from "@/lib/api-client";
 import { fetchReceivingAppealsWorkspace } from "@/lib/clients-parity/receiving-appeals-api";
 import {
   mapAppealsToWizardClients,
@@ -30,6 +30,14 @@ import type {
   RepairProjectCalcsListResponse,
   RepairProjectCalcsReference,
 } from "@/lib/repair-projects/calc-types";
+import type {
+  PatchRepairProjectOfferBody,
+  PatchRepairProjectOfferProfileBody,
+  PostRepairProjectOfferSendBody,
+  PostRepairProjectOfferSendResponse,
+  RepairProjectOfferProfile,
+  RepairProjectOfferResponse,
+} from "@/lib/repair-projects/offer-types";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
 import {
   mapCalculatorWire,
@@ -346,3 +354,116 @@ export async function fetchWizardClients(): Promise<WizardClientOption[]> {
 }
 
 export { wizardClientLabel };
+
+export async function fetchRepairProjectOffer(
+  projectId: string,
+): Promise<RepairProjectOfferResponse> {
+  return remcardFetch<RepairProjectOfferResponse>(
+    `/api/pro/repair-projects/${encodeURIComponent(projectId)}/offer`,
+  );
+}
+
+export async function patchRepairProjectOffer(
+  projectId: string,
+  body: PatchRepairProjectOfferBody,
+): Promise<RepairProjectOfferResponse> {
+  return remcardFetch<RepairProjectOfferResponse>(
+    `/api/pro/repair-projects/${encodeURIComponent(projectId)}/offer`,
+    { method: "PATCH", body },
+  );
+}
+
+export async function postRepairProjectOfferSend(
+  projectId: string,
+  body: PostRepairProjectOfferSendBody = {},
+): Promise<PostRepairProjectOfferSendResponse> {
+  return remcardFetch<PostRepairProjectOfferSendResponse>(
+    `/api/pro/repair-projects/${encodeURIComponent(projectId)}/offer/send`,
+    { method: "POST", body },
+  );
+}
+
+export async function postRepairProjectOfferRevoke(
+  projectId: string,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `/api/pro/repair-projects/${encodeURIComponent(projectId)}/offer/revoke`,
+    { method: "POST", body: {} },
+  );
+}
+
+export async function fetchRepairProjectOfferProfile(): Promise<RepairProjectOfferProfile> {
+  return remcardFetch<RepairProjectOfferProfile>("/api/pro/repair-projects/profile/offer");
+}
+
+export async function patchRepairProjectOfferProfile(
+  body: PatchRepairProjectOfferProfileBody,
+): Promise<RepairProjectOfferProfile> {
+  return remcardFetch<RepairProjectOfferProfile>("/api/pro/repair-projects/profile/offer", {
+    method: "PATCH",
+    body,
+  });
+}
+
+export async function postRepairProjectOfferContact(body: {
+  kind: string;
+  value: string;
+  base?: string;
+}): Promise<{ profile: RepairProjectOfferProfile; contact: { id: string } }> {
+  return remcardFetch("/api/pro/repair-projects/profile/offer/contacts", {
+    method: "POST",
+    body,
+  });
+}
+
+export async function deleteRepairProjectOfferContact(
+  id: string,
+): Promise<RepairProjectOfferProfile> {
+  return remcardFetch<RepairProjectOfferProfile>(
+    "/api/pro/repair-projects/profile/offer/contacts",
+    { method: "DELETE", body: { id } },
+  );
+}
+
+export async function postRepairProjectOfferStaff(body: {
+  name: string;
+}): Promise<{ profile: RepairProjectOfferProfile; staff: { id: string; name: string } }> {
+  return remcardFetch("/api/pro/repair-projects/profile/offer/staff", {
+    method: "POST",
+    body,
+  });
+}
+
+export async function deleteRepairProjectOfferLogo(): Promise<RepairProjectOfferProfile> {
+  return remcardFetch<RepairProjectOfferProfile>("/api/pro/repair-projects/profile/offer/logo", {
+    method: "DELETE",
+    body: {},
+  });
+}
+
+export async function uploadRepairProjectOfferLogo(
+  file: File,
+): Promise<{ logoUrl: string; profile: RepairProjectOfferProfile }> {
+  const formData = new FormData();
+  formData.append("file", file, file.name);
+  const res = await fetch("/api/remcard/api/pro/repair-projects/profile/offer/logo", {
+    method: "POST",
+    body: formData,
+    credentials: "include",
+  });
+  if (!res.ok) {
+    let errorBody: { error?: string; message?: string } | null = null;
+    try {
+      const text = await res.text();
+      errorBody = text ? (JSON.parse(text) as { error?: string }) : null;
+    } catch {
+      // ignore
+    }
+    throw new RemcardApiError(
+      res.status,
+      errorBody?.error?.trim() || errorBody?.message?.trim() || "Не удалось загрузить логотип",
+      errorBody,
+    );
+  }
+  return res.json() as Promise<{ logoUrl: string; profile: RepairProjectOfferProfile }>;
+}

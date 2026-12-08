@@ -6,6 +6,7 @@ import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RtPill } from "@/components/repair-projects/RtPill";
 import { RepairProjectPlanBars } from "@/components/repair-projects/estimate/RepairProjectPlanBars";
 import { RepairProjectEstimateAnswersDialog } from "@/components/repair-projects/estimate/RepairProjectEstimateAnswersDialog";
+import { RepairProjectOfferCard } from "@/components/repair-projects/offer/RepairProjectOfferCard";
 import { WizardPlanConditions } from "@/components/repair-projects/wizard/WizardPlanConditions";
 import { RemcardApiError } from "@/lib/api-client";
 import {
@@ -39,6 +40,7 @@ type Props = {
   calc: RepairCalculatorRef;
   navigator: RepairNavigatorRef;
   locked: boolean;
+  isLead: boolean;
   onDetailChange: (detail: RepairProjectDetailResponse) => void;
   onError: (message: string) => void;
 };
@@ -53,6 +55,7 @@ export function RepairProjectEstimatePanel({
   calc,
   navigator,
   locked,
+  isLead,
   onDetailChange,
   onError,
 }: Props) {
@@ -261,6 +264,9 @@ export function RepairProjectEstimatePanel({
             : " — считает так же, как калькулятор «Весь ремонт» на сайте"}
           . Смета по работам ниже складывается из расчётов по этапам.
         </small>
+        {isLead ? (
+          <RepairProjectOfferCard projectId={projectId} onError={onError} />
+        ) : null}
       </section>
 
       <RepairProjectEstimateAnswersDialog

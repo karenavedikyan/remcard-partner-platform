@@ -1,0 +1,814 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { RtButton } from "@/components/repair-projects/RtButton";
+import { RepairProjectOfferSheetView } from "@/components/repair-projects/offer/RepairProjectOfferSheet";
+import { RepairProjectOfferTermsDialog } from "@/components/repair-projects/offer/RepairProjectOfferTermsDialog";
+import { RepairProjectDetailSkeleton } from "@/components/repair-projects/RepairProjectDetailSkeleton";
+import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
+import { RepairProjectSay } from "@/components/repair-projects/RepairProjectSay";
+import { RtDialog } from "@/components/repair-projects/RtDialog";
+import { RtPill } from "@/components/repair-projects/RtPill";
+import { CopyButton } from "@/components/ui/CopyButton";
+import { copyToClipboard } from "@/components/ui/copyToClipboard";
+import { RemcardApiError, remcardFetch } from "@/lib/api-client";
+import {
+  deleteRepairProjectOfferContact,
+  deleteRepairProjectOfferLogo,
+  fetchRepairProjectDetail,
+  fetchRepairProjectOffer,
+  fetchRepairProjectOfferProfile,
+  patchRepairProjectOffer,
+  patchRepairProjectOfferProfile,
+  postRepairProjectOfferContact,
+  postRepairProjectOfferRevoke,
+  postRepairProjectOfferSend,
+  postRepairProjectOfferStaff,
+  postRepairEstimate,
+  uploadRepairProjectOfferLogo,
+} from "@/lib/repair-projects/api";
+import { buildEstimateRequestFromRoute } from "@/lib/repair-projects/project-estimate";
+import { projectHasCustomer, projectLeadDisplayName } from "@/lib/repair-projects/calc-ui";
+import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
+import { formatRub } from "@/lib/repair-projects/format";
+import { offerPlanDelta } from "@/lib/repair-projects/offer-plan";
+import { printOfferSheet } from "@/lib/repair-projects/offer-print";
+import {
+  addDaysIso,
+  CONTACT_KIND_LABEL,
+  CONTACT_KIND_PLACEHOLDER,
+  EXEC_LEGAL_OPTIONS,
+  formatOfferLogTime,
+  offerDiffFromCalculator,
+  OFFER_STATUS,
+  offerPublicUrl,
+} from "@/lib/repair-projects/offer-ui";
+import type {
+  RepairProjectOfferProfile,
+  RepairProjectOfferResponse,
+} from "@/lib/repair-projects/offer-types";
+import { repairProjectPath } from "@/lib/repair-projects/routes";
+import type { AuthMeResponse } from "@/lib/types";
+
+type Props = {
+  projectId: string;
+};
+
+const MAX_LOGO_BYTES = 1024 * 1024;
+
+export function RepairProjectOfferWorkspace({ projectId }: Props) {
+  const [detail, setDetail] = useState<RepairProjectDetailResponse | null>(null);
+  const [data, setData] = useState<RepairProjectOfferResponse | null>(null);
+  const [profile, setProfile] = useState<RepairProjectOfferProfile | null>(null);
+  const [me, setMe] = useState<AuthMeResponse | null>(null);
+  const [objectSummary, setObjectSummary] = useState("");
+  const [preview, setPreview] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
+  const [revokeOpen, setRevokeOpen] = useState(false);
+  const [sayMessage, setSayMessage] = useState<string | null>(null);
+  const [ackDraft, setAckDraft] = useState(false);
+  const [ackErr, setAckErr] = useState(false);
+  const [logoErr, setLogoErr] = useState("");
+  const [contactDraft, setContactDraft] = useState({ kind: "phone", value: "", err: "" });
+  const [staffDraft, setStaffDraft] = useState<{ open: boolean; name: string; err: string }>({
+    open: false,
+    name: "",
+    err: "",
+  });
+  const [busy, setBusy] = useState(false);
+  const sheetRef = useRef<HTMLElement | null>(null);
+  const patchSeq = useRef(0);
+
+  const load = useCallback(async () => {
+    const [d, offer, prof, auth] = await Promise.all([
+      fetchRepairProjectDetail(projectId),
+      fetchRepairProjectOffer(projectId),
+      fetchRepairProjectOfferProfile(),
+      remcardFetch<AuthMeResponse>("/api/auth/me"),
+    ]);
+    setDetail(d);
+    setData(offer);
+    setProfile(prof);
+    setMe(auth);
+    const est = await postRepairEstimate(buildEstimateRequestFromRoute(d.r));
+    setObjectSummary(est.objectSummary);
+  }, [projectId]);
+
+  useEffect(() => {
+    void load().catch((caught) => {
+      setSayMessage(caught instanceof RemcardApiError ? caught.message : "Не удалось загрузить КП");
+    });
+  }, [load]);
+
+  const partnerName = useMemo(() => {
+    if (!detail) return "";
+    return (
+      me?.user?.displayName?.trim() ||
+      projectLeadDisplayName(detail.r) ||
+      "Специалист"
+    );
+  }, [detail, me]);
+
+  const partnerPageLabel = useMemo(() => {
+    const site = process.env.NEXT_PUBLIC_REMCARD_SITE_URL?.replace(/\/$/, "") || "https://remcard.ru";
+    const host = site.replace(/^https?:\/\//, "");
+    const pid = me?.user?.publicId?.trim();
+    return pid ? `${host}/pro/partners/${pid}` : `${host}/pro/partners`;
+  }, [me?.user?.publicId]);
+
+  const isCompany = me?.user?.partnerType === "COMPANY";
+
+  const applyOffer = (next: RepairProjectOfferResponse) => {
+    setData(next);
+  };
+
+  const patchOffer = async (body: Parameters<typeof patchRepairProjectOffer>[1]) => {
+    const seq = ++patchSeq.current;
+    const next = await patchRepairProjectOffer(projectId, body);
+    if (seq === patchSeq.current) applyOffer(next);
+  };
+
+  if (!detail || !data || !profile) {
+    return <RepairProjectDetailSkeleton />;
+  }
+
+  const { offer, sheet } = data;
+  const { r } = detail;
+  const st = OFFER_STATUS[offer.status];
+  const customerTitle = r.customer?.title?.trim() || "";
+  const address =
+    r.address && !/адрес не указан/i.test(r.address)
+      ? `${r.city}${r.address ? `, ${r.address}` : ""}`
+      : "";
+  const planDelta = offerPlanDelta(sheet.plan, sheet.estimate);
+  const showDiff = offerDiffFromCalculator(planDelta, sheet.estimate.total);
+  const hasAck = Boolean(profile.offerAckAt);
+  const publicUrl =
+    offer.publicToken && !offer.tokenRevokedAt ? offerPublicUrl(offer.publicToken) : "";
+
+  const logEntries: Array<{ text: string; t: string }> = [];
+  if (offer.status === "approved" && offer.approvedAt) {
+    logEntries.push({
+      text: `Согласовано заказчиком${customerTitle ? `: ${customerTitle}` : ""}`,
+      t: formatOfferLogTime(offer.approvedAt),
+    });
+  } else if (offer.status === "changes") {
+    logEntries.push({
+      text: `Заказчик запросил изменения${offer.changesText ? `: ${offer.changesText}` : ""}`,
+      t: formatOfferLogTime(offer.updatedAt),
+    });
+  } else if (offer.status === "sent") {
+    logEntries.push({
+      text: `Отправлено на согласование${offer.version > 1 ? ` · версия ${offer.version}` : ""}`,
+      t: formatOfferLogTime(offer.updatedAt),
+    });
+  }
+
+  const ensureSend = async (via: string): Promise<boolean> => {
+    if (!projectHasCustomer(r.customer)) {
+      setSayMessage("Сначала добавьте заказчика в проект");
+      return false;
+    }
+    if (!hasAck) {
+      if (!ackDraft) {
+        setAckErr(true);
+        return false;
+      }
+      await patchRepairProjectOfferProfile({ offerAck: true });
+      const prof = await fetchRepairProjectOfferProfile();
+      setProfile(prof);
+    }
+    setBusy(true);
+    try {
+      await postRepairProjectOfferSend(projectId, { via });
+      const refreshed = await fetchRepairProjectOffer(projectId);
+      applyOffer(refreshed);
+      if (via === "copy") setSayMessage("Ссылка на предложение скопирована.");
+      else if (via === "pdf") setSayMessage(null);
+      else setSayMessage("Предложение отправлено. Ответ заказчика придёт в уведомлениях.");
+      return true;
+    } catch (caught) {
+      setSayMessage(caught instanceof RemcardApiError ? caught.message : "Не удалось отправить КП");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onPrintPdf = async () => {
+    const el = sheetRef.current;
+    if (!el) return;
+    if (!publicUrl) await ensureSend("pdf");
+    printOfferSheet(el);
+  };
+
+  const toggleContact = (id: string, on: boolean) => {
+    const ids = new Set(offer.contactIds);
+    if (on) ids.add(id);
+    else ids.delete(id);
+    void patchOffer({ contactIds: [...ids] });
+  };
+
+  return (
+  <>
+    <RepairProjectSay>{sayMessage}</RepairProjectSay>
+    <Link href={repairProjectPath(projectId, "calcs")} className="linkbtn rt-back">
+      <RtIconByName name="arrow-left" />
+      {r.name}
+    </Link>
+
+    <section
+      className={`rt-offer ${preview ? "is-preview" : ""}`}
+      data-testid="rt-offer"
+    >
+      <div className="rt-offer-head">
+        <div>
+          <h2 tabIndex={-1}>Коммерческое предложение</h2>
+          <small>
+            {r.name} · № {offer.number}
+            {offer.version > 1 ? ` · версия ${offer.version}` : ""}
+          </small>
+        </div>
+        <RtPill tone={st[1]}>{st[0]}</RtPill>
+      </div>
+
+      <div className="rt-offer-grid">
+        {preview ? (
+          <section className="panel stack rt-offer-cust" data-testid="rt-offer-cust">
+            <p className="rt-label">Так видит заказчик</p>
+            <p className="small">
+              По ссылке на remcard.ru заказчик видит этот лист и может согласовать предложение или
+              запросить изменения.
+            </p>
+            <RtButton type="button" variant="ghost" data-testid="rt-offer-preview-off" onClick={() => setPreview(false)}>
+              <RtIconByName name="arrow-left" />
+              Вернуться к настройке
+            </RtButton>
+          </section>
+        ) : (
+          <section className="panel stack rt-offer-set" data-testid="rt-offer-set">
+            <h3>Что в предложении</h3>
+            <div className="rt-offer-to">
+              <small>Кому</small>
+              <strong>{customerTitle || "Заказчик не добавлен"}</strong>
+              <small>
+                {customerTitle
+                  ? "Заказчик проекта."
+                  : "Добавьте заказчика на вкладке «Команда» — его имя появится в предложении."}
+              </small>
+            </div>
+            <label className="field">
+              Имя на листе
+              <input
+                value={offer.recipientName ?? customerTitle}
+                placeholder="Как подписать заказчика"
+                onChange={(e) => void patchOffer({ recipientName: e.target.value || null })}
+              />
+            </label>
+            <label className="field">
+              Срок действия
+              <select
+                value={offer.validDays}
+                onChange={(e) => void patchOffer({ validDays: Number(e.target.value) })}
+              >
+                {[7, 14, 30].map((d) => (
+                  <option key={d} value={d}>
+                    {d} дней — до {addDaysIso(offer.documentDate, d)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              Комментарий для заказчика
+              <textarea
+                rows={3}
+                maxLength={400}
+                placeholder="Например: начать можем с 15 декабря, материалы закупаю со скидкой"
+                value={offer.comment}
+                onChange={(e) => void patchOffer({ comment: e.target.value })}
+              />
+            </label>
+            <label className="rt-check">
+              <input
+                type="checkbox"
+                checked={offer.showStageSums}
+                onChange={(e) => void patchOffer({ showStageSums: e.target.checked })}
+              />
+              <span>Показывать суммы по этапам</span>
+            </label>
+
+            <div className="rt-offer-contacts" data-testid="rt-offer-contacts">
+              <strong>Контакты для заказчика</strong>
+              {isCompany ? (
+                <label className="field">
+                  Кто ответит на вопросы
+                  <select
+                    data-testid="rt-offer-resp"
+                    value={offer.responsibleKey ?? ""}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      if (v === "add") {
+                        setStaffDraft({ open: true, name: "", err: "" });
+                        return;
+                      }
+                      void patchOffer({ responsibleKey: v || null });
+                    }}
+                  >
+                    <option value="">
+                      {partnerName}
+                      {isCompany ? " — общий контакт" : " — я"}
+                    </option>
+                    {profile.staff.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                    <option value="add">Добавить сотрудника…</option>
+                  </select>
+                </label>
+              ) : null}
+              {staffDraft.open ? (
+                <div className="rt-contact-add" data-testid="rt-staff-add">
+                  <input
+                    data-testid="rt-staff-name"
+                    value={staffDraft.name}
+                    placeholder="Имя и фамилия"
+                    onChange={(e) => setStaffDraft((s) => ({ ...s, name: e.target.value }))}
+                  />
+                  <div className="row">
+                    <RtButton
+                      type="button"
+                      className="rt-btn-sm primary"
+                      data-testid="rt-staff-save"
+                      onClick={() => {
+                        const name = staffDraft.name.trim();
+                        if (!name) {
+                          setStaffDraft((s) => ({ ...s, err: "Введите имя" }));
+                          return;
+                        }
+                        void postRepairProjectOfferStaff({ name }).then(async (res) => {
+                          setProfile(res.profile);
+                          setStaffDraft({ open: false, name: "", err: "" });
+                          await patchOffer({ responsibleKey: res.staff.id });
+                        });
+                      }}
+                    >
+                      Сохранить
+                    </RtButton>
+                    <RtButton
+                      type="button"
+                      variant="ghost"
+                      className="rt-btn-sm"
+                      onClick={() => setStaffDraft({ open: false, name: "", err: "" })}
+                    >
+                      Отмена
+                    </RtButton>
+                  </div>
+                  {staffDraft.err ? (
+                    <p className="field-error" role="alert">
+                      {staffDraft.err}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+
+              <div className="rt-contact-list" role="group" aria-label="Что показать на листе">
+                {profile.contacts.map((x) => (
+                  <div key={x.id} className="rt-contact">
+                    <label className="rt-check">
+                      <input
+                        type="checkbox"
+                        data-testid={`rt-contact-${x.id}`}
+                        checked={offer.contactIds.includes(x.id)}
+                        onChange={(e) => toggleContact(x.id, e.target.checked)}
+                      />
+                      <span>
+                        <b>{x.value}</b>
+                        <small>{CONTACT_KIND_LABEL[x.kind] ?? x.kind}</small>
+                      </span>
+                    </label>
+                    {x.base ? null : (
+                      <button
+                        type="button"
+                        className="rt-pick-del"
+                        aria-label={`Убрать из профиля: ${x.value}`}
+                        onClick={() => {
+                          void deleteRepairProjectOfferContact(x.id).then(setProfile);
+                        }}
+                      >
+                        <RtIconByName name="x" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <div className="rt-contact-add" data-testid="rt-contact-add">
+                <div className="rt-contact-new">
+                  <select
+                    data-testid="rt-contact-kind"
+                    value={contactDraft.kind}
+                    onChange={(e) => setContactDraft((d) => ({ ...d, kind: e.target.value }))}
+                  >
+                    {["phone", "site", "chat", "mail"].map((k) => (
+                      <option key={k} value={k}>
+                        {CONTACT_KIND_LABEL[k]}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    data-testid="rt-contact-value"
+                    value={contactDraft.value}
+                    placeholder={CONTACT_KIND_PLACEHOLDER[contactDraft.kind]}
+                    onChange={(e) => setContactDraft((d) => ({ ...d, value: e.target.value }))}
+                  />
+                </div>
+                <RtButton
+                  type="button"
+                  className="rt-btn-sm"
+                  data-testid="rt-contact-save"
+                  onClick={() => {
+                    const value = contactDraft.value.trim();
+                    if (!value) {
+                      setContactDraft((d) => ({ ...d, err: "Введите контакт" }));
+                      return;
+                    }
+                    void postRepairProjectOfferContact({
+                      kind: contactDraft.kind,
+                      value,
+                    }).then(async (res) => {
+                      setProfile(res.profile);
+                      setContactDraft({ kind: "phone", value: "", err: "" });
+                      const ids = [...offer.contactIds, res.contact.id];
+                      await patchOffer({ contactIds: ids });
+                    });
+                  }}
+                >
+                  <RtIconByName name="plus" />
+                  Добавить контакт
+                </RtButton>
+                {contactDraft.err ? (
+                  <p className="field-error" role="alert">
+                    {contactDraft.err}
+                  </p>
+                ) : null}
+              </div>
+              <small>
+                Новые контакты и сотрудники сохраняются в профиле — в следующих предложениях выберете
+                их из списка.
+              </small>
+            </div>
+
+            <div className="rt-offer-exec" data-testid="rt-offer-exec">
+              <label className="field">
+                Статус исполнителя
+                <select
+                  data-testid="rt-exec-legal"
+                  value={profile.execLegal}
+                  onChange={(e) => {
+                    void patchRepairProjectOfferProfile({ execLegal: e.target.value }).then(setProfile);
+                  }}
+                >
+                  {EXEC_LEGAL_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {profile.execLegal ? (
+                <label className="field">
+                  ИНН
+                  <input
+                    data-testid="rt-exec-inn"
+                    value={profile.inn ?? ""}
+                    inputMode="numeric"
+                    maxLength={12}
+                    placeholder="Необязательно"
+                    onChange={(e) => {
+                      void patchRepairProjectOfferProfile({ inn: e.target.value }).then(setProfile);
+                    }}
+                  />
+                </label>
+              ) : null}
+              <small>
+                Необязательно: статус есть не у всех. Без него в КП будет только ваше имя. Сохраняется в
+                профиле.
+              </small>
+            </div>
+
+            <div className="rt-offer-logo" data-testid="rt-offer-logo-box">
+              <div className="rt-offer-logo-top">
+                <span className="rt-offer-logo-prev">
+                  {profile.logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={profile.logoUrl} alt="" />
+                  ) : (
+                    partnerName.slice(0, 2).toUpperCase()
+                  )}
+                </span>
+                <div>
+                  <strong>Фирменный логотип</strong>
+                  <small>
+                    {profile.logoUrl
+                      ? "Ваш логотип стоит на листе. Он сохранится в профиле и появится во всех ваших предложениях."
+                      : "Пока логотипа нет — на листе ваши инициалы. PNG, JPG или SVG, до 1 МБ."}
+                  </small>
+                </div>
+              </div>
+              <div className="row">
+                <label className="btn rt-btn-sm rt-file">
+                  <RtIconByName name="upload" />
+                  <span>{profile.logoUrl ? "Заменить логотип" : "Загрузить логотип"}</span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                    data-testid="rt-offer-logo-file"
+                    hidden
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!file) return;
+                      if (file.size > MAX_LOGO_BYTES) {
+                        setLogoErr("Файл слишком большой (макс. 1 МБ)");
+                        return;
+                      }
+                      setLogoErr("");
+                      void uploadRepairProjectOfferLogo(file).then((res) => {
+                        setProfile(res.profile);
+                        void patchOffer({ showLogo: true });
+                      });
+                    }}
+                  />
+                </label>
+                {profile.logoUrl ? (
+                  <RtButton
+                    type="button"
+                    variant="ghost"
+                    className="rt-btn-sm"
+                    data-testid="rt-offer-logo-del"
+                    onClick={() => void deleteRepairProjectOfferLogo().then(setProfile)}
+                  >
+                    Убрать
+                  </RtButton>
+                ) : (
+                  <RtButton
+                    type="button"
+                    variant="ghost"
+                    className="rt-btn-sm"
+                    data-testid="rt-offer-logo"
+                    onClick={() => void patchOffer({ showLogo: !offer.showLogo })}
+                  >
+                    {offer.showLogo ? "Скрыть пример" : "Показать пример"}
+                  </RtButton>
+                )}
+              </div>
+              {logoErr ? (
+                <p className="field-error" role="alert">
+                  {logoErr}
+                </p>
+              ) : null}
+            </div>
+
+            <Link href={repairProjectPath(projectId, "calcs")} className="btn" data-testid="rt-offer-edit">
+              <RtIconByName name="pencil" />
+              Изменить суммы и этапы
+            </Link>
+          </section>
+        )}
+
+        <div className="rt-offer-sheet" ref={(node) => { sheetRef.current = node; }}>
+          <RepairProjectOfferSheetView
+            sheet={{ ...sheet, showStageSums: offer.showStageSums, showLogo: offer.showLogo, comment: offer.comment, recipientName: offer.recipientName }}
+            partnerName={partnerName}
+            projectName={r.name}
+            objectSummary={objectSummary}
+            address={address}
+            partnerPageLabel={partnerPageLabel}
+            onOpenTerms={() => setTermsOpen(true)}
+          />
+        </div>
+
+        {!preview ? (
+          <section className="panel stack rt-offer-send" data-testid="rt-offer-send">
+            <div className="row between">
+              <h3>Отправить на согласование</h3>
+              <span data-testid="rt-offer-status">
+                <RtPill tone={st[1]}>{st[0]}</RtPill>
+              </span>
+            </div>
+            {offer.status === "changes" ? (
+              <p className="notice accent rt-note">
+                <RtIconByName name="message-square" />
+                <span>
+                  <strong>Заказчик просит изменить{offer.changesText ? ":" : "."}</strong>{" "}
+                  {offer.changesText ? `«${offer.changesText}»` : ""} Поправьте суммы и отправьте новую
+                  версию.
+                </span>
+              </p>
+            ) : null}
+            {offer.offerStale ? (
+              <p className="notice accent rt-note" data-testid="rt-offer-stale">
+                <RtIconByName name="triangle-alert" />
+                <span>
+                  План изменился после отправки: у заказчика{" "}
+                  {offer.sentTotal != null ? formatRub(offer.sentTotal) : "—"}, сейчас{" "}
+                  {formatRub(offer.offerRepair)}. Отправьте новую версию.
+                </span>
+              </p>
+            ) : null}
+            {showDiff ? (
+              <p className="notice rt-note" data-testid="rt-offer-diff">
+                <RtIconByName name="triangle-alert" />
+                <span>
+                  Сумма заметно отличается от расчёта калькулятора — проверьте её перед отправкой.
+                </span>
+              </p>
+            ) : null}
+
+            {!hasAck ? (
+              <label
+                className={`rt-check rt-offer-ack${ackErr ? " is-err" : ""}`}
+                data-testid="rt-offer-ack"
+              >
+                <input
+                  type="checkbox"
+                  checked={ackDraft}
+                  onChange={(e) => {
+                    setAckDraft(e.target.checked);
+                    setAckErr(false);
+                  }}
+                />
+                <span>
+                  {profile.offerAckText}{" "}
+                  <button type="button" className="linkbtn" onClick={() => setTermsOpen(true)}>
+                    Условия КП и оферта для партнёров
+                  </button>
+                </span>
+              </label>
+            ) : null}
+            {ackErr ? (
+              <p className="field-error" role="alert">
+                Отметьте, что отвечаете за расчёт, — и отправляйте.
+              </p>
+            ) : !hasAck ? (
+              <small className="rt-offer-legal">Отметка нужна один раз, при первой отправке.</small>
+            ) : null}
+
+            <small className="rt-offer-legal" data-testid="rt-offer-legal">
+              Вы отправляете КП от своего имени. Проверьте суммы и пункты «Не входит в стоимость» — за
+              них отвечаете вы.
+            </small>
+
+            <div className="rt-send">
+              <div className="rt-send-row is-col">
+                <span className="rt-ico">
+                  <RtIconByName name="link" />
+                </span>
+                <div>
+                  <strong>Ссылкой</strong>
+                  <small>Заказчик откроет лист в браузере, регистрация не нужна.</small>
+                </div>
+                <div className="rt-send-body">
+                  <label className="field">
+                    Ссылка
+                    <input readOnly id="rt-offer-url" value={publicUrl} />
+                  </label>
+                  <div className="row rt-linkshare">
+                    <CopyButton
+                      label="Скопировать ссылку"
+                      copiedLabel="Скопировано"
+                      variant="primary"
+                      value={publicUrl}
+                      disabled={busy}
+                      data-testid="rt-link-copy"
+                      copyFn={async (text) => {
+                        let url = text.trim() || publicUrl;
+                        if (!url) {
+                          const ok = await ensureSend("copy");
+                          if (!ok) return false;
+                          const refreshed = await fetchRepairProjectOffer(projectId);
+                          applyOffer(refreshed);
+                          url =
+                            refreshed.offer.publicToken && !refreshed.offer.tokenRevokedAt
+                              ? offerPublicUrl(refreshed.offer.publicToken)
+                              : "";
+                          if (!url) return false;
+                        }
+                        const result = await copyToClipboard(url);
+                        return result !== "error";
+                      }}
+                    />
+                    <RtButton
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void ensureSend("chat")}
+                    >
+                      <RtIconByName name="send" />
+                      Отправить в Telegram или MAX
+                    </RtButton>
+                    <RtButton
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void ensureSend("mail")}
+                    >
+                      <RtIconByName name="mail" />
+                      Отправить на почту
+                    </RtButton>
+                  </div>
+                </div>
+              </div>
+              <div className="rt-send-row">
+                <span className="rt-ico">
+                  <RtIconByName name="file-down" />
+                </span>
+                <div>
+                  <strong>PDF-файлом</strong>
+                  <small>Лист А4: можно приложить к письму или распечатать.</small>
+                </div>
+                <RtButton
+                  type="button"
+                  className="rt-btn-sm"
+                  data-testid="rt-offer-pdf"
+                  disabled={busy}
+                  onClick={() => void onPrintPdf()}
+                >
+                  <RtIconByName name="download" />
+                  Скачать PDF
+                </RtButton>
+              </div>
+            </div>
+
+            {publicUrl && !offer.tokenRevokedAt ? (
+              <RtButton type="button" variant="ghost" disabled={busy} onClick={() => setRevokeOpen(true)}>
+                Отозвать ссылку
+              </RtButton>
+            ) : null}
+
+            <RtButton
+              type="button"
+              variant="default"
+              data-testid="rt-offer-preview"
+              onClick={() => setPreview(true)}
+            >
+              <RtIconByName name="eye" />
+              Как увидит заказчик
+            </RtButton>
+
+            {logEntries.length ? (
+              <ul className="rt-offer-log" data-testid="rt-offer-log">
+                {logEntries.map((x) => (
+                  <li key={x.text}>
+                    <span>{x.text}</span>
+                    <small>{x.t}</small>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
+        ) : null}
+      </div>
+    </section>
+
+    <RepairProjectOfferTermsDialog
+      open={termsOpen}
+      sheet={sheet}
+      partnerPageLabel={partnerPageLabel}
+      onClose={() => setTermsOpen(false)}
+    />
+
+    <RtDialog open={revokeOpen} title="Отозвать ссылку на КП?" onClose={() => setRevokeOpen(false)}>
+      <p>Старая ссылка перестанет открываться. Можно будет отправить новую версию.</p>
+      <div className="rt-dialog-foot row">
+        <RtButton type="button" variant="ghost" onClick={() => setRevokeOpen(false)}>
+          Отмена
+        </RtButton>
+        <RtButton
+          type="button"
+          variant="primary"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            void postRepairProjectOfferRevoke(projectId)
+              .then(() => fetchRepairProjectOffer(projectId))
+              .then((next) => {
+                applyOffer(next);
+                setRevokeOpen(false);
+                setSayMessage("Ссылка на КП отозвана.");
+              })
+              .catch((caught) => {
+                setSayMessage(
+                  caught instanceof RemcardApiError ? caught.message : "Не удалось отозвать ссылку",
+                );
+              })
+              .finally(() => setBusy(false));
+          }}
+        >
+          Отозвать ссылку
+        </RtButton>
+      </div>
+    </RtDialog>
+  </>
+  );
+}
