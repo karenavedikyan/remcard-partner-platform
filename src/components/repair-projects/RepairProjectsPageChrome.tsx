@@ -1,12 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import {
-  REPAIR_PROJECTS_PAGE_DESCRIPTION,
-  REPAIR_PROJECTS_PAGE_TITLE,
-} from "@/lib/repair-projects/copy";
 import { RtTopTabs, type RtTopTabKey } from "@/components/repair-projects/RtTopTabs";
-import { PageHeading } from "@/components/ui/PageHeading";
+import { useRepairProjectsSectionScroll } from "@/lib/repair-projects/useRepairProjectsSectionScroll";
 
 type Props = {
   pageEyebrow: string;
@@ -19,20 +15,17 @@ type Props = {
 
 /** Общая шапка раздела «Проекты» + верхние вкладки (как в прототипе, стр. 181). */
 export function RepairProjectsPageChrome({
-  pageEyebrow,
+  pageEyebrow: _pageEyebrow,
   activeTopTab,
   purchasesTodoCount,
   tasksTodoCount,
   view,
   children,
 }: Props) {
+  useRepairProjectsSectionScroll(view);
+
   return (
     <>
-      <PageHeading
-        eyebrow={pageEyebrow}
-        title={REPAIR_PROJECTS_PAGE_TITLE}
-        description={REPAIR_PROJECTS_PAGE_DESCRIPTION}
-      />
       <div
         className="stack rt-section"
         data-testid="routes-section"

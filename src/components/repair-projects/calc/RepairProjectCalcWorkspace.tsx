@@ -10,6 +10,7 @@ import { useRepairProjectCalcMutations } from "@/components/repair-projects/calc
 import { RepairProjectDetailSkeleton } from "@/components/repair-projects/RepairProjectDetailSkeleton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RepairProjectSay } from "@/components/repair-projects/RepairProjectSay";
+import { useRepairProjectsSectionScroll } from "@/lib/repair-projects/useRepairProjectsSectionScroll";
 import { RtPill } from "@/components/repair-projects/RtPill";
 import { RemcardApiError } from "@/lib/api-client";
 import {
@@ -426,6 +427,8 @@ export function RepairProjectCalcWorkspace({ projectId, calcId }: Props) {
       void refresh();
     }
   };
+
+  useRepairProjectsSectionScroll(projectId, calcId);
 
   const sendLabel = viewer.isLead
     ? "Отправить заказчику"

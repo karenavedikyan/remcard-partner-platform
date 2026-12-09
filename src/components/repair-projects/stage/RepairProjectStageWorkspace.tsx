@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RepairProjectDetailSkeleton } from "@/components/repair-projects/RepairProjectDetailSkeleton";
 import { RepairProjectSay } from "@/components/repair-projects/RepairProjectSay";
+import { useRepairProjectsSectionScroll } from "@/lib/repair-projects/useRepairProjectsSectionScroll";
 import { RepairProjectStageDialogs, type StageDialogMode } from "@/components/repair-projects/stage/RepairProjectStageDialogs";
 import { RepairProjectStageHead } from "@/components/repair-projects/stage/RepairProjectStageHead";
 import { RepairProjectStageExpensesTab } from "@/components/repair-projects/stage/RepairProjectStageExpensesTab";
@@ -71,6 +72,7 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const tab = repairProjectStageTabFromParam(searchParams.get("tab"));
+  useRepairProjectsSectionScroll(projectId, stageL1Id, tab);
   const [data, setData] = useState<RepairProjectDetailResponse | null>(null);
   const [navigator, setNavigator] = useState<RepairNavigatorRef | null>(null);
   const [initialLoad, setInitialLoad] = useState(true);

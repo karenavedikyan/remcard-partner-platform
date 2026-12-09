@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { Panel } from "@/components/ui/Panel";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
+import { useRepairProjectsSectionScroll } from "@/lib/repair-projects/useRepairProjectsSectionScroll";
 import { WizardStepCustomer } from "@/components/repair-projects/wizard/WizardStepCustomer";
 import { WizardStepPlan } from "@/components/repair-projects/wizard/WizardStepPlan";
 import { WizardStepQuestions } from "@/components/repair-projects/wizard/WizardStepQuestions";
@@ -102,6 +103,7 @@ export function RepairProjectsNewWorkspace(_props: Props) {
   const wizardRef = useRef<HTMLElement | null>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
+  useRepairProjectsSectionScroll(state.step, state.q);
 
   const loadRefs = useCallback(async () => {
     setLoadError(null);
