@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  publicCustomerExtras,
   publicPendingExtras,
   publicStageAwaitingCustomer,
+  publicStagesDoneCount,
 } from "@/lib/repair-projects/customer-public-logic";
 import type { PublicRepairProjectSheet } from "@/lib/repair-projects/customer-types";
 
@@ -44,6 +46,14 @@ const sheet: PublicRepairProjectSheet = {
 describe("customer-public-logic", () => {
   it("finds stage awaiting customer", () => {
     expect(publicStageAwaitingCustomer(sheet)?.id).toBe("s2");
+  });
+
+  it("counts done stages", () => {
+    expect(publicStagesDoneCount(sheet)).toBe(1);
+  });
+
+  it("lists customer-visible extras", () => {
+    expect(publicCustomerExtras(sheet)).toHaveLength(1);
   });
 
   it("lists sent extras with stage names", () => {
