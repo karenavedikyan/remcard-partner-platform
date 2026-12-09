@@ -1,55 +1,57 @@
-/** П-М6 — мастер по ссылке (публичная страница и ссылки ведущего). */
+/** П-М6 — контракт remcard-navigator `worker/sheet.ts`, `worker/token.ts`. */
 
 export type RepairProjectWorkerLink = {
   publicToken: string | null;
+  /** API-путь бэкенда, не URL страницы кабинета */
   publicUrl: string | null;
   tokenRevokedAt: string | null;
-  linkIssuedAt?: string | null;
+  workerLinkSentAt: string | null;
+  readyAt: string | null;
+  comment: string | null;
 };
 
+/** POST `…/worker-link` и `…/worker-link/revoke` */
 export type RepairProjectWorkerLinkResponse = {
-  memberId: string;
-  workerLink: RepairProjectWorkerLink;
+  publicToken: string | null;
+  publicUrl: string | null;
+  tokenRevokedAt: string | null;
+  workerLinkSentAt: string | null;
 };
 
-export type PublicWorkerSheetPhase = "work" | "sent";
-
-export type PublicWorkerTask = {
+export type PublicWorkerSheetTask = {
   id: string;
   title: string;
-  dueLabel: string;
+  dueDate: string | null;
   done: boolean;
-};
-
-export type PublicWorkerPhoto = {
-  id: string;
-  caption: string;
-  dateLabel: string;
-  url: string | null;
+  skipped: boolean;
 };
 
 export type PublicWorkerSheet = {
-  phase: PublicWorkerSheetPhase;
-  leadName: string;
-  intro: string;
   worker: {
-    displayName: string;
+    name: string;
     roleLabel: string | null;
+    title: string;
   };
-  projectTitle: string;
-  projectSubtitle: string;
-  stageName: string;
-  stageDueLabel: string;
+  lead: { name: string };
+  project: {
+    title: string;
+    name: string;
+    area: number;
+  };
+  stage: {
+    id: string;
+    name: string | null;
+    deadline: string | null;
+  } | null;
+  tasks: PublicWorkerSheetTask[];
+  photos: { count: number };
+  comment: string | null;
+  sent: boolean;
   progress: {
-    done: number;
     total: number;
-    percent: number;
-    photoCount: number;
+    done: number;
+    open: number;
   };
-  tasks: PublicWorkerTask[];
-  photos: PublicWorkerPhoto[];
-  comment: string;
-  sentComment: string | null;
 };
 
 /** GET /api/public/repair-projects/worker/:token */
@@ -57,22 +59,29 @@ export type PublicWorkerRepairProjectResponse = {
   sheet: PublicWorkerSheet;
 };
 
-export type PatchPublicWorkerTaskBody = {
-  done: boolean;
-};
+export type PatchPublicWorkerTaskBody = { done: boolean };
 
-export type PostPublicWorkerCommentBody = {
-  text: string;
+export type PatchPublicWorkerTaskResponse = { ok: true; done: boolean };
+
+export type PostPublicWorkerCommentBody = { text: string };
+
+export type PostPublicWorkerCommentResponse = { ok: true; comment: string };
+
+export type PostPublicWorkerPhotoResponse = {
+  ok: true;
+  photo: { id: string; url: string; createdAt: string };
 };
 
 export type PostPublicWorkerReadyBody = {
   comment?: string | null;
+  cancel?: boolean;
 };
+
+export type PostPublicWorkerReadyResponse = { ok: true; sent: boolean };
 
 export type TasksBoardMemberHint = {
   memberId: string;
   name: string;
   access: import("@/lib/repair-projects/team-types").TeamMemberAccess;
   workerLink: RepairProjectWorkerLink | null;
-  workerReadyAt: string | null;
 };

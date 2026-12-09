@@ -54,7 +54,6 @@ export type TeamExecutorRow = {
   isViewer: boolean;
   canReassign: boolean;
   workerLink: RepairProjectTeamMemberRow["workerLink"];
-  workerReadyAt: RepairProjectTeamMemberRow["workerReadyAt"];
 };
 
 export function teamExecutorRows(
@@ -82,7 +81,6 @@ export function teamExecutorRows(
       isViewer: true,
       canReassign: false,
       workerLink: null,
-      workerReadyAt: null,
     });
     for (const m of executors) {
       rows.push({
@@ -96,7 +94,6 @@ export function teamExecutorRows(
         isViewer: m.id === viewer.memberId,
         canReassign: true,
         workerLink: m.workerLink ?? null,
-        workerReadyAt: m.workerReadyAt ?? null,
       });
     }
     return rows;
@@ -114,7 +111,6 @@ export function teamExecutorRows(
       isViewer: false,
       canReassign: false,
       workerLink: null,
-      workerReadyAt: null,
     },
     {
       key: viewerRow?.id ?? "self",
@@ -127,7 +123,6 @@ export function teamExecutorRows(
       isViewer: true,
       canReassign: false,
       workerLink: viewerRow?.workerLink ?? null,
-      workerReadyAt: viewerRow?.workerReadyAt ?? null,
     },
   ];
 }

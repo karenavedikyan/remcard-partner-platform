@@ -1,12 +1,16 @@
 /**
  * П-М6 — единый клиент публичных маршрутов мастера по ссылке.
- * GET/PATCH/POST /api/public/repair-projects/worker/:token/...
  */
 import { RemcardApiError, remcardFetch } from "@/lib/api-client";
+import { assertPublicWorkerGetResponse } from "@/lib/repair-projects/worker-contract";
 import type {
   PatchPublicWorkerTaskBody,
+  PatchPublicWorkerTaskResponse,
   PostPublicWorkerCommentBody,
+  PostPublicWorkerCommentResponse,
+  PostPublicWorkerPhotoResponse,
   PostPublicWorkerReadyBody,
+  PostPublicWorkerReadyResponse,
   PublicWorkerRepairProjectResponse,
 } from "@/lib/repair-projects/worker-types";
 
@@ -40,17 +44,19 @@ export async function fetchPublicWorkerRepairProject(
   token: string,
   options?: { signal?: AbortSignal },
 ): Promise<PublicWorkerRepairProjectResponse> {
-  return remcardFetch<PublicWorkerRepairProjectResponse>(workerBase(token), {
+  const body = await remcardFetch<PublicWorkerRepairProjectResponse>(workerBase(token), {
     signal: options?.signal,
   });
+  assertPublicWorkerGetResponse(body);
+  return body;
 }
 
 export async function patchPublicWorkerRepairProjectTask(
   token: string,
   taskId: string,
   body: PatchPublicWorkerTaskBody,
-): Promise<PublicWorkerRepairProjectResponse> {
-  return remcardFetch<PublicWorkerRepairProjectResponse>(
+): Promise<PatchPublicWorkerTaskResponse> {
+  return remcardFetch<PatchPublicWorkerTaskResponse>(
     `${workerBase(token)}/tasks/${encodeURIComponent(taskId)}`,
     { method: "PATCH", body },
   );
@@ -59,10 +65,10 @@ export async function patchPublicWorkerRepairProjectTask(
 export async function postPublicWorkerRepairProjectPhoto(
   token: string,
   file: File,
-): Promise<PublicWorkerRepairProjectResponse> {
+): Promise<PostPublicWorkerPhotoResponse> {
   const formData = new FormData();
   formData.append("file", file, file.name);
-  return remcardWorkerMultipart<PublicWorkerRepairProjectResponse>(
+  return remcardWorkerMultipart<PostPublicWorkerPhotoResponse>(
     `${workerBase(token)}/photos`,
     formData,
   );
@@ -71,8 +77,8 @@ export async function postPublicWorkerRepairProjectPhoto(
 export async function postPublicWorkerRepairProjectComment(
   token: string,
   body: PostPublicWorkerCommentBody,
-): Promise<PublicWorkerRepairProjectResponse> {
-  return remcardFetch<PublicWorkerRepairProjectResponse>(`${workerBase(token)}/comment`, {
+): Promise<PostPublicWorkerCommentResponse> {
+  return remcardFetch<PostPublicWorkerCommentResponse>(`${workerBase(token)}/comment`, {
     method: "POST",
     body,
   });
@@ -81,8 +87,8 @@ export async function postPublicWorkerRepairProjectComment(
 export async function postPublicWorkerRepairProjectReady(
   token: string,
   body: PostPublicWorkerReadyBody,
-): Promise<PublicWorkerRepairProjectResponse> {
-  return remcardFetch<PublicWorkerRepairProjectResponse>(`${workerBase(token)}/ready`, {
+): Promise<PostPublicWorkerReadyResponse> {
+  return remcardFetch<PostPublicWorkerReadyResponse>(`${workerBase(token)}/ready`, {
     method: "POST",
     body,
   });
