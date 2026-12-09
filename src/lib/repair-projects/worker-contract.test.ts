@@ -17,7 +17,7 @@ describe("worker-contract", () => {
     expect(() => assertPublicWorkerGetResponse(fixture)).not.toThrow();
   });
 
-  it("rejects legacy phase-only sheet and photos array", () => {
+  it("rejects incomplete sheet and legacy photos array", () => {
     expect(() => assertPublicWorkerGetResponse({ sheet: { phase: "work" } })).toThrow();
     const fixture = JSON.parse(readFileSync(snapshotPath, "utf8")) as {
       sheet: Record<string, unknown>;
@@ -25,6 +25,11 @@ describe("worker-contract", () => {
     expect(() =>
       assertPublicWorkerGetResponse({ sheet: { ...fixture.sheet, photos: [] } }),
     ).toThrow();
+    expect(() =>
+      assertPublicWorkerGetResponse({
+        sheet: { ...(fixture.sheet as Record<string, unknown>), futureFlag: true },
+      }),
+    ).not.toThrow();
   });
 
   it("accepts flat worker-link POST body", () => {

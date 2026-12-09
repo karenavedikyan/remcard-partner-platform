@@ -1,52 +1,44 @@
 import type { PublicWorkerSheet } from "@/lib/repair-projects/worker-types";
+import {
+  assertBooleanField,
+  assertNumberField,
+  assertRequiredKeys,
+  assertStringField,
+  isRecord,
+} from "@/lib/repair-projects/public-contract-utils";
 
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return !!v && typeof v === "object" && !Array.isArray(v);
-}
-
-function assertExactKeys(obj: Record<string, unknown>, allowed: readonly string[], label: string) {
-  for (const key of Object.keys(obj)) {
-    if (!allowed.includes(key)) throw new Error(`${label}: unknown key ${key}`);
-  }
-}
-
-/** Свёрка GET `{ sheet }` с `buildWorkerPublicSheet` (navigator M6). */
+/** Свёрка GET `{ sheet }` с публичным листом мастера (navigator / integration). */
 export function assertPublicWorkerSheet(body: unknown): asserts body is PublicWorkerSheet {
   if (!isRecord(body)) throw new Error("worker sheet: not object");
-  assertExactKeys(
+  assertRequiredKeys(
     body,
-    [
-      "worker",
-      "lead",
-      "project",
-      "stage",
-      "tasks",
-      "photos",
-      "comment",
-      "sent",
-      "progress",
-    ],
+    ["worker", "lead", "project", "stage", "tasks", "photos", "comment", "sent", "progress"],
     "worker sheet",
   );
-  if (!isRecord(body.worker) || typeof body.worker.name !== "string") {
-    throw new Error("worker sheet: worker");
-  }
-  assertExactKeys(body.worker, ["name", "roleLabel", "title"], "worker sheet.worker");
-  if (typeof body.worker.title !== "string") throw new Error("worker sheet: worker.title");
+
+  if (!isRecord(body.worker)) throw new Error("worker sheet: worker");
+  assertRequiredKeys(body.worker, ["name", "roleLabel", "title"], "worker sheet.worker");
+  assertStringField(body.worker, "name", "worker sheet.worker");
+  assertStringField(body.worker, "title", "worker sheet.worker");
   if (body.worker.roleLabel !== null && typeof body.worker.roleLabel !== "string") {
     throw new Error("worker sheet: worker.roleLabel");
   }
-  if (!isRecord(body.lead) || typeof body.lead.name !== "string") throw new Error("worker sheet: lead");
-  assertExactKeys(body.lead, ["name"], "worker sheet.lead");
+
+  if (!isRecord(body.lead)) throw new Error("worker sheet: lead");
+  assertRequiredKeys(body.lead, ["name"], "worker sheet.lead");
+  assertStringField(body.lead, "name", "worker sheet.lead");
+
   if (!isRecord(body.project)) throw new Error("worker sheet: project");
-  assertExactKeys(body.project, ["title", "name", "area"], "worker sheet.project");
-  if (typeof body.project.title !== "string" || typeof body.project.name !== "string") {
-    throw new Error("worker sheet: project fields");
-  }
-  if (typeof body.project.area !== "number") throw new Error("worker sheet: project.area");
+  assertRequiredKeys(body.project, ["title", "name", "area", "progress"], "worker sheet.project");
+  assertStringField(body.project, "title", "worker sheet.project");
+  assertStringField(body.project, "name", "worker sheet.project");
+  assertNumberField(body.project, "area", "worker sheet.project");
+  assertNumberField(body.project, "progress", "worker sheet.project");
+
   if (body.stage !== null) {
-    if (!isRecord(body.stage) || typeof body.stage.id !== "string") throw new Error("worker sheet: stage");
-    assertExactKeys(body.stage, ["id", "name", "deadline"], "worker sheet.stage");
+    if (!isRecord(body.stage)) throw new Error("worker sheet: stage");
+    assertRequiredKeys(body.stage, ["id", "name", "deadline"], "worker sheet.stage");
+    assertStringField(body.stage, "id", "worker sheet.stage");
     if (body.stage.name !== null && typeof body.stage.name !== "string") {
       throw new Error("worker sheet: stage.name");
     }
@@ -54,28 +46,32 @@ export function assertPublicWorkerSheet(body: unknown): asserts body is PublicWo
       throw new Error("worker sheet: stage.deadline");
     }
   }
+
   if (!Array.isArray(body.tasks)) throw new Error("worker sheet: tasks");
   for (const t of body.tasks) {
-    if (!isRecord(t) || typeof t.id !== "string" || typeof t.title !== "string") {
-      throw new Error("worker sheet: task row");
-    }
+    if (!isRecord(t)) throw new Error("worker sheet: task row");
+    assertRequiredKeys(t, ["id", "title", "dueDate", "done", "skipped"], "worker sheet.task");
+    assertStringField(t, "id", "worker sheet.task");
+    assertStringField(t, "title", "worker sheet.task");
     if (t.dueDate !== null && typeof t.dueDate !== "string") throw new Error("worker sheet: task.dueDate");
-    if (typeof t.done !== "boolean" || typeof t.skipped !== "boolean") {
-      throw new Error("worker sheet: task flags");
-    }
-    assertExactKeys(t, ["id", "title", "dueDate", "done", "skipped"], "worker sheet.task");
+    assertBooleanField(t, "done", "worker sheet.task");
+    assertBooleanField(t, "skipped", "worker sheet.task");
   }
-  if (!isRecord(body.photos) || typeof body.photos.count !== "number") {
-    throw new Error("worker sheet: photos.count");
-  }
-  assertExactKeys(body.photos, ["count"], "worker sheet.photos");
+
+  if (!isRecord(body.photos)) throw new Error("worker sheet: photos");
+  assertRequiredKeys(body.photos, ["count"], "worker sheet.photos");
+  assertNumberField(body.photos, "count", "worker sheet.photos");
+  if (Array.isArray(body.photos)) throw new Error("worker sheet: photos must be object");
+
   if (body.comment !== null && typeof body.comment !== "string") throw new Error("worker sheet: comment");
-  if (typeof body.sent !== "boolean") throw new Error("worker sheet: sent");
+  assertBooleanField(body, "sent", "worker sheet");
+
   if (!isRecord(body.progress)) throw new Error("worker sheet: progress");
-  assertExactKeys(body.progress, ["total", "done", "open"], "worker sheet.progress");
-  for (const k of ["total", "done", "open"] as const) {
-    if (typeof body.progress[k] !== "number") throw new Error(`worker sheet: progress.${k}`);
-  }
+  assertRequiredKeys(body.progress, ["total", "done", "open", "percent"], "worker sheet.progress");
+  assertNumberField(body.progress, "total", "worker sheet.progress");
+  assertNumberField(body.progress, "done", "worker sheet.progress");
+  assertNumberField(body.progress, "open", "worker sheet.progress");
+  assertNumberField(body.progress, "percent", "worker sheet.progress");
 }
 
 export function assertPublicWorkerGetResponse(
@@ -92,7 +88,7 @@ export function assertWorkerLinkResponse(body: unknown): asserts body is {
   workerLinkSentAt: string | null;
 } {
   if (!isRecord(body)) throw new Error("workerLink: not object");
-  assertExactKeys(
+  assertRequiredKeys(
     body,
     ["publicToken", "publicUrl", "tokenRevokedAt", "workerLinkSentAt"],
     "workerLink",

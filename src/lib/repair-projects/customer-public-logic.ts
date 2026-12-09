@@ -17,7 +17,9 @@ export function publicCustomerHeroSubtitle(
     cityLabelById,
   );
   if (city) parts.push(city);
-  const leadName = sheet.lead?.name?.trim();
+  const leadName =
+    sheet.lead?.name?.trim() ||
+    (typeof sheet.project.leadName === "string" ? sheet.project.leadName.trim() : "");
   if (leadName) parts.push(`исполнитель ${leadName}`);
   return parts.join(" · ");
 }

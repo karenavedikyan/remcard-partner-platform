@@ -1,0 +1,21 @@
+{
+  "reply": {
+    "id": "r-backend-1",
+    "sellerName": "Тандоор",
+    "via": "link",
+    "lines": [],
+    "deliveryRub": 0,
+    "readyDays": 2,
+    "note": null,
+    "declined": false,
+    "declineReason": null,
+    "createdAt": "2026-12-09T12:00:00.000Z",
+    "totals": {
+      "goods": 130500,
+      "delivery": 0,
+      "total": 130500,
+      "inStock": 1,
+      "positions": 1
+    }
+  }
+}

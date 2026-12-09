@@ -9,7 +9,8 @@
     "project": {
       "title": "Квартира 64 м²",
       "name": "Квартира 64 м² · ЖК «Аврора»",
-      "area": 64
+      "area": 64,
+      "progress": 40
     },
     "stage": {
       "id": "cm_stage_eng",
@@ -35,6 +36,6 @@
     "photos": { "count": 1 },
     "comment": "Нужен ещё один автомат на 16 А",
     "sent": false,
-    "progress": { "total": 5, "done": 2, "open": 3 }
+    "progress": { "total": 5, "done": 2, "open": 3, "percent": 40 }
   }
 }

@@ -76,4 +76,29 @@ describe("customer-public-logic", () => {
     expect(subtitle).not.toContain("готовность");
     expect(subtitle).not.toContain("krasnodar");
   });
+
+  it("uses project.leadName when lead object absent", () => {
+    const subtitle = publicCustomerHeroSubtitle(
+      {
+        ...sheet,
+        project: {
+          ...sheet.project,
+          city: "krasnodar",
+          leadName: "Игорь Волков",
+        },
+        lead: undefined,
+      },
+      { krasnodar: "Краснодар" },
+    );
+    expect(subtitle).toBe("Краснодар · исполнитель Игорь Волков");
+  });
+
+  it("shows only city when lead name missing", () => {
+    expect(
+      publicCustomerHeroSubtitle(
+        { ...sheet, project: { ...sheet.project, city: "krasnodar" }, lead: undefined },
+        { krasnodar: "Краснодар" },
+      ),
+    ).toBe("Краснодар");
+  });
 });
