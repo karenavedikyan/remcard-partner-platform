@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   postRepairProjectTeamMemberRemind,
@@ -26,10 +28,15 @@ vi.mock("@/lib/api-client", () => ({
   },
 }));
 
+const snapshotPath = path.join(
+  import.meta.dirname,
+  "fixtures/worker-sheet.snapshot.json",
+);
+
 describe("repair-projects worker API paths", () => {
   beforeEach(() => {
     remcardFetch.mockReset();
-    remcardFetch.mockResolvedValue({ sheet: { phase: "work" } });
+    remcardFetch.mockResolvedValue(JSON.parse(readFileSync(snapshotPath, "utf8")));
   });
 
   it("public worker routes", async () => {
@@ -58,6 +65,12 @@ describe("repair-projects worker API paths", () => {
   });
 
   it("lead worker-link and remind", async () => {
+    remcardFetch.mockResolvedValue({
+      publicToken: "tok",
+      publicUrl: "/api/public/repair-projects/worker/tok",
+      tokenRevokedAt: null,
+      workerLinkSentAt: "2026-12-09T12:00:00.000Z",
+    });
     await postRepairProjectWorkerLink("pr-1", "mem-1");
     expect(remcardFetch).toHaveBeenCalledWith(
       "/api/pro/repair-projects/pr-1/team/mem-1/worker-link",

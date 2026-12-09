@@ -116,18 +116,16 @@ export function RepairProjectDetailTeamTab({
 
   const workerRow = rows.find((row) => row.memberId === workerMemberId);
   const workerPublicUrl =
-    workerRow?.workerLink?.publicToken && !workerRow.workerLink.tokenRevokedAt
+    workerRow?.workerLink?.publicToken && !workerRow.workerLink?.tokenRevokedAt
       ? repairProjectWorkerPublicUrl(workerRow.workerLink.publicToken)
       : "";
 
   const ensureWorkerLink = async (memberId: string): Promise<string | null> => {
     try {
       const issued = await postRepairProjectWorkerLink(projectId, memberId);
-      onDetailChange(mergeWorkerLinkIntoDetail(detail, issued));
-      const token = issued.workerLink.publicToken;
-      return token && !issued.workerLink.tokenRevokedAt
-        ? repairProjectWorkerPublicUrl(token)
-        : null;
+      onDetailChange(mergeWorkerLinkIntoDetail(detail, memberId, issued));
+      const token = issued.publicToken;
+      return token && !issued.tokenRevokedAt ? repairProjectWorkerPublicUrl(token) : null;
     } catch {
       onSay("Не удалось выдать ссылку мастеру.");
       return null;
@@ -248,7 +246,7 @@ export function RepairProjectDetailTeamTab({
               </small>
             </div>
             <RtPill tone={accessPillTone(row.access)}>{row.accessLabel}</RtPill>
-            {row.workerReadyAt ? (
+            {row.workerLink?.readyAt ? (
               <RtPill tone="good" data-testid="rt-worker-ready">
                 Готово к проверке
               </RtPill>
@@ -345,7 +343,7 @@ export function RepairProjectDetailTeamTab({
                   setBusy(true);
                   try {
                     const issued = await postRepairProjectWorkerLink(projectId, workerMemberId);
-                    onDetailChange(mergeWorkerLinkIntoDetail(detail, issued));
+                    onDetailChange(mergeWorkerLinkIntoDetail(detail, workerMemberId, issued));
                     onSay("Ссылка перевыпущена. Старая перестанет открываться.");
                   } catch {
                     onSay("Не удалось перевыпустить ссылку.");
@@ -364,7 +362,7 @@ export function RepairProjectDetailTeamTab({
                       projectId,
                       workerMemberId,
                     );
-                    onDetailChange(mergeWorkerLinkIntoDetail(detail, revoked));
+                    onDetailChange(mergeWorkerLinkIntoDetail(detail, workerMemberId, revoked));
                     onSay("Ссылка мастера отозвана.");
                   } catch {
                     onSay("Не удалось отозвать ссылку.");

@@ -1,31 +1,72 @@
-import type { PublicWorkerSheet, PublicWorkerTask } from "@/lib/repair-projects/worker-types";
+import { formatIsoDateRu } from "@/lib/repair-projects/format";
+import type { PublicWorkerSheet, PublicWorkerSheetTask } from "@/lib/repair-projects/worker-types";
 
-export function publicWorkerOpenTasks(tasks: PublicWorkerTask[]): PublicWorkerTask[] {
-  return tasks.filter((t) => !t.done);
+function shortRuDayMonth(iso: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso.trim());
+  if (m) return `${m[3]}.${m[2]}.`;
+  const ru = formatIsoDateRu(iso);
+  if (!ru) return null;
+  const parts = ru.split(".");
+  return parts.length >= 2 ? `${parts[0]}.${parts[1]}.` : ru;
 }
 
-export function publicWorkerProgressPercent(tasks: PublicWorkerTask[]): number {
-  if (!tasks.length) return 0;
-  const done = tasks.filter((t) => t.done).length;
-  return Math.round((done / tasks.length) * 100);
+export function workerTaskDueLabel(dueDate: string | null): string {
+  if (!dueDate) return "";
+  const short = shortRuDayMonth(dueDate);
+  return short ? `до ${short}` : dueDate;
+}
+
+export function workerStageDueLabel(deadline: string | null): string {
+  if (!deadline) return "";
+  const short = shortRuDayMonth(deadline);
+  const ru = formatIsoDateRu(deadline);
+  return ru ? `срок до ${ru}` : short ? `срок до ${short}` : `срок до ${deadline}`;
+}
+
+export function workerProgressPercent(sheet: PublicWorkerSheet): number {
+  const { total, done } = sheet.progress;
+  if (total <= 0) return 0;
+  return Math.round((done / total) * 100);
+}
+
+export function workerIntroText(sheet: PublicWorkerSheet): string {
+  const stagePart = sheet.stage?.name
+    ? ` на этапе «${sheet.stage.name}»`
+    : "";
+  return `${sheet.lead.name} поручил вам работы${stagePart}. Регистрация не нужна: отмечайте сделанное, прикладывайте фото и пишите комментарии.`;
+}
+
+export function workerProjectStageLine(sheet: PublicWorkerSheet): string {
+  const parts = [sheet.project.name || sheet.project.title];
+  if (sheet.stage?.name) parts.push(`этап «${sheet.stage.name}»`);
+  const due = workerStageDueLabel(sheet.stage?.deadline ?? null);
+  if (due) parts.push(due);
+  return parts.join(" · ");
+}
+
+export function workerOpenTasks(tasks: PublicWorkerSheetTask[]): PublicWorkerSheetTask[] {
+  return tasks.filter((t) => !t.done && !t.skipped);
 }
 
 export function publicWorkerSubmitError(
-  tasks: PublicWorkerTask[],
+  sheet: PublicWorkerSheet,
   comment: string,
 ): string | null {
-  const left = publicWorkerOpenTasks(tasks).length;
-  if (left > 0 && !comment.trim()) {
-    return `Не отмечено задач: ${left}. Отметьте их или напишите ведущему, почему они не сделаны.`;
+  const open = sheet.progress.open;
+  if (open > 0 && !comment.trim()) {
+    return `Не отмечено задач: ${open}. Отметьте их или напишите ведущему, почему они не сделаны.`;
   }
   return null;
 }
 
-export function buildWorkerTaskRemindMessage(name: string, workerUrl: string): string {
-  return `${name}, напоминаю: по проекту остались открытые задачи. Отметьте сделанное на вашей странице: ${workerUrl}`;
+export function buildWorkerTaskRemindMessage(name: string, workerPageUrl: string): string {
+  return `${name}, напоминаю: по проекту остались открытые задачи. Отметьте сделанное на вашей странице: ${workerPageUrl}`;
 }
 
-export function workerSheetPhase(sheet: PublicWorkerSheet): "work" | "sent" | "revoked" {
-  if (sheet.phase === "sent") return "sent";
-  return "work";
+export function workerPageUrlFromToken(publicToken: string): string {
+  const origin =
+    typeof window !== "undefined" && window.location?.origin
+      ? window.location.origin
+      : "";
+  return `${origin}/w/${encodeURIComponent(publicToken)}`;
 }

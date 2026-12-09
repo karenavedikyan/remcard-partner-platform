@@ -2,16 +2,42 @@ import { describe, expect, it } from "vitest";
 import {
   buildWorkerTaskRemindMessage,
   publicWorkerSubmitError,
+  workerProgressPercent,
+  workerTaskDueLabel,
 } from "@/lib/repair-projects/worker-public-logic";
+import type { PublicWorkerSheet } from "@/lib/repair-projects/worker-types";
+
+function sheet(partial: Partial<PublicWorkerSheet["progress"]> & { open?: number }): PublicWorkerSheet {
+  const open = partial.open ?? 1;
+  const total = partial.total ?? 2;
+  const done = partial.done ?? total - open;
+  return {
+    worker: { name: "Сергей", roleLabel: null, title: "Сергей" },
+    lead: { name: "Игорь" },
+    project: { title: "Квартира", name: "Квартира", area: 64 },
+    stage: null,
+    tasks: [],
+    photos: { count: 0 },
+    comment: null,
+    sent: false,
+    progress: { total, done, open },
+  };
+}
 
 describe("worker-public-logic", () => {
+  it("formats due label on client", () => {
+    expect(workerTaskDueLabel("2026-12-13")).toBe("до 13.12.");
+    expect(workerTaskDueLabel(null)).toBe("");
+  });
+
+  it("computes progress percent", () => {
+    expect(workerProgressPercent(sheet({ total: 5, done: 2, open: 3 }))).toBe(40);
+  });
+
   it("validates submit when open tasks without comment", () => {
-    const tasks = [
-      { id: "1", title: "A", dueLabel: "", done: true },
-      { id: "2", title: "B", dueLabel: "", done: false },
-    ];
-    expect(publicWorkerSubmitError(tasks, "")).toContain("Не отмечено задач: 1");
-    expect(publicWorkerSubmitError(tasks, "Не успели")).toBeNull();
+    const s = sheet({ open: 1 });
+    expect(publicWorkerSubmitError(s, "")).toContain("Не отмечено задач: 1");
+    expect(publicWorkerSubmitError(s, "Не успели")).toBeNull();
   });
 
   it("builds remind clipboard text like prototype", () => {
