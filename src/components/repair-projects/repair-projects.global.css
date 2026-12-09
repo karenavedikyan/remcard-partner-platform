@@ -241,6 +241,8 @@
 .rt-line-qty.is-edit .rt-num{flex:0 0 104px}
 .rt-line-qty:not(.is-edit) em{flex:0 0 30px;text-align:left}
 .rt-line-row small,.rt-fund-row small{font-size:var(--text-xs)}
+.rt-line-rate{margin-top:2px;font-size:var(--text-xs);color:var(--muted);justify-self:end;text-align:right}
+.rt-line-rate .linkbtn{font-size:inherit}
 .rt-line-row.is-changed{background:linear-gradient(90deg,var(--tint),transparent 60%);margin:0 calc(var(--s3) * -1);padding-left:var(--s3);padding-right:var(--s3);border-radius:8px}
 .rt-lines+.rt-lines{margin-top:var(--s5)}
 .rt-lines-empty{padding:var(--s3) 0}

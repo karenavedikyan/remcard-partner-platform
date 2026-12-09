@@ -71,6 +71,14 @@ import type {
   RepairProjectProgressLinkResponse,
   RepairProjectSimpleOk,
 } from "@/lib/repair-projects/customer-types";
+import type {
+  PatchRepairProjectRateBody,
+  PostRepairProjectRateBody,
+  PostRepairProjectRatesImportBody,
+  PostRepairProjectRatesIntegrationBody,
+  RepairProjectRatesIntegrationDto,
+  RepairProjectRatesResponse,
+} from "@/lib/repair-projects/rates-types";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
 import type {
   PostRepairProjectAssignBody,
@@ -96,6 +104,8 @@ import type {
   RepairNavigatorRef,
   WizardClientOption,
 } from "@/lib/repair-projects/wizard-types";
+
+const REPAIR_PROJECT_RATES_PATH = "/api/pro/repair-projects/rates";
 
 const CALCULATOR_PATH = "/api/pro/repair-projects/reference/calculator";
 const NAVIGATOR_PATH = "/api/pro/repair-projects/reference/navigator";
@@ -319,6 +329,70 @@ export async function postRepairProjectCalcSend(
     `${calcsBasePath(projectId)}/${encodeURIComponent(calcId)}/send`,
     { method: "POST", body: {} },
   );
+}
+
+export async function postRepairProjectCalcApplyRates(
+  projectId: string,
+  calcId: string,
+): Promise<RepairProjectCalcDto> {
+  return remcardFetch<RepairProjectCalcDto>(
+    `${calcsBasePath(projectId)}/${encodeURIComponent(calcId)}/apply-rates`,
+    { method: "POST", body: {} },
+  );
+}
+
+export async function fetchRepairProjectRates(): Promise<RepairProjectRatesResponse> {
+  return remcardFetch<RepairProjectRatesResponse>(REPAIR_PROJECT_RATES_PATH);
+}
+
+export async function postRepairProjectRate(
+  body: PostRepairProjectRateBody,
+): Promise<RepairProjectRatesResponse> {
+  return remcardFetch<RepairProjectRatesResponse>(REPAIR_PROJECT_RATES_PATH, {
+    method: "POST",
+    body,
+  });
+}
+
+export async function patchRepairProjectRate(
+  rateId: string,
+  body: PatchRepairProjectRateBody,
+): Promise<RepairProjectRatesResponse> {
+  return remcardFetch<RepairProjectRatesResponse>(
+    `${REPAIR_PROJECT_RATES_PATH}/${encodeURIComponent(rateId)}`,
+    { method: "PATCH", body },
+  );
+}
+
+export async function deleteRepairProjectRate(rateId: string): Promise<RepairProjectRatesResponse> {
+  return remcardFetch<RepairProjectRatesResponse>(
+    `${REPAIR_PROJECT_RATES_PATH}/${encodeURIComponent(rateId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export async function postRepairProjectRatesImport(
+  body: PostRepairProjectRatesImportBody,
+): Promise<RepairProjectRatesResponse> {
+  return remcardFetch<RepairProjectRatesResponse>(`${REPAIR_PROJECT_RATES_PATH}/import`, {
+    method: "POST",
+    body,
+  });
+}
+
+export async function postRepairProjectRatesIntegration(
+  body: PostRepairProjectRatesIntegrationBody,
+): Promise<{ integration: RepairProjectRatesIntegrationDto }> {
+  return remcardFetch<{ integration: RepairProjectRatesIntegrationDto }>(
+    `${REPAIR_PROJECT_RATES_PATH}/integration`,
+    { method: "POST", body },
+  );
+}
+
+export async function deleteRepairProjectRatesIntegration(): Promise<{ integration: null }> {
+  return remcardFetch<{ integration: null }>(`${REPAIR_PROJECT_RATES_PATH}/integration`, {
+    method: "DELETE",
+  });
 }
 
 export async function postRepairProjectSendEstimate(

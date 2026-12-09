@@ -220,6 +220,22 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
     },
     { methods: new Set(["GET", "POST"]), pattern: /^\/api\/pro\/repair-projects$/ },
     {
+      methods: new Set(["GET", "POST"]),
+      pattern: /^\/api\/pro\/repair-projects\/rates$/,
+    },
+    {
+      methods: new Set(["PATCH", "DELETE"]),
+      pattern: /^\/api\/pro\/repair-projects\/rates\/[^/]+$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/repair-projects\/rates\/import$/,
+    },
+    {
+      methods: new Set(["POST", "DELETE"]),
+      pattern: /^\/api\/pro\/repair-projects\/rates\/integration$/,
+    },
+    {
       methods: new Set(["GET"]),
       pattern: /^\/api\/pro\/repair-projects\/reference\/calculator$/,
     },
@@ -305,6 +321,11 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
       methods: new Set(["POST"]),
       pattern:
         /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/calcs\/[^/]+\/send$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/calcs\/[^/]+\/apply-rates$/,
     },
     {
       methods: new Set(["GET", "PATCH", "DELETE"]),
