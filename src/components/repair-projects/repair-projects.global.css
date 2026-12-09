@@ -2161,3 +2161,10 @@
 @media (min-width:1386px){
   .rt-worker-public{max-width:720px;padding-top:var(--s6)}
 }
+.rt-worker-public .rt-kp-public{display:grid;gap:var(--s5)}
+.rt-worker-public .rt-kp-public-head h1{margin:0 0 var(--s2);font-size:var(--xl)}
+.rt-worker-public .rt-kp-public-tools{display:flex;flex-wrap:wrap;gap:var(--s3)}
+.rt-worker-public .rt-kp-public-sheet{display:grid;gap:var(--s3)}
+.rt-worker-public .rt-kp-public-sheet.is-old{opacity:.88}
+.rt-worker-public .rt-kp-stamp{margin:0;font-size:var(--sm);color:var(--good);font-weight:700}
+.rt-worker-public .rt-kp-answer h2{margin:0;font-size:var(--lg)}

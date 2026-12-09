@@ -42,6 +42,8 @@ export function repairProjectAfterCreatePath(projectId: string): string {
 export function repairProjectMaterialRequestPath(
   projectId: string,
   stageL1Id: string,
+  view?: "replies",
 ): string {
-  return `${REPAIR_PROJECTS_HREF}/${encodeURIComponent(projectId)}/stages/${encodeURIComponent(stageL1Id)}/request`;
+  const base = `${REPAIR_PROJECTS_HREF}/${encodeURIComponent(projectId)}/stages/${encodeURIComponent(stageL1Id)}/request`;
+  return view === "replies" ? `${base}?view=replies` : base;
 }

@@ -254,8 +254,8 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
           <section className="panel stack rt-offer-cust" data-testid="rt-offer-cust">
             <p className="rt-label">Так видит заказчик</p>
             <p className="small">
-              По ссылке на remcard.ru заказчик видит этот лист и может согласовать предложение или
-              запросить изменения.
+              По личной ссылке заказчик видит этот лист и может согласовать предложение или запросить
+              изменения.
             </p>
             <RtButton type="button" variant="ghost" data-testid="rt-offer-preview-off" onClick={() => setPreview(false)}>
               <RtIconByName name="arrow-left" />
@@ -685,6 +685,31 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
             </small>
 
             <div className="rt-send">
+              <div className="rt-send-row">
+                <span className="rt-ico">
+                  <RtIconByName name="user-round-check" />
+                </span>
+                <div>
+                  <strong>В кабинет RemCard</strong>
+                  <small>
+                    {customerTitle
+                      ? `${offer.recipientName ?? customerTitle} увидит предложение в разделе «Мой ремонт» и получит уведомление.`
+                      : "Добавьте заказчика в проект, чтобы отправить в кабинет."}
+                  </small>
+                </div>
+                {customerTitle ? (
+                  <RtButton
+                    type="button"
+                    variant="primary"
+                    className="rt-btn-sm"
+                    data-testid="rt-offer-send-cabinet"
+                    disabled={busy}
+                    onClick={() => void ensureSend("cabinet")}
+                  >
+                    Отправить
+                  </RtButton>
+                ) : null}
+              </div>
               <div className="rt-send-row is-col">
                 <span className="rt-ico">
                   <RtIconByName name="link" />

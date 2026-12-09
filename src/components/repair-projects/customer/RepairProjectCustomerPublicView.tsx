@@ -18,7 +18,11 @@ import {
 } from "@/lib/repair-projects/api";
 import { formatRub } from "@/lib/repair-projects/format";
 import { STAGE_STATUS_LABELS } from "@/lib/repair-projects/project-route-logic";
+import { RepairProjectPublicChrome } from "@/components/repair-projects/public/RepairProjectPublicChrome";
 import "@/components/repair-projects/repair-projects.global.css";
+
+const FOOT =
+  "Страница открыта по личной ссылке и скрыта от поиска. RemCard — сервис для учёта хода ремонта, не исполнитель и не сторона договора: договор, оплата и приёмка работ — напрямую между вами и исполнителем. Платёжных данных мы не запрашиваем.";
 
 type Props = {
   token: string;
@@ -58,6 +62,7 @@ export function RepairProjectCustomerPublicView({ token }: Props) {
 
   useEffect(() => {
     void load();
+    window.scrollTo(0, 0);
   }, [load]);
 
   const afterAction = async (fn: () => Promise<unknown>) => {
@@ -75,28 +80,34 @@ export function RepairProjectCustomerPublicView({ token }: Props) {
 
   if (view.kind === "loading") {
     return (
-      <main className="rt-guest stack" data-testid="rt-guest-loading">
-        <p className="muted">Загрузка…</p>
-      </main>
+      <RepairProjectPublicChrome foot={FOOT}>
+        <p className="muted" data-testid="rt-guest-loading">
+          Загрузка…
+        </p>
+      </RepairProjectPublicChrome>
     );
   }
 
   if (view.kind === "revoked") {
     return (
-      <main className="rt-guest stack" data-testid="rt-guest-revoked">
-        <section className="panel stack">
-          <h1>Ход ремонта по ссылке</h1>
-          <p className="muted">Ссылка отозвана исполнителем. Попросите прислать новую.</p>
+      <RepairProjectPublicChrome foot={FOOT}>
+        <section className="kp-gone" data-testid="rt-guest-revoked">
+          <h1>Ссылка больше не работает</h1>
+          <p className="muted">
+            Исполнитель отозвал эту ссылку. Попросите прислать новую, если вы продолжаете ремонт.
+          </p>
         </section>
-      </main>
+      </RepairProjectPublicChrome>
     );
   }
 
   if (view.kind === "error") {
     return (
-      <main className="rt-guest stack" data-testid="rt-guest-error">
-        <p className="notice">{view.message}</p>
-      </main>
+      <RepairProjectPublicChrome foot={FOOT}>
+        <p className="notice" role="alert" data-testid="rt-guest-error">
+          {view.message}
+        </p>
+      </RepairProjectPublicChrome>
     );
   }
 
@@ -105,13 +116,13 @@ export function RepairProjectCustomerPublicView({ token }: Props) {
   const pendingExtras = publicPendingExtras(sheet);
 
   return (
-    <main className="rt-guest stack" data-testid="rt-guest-project">
-      <header className="rt-guest-head">
-        <span className="rt-guest-brand">remcard.</span>
-        <span className="muted">Ход ремонта по ссылке</span>
-      </header>
-      <section className="panel rt-head stack">
+    <RepairProjectPublicChrome foot={FOOT}>
+      <div className="rt-guest stack" data-testid="rt-guest-project">
+      <div className="pj-head">
         <h1>{sheet.project.name}</h1>
+        <p className="muted">Ход ремонта по ссылке · регистрация не нужна</p>
+      </div>
+      <section className="panel rt-head stack">
         <p className="muted">
           {sheet.project.city} · {sheet.project.progress}% выполнено
         </p>
@@ -253,10 +264,12 @@ export function RepairProjectCustomerPublicView({ token }: Props) {
         </section>
       ) : null}
 
-      <footer className="muted small">
-        <RtIconByName name="lock" /> Видны только данные, которые исполнитель открыл для заказчика.
-      </footer>
-    </main>
+      <p className="pj-note">
+        <RtIconByName name="lock" />
+        <span>Видны только данные, которые исполнитель открыл для заказчика.</span>
+      </p>
+      </div>
+    </RepairProjectPublicChrome>
   );
 }
 

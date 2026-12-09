@@ -1,3 +1,4 @@
+import { appConfig } from "@/lib/config";
 import type { RepairOfferStatus, RepairProjectOfferDto } from "@/lib/repair-projects/offer-types";
 
 export const OFFER_STATUS: Record<
@@ -37,8 +38,13 @@ export function offerMade(offer: RepairProjectOfferDto): boolean {
   return offer.status !== "draft" || offer.touched;
 }
 
+/** Публичная страница КП — `/kp/:publicToken` (не внешний remcard.ru). */
 export function offerPublicUrl(token: string): string {
-  return `https://remcard.ru/kp/${token}`;
+  const origin =
+    typeof window !== "undefined" && window.location?.origin
+      ? window.location.origin
+      : appConfig.appUrl.replace(/\/$/, "");
+  return `${origin}/kp/${encodeURIComponent(token)}`;
 }
 
 export function addDaysIso(isoDate: string, days: number): string {
