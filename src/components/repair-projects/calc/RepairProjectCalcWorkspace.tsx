@@ -181,7 +181,7 @@ function CalcLineGroup({
               ) : (
                 formatCalcNum(x.price)
               )}
-              {x.source === "rate" ? (
+              {x.priceSource === "own-rate" ? (
                 <small className="rt-line-rate">
                   ваша расценка ·{" "}
                   <Link href={REPAIR_PROJECTS_RATES_HREF} className="linkbtn">
@@ -390,7 +390,7 @@ export function RepairProjectCalcWorkspace({ projectId, calcId }: Props) {
     void postRepairProjectCalcApplyRates(projectId, calc.id)
       .then((next) => {
         setCalc(next);
-        const hit = next.lines.filter((line) => line.source === "rate").length;
+        const hit = next.lines.filter((line) => line.priceSource === "own-rate").length;
         say(sayAfterCalcApplyRates(hit));
       })
       .catch((caught) => {
