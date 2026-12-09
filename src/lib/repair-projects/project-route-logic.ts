@@ -41,6 +41,8 @@ export function repairProjectTabFromParam(value: string | null): RepairProjectDe
   if (value === "calcs") return "calcs";
   if (value === "buy") return "buy";
   if (value === "team") return "team";
+  if (value === "money") return "money";
+  if (value === "files") return "files";
   return "overview";
 }
 
@@ -68,6 +70,8 @@ export function repairProjectActionHref(projectId: string, act: string): string 
   if (act === "tab:calcs") return repairProjectPath(projectId, "calcs");
   if (act === "tab:buy") return repairProjectPath(projectId, "buy");
   if (act === "tab:team") return repairProjectPath(projectId, "team");
+  if (act === "tab:money") return repairProjectPath(projectId, "money");
+  if (act === "tab:files") return repairProjectPath(projectId, "files");
   return null;
 }
 
