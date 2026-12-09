@@ -11,6 +11,7 @@ import {
   routeNowNextLine,
   stagePathSteps,
 } from "@/lib/repair-projects/project-route-logic";
+import { repairProjectStageProgressPercent } from "@/lib/repair-projects/repair-project-progress-logic";
 import { repairProjectStagePath } from "@/lib/repair-projects/routes";
 import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 import type { RepairProjectViewer } from "@/lib/repair-projects/detail-types";
@@ -62,7 +63,7 @@ export function RepairProjectRouteNow({ r, viewer, navigator }: Props) {
                   href={repairProjectStagePath(r.id, st.stageL1Id)}
                   className="linkbtn"
                 >
-                  {st.name} · {st.progress}%
+                  {st.name} · {repairProjectStageProgressPercent(st)}%
                 </Link>
               </span>
             ))}

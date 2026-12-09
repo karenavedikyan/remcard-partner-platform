@@ -13,6 +13,7 @@ import {
   stagePathSteps,
   visibleRouteActions,
 } from "@/lib/repair-projects/project-route-logic";
+import { repairProjectStageProgressPercent } from "@/lib/repair-projects/repair-project-progress-logic";
 
 describe("project-route-logic", () => {
   it("resolves tab param with overview default", () => {
@@ -38,7 +39,7 @@ describe("project-route-logic", () => {
     expect(st?.stageL1Id).toBe("L1-0");
     const path = stagePathSteps(st!);
     expect(path.at).toBe(0);
-    expect(path.fillPercent).toBe(39);
+    expect(path.fillPercent).toBe(repairProjectStageProgressPercent(st!));
     expect(path.steps[0]!.subtitle).toBe("1 из 3");
   });
 
