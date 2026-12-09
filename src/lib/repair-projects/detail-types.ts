@@ -9,7 +9,14 @@ import type { RepairProjectTeamBlock } from "@/lib/repair-projects/team-types";
 export type RepairProjectStageStatus = "todo" | "active" | "review" | "done";
 export type RepairProjectRouteState = "draft" | "waiting" | "active" | "done";
 export type RepairProjectRouteScope = "whole" | "part";
-export type RepairProjectDetailTab = "overview" | "stages" | "calcs" | "buy" | "team";
+export type RepairProjectDetailTab =
+  | "overview"
+  | "stages"
+  | "calcs"
+  | "buy"
+  | "team"
+  | "money"
+  | "files";
 
 export type RouteEstimate = {
   total?: number;

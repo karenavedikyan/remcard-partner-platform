@@ -22,7 +22,12 @@ export function RepairProjectDetailTabs({ tab, onTab, showCalcs, showPurchases }
   if (showPurchases) {
     tabs = [...tabs, { key: "buy" as const, label: "Покупки", testId: "rt-tab-buy" }];
   }
-  tabs = [...tabs, { key: "team" as const, label: "Команда", testId: "rt-tab-team" }];
+  tabs = [
+    ...tabs,
+    { key: "team" as const, label: "Команда", testId: "rt-tab-team" },
+    { key: "money" as const, label: "Деньги", testId: "rt-tab-money" },
+    { key: "files" as const, label: "Файлы", testId: "rt-tab-files" },
+  ];
   return (
     <div className="rt-tabwrap">
       <div className="tabs proc-tabs rt-tabs" role="tablist">

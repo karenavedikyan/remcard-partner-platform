@@ -1,0 +1,61 @@
+{
+  "disclaimer": "RemCard не принимает и не переводит деньги. Здесь только учёт: что согласовано, что оплачено и что потрачено.",
+  "summary": {
+    "plan": 100000,
+    "planLabel": "План / смета",
+    "received": 10000,
+    "receivedRemaining": 90000,
+    "spent": 1000,
+    "fundAssigned": 20000,
+    "fundPaid": 5000,
+    "fundRemaining": 15000,
+    "myAssigned": null,
+    "myPaid": null,
+    "myRemainder": null
+  },
+  "customerPayments": [
+    {
+      "id": "pay1",
+      "sum": 10000,
+      "date": "2026-12-01",
+      "comment": null
+    }
+  ],
+  "expenses": [
+    {
+      "id": "e1",
+      "stageId": "st1",
+      "stageName": "Инженерия",
+      "title": "A",
+      "sum": 1000,
+      "date": "2026-12-02",
+      "kind": "m",
+      "showToCustomer": false,
+      "hasBill": false,
+      "authorMemberId": "lead-m",
+      "authorName": "Lead"
+    }
+  ],
+  "fund": {
+    "rows": [
+      {
+        "id": "f1",
+        "stageId": "st1",
+        "stageL1Id": "L1-7",
+        "stageName": "Инженерия",
+        "workLabel": "Электрика",
+        "stepId": null,
+        "responsibleMemberId": "exec-m",
+        "who": "Exec",
+        "assignedSum": 20000,
+        "paidSum": 5000,
+        "remainder": 15000
+      }
+    ],
+    "totals": {
+      "assigned": 20000,
+      "paid": 5000,
+      "remainder": 15000
+    }
+  }
+}

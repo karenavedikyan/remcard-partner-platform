@@ -17,6 +17,8 @@ import { RepairProjectRouteNow } from "@/components/repair-projects/detail/Repai
 import { RepairProjectCalcsTab } from "@/components/repair-projects/calc/RepairProjectCalcsTab";
 import { RepairProjectDetailPurchasesTab } from "@/components/repair-projects/detail/RepairProjectDetailPurchasesTab";
 import { RepairProjectStagesTab } from "@/components/repair-projects/detail/RepairProjectStagesTab";
+import { RepairProjectDetailFilesTab } from "@/components/repair-projects/detail/RepairProjectDetailFilesTab";
+import { RepairProjectDetailMoneyTab } from "@/components/repair-projects/detail/RepairProjectDetailMoneyTab";
 import { RepairProjectDetailTeamTab } from "@/components/repair-projects/detail/RepairProjectDetailTeamTab";
 import { RemcardApiError } from "@/lib/api-client";
 import {
@@ -221,6 +223,18 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
                 onSay={setSayMessage}
               />
             </div>
+          ) : tab === "money" ? (
+            <RepairProjectDetailMoneyTab
+              projectId={projectId}
+              detail={data}
+              onSay={setSayMessage}
+            />
+          ) : tab === "files" ? (
+            <RepairProjectDetailFilesTab
+              projectId={projectId}
+              detail={data}
+              onSay={setSayMessage}
+            />
           ) : (
             <div className="stack rt-tabbody" data-testid="rt-tab-body-stages">
               <RepairProjectStagesTab r={data.r} viewer={data.viewer} navigator={navigator} />

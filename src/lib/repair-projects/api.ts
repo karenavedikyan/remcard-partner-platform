@@ -46,6 +46,17 @@ import type {
   StagePurchasesResponse,
 } from "@/lib/repair-projects/purchase-types";
 import type {
+  PatchRepairProjectFileBody,
+  RepairProjectFilesResponse,
+} from "@/lib/repair-projects/files-types";
+import type {
+  PatchRepairProjectCustomerPaymentBody,
+  PatchRepairProjectFundBody,
+  PostRepairProjectCustomerPaymentBody,
+  PostRepairProjectFundBody,
+  RepairProjectMoneyResponse,
+} from "@/lib/repair-projects/money-types";
+import type {
   PatchRepairProjectStageExtraBody,
   PostPublicExtraAnswerBody,
   PostPublicExtraAnswerResponse,
@@ -948,6 +959,110 @@ export async function postPublicRepairProjectExtraAnswer(
   return remcardFetch<PostPublicExtraAnswerResponse>(
     `/api/public/repair-projects/${encodeURIComponent(token)}/extras/${encodeURIComponent(extraId)}/answer`,
     { method: "POST", body },
+  );
+}
+
+const repairProjectBase = (projectId: string) =>
+  `/api/pro/repair-projects/${encodeURIComponent(projectId)}`;
+
+export async function fetchRepairProjectMoney(
+  projectId: string,
+  options?: { signal?: AbortSignal },
+): Promise<RepairProjectMoneyResponse> {
+  return remcardFetch<RepairProjectMoneyResponse>(`${repairProjectBase(projectId)}/money`, {
+    signal: options?.signal,
+  });
+}
+
+export async function postRepairProjectCustomerPayment(
+  projectId: string,
+  body: PostRepairProjectCustomerPaymentBody,
+): Promise<RepairProjectMoneyResponse> {
+  return remcardFetch<RepairProjectMoneyResponse>(
+    `${repairProjectBase(projectId)}/customer-payments`,
+    { method: "POST", body },
+  );
+}
+
+export async function patchRepairProjectCustomerPayment(
+  projectId: string,
+  paymentId: string,
+  body: PatchRepairProjectCustomerPaymentBody,
+): Promise<RepairProjectMoneyResponse> {
+  return remcardFetch<RepairProjectMoneyResponse>(
+    `${repairProjectBase(projectId)}/customer-payments/${encodeURIComponent(paymentId)}`,
+    { method: "PATCH", body },
+  );
+}
+
+export async function deleteRepairProjectCustomerPayment(
+  projectId: string,
+  paymentId: string,
+): Promise<RepairProjectMoneyResponse> {
+  return remcardFetch<RepairProjectMoneyResponse>(
+    `${repairProjectBase(projectId)}/customer-payments/${encodeURIComponent(paymentId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export async function postRepairProjectFundEntry(
+  projectId: string,
+  body: PostRepairProjectFundBody,
+): Promise<RepairProjectMoneyResponse> {
+  return remcardFetch<RepairProjectMoneyResponse>(`${repairProjectBase(projectId)}/fund`, {
+    method: "POST",
+    body,
+  });
+}
+
+export async function patchRepairProjectFundEntry(
+  projectId: string,
+  fundId: string,
+  body: PatchRepairProjectFundBody,
+): Promise<RepairProjectMoneyResponse> {
+  return remcardFetch<RepairProjectMoneyResponse>(
+    `${repairProjectBase(projectId)}/fund/${encodeURIComponent(fundId)}`,
+    { method: "PATCH", body },
+  );
+}
+
+export async function fetchRepairProjectFiles(
+  projectId: string,
+  options?: { signal?: AbortSignal },
+): Promise<RepairProjectFilesResponse> {
+  return remcardFetch<RepairProjectFilesResponse>(`${repairProjectBase(projectId)}/files`, {
+    signal: options?.signal,
+  });
+}
+
+export async function postRepairProjectFile(
+  projectId: string,
+  formData: FormData,
+): Promise<RepairProjectFilesResponse> {
+  return remcardMultipart<RepairProjectFilesResponse>(
+    `${repairProjectBase(projectId)}/files`,
+    formData,
+  );
+}
+
+export async function patchRepairProjectFile(
+  projectId: string,
+  fileId: string,
+  body: PatchRepairProjectFileBody,
+): Promise<RepairProjectFilesResponse> {
+  return remcardFetch<RepairProjectFilesResponse>(
+    `${repairProjectBase(projectId)}/files/${encodeURIComponent(fileId)}`,
+    { method: "PATCH", body },
+  );
+}
+
+export async function deleteRepairProjectFile(
+  projectId: string,
+  fileId: string,
+): Promise<RepairProjectFilesResponse> {
+  return remcardFetch<RepairProjectFilesResponse>(
+    `${repairProjectBase(projectId)}/files/${encodeURIComponent(fileId)}`,
+    { method: "DELETE" },
   );
 }
 
