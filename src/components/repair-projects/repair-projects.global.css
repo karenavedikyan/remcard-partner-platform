@@ -2101,8 +2101,12 @@
 }
 .rt-worker-public{max-width:720px;margin:0 auto;padding:var(--s4) var(--s4) var(--s8);display:grid;gap:var(--s4)}
 .rt-worker-public .rt-public-top{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);flex-wrap:wrap}
-.rt-worker-public .rt-public-brand{display:inline-flex;align-items:center;gap:var(--s2);font-weight:800;text-decoration:none;color:inherit}
-.rt-worker-public .rt-public-brand small{display:block;font-size:var(--text-xs);font-weight:600;color:var(--muted)}
+.rt-worker-public .rt-public-brand{display:inline-flex;align-items:center;gap:var(--s3);font-weight:800;text-decoration:none;color:inherit;line-height:1.08}
+.rt-worker-public .rt-public-brand .mark{display:grid;place-items:center;width:42px;height:42px;border-radius:11px;background:var(--accent);color:var(--onaccent)}
+.rt-worker-public .rt-public-brand .mark svg{width:24px;height:24px}
+.rt-worker-public .rt-public-brand strong{display:block;font-size:1.5rem;letter-spacing:-.075em;font-weight:800}
+.rt-worker-public .rt-public-brand strong span{color:var(--accent)}
+.rt-worker-public .rt-public-brand small{display:block;font-size:var(--text-xs);font-weight:600;color:var(--muted);margin-top:var(--s1)}
 .rt-worker-public .rt-theme-btn{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:inherit;cursor:pointer}
 .rt-worker-public .rt-theme-btn .sun{display:none}
 [data-theme="dark"] .rt-worker-public .rt-theme-btn .moon{display:none}
@@ -2168,6 +2172,24 @@
 .rt-worker-public .rt-kp-public-sheet.is-old{opacity:.88}
 .rt-worker-public .rt-kp-stamp{margin:0;font-size:var(--sm);color:var(--good);font-weight:700}
 .rt-worker-public .rt-kp-answer h2{margin:0;font-size:var(--lg)}
+.rt-worker-public .kp-answer{display:grid;gap:var(--s4);margin-top:var(--s5);padding:var(--s6);background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.rt-worker-public .pj-badge{display:inline-flex;align-items:center;gap:6px;width:max-content;padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--accent);font-size:var(--xs);font-weight:800}
+.rt-worker-public .pj-badge.is-ok{background:color-mix(in srgb,var(--good) 22%,var(--surface));color:var(--good)}
+.rt-worker-public .pj-sum{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rt-worker-public .pj-steps{display:grid;gap:0}
+.rt-worker-public .pj-step{display:flex;gap:var(--s3);align-items:center;padding:var(--s3) 0;border-bottom:1px solid var(--line);font-size:var(--sm)}
+.rt-worker-public .pj-step:last-child{border-bottom:0}
+.rt-worker-public .pj-dot{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:11px;font-weight:800}
+.rt-worker-public .pj-step.is-done .pj-dot{background:var(--good);border-color:var(--good);color:var(--onaccent)}
+.rt-worker-public .pj-step.is-now .pj-dot{border-color:var(--accent);color:var(--accent)}
+.rt-worker-public .pj-step span:last-child{margin-left:auto;color:var(--muted);font-size:var(--xs);text-align:right}
+.rt-worker-public .pj-total{display:grid;gap:var(--s2);padding:var(--s3) var(--s4);background:var(--panel);border-radius:12px;font-size:var(--sm)}
+.rt-worker-public .pj-total div{display:flex;justify-content:space-between;gap:var(--s3)}
+.rt-worker-public .pj-total .is-sum{font-weight:800;padding-top:var(--s2);border-top:1px solid var(--line)}
+@media (max-width:760px){
+  .rt-worker-public .kp-answer{padding:var(--s4)}
+  .rt-worker-public .pj-actions .pj-btn{flex:1 1 100%}
+}
 
 /* П-М7b — ответы продавцов на заявку */
 .rt-reqtabs{width:max-content;max-width:100%}

@@ -59,6 +59,26 @@ export function publicWorkerSubmitError(
   return null;
 }
 
+/** Заголовок героя мастера: без повтора роли («Имя, роль, Роль» → «Имя, роль»). */
+export function workerHeroTitle(sheet: PublicWorkerSheet): string {
+  const name = sheet.worker.name.trim();
+  const parts = sheet.worker.title
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const unique: string[] = [];
+  for (const p of parts) {
+    const low = p.toLowerCase();
+    if (!unique.some((u) => u.toLowerCase() === low)) unique.push(p);
+  }
+  if (name) {
+    const nameLow = name.toLowerCase();
+    const rest = unique.filter((p) => p.toLowerCase() !== nameLow);
+    return rest.length ? `${name}, ${rest.join(", ")}` : name;
+  }
+  return unique.join(", ") || sheet.worker.title;
+}
+
 export function buildWorkerTaskRemindMessage(name: string, workerPageUrl: string): string {
   return `${name}, напоминаю: по проекту остались открытые задачи. Отметьте сделанное на вашей странице: ${workerPageUrl}`;
 }

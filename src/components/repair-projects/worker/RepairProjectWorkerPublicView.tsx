@@ -7,6 +7,7 @@ import { RemcardApiError } from "@/lib/api-client";
 import { formatIsoDateRu } from "@/lib/repair-projects/format";
 import {
   publicWorkerSubmitError,
+  workerHeroTitle,
   workerIntroText,
   workerProgressPercent,
   workerProjectStageLine,
@@ -184,7 +185,7 @@ export function RepairProjectWorkerPublicView({ token }: Props) {
       <section className="pj-card" data-testid="pj-summary">
         <div className="pj-hero">
           <div>
-            <h2>{sheet.worker.title}</h2>
+            <h2>{workerHeroTitle(sheet)}</h2>
             <small>{workerProjectStageLine(sheet)}</small>
           </div>
           <div
@@ -257,6 +258,19 @@ export function RepairProjectWorkerPublicView({ token }: Props) {
               <figcaption>
                 Фото {photoCount - sessionPhotos.length + index + 1}
                 <small>{formatIsoDateRu(p.createdAt.slice(0, 10)) ?? ""}</small>
+              </figcaption>
+            </figure>
+          ))}
+          {Array.from({
+            length: Math.max(0, photoCount - sessionPhotos.length),
+          }).map((_, index) => (
+            <figure key={`ph-${index}`} className="pj-photo">
+              <div>
+                <RtIconByName name="camera" />
+              </div>
+              <figcaption>
+                Фото {sessionPhotos.length + index + 1}
+                <small>в проекте</small>
               </figcaption>
             </figure>
           ))}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildWorkerTaskRemindMessage,
+  workerHeroTitle,
   publicWorkerSubmitError,
   workerProgressPercent,
   workerTaskDueLabel,
@@ -38,6 +39,15 @@ describe("worker-public-logic", () => {
     const s = sheet({ open: 1 });
     expect(publicWorkerSubmitError(s, "")).toContain("Не отмечено задач: 1");
     expect(publicWorkerSubmitError(s, "Не успели")).toBeNull();
+  });
+
+  it("dedupes role in worker hero title", () => {
+    expect(
+      workerHeroTitle({
+        ...sheet({}),
+        worker: { name: "Сергей", roleLabel: "Электрик", title: "Сергей, электрик, Электрик" },
+      }),
+    ).toBe("Сергей, электрик");
   });
 
   it("builds remind clipboard text like prototype", () => {

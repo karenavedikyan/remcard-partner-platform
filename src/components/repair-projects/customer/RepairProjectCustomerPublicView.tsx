@@ -1,14 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { RtButton } from "@/components/repair-projects/RtButton";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
-import { RtPill } from "@/components/repair-projects/RtPill";
 import { RemcardApiError } from "@/lib/api-client";
 import type { PublicRepairProjectResponse } from "@/lib/repair-projects/customer-types";
 import {
-  publicPendingExtras,
+  publicCustomerExtras,
   publicStageAwaitingCustomer,
+  publicStageStepSuffix,
+  publicStagesDoneCount,
 } from "@/lib/repair-projects/customer-public-logic";
 import {
   fetchPublicRepairProject,
@@ -16,8 +16,7 @@ import {
   postPublicRepairProjectStageAccept,
   postPublicRepairProjectStageReturn,
 } from "@/lib/repair-projects/api";
-import { formatRub } from "@/lib/repair-projects/format";
-import { STAGE_STATUS_LABELS } from "@/lib/repair-projects/project-route-logic";
+import { formatIsoDateRu, formatRub } from "@/lib/repair-projects/format";
 import { RepairProjectPublicChrome } from "@/components/repair-projects/public/RepairProjectPublicChrome";
 import "@/components/repair-projects/repair-projects.global.css";
 
@@ -37,7 +36,9 @@ type ViewState =
 export function RepairProjectCustomerPublicView({ token }: Props) {
   const [view, setView] = useState<ViewState>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
-  const [comments, setComments] = useState<Record<string, string>>({});
+  const [askingReturn, setAskingReturn] = useState(false);
+  const [returnComment, setReturnComment] = useState("");
+  const [returnErr, setReturnErr] = useState("");
 
   const load = useCallback(async () => {
     setView({ kind: "loading" });
@@ -69,6 +70,8 @@ export function RepairProjectCustomerPublicView({ token }: Props) {
     setBusy(true);
     try {
       await fn();
+      setAskingReturn(false);
+      setReturnErr("");
       await load();
       return true;
     } catch {
@@ -113,171 +116,282 @@ export function RepairProjectCustomerPublicView({ token }: Props) {
 
   const sheet = view.data.sheet;
   const pendingStage = publicStageAwaitingCustomer(sheet);
-  const pendingExtras = publicPendingExtras(sheet);
+  const extras = publicCustomerExtras(sheet);
+  const doneStages = publicStagesDoneCount(sheet);
+  const pct = Math.max(0, Math.min(100, Math.round(sheet.project.progress)));
 
   return (
     <RepairProjectPublicChrome foot={FOOT}>
-      <div className="rt-guest stack" data-testid="rt-guest-project">
-      <div className="pj-head">
-        <h1>{sheet.project.name}</h1>
-        <p className="muted">Ход ремонта по ссылке · регистрация не нужна</p>
-      </div>
-      <section className="panel rt-head stack">
-        <p className="muted">
-          {sheet.project.city} · {sheet.project.progress}% выполнено
-        </p>
-        <p className="small">
-          Итого по смете и согласованным доп. работам:{" "}
-          <strong>{formatRub(sheet.totals.grandTotal)}</strong>
-        </p>
-      </section>
+      <div data-testid="rt-guest-project">
+        <div className="pj-head">
+          <h1>Ход ремонта</h1>
+          <p>
+            Исполнитель делится с вами ходом работ. Регистрация не нужна: вы видите этапы, фото и
+            расходы, которые он открыл для вас.
+          </p>
+        </div>
 
-      <section className="panel stack" data-testid="rt-guest-stages">
-        <h2>Этапы</h2>
-        <ul className="rt-track">
-          {sheet.stages.map((st) => {
-            const status =
-              STAGE_STATUS_LABELS[st.status as keyof typeof STAGE_STATUS_LABELS] ??
-              STAGE_STATUS_LABELS.todo;
-            return (
-              <li key={st.id} className={`is-${st.status === "todo" ? "todo" : st.status}`}>
-                <span className="rt-track-dot" />
-                <div className="rt-track-text">
-                  <strong>{st.name}</strong>
-                  <small>
-                    <RtPill tone={status.tone}>{status.label}</RtPill>
-                    {st.plan.total ? ` · ${formatRub(st.plan.total)}` : ""}
-                  </small>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      {pendingStage ? (
-        <section className="panel stack" data-testid="rt-guest-accept">
-          <h2>Приёмка этапа «{pendingStage.name}»</h2>
-          {pendingStage.photos.length ? (
-            <div className="rt-guest-photos">
-              {pendingStage.photos.map((p) => (
-                <figure key={p.id}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.url} alt={p.title ?? "Фото"} />
-                  {p.title ? <figcaption>{p.title}</figcaption> : null}
-                </figure>
-              ))}
+        <section className="pj-card" data-testid="pj-summary">
+          <div className="pj-hero">
+            <div>
+              <h2>{sheet.project.name}</h2>
+              <small>
+                {sheet.project.city} · готовность {pct}%
+              </small>
             </div>
-          ) : null}
-          {pendingStage.expenses.map((e) => (
-            <div key={e.id} className="rt-row">
-              {rowMain(e.title, e.date ?? "")}
-              <strong className="rt-sum">{formatRub(e.sum)}</strong>
+            <div
+              className="pj-ring"
+              style={{ "--p": pct } as CSSProperties}
+              role="img"
+              aria-label={`Готово ${pct} %`}
+            >
+              <span>{pct}%</span>
             </div>
-          ))}
-          <label className="field">
-            Замечания при возврате
-            <textarea
-              rows={3}
-              placeholder="Что нужно исправить"
-              value={comments[pendingStage.id] ?? ""}
-              onChange={(e) =>
-                setComments((prev) => ({ ...prev, [pendingStage.id]: e.target.value }))
-              }
-            />
-          </label>
-          <div className="row">
-            <RtButton
-              variant="primary"
-              disabled={busy}
-              data-testid="rt-guest-accept"
-              onClick={() =>
-                void afterAction(() =>
-                  postPublicRepairProjectStageAccept(token, pendingStage.id),
-                )
-              }
-            >
-              Принять этап
-            </RtButton>
-            <RtButton
-              variant="ghost"
-              disabled={busy}
-              data-testid="rt-guest-return"
-              onClick={() =>
-                void afterAction(() =>
-                  postPublicRepairProjectStageReturn(token, pendingStage.id, {
-                    comment:
-                      (comments[pendingStage.id] ?? "").trim() || "Нужны доработки",
-                  }),
-                )
-              }
-            >
-              Вернуть с замечаниями
-            </RtButton>
+          </div>
+          <div className="pj-kpis">
+            <div>
+              <small>Этапы</small>
+              <strong>
+                {doneStages} из {sheet.stages.length}
+              </strong>
+            </div>
+            <div>
+              <small>По смете</small>
+              <strong>{formatRub(sheet.totals.planBase)}</strong>
+            </div>
+            <div>
+              <small>Итого</small>
+              <strong>{formatRub(sheet.totals.grandTotal)}</strong>
+            </div>
           </div>
         </section>
-      ) : (
-        <p className="muted" data-testid="rt-guest-wait">
-          Сейчас нет этапов, ожидающих вашего ответа.
-        </p>
-      )}
 
-      {pendingExtras.length ? (
-        <section className="panel stack" data-testid="rt-guest-extras">
-          <h2>Дополнительные работы</h2>
-          {pendingExtras.map((x) => (
-            <div key={x.id} className="rt-row">
-              <div className="rt-row-main">
-                <strong>{x.title}</strong>
-                <small>
-                  {x.stageName} · дополнительно к смете
-                </small>
+        {pendingStage ? (
+          <section className="pj-card" data-testid="pj-stage">
+            <span className="pj-badge">
+              <RtIconByName name="message-square" />
+              Ждёт вашего ответа
+            </span>
+            <h2>Этап «{pendingStage.name}»</h2>
+            <p>
+              Посмотрите фото и расходы ниже и примите этап или верните его с замечаниями.
+            </p>
+            {pendingStage.photos.length ? (
+              <div className="pj-photos">
+                {pendingStage.photos.map((p, index) => (
+                  <figure key={p.id} className="pj-photo">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={p.url} alt={p.title ?? ""} />
+                    <figcaption>
+                      {p.title ?? `Фото ${index + 1}`}
+                      <small>{formatIsoDateRu(p.createdAt.slice(0, 10)) ?? ""}</small>
+                    </figcaption>
+                  </figure>
+                ))}
               </div>
-              <strong className="rt-sum">{formatRub(x.sum)}</strong>
-              <div className="row">
-                <RtButton
-                  className="rt-btn-sm"
+            ) : null}
+            {pendingStage.expenses.length ? (
+              <div className="pj-list">
+                {pendingStage.expenses.map((e) => (
+                  <div key={e.id} className="pj-row">
+                    <div>
+                      <b>{e.title}</b>
+                      <small>
+                        {e.kind} · {formatIsoDateRu(e.date ?? e.createdAt.slice(0, 10)) ?? ""}
+                      </small>
+                    </div>
+                    <span className="pj-sum">{formatRub(e.sum)}</span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            <p>
+              Показаны только фото и расходы, которые исполнитель отметил для вас. Договор и оплата
+              — напрямую с исполнителем.
+            </p>
+            {askingReturn ? (
+              <>
+                <label className="pj-field">
+                  Что нужно исправить
+                  <textarea
+                    maxLength={300}
+                    rows={4}
+                    placeholder="Например: розетка в спальне не там, где договаривались"
+                    value={returnComment}
+                    onChange={(e) => setReturnComment(e.target.value)}
+                  />
+                </label>
+                {returnErr ? (
+                  <p className="kp-err" role="alert">
+                    {returnErr}
+                  </p>
+                ) : null}
+                <div className="pj-actions">
+                  <button
+                    type="button"
+                    className="pj-btn primary"
+                    disabled={busy}
+                    data-testid="pj-send-return"
+                    onClick={() => {
+                      const text = returnComment.trim();
+                      if (!text) {
+                        setReturnErr("Напишите, что исправить: до 300 знаков.");
+                        return;
+                      }
+                      setReturnErr("");
+                      void afterAction(() =>
+                        postPublicRepairProjectStageReturn(token, pendingStage.id, { comment: text }),
+                      );
+                    }}
+                  >
+                    Отправить замечания
+                  </button>
+                  <button
+                    type="button"
+                    className="pj-btn"
+                    disabled={busy}
+                    onClick={() => {
+                      setAskingReturn(false);
+                      setReturnErr("");
+                    }}
+                  >
+                    Отмена
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="pj-actions">
+                <button
+                  type="button"
+                  className="pj-btn primary"
                   disabled={busy}
+                  data-testid="pj-accept"
                   onClick={() =>
                     void afterAction(() =>
-                      postPublicRepairProjectExtraAnswer(token, x.id, { decision: "accept" }),
+                      postPublicRepairProjectStageAccept(token, pendingStage.id),
                     )
                   }
                 >
-                  Согласовать
-                </RtButton>
-                <RtButton
-                  className="rt-btn-sm"
-                  variant="ghost"
+                  <RtIconByName name="circle-check" />
+                  Принять этап
+                </button>
+                <button
+                  type="button"
+                  className="pj-btn"
                   disabled={busy}
-                  onClick={() =>
-                    void afterAction(() =>
-                      postPublicRepairProjectExtraAnswer(token, x.id, { decision: "decline" }),
-                    )
-                  }
+                  data-testid="pj-return"
+                  onClick={() => setAskingReturn(true)}
                 >
-                  Отклонить
-                </RtButton>
+                  Вернуть с замечаниями
+                </button>
+              </div>
+            )}
+          </section>
+        ) : (
+          <p className="muted" data-testid="rt-guest-wait">
+            Сейчас нет этапов, ожидающих вашего ответа.
+          </p>
+        )}
+
+        {extras.length ? (
+          <section className="pj-card" data-testid="pj-extra">
+            <h2>Дополнительная работа</h2>
+            <p>
+              Работы, которых не было в согласованном предложении. Они войдут в стоимость только
+              после вашего согласия.
+            </p>
+            {extras.map((x) => (
+              <div key={x.id}>
+                <div className="pj-row">
+                  <div>
+                    <b>{x.title}</b>
+                    <small>
+                      Этап «{x.stageName}» · {formatIsoDateRu(x.sentAt.slice(0, 10)) ?? ""}
+                    </small>
+                  </div>
+                  <span className="pj-sum">{formatRub(x.sum)}</span>
+                </div>
+                {x.status === "accepted" ? (
+                  <span className="pj-badge is-ok">Согласовано</span>
+                ) : x.status === "declined" ? (
+                  <span className="pj-badge">Отклонено</span>
+                ) : (
+                  <span className="pj-badge">Ждёт вашего ответа</span>
+                )}
+                {x.status === "sent" ? (
+                  <div className="pj-actions">
+                    <button
+                      type="button"
+                      className="pj-btn primary sm"
+                      disabled={busy}
+                      data-testid="pj-extra-ok"
+                      onClick={() =>
+                        void afterAction(() =>
+                          postPublicRepairProjectExtraAnswer(token, x.id, { decision: "accept" }),
+                        )
+                      }
+                    >
+                      Согласовать
+                    </button>
+                    <button
+                      type="button"
+                      className="pj-btn sm"
+                      disabled={busy}
+                      data-testid="pj-extra-no"
+                      onClick={() =>
+                        void afterAction(() =>
+                          postPublicRepairProjectExtraAnswer(token, x.id, { decision: "decline" }),
+                        )
+                      }
+                    >
+                      Отклонить
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            ))}
+            <div className="pj-total">
+              <div>
+                <span>По согласованному предложению</span>
+                <span>{formatRub(sheet.totals.planBase)}</span>
+              </div>
+              <div>
+                <span>Дополнительные работы</span>
+                <span>
+                  {sheet.totals.extrasAccepted > 0
+                    ? `+ ${formatRub(sheet.totals.extrasAccepted)}`
+                    : "—"}
+                </span>
+              </div>
+              <div className="is-sum">
+                <span>Итого</span>
+                <span>{formatRub(sheet.totals.grandTotal)}</span>
               </div>
             </div>
-          ))}
-        </section>
-      ) : null}
+          </section>
+        ) : null}
 
-      <p className="pj-note">
-        <RtIconByName name="lock" />
-        <span>Видны только данные, которые исполнитель открыл для заказчика.</span>
-      </p>
+        <section className="pj-card" data-testid="pj-steps">
+          <h2>Все этапы</h2>
+          <div className="pj-steps">
+            {sheet.stages.map((st, index) => {
+              const done = st.status === "done";
+              const now = pendingStage?.id === st.id;
+              const suffix = publicStageStepSuffix(st, pendingStage);
+              return (
+                <div
+                  key={st.id}
+                  className={`pj-step${done ? " is-done" : ""}${now ? " is-now" : ""}`}
+                >
+                  <span className="pj-dot">{done ? "✓" : index + 1}</span>
+                  <span>{st.name}</span>
+                  <span>{suffix}</span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
       </div>
     </RepairProjectPublicChrome>
-  );
-}
-
-function rowMain(title: string, sub: string) {
-  return (
-    <div className="rt-row-main">
-      <strong>{title}</strong>
-      <small>{sub}</small>
-    </div>
   );
 }

@@ -47,11 +47,21 @@ export function RepairProjectPublicChrome({ children, foot }: Props) {
   };
 
   return (
-    <div className="rt-worker-public" data-testid="pj-public">
+    <div className="rt-worker-public rt-scope" data-testid="pj-public">
       <header className="rt-public-top">
-        <a className="rt-public-brand" href="https://remcard.ru" rel="noopener noreferrer">
+        <a
+          className="rt-public-brand wordmark"
+          href="https://remcard.ru"
+          rel="noopener noreferrer"
+          aria-label="RemCard"
+        >
+          <span className="mark" aria-hidden>
+            <RtIconByName name="home" />
+          </span>
           <span>
-            <strong>remcard.</strong>
+            <strong>
+              remcard<span>.</span>
+            </strong>
             <small>для партнёров</small>
           </span>
         </a>

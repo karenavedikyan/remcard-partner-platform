@@ -222,7 +222,7 @@ export function RepairProjectOfferPublicView({ token }: Props) {
           />
         </div>
 
-        <section className="panel stack rt-kp-answer" data-testid="kp-answer">
+        <section className="kp-answer stack rt-kp-answer" data-testid="kp-answer">
           <h2>Ваш ответ</h2>
           <p className="small muted">
             Ответ увидит исполнитель. Договор и оплата — напрямую с ним, RemCard в расчётах не
