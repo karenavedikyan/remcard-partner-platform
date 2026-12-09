@@ -47,10 +47,18 @@ import type {
 } from "@/lib/repair-projects/purchase-types";
 import type {
   PatchRepairProjectStageExtraBody,
+  PostPublicExtraAnswerBody,
+  PostPublicExtraAnswerResponse,
+  PostPublicStageAcceptResponse,
+  PostPublicStageReturnBody,
+  PostPublicStageReturnResponse,
   PostRepairProjectStageExtraBody,
   PostRepairProjectStageSubmitBody,
-  PostPublicStageReturnBody,
   PublicRepairProjectResponse,
+  RepairProjectExtraDeleteResponse,
+  RepairProjectExtraMutationResponse,
+  RepairProjectProgressLinkResponse,
+  RepairProjectSimpleOk,
 } from "@/lib/repair-projects/customer-types";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
 import type {
@@ -810,8 +818,8 @@ export async function postRepairProjectStageSubmit(
   projectId: string,
   stageId: string,
   body: PostRepairProjectStageSubmitBody = {},
-): Promise<RepairProjectDetailResponse> {
-  return remcardFetch<RepairProjectDetailResponse>(
+): Promise<RepairProjectSimpleOk> {
+  return remcardFetch<RepairProjectSimpleOk>(
     `${stageBasePath(projectId, stageId)}/submit`,
     { method: "POST", body },
   );
@@ -820,8 +828,8 @@ export async function postRepairProjectStageSubmit(
 export async function postRepairProjectStageRecall(
   projectId: string,
   stageId: string,
-): Promise<RepairProjectDetailResponse> {
-  return remcardFetch<RepairProjectDetailResponse>(
+): Promise<RepairProjectSimpleOk> {
+  return remcardFetch<RepairProjectSimpleOk>(
     `${stageBasePath(projectId, stageId)}/recall`,
     { method: "POST", body: {} },
   );
@@ -831,8 +839,8 @@ export async function postRepairProjectStageExtra(
   projectId: string,
   stageId: string,
   body: PostRepairProjectStageExtraBody,
-): Promise<RepairProjectDetailResponse> {
-  return remcardFetch<RepairProjectDetailResponse>(
+): Promise<RepairProjectExtraMutationResponse> {
+  return remcardFetch<RepairProjectExtraMutationResponse>(
     `${stageBasePath(projectId, stageId)}/extras`,
     { method: "POST", body },
   );
@@ -843,40 +851,62 @@ export async function patchRepairProjectStageExtra(
   stageId: string,
   extraId: string,
   body: PatchRepairProjectStageExtraBody,
-): Promise<RepairProjectDetailResponse> {
-  return remcardFetch<RepairProjectDetailResponse>(
+): Promise<RepairProjectExtraMutationResponse> {
+  return remcardFetch<RepairProjectExtraMutationResponse>(
     `${stageBasePath(projectId, stageId)}/extras/${encodeURIComponent(extraId)}`,
     { method: "PATCH", body },
   );
 }
 
-export async function postRepairProjectStageExtraRevoke(
+export async function deleteRepairProjectStageExtra(
   projectId: string,
   stageId: string,
   extraId: string,
-): Promise<RepairProjectDetailResponse> {
-  return remcardFetch<RepairProjectDetailResponse>(
-    `${stageBasePath(projectId, stageId)}/extras/${encodeURIComponent(extraId)}/revoke`,
+): Promise<RepairProjectExtraDeleteResponse> {
+  return remcardFetch<RepairProjectExtraDeleteResponse>(
+    `${stageBasePath(projectId, stageId)}/extras/${encodeURIComponent(extraId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export async function postRepairProjectProgressLinkSend(
+  projectId: string,
+): Promise<RepairProjectProgressLinkResponse> {
+  return remcardFetch<RepairProjectProgressLinkResponse>(
+    `/api/pro/repair-projects/${encodeURIComponent(projectId)}/progress-link/send`,
     { method: "POST", body: {} },
   );
 }
 
-export async function postRepairProjectCustomerLink(
+export async function postRepairProjectProgressLinkRevoke(
   projectId: string,
-): Promise<RepairProjectDetailResponse> {
-  return remcardFetch<RepairProjectDetailResponse>(
-    `/api/pro/repair-projects/${encodeURIComponent(projectId)}/customer-link`,
+): Promise<RepairProjectProgressLinkResponse> {
+  return remcardFetch<RepairProjectProgressLinkResponse>(
+    `/api/pro/repair-projects/${encodeURIComponent(projectId)}/progress-link/revoke`,
     { method: "POST", body: {} },
   );
 }
 
-export async function postRepairProjectCustomerLinkRevoke(
+/** После мутаций, которые отдают только ok/extra/link, подтягиваем карточку проекта. */
+export async function refreshRepairProjectDetail(
   projectId: string,
+  mutate: () => Promise<unknown>,
 ): Promise<RepairProjectDetailResponse> {
-  return remcardFetch<RepairProjectDetailResponse>(
-    `/api/pro/repair-projects/${encodeURIComponent(projectId)}/customer-link/revoke`,
-    { method: "POST", body: {} },
-  );
+  await mutate();
+  return fetchRepairProjectDetail(projectId);
+}
+
+export function mergeProgressLinkIntoDetail(
+  detail: RepairProjectDetailResponse,
+  link: RepairProjectProgressLinkResponse,
+): RepairProjectDetailResponse {
+  return {
+    ...detail,
+    r: {
+      ...detail.r,
+      progressLink: link,
+    },
+  };
 }
 
 export async function fetchPublicRepairProject(
@@ -892,8 +922,8 @@ export async function fetchPublicRepairProject(
 export async function postPublicRepairProjectStageAccept(
   token: string,
   stageId: string,
-): Promise<PublicRepairProjectResponse> {
-  return remcardFetch<PublicRepairProjectResponse>(
+): Promise<PostPublicStageAcceptResponse> {
+  return remcardFetch<PostPublicStageAcceptResponse>(
     `/api/public/repair-projects/${encodeURIComponent(token)}/stages/${encodeURIComponent(stageId)}/accept`,
     { method: "POST", body: {} },
   );
@@ -903,30 +933,21 @@ export async function postPublicRepairProjectStageReturn(
   token: string,
   stageId: string,
   body: PostPublicStageReturnBody,
-): Promise<PublicRepairProjectResponse> {
-  return remcardFetch<PublicRepairProjectResponse>(
+): Promise<PostPublicStageReturnResponse> {
+  return remcardFetch<PostPublicStageReturnResponse>(
     `/api/public/repair-projects/${encodeURIComponent(token)}/stages/${encodeURIComponent(stageId)}/return`,
     { method: "POST", body },
   );
 }
 
-export async function postPublicRepairProjectExtraAccept(
+export async function postPublicRepairProjectExtraAnswer(
   token: string,
   extraId: string,
-): Promise<PublicRepairProjectResponse> {
-  return remcardFetch<PublicRepairProjectResponse>(
-    `/api/public/repair-projects/${encodeURIComponent(token)}/extras/${encodeURIComponent(extraId)}/accept`,
-    { method: "POST", body: {} },
-  );
-}
-
-export async function postPublicRepairProjectExtraReject(
-  token: string,
-  extraId: string,
-): Promise<PublicRepairProjectResponse> {
-  return remcardFetch<PublicRepairProjectResponse>(
-    `/api/public/repair-projects/${encodeURIComponent(token)}/extras/${encodeURIComponent(extraId)}/reject`,
-    { method: "POST", body: {} },
+  body: PostPublicExtraAnswerBody,
+): Promise<PostPublicExtraAnswerResponse> {
+  return remcardFetch<PostPublicExtraAnswerResponse>(
+    `/api/public/repair-projects/${encodeURIComponent(token)}/extras/${encodeURIComponent(extraId)}/answer`,
+    { method: "POST", body },
   );
 }
 

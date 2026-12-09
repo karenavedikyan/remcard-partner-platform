@@ -1,27 +1,32 @@
 /**
- * П-М3.2 — сдача этапа, доп. работы, ссылка заказчика, публичная страница.
- * Контракт: docs/tz/p-m3-2-backend.md, docs/repair-projects/API.md (при появлении на бэкенде).
+ * П-М3.2 — контракт remcard-navigator (progress link, public sheet, customer actions).
  */
 
-export type RepairStageExtraStatus = "sent" | "accepted" | "rejected" | "revoked";
+export type RepairStageExtraStatus = "sent" | "accepted" | "declined";
 
 export type RepairStageExtraWork = {
   id: string;
   title: string;
   sum: number;
   status: RepairStageExtraStatus;
-  createdAt: string;
+  sentAt: string;
+  respondedAt: string | null;
 };
 
-export type RepairProjectCustomerLink = {
+export type RepairProjectProgressLink = {
   publicToken: string | null;
+  publicUrl: string | null;
   tokenRevokedAt: string | null;
+  publicLinkSentAt: string | null;
 };
 
-export type PostRepairProjectCustomerLinkResponse = {
-  customerLink: RepairProjectCustomerLink;
-  publicUrl?: string;
-};
+export type RepairProjectProgressLinkResponse = RepairProjectProgressLink;
+
+export type RepairProjectSimpleOk = { ok: true };
+
+export type RepairProjectExtraMutationResponse = { extra: RepairStageExtraWork };
+
+export type RepairProjectExtraDeleteResponse = { deleted: true };
 
 export type PostRepairProjectStageSubmitBody = {
   comment?: string | null;
@@ -37,61 +42,89 @@ export type PatchRepairProjectStageExtraBody = {
   sum?: number;
 };
 
-/** GET /api/public/repair-projects/:token */
-export type PublicRepairProjectLinkState = "active" | "revoked";
-
 export type PublicRepairProjectStageStatus = "todo" | "active" | "review" | "done";
+
+export type PublicRepairProjectReviewTarget = "customer" | "lead" | null;
 
 export type PublicRepairProjectPhoto = {
   id: string;
   url: string;
   title: string | null;
   category: string;
+  createdAt: string;
 };
 
 export type PublicRepairProjectExpense = {
   id: string;
   title: string;
   sum: number;
-  kind: "m" | "w";
-  date: string;
+  kind: string;
+  date: string | null;
+  createdAt: string;
 };
 
-export type PublicRepairProjectExtra = {
+export type PublicRepairProjectSheetExtra = {
   id: string;
   title: string;
   sum: number;
   status: RepairStageExtraStatus;
-  stageId: string;
-  stageName: string;
+  sentAt: string;
+  respondedAt: string | null;
 };
 
-export type PublicRepairProjectStage = {
+export type PublicRepairProjectSheetStagePlan = {
+  base: number;
+  extrasAccepted: number;
+  total: number;
+};
+
+export type PublicRepairProjectSheetStage = {
   id: string;
   name: string;
   status: PublicRepairProjectStageStatus;
-  /** Этап ждёт приёмки заказчиком */
-  awaitingAcceptance?: boolean;
-  submitComment?: string | null;
-  customerRemarks?: string | null;
-  photos?: PublicRepairProjectPhoto[];
-  expenses?: PublicRepairProjectExpense[];
+  reviewTarget: PublicRepairProjectReviewTarget;
+  plan: PublicRepairProjectSheetStagePlan;
+  extras: PublicRepairProjectSheetExtra[];
+  photos: PublicRepairProjectPhoto[];
+  expenses: PublicRepairProjectExpense[];
 };
 
-export type PublicRepairProjectPayload = {
-  name: string;
-  address: string | null;
-  partnerName: string;
-  partnerLogoUrl: string | null;
-  stages: PublicRepairProjectStage[];
-  pendingExtras: PublicRepairProjectExtra[];
+export type PublicRepairProjectSheet = {
+  project: {
+    name: string;
+    city: string;
+    state: string;
+    progress: number;
+  };
+  stages: PublicRepairProjectSheetStage[];
+  totals: {
+    planBase: number;
+    extrasAccepted: number;
+    grandTotal: number;
+  };
 };
 
+/** GET /api/public/repair-projects/:token */
 export type PublicRepairProjectResponse = {
-  linkState: PublicRepairProjectLinkState;
-  project: PublicRepairProjectPayload | null;
+  sheet: PublicRepairProjectSheet;
 };
 
 export type PostPublicStageReturnBody = {
-  remarks: string;
+  comment: string;
+};
+
+export type PostPublicStageAcceptResponse = {
+  done: boolean;
+  projectDone: boolean;
+};
+
+export type PostPublicStageReturnResponse = RepairProjectSimpleOk;
+
+export type PostPublicExtraAnswerBody = {
+  decision: "accept" | "decline";
+};
+
+export type PostPublicExtraAnswerResponse = {
+  ok: true;
+  status: RepairStageExtraStatus;
 };

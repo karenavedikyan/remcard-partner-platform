@@ -605,13 +605,13 @@ describe("remcard proxy transport checks", () => {
     assert.equal(isAllowedProxyRoute("POST", `${rpStage}/recall`), true);
     assert.equal(isAllowedProxyRoute("POST", `${rpStage}/extras`), true);
     assert.equal(isAllowedProxyRoute("PATCH", `${rpStage}/extras/ex-1`), true);
-    assert.equal(isAllowedProxyRoute("POST", `${rpStage}/extras/ex-1/revoke`), true);
+    assert.equal(isAllowedProxyRoute("DELETE", `${rpStage}/extras/ex-1`), true);
     assert.equal(
-      isAllowedProxyRoute("POST", "/api/pro/repair-projects/pr-abc123/customer-link"),
+      isAllowedProxyRoute("POST", "/api/pro/repair-projects/pr-abc123/progress-link/send"),
       true,
     );
     assert.equal(
-      isAllowedProxyRoute("POST", "/api/pro/repair-projects/pr-abc123/customer-link/revoke"),
+      isAllowedProxyRoute("POST", "/api/pro/repair-projects/pr-abc123/progress-link/revoke"),
       true,
     );
     assert.equal(isAllowedProxyRoute("GET", "/api/public/repair-projects/tok-abc"), true);
@@ -624,11 +624,7 @@ describe("remcard proxy transport checks", () => {
       true,
     );
     assert.equal(
-      isAllowedProxyRoute("POST", "/api/public/repair-projects/tok-abc/extras/ex-1/accept"),
-      true,
-    );
-    assert.equal(
-      isAllowedProxyRoute("POST", "/api/public/repair-projects/tok-abc/extras/ex-1/reject"),
+      isAllowedProxyRoute("POST", "/api/public/repair-projects/tok-abc/extras/ex-1/answer"),
       true,
     );
     assert.equal(isAllowedProxyRoute("GET", rpTasks), false);

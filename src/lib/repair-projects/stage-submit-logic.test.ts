@@ -100,8 +100,8 @@ describe("stage-submit-logic", () => {
   it("sums accepted extras and labels status", () => {
     expect(
       sumAcceptedExtras([
-        { id: "1", title: "A", sum: 1000, status: "accepted", createdAt: "" },
-        { id: "2", title: "B", sum: 500, status: "sent", createdAt: "" },
+        { id: "1", title: "A", sum: 1000, status: "accepted", sentAt: "", respondedAt: null },
+        { id: "2", title: "B", sum: 500, status: "sent", sentAt: "", respondedAt: null },
       ]),
     ).toBe(1000);
     expect(extraStatusPill("sent")[0]).toContain("Ждёт ответа");

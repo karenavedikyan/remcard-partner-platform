@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import {
+  publicPendingExtras,
+  publicStageAwaitingCustomer,
+} from "@/lib/repair-projects/customer-public-logic";
+import type { PublicRepairProjectSheet } from "@/lib/repair-projects/customer-types";
+
+const sheet: PublicRepairProjectSheet = {
+  project: { name: "Квартира", city: "Москва", state: "active", progress: 40 },
+  totals: { planBase: 1_000_000, extrasAccepted: 50_000, grandTotal: 1_050_000 },
+  stages: [
+    {
+      id: "s1",
+      name: "Демонтаж",
+      status: "done",
+      reviewTarget: null,
+      plan: { base: 100_000, extrasAccepted: 0, total: 100_000 },
+      extras: [],
+      photos: [],
+      expenses: [],
+    },
+    {
+      id: "s2",
+      name: "Черновые",
+      status: "review",
+      reviewTarget: "customer",
+      plan: { base: 200_000, extrasAccepted: 0, total: 200_000 },
+      extras: [
+        {
+          id: "e1",
+          title: "Шумоизоляция",
+          sum: 50_000,
+          status: "sent",
+          sentAt: "2026-01-01T00:00:00.000Z",
+          respondedAt: null,
+        },
+      ],
+      photos: [],
+      expenses: [],
+    },
+  ],
+};
+
+describe("customer-public-logic", () => {
+  it("finds stage awaiting customer", () => {
+    expect(publicStageAwaitingCustomer(sheet)?.id).toBe("s2");
+  });
+
+  it("lists sent extras with stage names", () => {
+    const pending = publicPendingExtras(sheet);
+    expect(pending).toHaveLength(1);
+    expect(pending[0]?.stageName).toBe("Черновые");
+  });
+});

@@ -19,11 +19,12 @@ import {
   fetchNavigatorRef,
   fetchRepairProjectDetail,
   postRepairProjectAssign,
+  deleteRepairProjectStageExtra,
+  patchRepairProjectStageExtra,
   postRepairProjectStageExtra,
-  postRepairProjectStageExtraRevoke,
   postRepairProjectStageRecall,
   postRepairProjectStageSubmit,
-  patchRepairProjectStageExtra,
+  refreshRepairProjectDetail,
 } from "@/lib/repair-projects/api";
 import { RepairProjectStageExtrasTab } from "@/components/repair-projects/stage/RepairProjectStageExtrasTab";
 import { RepairProjectStageNextPanel } from "@/components/repair-projects/stage/RepairProjectStageNextPanel";
@@ -274,7 +275,7 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
         showSubmitStage={showHeadSubmit}
         submitStageLabel={submitLabel}
         onSubmitStage={() => setSubmitOpen(true)}
-        customerRemarks={stage.customerRemarks}
+        customerRemarks={stage.returnComment}
         hideHeadCta={showNextPanel}
       />
       {showNextPanel ? (
@@ -287,7 +288,9 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
           onRecall={() =>
             void run(async () => {
               try {
-                const next = await postRepairProjectStageRecall(projectId, stage.id);
+                const next = await refreshRepairProjectDetail(projectId, () =>
+                  postRepairProjectStageRecall(projectId, stage.id),
+                );
                 setData(next);
                 say("Этап возвращён в работу.");
                 return true;
@@ -377,7 +380,9 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
         onRecall={() =>
           void run(async () => {
             try {
-              const next = await postRepairProjectStageRecall(projectId, stage.id);
+              const next = await refreshRepairProjectDetail(projectId, () =>
+                postRepairProjectStageRecall(projectId, stage.id),
+              );
               setData(next);
               say("Этап возвращён в работу.");
               return true;
@@ -415,7 +420,9 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
           onPropose={(title, sum) =>
             run(async () => {
               try {
-                const next = await postRepairProjectStageExtra(projectId, stage.id, { title, sum });
+                const next = await refreshRepairProjectDetail(projectId, () =>
+                  postRepairProjectStageExtra(projectId, stage.id, { title, sum }),
+                );
                 setData(next);
                 say("Предложение отправлено заказчику.");
                 return true;
@@ -428,10 +435,9 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
           onPatch={(extraId, title, sum) =>
             run(async () => {
               try {
-                const next = await patchRepairProjectStageExtra(projectId, stage.id, extraId, {
-                  title,
-                  sum,
-                });
+                const next = await refreshRepairProjectDetail(projectId, () =>
+                  patchRepairProjectStageExtra(projectId, stage.id, extraId, { title, sum }),
+                );
                 setData(next);
                 say("Предложение обновлено.");
                 return true;
@@ -444,7 +450,9 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
           onRevoke={(extraId) =>
             run(async () => {
               try {
-                const next = await postRepairProjectStageExtraRevoke(projectId, stage.id, extraId);
+                const next = await refreshRepairProjectDetail(projectId, () =>
+                  deleteRepairProjectStageExtra(projectId, stage.id, extraId),
+                );
                 setData(next);
                 say("Предложение отозвано.");
                 return true;
@@ -615,9 +623,11 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
         onSubmit={(comment) =>
           run(async () => {
             try {
-              const next = await postRepairProjectStageSubmit(projectId, stage.id, {
-                comment: comment || null,
-              });
+              const next = await refreshRepairProjectDetail(projectId, () =>
+                postRepairProjectStageSubmit(projectId, stage.id, {
+                  comment: comment || null,
+                }),
+              );
               setData(next);
               say("Этап сдан на приёмку.");
               return true;
