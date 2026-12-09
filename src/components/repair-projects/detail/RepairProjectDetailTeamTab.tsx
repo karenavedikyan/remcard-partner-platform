@@ -29,6 +29,11 @@ import {
 } from "@/lib/repair-projects/team-logic";
 import type { PostRepairProjectMemberBody } from "@/lib/repair-projects/team-types";
 import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
+import {
+  teamKnowExecutorNote,
+  teamKnowLeadNote,
+  teamKnowModeLabel,
+} from "@/lib/repair-projects/team-know-logic";
 
 type Props = {
   projectId: string;
@@ -290,6 +295,21 @@ export function RepairProjectDetailTeamTab({
           {viewer.isLead
             ? "Каждый исполнитель видит только свою часть проекта и адрес объекта. Если сменить ответственного, этап увидит новый исполнитель, а прежний перестанет его видеть."
             : "Вы видите заказчика, адрес и свою часть. Другие исполнители и их суммы вам не показываются."}
+        </small>
+      </section>
+
+      <section className="panel stack" data-testid="rt-know-panel">
+        <div className="row between">
+          <h3>Подсказки и рекомендации</h3>
+          <RtPill>{teamKnowModeLabel(r.team?.customer?.know)}</RtPill>
+        </div>
+        <small className="muted">
+          {viewer.isLead
+            ? teamKnowLeadNote(r.team?.customer?.know ?? "peers")
+            : teamKnowExecutorNote(
+                r.members.find((m) => m.role === "lead")?.displayName ?? "ведущий",
+                r.team?.customer?.know ?? "peers",
+              )}
         </small>
       </section>
 

@@ -7,12 +7,14 @@ import { RepairProjectPublicChrome } from "@/components/repair-projects/public/R
 import { RemcardApiError } from "@/lib/api-client";
 import {
   buildPublicMaterialReplyBody,
+  MATERIAL_PUBLIC_DECLINE_REASONS,
   REPLY_READY_DAY_OPTIONS,
   REPLY_STOCK_OPTIONS,
+  materialPublicPriceLabel,
   type PublicReplyLineDraft,
 } from "@/lib/repair-projects/material-reply-logic";
 import { fetchPublicMaterialRequest, postPublicMaterialRequestReply } from "@/lib/repair-projects/api";
-import { formatRub } from "@/lib/repair-projects/format";
+import { formatIsoDateRu, formatRub } from "@/lib/repair-projects/format";
 import type { MaterialRequestPublicSheet } from "@/lib/repair-projects/purchase-types";
 import "@/components/repair-projects/repair-projects.global.css";
 
@@ -176,7 +178,9 @@ export function RepairProjectMaterialRequestPublicView({ token }: Props) {
       <RepairProjectPublicChrome foot={FOOT}>
         <div className="stack" data-testid="rt-mr-public-sent">
           <h1>Ответ отправлен</h1>
-          <p>Специалист увидит ваши цены и срок в кабинете и в боте RemCard PROF.</p>
+          <p>
+            Ответ отправлен. Специалист увидит его в заявке и в боте RemCard PROF (демо).
+          </p>
         </div>
       </RepairProjectPublicChrome>
     );
@@ -191,14 +195,15 @@ export function RepairProjectMaterialRequestPublicView({ token }: Props) {
       <header className="panel stack rt-mr-public-head">
         <h1>Заявка на материалы № {sheet.number}</h1>
         <small>
-          {sheet.projectName} · {sheet.stageName} · {sheet.date}
+          {sheet.projectName} · {sheet.stageName} ·{" "}
+          {formatIsoDateRu(sheet.date) ?? sheet.date}
         </small>
         <p className="muted">{sheet.disclaimer}</p>
       </header>
 
       <div className="rt-mr-public-grid">
         <section className="panel stack" data-testid="rt-mr-sheet">
-          <h2>Что нужно</h2>
+          <h2>Что просил специалист</h2>
           <table className="rt-req-table">
             <tbody>
               {groups.map((g) => (
@@ -228,7 +233,7 @@ export function RepairProjectMaterialRequestPublicView({ token }: Props) {
             </div>
             <div>
               <dt>Нужно к</dt>
-              <dd>{sheet.needDate ?? "—"}</dd>
+              <dd>{formatIsoDateRu(sheet.needDate) ?? sheet.needDate ?? "—"}</dd>
             </div>
             <div>
               <dt>Получение</dt>
@@ -289,7 +294,7 @@ export function RepairProjectMaterialRequestPublicView({ token }: Props) {
                           <small>{p.qty ?? "количество не указано"}</small>
                         </div>
                         <label className="rt-mr-price">
-                          <span>Цена за ед., ₽</span>
+                          <span>{materialPublicPriceLabel(p.qty)}</span>
                           <input
                             type="text"
                             inputMode="numeric"
@@ -359,15 +364,30 @@ export function RepairProjectMaterialRequestPublicView({ token }: Props) {
                 </div>
               ))
             : (
-              <label className="field">
-                Причина отказа
-                <textarea
-                  rows={2}
-                  maxLength={200}
-                  value={declineReason}
-                  onChange={(e) => setDeclineReason(e.target.value)}
-                />
-              </label>
+              <div className="stack">
+                <p className="small">Специалист увидит, что вы не участвуете, и причину.</p>
+                <div className="row">
+                  {MATERIAL_PUBLIC_DECLINE_REASONS.map((reason) => (
+                    <button
+                      key={reason}
+                      type="button"
+                      className={`rt-chip${declineReason === reason ? " is-on" : ""}`}
+                      onClick={() => setDeclineReason(reason)}
+                    >
+                      {reason}
+                    </button>
+                  ))}
+                </div>
+                <label className="field">
+                  Причина отказа
+                  <textarea
+                    rows={2}
+                    maxLength={200}
+                    value={declineReason}
+                    onChange={(e) => setDeclineReason(e.target.value)}
+                  />
+                </label>
+              </div>
             )}
 
           {!declineMode ? (
@@ -447,7 +467,7 @@ export function RepairProjectMaterialRequestPublicView({ token }: Props) {
               data-testid="rt-mr-decline"
               onClick={() => setDeclineMode((v) => !v)}
             >
-              {declineMode ? "Вернуться к ценам" : "Не можем поставить"}
+              {declineMode ? "Отмена" : "Отказаться"}
             </RtButton>
           </div>
           <small>

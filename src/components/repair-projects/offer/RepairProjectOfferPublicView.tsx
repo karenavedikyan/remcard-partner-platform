@@ -283,6 +283,11 @@ export function RepairProjectOfferPublicView({ token }: Props) {
                   </RtButton>
                 </div>
               ) : null}
+              {sheet.status === "sent" && !editingChanges ? (
+                <small className="rt-offer-legal">
+                  Это не заключение договора — исполнитель свяжется для осмотра и договора.
+                </small>
+              ) : null}
               {canAnswer(sheet.status, editingChanges) ? (
                 <>
                   <label className="field">

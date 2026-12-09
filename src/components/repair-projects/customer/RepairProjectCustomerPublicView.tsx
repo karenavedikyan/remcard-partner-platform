@@ -8,7 +8,12 @@ import {
   publicCustomerExtras,
   publicStageAwaitingCustomer,
   publicStageStepSuffix,
+  publicCustomerExtraMeta,
   publicCustomerHeroSubtitle,
+  publicCustomerIntro,
+  publicCustomerKpiFinish,
+  publicCustomerKpiTasks,
+  publicCustomerStageReviewIntro,
   publicStagesDoneCount,
 } from "@/lib/repair-projects/customer-public-logic";
 import {
@@ -99,7 +104,8 @@ export function RepairProjectCustomerPublicView({ token, cityLabelById }: Props)
         <section className="kp-gone" data-testid="rt-guest-revoked">
           <h1>Ссылка больше не работает</h1>
           <p className="muted">
-            Исполнитель отозвал эту ссылку. Попросите прислать новую, если вы продолжаете ремонт.
+            Исполнитель отозвал эту ссылку. Если вы ждали отчёт о ремонте, попросите прислать
+            новую ссылку.
           </p>
         </section>
       </RepairProjectPublicChrome>
@@ -127,10 +133,7 @@ export function RepairProjectCustomerPublicView({ token, cityLabelById }: Props)
       <div data-testid="rt-guest-project">
         <div className="pj-head">
           <h1>Ход ремонта</h1>
-          <p>
-            Исполнитель делится с вами ходом работ. Регистрация не нужна: вы видите этапы, фото и
-            расходы, которые он открыл для вас.
-          </p>
+          <p>{publicCustomerIntro(sheet)}</p>
         </div>
 
         <section className="pj-card" data-testid="pj-summary">
@@ -158,12 +161,12 @@ export function RepairProjectCustomerPublicView({ token, cityLabelById }: Props)
               </strong>
             </div>
             <div>
-              <small>По смете</small>
-              <strong>{formatRub(sheet.totals.planBase)}</strong>
+              <small>Задачи</small>
+              <strong>{publicCustomerKpiTasks(sheet)}</strong>
             </div>
             <div>
-              <small>Итого</small>
-              <strong>{formatRub(sheet.totals.grandTotal)}</strong>
+              <small>Срок</small>
+              <strong>{publicCustomerKpiFinish(sheet)}</strong>
             </div>
           </div>
         </section>
@@ -175,9 +178,7 @@ export function RepairProjectCustomerPublicView({ token, cityLabelById }: Props)
               Ждёт вашего ответа
             </span>
             <h2>Этап «{pendingStage.name}»</h2>
-            <p>
-              Посмотрите фото и расходы ниже и примите этап или верните его с замечаниями.
-            </p>
+            <p>{publicCustomerStageReviewIntro(sheet, pendingStage)}</p>
             {pendingStage.photos.length ? (
               <div className="pj-photos">
                 {pendingStage.photos.map((p, index) => (
@@ -307,9 +308,7 @@ export function RepairProjectCustomerPublicView({ token, cityLabelById }: Props)
                 <div className="pj-row">
                   <div>
                     <b>{x.title}</b>
-                    <small>
-                      Этап «{x.stageName}» · {formatIsoDateRu(x.sentAt.slice(0, 10)) ?? ""}
-                    </small>
+                    <small>{publicCustomerExtraMeta(sheet, x)}</small>
                   </div>
                   <span className="pj-sum">{formatRub(x.sum)}</span>
                 </div>

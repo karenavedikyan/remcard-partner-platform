@@ -25,7 +25,11 @@ const STEPS: Array<{ icon: ReactNode; title: string; note: string }> = [
   },
 ];
 
-export function RepairProjectsOnboarding() {
+type Props = {
+  onDemo?: () => void;
+};
+
+export function RepairProjectsOnboarding({ onDemo }: Props) {
   return (
     <section className="es rt-es" data-testid="rt-empty">
       <div className="es-hero">
@@ -62,6 +66,11 @@ export function RepairProjectsOnboarding() {
       </ol>
       <div className="es-foot">
         <span>Раздел бесплатный и доступен сразу после регистрации.</span>
+        {onDemo ? (
+          <button type="button" className="linkbtn" data-testid="es-show-demo" onClick={onDemo}>
+            Посмотреть на примере
+          </button>
+        ) : null}
       </div>
     </section>
   );

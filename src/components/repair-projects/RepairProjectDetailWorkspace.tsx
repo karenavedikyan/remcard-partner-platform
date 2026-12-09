@@ -242,7 +242,16 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
             />
           ) : (
             <div className="stack rt-tabbody" data-testid="rt-tab-body-stages">
-              <RepairProjectStagesTab r={data.r} viewer={data.viewer} navigator={navigator} />
+              <RepairProjectStagesTab
+                r={data.r}
+                viewer={data.viewer}
+                navigator={navigator}
+                onEditMyStages={() =>
+                  setSayMessage(
+                    "Откроется тот же выбор этапов и работ, что при создании проекта.",
+                  )
+                }
+              />
             </div>
           )}
         </>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RtPill } from "@/components/repair-projects/RtPill";
 import { RtProgressBar } from "@/components/repair-projects/RtProgressBar";
@@ -20,9 +21,10 @@ type Props = {
   r: RepairProjectRoute;
   viewer: RepairProjectViewer;
   navigator: RepairNavigatorRef;
+  onEditMyStages?: () => void;
 };
 
-export function RepairProjectStagesTab({ r, viewer, navigator }: Props) {
+export function RepairProjectStagesTab({ r, viewer, navigator, onEditMyStages }: Props) {
   const leadId = r.members.find((m) => m.role === "lead")?.id ?? viewer.memberId;
 
   return (
@@ -32,6 +34,17 @@ export function RepairProjectStagesTab({ r, viewer, navigator }: Props) {
           Мои этапы — часть проекта, за которую отвечаете вы. Внутри этапа видно, кто делает каждую
           работу.
         </p>
+        {r.state !== "done" && viewer.isLead && onEditMyStages ? (
+          <RtButton
+            type="button"
+            className="rt-btn-sm"
+            data-testid="rt-stages-edit-mine"
+            onClick={onEditMyStages}
+          >
+            <RtIconByName name="pencil" />
+            Изменить мои этапы
+          </RtButton>
+        ) : null}
       </div>
       <div className="rt-stagelist">
         {r.stages.map((st) => {
