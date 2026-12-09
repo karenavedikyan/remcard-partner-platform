@@ -1,5 +1,10 @@
 /** M4.1 — команда, поручения, доска задач (контракт navigator ea3e7546). */
 
+import type {
+  RepairProjectWorkerLink,
+  TasksBoardMemberHint,
+} from "@/lib/repair-projects/worker-types";
+
 export type TeamMemberAccess = "in_remcard" | "invited" | "by_link" | "leads";
 export type TeamMemberRole = "lead" | "executor" | "observer";
 export type TeamMemberStatus = "active" | "invited" | "removed";
@@ -15,6 +20,9 @@ export type RepairProjectTeamMemberRow = {
   scopeStageL1Ids: string[];
   access: TeamMemberAccess;
   accessLabel: string;
+  workerLink?: RepairProjectWorkerLink | null;
+  /** Мастер нажал «Сообщить, что готово» на публичной странице. */
+  workerReadyAt?: string | null;
 };
 
 export type RepairProjectTeamBlock = {
@@ -85,4 +93,6 @@ export type RepairProjectTasksBoardResponse = {
   summary: { open: number };
   myTasksCount: number;
   groups: RepairProjectTaskBoardGroup[];
+  /** Для «Напомнить» по исполнителям (доступ и ссылка мастера). */
+  memberHints?: TasksBoardMemberHint[];
 };

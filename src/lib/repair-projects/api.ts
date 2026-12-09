@@ -79,6 +79,7 @@ import type {
   TasksBoardScope,
   TasksDueFilter,
 } from "@/lib/repair-projects/team-types";
+import type { RepairProjectWorkerLinkResponse } from "@/lib/repair-projects/worker-types";
 import {
   mapCalculatorWire,
   mapEstimateWire,
@@ -916,6 +917,58 @@ export function mergeProgressLinkIntoDetail(
     r: {
       ...detail.r,
       progressLink: link,
+    },
+  };
+}
+
+const teamMemberBase = (projectId: string, memberId: string) =>
+  `/api/pro/repair-projects/${encodeURIComponent(projectId)}/team/${encodeURIComponent(memberId)}`;
+
+export async function postRepairProjectWorkerLink(
+  projectId: string,
+  memberId: string,
+): Promise<RepairProjectWorkerLinkResponse> {
+  return remcardFetch<RepairProjectWorkerLinkResponse>(
+    `${teamMemberBase(projectId, memberId)}/worker-link`,
+    { method: "POST", body: {} },
+  );
+}
+
+export async function postRepairProjectWorkerLinkRevoke(
+  projectId: string,
+  memberId: string,
+): Promise<RepairProjectWorkerLinkResponse> {
+  return remcardFetch<RepairProjectWorkerLinkResponse>(
+    `${teamMemberBase(projectId, memberId)}/worker-link/revoke`,
+    { method: "POST", body: {} },
+  );
+}
+
+export async function postRepairProjectTeamMemberRemind(
+  projectId: string,
+  memberId: string,
+): Promise<RepairProjectSimpleOk> {
+  return remcardFetch<RepairProjectSimpleOk>(`${teamMemberBase(projectId, memberId)}/remind`, {
+    method: "POST",
+    body: {},
+  });
+}
+
+export function mergeWorkerLinkIntoDetail(
+  detail: RepairProjectDetailResponse,
+  payload: RepairProjectWorkerLinkResponse,
+): RepairProjectDetailResponse {
+  const members = (detail.r.team?.members ?? []).map((m) =>
+    m.id === payload.memberId ? { ...m, workerLink: payload.workerLink } : m,
+  );
+  const patchMember = <T extends { id: string }>(m: T) =>
+    m.id === payload.memberId ? { ...m, workerLink: payload.workerLink } : m;
+  return {
+    ...detail,
+    r: {
+      ...detail.r,
+      members: detail.r.members.map(patchMember),
+      team: detail.r.team ? { ...detail.r.team, members: members.map(patchMember) } : detail.r.team,
     },
   };
 }

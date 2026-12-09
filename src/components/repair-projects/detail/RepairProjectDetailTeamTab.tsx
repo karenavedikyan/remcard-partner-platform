@@ -7,13 +7,18 @@ import { RtPill } from "@/components/repair-projects/RtPill";
 import { RepairProjectAddMemberDialog } from "@/components/repair-projects/team/RepairProjectAddMemberDialog";
 import { RepairProjectAssignDialog } from "@/components/repair-projects/team/RepairProjectAssignDialog";
 import { RepairProjectCustomerLinkDialog } from "@/components/repair-projects/customer/RepairProjectCustomerLinkDialog";
+import { RepairProjectWorkerLinkDialog } from "@/components/repair-projects/worker/RepairProjectWorkerLinkDialog";
 import { repairProjectPublicUrl } from "@/lib/repair-projects/customer-public-ui";
+import { repairProjectWorkerPublicUrl } from "@/lib/repair-projects/worker-public-ui";
 import {
   mergeProgressLinkIntoDetail,
+  mergeWorkerLinkIntoDetail,
   postRepairProjectAssign,
   postRepairProjectMember,
   postRepairProjectProgressLinkRevoke,
   postRepairProjectProgressLinkSend,
+  postRepairProjectWorkerLink,
+  postRepairProjectWorkerLinkRevoke,
 } from "@/lib/repair-projects/api";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
 import {
@@ -68,6 +73,7 @@ export function RepairProjectDetailTeamTab({
   const [assignMemberId, setAssignMemberId] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [workerMemberId, setWorkerMemberId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const canManage = viewer.isLead && r.state !== "done";
@@ -107,6 +113,26 @@ export function RepairProjectDetailTeamTab({
     link?.publicToken && !link.tokenRevokedAt
       ? repairProjectPublicUrl(link.publicToken)
       : "";
+
+  const workerRow = rows.find((row) => row.memberId === workerMemberId);
+  const workerPublicUrl =
+    workerRow?.workerLink?.publicToken && !workerRow.workerLink.tokenRevokedAt
+      ? repairProjectWorkerPublicUrl(workerRow.workerLink.publicToken)
+      : "";
+
+  const ensureWorkerLink = async (memberId: string): Promise<string | null> => {
+    try {
+      const issued = await postRepairProjectWorkerLink(projectId, memberId);
+      onDetailChange(mergeWorkerLinkIntoDetail(detail, issued));
+      const token = issued.workerLink.publicToken;
+      return token && !issued.workerLink.tokenRevokedAt
+        ? repairProjectWorkerPublicUrl(token)
+        : null;
+    } catch {
+      onSay("Не удалось выдать ссылку мастеру.");
+      return null;
+    }
+  };
 
   const ensureCustomerLink = async (): Promise<string | null> => {
     try {
@@ -222,6 +248,22 @@ export function RepairProjectDetailTeamTab({
               </small>
             </div>
             <RtPill tone={accessPillTone(row.access)}>{row.accessLabel}</RtPill>
+            {row.workerReadyAt ? (
+              <RtPill tone="good" data-testid="rt-worker-ready">
+                Готово к проверке
+              </RtPill>
+            ) : null}
+            {canManage && row.access === "by_link" && row.memberId ? (
+              <RtButton
+                variant="ghost"
+                className="rt-btn-sm"
+                data-testid="rt-worker-link"
+                onClick={() => setWorkerMemberId(row.memberId)}
+              >
+                <RtIconByName name="link" />
+                Ссылка мастеру
+              </RtButton>
+            ) : null}
             {canManage && row.canReassign && row.memberId ? (
               <RtButton
                 className="rt-btn-sm"
@@ -287,6 +329,53 @@ export function RepairProjectDetailTeamTab({
         onEnsureUrl={ensureCustomerLink}
         onCopied={() => onSay("Ссылка скопирована.")}
       />
+
+      {workerRow && workerMemberId ? (
+        <RepairProjectWorkerLinkDialog
+          open={!!workerMemberId}
+          busy={busy}
+          memberName={workerRow.name}
+          publicUrl={workerPublicUrl}
+          onClose={() => setWorkerMemberId(null)}
+          onEnsureUrl={() => ensureWorkerLink(workerMemberId)}
+          onCopied={() => onSay("Ссылка скопирована.")}
+          onReissue={
+            canManage
+              ? async () => {
+                  setBusy(true);
+                  try {
+                    const issued = await postRepairProjectWorkerLink(projectId, workerMemberId);
+                    onDetailChange(mergeWorkerLinkIntoDetail(detail, issued));
+                    onSay("Ссылка перевыпущена. Старая перестанет открываться.");
+                  } catch {
+                    onSay("Не удалось перевыпустить ссылку.");
+                  } finally {
+                    setBusy(false);
+                  }
+                }
+              : undefined
+          }
+          onRevoke={
+            canManage && workerPublicUrl
+              ? async () => {
+                  setBusy(true);
+                  try {
+                    const revoked = await postRepairProjectWorkerLinkRevoke(
+                      projectId,
+                      workerMemberId,
+                    );
+                    onDetailChange(mergeWorkerLinkIntoDetail(detail, revoked));
+                    onSay("Ссылка мастера отозвана.");
+                  } catch {
+                    onSay("Не удалось отозвать ссылку.");
+                  } finally {
+                    setBusy(false);
+                  }
+                }
+              : undefined
+          }
+        />
+      ) : null}
     </>
   );
 }
