@@ -16,6 +16,7 @@ import {
   fetchNavigatorRef,
   fetchRepairProjectCalc,
   fetchRepairProjectDetail,
+  postRepairProjectCalcApplyRates,
 } from "@/lib/repair-projects/api";
 import { calcLineRowSum, calcSum } from "@/lib/repair-projects/calc-logic";
 import {
@@ -40,6 +41,7 @@ import {
   SAY_CALC_REPLACE,
   SAY_CALC_RESET,
   SAY_CALC_RESTORE,
+  sayAfterCalcApplyRates,
   sayAfterCalcSend,
   sayAfterCalcVersion,
   sayAfterLineAdd,
@@ -48,7 +50,7 @@ import {
 import type { RepairCalcLineKind, RepairProjectCalcDto } from "@/lib/repair-projects/calc-types";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
 import { formatRub } from "@/lib/repair-projects/format";
-import { repairProjectPath } from "@/lib/repair-projects/routes";
+import { REPAIR_PROJECTS_RATES_HREF, repairProjectPath } from "@/lib/repair-projects/routes";
 import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 
 type Props = {
@@ -179,6 +181,14 @@ function CalcLineGroup({
               ) : (
                 formatCalcNum(x.price)
               )}
+              {x.source === "rate" ? (
+                <small className="rt-line-rate">
+                  ваша расценка ·{" "}
+                  <Link href={REPAIR_PROJECTS_RATES_HREF} className="linkbtn">
+                    Мои расценки
+                  </Link>
+                </small>
+              ) : null}
             </span>
             <span data-l="Сумма" className="rt-line-sum">
               <strong>{formatRub(calcLineRowSum(x.qty, x.price))}</strong>
@@ -376,6 +386,18 @@ export function RepairProjectCalcWorkspace({ projectId, calcId }: Props) {
     );
   };
 
+  const onApplyRates = () => {
+    void postRepairProjectCalcApplyRates(projectId, calc.id)
+      .then((next) => {
+        setCalc(next);
+        const hit = next.lines.filter((line) => line.source === "rate").length;
+        say(sayAfterCalcApplyRates(hit));
+      })
+      .catch((caught) => {
+        say(caught instanceof RemcardApiError ? caught.message : "Не удалось подставить расценки.");
+      });
+  };
+
   const onRestore = () => {
     void mutations.patch({
       source: "calc",
@@ -562,6 +584,10 @@ export function RepairProjectCalcWorkspace({ projectId, calcId }: Props) {
           <div className="rt-calc-tools">
             <small>Весь расчёт</small>
             <div className="row">
+              <RtButton type="button" className="rt-btn-sm" data-testid="rt-calc-rates" onClick={() => onApplyRates()}>
+                <RtIconByName name="tags" />
+                Подставить мои расценки
+              </RtButton>
               <RtButton type="button" variant="ghost" className="rt-btn-sm" onClick={() => onReset()}>
                 <RtIconByName name="rotate-ccw" />
                 Вернуть значения калькулятора
@@ -577,6 +603,10 @@ export function RepairProjectCalcWorkspace({ projectId, calcId }: Props) {
           <div className="rt-calc-tools">
             <small>Весь расчёт</small>
             <div className="row">
+              <RtButton type="button" className="rt-btn-sm" data-testid="rt-calc-rates" onClick={() => onApplyRates()}>
+                <RtIconByName name="tags" />
+                Подставить мои расценки
+              </RtButton>
               {calc.replaced ? (
                 <RtButton type="button" variant="ghost" className="rt-btn-sm" onClick={() => onRestore()}>
                   <RtIconByName name="calculator" />

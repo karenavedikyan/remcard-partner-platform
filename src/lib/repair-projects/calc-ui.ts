@@ -184,6 +184,12 @@ export const SAY_CALC_RESTORE = "Вернули расчёт калькулят�
 export const SAY_CALC_RESET = "Вернули значения калькулятора.";
 export const SAY_CALC_REPLACE = "Расчёт калькулятора убран. Внесите свои материалы и работы.";
 
+export function sayAfterCalcApplyRates(hit: number): string {
+  return hit
+    ? `Подставили ваши расценки: ${hit} ${pluralRu(hit, "строка", "строки", "строк")}.`
+    : "Совпадений с «Моими расценками» нет. Добавьте расценки на эти работы.";
+}
+
 export function formatVersionHistoryDate(iso: string): string {
   return formatIsoDateRu(iso.slice(0, 10)) ?? iso.slice(0, 10);
 }
