@@ -133,6 +133,18 @@ export function RepairProjectsTasksWorkspace({ pageEyebrow }: Props) {
     [filtered],
   );
 
+  const doneTasks = useMemo(() => {
+    if (due) return [];
+    return allRows
+      .filter((t) => {
+        if (!t.done) return false;
+        if (route && t.projectId !== route) return false;
+        if (who && t.who !== who && t.whoMemberId !== who) return false;
+        return true;
+      })
+      .sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999"));
+  }, [allRows, due, route, who]);
+
   const openBase = useMemo(
     () =>
       allRows.filter((t) => {
@@ -177,6 +189,18 @@ export function RepairProjectsTasksWorkspace({ pageEyebrow }: Props) {
                     Исполнитель · {sumLineForOpenTasks(open.filter((t) => t.who === name), todayIso)}
                   </small>
                 </div>
+                <RtButton
+                  type="button"
+                  variant="ghost"
+                  className="rt-btn-sm"
+                  data-testid="rt-task-remind"
+                  aria-label={`Напомнить: ${name}`}
+                  disabled
+                  title="Напоминание в бот PROF — после API бэкенда"
+                >
+                  <RtIconByName name="bell-ring" />
+                  <span>Напомнить</span>
+                </RtButton>
               </>
             ),
           }))
@@ -391,8 +415,27 @@ export function RepairProjectsTasksWorkspace({ pageEyebrow }: Props) {
           </p>
         ) : null}
       </section>
+      {doneTasks.length ? (
+        <details className="rt-history panel">
+          <summary>Выполнено · {doneTasks.length}</summary>
+          <div className="rt-tasks">
+            {doneTasks.map((task) => (
+              <TaskBoardRow
+                key={task.taskId}
+                task={task}
+                metaParts={metaFor(task)}
+                dueSuffix={taskBoardDueSuffix(task.due)}
+                stageL1Id={stageL1(task)}
+                busy={busyTask === task.taskId}
+                onToggleDone={toggleDone}
+              />
+            ))}
+          </div>
+        </details>
+      ) : null}
       <small className="muted">
-        Здесь собраны задачи со всех проектов. Отметка выполнения сохраняется в этапе.
+        Здесь собраны задачи со всех проектов. Поручения приходят и в бот RemCard PROF:
+        исполнитель может отметить задачу выполненной прямо оттуда.
       </small>
     </RepairProjectsPageChrome>
   );
