@@ -74,8 +74,10 @@ import type {
 import type {
   PatchRepairProjectRateBody,
   PostRepairProjectRateBody,
-  PostRepairProjectRatesImportBody,
   PostRepairProjectRatesIntegrationBody,
+  RepairProjectRateDto,
+  RepairProjectRatesImportCommitResponse,
+  RepairProjectRatesImportPreviewResponse,
   RepairProjectRatesIntegrationDto,
   RepairProjectRatesResponse,
 } from "@/lib/repair-projects/rates-types";
@@ -347,8 +349,8 @@ export async function fetchRepairProjectRates(): Promise<RepairProjectRatesRespo
 
 export async function postRepairProjectRate(
   body: PostRepairProjectRateBody,
-): Promise<RepairProjectRatesResponse> {
-  return remcardFetch<RepairProjectRatesResponse>(REPAIR_PROJECT_RATES_PATH, {
+): Promise<RepairProjectRateDto> {
+  return remcardFetch<RepairProjectRateDto>(REPAIR_PROJECT_RATES_PATH, {
     method: "POST",
     body,
   });
@@ -357,40 +359,78 @@ export async function postRepairProjectRate(
 export async function patchRepairProjectRate(
   rateId: string,
   body: PatchRepairProjectRateBody,
-): Promise<RepairProjectRatesResponse> {
-  return remcardFetch<RepairProjectRatesResponse>(
+): Promise<RepairProjectRateDto> {
+  return remcardFetch<RepairProjectRateDto>(
     `${REPAIR_PROJECT_RATES_PATH}/${encodeURIComponent(rateId)}`,
     { method: "PATCH", body },
   );
 }
 
-export async function deleteRepairProjectRate(rateId: string): Promise<RepairProjectRatesResponse> {
-  return remcardFetch<RepairProjectRatesResponse>(
+export async function deleteRepairProjectRate(rateId: string): Promise<{ ok: true }> {
+  return remcardFetch<{ ok: true }>(
     `${REPAIR_PROJECT_RATES_PATH}/${encodeURIComponent(rateId)}`,
     { method: "DELETE" },
   );
 }
 
-export async function postRepairProjectRatesImport(
-  body: PostRepairProjectRatesImportBody,
-): Promise<RepairProjectRatesResponse> {
-  return remcardFetch<RepairProjectRatesResponse>(`${REPAIR_PROJECT_RATES_PATH}/import`, {
-    method: "POST",
-    body,
-  });
+async function postRepairProjectRatesImportMode(
+  file: File,
+  mode: "preview" | "commit",
+): Promise<RepairProjectRatesImportPreviewResponse | RepairProjectRatesImportCommitResponse> {
+  const formData = new FormData();
+  formData.append("file", file, file.name);
+  const path = `/api/remcard${REPAIR_PROJECT_RATES_PATH}/import?mode=${mode}`;
+  const res = await fetch(path, { method: "POST", body: formData, credentials: "include" });
+  if (!res.ok) {
+    let errorBody: { error?: string; message?: string } | null = null;
+    try {
+      const text = await res.text();
+      errorBody = text ? (JSON.parse(text) as { error?: string }) : null;
+    } catch {
+      // ignore
+    }
+    throw new RemcardApiError(
+      res.status,
+      errorBody?.error?.trim() || errorBody?.message?.trim() || "Не удалось загрузить файл",
+      errorBody,
+    );
+  }
+  return res.json() as Promise<
+    RepairProjectRatesImportPreviewResponse | RepairProjectRatesImportCommitResponse
+  >;
+}
+
+export async function postRepairProjectRatesImportPreview(
+  file: File,
+): Promise<RepairProjectRatesImportPreviewResponse> {
+  return postRepairProjectRatesImportMode(file, "preview") as Promise<RepairProjectRatesImportPreviewResponse>;
+}
+
+export async function postRepairProjectRatesImportCommit(
+  file: File,
+): Promise<RepairProjectRatesImportCommitResponse> {
+  return postRepairProjectRatesImportMode(file, "commit") as Promise<RepairProjectRatesImportCommitResponse>;
+}
+
+export function repairProjectRatesTemplateHref(): string {
+  return `/api/remcard${REPAIR_PROJECT_RATES_PATH}/template`;
+}
+
+export function repairProjectRatesExportHref(format: "csv" | "xlsx" = "csv"): string {
+  return `/api/remcard${REPAIR_PROJECT_RATES_PATH}/export?format=${format}`;
 }
 
 export async function postRepairProjectRatesIntegration(
   body: PostRepairProjectRatesIntegrationBody,
-): Promise<{ integration: RepairProjectRatesIntegrationDto }> {
-  return remcardFetch<{ integration: RepairProjectRatesIntegrationDto }>(
-    `${REPAIR_PROJECT_RATES_PATH}/integration`,
+): Promise<RepairProjectRatesIntegrationDto> {
+  return remcardFetch<RepairProjectRatesIntegrationDto>(
+    `${REPAIR_PROJECT_RATES_PATH}/integration-request`,
     { method: "POST", body },
   );
 }
 
-export async function deleteRepairProjectRatesIntegration(): Promise<{ integration: null }> {
-  return remcardFetch<{ integration: null }>(`${REPAIR_PROJECT_RATES_PATH}/integration`, {
+export async function deleteRepairProjectRatesIntegration(): Promise<{ ok: true }> {
+  return remcardFetch<{ ok: true }>(`${REPAIR_PROJECT_RATES_PATH}/integration-request`, {
     method: "DELETE",
   });
 }

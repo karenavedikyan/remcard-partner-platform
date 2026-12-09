@@ -18,20 +18,15 @@ import {
   fetchRepairProjects,
   patchRepairProjectRate,
   postRepairProjectRate,
-  postRepairProjectRatesImport,
+  postRepairProjectRatesImportCommit,
+  postRepairProjectRatesImportPreview,
   postRepairProjectRatesIntegration,
+  repairProjectRatesExportHref,
+  repairProjectRatesTemplateHref,
 } from "@/lib/repair-projects/api";
 import { parseCalcDecimal } from "@/lib/repair-projects/calc-ui";
 import { pluralRu } from "@/lib/repair-projects/format";
-import {
-  analyzeRateImportTable,
-  buildRatesExportCsv,
-  downloadTextFile,
-  RATES_INTEGRATION_OPTIONS,
-  RATES_TEMPLATE_HREF,
-  validateRatesSpreadsheetFile,
-} from "@/lib/repair-projects/rates-logic";
-import { readRatesSpreadsheetFile } from "@/lib/repair-projects/rates-spreadsheet";
+import { RATES_INTEGRATION_OPTIONS, validateRatesSpreadsheetFile } from "@/lib/repair-projects/rates-logic";
 import type {
   RateImportPreviewRow,
   RepairProjectRateDto,
@@ -45,17 +40,47 @@ type Props = {
 };
 
 type ImportState = {
+  file: File;
   fileName: string;
   rows: RateImportPreviewRow[];
   expanded: boolean;
 };
+
+function mergeRateIntoScreen(
+  screen: RepairProjectRatesResponse,
+  rate: RepairProjectRateDto,
+): RepairProjectRatesResponse {
+  const index = screen.rates.findIndex((row) => row.id === rate.id);
+  const rates =
+    index >= 0
+      ? screen.rates.map((row, i) => (i === index ? rate : row))
+      : [...screen.rates, rate];
+  return { ...screen, rates, count: rates.length };
+}
+
+function removeRateFromScreen(
+  screen: RepairProjectRatesResponse,
+  rateId: string,
+): RepairProjectRatesResponse {
+  const rates = screen.rates.filter((row) => row.id !== rateId);
+  return { ...screen, rates, count: rates.length };
+}
+
+function rateWorkSubtitle(rate: RepairProjectRateDto): string {
+  return rate.workName?.trim() || "Свой вид работ";
+}
+
+function wholeRubles(raw: string): number | null {
+  const parsed = parseCalcDecimal(raw);
+  if (parsed == null || parsed <= 0) return null;
+  return Math.round(parsed);
+}
 
 export function RepairProjectsRatesWorkspace({ pageEyebrow }: Props) {
   const [listMeta, setListMeta] = useState<RepairProjectListResponse | null>(null);
   const [screen, setScreen] = useState<RepairProjectRatesResponse | null>(null);
   const [importState, setImportState] = useState<ImportState | null>(null);
   const [importErr, setImportErr] = useState("");
-  const [freshIds, setFreshIds] = useState<string[]>([]);
   const [sayMessage, setSayMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [integOpen, setIntegOpen] = useState(false);
@@ -70,7 +95,6 @@ export function RepairProjectsRatesWorkspace({ pageEyebrow }: Props) {
     const [list, data] = await Promise.all([fetchRepairProjects(), fetchRepairProjectRates()]);
     setListMeta(list);
     setScreen(data);
-    if (data.freshIds?.length) setFreshIds(data.freshIds);
   }, []);
 
   useEffect(() => {
@@ -81,19 +105,7 @@ export function RepairProjectsRatesWorkspace({ pageEyebrow }: Props) {
   }, [load, say]);
 
   const rates = screen?.rates ?? [];
-  const works = screen?.works ?? [];
-  const integration = screen?.integration ?? null;
-
-  const workSubtitle = useCallback(
-    (rate: RepairProjectRateDto) => {
-      if (rate.workId) {
-        const w = works.find((x) => x.id === rate.workId);
-        if (w) return w.name;
-      }
-      return rate.workName || "Свой вид работ";
-    },
-    [works],
-  );
+  const integrationRequest = screen?.integrationRequest ?? null;
 
   const onFile = useCallback(
     async (file: File) => {
@@ -103,10 +115,10 @@ export function RepairProjectsRatesWorkspace({ pageEyebrow }: Props) {
         setImportState(null);
         return;
       }
+      setBusy(true);
       try {
-        const table = await readRatesSpreadsheetFile(file);
-        const rows = analyzeRateImportTable(table, rates, works);
-        if (!rows.length) {
+        const data = await postRepairProjectRatesImportPreview(file);
+        if (!data.rows.length) {
           setImportErr(
             "В файле не нашли строк с расценками. Проверьте, что данные на первом листе, как в шаблоне.",
           );
@@ -114,39 +126,39 @@ export function RepairProjectsRatesWorkspace({ pageEyebrow }: Props) {
           return;
         }
         setImportErr("");
-        setImportState({ fileName: file.name, rows, expanded: false });
-      } catch {
+        setImportState({
+          file,
+          fileName: data.fileName || file.name,
+          rows: data.rows,
+          expanded: false,
+        });
+      } catch (caught) {
         setImportErr(
-          "Не удалось прочитать файл. Сохраните его как .xlsx или .csv по шаблону и загрузите снова.",
+          caught instanceof RemcardApiError
+            ? caught.message
+            : "Не удалось прочитать файл. Сохраните его как .xlsx или .csv по шаблону и загрузите снова.",
         );
         setImportState(null);
+      } finally {
+        setBusy(false);
       }
     },
-    [rates, works],
+    [],
   );
 
   const applyImport = async () => {
     if (!importState) return;
-    const payload = importState.rows
-      .filter((row) => row.status === "new" || row.status === "upd")
-      .map((row) => ({
-        name: row.name,
-        unit: row.unit,
-        price: row.price,
-        workId: row.workId,
-        workName: row.workName,
-        existingId: row.existingId,
-      }));
-    if (!payload.length) return;
     setBusy(true);
     try {
-      const data = await postRepairProjectRatesImport({ rows: payload });
-      setScreen(data);
-      setFreshIds(data.freshIds ?? []);
+      const data = await postRepairProjectRatesImportCommit(importState.file);
+      setScreen((prev) =>
+        prev
+          ? { ...prev, rates: data.rates, count: data.rates.length }
+          : { scope: "user", rates: data.rates, count: data.rates.length, max: 2000, integrationRequest: null },
+      );
       setImportState(null);
-      const add = importState.rows.filter((x) => x.status === "new").length;
-      const upd = importState.rows.filter((x) => x.status === "upd").length;
-      say(`Расценки загружены: добавлено ${add}, обновлено ${upd}.`);
+      const { added, updated } = data.applied;
+      say(`Расценки загружены: добавлено ${added}, обновлено ${updated}.`);
     } catch (caught) {
       say(caught instanceof RemcardApiError ? caught.message : "Не удалось загрузить расценки.");
     } finally {
@@ -157,8 +169,8 @@ export function RepairProjectsRatesWorkspace({ pageEyebrow }: Props) {
   const enqueuePrice = (rateId: string, price: number) => {
     priceQueue.current = priceQueue.current.then(async () => {
       try {
-        const data = await patchRepairProjectRate(rateId, { price });
-        setScreen(data);
+        const updated = await patchRepairProjectRate(rateId, { price });
+        setScreen((prev) => (prev ? mergeRateIntoScreen(prev, updated) : prev));
       } catch (caught) {
         say(caught instanceof RemcardApiError ? caught.message : "Не удалось сохранить цену.");
       }
@@ -170,20 +182,19 @@ export function RepairProjectsRatesWorkspace({ pageEyebrow }: Props) {
     const form = new FormData(event.currentTarget);
     const name = String(form.get("name") ?? "").trim();
     const unit = String(form.get("unit") ?? "").trim() || "шт";
-    const price = parseCalcDecimal(String(form.get("price") ?? ""));
+    const price = wholeRubles(String(form.get("price") ?? ""));
     if (!name) {
       say("Укажите название работы.");
       return;
     }
-    if (price == null || price <= 0) {
-      say("Укажите цену числом.");
+    if (price == null) {
+      say("Укажите цену целым числом рублей.");
       return;
     }
     setBusy(true);
     void postRepairProjectRate({ name, unit, price })
-      .then((data) => {
-        setScreen(data);
-        setFreshIds(data.freshIds ?? []);
+      .then((created) => {
+        setScreen((prev) => (prev ? mergeRateIntoScreen(prev, created) : prev));
         event.currentTarget.reset();
         say("Расценка добавлена.");
       })
@@ -196,21 +207,11 @@ export function RepairProjectsRatesWorkspace({ pageEyebrow }: Props) {
   const onDelete = (rateId: string) => {
     setBusy(true);
     void deleteRepairProjectRate(rateId)
-      .then(setScreen)
+      .then(() => setScreen((prev) => (prev ? removeRateFromScreen(prev, rateId) : prev)))
       .catch((caught) => {
         say(caught instanceof RemcardApiError ? caught.message : "Не удалось удалить расценку.");
       })
       .finally(() => setBusy(false));
-  };
-
-  const onExport = () => {
-    if (!rates.length) return;
-    downloadTextFile(
-      "RemCard-moi-rascenki.csv",
-      buildRatesExportCsv(rates, works),
-      "text/csv;charset=utf-8",
-    );
-    say("Файл с расценками выгружен: его можно править в Excel и загрузить обратно.");
   };
 
   const onIntegrationSubmit = async (
@@ -218,8 +219,8 @@ export function RepairProjectsRatesWorkspace({ pageEyebrow }: Props) {
   ) => {
     setBusy(true);
     try {
-      const { integration: next } = await postRepairProjectRatesIntegration(body);
-      setScreen((prev) => (prev ? { ...prev, integration: next } : prev));
+      const next = await postRepairProjectRatesIntegration(body);
+      setScreen((prev) => (prev ? { ...prev, integrationRequest: next } : prev));
       setIntegOpen(false);
       say("Заявка на интеграцию отправлена.");
     } catch (caught) {
@@ -232,10 +233,7 @@ export function RepairProjectsRatesWorkspace({ pageEyebrow }: Props) {
   const onIntegrationCancel = () => {
     setBusy(true);
     void deleteRepairProjectRatesIntegration()
-      .then(() => {
-        setScreen((prev) => (prev ? { ...prev, integration: null } : prev));
-        say("Заявка на интеграцию отозвана.");
-      })
+      .then(() => setScreen((prev) => (prev ? { ...prev, integrationRequest: null } : prev)))
       .catch((caught) => {
         say(caught instanceof RemcardApiError ? caught.message : "Не удалось отозвать заявку.");
       })
@@ -246,6 +244,11 @@ export function RepairProjectsRatesWorkspace({ pageEyebrow }: Props) {
     () => `${rates.length} ${pluralRu(rates.length, "позиция", "позиции", "позиций")}`,
     [rates.length],
   );
+
+  const integrationLabel =
+    integrationRequest?.programLabel ||
+    RATES_INTEGRATION_OPTIONS.find((opt) => opt.id === integrationRequest?.program)?.label ||
+    integrationRequest?.program;
 
   return (
     <RepairProjectsPageChrome
@@ -280,7 +283,7 @@ export function RepairProjectsRatesWorkspace({ pageEyebrow }: Props) {
           <div className="rt-import-acts">
             <a
               className="btn rt-btn-sm"
-              href={RATES_TEMPLATE_HREF}
+              href={repairProjectRatesTemplateHref()}
               download="RemCard-rascenki-shablon.xlsx"
               data-testid="rt-rate-template"
             >
@@ -295,9 +298,14 @@ export function RepairProjectsRatesWorkspace({ pageEyebrow }: Props) {
               <>
                 {" "}
                 ·{" "}
-                <button type="button" className="linkbtn" data-testid="rt-rate-export" onClick={onExport}>
+                <a
+                  className="linkbtn"
+                  href={repairProjectRatesExportHref("csv")}
+                  download
+                  data-testid="rt-rate-export"
+                >
                   Выгрузить мои расценки
-                </button>
+                </a>
               </>
             ) : null}
           </p>
@@ -331,13 +339,10 @@ export function RepairProjectsRatesWorkspace({ pageEyebrow }: Props) {
             <span />
           </div>
           {rates.map((rate) => (
-            <div
-              key={rate.id}
-              className={`rt-line-row rt-rate-row${freshIds.includes(rate.id) ? " is-fresh" : ""}`}
-            >
+            <div key={rate.id} className="rt-line-row rt-rate-row">
               <span data-l="Работа">
                 <strong>{rate.name}</strong>
-                <small>{workSubtitle(rate)}</small>
+                <small>{rateWorkSubtitle(rate)}</small>
               </span>
               <span data-l="Ед.">{rate.unit}</span>
               <span data-l="Цена, ₽">
@@ -348,8 +353,8 @@ export function RepairProjectsRatesWorkspace({ pageEyebrow }: Props) {
                   value={String(rate.price)}
                   aria-label={`Цена, ${rate.name}`}
                   onValueChange={(raw) => {
-                    const price = parseCalcDecimal(raw);
-                    if (price == null || price <= 0) return;
+                    const price = wholeRubles(raw);
+                    if (price == null) return;
                     enqueuePrice(rate.id, price);
                   }}
                 />
@@ -397,15 +402,13 @@ export function RepairProjectsRatesWorkspace({ pageEyebrow }: Props) {
         </div>
       </section>
 
-      <div className={`rt-integ${integration ? " is-done" : ""}`} data-testid="rt-integ">
-        <RtIconByName name={integration ? "circle-check" : "plug"} />
-        {integration ? (
+      <div className={`rt-integ${integrationRequest ? " is-done" : ""}`} data-testid="rt-integ">
+        <RtIconByName name={integrationRequest ? "circle-check" : "plug"} />
+        {integrationRequest ? (
           <>
             <span className="rt-integ-text" data-testid="rt-integ-done">
-              <strong>Заявка на интеграцию отправлена · {integration.programLabel}</strong>
-              <small>
-                Менеджер RemCard свяжется с вами: {integration.contact}
-              </small>
+              <strong>Заявка на интеграцию отправлена · {integrationLabel}</strong>
+              <small>Менеджер RemCard свяжется с вами: {integrationRequest.contact}</small>
             </span>
             <button type="button" className="linkbtn" disabled={busy} onClick={onIntegrationCancel}>
               Отозвать

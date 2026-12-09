@@ -232,8 +232,16 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
       pattern: /^\/api\/pro\/repair-projects\/rates\/import$/,
     },
     {
+      methods: new Set(["GET"]),
+      pattern: /^\/api\/pro\/repair-projects\/rates\/export$/,
+    },
+    {
+      methods: new Set(["GET"]),
+      pattern: /^\/api\/pro\/repair-projects\/rates\/template$/,
+    },
+    {
       methods: new Set(["POST", "DELETE"]),
-      pattern: /^\/api\/pro\/repair-projects\/rates\/integration$/,
+      pattern: /^\/api\/pro\/repair-projects\/rates\/integration-request$/,
     },
     {
       methods: new Set(["GET"]),
