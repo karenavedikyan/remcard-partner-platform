@@ -17,6 +17,7 @@ import { RepairProjectRouteNow } from "@/components/repair-projects/detail/Repai
 import { RepairProjectCalcsTab } from "@/components/repair-projects/calc/RepairProjectCalcsTab";
 import { RepairProjectDetailPurchasesTab } from "@/components/repair-projects/detail/RepairProjectDetailPurchasesTab";
 import { RepairProjectStagesTab } from "@/components/repair-projects/detail/RepairProjectStagesTab";
+import { useRepairProjectsSectionScroll } from "@/lib/repair-projects/useRepairProjectsSectionScroll";
 import { RepairProjectDetailFilesTab } from "@/components/repair-projects/detail/RepairProjectDetailFilesTab";
 import { RepairProjectDetailMoneyTab } from "@/components/repair-projects/detail/RepairProjectDetailMoneyTab";
 import { RepairProjectDetailTeamTab } from "@/components/repair-projects/detail/RepairProjectDetailTeamTab";
@@ -47,6 +48,7 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const tab = repairProjectTabFromParam(searchParams.get("tab"));
+  useRepairProjectsSectionScroll(projectId, tab);
   const createdName = searchParams.get("created");
   const [data, setData] = useState<RepairProjectDetailResponse | null>(null);
   const [calc, setCalc] = useState<RepairCalculatorRef | null>(null);
