@@ -51,6 +51,8 @@ function demoList(): RepairProjectListResponse {
         finishLabel: null,
         doneAt: null,
         myMoves: 2,
+        plan: 1_250_000,
+        spent: 420_000,
       },
       {
         id: "pr-foreign",
@@ -70,6 +72,8 @@ function demoList(): RepairProjectListResponse {
         finishLabel: null,
         doneAt: null,
         myMoves: 0,
+        plan: 0,
+        spent: 0,
       },
       {
         id: "pr-done",
@@ -89,6 +93,8 @@ function demoList(): RepairProjectListResponse {
         finishLabel: null,
         doneAt: "2026-10-14",
         myMoves: 0,
+        plan: 640_000,
+        spent: 640_000,
       },
       {
         id: "pr-estimate",
@@ -108,6 +114,8 @@ function demoList(): RepairProjectListResponse {
         finishLabel: "по расчёту 3–4 месяца",
         doneAt: null,
         myMoves: 0,
+        plan: 210_000,
+        spent: 0,
       },
     ],
   };
@@ -128,7 +136,12 @@ describe("RepairProjectsListWorkspace", () => {
     expect(screen.getByRole("heading", { level: 2, name: /Ведите ремонт объекта/i })).toBeTruthy();
     expect(screen.getByTestId("rt-top-routes")).toBeTruthy();
     expect(screen.getByTestId("rt-top-buys")).toBeTruthy();
-    expect(screen.queryByTestId("es-show-demo")).toBeNull();
+    expect(screen.getByTestId("es-show-demo")).toHaveTextContent("Посмотреть на примере");
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId("es-show-demo"));
+    expect(await screen.findByTestId("rt-list")).toBeTruthy();
+    expect(screen.getByTestId("rt-card-pr-alpha")).toBeTruthy();
+    expect(fetchRepairProjects).toHaveBeenCalledTimes(1);
   });
 
   it("shows list skeleton while loading", () => {

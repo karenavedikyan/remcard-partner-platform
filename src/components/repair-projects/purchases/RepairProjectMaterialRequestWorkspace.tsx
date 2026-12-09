@@ -421,7 +421,7 @@ export function RepairProjectMaterialRequestWorkspace({
                 </span>
                 <div>
                   <strong>Ссылкой</strong>
-                  <small>Для любого продавца: откроет заявку в браузере без регистрации.</small>
+                  <small>Для любого продавца: откроет заявку в браузере и ответит без регистрации.</small>
                 </div>
                 <div className="rt-send-body">
                   <label className="field">

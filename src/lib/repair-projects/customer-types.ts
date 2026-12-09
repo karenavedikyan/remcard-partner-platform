@@ -78,6 +78,12 @@ export type PublicRepairProjectSheetStagePlan = {
   total: number;
 };
 
+export type PublicRepairProjectStageReviewBrief = {
+  submittedAt: string;
+  tasksDone: number;
+  tasksTotal: number;
+};
+
 export type PublicRepairProjectSheetStage = {
   id: string;
   name: string;
@@ -87,6 +93,15 @@ export type PublicRepairProjectSheetStage = {
   extras: PublicRepairProjectSheetExtra[];
   photos: PublicRepairProjectPhoto[];
   expenses: PublicRepairProjectExpense[];
+  /** Текст «сдал этап…» на /p (если есть с бэкенда). */
+  reviewBrief?: PublicRepairProjectStageReviewBrief | null;
+};
+
+export type PublicRepairProjectCustomerKpi = {
+  tasksDone: number;
+  tasksTotal: number;
+  /** ISO date или готовая подпись «до ДД.ММ.ГГГГ». */
+  finishUntil: string | null;
 };
 
 export type PublicRepairProjectSheet = {
@@ -102,6 +117,7 @@ export type PublicRepairProjectSheet = {
   };
   lead?: { name: string } | null;
   stages: PublicRepairProjectSheetStage[];
+  customerKpi?: PublicRepairProjectCustomerKpi | null;
   totals: {
     planBase: number;
     extrasAccepted: number;

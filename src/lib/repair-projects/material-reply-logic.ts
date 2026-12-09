@@ -5,6 +5,25 @@ import type {
   MaterialRequestReplyLine,
 } from "@/lib/repair-projects/purchase-types";
 
+/** Единица из подписи количества («2 шт» → «шт») для заголовка колонки цены на /m. */
+export function materialPublicUnitFromQty(qty: string | null): string {
+  if (!qty?.trim()) return "ед.";
+  const match = qty.trim().match(/[\d\s,.]+\s*(.+)$/u);
+  return match?.[1]?.trim() || "ед.";
+}
+
+export function materialPublicPriceLabel(qty: string | null): string {
+  return `Цена за ${materialPublicUnitFromQty(qty)}, ₽`;
+}
+
+export const MATERIAL_PUBLIC_DECLINE_REASONS = [
+  "Не можем поставить",
+  "Не доставляем по этому адресу",
+  "Не успеем к сроку",
+  "Нет таких товаров",
+  "Другая причина",
+] as const;
+
 export const REPLY_STOCK_OPTIONS = [
   ["yes", "В наличии"],
   ["sub", "Замена"],

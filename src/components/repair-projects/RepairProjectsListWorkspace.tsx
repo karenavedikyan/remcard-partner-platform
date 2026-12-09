@@ -15,6 +15,7 @@ import { RepairProjectsPageChrome } from "@/components/repair-projects/RepairPro
 import { RtIconPlus } from "@/components/repair-projects/RepairProjectIcons";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { Panel } from "@/components/ui/Panel";
+import { REPAIR_PROJECTS_ONBOARDING_DEMO_LIST } from "@/lib/repair-projects/fixtures/onboarding-demo-list";
 
 const FILTER_LABELS: Array<{ key: RepairProjectListFilter; label: string }> = [
   { key: "all", label: "Все" },
@@ -36,6 +37,7 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
   const [filter, setFilter] = useState<RepairProjectListFilter>("all");
   const [data, setData] = useState<RepairProjectListResponse | null>(null);
   const [loadState, setLoadState] = useState<LoadState>("loading");
+  const [demoPreview, setDemoPreview] = useState(false);
 
   const load = useCallback(async () => {
     setLoadState("loading");
@@ -54,10 +56,12 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
     void load();
   }, [load]);
 
-  const projects = data?.projects ?? [];
-  const counts = data?.counts ?? { all: 0, action: 0, active: 0, done: 0 };
+  const showDemoList = demoPreview && loadState === "loaded";
+  const listData = showDemoList ? REPAIR_PROJECTS_ONBOARDING_DEMO_LIST : data;
+  const projects = listData?.projects ?? [];
+  const counts = listData?.counts ?? { all: 0, action: 0, active: 0, done: 0 };
   const filtered = filterRepairProjects(projects, filter);
-  const emptyAll = loadState === "loaded" && projects.length === 0;
+  const emptyAll = loadState === "loaded" && !demoPreview && projects.length === 0;
 
   return (
     <RepairProjectsPageChrome
@@ -78,9 +82,11 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
           </Panel>
         ) : null}
 
-        {loadState === "loaded" && emptyAll ? <RepairProjectsOnboarding /> : null}
+        {loadState === "loaded" && emptyAll ? (
+          <RepairProjectsOnboarding onDemo={() => setDemoPreview(true)} />
+        ) : null}
 
-        {loadState === "loaded" && !emptyAll ? (
+        {loadState === "loaded" && (showDemoList || !emptyAll) ? (
           <>
             <div className="rt-toolbar rt-listbar">
               <div className="rt-chips" role="group" aria-label="Фильтр проектов">

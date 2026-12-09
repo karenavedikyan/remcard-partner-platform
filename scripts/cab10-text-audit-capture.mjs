@@ -66,12 +66,12 @@ function startMock() {
       send(200, {
         sheet: {
           number: "1042",
-          date: "09.12.2026",
+          date: "2026-12-09",
           projectName: "Квартира · Краснодар",
           stageName: "Инженерия",
           workSummary: "Электрика",
           fulfillment: "delivery",
-          needDate: "12.12.2026",
+          needDate: "2026-12-12",
           deliveryAddress: "ул. Примерная, 1",
           comment: null,
           specialistName: "Игорь Волков",
