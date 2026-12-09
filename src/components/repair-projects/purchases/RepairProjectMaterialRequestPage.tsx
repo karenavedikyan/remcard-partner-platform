@@ -15,12 +15,14 @@ type Props = {
   projectId: string;
   stageL1Id: string;
   from?: string;
+  view?: "replies";
 };
 
 export function RepairProjectMaterialRequestPage({
   projectId,
   stageL1Id,
   from,
+  view,
 }: Props) {
   const [detail, setDetail] = useState<RepairProjectDetailResponse | null>(null);
   const stage = detail?.r.stages.find((s) => s.stageL1Id === stageL1Id);
@@ -51,6 +53,7 @@ export function RepairProjectMaterialRequestPage({
         detail={detail}
         backLabel={back.label}
         backHref={back.href}
+        initialView={view === "replies" ? "replies" : "form"}
       />
     </div>
   );

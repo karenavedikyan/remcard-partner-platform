@@ -298,6 +298,8 @@ export function RepairProjectCalcWorkspace({ projectId, calcId }: Props) {
     void refresh();
   }, [refresh]);
 
+  useRepairProjectsSectionScroll(projectId, calcId);
+
   const locked = calc ? isCalcLocked(calc) : false;
   const own = calc ? calcOwnMode(calc) : false;
   const manual = calc?.source === "manual";
@@ -427,8 +429,6 @@ export function RepairProjectCalcWorkspace({ projectId, calcId }: Props) {
       void refresh();
     }
   };
-
-  useRepairProjectsSectionScroll(projectId, calcId);
 
   const sendLabel = viewer.isLead
     ? "Отправить заказчику"

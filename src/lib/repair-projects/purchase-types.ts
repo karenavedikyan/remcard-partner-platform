@@ -46,10 +46,42 @@ export type MaterialRequestLine = {
 export type MaterialRequestStatus =
   | "draft"
   | "sent"
-  | "replied"
-  | "chosen"
+  | "has_replies"
+  | "seller_chosen"
   | "bought"
   | "cancelled";
+
+export type MaterialRequestEvent = { text: string; at: string };
+
+export type MaterialRequestReplyLine = {
+  key: string;
+  price: number;
+  stock: "yes" | "sub" | "no";
+  sub?: string | null;
+  sum: number;
+};
+
+export type MaterialRequestReplyTotals = {
+  goods: number;
+  delivery: number;
+  total: number;
+  inStock: number;
+  positions: number;
+};
+
+export type MaterialRequestReplyDto = {
+  id: string;
+  sellerName: string;
+  via: "link" | "remcard";
+  lines: MaterialRequestReplyLine[];
+  deliveryRub: number | null;
+  readyDays: number | null;
+  note: string | null;
+  declined: boolean;
+  declineReason: string | null;
+  createdAt: string;
+  totals: MaterialRequestReplyTotals;
+};
 
 export type MaterialRequestDto = {
   id: string;
@@ -59,10 +91,46 @@ export type MaterialRequestDto = {
   needDate: string | null;
   comment: string | null;
   lines: MaterialRequestLine[];
+  sentSellerIds: string[];
+  eventLog: MaterialRequestEvent[];
+  replies: MaterialRequestReplyDto[];
+  chosenReplyId: string | null;
+  brief: string;
   touched: boolean;
   sentAt: string | null;
   publicToken: string | null;
   linkRevoked: boolean;
+};
+
+export type MaterialRequestPublicSheetPosition = {
+  key: string;
+  group: string;
+  title: string;
+  qty: string | null;
+};
+
+export type MaterialRequestPublicSheet = {
+  number: string;
+  date: string;
+  projectName: string;
+  stageName: string;
+  workSummary: string;
+  fulfillment: "delivery" | "pickup";
+  needDate: string | null;
+  deliveryAddress: string;
+  comment: string | null;
+  specialistName: string;
+  specialistPhone: string | null;
+  positions: MaterialRequestPublicSheetPosition[];
+  disclaimer: string;
+};
+
+export type PublicMaterialRequestResponse = {
+  sheet: MaterialRequestPublicSheet;
+};
+
+export type PostPublicMaterialReplyResponse = {
+  reply: MaterialRequestReplyDto;
 };
 
 export type MaterialRequestScreenResponse = {

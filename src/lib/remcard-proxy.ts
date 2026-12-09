@@ -405,6 +405,16 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
         /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/stages\/[^/]+\/material-request\/pdf$/,
     },
     {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/stages\/[^/]+\/material-request\/choose$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/stages\/[^/]+\/material-request\/bought$/,
+    },
+    {
       methods: new Set(["GET", "PATCH"]),
       pattern: /^\/api\/pro\/repair-projects\/profile\/offer$/,
     },
@@ -505,6 +515,14 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
       methods: new Set(["PATCH", "DELETE"]),
       pattern:
         /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/files\/[^/]+$/,
+    },
+    {
+      methods: new Set(["GET"]),
+      pattern: /^\/api\/public\/repair-material-requests\/[^/]+$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/public\/repair-material-requests\/[^/]+\/reply$/,
     },
     {
       methods: new Set(["GET"]),

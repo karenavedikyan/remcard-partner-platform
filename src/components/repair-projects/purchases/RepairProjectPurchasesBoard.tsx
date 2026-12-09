@@ -6,6 +6,7 @@ import { RepairProjectPurchaseRow } from "@/components/repair-projects/purchases
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RtPill } from "@/components/repair-projects/RtPill";
+import { materialRequestHasCompare } from "@/lib/repair-projects/material-reply-logic";
 import {
   boardShowLabel,
   canMutatePurchasesLoose,
@@ -236,6 +237,10 @@ export function RepairProjectPurchasesBoard({
           const reqLive = materialRequestLive(req);
           const todoInGroup = g.items.filter((i) => !i.bought).length;
           const showReqOpen = reqLive && req;
+          const showReqCompare =
+            showReqOpen &&
+            materialRequestHasCompare(req.status) &&
+            req.replies.some((r) => !r.declined);
           const showReqCreate =
             !reqLive && todoInGroup > 0 && g.stageStatus !== "done" && role === "lead";
 
@@ -304,7 +309,24 @@ export function RepairProjectPurchasesBoard({
                   ))}
                 </div>
                 <div className="rt-bg-foot">
-                  {showReqOpen ? (
+                  {showReqCompare ? (
+                    <RtButton
+                      type="button"
+                      className="rt-btn-sm"
+                      variant="primary"
+                      data-testid="rt-buys-req-compare"
+                      onClick={() => {
+                        window.location.href = repairProjectMaterialRequestPath(
+                          g.projectId,
+                          g.stageL1Id,
+                          { view: "replies" },
+                        );
+                      }}
+                    >
+                      <RtIconByName name="scale" />
+                      Сравнить ответы · {req.replies.filter((r) => !r.declined).length}
+                    </RtButton>
+                  ) : showReqOpen ? (
                     <RtButton
                       type="button"
                       className="rt-btn-sm"

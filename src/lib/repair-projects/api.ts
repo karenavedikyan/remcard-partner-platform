@@ -38,9 +38,12 @@ import type {
   RepairProjectOfferProfile,
   RepairProjectOfferResponse,
 } from "@/lib/repair-projects/offer-types";
+import type { PublicMaterialReplyBody } from "@/lib/repair-projects/material-reply-logic";
 import type {
   MaterialRequestScreenResponse,
   PostMaterialRequestSendResponse,
+  PostPublicMaterialReplyResponse,
+  PublicMaterialRequestResponse,
   RepairProjectPurchasesBoardResponse,
   StagePurchasesPayload,
   StagePurchasesResponse,
@@ -853,6 +856,7 @@ export type PatchMaterialRequestBody = {
   needDate?: string | null;
   comment?: string | null;
   lines?: Array<{ key: string; qty?: string | null; qtyNumber?: number | null }>;
+  sellerIds?: string[];
 };
 
 export async function patchRepairProjectMaterialRequest(
@@ -891,6 +895,47 @@ export function repairProjectMaterialRequestPdfPath(
   stageId: string,
 ): string {
   return `/api/remcard/api/pro/repair-projects/${encodeURIComponent(projectId)}/stages/${encodeURIComponent(stageId)}/material-request/pdf`;
+}
+
+export async function postRepairProjectMaterialRequestChoose(
+  projectId: string,
+  stageId: string,
+  body: { replyId: string },
+): Promise<{ request: MaterialRequestScreenResponse["request"] }> {
+  return remcardFetch(`${stageBasePath(projectId, stageId)}/material-request/choose`, {
+    method: "POST",
+    body,
+  });
+}
+
+export async function postRepairProjectMaterialRequestBought(
+  projectId: string,
+  stageId: string,
+): Promise<{ request: MaterialRequestScreenResponse["request"] }> {
+  return remcardFetch(`${stageBasePath(projectId, stageId)}/material-request/bought`, {
+    method: "POST",
+    body: {},
+  });
+}
+
+export async function fetchPublicMaterialRequest(
+  token: string,
+  options?: { signal?: AbortSignal },
+): Promise<PublicMaterialRequestResponse> {
+  return remcardFetch(
+    `/api/public/repair-material-requests/${encodeURIComponent(token)}`,
+    { signal: options?.signal },
+  );
+}
+
+export async function postPublicMaterialRequestReply(
+  token: string,
+  body: PublicMaterialReplyBody,
+): Promise<PostPublicMaterialReplyResponse> {
+  return remcardFetch(
+    `/api/public/repair-material-requests/${encodeURIComponent(token)}/reply`,
+    { method: "POST", body },
+  );
 }
 
 export async function fetchRepairProjectsTasksBoard(params?: {

@@ -20,8 +20,8 @@ export const MATERIAL_REQUEST_STATUS: Record<
 > = {
   draft: ["Черновик", ""],
   sent: ["Заявка отправлена", "accent"],
-  replied: ["Есть ответы", "accent"],
-  chosen: ["Продавец выбран", "accent"],
+  has_replies: ["Есть ответы", "accent"],
+  seller_chosen: ["Продавец выбран", "good"],
   bought: ["Куплено", "good"],
   cancelled: ["Отменена", ""],
 };
@@ -95,6 +95,7 @@ export function materialRequestLive(req: MaterialRequestDto | null | undefined):
 }
 
 export function materialRequestBrief(req: MaterialRequestDto): string {
+  if (req.brief?.trim()) return req.brief.trim();
   const n = req.lines.length;
   if (!n) return "Позиции не выбраны";
   return `${n} ${pluralRu(n, "позиция", "позиции", "позиций")} в заявке`;
@@ -132,7 +133,18 @@ export function purchaseApiMessage(err: unknown): string {
   return "Не удалось выполнить операцию";
 }
 
-export function materialRequestPublicUrl(relativeOrAbsolute: string): string {
+export function materialRequestPublicUrl(token: string): string {
+  const path = `/m/${encodeURIComponent(token)}`;
+  if (typeof window !== "undefined" && window.location?.origin) {
+    return `${window.location.origin}${path}`;
+  }
+  return path;
+}
+
+/** @deprecated API send returns `/api/public/...`; показывайте страницу `/m/:token`. */
+export function materialRequestPublicUrlFromApiPath(relativeOrAbsolute: string): string {
+  const m = relativeOrAbsolute.match(/\/repair-material-requests\/([^/?#]+)/);
+  if (m?.[1]) return materialRequestPublicUrl(decodeURIComponent(m[1]));
   if (relativeOrAbsolute.startsWith("http://") || relativeOrAbsolute.startsWith("https://")) {
     return relativeOrAbsolute;
   }

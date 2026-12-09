@@ -3,6 +3,7 @@
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RtPill } from "@/components/repair-projects/RtPill";
+import { materialRequestHasCompare } from "@/lib/repair-projects/material-reply-logic";
 import {
   MATERIAL_REQUEST_STATUS,
   materialRequestBrief,
@@ -16,6 +17,7 @@ type Props = {
   stageDone: boolean;
   canOpen: boolean;
   onOpen: () => void;
+  onCompare?: () => void;
 };
 
 export function RepairProjectReqCard({
@@ -24,9 +26,11 @@ export function RepairProjectReqCard({
   stageDone,
   canOpen,
   onOpen,
+  onCompare,
 }: Props) {
   const made = Boolean(request?.touched);
   const live = materialRequestLive(request);
+  const compare = live && request && materialRequestHasCompare(request.status) && request.replies.length > 0;
   if (!made && (!todoLeft || stageDone)) return null;
 
   const [pillLabel, pillTone] = request
@@ -55,12 +59,16 @@ export function RepairProjectReqCard({
       {canOpen ? (
         <RtButton
           type="button"
-          variant={made ? "default" : "primary"}
+          variant={made && !compare ? "default" : "primary"}
           data-testid="rt-req-open"
-          onClick={onOpen}
+          onClick={compare && onCompare ? onCompare : onOpen}
         >
-          <RtIconByName name={made ? "eye" : "file-plus-2"} />
-          {made ? "Открыть заявку" : "Сформировать заявку"}
+          <RtIconByName name={compare ? "scale" : made ? "eye" : "file-plus-2"} />
+          {compare
+            ? `Сравнить ответы${request!.replies.length ? ` · ${request!.replies.length}` : ""}`
+            : made
+              ? "Открыть заявку"
+              : "Сформировать заявку"}
         </RtButton>
       ) : null}
     </div>

@@ -35,6 +35,7 @@ type Props = {
   viewer: RepairProjectViewer;
   onSay: (message: string | null) => void;
   onOpenRequest: () => void;
+  onCompareRequest?: () => void;
 };
 
 export function RepairProjectStagePurchasesTab({
@@ -43,6 +44,7 @@ export function RepairProjectStagePurchasesTab({
   viewer,
   onSay,
   onOpenRequest,
+  onCompareRequest,
 }: Props) {
   const [purchases, setPurchases] = useState<StagePurchasesPayload | null>(null);
   const [materialRequest, setMaterialRequest] = useState<MaterialRequestDto | null>(null);
@@ -159,6 +161,7 @@ export function RepairProjectStagePurchasesTab({
         stageDone={stage.status === "done"}
         canOpen={canReq}
         onOpen={onOpenRequest}
+        onCompare={onCompareRequest}
       />
 
       <div className="rt-tasks-head" data-testid="rt-buy-head">
