@@ -3,6 +3,7 @@ import type {
   RepairStageExtraWork,
 } from "@/lib/repair-projects/customer-types";
 import type { RepairProjectTeamBlock } from "@/lib/repair-projects/team-types";
+import type { RepairProjectWorkerLink } from "@/lib/repair-projects/worker-types";
 
 /** GET /api/pro/repair-projects/:id — contract M1.3 */
 
@@ -181,6 +182,8 @@ export type RepairProjectMember = {
   scopeStageL1Ids?: string[];
   access?: string;
   accessLabel?: string;
+  workerLink?: RepairProjectWorkerLink | null;
+  workerReadyAt?: string | null;
 };
 
 export type RepairProjectRoute = {

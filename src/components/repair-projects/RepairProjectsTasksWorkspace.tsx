@@ -6,12 +6,14 @@ import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RepairProjectsPageChrome } from "@/components/repair-projects/RepairProjectsPageChrome";
 import { RepairProjectTaskBoardRow as TaskBoardRow } from "@/components/repair-projects/tasks/RepairProjectTaskBoardRow";
+import { RepairProjectTaskRemindButton } from "@/components/repair-projects/team/RepairProjectTaskRemindButton";
 import {
   fetchNavigatorRef,
   fetchRepairProjectDetail,
   fetchRepairProjects,
   fetchRepairProjectsTasksBoard,
   patchRepairProjectTask,
+  postRepairProjectTeamMemberRemind,
 } from "@/lib/repair-projects/api";
 import {
   addDaysIso,
@@ -30,6 +32,7 @@ import type {
   TasksBoardScope,
   TasksDueFilter,
 } from "@/lib/repair-projects/team-types";
+import type { TasksBoardMemberHint } from "@/lib/repair-projects/worker-types";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
 import { repairProjectPath, repairProjectStagePath } from "@/lib/repair-projects/routes";
 
@@ -54,6 +57,7 @@ export function RepairProjectsTasksWorkspace({ pageEyebrow }: Props) {
   const [stageL1Maps, setStageL1Maps] = useState<Record<string, Record<string, string>>>({});
   const [stepTitleMaps, setStepTitleMaps] = useState<Record<string, Record<string, string>>>({});
   const [mineChipCount, setMineChipCount] = useState(0);
+  const [sayMessage, setSayMessage] = useState<string | null>(null);
   const todayIso = todayIsoLocal();
   const weekIso = addDaysIso(todayIso, 7);
 
@@ -161,25 +165,59 @@ export function RepairProjectsTasksWorkspace({ pageEyebrow }: Props) {
   const groupMode =
     scope === "given" && !who ? ("who" as const) : ("route" as const);
 
+  const memberHintByName = useMemo(() => {
+    const map = new Map<string, TasksBoardMemberHint>();
+    for (const h of board?.memberHints ?? []) {
+      map.set(h.name, h);
+    }
+    return map;
+  }, [board?.memberHints]);
+
   const groups: Array<{ key: string; head: ReactNode; tasks: RepairProjectTaskBoardRow[] }> =
     useMemo(() => {
       if (groupMode === "who") {
         return people
-          .map((name) => ({
-            key: name,
-            tasks: open.filter((t) => t.who === name),
-            head: (
-              <>
-                <span className="rt-ava">{memberInitials(name)}</span>
-                <div className="rt-tg-title">
-                  <strong>{name}</strong>
-                  <small>
-                    Исполнитель · {sumLineForOpenTasks(open.filter((t) => t.who === name), todayIso)}
-                  </small>
-                </div>
-              </>
-            ),
-          }))
+          .map((name) => {
+            const tasks = open.filter((t) => t.who === name);
+            const hint = memberHintByName.get(name);
+            const sample = tasks[0];
+            return {
+              key: name,
+              tasks,
+              head: (
+                <>
+                  <span className="rt-ava">{memberInitials(name)}</span>
+                  <div className="rt-tg-title">
+                    <strong>{name}</strong>
+                    <small>
+                      {hint?.access === "by_link" ? "По ссылке" : "Исполнитель"} ·{" "}
+                      {sumLineForOpenTasks(tasks, todayIso)}
+                    </small>
+                  </div>
+                  {scope === "given" && sample?.whoMemberId ? (
+                    <RepairProjectTaskRemindButton
+                      name={name}
+                      access={hint?.access ?? "in_remcard"}
+                      workerPublicToken={hint?.workerLink?.publicToken}
+                      onProfRemind={async () => {
+                        if (!sample.whoMemberId) return false;
+                        try {
+                          await postRepairProjectTeamMemberRemind(
+                            sample.projectId,
+                            sample.whoMemberId,
+                          );
+                          return true;
+                        } catch {
+                          return false;
+                        }
+                      }}
+                      onSay={setSayMessage}
+                    />
+                  ) : null}
+                </>
+              ),
+            };
+          })
           .filter((g) => g.tasks.length);
       }
       return routes
@@ -209,7 +247,7 @@ export function RepairProjectsTasksWorkspace({ pageEyebrow }: Props) {
           ),
         }))
         .filter((g) => g.tasks.length);
-    }, [groupMode, people, routes, open, todayIso]);
+    }, [groupMode, people, routes, open, todayIso, memberHintByName, scope]);
 
   const toggleDone = async (task: RepairProjectTaskBoardRow, done: boolean) => {
     if (!done) return;
@@ -251,6 +289,11 @@ export function RepairProjectsTasksWorkspace({ pageEyebrow }: Props) {
       tasksTodoCount={listMeta?.myTasksTodoCount ?? mineChipCount}
       view="tasks"
     >
+      {sayMessage ? (
+        <p className="notice" role="status" data-testid="rt-tasks-say">
+          {sayMessage}
+        </p>
+      ) : null}
       <div className="rt-toolbar rt-taskbar">
         <div className="rt-chips" role="group" aria-label="Чьи задачи">
           <button

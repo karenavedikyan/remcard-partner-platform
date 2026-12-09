@@ -627,6 +627,41 @@ describe("remcard proxy transport checks", () => {
       isAllowedProxyRoute("POST", "/api/public/repair-projects/tok-abc/extras/ex-1/answer"),
       true,
     );
+    assert.equal(
+      isAllowedProxyRoute("GET", "/api/public/repair-projects/worker/wk-tok"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("PATCH", "/api/public/repair-projects/worker/wk-tok/tasks/t-1"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/public/repair-projects/worker/wk-tok/photos"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/public/repair-projects/worker/wk-tok/comment"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/public/repair-projects/worker/wk-tok/ready"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/repair-projects/pr-abc123/team/mem-1/worker-link"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute(
+        "POST",
+        "/api/pro/repair-projects/pr-abc123/team/mem-1/worker-link/revoke",
+      ),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/repair-projects/pr-abc123/team/mem-1/remind"),
+      true,
+    );
     assert.equal(isAllowedProxyRoute("GET", "/api/pro/repair-projects/pr-abc123/money"), true);
     assert.equal(
       isAllowedProxyRoute("POST", "/api/pro/repair-projects/pr-abc123/customer-payments"),
