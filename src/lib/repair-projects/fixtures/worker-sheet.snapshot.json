@@ -1,0 +1,40 @@
+{
+  "sheet": {
+    "worker": {
+      "name": "Сергей Дёмин",
+      "roleLabel": "электрик",
+      "title": "Сергей Дёмин, электрик"
+    },
+    "lead": { "name": "Игорь Волков" },
+    "project": {
+      "title": "Квартира 64 м²",
+      "name": "Квартира 64 м² · ЖК «Аврора»",
+      "area": 64
+    },
+    "stage": {
+      "id": "cm_stage_eng",
+      "name": "Инженерия",
+      "deadline": "2026-12-13"
+    },
+    "tasks": [
+      {
+        "id": "cm_task_1",
+        "title": "Штробы под розетки в спальне",
+        "dueDate": "2026-12-10",
+        "done": true,
+        "skipped": false
+      },
+      {
+        "id": "cm_task_2",
+        "title": "Монтаж подрозетников, 18 шт.",
+        "dueDate": "2026-12-12",
+        "done": false,
+        "skipped": false
+      }
+    ],
+    "photos": { "count": 1 },
+    "comment": "Нужен ещё один автомат на 16 А",
+    "sent": false,
+    "progress": { "total": 5, "done": 2, "open": 3 }
+  }
+}

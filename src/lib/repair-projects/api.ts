@@ -79,6 +79,7 @@ import type {
   TasksBoardScope,
   TasksDueFilter,
 } from "@/lib/repair-projects/team-types";
+import { assertWorkerLinkResponse } from "@/lib/repair-projects/worker-contract";
 import type { RepairProjectWorkerLinkResponse } from "@/lib/repair-projects/worker-types";
 import {
   mapCalculatorWire,
@@ -928,20 +929,24 @@ export async function postRepairProjectWorkerLink(
   projectId: string,
   memberId: string,
 ): Promise<RepairProjectWorkerLinkResponse> {
-  return remcardFetch<RepairProjectWorkerLinkResponse>(
+  const body = await remcardFetch<RepairProjectWorkerLinkResponse>(
     `${teamMemberBase(projectId, memberId)}/worker-link`,
     { method: "POST", body: {} },
   );
+  assertWorkerLinkResponse(body);
+  return body;
 }
 
 export async function postRepairProjectWorkerLinkRevoke(
   projectId: string,
   memberId: string,
 ): Promise<RepairProjectWorkerLinkResponse> {
-  return remcardFetch<RepairProjectWorkerLinkResponse>(
+  const body = await remcardFetch<RepairProjectWorkerLinkResponse>(
     `${teamMemberBase(projectId, memberId)}/worker-link/revoke`,
     { method: "POST", body: {} },
   );
+  assertWorkerLinkResponse(body);
+  return body;
 }
 
 export async function postRepairProjectTeamMemberRemind(
@@ -956,19 +961,30 @@ export async function postRepairProjectTeamMemberRemind(
 
 export function mergeWorkerLinkIntoDetail(
   detail: RepairProjectDetailResponse,
-  payload: RepairProjectWorkerLinkResponse,
+  memberId: string,
+  link: RepairProjectWorkerLinkResponse,
 ): RepairProjectDetailResponse {
-  const members = (detail.r.team?.members ?? []).map((m) =>
-    m.id === payload.memberId ? { ...m, workerLink: payload.workerLink } : m,
-  );
-  const patchMember = <T extends { id: string }>(m: T) =>
-    m.id === payload.memberId ? { ...m, workerLink: payload.workerLink } : m;
+  const prev =
+    detail.r.team?.members.find((m) => m.id === memberId)?.workerLink ??
+    detail.r.members.find((m) => m.id === memberId)?.workerLink ??
+    null;
+  const workerLink = {
+    publicToken: link.publicToken,
+    publicUrl: link.publicUrl,
+    tokenRevokedAt: link.tokenRevokedAt,
+    workerLinkSentAt: link.workerLinkSentAt,
+    readyAt: prev?.readyAt ?? null,
+    comment: prev?.comment ?? null,
+  };
+  const patchMember = <T extends { id: string; workerLink?: unknown }>(m: T) =>
+    m.id === memberId ? { ...m, workerLink } : m;
+  const teamMembers = (detail.r.team?.members ?? []).map(patchMember);
   return {
     ...detail,
     r: {
       ...detail.r,
       members: detail.r.members.map(patchMember),
-      team: detail.r.team ? { ...detail.r.team, members: members.map(patchMember) } : detail.r.team,
+      team: detail.r.team ? { ...detail.r.team, members: teamMembers } : detail.r.team,
     },
   };
 }

@@ -183,7 +183,6 @@ export type RepairProjectMember = {
   access?: string;
   accessLabel?: string;
   workerLink?: RepairProjectWorkerLink | null;
-  workerReadyAt?: string | null;
 };
 
 export type RepairProjectRoute = {

@@ -21,8 +21,6 @@ export type RepairProjectTeamMemberRow = {
   access: TeamMemberAccess;
   accessLabel: string;
   workerLink?: RepairProjectWorkerLink | null;
-  /** Мастер нажал «Сообщить, что готово» на публичной странице. */
-  workerReadyAt?: string | null;
 };
 
 export type RepairProjectTeamBlock = {

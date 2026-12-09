@@ -1,0 +1,49 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  assertPublicWorkerGetResponse,
+  assertWorkerLinkResponse,
+} from "@/lib/repair-projects/worker-contract";
+
+const snapshotPath = path.join(
+  import.meta.dirname,
+  "fixtures/worker-sheet.snapshot.json",
+);
+
+describe("worker-contract", () => {
+  it("accepts backend e2e-shaped GET fixture", () => {
+    const fixture = JSON.parse(readFileSync(snapshotPath, "utf8"));
+    expect(() => assertPublicWorkerGetResponse(fixture)).not.toThrow();
+  });
+
+  it("rejects legacy phase-only sheet and photos array", () => {
+    expect(() => assertPublicWorkerGetResponse({ sheet: { phase: "work" } })).toThrow();
+    const fixture = JSON.parse(readFileSync(snapshotPath, "utf8")) as {
+      sheet: Record<string, unknown>;
+    };
+    expect(() =>
+      assertPublicWorkerGetResponse({ sheet: { ...fixture.sheet, photos: [] } }),
+    ).toThrow();
+  });
+
+  it("accepts flat worker-link POST body", () => {
+    expect(() =>
+      assertWorkerLinkResponse({
+        publicToken: "tok",
+        publicUrl: "/api/public/repair-projects/worker/tok",
+        tokenRevokedAt: null,
+        workerLinkSentAt: "2026-12-09T12:00:00.000Z",
+      }),
+    ).not.toThrow();
+  });
+
+  it("rejects legacy { memberId, workerLink } wrapper", () => {
+    expect(() =>
+      assertWorkerLinkResponse({
+        memberId: "m1",
+        workerLink: { publicToken: "tok" },
+      }),
+    ).toThrow();
+  });
+});
