@@ -50,6 +50,19 @@ describe("worker-public-logic", () => {
     ).toBe("Сергей, электрик");
   });
 
+  it("does not repeat name segments when name already includes role", () => {
+    expect(
+      workerHeroTitle({
+        ...sheet({}),
+        worker: {
+          name: "Сергей, электрик",
+          roleLabel: "Электрик",
+          title: "Сергей, электрик",
+        },
+      }),
+    ).toBe("Сергей, электрик");
+  });
+
   it("builds remind clipboard text like prototype", () => {
     const text = buildWorkerTaskRemindMessage(
       "Сергей",

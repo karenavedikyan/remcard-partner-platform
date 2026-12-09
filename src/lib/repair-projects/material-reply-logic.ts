@@ -36,6 +36,27 @@ export function compareReplies(replies: MaterialRequestReplyDto[]): ActiveMateri
   return replies.filter((r): r is ActiveMaterialReply => !r.declined);
 }
 
+export function declinedMaterialReplies(
+  replies: MaterialRequestReplyDto[],
+): MaterialRequestReplyDto[] {
+  return replies.filter((r) => r.declined);
+}
+
+export function formatDeclinedMaterialReplyLine(reply: MaterialRequestReplyDto): string {
+  const reason = reply.declineReason?.trim() || "без комментария";
+  return `${reply.sellerName} — отказ: ${reason}`;
+}
+
+/** Заголовок вкладки: только ценовые ответы (+ отказов при необходимости). */
+export function materialRequestRepliesTabLabel(replies: MaterialRequestReplyDto[]): string {
+  const priced = compareReplies(replies);
+  const declined = declinedMaterialReplies(replies);
+  let label = "Ответы";
+  if (priced.length) label += ` · ${priced.length}`;
+  if (declined.length) label += ` · + отказов: ${declined.length}`;
+  return label;
+}
+
 export function replyCheapest(replies: ActiveMaterialReply[]): ActiveMaterialReply | null {
   if (!replies.length) return null;
   return replies.reduce((a, b) => (a.totals.total <= b.totals.total ? a : b));

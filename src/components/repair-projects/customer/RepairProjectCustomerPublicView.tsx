@@ -8,6 +8,7 @@ import {
   publicCustomerExtras,
   publicStageAwaitingCustomer,
   publicStageStepSuffix,
+  publicCustomerHeroSubtitle,
   publicStagesDoneCount,
 } from "@/lib/repair-projects/customer-public-logic";
 import {
@@ -25,6 +26,7 @@ const FOOT =
 
 type Props = {
   token: string;
+  cityLabelById?: Readonly<Record<string, string>>;
 };
 
 type ViewState =
@@ -33,7 +35,7 @@ type ViewState =
   | { kind: "error"; message: string }
   | { kind: "ready"; data: PublicRepairProjectResponse };
 
-export function RepairProjectCustomerPublicView({ token }: Props) {
+export function RepairProjectCustomerPublicView({ token, cityLabelById }: Props) {
   const [view, setView] = useState<ViewState>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
   const [askingReturn, setAskingReturn] = useState(false);
@@ -135,8 +137,8 @@ export function RepairProjectCustomerPublicView({ token }: Props) {
           <div className="pj-hero">
             <div>
               <h2>{sheet.project.name}</h2>
-              <small>
-                {sheet.project.city} · готовность {pct}%
+              <small data-testid="pj-hero-subtitle">
+                {publicCustomerHeroSubtitle(sheet, cityLabelById)}
               </small>
             </div>
             <div

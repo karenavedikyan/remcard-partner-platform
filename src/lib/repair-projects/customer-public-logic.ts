@@ -3,6 +3,24 @@ import type {
   PublicRepairProjectSheetExtra,
   PublicRepairProjectSheetStage,
 } from "@/lib/repair-projects/customer-types";
+import { repairProjectPublicCityLabel } from "@/lib/repair-projects/repair-project-public-city";
+
+/** Подпись под названием проекта на /p: «Краснодар · исполнитель Игорь Волков». */
+export function publicCustomerHeroSubtitle(
+  sheet: PublicRepairProjectSheet,
+  cityLabelById?: Readonly<Record<string, string>>,
+): string {
+  const parts: string[] = [];
+  const city = repairProjectPublicCityLabel(
+    sheet.project.city,
+    sheet.project.localityName,
+    cityLabelById,
+  );
+  if (city) parts.push(city);
+  const leadName = sheet.lead?.name?.trim();
+  if (leadName) parts.push(`исполнитель ${leadName}`);
+  return parts.join(" · ");
+}
 
 export function publicStageAwaitingCustomer(
   sheet: PublicRepairProjectSheet,

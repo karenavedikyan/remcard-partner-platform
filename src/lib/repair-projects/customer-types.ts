@@ -93,9 +93,12 @@ export type PublicRepairProjectSheet = {
   project: {
     name: string;
     city: string;
+    /** Произвольный населённый пункт, если city — other/__custom__ */
+    localityName?: string | null;
     state: string;
     progress: number;
   };
+  lead?: { name: string } | null;
   stages: PublicRepairProjectSheetStage[];
   totals: {
     planBase: number;

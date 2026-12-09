@@ -2195,6 +2195,8 @@
 .rt-reqtabs{width:max-content;max-width:100%}
 .rt-rp{display:grid;gap:var(--s4);min-width:0}
 .rt-rp>small{font-size:var(--text-xs);color:var(--muted)}
+.rt-rp-declined{list-style:none;margin:0 0 var(--s3);padding:var(--s3) var(--s4);border:1px dashed var(--line);border-radius:12px;background:var(--offset);display:grid;gap:6px;font-size:var(--text-sm);color:var(--muted)}
+.rt-rp-declined li{margin:0}
 .rt-rp-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:var(--s3)}
 .rt-rp-card{display:flex;flex-direction:column;gap:var(--s3);padding:var(--s5);border:1px solid var(--line);border-radius:14px;background:var(--surface);min-width:0;transition:opacity .2s,border-color .2s}
 .rt-rp-card.is-on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
