@@ -6,8 +6,6 @@ import type {
 } from "@/lib/repair-projects/detail-types";
 import type { RepairStageExtraWork } from "@/lib/repair-projects/customer-types";
 import { formatRub } from "@/lib/repair-projects/format";
-import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
-
 export type SubmitCheckTone = "ok" | "warn";
 
 export type SubmitCheckRow = {
@@ -162,11 +160,4 @@ export function customerRemarksNotice(stage: RepairProjectRouteStage): string | 
   if (!text) return null;
   if (stage.status === "review") return null;
   return text;
-}
-
-export function navigatorStageTitle(
-  navigator: RepairNavigatorRef,
-  stageL1Id: string,
-): string | null {
-  return navigator.stages.find((s) => s.id === stageL1Id)?.title ?? null;
 }
