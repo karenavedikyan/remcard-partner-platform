@@ -546,8 +546,10 @@ describe("remcard proxy transport checks", () => {
     assert.equal(isAllowedProxyRoute("PATCH", `${rpRates}/rate-1`), true);
     assert.equal(isAllowedProxyRoute("DELETE", `${rpRates}/rate-1`), true);
     assert.equal(isAllowedProxyRoute("POST", `${rpRates}/import`), true);
-    assert.equal(isAllowedProxyRoute("POST", `${rpRates}/integration`), true);
-    assert.equal(isAllowedProxyRoute("DELETE", `${rpRates}/integration`), true);
+    assert.equal(isAllowedProxyRoute("GET", `${rpRates}/export`), true);
+    assert.equal(isAllowedProxyRoute("GET", `${rpRates}/template`), true);
+    assert.equal(isAllowedProxyRoute("POST", `${rpRates}/integration-request`), true);
+    assert.equal(isAllowedProxyRoute("DELETE", `${rpRates}/integration-request`), true);
     assert.equal(
       isAllowedProxyRoute("POST", "/api/pro/repair-projects/pr-abc123/send-estimate"),
       true,

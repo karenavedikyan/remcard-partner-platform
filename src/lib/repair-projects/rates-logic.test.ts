@@ -33,9 +33,36 @@ describe("rates-logic", () => {
 
   it("sorts preview and counts applicable rows", () => {
     const rows = sortRateImportPreviewRows([
-      { name: "a", unit: "шт", price: 1, workId: null, workName: null, status: "same", message: "" },
-      { name: "b", unit: "шт", price: 2, workId: null, workName: null, status: "err", message: "" },
-      { name: "c", unit: "шт", price: 3, workId: null, workName: null, status: "new", message: "" },
+      {
+        name: "a",
+        unit: "шт",
+        price: 1,
+        workId: null,
+        workName: null,
+        status: "same",
+        message: "",
+        existingId: null,
+      },
+      {
+        name: "b",
+        unit: "шт",
+        price: 2,
+        workId: null,
+        workName: null,
+        status: "err",
+        message: "",
+        existingId: null,
+      },
+      {
+        name: "c",
+        unit: "шт",
+        price: 3,
+        workId: null,
+        workName: null,
+        status: "new",
+        message: "",
+        existingId: null,
+      },
     ]);
     expect(rows.map((x) => x.status)).toEqual(["err", "new", "same"]);
     expect(rateImportApplyCount(rows)).toBe(1);

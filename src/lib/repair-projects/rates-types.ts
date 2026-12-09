@@ -1,6 +1,13 @@
-/** П-М5 «Мои расценки» — клиентский контракт (docs/tz/p-m5-backend.md). */
+/** П-М5 — контракт remcard-navigator docs/repair-projects/API.md (M5). */
 
 export type RepairRatesIntegrationProgram = "1c" | "moysklad" | "other";
+
+export type RepairRatesScopeKind = "user" | "organization";
+
+export type RepairProjectRatesWorkRef = {
+  id: string;
+  name: string;
+};
 
 export type RepairProjectRateDto = {
   id: string;
@@ -9,29 +16,25 @@ export type RepairProjectRateDto = {
   price: number;
   workId: string | null;
   workName: string | null;
-};
-
-export type RepairProjectRatesWorkRef = {
-  id: string;
-  name: string;
+  createdAt?: string;
+  updatedAt?: string;
 };
 
 export type RepairProjectRatesIntegrationDto = {
+  id: string;
   program: RepairRatesIntegrationProgram;
   programLabel: string;
-  version: string | null;
   contact: string;
-  note: string | null;
-  syncRates: boolean;
-  syncGoods: boolean;
   createdAt: string;
+  updatedAt: string;
 };
 
 export type RepairProjectRatesResponse = {
+  scope: RepairRatesScopeKind;
   rates: RepairProjectRateDto[];
-  freshIds?: string[];
-  works: RepairProjectRatesWorkRef[];
-  integration: RepairProjectRatesIntegrationDto | null;
+  count: number;
+  max: number;
+  integrationRequest: RepairProjectRatesIntegrationDto | null;
 };
 
 export type PostRepairProjectRateBody = {
@@ -43,9 +46,7 @@ export type PostRepairProjectRateBody = {
 };
 
 export type PatchRepairProjectRateBody = {
-  name?: string;
-  unit?: string;
-  price?: number;
+  price: number;
 };
 
 export type RateImportPreviewStatus = "new" | "upd" | "same" | "err";
@@ -58,26 +59,30 @@ export type RateImportPreviewRow = {
   workName: string | null;
   status: RateImportPreviewStatus;
   message: string;
-  existingId?: string;
+  existingId: string | null;
 };
 
-export type PostRepairProjectRatesImportBody = {
-  rows: Array<{
-    name: string;
-    unit: string;
-    price: number;
-    workId?: string | null;
-    workName?: string | null;
-    existingId?: string;
-  }>;
+export type RateImportSummary = {
+  new: number;
+  upd: number;
+  same: number;
+  err: number;
+  apply: number;
+  total: number;
+};
+
+export type RepairProjectRatesImportPreviewResponse = {
+  fileName: string;
+  rows: RateImportPreviewRow[];
+  summary: RateImportSummary;
+};
+
+export type RepairProjectRatesImportCommitResponse = RepairProjectRatesImportPreviewResponse & {
+  applied: { added: number; updated: number };
+  rates: RepairProjectRateDto[];
 };
 
 export type PostRepairProjectRatesIntegrationBody = {
   program: RepairRatesIntegrationProgram;
-  programLabel: string;
-  version?: string | null;
   contact: string;
-  note?: string | null;
-  syncRates: boolean;
-  syncGoods: boolean;
 };

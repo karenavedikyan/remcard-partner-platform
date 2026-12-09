@@ -6,8 +6,6 @@ import type {
   RepairProjectRatesWorkRef,
 } from "@/lib/repair-projects/rates-types";
 
-export const RATES_TEMPLATE_HREF = "/repair-projects/assets/remcard-rascenki-shablon.xlsx";
-
 export const RATES_MAX_IMPORT_ROWS = 500;
 export const RATES_MAX_FILE_BYTES = 2 * 1024 * 1024;
 
@@ -98,18 +96,21 @@ export function analyzeRateImportTable(
       workName: work?.name ?? (wn || null),
       status: "new",
       message: unitRaw ? "" : "единица не указана — поставим «шт»",
+      existingId: null,
     };
 
-    if (!name) return { ...base, status: "err", message: "нет названия работы" };
-    if (!raw) return { ...base, status: "err", message: "нет цены" };
-    if (price == null) return { ...base, price: 0, status: "err", message: `цена не число: «${raw}»` };
-    if (seen.has(key)) return { ...base, status: "err", message: "повтор в файле" };
+    if (!name) return { ...base, status: "err", message: "нет названия работы", existingId: null };
+    if (!raw) return { ...base, status: "err", message: "нет цены", existingId: null };
+    if (price == null) {
+      return { ...base, price: 0, status: "err", message: `цена не число: «${raw}»`, existingId: null };
+    }
+    if (seen.has(key)) return { ...base, status: "err", message: "повтор в файле", existingId: null };
     seen.add(key);
 
     const ex = existing.find(
       (q) => q.name.toLowerCase() === name.toLowerCase() && q.unit.toLowerCase() === unit.toLowerCase(),
     );
-    if (!ex) return base;
+    if (!ex) return { ...base, existingId: null };
     return {
       ...base,
       existingId: ex.id,

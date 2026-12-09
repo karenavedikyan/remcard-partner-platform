@@ -5,7 +5,7 @@ export type RepairCalcStatus = "draft" | "sent" | "accepted" | "changes";
 export type RepairCalcLineKind = "m" | "w";
 
 /** Источник цены в строке расчёта (П-М5). */
-export type RepairCalcLineSource = "calc" | "rate";
+export type RepairCalcLinePriceSource = "own-rate" | "calculator";
 
 export type RepairCalcLine = {
   k: RepairCalcLineKind;
@@ -16,8 +16,8 @@ export type RepairCalcLine = {
   qty: number;
   price: number;
   n?: number;
-  /** «ваша расценка», когда цена подставлена из «Моих расценок». */
-  source?: RepairCalcLineSource;
+  /** «ваша расценка», когда `own-rate`. */
+  priceSource?: RepairCalcLinePriceSource;
 };
 
 export type RepairCalcManualLine = {
