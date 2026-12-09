@@ -7,6 +7,7 @@ import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RepairProjectsPageChrome } from "@/components/repair-projects/RepairProjectsPageChrome";
 import { RepairProjectTaskBoardRow as TaskBoardRow } from "@/components/repair-projects/tasks/RepairProjectTaskBoardRow";
 import { RepairProjectTaskRemindButton } from "@/components/repair-projects/team/RepairProjectTaskRemindButton";
+import { RemcardApiError } from "@/lib/api-client";
 import {
   fetchNavigatorRef,
   fetchRepairProjectDetail,
@@ -15,6 +16,7 @@ import {
   patchRepairProjectTask,
   postRepairProjectTeamMemberRemind,
 } from "@/lib/repair-projects/api";
+import { REPAIR_TEAM_REMIND_NO_CHANNEL } from "@/lib/repair-projects/team-remind-logic";
 import {
   addDaysIso,
   dueMatchesFilter,
@@ -212,15 +214,32 @@ export function RepairProjectsTasksWorkspace({ pageEyebrow }: Props) {
                       access={hint?.access ?? "in_remcard"}
                       workerPublicToken={hint?.workerLink?.publicToken}
                       onProfRemind={async () => {
-                        if (!sample.whoMemberId) return false;
+                        if (!sample.whoMemberId) {
+                          return {
+                            ok: false as const,
+                            reason: "error" as const,
+                            message: "Не удалось отправить напоминание.",
+                          };
+                        }
                         try {
                           await postRepairProjectTeamMemberRemind(
                             sample.projectId,
                             sample.whoMemberId,
                           );
-                          return true;
-                        } catch {
-                          return false;
+                          return { ok: true as const };
+                        } catch (caught) {
+                          if (
+                            caught instanceof RemcardApiError &&
+                            caught.status === 503 &&
+                            caught.body?.errorCode === REPAIR_TEAM_REMIND_NO_CHANNEL
+                          ) {
+                            return { ok: false as const, reason: "no_channel" as const };
+                          }
+                          const message =
+                            caught instanceof RemcardApiError && caught.message
+                              ? caught.message
+                              : "Не удалось отправить напоминание. Повторите позже.";
+                          return { ok: false as const, reason: "error" as const, message };
                         }
                       }}
                       onSay={setSayMessage}
