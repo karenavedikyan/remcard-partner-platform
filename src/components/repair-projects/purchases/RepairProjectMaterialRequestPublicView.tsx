@@ -3,6 +3,7 @@
 import { FormEvent, Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
+import { RepairProjectPublicChrome } from "@/components/repair-projects/public/RepairProjectPublicChrome";
 import { RemcardApiError } from "@/lib/api-client";
 import {
   buildPublicMaterialReplyBody,
@@ -16,6 +17,9 @@ import type { MaterialRequestPublicSheet } from "@/lib/repair-projects/purchase-
 import "@/components/repair-projects/repair-projects.global.css";
 
 type Props = { token: string };
+
+const FOOT =
+  "Страница открыта по личной ссылке и скрыта от поиска. Заявка — запрос цен и наличия, не заказ: специалист сравнит ответы и оформит заказ с вами напрямую.";
 
 type ViewState =
   | { kind: "loading" }
@@ -136,35 +140,45 @@ export function RepairProjectMaterialRequestPublicView({ token }: Props) {
 
   if (view.kind === "loading") {
     return (
-      <main className="rt-guest stack" data-testid="rt-mr-public-loading">
-        <p className="muted">Загрузка…</p>
-      </main>
+      <RepairProjectPublicChrome foot={FOOT}>
+        <p className="muted" data-testid="rt-mr-public-loading">
+          Загрузка…
+        </p>
+      </RepairProjectPublicChrome>
     );
   }
 
   if (view.kind === "revoked") {
     return (
-      <main className="rt-guest stack" data-testid="rt-mr-public-revoked">
-        <h1>Ссылка отозвана</h1>
-        <p className="muted">Специалист отозвал эту ссылку. Запросите новую, если заявка ещё актуальна.</p>
-      </main>
+      <RepairProjectPublicChrome foot={FOOT}>
+        <div className="stack" data-testid="rt-mr-public-revoked">
+          <h1>Ссылка отозвана</h1>
+          <p className="muted">
+            Специалист отозвал эту ссылку. Запросите новую, если заявка ещё актуальна.
+          </p>
+        </div>
+      </RepairProjectPublicChrome>
     );
   }
 
   if (view.kind === "error") {
     return (
-      <main className="rt-guest stack" data-testid="rt-mr-public-error">
-        <p role="alert">{view.message}</p>
-      </main>
+      <RepairProjectPublicChrome foot={FOOT}>
+        <p className="notice" role="alert" data-testid="rt-mr-public-error">
+          {view.message}
+        </p>
+      </RepairProjectPublicChrome>
     );
   }
 
   if (view.kind === "sent") {
     return (
-      <main className="rt-guest stack" data-testid="rt-mr-public-sent">
-        <h1>Ответ отправлен</h1>
-        <p>Специалист увидит ваши цены и срок в кабинете и в боте RemCard PROF.</p>
-      </main>
+      <RepairProjectPublicChrome foot={FOOT}>
+        <div className="stack" data-testid="rt-mr-public-sent">
+          <h1>Ответ отправлен</h1>
+          <p>Специалист увидит ваши цены и срок в кабинете и в боте RemCard PROF.</p>
+        </div>
+      </RepairProjectPublicChrome>
     );
   }
 
@@ -172,7 +186,8 @@ export function RepairProjectMaterialRequestPublicView({ token }: Props) {
   const groups = groupPositions(sheet.positions);
 
   return (
-    <main className="rt-guest stack rt-mr-public" data-testid="rt-mr-public">
+    <RepairProjectPublicChrome foot={FOOT}>
+      <div className="stack rt-mr-public" data-testid="rt-mr-public">
       <header className="panel stack rt-mr-public-head">
         <h1>Заявка на материалы № {sheet.number}</h1>
         <small>
@@ -441,7 +456,8 @@ export function RepairProjectMaterialRequestPublicView({ token }: Props) {
           </small>
         </form>
       </div>
-    </main>
+      </div>
+    </RepairProjectPublicChrome>
   );
 }
 

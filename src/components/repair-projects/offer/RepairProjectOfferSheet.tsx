@@ -2,7 +2,12 @@
 
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { OfferQrMock } from "@/components/repair-projects/offer/offer-qr";
-import { offerCondRows, offerCondSum, planRow } from "@/lib/repair-projects/offer-plan";
+import {
+  offerCondRows,
+  offerCondSum,
+  offerExclusionLines,
+  planRow,
+} from "@/lib/repair-projects/offer-plan";
 import { addDaysIso, offerPublicUrl } from "@/lib/repair-projects/offer-ui";
 import { offerTrimmed } from "@/lib/repair-projects/offer-null";
 import type { RepairProjectOfferSheet } from "@/lib/repair-projects/offer-types";
@@ -84,6 +89,8 @@ export function RepairProjectOfferSheetView({
     `Уровень ремонта «${e.segment ?? ""}»`,
     "Поэтапная сдача работ и отчёты в RemCard",
   ];
+  const exclusionLines =
+    (sheet.exclusions?.length ?? 0) > 0 ? sheet.exclusions : offerExclusionLines(p, e);
 
   return (
     <article className="rt-kp" data-testid="rt-kp-sheet">
@@ -316,7 +323,7 @@ export function RepairProjectOfferSheetView({
         <div>
           <h3>Не входит в стоимость</h3>
           <ul className="is-x">
-            {(sheet.exclusions ?? []).map((x) => (
+            {exclusionLines.map((x) => (
               <li key={x}>{x}</li>
             ))}
           </ul>
