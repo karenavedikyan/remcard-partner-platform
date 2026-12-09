@@ -4,6 +4,7 @@ import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 export type StepNodeActions = {
   onSelect?: () => void;
   onMarkAllDone?: () => void;
+  onAssign?: () => void;
   onAddNestedSub?: () => void;
   onRename?: () => void;
   onDeleteSub?: () => void;
@@ -18,6 +19,7 @@ type Props = {
   hasTasks: boolean;
   hasOpenTasks: boolean;
   readOnly: boolean;
+  showAssign?: boolean;
   /** Block without navigator step — chips instead of «Ещё» */
   isOwnTaskBlock?: boolean;
   actions: StepNodeActions;
@@ -30,14 +32,29 @@ export function RepairProjectNodeBar({
   hasTasks,
   hasOpenTasks,
   readOnly,
+  showAssign,
   isOwnTaskBlock,
   actions,
 }: Props) {
   if (readOnly) return null;
 
+  const assignChip =
+    showAssign && actions.onAssign && hasTasks ? (
+      <button
+        type="button"
+        className="rt-chip rt-chip--add"
+        data-testid="rt-step-assign"
+        onClick={actions.onAssign}
+      >
+        <RtIconByName name="user-plus" />
+        Поручить
+      </button>
+    ) : null;
+
   if (isOwnTaskBlock) {
     return (
       <div className="rt-bulk" data-testid="rt-bulk">
+        {assignChip}
         {hasTasks ? (
           <button
             type="button"
@@ -131,6 +148,7 @@ export function RepairProjectNodeBar({
 
   return (
     <div className="rt-bulk rt-nodebar" data-testid="rt-bulk">
+      {assignChip}
       <details className="rt-more" data-testid="rt-more">
         <summary className="rt-chip rt-chip--add" aria-label="Ещё действия" title="Ещё">
           <RtIconByName name="ellipsis" />

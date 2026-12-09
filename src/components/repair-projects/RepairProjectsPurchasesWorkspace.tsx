@@ -55,7 +55,11 @@ export function RepairProjectsPurchasesWorkspace({ pageEyebrow }: Props) {
       />
       <RepairProjectSay>{say}</RepairProjectSay>
       <div className="stack rt-section" data-testid="routes-section" data-rt-view="buys">
-        <RtTopTabs active="buys" purchasesTodoCount={data?.purchasesTodoCount} />
+        <RtTopTabs
+          active="buys"
+          purchasesTodoCount={data?.purchasesTodoCount}
+          tasksTodoCount={data?.myTasksTodoCount}
+        />
         <RepairProjectPurchasesBoard
           mode="all"
           projects={data?.projects ?? []}

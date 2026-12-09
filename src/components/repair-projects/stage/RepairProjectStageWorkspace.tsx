@@ -18,7 +18,9 @@ import { RemcardApiError } from "@/lib/api-client";
 import {
   fetchNavigatorRef,
   fetchRepairProjectDetail,
+  postRepairProjectAssign,
 } from "@/lib/repair-projects/api";
+import { RepairProjectAssignDialog } from "@/components/repair-projects/team/RepairProjectAssignDialog";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
 import {
   repairProjectMaterialRequestPath,
@@ -65,6 +67,8 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
   const [planOpen, setPlanOpen] = useState(false);
   const [scrollPhotoForm, setScrollPhotoForm] = useState(false);
   const [photoFormStepId, setPhotoFormStepId] = useState<string | null>(null);
+  const [assignOpen, setAssignOpen] = useState(false);
+  const [assignWorkKey, setAssignWorkKey] = useState<string>("*");
   const [revealSub, setRevealSub] = useState<{
     subId: string;
     parentStepL2Id: string | null;
@@ -202,6 +206,27 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
     return stage.subs?.find((s) => s.id === subId)?.title ?? groups.find((g) => g.id === subId)?.title ?? null;
   };
 
+  const canAssign =
+    data.viewer.isLead && !readOnly && data.r.state !== "done" && stage.status !== "done";
+  const teamExecutors =
+    data.r.team?.executors ??
+    data.r.team?.members.filter((m) => m.role === "executor") ??
+    [];
+  const memberName = (memberId: string | null) => {
+    if (!memberId) return "";
+    if (memberId === data.viewer.memberId) return "вы";
+    return (
+      data.r.team?.members.find((m) => m.id === memberId)?.name ??
+      data.r.members.find((m) => m.id === memberId)?.displayName ??
+      ""
+    );
+  };
+
+  const openAssign = (workKey: string) => {
+    setAssignWorkKey(workKey);
+    setAssignOpen(true);
+  };
+
   return (
     <div className="rt-section stack" data-testid="rt-stage-workspace">
       <RepairProjectSay>{sayMessage}</RepairProjectSay>
@@ -222,6 +247,8 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
                   return ok;
                 })
         }
+        showAssign={canAssign}
+        onAssign={canAssign ? () => openAssign("*") : undefined}
       />
       <RepairProjectStageTabs tab={tab} stage={stage} onTab={setTab} />
       {tab === "tasks" ? (
@@ -287,6 +314,7 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
           setDialog({ kind: "delSub", subId, stage, groups });
         }}
         onWorkAdd={() => setDialog({ kind: "workAdd", stage, navigator })}
+        onAssign={canAssign ? openAssign : undefined}
       />
       ) : tab === "photos" ? (
         <RepairProjectStagePhotosTab
@@ -454,6 +482,33 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
             return true;
           })
         }
+      />
+      <RepairProjectAssignDialog
+        open={assignOpen}
+        title={`Поручить: ${stage.name}`}
+        stage={stage}
+        stageL1Id={stageL1Id}
+        navigator={navigator}
+        executors={teamExecutors}
+        viewerMemberId={data.viewer.memberId}
+        memberName={memberName}
+        initialWorkKey={assignWorkKey}
+        busy={busy}
+        onClose={() => setAssignOpen(false)}
+        onSubmit={async (body) => {
+          await run(async () => {
+            try {
+              const next = await postRepairProjectAssign(projectId, body);
+              setData(next);
+              setAssignOpen(false);
+              say("Задачи поручены. Исполнитель увидит их в «Моих задачах».");
+              return true;
+            } catch {
+              say("Не удалось поручить задачи.");
+              return false;
+            }
+          });
+        }}
       />
     </div>
   );

@@ -62,6 +62,7 @@ type Props = {
   onRevealSubDone: () => void;
   busy?: boolean;
   onPhotoAdd?: (stepId: string | null) => void;
+  onAssign?: (workKey: string) => void;
 };
 
 type SelState = { nodeKey: string; stepId: string | null; taskIds: string[] } | null;
@@ -82,8 +83,10 @@ export function RepairProjectStageTasksPanel({
   onRevealSubDone,
   busy,
   onPhotoAdd,
+  onAssign,
 }: Props) {
   const readOnly = isReadOnlyStage(viewer);
+  const showAssign = viewer.isLead && !readOnly && stage.status !== "done";
   const groups = useMemo(
     () => stepGroups(stage, navigator, stage.stageL1Id),
     [stage, navigator, stage.stageL1Id],
@@ -183,6 +186,8 @@ export function RepairProjectStageTasksPanel({
               runBulk={runBulk}
               openSteps={openSteps}
               onToggleStepOpen={toggleStepOpen}
+              showAssign={showAssign}
+              onAssign={onAssign}
             />
           ) : (
             <StepGroupBlock
@@ -210,6 +215,8 @@ export function RepairProjectStageTasksPanel({
               onDeleteSub={onDeleteSub}
               runBulk={runBulk}
               hasStructuredSteps={hasSteps}
+              showAssign={showAssign}
+              onAssign={onAssign}
             />
           ),
         )}
@@ -278,6 +285,8 @@ function OwnStepBlock({
   runBulk,
   openSteps,
   onToggleStepOpen,
+  showAssign,
+  onAssign,
 }: {
   group: StageTaskStepGroup;
   members: RepairProjectMember[];
@@ -300,6 +309,8 @@ function OwnStepBlock({
   ) => Promise<void>;
   openSteps: Record<string, boolean>;
   onToggleStepOpen: (id: string, open: boolean) => void;
+  showAssign: boolean;
+  onAssign?: (workKey: string) => void;
 }) {
   const flatTasks = [...group.tasks, ...group.subs.flatMap(collectSubTasks)];
   const live = liveTasksForNode(flatTasks);
@@ -350,7 +361,9 @@ function OwnStepBlock({
             hasOpenTasks={live.some((t) => !t.done)}
             isOwnTaskBlock
             readOnly={readOnly}
+            showAssign={showAssign}
             actions={{
+              onAssign: onAssign ? () => onAssign(group.id) : undefined,
               onSelect: () => onSetSel({ nodeKey, stepId: null, taskIds: [] }),
               onMarkAllDone: () => {
                 const ids = live.filter((t) => !t.done).map((t) => t.id);
@@ -408,6 +421,8 @@ function OwnStepBlock({
             runBulk={runBulk}
             openSteps={openSteps}
             onToggleStepOpen={onToggleStepOpen}
+            showAssign={showAssign}
+            onAssign={onAssign}
           />
         ))}
         <SkippedExtras
@@ -448,6 +463,8 @@ function StepGroupBlock({
   onDeleteSub,
   runBulk,
   hasStructuredSteps,
+  showAssign,
+  onAssign,
 }: {
   group: StageTaskStepGroup;
   index: number;
@@ -476,6 +493,8 @@ function StepGroupBlock({
     message: string,
   ) => Promise<void>;
   hasStructuredSteps: boolean;
+  showAssign: boolean;
+  onAssign?: (workKey: string) => void;
 }) {
   const flatTasks = [...group.tasks, ...group.subs.flatMap(collectSubTasks)];
   const live = liveTasksForNode(flatTasks);
@@ -544,7 +563,9 @@ function StepGroupBlock({
           hasOpenTasks={live.some((t) => !t.done)}
           isOwnTaskBlock={isOwnBlock}
           readOnly={readOnly}
+          showAssign={showAssign && isNavigatorStep}
           actions={{
+            onAssign: onAssign ? () => onAssign(group.id) : undefined,
             onSelect: () => onSetSel({ nodeKey, stepId, taskIds: [] }),
             onMarkAllDone: () => {
               const ids = live.filter((t) => !t.done).map((t) => t.id);
@@ -662,6 +683,8 @@ function StepGroupBlock({
           runBulk={runBulk}
           openSteps={openSteps}
           onToggleStepOpen={onToggleStepOpen}
+          showAssign={showAssign}
+          onAssign={onAssign}
         />
       ))}
       {!readOnly ? (
@@ -764,6 +787,8 @@ function SubGroupBlock({
   runBulk,
   openSteps,
   onToggleStepOpen,
+  showAssign,
+  onAssign,
 }: {
   sub: StageTaskSubGroup;
   subIndex: number;
@@ -786,6 +811,8 @@ function SubGroupBlock({
   ) => Promise<void>;
   openSteps: Record<string, boolean>;
   onToggleStepOpen: (id: string, open: boolean) => void;
+  showAssign: boolean;
+  onAssign?: (workKey: string) => void;
 }) {
   const live = sub.tasks.filter((t) => !t.skipped);
   const done = live.filter((t) => t.done).length;
@@ -837,7 +864,9 @@ function SubGroupBlock({
           hasTasks={live.length > 0}
           hasOpenTasks={live.some((t) => !t.done)}
           readOnly={readOnly}
+          showAssign={showAssign}
           actions={{
+            onAssign: onAssign ? () => onAssign(sub.id) : undefined,
             onMarkAllDone: () => {
               const ids = live.filter((t) => !t.done).map((t) => t.id);
               void runBulk(
