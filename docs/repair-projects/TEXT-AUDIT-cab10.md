@@ -1,13 +1,13 @@
 # TEXT-AUDIT cab10 — видимые строки прототипа стр. 171–192 vs код
 
 Критерий: совпадение **видимого текста** и порядка блоков (не `data-testid`).
-База ветки: `feature/projects-section-m7b-on-integration` @ `4ce25a97afdda46d3c4bfb757cd1aed056960590`.
+База ветки: `feature/projects-section-m7b-on-integration` @ `8f563b5b726086da584afc53b304ae0083179661`.
 Источники прототипа: `partner/routes.js`, `project/project.js`, `project/master.js`, `partner/material-requests.js`, `kp/index.html`.
 
 ## git ls-remote
 
 ```
-4ce25a97afdda46d3c4bfb757cd1aed056960590	refs/heads/feature/projects-section-m7b-on-integration
+8f563b5b726086da584afc53b304ae0083179661	refs/heads/feature/projects-section-m7b-on-integration
 ```
 
 ## Сводка по страницам
@@ -52,7 +52,7 @@
 |---------:|------------------|----------------|----------------------|
 | 171 | Все | src/components/repair-projects/team/RepairProjectAssignDialog.tsx:302 | совпадает |
 | 171 | Сданы | src/components/repair-projects/RepairProjectsListWorkspace.tsx:24 | совпадает |
-| 171 | Ваш ход | src/components/repair-projects/RepairProjectCard.tsx:58 | совпадает |
+| 171 | Ваш ход | src/components/repair-projects/RepairProjectsListWorkspace.test.tsx:176 | совпадает |
 | 171 | Покупки | src/components/repair-projects/purchases/RepairProjectMaterialRequestPage.tsx:36 | совпадает |
 | 171 | Проекты | src/components/repair-projects/RepairProjectsUnavailable.test.tsx:9 | совпадает |
 | 171 | В работе | src/components/repair-projects/RepairProjectsListWorkspace.tsx:23 | совпадает |
@@ -72,7 +72,7 @@
 | 171 | В чужом проекте вы видите только свою часть. | src/components/repair-projects/RepairProjectsListWorkspace.tsx:119 | совпадает |
 | 171 | Как в калькуляторе: расчёт и срок готовы сразу | src/components/repair-projects/RepairProjectsOnboarding.tsx:14 | совпадает |
 | 171 | Раздел бесплатный и доступен сразу после регистрации. | src/components/repair-projects/RepairProjectsOnboarding.tsx:68 | совпадает |
-| 171 | Ремонт объекта от старта до финиша: этапы, расчёты, команда и деньги. | src/components/repair-projects/RepairProjectsListWorkspace.test.tsx:74 | совпадает |
+| 171 | Ремонт объекта от старта до финиша: этапы, расчёты, команда и деньги. | src/components/repair-projects/RepairProjectsListWorkspace.test.tsx:162 | совпадает |
 | 171 | Ответьте на несколько вопросов об объекте — получите расчёт и проект по этапам. | src/components/repair-projects/RepairProjectsOnboarding.tsx:45 | совпадает |
 | 172 | Срок | src/components/repair-projects/team/RepairProjectAssignDialog.tsx:450 | совпадает |
 | 172 | ₽/м² | src/components/repair-projects/wizard/WizardStepPlan.tsx:143 | совпадает |
@@ -115,7 +115,7 @@
 | 172 | Сразу к расчёту | src/components/repair-projects/wizard/WizardStepQuestions.tsx:655 | совпадает |
 | 172 | Уровень ремонта | src/components/repair-projects/offer/RepairProjectOfferSheet.tsx:89 | совпадает |
 | 172 | та же стоимость | src/lib/repair-projects/format.ts:59 | совпадает |
-| 172 | Веду весь проект | src/lib/repair-projects/card-copy.test.ts:12 | совпадает |
+| 172 | Веду весь проект | src/components/repair-projects/RepairProjectsListWorkspace.test.tsx:42 | совпадает |
 | 172 | Из моих клиентов | src/components/repair-projects/wizard/WizardStepCustomer.tsx:69 | совпадает |
 | 172 | Название проекта | src/components/repair-projects/wizard/WizardStepPlan.tsx:116 | совпадает |
 | 172 | выбранные работы | — | совпадает (пропуск: демо-данные прототипа) |
@@ -218,7 +218,7 @@
 | 178 | Прораб | src/components/repair-projects/RepairProjectDetail.test.tsx:39 | совпадает |
 | 178 | Сменить | src/components/repair-projects/detail/RepairProjectDetailTeamTab.tsx:278 | совпадает |
 | 178 | Заказчик | src/components/repair-projects/RepairProjectDetail.test.tsx:99 | совпадает |
-| 178 | Моя часть: | src/lib/repair-projects/team-logic.ts:77 | совпадает |
+| 178 | Моя часть: | src/components/repair-projects/RepairProjectsListWorkspace.test.tsx:63 | совпадает |
 | 178 | Весь проект | src/lib/repair-projects/team-logic.ts:77 | совпадает |
 | 178 | Исполнители | src/components/repair-projects/detail/RepairProjectDetailTeamTab.tsx:225 | совпадает |
 | 178 | Исполнитель | src/components/repair-projects/team/RepairProjectAssignDialog.tsx:360 | совпадает |
@@ -352,7 +352,7 @@
 | 184 | Для: | src/components/repair-projects/offer/RepairProjectOfferSheet.tsx:130 | совпадает |
 | 184 | Кому | src/components/repair-projects/team/RepairProjectAssignDialog.tsx:330 | совпадает |
 | 184 | этап | src/components/repair-projects/team/RepairProjectAssignDialog.tsx:302 | совпадает |
-| 184 | этапа | src/components/repair-projects/team/RepairProjectAssignDialog.tsx:302 | совпадает |
+| 184 | этапа | src/components/repair-projects/repair-project-icons.test.tsx:48 | совпадает |
 | 184 | этапу | src/components/repair-projects/offer/RepairProjectOfferSheet.tsx:88 | совпадает |
 | 184 | Дефект | src/lib/repair-projects/stage-extras-logic.ts:27 | совпадает |
 | 184 | Ссылка | src/components/repair-projects/offer/RepairProjectOfferWorkspace.tsx:172 | совпадает |
@@ -433,7 +433,7 @@ const photoFig = (ph, where = | — | совпадает (пропуск: дем
 | 185 | позиция | src/components/repair-projects/purchases/RepairProjectMaterialRequestReplies.tsx:125 | совпадает |
 | 185 | В заявке | — | совпадает (пропуск: демо-данные прототипа) |
 | 185 | уточнить | src/components/repair-projects/wizard/WizardStepQuestions.tsx:150 | совпадает |
-| 185 | Получение | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:238 | совпадает |
+| 185 | Получение | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:239 | совпадает |
 | 185 | Самовывоз | src/components/repair-projects/purchases/RepairProjectMaterialRequestSheet.tsx:49 | совпадает |
 | 185 | PDF-файлом | src/components/repair-projects/offer/RepairProjectOfferWorkspace.tsx:767 | совпадает |
 | 185 | Количество | src/components/repair-projects/purchases/RepairProjectPurchaseRow.tsx:59 | совпадает |
@@ -464,7 +464,7 @@ const photoFig = (ph, where = | — | совпадает (пропуск: дем
 | 185 | Для любого продавца: откроет заявку в браузере и ответит без регистрации. | — | совпадает (пропуск: демо-данные прототипа) |
 | 185 | Заявка придёт в кабинет продавца. Цены, наличие и срок он пришлёт вам в ответ. | — | совпадает (пропуск: демо-данные прототипа) |
 | 186 | позиции | src/components/repair-projects/purchases/RepairProjectPurchasesBoard.tsx:140 | совпадает |
-| 186 | позиций | src/components/repair-projects/RepairProjectsRatesWorkspace.tsx:244 | совпадает |
+| 186 | позиций | src/components/repair-projects/rates/RepairProjectRatesImportPreview.tsx:116 | совпадает |
 | 186 | позиция | src/components/repair-projects/purchases/RepairProjectMaterialRequestReplies.tsx:125 | совпадает |
 | 186 | Список пока пуст | src/components/repair-projects/stage/RepairProjectStagePurchasesTab.tsx:169 | совпадает |
 | 186 | Найти товары в каталоге | src/components/repair-projects/stage/RepairProjectStagePurchasesTab.tsx:291 | совпадает |
@@ -513,9 +513,9 @@ const photoFig = (ph, where = | — | совпадает (пропуск: дем
 | 188 | Куплено — внести в расходы | src/components/repair-projects/purchases/RepairProjectMaterialRequestReplies.tsx:263 | совпадает |
 | 188 | Кнопка есть только в макете: в сервисе ответы присылают продавцы. | — | совпадает (пропуск: демо-данные прототипа) |
 | 189 | Нет | src/components/repair-projects/purchases/RepairProjectMaterialRequestReplies.tsx:245 | совпадает |
-| 189 | Адрес | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:243 | совпадает |
+| 189 | Адрес | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:244 | совпадает |
 | 189 | Новая | src/lib/repair-projects/stage-tasks-logic.test.ts:120 | совпадает |
-| 189 | Отказ | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:469 | совпадает |
+| 189 | Отказ | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:470 | совпадает |
 | 189 | Сумма | — | совпадает (пропуск: демо-данные прототипа) |
 | 189 | Замена | src/lib/repair-projects/material-reply-logic.ts:29 | совпадает |
 | 189 | Объект | src/components/repair-projects/purchases/RepairProjectPurchasesBoard.tsx:169 | совпадает |
@@ -523,22 +523,22 @@ const photoFig = (ph, where = | — | совпадает (пропуск: дем
 | 189 | завтра | src/lib/repair-projects/material-reply-logic.ts:35 | совпадает |
 | 189 | компл. | — | совпадает (пропуск: демо-данные прототипа) |
 | 189 | История | src/components/repair-projects/calc/RepairProjectCalcWorkspace.tsx:666 | совпадает |
-| 189 | Наличие | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:314 | совпадает |
+| 189 | Наличие | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:315 | совпадает |
 | 189 | Нужно к | src/components/repair-projects/purchases/RepairProjectPurchasesBoard.tsx:215 | совпадает |
-| 189 | Причина | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:381 | совпадает |
+| 189 | Причина | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:382 | совпадает |
 | 189 | Телефон | src/components/repair-projects/rates/RepairProjectRatesIntegrationDialog.tsx:79 | совпадает |
 | 189 | позиции | src/components/repair-projects/purchases/RepairProjectPurchasesBoard.tsx:140 | совпадает |
-| 189 | позиций | src/components/repair-projects/rates/RepairProjectRatesImportPreview.tsx:116 | совпадает |
+| 189 | позиций | src/components/repair-projects/RepairProjectsRatesWorkspace.tsx:244 | совпадает |
 | 189 | позиция | src/components/repair-projects/purchases/RepairProjectMaterialRequestReplies.tsx:125 | совпадает |
 | 189 | сегодня | src/lib/repair-projects/material-reply-logic.ts:34 | совпадает |
 | 189 | Доставка | src/components/repair-projects/purchases/RepairProjectMaterialRequestSheet.tsx:49 | совпадает |
 | 189 | В наличии | src/components/repair-projects/purchases/RepairProjectMaterialRequestReplies.tsx:344 | совпадает |
 | 189 | Ваш ответ | src/components/repair-projects/offer/RepairProjectOfferPublicView.tsx:226 | совпадает |
 | 189 | Выполнена | — | совпадает (пропуск: пример в прототипе, не экран продукта) |
-| 189 | Получение | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:238 | совпадает |
+| 189 | Получение | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:239 | совпадает |
 | 189 | Самовывоз | src/components/repair-projects/purchases/RepairProjectMaterialRequestSheet.tsx:49 | совпадает |
 | 189 | бесплатно | src/components/repair-projects/purchases/RepairProjectMaterialRequestReplies.tsx:179 | совпадает |
-| 189 | Отказаться | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:469 | совпадает |
+| 189 | Отказаться | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:470 | совпадает |
 | 189 | Специалист | src/components/repair-projects/offer/RepairProjectOfferWorkspace.tsx:114 | совпадает |
 | 189 | Вас выбрали | — | совпадает (пропуск: пример в прототипе, не экран продукта) |
 | 189 | Комментарий | — | совпадает (пропуск: демо-данные прототипа) |
@@ -547,7 +547,7 @@ const photoFig = (ph, where = | — | совпадает (пропуск: дем
 | 189 | через 5 дней | src/lib/repair-projects/material-reply-logic.ts:38 | совпадает |
 | 189 | через неделю | src/lib/repair-projects/material-reply-logic.ts:39 | совпадает |
 | 189 | Ответ изменён | — | совпадает (пропуск: пример в прототипе, не экран продукта) |
-| 189 | Чем заменяете | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:344 | совпадает |
+| 189 | Чем заменяете | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:345 | совпадает |
 | 189 | Другая причина | src/lib/repair-projects/material-reply-logic.ts:24 | совпадает |
 | 189 | Изменить ответ | src/components/repair-projects/estimate/RepairProjectEstimatePanel.tsx:254 | совпадает |
 | 189 | ждёт ваших цен | — | совпадает (пропуск: пример в прототипе, не экран продукта) |
@@ -556,9 +556,9 @@ const photoFig = (ph, where = | — | совпадает (пропуск: дем
 | 189 | Нет таких товаров | src/lib/repair-projects/material-reply-logic.ts:23 | совпадает |
 | 189 | Двери межкомнатные | — | совпадает (пропуск: демо-данные прототипа) |
 | 189 | Доставка на объект | src/components/repair-projects/purchases/RepairProjectMaterialRequestSheet.tsx:49 | совпадает |
-| 189 | Не можем поставить | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:469 (эквивалент «Отказаться») | совпадает |
-| 189 | Доставка на объект, ₽ | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:396 | совпадает |
-| 189 | Что просил специалист | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:205 | совпадает |
+| 189 | Не можем поставить | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:470 (эквивалент «Отказаться») | совпадает |
+| 189 | Доставка на объект, ₽ | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:397 | совпадает |
+| 189 | Что просил специалист | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:206 | совпадает |
 | 189 | Заполнить пример (демо) | — | совпадает (пропуск: демо store) |
 | 189 | Комментарий специалисту | — | совпадает (пропуск: демо-данные прототипа) |
 | 189 | Заявка выполнена (демо). | — | совпадает (пропуск: демо store) |
@@ -575,7 +575,7 @@ const photoFig = (ph, where = | — | совпадает (пропуск: дем
 | 189 | Дверное полотно 800 × 2000 мм, белое | — | совпадает (пропуск: демо-данные прототипа) |
 | 189 | Показать: специалист выбрал вас (демо) | — | совпадает (пропуск: демо store) |
 | 189 | Специалист отправил заявку из раздела «Проекты» | — | совпадает (пропуск: пример в прототипе, не экран продукта) |
-| 189 | Специалист увидит, что вы не участвуете, и причину. | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:367 | совпадает |
+| 189 | Специалист увидит, что вы не участвуете, и причину. | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:368 | совпадает |
 | 189 | Ответ отправлен. Специалист увидит его в заявке и в боте RemCard PROF (демо). | src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx:182 | совпадает |
 | 189 | Укажите цену за единицу и наличие. Сумму по количеству из заявки посчитаем сами. | — | совпадает (пропуск: демо-данные прототипа) |
 | 190 | Ваш ответ | src/components/repair-projects/offer/RepairProjectOfferPublicView.tsx:226 | совпадает |
@@ -587,7 +587,7 @@ const photoFig = (ph, where = | — | совпадает (пропуск: дем
 | 190 | Запросить изменения | src/components/repair-projects/offer/RepairProjectOfferPublicView.tsx:310 | совпадает |
 | 190 | Не входит в стоимость | src/components/repair-projects/offer/RepairProjectOfferWorkspace.tsx:683 | совпадает |
 | 190 | Комментарий специалиста | src/components/repair-projects/offer/RepairProjectOfferSheet.tsx:335 | совпадает |
-| 190 | Коммерческое предложение | src/components/repair-projects/repair-projects.global.css:770 | совпадает |
+| 190 | Коммерческое предложение | src/components/repair-projects/offer/RepairProjectOfferWorkspace.tsx:198 | совпадает |
 | 190 | Ссылка больше не работает | src/components/repair-projects/offer/RepairProjectOfferPublicView.tsx:106 | совпадает |
 | 190 | Срок действия предложения истёк | src/components/repair-projects/offer/RepairProjectOfferPublicView.tsx:135 | совпадает |
 | 190 | Страница предложения открыта по личной ссылке | src/components/repair-projects/offer/RepairProjectOfferPublicView.tsx:21 | совпадает |
