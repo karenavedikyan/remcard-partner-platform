@@ -33,6 +33,9 @@ export type RepairProjectAssignDialogProps = {
   initialWorkKey?: string;
   preselectMemberId?: string | null;
   busy?: boolean;
+  /** LEAD: поле «Сумма в фонд оплаты» (scope part — строка уходит в API, сводка на «Деньгах» скрыта). */
+  showFundSum?: boolean;
+  scopeWhole?: boolean;
   onClose: () => void;
   onSubmit: (body: ReturnType<typeof buildAssignRequestBody>) => void | Promise<void>;
 };
@@ -70,6 +73,8 @@ export function RepairProjectAssignDialog({
   initialWorkKey,
   preselectMemberId,
   busy,
+  showFundSum,
+  scopeWhole = true,
   onClose,
   onSubmit,
 }: RepairProjectAssignDialogProps) {
@@ -94,6 +99,7 @@ export function RepairProjectAssignDialog({
   );
   const [linkName, setLinkName] = useState("");
   const [dueDate, setDueDate] = useState("");
+  const [fundSum, setFundSum] = useState("");
   const [partnerQuery, setPartnerQuery] = useState("");
   const [partnerHits, setPartnerHits] = useState<PartnerSearchResult[]>([]);
   const [partnerPick, setPartnerPick] = useState<PartnerSearchResult | null>(null);
@@ -112,6 +118,7 @@ export function RepairProjectAssignDialog({
           : { kind: "link" },
     );
     setDueDate("");
+    setFundSum("");
     setLinkName("");
     setPartnerQuery("");
     setPartnerHits([]);
@@ -185,6 +192,7 @@ export function RepairProjectAssignDialog({
       allOpenInScope: openInScope.map((t) => t.id),
       target,
       dueDate,
+      fundSum: showFundSum ? fundSum : undefined,
     });
     void onSubmit(body);
   };
@@ -442,6 +450,26 @@ export function RepairProjectAssignDialog({
             Срок
             <input type="date" name="due" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
           </label>
+          {showFundSum ? (
+            <label className="field">
+              Сумма в фонд оплаты, ₽
+              <input
+                className="rt-num"
+                name="sum"
+                inputMode="numeric"
+                placeholder="Можно внести позже"
+                aria-label="Сумма в фонд оплаты, ₽"
+                value={fundSum}
+                onChange={(e) => setFundSum(e.target.value)}
+                data-testid="rt-assign-fund-sum"
+              />
+              <small className="muted">
+                {scopeWhole
+                  ? "Сумма попадёт в фонд оплаты мастерам на вкладке «Деньги»."
+                  : "Строка фонда создаётся; сводную таблицу на «Деньгах» для проекта по части вы не увидите."}
+              </small>
+            </label>
+          ) : null}
         </div>
         <p className="rt-assign-note">
           <RtIconByName name="lock" />

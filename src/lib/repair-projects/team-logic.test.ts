@@ -52,6 +52,20 @@ describe("team-logic", () => {
     expect(body.dueDate).toBe("2026-12-15");
   });
 
+  it("includes fundSum when provided", () => {
+    const body = buildAssignRequestBody({
+      stageRowId: "st-1",
+      workKey: "*",
+      checkedTaskIds: ["t1", "t2"],
+      allOpenInScope: ["t1", "t2"],
+      target: { kind: "member", memberId: "m1" },
+      dueDate: "",
+      fundSum: "25 000",
+    });
+    expect(body.wholeStage).toBe(true);
+    expect(body.fundSum).toBe(25_000);
+  });
+
   it("hides navigator technical step ids from meta", () => {
     expect(isNavigatorTechnicalLabel("L2-0-1")).toBe(true);
     expect(resolveStepDisplayLabel("L2-0-1", { "L2-0-1": "Осмотр объекта" })).toBe(

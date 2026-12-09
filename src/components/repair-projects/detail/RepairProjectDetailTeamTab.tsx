@@ -31,6 +31,7 @@ type Props = {
   navigator: RepairNavigatorRef;
   onDetailChange: (next: RepairProjectDetailResponse) => void;
   onSay: (message: string | null) => void;
+  onMoneyRefresh?: () => void;
 };
 
 export function RepairProjectDetailTeamTab({
@@ -39,6 +40,7 @@ export function RepairProjectDetailTeamTab({
   navigator,
   onDetailChange,
   onSay,
+  onMoneyRefresh,
 }: Props) {
   const { r, viewer } = detail;
   const teamMembers = r.team?.members ?? [];
@@ -76,6 +78,7 @@ export function RepairProjectDetailTeamTab({
       const next = await postRepairProjectAssign(projectId, body);
       onDetailChange(next);
       setAssignOpen(false);
+      onMoneyRefresh?.();
       onSay("Задачи поручены. Исполнитель увидит их в «Моих задачах».");
     } catch {
       onSay("Не удалось поручить задачи. Повторите.");
@@ -262,6 +265,8 @@ export function RepairProjectDetailTeamTab({
           memberName={memberName}
           preselectMemberId={assignMemberId}
           busy={busy}
+          showFundSum={viewer.isLead}
+          scopeWhole={r.scope === "whole"}
           onClose={() => setAssignOpen(false)}
           onSubmit={runAssign}
         />

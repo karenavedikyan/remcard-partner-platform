@@ -47,6 +47,8 @@ export type PostRepairProjectAssignBody = {
   partnerPublicId?: string;
   linkMaster?: { displayName: string; roleLabel?: string };
   dueDate?: string;
+  /** Сумма в фонд оплаты, ₽ (опционально) — POST assign, M4.2 */
+  fundSum?: number;
 };
 
 export type TasksBoardScope = "mine" | "given";

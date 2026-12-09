@@ -5,6 +5,7 @@ import type {
   RepairProjectRouteTask,
   RepairProjectViewer,
 } from "@/lib/repair-projects/detail-types";
+import { parseMoneyInput } from "@/lib/repair-projects/money-logic";
 import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 import type {
   PostRepairProjectAssignBody,
@@ -169,11 +170,17 @@ export function buildAssignRequestBody(input: {
     | { kind: "partner"; partnerPublicId: string }
     | { kind: "link"; displayName: string };
   dueDate: string;
+  fundSum?: string;
 }): PostRepairProjectAssignBody {
   const body: PostRepairProjectAssignBody = {
     stageId: input.stageRowId,
     dueDate: input.dueDate.trim() || undefined,
   };
+  const fundRaw = input.fundSum?.trim() ?? "";
+  if (fundRaw) {
+    const fundSum = parseMoneyInput(fundRaw);
+    if (fundSum > 0) body.fundSum = fundSum;
+  }
   if (input.workKey === "*") {
     body.wholeStage = true;
   } else {

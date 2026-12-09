@@ -29,9 +29,11 @@ type Props = {
   projectId: string;
   detail: RepairProjectDetailResponse;
   onSay: (message: string | null) => void;
+  /** Увеличить после поручения с fundSum, чтобы подтянуть фонд. */
+  reloadKey?: number;
 };
 
-export function RepairProjectDetailMoneyTab({ projectId, detail, onSay }: Props) {
+export function RepairProjectDetailMoneyTab({ projectId, detail, onSay, reloadKey = 0 }: Props) {
   const [money, setMoney] = useState<RepairProjectMoneyResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -55,7 +57,7 @@ export function RepairProjectDetailMoneyTab({ projectId, detail, onSay }: Props)
 
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, reloadKey]);
 
   const runMoney = async (fn: () => Promise<RepairProjectMoneyResponse>) => {
     setBusy(true);
@@ -148,28 +150,37 @@ export function RepairProjectDetailMoneyTab({ projectId, detail, onSay }: Props)
               ) : null}
             </div>
             {(money.customerPayments ?? []).length ? (
-              money.customerPayments!.map((p) => (
-                <div key={p.id} className="rt-row">
-                  <div className="rt-row-main">
-                    <strong>{p.comment?.trim() || "Оплата по смете"}</strong>
-                    <small>{formatIsoDateRu(p.date) ?? p.date}</small>
+              money.customerPayments!.map((p, index) => {
+                const title =
+                  p.comment?.trim() || (index === 0 ? "Аванс по смете" : "Оплата по смете");
+                const dateLabel = formatIsoDateRu(p.date) ?? p.date;
+                return (
+                  <div key={p.id} className="rt-row" data-testid="rt-customer-payment-row">
+                    <div className="rt-row-main">
+                      <strong>{title}</strong>
+                      <small>
+                        {dateLabel} · отметили вы, заказчик подтвердил
+                      </small>
+                    </div>
+                    <strong className="rt-sum">{formatRub(p.sum)}</strong>
+                    <RtPill tone="good">Видит заказчик</RtPill>
+                    {canMutate ? (
+                      <RtButton
+                        className="rt-btn-sm"
+                        variant="ghost"
+                        disabled={busy}
+                        onClick={() =>
+                          void runMoney(() =>
+                            deleteRepairProjectCustomerPayment(projectId, p.id),
+                          )
+                        }
+                      >
+                        Удалить
+                      </RtButton>
+                    ) : null}
                   </div>
-                  <strong className="rt-sum">{formatRub(p.sum)}</strong>
-                  <RtPill tone="good">Видит заказчик</RtPill>
-                  {canMutate ? (
-                    <RtButton
-                      className="rt-btn-sm"
-                      variant="ghost"
-                      disabled={busy}
-                      onClick={() =>
-                        void runMoney(() => deleteRepairProjectCustomerPayment(projectId, p.id))
-                      }
-                    >
-                      Удалить
-                    </RtButton>
-                  ) : null}
-                </div>
-              ))
+                );
+              })
             ) : (
               <p className="muted">Оплат пока нет.</p>
             )}
