@@ -118,20 +118,14 @@ describe("RepairProjectsListWorkspace", () => {
     fetchRepairProjects.mockReset();
   });
 
-  it("renders page heading and onboarding when list is empty", async () => {
+  it("renders onboarding and top tabs when list is empty", async () => {
     fetchRepairProjects.mockResolvedValue({
       projects: [],
       counts: { all: 0, action: 0, active: 0, done: 0 },
     });
     renderWorkspace();
-    expect(screen.getByText(PAGE_EYEBROW)).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 1, name: "Проекты" })).toBeTruthy();
-    expect(
-      screen.getByText(
-        "Ремонт объекта от старта до финиша: этапы, расчёты, команда и деньги.",
-      ),
-    ).toBeTruthy();
     expect(await screen.findByTestId("rt-empty")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: /Ведите ремонт объекта/i })).toBeTruthy();
     expect(screen.getByTestId("rt-top-routes")).toBeTruthy();
     expect(screen.getByTestId("rt-top-buys")).toBeTruthy();
     expect(screen.queryByTestId("es-show-demo")).toBeNull();

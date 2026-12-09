@@ -8,6 +8,7 @@ import { RepairProjectOfferTermsDialog } from "@/components/repair-projects/offe
 import { RepairProjectDetailSkeleton } from "@/components/repair-projects/RepairProjectDetailSkeleton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RepairProjectSay } from "@/components/repair-projects/RepairProjectSay";
+import { useRepairProjectsSectionScroll } from "@/lib/repair-projects/useRepairProjectsSectionScroll";
 import { RtDialog } from "@/components/repair-projects/RtDialog";
 import { RtPill } from "@/components/repair-projects/RtPill";
 import { CopyButton } from "@/components/ui/CopyButton";
@@ -57,6 +58,7 @@ type Props = {
 const MAX_LOGO_BYTES = 1024 * 1024;
 
 export function RepairProjectOfferWorkspace({ projectId }: Props) {
+  useRepairProjectsSectionScroll(projectId);
   const [detail, setDetail] = useState<RepairProjectDetailResponse | null>(null);
   const [data, setData] = useState<RepairProjectOfferResponse | null>(null);
   const [profile, setProfile] = useState<RepairProjectOfferProfile | null>(null);
