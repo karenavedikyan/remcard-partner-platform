@@ -98,7 +98,11 @@ describe("RepairProjectDetailWorkspace", () => {
     expect(await screen.findByTestId("rt-route")).toBeTruthy();
     expect(screen.getByText("Заказчик не добавлен")).toBeTruthy();
     expect(screen.getByText(/не задано/)).toBeTruthy();
-    expect(screen.queryByTestId("rt-actions")).toBeNull();
+    expect(screen.getByTestId("rt-actions")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Добавить заказчика" })).toHaveAttribute(
+      "href",
+      "/projects/fresh-project?tab=team",
+    );
   });
 
   it("shows created banner from query over project head", async () => {

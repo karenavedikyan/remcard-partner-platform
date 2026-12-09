@@ -30,7 +30,7 @@ describe("project-route-logic", () => {
       "/projects/p1/stages/L1-0?tab=photos",
     );
     expect(repairProjectActionHref("p1", "tab:overview")).toBe("/projects/p1");
-    expect(repairProjectActionHref("p1", "tab:team")).toBeNull();
+    expect(repairProjectActionHref("p1", "tab:team")).toBe("/projects/p1?tab=team");
   });
 
   it("picks current stage and path from fixture", () => {
@@ -80,7 +80,7 @@ describe("project-route-logic", () => {
     expect(acts).toHaveLength(0);
     const freshActs = visibleRouteActions(DETAIL_FIXTURE_FRESH.r.actions);
     expect(freshActs).toHaveLength(1);
-    expect(repairProjectActionHref("p1", freshActs[0]!.act)).toBeNull();
+    expect(repairProjectActionHref("p1", freshActs[0]!.act)).toBe("/projects/p1?tab=team");
   });
 
   it("routeNowEyebrow always includes stage index for lead view", () => {

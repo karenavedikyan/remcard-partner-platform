@@ -22,6 +22,8 @@ type Props = {
   navigator: RepairNavigatorRef;
   onStartStage?: () => void;
   startBusy?: boolean;
+  onAssign?: () => void;
+  showAssign?: boolean;
 };
 
 export function RepairProjectStageHead({
@@ -32,6 +34,8 @@ export function RepairProjectStageHead({
   navigator,
   onStartStage,
   startBusy,
+  onAssign,
+  showAssign,
 }: Props) {
   const navStage = navigator.stages.find((s) => s.id === stage.stageL1Id);
   const icon = navStage?.icon ?? "circle";
@@ -100,17 +104,25 @@ export function RepairProjectStageHead({
             </span>
           </p>
         ) : null}
-        {showStart ? (
+        {showStart || showAssign ? (
           <div className="row rt-head-cta">
-            <RtButton
-              variant="primary"
-              data-testid="rt-stage-start"
-              disabled={startBusy}
-              onClick={onStartStage}
-            >
-              <RtIconByName name="play" />
-              Начать этап
-            </RtButton>
+            {showStart ? (
+              <RtButton
+                variant="primary"
+                data-testid="rt-stage-start"
+                disabled={startBusy}
+                onClick={onStartStage}
+              >
+                <RtIconByName name="play" />
+                Начать этап
+              </RtButton>
+            ) : null}
+            {showAssign && onAssign ? (
+              <RtButton data-testid="rt-stage-assign" onClick={onAssign}>
+                <RtIconByName name="user-plus" />
+                Поручить
+              </RtButton>
+            ) : null}
           </div>
         ) : null}
       </section>

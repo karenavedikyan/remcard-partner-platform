@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import {
+  assignWorkOptions,
+  buildAssignRequestBody,
+  dueMatchesFilter,
+  memberInitials,
+  openTasksInAssignScope,
+} from "@/lib/repair-projects/team-logic";
+import type { RepairProjectRouteStage } from "@/lib/repair-projects/detail-types";
+import type { StageTaskStepGroup } from "@/lib/repair-projects/stage-tasks-logic";
+
+describe("team-logic", () => {
+  it("builds member initials without legal prefixes", () => {
+    expect(memberInitials("Иван Петров")).toBe("ИП");
+  });
+
+  it("lists assign work options with whole stage", () => {
+    const groups = [
+      { id: "s1", title: "Штробление", tasks: [{ id: "t1" }], subs: [] },
+    ] as unknown as StageTaskStepGroup[];
+    const opts = assignWorkOptions(groups);
+    expect(opts.at(-1)?.id).toBe("*");
+    expect(opts[0]?.label).toMatch(/^1\./);
+  });
+
+  it("filters open tasks by step", () => {
+    const stage = {
+      tasks: [
+        { id: "a", done: false, skipped: false, stepId: "s1", nestedSubStageId: null },
+        { id: "b", done: false, skipped: false, stepId: "s2", nestedSubStageId: null },
+        { id: "c", done: true, skipped: false, stepId: "s1", nestedSubStageId: null },
+      ],
+    } as RepairProjectRouteStage;
+    expect(openTasksInAssignScope(stage, "s1").map((t) => t.id)).toEqual(["a"]);
+  });
+
+  it("builds assign body for partial task selection", () => {
+    const body = buildAssignRequestBody({
+      stageRowId: "st-1",
+      workKey: "step-a",
+      checkedTaskIds: ["t1"],
+      allOpenInScope: ["t1", "t2"],
+      target: { kind: "member", memberId: "m1" },
+      dueDate: "2026-12-15",
+    });
+    expect(body.stepId).toBe("step-a");
+    expect(body.taskIds).toEqual(["t1"]);
+    expect(body.memberId).toBe("m1");
+    expect(body.dueDate).toBe("2026-12-15");
+  });
+
+  it("matches due filters", () => {
+    const today = "2026-12-09";
+    const weekEnd = "2026-12-16";
+    expect(
+      dueMatchesFilter("over", { due: "2026-12-01", done: false, overdue: true }, today, weekEnd),
+    ).toBe(true);
+    expect(
+      dueMatchesFilter("none", { due: null, done: false, overdue: false }, today, weekEnd),
+    ).toBe(true);
+  });
+});

@@ -46,6 +46,13 @@ import type {
   StagePurchasesResponse,
 } from "@/lib/repair-projects/purchase-types";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
+import type {
+  PostRepairProjectAssignBody,
+  PostRepairProjectMemberBody,
+  RepairProjectTasksBoardResponse,
+  TasksBoardScope,
+  TasksDueFilter,
+} from "@/lib/repair-projects/team-types";
 import {
   mapCalculatorWire,
   mapEstimateWire,
@@ -744,6 +751,52 @@ export function repairProjectMaterialRequestPdfPath(
   stageId: string,
 ): string {
   return `/api/remcard/api/pro/repair-projects/${encodeURIComponent(projectId)}/stages/${encodeURIComponent(stageId)}/material-request/pdf`;
+}
+
+export async function fetchRepairProjectsTasksBoard(params?: {
+  scope?: TasksBoardScope;
+  route?: string;
+  who?: string;
+  due?: TasksDueFilter;
+}): Promise<RepairProjectTasksBoardResponse> {
+  const qs = new URLSearchParams();
+  if (params?.scope) qs.set("scope", params.scope);
+  if (params?.route) qs.set("route", params.route);
+  if (params?.who) qs.set("who", params.who);
+  if (params?.due) qs.set("due", params.due);
+  const tail = qs.toString();
+  return remcardFetch<RepairProjectTasksBoardResponse>(
+    `/api/pro/repair-projects/tasks${tail ? `?${tail}` : ""}`,
+  );
+}
+
+export async function postRepairProjectMember(
+  projectId: string,
+  body: PostRepairProjectMemberBody,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `/api/pro/repair-projects/${encodeURIComponent(projectId)}/members`,
+    { method: "POST", body },
+  );
+}
+
+export async function postRepairProjectAssign(
+  projectId: string,
+  body: PostRepairProjectAssignBody,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `/api/pro/repair-projects/${encodeURIComponent(projectId)}/assign`,
+    { method: "POST", body },
+  );
+}
+
+export async function postRepairProjectMemberAccept(
+  projectId: string,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `/api/pro/repair-projects/${encodeURIComponent(projectId)}/members/accept`,
+    { method: "POST", body: {} },
+  );
 }
 
 export async function uploadRepairProjectOfferLogo(

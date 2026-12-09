@@ -1,0 +1,248 @@
+import { formatIsoDateRu, pluralRu } from "@/lib/repair-projects/format";
+import type {
+  RepairProjectRoute,
+  RepairProjectRouteStage,
+  RepairProjectRouteTask,
+  RepairProjectViewer,
+} from "@/lib/repair-projects/detail-types";
+import type {
+  PostRepairProjectAssignBody,
+  RepairProjectTaskBoardRow,
+  RepairProjectTeamMemberRow,
+  TasksDueFilter,
+} from "@/lib/repair-projects/team-types";
+import type { StageTaskStepGroup } from "@/lib/repair-projects/stage-tasks-logic";
+
+const ORG_WORDS = /^(ООО|ИП)$/;
+
+export function memberInitials(name: string): string {
+  const cleaned = name.replace(/[«»"]/g, "");
+  return cleaned
+    .split(/\s+/)
+    .filter((x) => x && !ORG_WORDS.test(x))
+    .map((x) => x[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+}
+
+export function accessPillTone(
+  access: RepairProjectTeamMemberRow["access"],
+): "" | "good" | "accent" {
+  if (access === "in_remcard" || access === "leads") return "good";
+  if (access === "invited") return "accent";
+  return "";
+}
+
+export function whoAccessHint(member: RepairProjectTeamMemberRow): string {
+  if (member.access === "by_link") return " · по ссылке";
+  if (member.access === "invited") return " · приглашён";
+  return "";
+}
+
+export type TeamExecutorRow = {
+  key: string;
+  name: string;
+  roleLine: string;
+  partLine: string;
+  accessLabel: string;
+  access: RepairProjectTeamMemberRow["access"];
+  memberId: string | null;
+  isViewer: boolean;
+  canReassign: boolean;
+};
+
+export function teamExecutorRows(
+  r: RepairProjectRoute,
+  team: RepairProjectTeamMemberRow[],
+  viewer: RepairProjectViewer,
+): TeamExecutorRow[] {
+  const lead = team.find((m) => m.role === "lead");
+  const executors = team.filter((m) => m.role !== "lead" && m.status !== "removed");
+  const viewerRow = viewer.memberId
+    ? team.find((m) => m.id === viewer.memberId)
+    : null;
+
+  if (viewer.isLead) {
+    const rows: TeamExecutorRow[] = [];
+    const selfLabel = viewerRow?.name ? `${viewerRow.name} (вы)` : "Вы";
+    rows.push({
+      key: "lead-self",
+      name: selfLabel,
+      roleLine: viewerRow?.roleLabel || (r.scope === "whole" ? "Прораб" : "Исполнитель"),
+      partLine: r.scope === "whole" ? "Весь проект" : (r.role?.replace(/^Моя часть:\s*/, "") ?? "Часть проекта"),
+      accessLabel: "Ведёт проект",
+      access: "leads",
+      memberId: viewer.memberId,
+      isViewer: true,
+      canReassign: false,
+    });
+    for (const m of executors) {
+      rows.push({
+        key: m.id,
+        name: m.name,
+        roleLine: m.roleLabel ?? "Исполнитель",
+        partLine: m.scopeLabel,
+        accessLabel: m.accessLabel,
+        access: m.access,
+        memberId: m.id,
+        isViewer: m.id === viewer.memberId,
+        canReassign: true,
+      });
+    }
+    return rows;
+  }
+
+  return [
+    {
+      key: lead?.id ?? "lead",
+      name: lead?.name ?? "Ведущий",
+      roleLine: lead?.roleLabel ?? "",
+      partLine: "Ведёт проект, поручил вам часть",
+      accessLabel: lead?.accessLabel ?? "В RemCard",
+      access: lead?.access ?? "in_remcard",
+      memberId: lead?.id ?? null,
+      isViewer: false,
+      canReassign: false,
+    },
+    {
+      key: viewerRow?.id ?? "self",
+      name: viewerRow?.name ? `${viewerRow.name} (вы)` : "Вы",
+      roleLine: viewerRow?.roleLabel ?? r.role?.replace(/^Моя часть:\s*/, "") ?? "",
+      partLine: viewerRow?.scopeLabel ?? r.role?.replace(/^Моя часть:\s*/, "") ?? "",
+      accessLabel: viewerRow?.accessLabel ?? "В RemCard",
+      access: viewerRow?.access ?? "in_remcard",
+      memberId: viewer.memberId,
+      isViewer: true,
+      canReassign: false,
+    },
+  ];
+}
+
+export function assignWorkOptions(
+  groups: StageTaskStepGroup[],
+): Array<{ id: string; label: string }> {
+  const steps = groups.filter((g) => g.id !== "__own__" && (g.tasks.length || g.subs.length));
+  return [
+    ...steps.map((g, index) => ({
+      id: g.id,
+      label: `${index + 1}. ${g.title}`,
+    })),
+    { id: "*", label: "Весь этап" },
+  ];
+}
+
+export function openTasksInAssignScope(
+  stage: RepairProjectRouteStage,
+  workKey: string,
+): RepairProjectRouteTask[] {
+  const open = stage.tasks.filter((t) => !t.done && !t.skipped);
+  if (workKey === "*") return open;
+  return open.filter(
+    (t) => t.stepId === workKey || t.nestedSubStageId === workKey,
+  );
+}
+
+export function responsibleSetForTasks(
+  tasks: RepairProjectRouteTask[],
+  memberName: (memberId: string | null) => string | null,
+  viewerMemberId: string | null,
+): string[] {
+  const names = new Set<string>();
+  for (const t of tasks) {
+    const n = memberName(t.responsibleMemberId);
+    if (n) names.add(n);
+    else if (!t.responsibleMemberId && viewerMemberId) names.add("__self__");
+  }
+  return [...names];
+}
+
+export function buildAssignRequestBody(input: {
+  stageRowId: string;
+  workKey: string;
+  checkedTaskIds: string[];
+  allOpenInScope: string[];
+  target:
+    | { kind: "member"; memberId: string }
+    | { kind: "partner"; partnerPublicId: string }
+    | { kind: "link"; displayName: string };
+  dueDate: string;
+}): PostRepairProjectAssignBody {
+  const body: PostRepairProjectAssignBody = {
+    stageId: input.stageRowId,
+    dueDate: input.dueDate.trim() || undefined,
+  };
+  if (input.workKey === "*") {
+    body.wholeStage = true;
+  } else {
+    body.stepId = input.workKey;
+  }
+  const allSelected =
+    input.checkedTaskIds.length > 0 &&
+    input.checkedTaskIds.length === input.allOpenInScope.length;
+  if (!body.wholeStage && input.checkedTaskIds.length && !allSelected) {
+    body.taskIds = input.checkedTaskIds;
+  }
+  if (input.target.kind === "member") body.memberId = input.target.memberId;
+  else if (input.target.kind === "partner") body.partnerPublicId = input.target.partnerPublicId;
+  else body.linkMaster = { displayName: input.target.displayName.trim() };
+  return body;
+}
+
+export function todayIsoLocal(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+export function addDaysIso(iso: string, days: number): string {
+  const d = new Date(`${iso}T12:00:00`);
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+export function dueMatchesFilter(
+  filter: TasksDueFilter,
+  task: Pick<RepairProjectTaskBoardRow, "due" | "done" | "overdue">,
+  todayIso: string,
+  weekEndIso: string,
+): boolean {
+  if (!filter) return true;
+  if (task.done) return true;
+  if (filter === "none") return !task.due;
+  if (!task.due) return false;
+  if (filter === "over") return task.overdue;
+  return task.due >= todayIso && task.due <= weekEndIso;
+}
+
+export function sumLineForOpenTasks(
+  tasks: RepairProjectTaskBoardRow[],
+  todayIso: string,
+): string {
+  const open = tasks.filter((t) => !t.done);
+  const over = open.filter((t) => t.overdue).length;
+  const nearest = open
+    .filter((t) => !t.overdue && t.due)
+    .map((t) => t.due as string)
+    .sort()[0];
+  const base = `${open.length} ${pluralRu(open.length, "задача", "задачи", "задач")}`;
+  const overPart = over
+    ? ` · ${over} ${pluralRu(over, "просрочена", "просрочены", "просрочено")}`
+    : "";
+  const nearPart = nearest ? ` · ближайший срок ${formatIsoDateRu(nearest)}` : "";
+  return `${base}${overPart}${nearPart}`;
+}
+
+export function flattenBoardGroups(
+  groups: Array<{ tasks: RepairProjectTaskBoardRow[] }>,
+): RepairProjectTaskBoardRow[] {
+  return groups.flatMap((g) => g.tasks);
+}
+
+export function customerKindLabel(kind: string): string {
+  if (kind === "org") return "Организация";
+  if (kind === "group") return "Группа";
+  return "Человек";
+}

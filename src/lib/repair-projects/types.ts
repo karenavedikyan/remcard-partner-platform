@@ -28,6 +28,7 @@ export type RepairProjectListResponse = {
   projects: RepairProjectCard[];
   counts: { all: number; action: number; active: number; done: number };
   purchasesTodoCount?: number;
+  myTasksTodoCount?: number;
 };
 
 export type RepairProjectListFilter = "all" | "action" | "active" | "done";

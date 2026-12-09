@@ -1,9 +1,11 @@
+import type { RepairProjectTeamBlock } from "@/lib/repair-projects/team-types";
+
 /** GET /api/pro/repair-projects/:id — contract M1.3 */
 
 export type RepairProjectStageStatus = "todo" | "active" | "review" | "done";
 export type RepairProjectRouteState = "draft" | "waiting" | "active" | "done";
 export type RepairProjectRouteScope = "whole" | "part";
-export type RepairProjectDetailTab = "overview" | "stages" | "calcs" | "buy";
+export type RepairProjectDetailTab = "overview" | "stages" | "calcs" | "buy" | "team";
 
 export type RouteEstimate = {
   total?: number;
@@ -159,6 +161,11 @@ export type RepairProjectMember = {
   role: string;
   status: string;
   displayName: string | null;
+  roleLabel?: string | null;
+  scopeLabel?: string | null;
+  scopeStageL1Ids?: string[];
+  access?: string;
+  accessLabel?: string;
 };
 
 export type RepairProjectRoute = {
@@ -182,6 +189,7 @@ export type RepairProjectRoute = {
   customer: RepairProjectCustomer | null;
   stages: RepairProjectRouteStage[];
   members: RepairProjectMember[];
+  team?: RepairProjectTeamBlock;
   progress: number;
   actions: RepairProjectAction[];
   planFactTotal?: RepairProjectPlanFactTotal;
