@@ -11,6 +11,7 @@ import {
   STAGE_STATUS_LABELS,
   workNamesForStage,
 } from "@/lib/repair-projects/project-route-logic";
+import { repairProjectStageProgressPercent } from "@/lib/repair-projects/repair-project-progress-logic";
 import { repairProjectStagePath } from "@/lib/repair-projects/routes";
 import { pluralRu } from "@/lib/repair-projects/format";
 import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
@@ -82,7 +83,9 @@ export function RepairProjectStagesTab({ r, viewer, navigator }: Props) {
                   </span>
                 ) : null}
               </div>
-              {st.status !== "todo" ? <RtProgressBar percent={st.progress} /> : null}
+              {st.status !== "todo" ? (
+                <RtProgressBar percent={repairProjectStageProgressPercent(st)} />
+              ) : null}
             </article>
           );
         })}

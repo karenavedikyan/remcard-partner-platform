@@ -14,6 +14,7 @@ import {
   repairProjectScheduleLine,
   routePace,
 } from "@/lib/repair-projects/project-route-logic";
+import { repairProjectRouteProgressPercent } from "@/lib/repair-projects/repair-project-progress-logic";
 import { REPAIR_PROJECTS_HREF } from "@/lib/repair-projects/routes";
 import { pluralRu } from "@/lib/repair-projects/format";
 import type { RepairCalculatorRef } from "@/lib/repair-projects/wizard-types";
@@ -31,7 +32,8 @@ export function RepairProjectHead({ r, calc, now = new Date() }: Props) {
   const state = PROJECT_STATE_LABELS[r.state];
   const stagesDone = countStagesDone(r.stages);
   const tasks = countTasksProgress(r.stages);
-  const pace = routePace(r, r.progress, now);
+  const progress = repairProjectRouteProgressPercent(r.stages);
+  const pace = routePace(r, progress, now);
   const ringLabel = `Готово по ${r.scope === "part" ? "моей части" : "проекту"}`;
 
   return (
@@ -116,7 +118,7 @@ export function RepairProjectHead({ r, calc, now = new Date() }: Props) {
           </div>
         </div>
         <div className="rt-hero-ring">
-          <RtRing percent={r.progress} ariaLabel={`${ringLabel}: ${r.progress}%`} />
+          <RtRing percent={progress} ariaLabel={`${ringLabel}: ${progress}%`} />
           <small>по {r.scope === "part" ? "моей части" : "проекту"}</small>
         </div>
       </section>

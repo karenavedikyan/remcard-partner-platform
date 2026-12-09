@@ -11,6 +11,10 @@ import type {
 } from "@/lib/repair-projects/detail-types";
 import type { RepairCalculatorRef, RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 import {
+  repairProjectRouteProgressPercent,
+  repairProjectStageProgressPercent,
+} from "@/lib/repair-projects/repair-project-progress-logic";
+import {
   repairProjectPath,
   repairProjectStagePath,
   type RepairProjectStageTab,
@@ -159,7 +163,8 @@ export function stagePathSteps(
     },
   ];
 
-  const fillPercent = at === 0 && stage.status === "active" ? stage.progress : 0;
+  const fillPercent =
+    at === 0 && stage.status === "active" ? repairProjectStageProgressPercent(stage) : 0;
   return { at, fillPercent, steps };
 }
 
@@ -263,6 +268,7 @@ export function visibleRouteActions(actions: RepairProjectAction[]): RepairProje
 export type RouteMilestone = { icon: string; label: string; got: boolean };
 
 export function routeMilestones(r: RepairProjectRoute): RouteMilestone[] {
+  const projectProgress = repairProjectRouteProgressPercent(r.stages);
   const milestones: RouteMilestone[] = [
     { icon: "flag", label: "Проект создан", got: true },
     { icon: "user-round-check", label: "Заказчик в проекте", got: !!r.customer },
@@ -273,7 +279,7 @@ export function routeMilestones(r: RepairProjectRoute): RouteMilestone[] {
       label: "Первый этап принят",
       got: r.stages.some((s) => s.status === "done"),
     },
-    { icon: "milestone", label: "Половина пути", got: r.progress >= 50 },
+    { icon: "milestone", label: "Половина пути", got: projectProgress >= 50 },
   ];
   if (r.scope === "whole") {
     milestones.push({
@@ -296,7 +302,9 @@ export function trackStationFill(
 ): number | null {
   if ((!projectStage || projectStage.status === "todo") && prevProjectStage) {
     if (prevProjectStage.status === "review") return 100;
-    if (prevProjectStage.status === "active") return prevProjectStage.progress;
+    if (prevProjectStage.status === "active") {
+      return repairProjectStageProgressPercent(prevProjectStage);
+    }
   }
   return null;
 }
@@ -312,7 +320,9 @@ export function trackStationSubtitle(stage: RepairProjectRouteStage): string {
     return d ? `Старт ${d}` : STAGE_STATUS_LABELS.todo.label;
   }
   const base = STAGE_STATUS_LABELS[stage.status].label;
-  if (stage.status === "active") return `${base} · ${stage.progress}%`;
+  if (stage.status === "active") {
+    return `${base} · ${repairProjectStageProgressPercent(stage)}%`;
+  }
   return base;
 }
 

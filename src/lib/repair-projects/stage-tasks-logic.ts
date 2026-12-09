@@ -7,6 +7,7 @@ import type {
   RepairProjectSubStage,
   RepairProjectViewer,
 } from "@/lib/repair-projects/detail-types";
+import { repairProjectProgressFromRouteTasks } from "@/lib/repair-projects/repair-project-progress-logic";
 import { activeTasks, formatDateShortRu } from "@/lib/repair-projects/project-route-logic";
 import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 
@@ -88,13 +89,6 @@ export function skippedStepsList(groups: StageTaskStepGroup[]): string[] {
   return titles;
 }
 
-function progressForTasks(tasks: RepairProjectRouteTask[]): number {
-  const live = tasks.filter((t) => !t.skipped);
-  if (!live.length) return 0;
-  const done = live.filter((t) => t.done).length;
-  return Math.round((done / live.length) * 100);
-}
-
 function isNodeDone(tasks: RepairProjectRouteTask[], subs: StageTaskSubGroup[]): boolean {
   const live = tasks.filter((t) => !t.skipped);
   const subLive = subs.flatMap((s) => [
@@ -174,7 +168,7 @@ function buildSubTree(
         sortOrder: sub.sortOrder,
         tasks: subTasks,
         subs: children,
-        progress: progressForTasks(flat),
+        progress: repairProjectProgressFromRouteTasks(flat),
         done: isNodeDone(subTasks, children),
       };
     });
@@ -214,7 +208,7 @@ export function stepGroups(
       isOwn: false,
       tasks: stepTasks,
       subs: stepSubs,
-      progress: progressForTasks(flat),
+      progress: repairProjectProgressFromRouteTasks(flat),
       done: isNodeDone(stepTasks, stepSubs),
       planSum: nodePlanSum(flat),
     });
@@ -235,7 +229,7 @@ export function stepGroups(
       isOwn: true,
       tasks: subTasks,
       subs: children,
-      progress: progressForTasks(flat),
+      progress: repairProjectProgressFromRouteTasks(flat),
       done: isNodeDone(subTasks, children),
       planSum: nodePlanSum(flat),
     });
@@ -254,7 +248,7 @@ export function stepGroups(
       isOwn: true,
       tasks: ownTasks,
       subs: ownSubs,
-      progress: progressForTasks(ownFlat),
+      progress: repairProjectProgressFromRouteTasks(ownFlat),
       done: isNodeDone(ownTasks, ownSubs),
       planSum: nodePlanSum(ownFlat),
     });
