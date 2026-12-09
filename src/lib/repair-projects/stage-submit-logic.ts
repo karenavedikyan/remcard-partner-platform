@@ -130,8 +130,7 @@ export function extraStatusPill(
   status: RepairStageExtraWork["status"],
 ): [label: string, tone: "" | "accent" | "good"] {
   if (status === "accepted") return ["Согласовано", "good"];
-  if (status === "rejected") return ["Отклонено", ""];
-  if (status === "revoked") return ["Отозвано", ""];
+  if (status === "declined") return ["Отклонено", ""];
   return ["Ждёт ответа заказчика", "accent"];
 }
 
@@ -156,7 +155,7 @@ export function canEditExtra(extra: RepairStageExtraWork): boolean {
 }
 
 export function customerRemarksNotice(stage: RepairProjectRouteStage): string | null {
-  const text = stage.customerRemarks?.trim();
+  const text = stage.returnComment?.trim();
   if (!text) return null;
   if (stage.status === "review") return null;
   return text;

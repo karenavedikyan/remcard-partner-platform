@@ -1,5 +1,5 @@
 import type {
-  RepairProjectCustomerLink,
+  RepairProjectProgressLink,
   RepairStageExtraWork,
 } from "@/lib/repair-projects/customer-types";
 import type { RepairProjectTeamBlock } from "@/lib/repair-projects/team-types";
@@ -139,8 +139,9 @@ export type RepairProjectRouteStage = {
   timers?: RepairStageTimer[];
   expenses?: RepairStageExpense[];
   extras?: RepairStageExtraWork[];
+  reviewTarget?: string | null;
   submitComment?: string | null;
-  customerRemarks?: string | null;
+  returnComment?: string | null;
 };
 
 export type RepairProjectPlanFactTotal = {
@@ -194,7 +195,8 @@ export type RepairProjectRoute = {
   start: string | null;
   finish: string | null;
   customer: RepairProjectCustomer | null;
-  customerLink?: RepairProjectCustomerLink;
+  progressLink?: RepairProjectProgressLink | null;
+  progressEventLog?: unknown[];
   stages: RepairProjectRouteStage[];
   members: RepairProjectMember[];
   team?: RepairProjectTeamBlock;

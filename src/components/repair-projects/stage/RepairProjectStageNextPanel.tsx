@@ -165,9 +165,9 @@ export function RepairProjectStageNextPanel({
             ? `Пока ждёте, можно перейти к этапу «${nxName}»: приёмка идёт параллельно.`
             : "Больше этапов в вашей части нет."}
         </p>
-        {stage.customerRemarks?.trim() ? (
+        {stage.returnComment?.trim() ? (
           <p className="notice">
-            <strong>Замечания заказчика:</strong> {stage.customerRemarks}
+            <strong>Замечания заказчика:</strong> {stage.returnComment}
           </p>
         ) : null}
         <div className="row rt-next-cta">

@@ -9,10 +9,11 @@ import { RepairProjectAssignDialog } from "@/components/repair-projects/team/Rep
 import { RepairProjectCustomerLinkDialog } from "@/components/repair-projects/customer/RepairProjectCustomerLinkDialog";
 import { repairProjectPublicUrl } from "@/lib/repair-projects/customer-public-ui";
 import {
+  mergeProgressLinkIntoDetail,
   postRepairProjectAssign,
-  postRepairProjectCustomerLink,
-  postRepairProjectCustomerLinkRevoke,
   postRepairProjectMember,
+  postRepairProjectProgressLinkRevoke,
+  postRepairProjectProgressLinkSend,
 } from "@/lib/repair-projects/api";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
 import {
@@ -98,7 +99,7 @@ export function RepairProjectDetailTeamTab({
   };
 
   const customer = r.customer;
-  const link = r.customerLink;
+  const link = r.progressLink;
   const publicUrl =
     link?.publicToken && !link.tokenRevokedAt
       ? repairProjectPublicUrl(link.publicToken)
@@ -106,12 +107,10 @@ export function RepairProjectDetailTeamTab({
 
   const ensureCustomerLink = async (): Promise<string | null> => {
     try {
-      const next = await postRepairProjectCustomerLink(projectId);
-      onDetailChange(next);
-      const token = next.r.customerLink?.publicToken;
-      return token && !next.r.customerLink?.tokenRevokedAt
-        ? repairProjectPublicUrl(token)
-        : null;
+      const sent = await postRepairProjectProgressLinkSend(projectId);
+      onDetailChange(mergeProgressLinkIntoDetail(detail, sent));
+      const token = sent.publicToken;
+      return token && !sent.tokenRevokedAt ? repairProjectPublicUrl(token) : null;
     } catch {
       onSay("Не удалось создать ссылку.");
       return null;
@@ -165,8 +164,8 @@ export function RepairProjectDetailTeamTab({
                   void (async () => {
                     setBusy(true);
                     try {
-                      const next = await postRepairProjectCustomerLinkRevoke(projectId);
-                      onDetailChange(next);
+                      const revoked = await postRepairProjectProgressLinkRevoke(projectId);
+                      onDetailChange(mergeProgressLinkIntoDetail(detail, revoked));
                       onSay("Ссылка отозвана.");
                     } catch {
                       onSay("Не удалось отозвать ссылку.");
