@@ -345,8 +345,11 @@ const PAGE_DEFS = [
   { n: 187, id: "partner:specialist:routes-buys", title: "Кабинет специалиста · Проекты · покупки по всем проектам", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "buys" },
   { n: 188, id: "partner:specialist:routes-replies", title: "Кабинет специалиста · Проект · ответы продавцов на заявку", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "replies" },
   { n: 189, id: "partner:store:goods-mr", title: "Кабинет магазина · каталог · заявка на материалы от специалиста", zone: "partner", r2: false, partnerRole: "store", partnerSection: "goods", goodsView: "mr" },
+  { n: 190, id: "site:kp-public", title: "Сайт · коммерческое предложение по ссылке (для заказчика)", zone: "standalone", rel: "kp/index.html" },
+  { n: 191, id: "site:project-public", title: "Сайт · ход ремонта по ссылке (для заказчика): принять этап, доп. работы", zone: "standalone", rel: "project/index.html" },
+  { n: 192, id: "site:project-master", title: "Сайт · мои задачи по ссылке (для мастера без регистрации)", zone: "standalone", rel: "project/master.html" },
 ];
-// TOTAL 189
+// TOTAL 192
 
 /**
  * Статус страницы относительно кода на проде. Обновлять при каждом выпуске.

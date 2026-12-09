@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Мои задачи по ссылке · RemCard</title>
+  <link rel="stylesheet" href="../kp/kp.css?v=1">
+  <link rel="stylesheet" href="project.css?v=1">
+  <link rel="stylesheet" href="../prototype-numbering.css?v=192-pm1">
+  <script src="../prototype-numbering.js?v=192-pm1" defer></script>
+  <script defer src="master.js?v=1"></script>
+</head>
+<body>
+  <header class="top wrap">
+    <a class="wordmark" href="../index.html" aria-label="RemCard, к общему прототипу" data-testid="link-prototype-home">
+      <span class="mark"><svg width="24" height="24" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M8 17l8-7 8 7v8H8z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <span><strong>remcard<span>.</span></strong><small>для партнёров</small></span>
+    </a>
+    <button type="button" class="theme" aria-label="Включить тёмную тему" data-testid="button-theme">
+      <svg class="moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20.9 13.25A9 9 0 0 1 10.75 3.1 9 9 0 1 0 20.9 13.25Z"/></svg>
+      <svg class="sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></svg>
+    </button>
+  </header>
+  <main class="wrap" data-testid="pj-public">
+    <div class="kp-demo" data-testid="pj-demo"><b>Демо: состояние ссылки</b>
+      <button type="button" data-state="work">Задачи в работе</button><button type="button" data-state="sent">Сдано ведущему</button><button type="button" data-state="revoked">Ссылка отозвана</button></div>
+    <div id="pj-view"></div>
+  </main>
+  <footer class="wrap kp-foot">Страница открыта по личной ссылке и скрыта от поиска. Вы видите только свои задачи в этом проекте. Суммы, фонд оплаты и данные заказчика вам не показываются. RemCard — сервис для учёта хода ремонта, не исполнитель и не сторона договора.</footer>
+</body>
+</html>

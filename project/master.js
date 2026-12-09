@@ -1,0 +1,62 @@
+const root = document.documentElement;
+const pref = matchMedia("(prefers-color-scheme: dark)");
+const themeBtn = document.querySelector("[data-testid=button-theme]");
+let manual = false;
+const setTheme = (d) => { root.dataset.theme = d ? "dark" : "light"; themeBtn.setAttribute("aria-label", d ? "Включить светлую тему" : "Включить тёмную тему"); themeBtn.setAttribute("aria-pressed", String(d)); };
+setTheme(pref.matches);
+pref.addEventListener("change", ({ matches }) => { if (!manual) setTheme(matches); });
+themeBtn.addEventListener("click", () => { manual = true; setTheme(root.dataset.theme !== "dark"); });
+
+const $ = (s) => document.querySelector(s);
+const view = $("#pj-view");
+const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const I = {
+  ok: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>',
+  msg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg>',
+  img: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg>'
+};
+
+
+const STATES = ["work", "sent", "revoked"];
+const q = new URLSearchParams(location.search).get("state");
+let state = STATES.includes(q) ? q : "work";
+const tasks = [
+  { t: "Штробы под розетки в спальне", d: "до 10.12", done: true },
+  { t: "Прокладка кабеля в гостиной", d: "до 11.12", done: true },
+  { t: "Монтаж подрозетников, 18 шт.", d: "до 12.12", done: false },
+  { t: "Установка щитка", d: "до 13.12", done: false },
+  { t: "Маркировка линий в щитке", d: "до 13.12", done: false }
+];
+let photos = 1, comment = "", err = "";
+const left = () => tasks.filter((x) => !x.done).length;
+function work() {
+  const l = left(), p = Math.round((tasks.length - l) / tasks.length * 100);
+  return `<div class="pj-head"><h1>Мои задачи</h1><p>Игорь Волков поручил вам работы на этапе «Инженерия». Регистрация не нужна: отмечайте сделанное, прикладывайте фото и пишите комментарии.</p></div>
+  <section class="pj-card" data-testid="pj-summary"><div class="pj-hero"><div><h2>Сергей, электрик</h2><small>Квартира 64 м² · ЖК «Аврора» · этап «Инженерия» · срок до 13.12.2026</small></div><div class="pj-ring" style="--p:${p}" role="img" aria-label="Готово ${p} %"><span>${p}%</span></div></div>
+    <div class="pj-kpis"><div><small>Сделано</small><strong>${tasks.length - l} из ${tasks.length}</strong></div><div><small>Осталось</small><strong>${l}</strong></div><div><small>Фото</small><strong>${photos}</strong></div></div></section>
+  <section class="pj-card" data-testid="mw-tasks"><h2>Задачи</h2><div class="pj-list">${tasks.map((x, i) => `<label class="pj-row mw-task"><span class="mw-check"><input type="checkbox" data-task="${i}" ${x.done ? "checked" : ""} aria-label="Отметить: ${esc(x.t)}"></span><span class="mw-main"><b>${esc(x.t)}</b><small>${x.d}</small></span></label>`).join("")}</div></section>
+  <section class="pj-card" data-testid="mw-photos"><h2>Фото работ</h2><p>Снимайте до закрытия стен: фото попадут в проект и в отчёт ведущего.</p><div class="pj-photos">${Array.from({ length: photos }, (_, i) => `<figure class="pj-photo"><div>${I.img}</div><figcaption>Фото ${i + 1}<small>09.12.2026</small></figcaption></figure>`).join("")}</div><div class="pj-actions"><button type="button" class="pj-btn sm" data-act="photo" data-testid="mw-photo">Добавить фото</button></div></section>
+  <section class="pj-card" data-testid="mw-comment"><h2>Комментарий ведущему</h2><label class="pj-field">Что важно знать<textarea id="mw-text" maxlength="300" placeholder="Например: нужен ещё один автомат на 16 А">${esc(comment)}</textarea></label><p class="kp-err" role="alert" ${err ? "" : "hidden"}>${esc(err)}</p></section>
+  <div class="pj-actions"><button type="button" class="pj-btn primary" data-act="submit" data-testid="mw-submit">${I.ok} Сообщить, что готово</button></div>
+  <p class="pj-note">${I.msg}<span>Ведущий получит уведомление и проверит работы. Принять этап или вернуть его может только он.</span></p>`;
+}
+function sent() {
+  return `<div class="pj-head"><h1>Мои задачи</h1></div><section class="pj-card" data-testid="mw-sent"><div class="pj-note is-ok">${I.ok}<span><strong>Вы сообщили ведущему, что работы готовы.</strong> Игорь Волков проверит их и ответит. Если появятся замечания, они придут сюда же, на эту страницу.</span></div>${comment ? `<div class="pj-row"><div><b>Ваш комментарий</b><small>${esc(comment)}</small></div></div>` : ""}<div class="pj-actions"><button type="button" class="pj-btn" data-act="back">Вернуться к задачам</button></div></section>`;
+}
+function render() {
+  document.querySelectorAll(".kp-demo [data-state]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.state === state)));
+  history.replaceState(null, "", `?state=${state}`);
+  if (state === "revoked") { view.innerHTML = `<section class="kp-gone" data-testid="mw-revoked"><h1>Ссылка больше не работает</h1><p>Ведущий отозвал эту ссылку. Если вы продолжаете работать на объекте, попросите у него новую.</p></section>`; return; }
+  view.innerHTML = state === "sent" ? sent() : work();
+}
+document.addEventListener("change", (e) => { const c = e.target.closest("[data-task]"); if (!c) return; tasks[+c.dataset.task].done = c.checked; comment = $("#mw-text")?.value ?? comment; render(); });
+document.addEventListener("click", (e) => {
+  const s = e.target.closest("[data-state]"); if (s) { state = s.dataset.state; err = ""; render(); window.scrollTo(0, 0); return; }
+  const a = e.target.closest("[data-act]"); if (!a) return;
+  comment = $("#mw-text")?.value ?? comment;
+  if (a.dataset.act === "photo") photos += 1;
+  if (a.dataset.act === "back") state = "work";
+  if (a.dataset.act === "submit") { if (left()) { err = `Не отмечено задач: ${left()}. Отметьте их или напишите ведущему, почему они не сделаны.`; if (!comment.trim()) { render(); return; } } err = ""; state = "sent"; }
+  render(); if (a.dataset.act === "submit") window.scrollTo(0, 0);
+});
+render();

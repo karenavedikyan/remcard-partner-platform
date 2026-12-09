@@ -2276,7 +2276,7 @@ export function hydrateRoutes(config) {
       case "task-filter": s.taskFilter = a; return rerender();
       case "task-more": { const k = el.dataset.rtAction.slice(10); s.taskOpen = { ...(s.taskOpen || {}), [k]: !s.taskOpen?.[k] }; return rerender(); }
       case "task-reset": s.taskRoute = ""; s.taskWho = ""; s.taskDue = ""; return rerender();
-      case "task-remind": { const who = el.dataset.rtAction.slice(12); return say(`Напоминание отправлено в бот RemCard PROF: ${who}.`); }
+      case "task-remind": { const who = el.dataset.rtAction.slice(12); const mm = (routeOf(s)?.team || []).find((x) => x.name === who); if (mm && /^По ссылке/.test(mm.access || "")) { const txt = `${who}, напоминаю: по проекту остались открытые задачи. Отметьте сделанное на вашей странице: https://remcard.ru/w/demo-token`; try { navigator.clipboard?.writeText(txt); } catch (e) {} return say(`У ${who} нет бота RemCard PROF. Текст напоминания со ссылкой скопирован: отправьте его в мессенджере.`); } return say(`Напоминание отправлено в бот RemCard PROF: ${who}.`); }
       default: return null;
     }
   });
