@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
+import { RepairProjectMaterialRequestDeclinedRows } from "@/components/repair-projects/purchases/RepairProjectMaterialRequestDeclinedRows";
 import {
   bestLineSumForKey,
   compareReplies,
@@ -67,21 +68,25 @@ export function RepairProjectMaterialRequestReplies({
 
   if (!active.length) {
     return (
-      <section className="panel rt-rp-empty" data-testid="rt-reply-empty">
-        <span className="rt-ico">
-          <RtIconByName name="hourglass" />
-        </span>
-        <h3>Ждём ответы продавцов</h3>
-        <p className="muted">
-          Продавец укажет цену, наличие и срок по каждой позиции. Ответы появятся здесь,
-          уведомление придёт в бот RemCard PROF.
-        </p>
-      </section>
+      <div className="rt-rp" data-testid="rt-replies">
+        <RepairProjectMaterialRequestDeclinedRows replies={request.replies} />
+        <section className="panel rt-rp-empty" data-testid="rt-reply-empty">
+          <span className="rt-ico">
+            <RtIconByName name="hourglass" />
+          </span>
+          <h3>Ждём ответы продавцов</h3>
+          <p className="muted">
+            Продавец укажет цену, наличие и срок по каждой позиции. Ответы появятся здесь,
+            уведомление придёт в бот RemCard PROF.
+          </p>
+        </section>
+      </div>
     );
   }
 
   return (
     <div className="rt-rp" data-testid="rt-replies">
+      <RepairProjectMaterialRequestDeclinedRows replies={request.replies} />
       {picked ? (
         <PickBanner
           reply={picked}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   publicCustomerExtras,
+  publicCustomerHeroSubtitle,
   publicPendingExtras,
   publicStageAwaitingCustomer,
   publicStagesDoneCount,
@@ -60,5 +61,19 @@ describe("customer-public-logic", () => {
     const pending = publicPendingExtras(sheet);
     expect(pending).toHaveLength(1);
     expect(pending[0]?.stageName).toBe("Черновые");
+  });
+
+  it("formats hero subtitle with city and lead", () => {
+    const subtitle = publicCustomerHeroSubtitle(
+      {
+        ...sheet,
+        project: { ...sheet.project, city: "krasnodar", progress: 85 },
+        lead: { name: "Игорь Волков" },
+      },
+      { krasnodar: "Краснодар" },
+    );
+    expect(subtitle).toBe("Краснодар · исполнитель Игорь Волков");
+    expect(subtitle).not.toContain("готовность");
+    expect(subtitle).not.toContain("krasnodar");
   });
 });

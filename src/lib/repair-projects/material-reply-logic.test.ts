@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   buildPublicMaterialReplyBody,
   compareReplies,
+  formatDeclinedMaterialReplyLine,
+  materialRequestRepliesTabLabel,
   replyCheapest,
 } from "@/lib/repair-projects/material-reply-logic";
 import type { MaterialRequestReplyDto } from "@/lib/repair-projects/purchase-types";
@@ -27,6 +29,26 @@ function reply(partial: Partial<MaterialRequestReplyDto>): MaterialRequestReplyD
     },
   };
 }
+
+describe("materialRequestRepliesTabLabel", () => {
+  it("counts priced replies and shows declines separately", () => {
+    const list = [
+      reply({ id: "a", declined: true, sellerName: "Стройбаза", declineReason: "Нет склада" }),
+      reply({ id: "b" }),
+    ];
+    expect(materialRequestRepliesTabLabel(list)).toBe("Ответы · 1 · + отказов: 1");
+  });
+});
+
+describe("formatDeclinedMaterialReplyLine", () => {
+  it("formats compact decline row", () => {
+    expect(
+      formatDeclinedMaterialReplyLine(
+        reply({ sellerName: "Стройбаза", declined: true, declineReason: "Нет на складе" }),
+      ),
+    ).toBe("Стройбаза — отказ: Нет на складе");
+  });
+});
 
 describe("compareReplies", () => {
   it("skips declined", () => {

@@ -59,24 +59,49 @@ export function publicWorkerSubmitError(
   return null;
 }
 
-/** Заголовок героя мастера: без повтора роли («Имя, роль, Роль» → «Имя, роль»). */
-export function workerHeroTitle(sheet: PublicWorkerSheet): string {
-  const name = sheet.worker.name.trim();
-  const parts = sheet.worker.title
+function commaSegments(value: string): string[] {
+  return value
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  const unique: string[] = [];
-  for (const p of parts) {
-    const low = p.toLowerCase();
-    if (!unique.some((u) => u.toLowerCase() === low)) unique.push(p);
+}
+
+/** Заголовок героя мастера: без повтора сегментов имени и роли. */
+export function workerHeroTitle(sheet: PublicWorkerSheet): string {
+  const name = sheet.worker.name.trim();
+  const nameParts = name ? commaSegments(name) : [];
+  const titleParts = commaSegments(sheet.worker.title);
+  const role = sheet.worker.roleLabel?.trim();
+
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const add = (piece: string) => {
+    const key = piece.toLowerCase();
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    out.push(piece);
+  };
+
+  if (nameParts.length) {
+    for (const p of nameParts) add(p);
+  } else if (name) {
+    add(name);
   }
-  if (name) {
-    const nameLow = name.toLowerCase();
-    const rest = unique.filter((p) => p.toLowerCase() !== nameLow);
-    return rest.length ? `${name}, ${rest.join(", ")}` : name;
+
+  const nameBlob = name.toLowerCase();
+  for (const p of titleParts) {
+    const key = p.toLowerCase();
+    if (nameParts.some((n) => n.toLowerCase() === key)) continue;
+    if (nameBlob.includes(key) && key.length >= 2) continue;
+    add(p);
   }
-  return unique.join(", ") || sheet.worker.title;
+
+  if (role) {
+    const rk = role.toLowerCase();
+    if (!seen.has(rk) && !nameBlob.includes(rk)) add(role);
+  }
+
+  return out.join(", ") || sheet.worker.title;
 }
 
 export function buildWorkerTaskRemindMessage(name: string, workerPageUrl: string): string {

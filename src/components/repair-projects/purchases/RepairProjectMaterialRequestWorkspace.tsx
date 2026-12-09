@@ -11,6 +11,7 @@ import { CopyButton } from "@/components/ui/CopyButton";
 import { remcardFetchBlob } from "@/lib/api-client";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
 import { RepairProjectMaterialRequestReplies } from "@/components/repair-projects/purchases/RepairProjectMaterialRequestReplies";
+import { materialRequestRepliesTabLabel } from "@/lib/repair-projects/material-reply-logic";
 import {
   canEditMaterialRequest,
   MATERIAL_REQUEST_STATUS,
@@ -279,7 +280,7 @@ export function RepairProjectMaterialRequestWorkspace({
               data-testid="rt-req-tab-replies"
               onClick={() => setView("replies")}
             >
-              Ответы{(req.replies?.length ?? 0) ? ` · ${req.replies.length}` : ""}
+              {materialRequestRepliesTabLabel(req.replies ?? [])}
             </button>
           </div>
         ) : null}
