@@ -13,10 +13,12 @@ export function RepairProjectStageTabs({ tab, stage, onTab }: Props) {
   const photos = stage.photos?.length ?? 0;
   const expenses = stage.expenses?.length ?? 0;
   const tasks = stage.tasks.length;
+  const extras = stage.extras?.length ?? 0;
   const tabs: Array<{ key: RepairProjectStageTab; label: string }> = [
     { key: "tasks", label: `Задачи · ${tasks}` },
     { key: "photos", label: `Фото · ${photos}` },
     { key: "expenses", label: `Расходы · ${expenses}` },
+    { key: "extras", label: `Доп. работы · ${extras}` },
     { key: "buy", label: "Покупки" },
   ];
   return (

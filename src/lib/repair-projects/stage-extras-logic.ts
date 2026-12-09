@@ -152,7 +152,7 @@ export function defaultPhotoStepValue(
 const STAGE_LOCKED = "Этап сдан — изменения недоступны.";
 
 export function isStageExtrasLocked(stage: RepairProjectRouteStage): boolean {
-  return stage.status === "done";
+  return stage.status === "done" || stage.status === "review";
 }
 
 export function executorHasStageWork(

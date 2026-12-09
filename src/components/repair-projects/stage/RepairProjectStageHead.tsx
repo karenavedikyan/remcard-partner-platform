@@ -24,6 +24,11 @@ type Props = {
   startBusy?: boolean;
   onAssign?: () => void;
   showAssign?: boolean;
+  onSubmitStage?: () => void;
+  showSubmitStage?: boolean;
+  submitStageLabel?: string;
+  customerRemarks?: string | null;
+  hideHeadCta?: boolean;
 };
 
 export function RepairProjectStageHead({
@@ -36,6 +41,11 @@ export function RepairProjectStageHead({
   startBusy,
   onAssign,
   showAssign,
+  onSubmitStage,
+  showSubmitStage,
+  submitStageLabel = "заказчику",
+  customerRemarks,
+  hideHeadCta,
 }: Props) {
   const navStage = navigator.stages.find((s) => s.id === stage.stageL1Id);
   const icon = navStage?.icon ?? "circle";
@@ -104,7 +114,12 @@ export function RepairProjectStageHead({
             </span>
           </p>
         ) : null}
-        {showStart || showAssign ? (
+        {customerRemarks?.trim() && stage.status === "active" ? (
+          <p className="notice" data-testid="rt-customer-remarks">
+            <strong>Замечания заказчика:</strong> {customerRemarks}
+          </p>
+        ) : null}
+        {!hideHeadCta && (showStart || showAssign || showSubmitStage) ? (
           <div className="row rt-head-cta">
             {showStart ? (
               <RtButton
@@ -115,6 +130,12 @@ export function RepairProjectStageHead({
               >
                 <RtIconByName name="play" />
                 Начать этап
+              </RtButton>
+            ) : null}
+            {showSubmitStage && onSubmitStage ? (
+              <RtButton variant="primary" data-testid="rt-stage-submit" onClick={onSubmitStage}>
+                <RtIconByName name="flag" />
+                Сдать {submitStageLabel}
               </RtButton>
             ) : null}
             {showAssign && onAssign ? (

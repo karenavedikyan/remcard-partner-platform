@@ -19,7 +19,20 @@ import {
   fetchNavigatorRef,
   fetchRepairProjectDetail,
   postRepairProjectAssign,
+  postRepairProjectStageExtra,
+  postRepairProjectStageExtraRevoke,
+  postRepairProjectStageRecall,
+  postRepairProjectStageSubmit,
+  patchRepairProjectStageExtra,
 } from "@/lib/repair-projects/api";
+import { RepairProjectStageExtrasTab } from "@/components/repair-projects/stage/RepairProjectStageExtrasTab";
+import { RepairProjectStageNextPanel } from "@/components/repair-projects/stage/RepairProjectStageNextPanel";
+import { RepairProjectStageSubmitDialog } from "@/components/repair-projects/stage/RepairProjectStageSubmitDialog";
+import {
+  canSubmitStage,
+  openTasksCount,
+  submitTargetLabel,
+} from "@/lib/repair-projects/stage-submit-logic";
 import { RepairProjectAssignDialog } from "@/components/repair-projects/team/RepairProjectAssignDialog";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
 import {
@@ -67,6 +80,7 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
   const [planOpen, setPlanOpen] = useState(false);
   const [scrollPhotoForm, setScrollPhotoForm] = useState(false);
   const [photoFormStepId, setPhotoFormStepId] = useState<string | null>(null);
+  const [submitOpen, setSubmitOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
   const [assignWorkKey, setAssignWorkKey] = useState<string>("*");
   const [revealSub, setRevealSub] = useState<{
@@ -185,6 +199,14 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
     return null;
   }
 
+  const submitLabel = submitTargetLabel(data.r, data.viewer);
+  const showNextPanel =
+    stage.status === "review" ||
+    stage.status === "done" ||
+    (stage.status === "active" && openTasksCount(stage) === 0);
+  const showHeadSubmit =
+    !readOnly && canSubmitStage(data.viewer, stage) && stage.status === "active" && !showNextPanel;
+
   const run = async (fn: () => Promise<boolean | void>): Promise<boolean> => {
     setBusy(true);
     try {
@@ -249,9 +271,38 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
         }
         showAssign={canAssign}
         onAssign={canAssign ? () => openAssign("*") : undefined}
+        showSubmitStage={showHeadSubmit}
+        submitStageLabel={submitLabel}
+        onSubmitStage={() => setSubmitOpen(true)}
+        customerRemarks={stage.customerRemarks}
+        hideHeadCta={showNextPanel}
       />
+      {showNextPanel ? (
+        <RepairProjectStageNextPanel
+          projectId={projectId}
+          route={data.r}
+          stage={stage}
+          viewer={data.viewer}
+          onSubmit={() => setSubmitOpen(true)}
+          onRecall={() =>
+            void run(async () => {
+              try {
+                const next = await postRepairProjectStageRecall(projectId, stage.id);
+                setData(next);
+                say("Этап возвращён в работу.");
+                return true;
+              } catch {
+                say("Не удалось отозвать со сдачи.");
+                return false;
+              }
+            })
+          }
+          onOpenPhotos={() => setTab("photos")}
+        />
+      ) : null}
       <RepairProjectStageTabs tab={tab} stage={stage} onTab={setTab} />
       {tab === "tasks" ? (
+      <>
       <RepairProjectStageTasksPanel
         stage={stage}
         members={data.r.members}
@@ -316,6 +367,29 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
         onWorkAdd={() => setDialog({ kind: "workAdd", stage, navigator })}
         onAssign={canAssign ? openAssign : undefined}
       />
+      <RepairProjectStageNextPanel
+        projectId={projectId}
+        route={data.r}
+        stage={stage}
+        viewer={data.viewer}
+        compact
+        onSubmit={() => setSubmitOpen(true)}
+        onRecall={() =>
+          void run(async () => {
+            try {
+              const next = await postRepairProjectStageRecall(projectId, stage.id);
+              setData(next);
+              say("Этап возвращён в работу.");
+              return true;
+            } catch {
+              say("Не удалось отозвать со сдачи.");
+              return false;
+            }
+          })
+        }
+        onOpenPhotos={() => setTab("photos")}
+      />
+      </>
       ) : tab === "photos" ? (
         <RepairProjectStagePhotosTab
           stage={stage}
@@ -332,6 +406,54 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
             setScrollPhotoForm(false);
             setPhotoFormStepId(null);
           }}
+        />
+      ) : tab === "extras" ? (
+        <RepairProjectStageExtrasTab
+          stage={stage}
+          viewer={data.viewer}
+          busy={busy}
+          onPropose={(title, sum) =>
+            run(async () => {
+              try {
+                const next = await postRepairProjectStageExtra(projectId, stage.id, { title, sum });
+                setData(next);
+                say("Предложение отправлено заказчику.");
+                return true;
+              } catch {
+                say("Не удалось отправить предложение.");
+                return false;
+              }
+            })
+          }
+          onPatch={(extraId, title, sum) =>
+            run(async () => {
+              try {
+                const next = await patchRepairProjectStageExtra(projectId, stage.id, extraId, {
+                  title,
+                  sum,
+                });
+                setData(next);
+                say("Предложение обновлено.");
+                return true;
+              } catch {
+                say("Не удалось сохранить изменения.");
+                return false;
+              }
+            })
+          }
+          onRevoke={(extraId) =>
+            run(async () => {
+              try {
+                const next = await postRepairProjectStageExtraRevoke(projectId, stage.id, extraId);
+                setData(next);
+                say("Предложение отозвано.");
+                return true;
+              } catch {
+                say("Не удалось отозвать предложение.");
+                return false;
+              }
+            })
+          }
         />
       ) : tab === "buy" ? (
         <RepairProjectStagePurchasesTab
@@ -480,6 +602,29 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
             );
             if (message) say(message);
             return true;
+          })
+        }
+      />
+      <RepairProjectStageSubmitDialog
+        open={submitOpen}
+        busy={busy}
+        route={data.r}
+        stage={stage}
+        viewer={data.viewer}
+        onClose={() => setSubmitOpen(false)}
+        onSubmit={(comment) =>
+          run(async () => {
+            try {
+              const next = await postRepairProjectStageSubmit(projectId, stage.id, {
+                comment: comment || null,
+              });
+              setData(next);
+              say("Этап сдан на приёмку.");
+              return true;
+            } catch {
+              say("Не удалось сдать этап.");
+              return false;
+            }
           })
         }
       />

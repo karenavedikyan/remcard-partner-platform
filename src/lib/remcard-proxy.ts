@@ -416,6 +416,61 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
         /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/assign$/,
     },
     {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/stages\/[^/]+\/submit$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/stages\/[^/]+\/recall$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/stages\/[^/]+\/extras$/,
+    },
+    {
+      methods: new Set(["PATCH"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/stages\/[^/]+\/extras\/[^/]+$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/stages\/[^/]+\/extras\/[^/]+\/revoke$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/customer-link$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+\/customer-link\/revoke$/,
+    },
+    {
+      methods: new Set(["GET"]),
+      pattern: /^\/api\/public\/repair-projects\/[^/]+$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/public\/repair-projects\/[^/]+\/stages\/[^/]+\/accept$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/public\/repair-projects\/[^/]+\/stages\/[^/]+\/return$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/public\/repair-projects\/[^/]+\/extras\/[^/]+\/accept$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/public\/repair-projects\/[^/]+\/extras\/[^/]+\/reject$/,
+    },
+    {
       methods: new Set(["GET"]),
       pattern: /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+$/,
     },

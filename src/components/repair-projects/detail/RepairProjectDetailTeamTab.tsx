@@ -6,8 +6,12 @@ import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RtPill } from "@/components/repair-projects/RtPill";
 import { RepairProjectAddMemberDialog } from "@/components/repair-projects/team/RepairProjectAddMemberDialog";
 import { RepairProjectAssignDialog } from "@/components/repair-projects/team/RepairProjectAssignDialog";
+import { RepairProjectCustomerLinkDialog } from "@/components/repair-projects/customer/RepairProjectCustomerLinkDialog";
+import { repairProjectPublicUrl } from "@/lib/repair-projects/customer-public-ui";
 import {
   postRepairProjectAssign,
+  postRepairProjectCustomerLink,
+  postRepairProjectCustomerLinkRevoke,
   postRepairProjectMember,
 } from "@/lib/repair-projects/api";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
@@ -60,6 +64,7 @@ export function RepairProjectDetailTeamTab({
   const [assignOpen, setAssignOpen] = useState(false);
   const [assignMemberId, setAssignMemberId] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const canManage = viewer.isLead && r.state !== "done";
@@ -93,6 +98,25 @@ export function RepairProjectDetailTeamTab({
   };
 
   const customer = r.customer;
+  const link = r.customerLink;
+  const publicUrl =
+    link?.publicToken && !link.tokenRevokedAt
+      ? repairProjectPublicUrl(link.publicToken)
+      : "";
+
+  const ensureCustomerLink = async (): Promise<string | null> => {
+    try {
+      const next = await postRepairProjectCustomerLink(projectId);
+      onDetailChange(next);
+      const token = next.r.customerLink?.publicToken;
+      return token && !next.r.customerLink?.tokenRevokedAt
+        ? repairProjectPublicUrl(token)
+        : null;
+    } catch {
+      onSay("Не удалось создать ссылку.");
+      return null;
+    }
+  };
 
   return (
     <>
@@ -121,6 +145,42 @@ export function RepairProjectDetailTeamTab({
         ) : (
           <p className="muted">Заказчик пока не добавлен.</p>
         )}
+        {canManage && customer ? (
+          <div className="row">
+            <RtButton
+              variant="ghost"
+              className="rt-btn-sm"
+              data-testid="rt-customer-link"
+              onClick={() => setShareOpen(true)}
+            >
+              <RtIconByName name="share-2" />
+              Ссылка для заказчика
+            </RtButton>
+            {publicUrl && !link?.tokenRevokedAt ? (
+              <RtButton
+                variant="ghost"
+                className="rt-btn-sm"
+                disabled={busy}
+                onClick={() =>
+                  void (async () => {
+                    setBusy(true);
+                    try {
+                      const next = await postRepairProjectCustomerLinkRevoke(projectId);
+                      onDetailChange(next);
+                      onSay("Ссылка отозвана.");
+                    } catch {
+                      onSay("Не удалось отозвать ссылку.");
+                    } finally {
+                      setBusy(false);
+                    }
+                  })()
+                }
+              >
+                Отозвать ссылку
+              </RtButton>
+            ) : null}
+          </div>
+        ) : null}
         {customer && customer.kind !== "person" ? (
           <small className="muted">
             Сторона заказчика одна. Доступ к проекту есть у всех её участников: они видят смету,
@@ -213,6 +273,15 @@ export function RepairProjectDetailTeamTab({
         busy={busy}
         onClose={() => setAddOpen(false)}
         onSubmit={runAddMember}
+      />
+
+      <RepairProjectCustomerLinkDialog
+        open={shareOpen}
+        busy={busy}
+        publicUrl={publicUrl}
+        onClose={() => setShareOpen(false)}
+        onEnsureUrl={ensureCustomerLink}
+        onCopied={() => onSay("Ссылка скопирована.")}
       />
     </>
   );
