@@ -158,9 +158,8 @@ export function RepairProjectStagePurchasesTab({
         todoLeft={summary.todo}
         stageDone={stage.status === "done"}
         canOpen={canReq}
-        onOpen={() =>
-          onOpenRequest(materialRequest?.status === "replied" ? "replies" : undefined)
-        }
+        onOpen={() => onOpenRequest()}
+        onCompare={() => onOpenRequest("replies")}
       />
 
       <div className="rt-tasks-head" data-testid="rt-buy-head">

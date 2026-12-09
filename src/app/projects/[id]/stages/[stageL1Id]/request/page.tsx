@@ -14,12 +14,12 @@ export const dynamic = "force-dynamic";
 
 type Props = {
   params: Promise<{ id: string; stageL1Id: string }>;
-  searchParams: Promise<{ from?: string }>;
+  searchParams: Promise<{ from?: string; view?: string }>;
 };
 
 export default async function MaterialRequestPage({ params, searchParams }: Props) {
   const { id, stageL1Id } = await params;
-  const { from } = await searchParams;
+  const { from, view } = await searchParams;
   const returnPath = `/projects/${id}/stages/${stageL1Id}/request`;
   const user = await requireProPageUser(returnPath);
   if (!user) {
@@ -39,6 +39,7 @@ export default async function MaterialRequestPage({ params, searchParams }: Prop
             projectId={id}
             stageL1Id={stageL1Id}
             from={from}
+            view={view === "replies" ? "replies" : undefined}
           />
         </Suspense>
       ) : (

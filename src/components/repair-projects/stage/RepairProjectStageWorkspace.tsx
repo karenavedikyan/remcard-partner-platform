@@ -472,7 +472,9 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
           viewer={data.viewer}
           onSay={say}
           onOpenRequest={(view) =>
-            router.push(repairProjectMaterialRequestPath(projectId, stageL1Id, view))
+            router.push(
+              repairProjectMaterialRequestPath(projectId, stageL1Id, view ? { view } : undefined),
+            )
           }
         />
       ) : (
