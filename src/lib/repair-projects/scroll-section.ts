@@ -4,7 +4,7 @@ export function scrollRepairProjectsSectionToTop(
 ): void {
   if (typeof window === "undefined") return;
   const sec = document.querySelector(
-    '[data-testid="routes-section"], [data-testid="rt-calc-page"], [data-testid="rt-offer-page"], [data-testid="rt-stage-workspace"]',
+    '[data-testid="routes-section"], [data-testid="rt-calc-page"], [data-testid="rt-offer-page"], [data-testid="rt-stage-workspace"], [data-testid="rt-req"], [data-testid="kp-public"], [data-testid="pj-public"]',
   );
   const wizard = sec?.querySelector(
     '[data-testid="rt-wizard"], .rt-wizard-sub',

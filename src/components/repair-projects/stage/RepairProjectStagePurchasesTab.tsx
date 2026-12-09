@@ -34,7 +34,7 @@ type Props = {
   stage: RepairProjectRouteStage;
   viewer: RepairProjectViewer;
   onSay: (message: string | null) => void;
-  onOpenRequest: () => void;
+  onOpenRequest: (view?: "replies") => void;
 };
 
 export function RepairProjectStagePurchasesTab({
@@ -158,7 +158,9 @@ export function RepairProjectStagePurchasesTab({
         todoLeft={summary.todo}
         stageDone={stage.status === "done"}
         canOpen={canReq}
-        onOpen={onOpenRequest}
+        onOpen={() =>
+          onOpenRequest(materialRequest?.status === "replied" ? "replies" : undefined)
+        }
       />
 
       <div className="rt-tasks-head" data-testid="rt-buy-head">
@@ -274,6 +276,22 @@ export function RepairProjectStagePurchasesTab({
             </div>
           ) : null}
         </details>
+      ) : null}
+
+      {!locked && canMutate ? (
+        <div className="row">
+          <RtButton
+            type="button"
+            variant="ghost"
+            data-testid="rt-buy-catalog"
+            onClick={() => {
+              window.open("https://remcard.ru", "_blank", "noopener,noreferrer");
+            }}
+          >
+            <RtIconByName name="package" />
+            Найти товары в каталоге
+          </RtButton>
+        </div>
       ) : null}
 
       {!locked && canMutate ? (

@@ -29,6 +29,7 @@ import {
   repairProjectStagePath,
 } from "@/lib/repair-projects/routes";
 import { copyToClipboard } from "@/components/ui/copyToClipboard";
+import { useRepairProjectsSectionScroll } from "@/lib/repair-projects/useRepairProjectsSectionScroll";
 
 type Props = {
   projectId: string;
@@ -46,6 +47,7 @@ export function RepairProjectMaterialRequestWorkspace({
   backHref,
 }: Props) {
   const router = useRouter();
+  useRepairProjectsSectionScroll(projectId, stageL1Id);
   const stage = detail.r.stages.find((s) => s.stageL1Id === stageL1Id) ?? null;
   const viewer = detail.viewer;
   const canEdit = canEditMaterialRequest(viewer);

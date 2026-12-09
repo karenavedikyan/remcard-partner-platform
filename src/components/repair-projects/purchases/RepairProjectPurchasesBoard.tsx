@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { RepairProjectPurchaseRow } from "@/components/repair-projects/purchases/RepairProjectPurchaseRow";
 import { RtButton } from "@/components/repair-projects/RtButton";
@@ -52,6 +53,7 @@ export function RepairProjectPurchasesBoard({
   onFiltersChange,
   onSay,
 }: Props) {
+  const router = useRouter();
   const [show, setShow] = useState<"todo" | "done">("todo");
   const [board, setBoard] = useState<PurchaseBoardPayload | null>(null);
   const [loadState, setLoadState] = useState<"loading" | "loaded" | "error">("loading");
@@ -308,16 +310,20 @@ export function RepairProjectPurchasesBoard({
                     <RtButton
                       type="button"
                       className="rt-btn-sm"
+                      variant={req?.status === "replied" ? "primary" : "default"}
                       data-testid="rt-buys-req"
                       onClick={() => {
-                        window.location.href = repairProjectMaterialRequestPath(
-                          g.projectId,
-                          g.stageL1Id,
+                        router.push(
+                          repairProjectMaterialRequestPath(
+                            g.projectId,
+                            g.stageL1Id,
+                            req?.status === "replied" ? "replies" : undefined,
+                          ),
                         );
                       }}
                     >
-                      <RtIconByName name="eye" />
-                      Открыть заявку
+                      <RtIconByName name={req?.status === "replied" ? "scale" : "eye"} />
+                      {req?.status === "replied" ? "Сравнить ответы" : "Открыть заявку"}
                     </RtButton>
                   ) : showReqCreate ? (
                     <RtButton
@@ -325,10 +331,7 @@ export function RepairProjectPurchasesBoard({
                       className="rt-btn-sm"
                       data-testid="rt-buys-req"
                       onClick={() => {
-                        window.location.href = repairProjectMaterialRequestPath(
-                          g.projectId,
-                          g.stageL1Id,
-                        );
+                        router.push(repairProjectMaterialRequestPath(g.projectId, g.stageL1Id));
                       }}
                     >
                       <RtIconByName name="file-plus-2" />
@@ -341,11 +344,7 @@ export function RepairProjectPurchasesBoard({
                     className="rt-btn-sm"
                     data-testid="rt-buys-stage-open"
                     onClick={() => {
-                      window.location.href = repairProjectStagePath(
-                        g.projectId,
-                        g.stageL1Id,
-                        "buy",
-                      );
+                      router.push(repairProjectStagePath(g.projectId, g.stageL1Id, "buy"));
                     }}
                   >
                     <span>Открыть этап</span>

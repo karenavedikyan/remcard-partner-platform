@@ -29,6 +29,7 @@ export function RepairProjectReqCard({
   const live = materialRequestLive(request);
   if (!made && (!todoLeft || stageDone)) return null;
 
+  const compareReplies = request?.status === "replied";
   const [pillLabel, pillTone] = request
     ? MATERIAL_REQUEST_STATUS[request.status] ?? ["Заявка", ""]
     : ["", ""];
@@ -46,7 +47,7 @@ export function RepairProjectReqCard({
         <small>
           {live && request
             ? materialRequestBrief(request)
-            : "Лист с разбивкой: что и сколько нужно по этапу. Отправьте ссылкой или PDF — на почту и в мессенджер."}
+            : "Лист с разбивкой: что и сколько нужно по этапу. Отправьте продавцам RemCard или PDF-файлом — на почту и в мессенджер."}
         </small>
       </div>
       {live && request ? (
@@ -55,12 +56,12 @@ export function RepairProjectReqCard({
       {canOpen ? (
         <RtButton
           type="button"
-          variant={made ? "default" : "primary"}
+          variant={compareReplies || !made ? "primary" : "default"}
           data-testid="rt-req-open"
           onClick={onOpen}
         >
-          <RtIconByName name={made ? "eye" : "file-plus-2"} />
-          {made ? "Открыть заявку" : "Сформировать заявку"}
+          <RtIconByName name={compareReplies ? "scale" : made ? "eye" : "file-plus-2"} />
+          {compareReplies ? "Сравнить ответы" : made ? "Открыть заявку" : "Сформировать заявку"}
         </RtButton>
       ) : null}
     </div>

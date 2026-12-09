@@ -471,7 +471,9 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
           stage={stage}
           viewer={data.viewer}
           onSay={say}
-          onOpenRequest={() => router.push(repairProjectMaterialRequestPath(projectId, stageL1Id))}
+          onOpenRequest={(view) =>
+            router.push(repairProjectMaterialRequestPath(projectId, stageL1Id, view))
+          }
         />
       ) : (
         <RepairProjectStageExpensesTab
