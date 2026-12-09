@@ -54,6 +54,7 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
   const [initialLoad, setInitialLoad] = useState(true);
   const [error, setError] = useState<LoadError | null>(null);
   const [sayMessage, setSayMessage] = useState<string | null>(null);
+  const [moneyReloadKey, setMoneyReloadKey] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
   const calcRef = useRef<RepairCalculatorRef | null>(null);
   const dataRef = useRef<RepairProjectDetailResponse | null>(null);
@@ -221,6 +222,7 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
                 navigator={navigator}
                 onDetailChange={setData}
                 onSay={setSayMessage}
+                onMoneyRefresh={() => setMoneyReloadKey((k) => k + 1)}
               />
             </div>
           ) : tab === "money" ? (
@@ -228,6 +230,7 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
               projectId={projectId}
               detail={data}
               onSay={setSayMessage}
+              reloadKey={moneyReloadKey}
             />
           ) : tab === "files" ? (
             <RepairProjectDetailFilesTab
