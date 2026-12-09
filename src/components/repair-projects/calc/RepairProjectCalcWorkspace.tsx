@@ -304,6 +304,8 @@ export function RepairProjectCalcWorkspace({ projectId, calcId }: Props) {
 
   const inputFields = useMemo(() => (calc ? calcInputFieldsForForm(calc) : []), [calc]);
 
+  useRepairProjectsSectionScroll(projectId, calcId);
+
   if (initialLoad && !calc) return <RepairProjectDetailSkeleton />;
 
   if (!detail || !calc || !navigator) {
@@ -427,8 +429,6 @@ export function RepairProjectCalcWorkspace({ projectId, calcId }: Props) {
       void refresh();
     }
   };
-
-  useRepairProjectsSectionScroll(projectId, calcId);
 
   const sendLabel = viewer.isLead
     ? "Отправить заказчику"
