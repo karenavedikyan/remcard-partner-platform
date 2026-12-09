@@ -37,14 +37,25 @@ describe("fetchPublicWorkerRepairProject integration", () => {
     expect(res.sheet.photos).toEqual({ count: 1 });
   });
 
-  it("fails when upstream shape drifts (legacy phase field)", async () => {
+  it("fails when required progress fields are missing", async () => {
+    const fixture = JSON.parse(readFileSync(snapshotPath, "utf8")) as {
+      sheet: { project: Record<string, unknown> };
+    };
+    const { progress: _, ...project } = fixture.sheet.project;
+    remcardFetch.mockResolvedValue({
+      sheet: { ...fixture.sheet, project },
+    });
+    await expect(fetchPublicWorkerRepairProject("demo-token")).rejects.toThrow();
+  });
+
+  it("allows extra keys on sheet from upstream", async () => {
     const fixture = JSON.parse(readFileSync(snapshotPath, "utf8")) as {
       sheet: Record<string, unknown>;
     };
     remcardFetch.mockResolvedValue({
       sheet: { ...fixture.sheet, phase: "work" },
     });
-    await expect(fetchPublicWorkerRepairProject("demo-token")).rejects.toThrow();
+    await expect(fetchPublicWorkerRepairProject("demo-token")).resolves.toBeTruthy();
   });
 
   it("rejects when upstream is unreachable", async () => {

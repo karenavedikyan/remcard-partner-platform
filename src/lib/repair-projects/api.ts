@@ -74,6 +74,11 @@ import type {
   RepairProjectProgressLinkResponse,
   RepairProjectSimpleOk,
 } from "@/lib/repair-projects/customer-types";
+import {
+  assertPublicCustomerGetResponse,
+  assertPublicMaterialReplyPostResponse,
+  assertPublicMaterialRequestGetResponse,
+} from "@/lib/repair-projects/public-guest-contract";
 import type {
   PatchRepairProjectRateBody,
   PostRepairProjectRateBody,
@@ -924,20 +929,24 @@ export async function fetchPublicMaterialRequest(
   token: string,
   options?: { signal?: AbortSignal },
 ): Promise<PublicMaterialRequestResponse> {
-  return remcardFetch(
+  const body = await remcardFetch<PublicMaterialRequestResponse>(
     `/api/public/repair-material-requests/${encodeURIComponent(token)}`,
     { signal: options?.signal },
   );
+  assertPublicMaterialRequestGetResponse(body);
+  return body;
 }
 
 export async function postPublicMaterialRequestReply(
   token: string,
   body: PublicMaterialReplyBody,
 ): Promise<PostPublicMaterialReplyResponse> {
-  return remcardFetch(
+  const res = await remcardFetch<PostPublicMaterialReplyResponse>(
     `/api/public/repair-material-requests/${encodeURIComponent(token)}/reply`,
     { method: "POST", body },
   );
+  assertPublicMaterialReplyPostResponse(res);
+  return res;
 }
 
 export async function fetchRepairProjectsTasksBoard(params?: {
@@ -1152,10 +1161,12 @@ export async function fetchPublicRepairProject(
   token: string,
   options?: { signal?: AbortSignal },
 ): Promise<PublicRepairProjectResponse> {
-  return remcardFetch<PublicRepairProjectResponse>(
+  const body = await remcardFetch<PublicRepairProjectResponse>(
     `/api/public/repair-projects/${encodeURIComponent(token)}`,
     { signal: options?.signal },
   );
+  assertPublicCustomerGetResponse(body);
+  return body;
 }
 
 export async function postPublicRepairProjectStageAccept(

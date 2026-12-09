@@ -8,20 +8,23 @@ import {
 } from "@/lib/repair-projects/worker-public-logic";
 import type { PublicWorkerSheet } from "@/lib/repair-projects/worker-types";
 
-function sheet(partial: Partial<PublicWorkerSheet["progress"]> & { open?: number }): PublicWorkerSheet {
+function sheet(
+  partial: Partial<PublicWorkerSheet["progress"]> & { open?: number; projectProgress?: number } = {},
+): PublicWorkerSheet {
   const open = partial.open ?? 1;
-  const total = partial.total ?? 2;
+  const total = partial.total ?? 5;
   const done = partial.done ?? total - open;
+  const percent = partial.projectProgress ?? 40;
   return {
     worker: { name: "Сергей", roleLabel: null, title: "Сергей" },
     lead: { name: "Игорь" },
-    project: { title: "Квартира", name: "Квартира", area: 64 },
+    project: { title: "Квартира", name: "Квартира", area: 64, progress: percent },
     stage: null,
     tasks: [],
     photos: { count: 0 },
     comment: null,
     sent: false,
-    progress: { total, done, open },
+    progress: { total, done, open, percent },
   };
 }
 
@@ -31,8 +34,11 @@ describe("worker-public-logic", () => {
     expect(workerTaskDueLabel(null)).toBe("");
   });
 
-  it("computes progress percent", () => {
-    expect(workerProgressPercent(sheet({ total: 5, done: 2, open: 3 }))).toBe(40);
+  it("uses project.progress for ring percent", () => {
+    expect(workerProgressPercent(sheet({ projectProgress: 40 }))).toBe(40);
+    expect(workerProgressPercent(sheet({ projectProgress: 40, total: 10, done: 0, open: 10 }))).toBe(
+      40,
+    );
   });
 
   it("validates submit when open tasks without comment", () => {

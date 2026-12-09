@@ -37,6 +37,8 @@ export type PublicWorkerSheet = {
     title: string;
     name: string;
     area: number;
+    /** 0..100, единый % готовности проекта (бэкенд, parity по задачам) */
+    progress: number;
   };
   stage: {
     id: string;
@@ -51,6 +53,7 @@ export type PublicWorkerSheet = {
     total: number;
     done: number;
     open: number;
+    percent: number;
   };
 };
 

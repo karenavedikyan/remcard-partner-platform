@@ -95,6 +95,8 @@ export type PublicRepairProjectSheet = {
     city: string;
     /** Произвольный населённый пункт, если city — other/__custom__ */
     localityName?: string | null;
+    /** Имя ведущего (be9); альтернатива корневому `lead` */
+    leadName?: string | null;
     state: string;
     progress: number;
   };

@@ -1,0 +1,38 @@
+{
+  "sheet": {
+    "project": {
+      "name": "Квартира 60 м² · Краснодар",
+      "city": "krasnodar",
+      "state": "active",
+      "progress": 33,
+      "leadName": "Игорь Волков"
+    },
+    "stages": [
+      {
+        "id": "st-1",
+        "name": "Диагностика",
+        "status": "done",
+        "reviewTarget": null,
+        "plan": { "base": 100000, "extrasAccepted": 0, "total": 100000 },
+        "extras": [],
+        "photos": [],
+        "expenses": []
+      },
+      {
+        "id": "st-2",
+        "name": "Инженерия",
+        "status": "active",
+        "reviewTarget": "customer",
+        "plan": { "base": 200000, "extrasAccepted": 5000, "total": 205000 },
+        "extras": [],
+        "photos": [],
+        "expenses": []
+      }
+    ],
+    "totals": {
+      "planBase": 1118457,
+      "extrasAccepted": 5000,
+      "grandTotal": 1123457
+    }
+  }
+}

@@ -23,10 +23,11 @@ export function workerStageDueLabel(deadline: string | null): string {
   return ru ? `срок до ${ru}` : short ? `срок до ${short}` : `срок до ${deadline}`;
 }
 
+/** Кольцо на /w: процент из бэкенда (`project.progress`). */
 export function workerProgressPercent(sheet: PublicWorkerSheet): number {
-  const { total, done } = sheet.progress;
-  if (total <= 0) return 0;
-  return Math.round((done / total) * 100);
+  const raw = sheet.project.progress;
+  if (!Number.isFinite(raw)) return 0;
+  return Math.max(0, Math.min(100, Math.round(raw)));
 }
 
 export function workerIntroText(sheet: PublicWorkerSheet): string {

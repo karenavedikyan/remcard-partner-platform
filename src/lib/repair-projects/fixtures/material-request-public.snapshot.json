@@ -1,0 +1,24 @@
+{
+  "sheet": {
+    "number": "ЗМ-021",
+    "date": "2026-12-01",
+    "projectName": "Квартира 60 м² · Краснодар",
+    "stageName": "Диагностика",
+    "workSummary": "Электрика",
+    "fulfillment": "delivery",
+    "needDate": "2026-12-15",
+    "deliveryAddress": "Краснодар, ул. Красная, 1",
+    "comment": "Нужно до пятницы",
+    "specialistName": "Игорь Волков",
+    "specialistPhone": null,
+    "positions": [
+      {
+        "key": "row-cable",
+        "group": "Электрика",
+        "title": "Кабель ВВГнг-LS 3×2,5",
+        "qty": "290 м"
+      }
+    ],
+    "disclaimer": "Цены и сроки — ваше предложение специалисту."
+  }
+}
