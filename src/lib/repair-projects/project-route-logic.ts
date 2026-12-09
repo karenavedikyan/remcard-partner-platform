@@ -45,7 +45,9 @@ export function repairProjectTabFromParam(value: string | null): RepairProjectDe
 }
 
 export function repairProjectStageTabFromParam(value: string | null): RepairProjectStageTab {
-  if (value === "photos" || value === "expenses" || value === "buy") return value;
+  if (value === "photos" || value === "expenses" || value === "extras" || value === "buy") {
+    return value;
+  }
   return "tasks";
 }
 

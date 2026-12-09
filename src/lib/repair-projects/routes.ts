@@ -2,7 +2,7 @@ import type { RepairProjectDetailTab } from "@/lib/repair-projects/detail-types"
 
 export const REPAIR_PROJECTS_HREF = "/projects";
 
-export type RepairProjectStageTab = "tasks" | "photos" | "expenses" | "buy";
+export type RepairProjectStageTab = "tasks" | "photos" | "expenses" | "extras" | "buy";
 
 export const REPAIR_PROJECTS_PURCHASES_HREF = `${REPAIR_PROJECTS_HREF}/purchases`;
 export const REPAIR_PROJECTS_TASKS_HREF = `${REPAIR_PROJECTS_HREF}/tasks`;

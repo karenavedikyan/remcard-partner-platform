@@ -1,3 +1,7 @@
+import type {
+  RepairProjectCustomerLink,
+  RepairStageExtraWork,
+} from "@/lib/repair-projects/customer-types";
 import type { RepairProjectTeamBlock } from "@/lib/repair-projects/team-types";
 
 /** GET /api/pro/repair-projects/:id — contract M1.3 */
@@ -134,6 +138,9 @@ export type RepairProjectRouteStage = {
   photos?: RepairStagePhoto[];
   timers?: RepairStageTimer[];
   expenses?: RepairStageExpense[];
+  extras?: RepairStageExtraWork[];
+  submitComment?: string | null;
+  customerRemarks?: string | null;
 };
 
 export type RepairProjectPlanFactTotal = {
@@ -187,6 +194,7 @@ export type RepairProjectRoute = {
   start: string | null;
   finish: string | null;
   customer: RepairProjectCustomer | null;
+  customerLink?: RepairProjectCustomerLink;
   stages: RepairProjectRouteStage[];
   members: RepairProjectMember[];
   team?: RepairProjectTeamBlock;

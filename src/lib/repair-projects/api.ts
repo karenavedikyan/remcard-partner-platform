@@ -45,6 +45,13 @@ import type {
   StagePurchasesPayload,
   StagePurchasesResponse,
 } from "@/lib/repair-projects/purchase-types";
+import type {
+  PatchRepairProjectStageExtraBody,
+  PostRepairProjectStageExtraBody,
+  PostRepairProjectStageSubmitBody,
+  PostPublicStageReturnBody,
+  PublicRepairProjectResponse,
+} from "@/lib/repair-projects/customer-types";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
 import type {
   PostRepairProjectAssignBody,
@@ -795,6 +802,130 @@ export async function postRepairProjectMemberAccept(
 ): Promise<RepairProjectDetailResponse> {
   return remcardFetch<RepairProjectDetailResponse>(
     `/api/pro/repair-projects/${encodeURIComponent(projectId)}/members/accept`,
+    { method: "POST", body: {} },
+  );
+}
+
+export async function postRepairProjectStageSubmit(
+  projectId: string,
+  stageId: string,
+  body: PostRepairProjectStageSubmitBody = {},
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `${stageBasePath(projectId, stageId)}/submit`,
+    { method: "POST", body },
+  );
+}
+
+export async function postRepairProjectStageRecall(
+  projectId: string,
+  stageId: string,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `${stageBasePath(projectId, stageId)}/recall`,
+    { method: "POST", body: {} },
+  );
+}
+
+export async function postRepairProjectStageExtra(
+  projectId: string,
+  stageId: string,
+  body: PostRepairProjectStageExtraBody,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `${stageBasePath(projectId, stageId)}/extras`,
+    { method: "POST", body },
+  );
+}
+
+export async function patchRepairProjectStageExtra(
+  projectId: string,
+  stageId: string,
+  extraId: string,
+  body: PatchRepairProjectStageExtraBody,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `${stageBasePath(projectId, stageId)}/extras/${encodeURIComponent(extraId)}`,
+    { method: "PATCH", body },
+  );
+}
+
+export async function postRepairProjectStageExtraRevoke(
+  projectId: string,
+  stageId: string,
+  extraId: string,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `${stageBasePath(projectId, stageId)}/extras/${encodeURIComponent(extraId)}/revoke`,
+    { method: "POST", body: {} },
+  );
+}
+
+export async function postRepairProjectCustomerLink(
+  projectId: string,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `/api/pro/repair-projects/${encodeURIComponent(projectId)}/customer-link`,
+    { method: "POST", body: {} },
+  );
+}
+
+export async function postRepairProjectCustomerLinkRevoke(
+  projectId: string,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `/api/pro/repair-projects/${encodeURIComponent(projectId)}/customer-link/revoke`,
+    { method: "POST", body: {} },
+  );
+}
+
+export async function fetchPublicRepairProject(
+  token: string,
+  options?: { signal?: AbortSignal },
+): Promise<PublicRepairProjectResponse> {
+  return remcardFetch<PublicRepairProjectResponse>(
+    `/api/public/repair-projects/${encodeURIComponent(token)}`,
+    { signal: options?.signal },
+  );
+}
+
+export async function postPublicRepairProjectStageAccept(
+  token: string,
+  stageId: string,
+): Promise<PublicRepairProjectResponse> {
+  return remcardFetch<PublicRepairProjectResponse>(
+    `/api/public/repair-projects/${encodeURIComponent(token)}/stages/${encodeURIComponent(stageId)}/accept`,
+    { method: "POST", body: {} },
+  );
+}
+
+export async function postPublicRepairProjectStageReturn(
+  token: string,
+  stageId: string,
+  body: PostPublicStageReturnBody,
+): Promise<PublicRepairProjectResponse> {
+  return remcardFetch<PublicRepairProjectResponse>(
+    `/api/public/repair-projects/${encodeURIComponent(token)}/stages/${encodeURIComponent(stageId)}/return`,
+    { method: "POST", body },
+  );
+}
+
+export async function postPublicRepairProjectExtraAccept(
+  token: string,
+  extraId: string,
+): Promise<PublicRepairProjectResponse> {
+  return remcardFetch<PublicRepairProjectResponse>(
+    `/api/public/repair-projects/${encodeURIComponent(token)}/extras/${encodeURIComponent(extraId)}/accept`,
+    { method: "POST", body: {} },
+  );
+}
+
+export async function postPublicRepairProjectExtraReject(
+  token: string,
+  extraId: string,
+): Promise<PublicRepairProjectResponse> {
+  return remcardFetch<PublicRepairProjectResponse>(
+    `/api/public/repair-projects/${encodeURIComponent(token)}/extras/${encodeURIComponent(extraId)}/reject`,
     { method: "POST", body: {} },
   );
 }
