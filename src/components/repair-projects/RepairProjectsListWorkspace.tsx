@@ -4,10 +4,6 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { fetchRepairProjects } from "@/lib/repair-projects/api";
 import { filterRepairProjects } from "@/lib/repair-projects/card-copy";
-import {
-  REPAIR_PROJECTS_PAGE_DESCRIPTION,
-  REPAIR_PROJECTS_PAGE_TITLE,
-} from "@/lib/repair-projects/copy";
 import type {
   RepairProjectListFilter,
   RepairProjectListResponse,
@@ -15,10 +11,9 @@ import type {
 import { RepairProjectCard } from "@/components/repair-projects/RepairProjectCard";
 import { RepairProjectsListSkeleton } from "@/components/repair-projects/RepairProjectsListSkeleton";
 import { RepairProjectsOnboarding } from "@/components/repair-projects/RepairProjectsOnboarding";
+import { RepairProjectsPageChrome } from "@/components/repair-projects/RepairProjectsPageChrome";
 import { RtIconPlus } from "@/components/repair-projects/RepairProjectIcons";
-import { RtTopTabs } from "@/components/repair-projects/RtTopTabs";
 import { RtButton } from "@/components/repair-projects/RtButton";
-import { PageHeading } from "@/components/ui/PageHeading";
 import { Panel } from "@/components/ui/Panel";
 
 const FILTER_LABELS: Array<{ key: RepairProjectListFilter; label: string }> = [
@@ -65,19 +60,13 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
   const emptyAll = loadState === "loaded" && projects.length === 0;
 
   return (
-    <>
-      <PageHeading
-        eyebrow={pageEyebrow}
-        title={REPAIR_PROJECTS_PAGE_TITLE}
-        description={REPAIR_PROJECTS_PAGE_DESCRIPTION}
-      />
-      <div className="stack rt-section" data-testid="routes-section" data-rt-view="list">
-        <RtTopTabs
-          active="routes"
-          purchasesTodoCount={data?.purchasesTodoCount}
-          tasksTodoCount={data?.myTasksTodoCount}
-        />
-
+    <RepairProjectsPageChrome
+      pageEyebrow={pageEyebrow}
+      activeTopTab="routes"
+      purchasesTodoCount={data?.purchasesTodoCount}
+      tasksTodoCount={data?.myTasksTodoCount}
+      view="list"
+    >
         {loadState === "loading" ? <RepairProjectsListSkeleton /> : null}
 
         {loadState === "error" ? (
@@ -124,7 +113,6 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
             <p className="rt-listnote">В чужом проекте вы видите только свою часть.</p>
           </>
         ) : null}
-      </div>
-    </>
+    </RepairProjectsPageChrome>
   );
 }

@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
-import { formatIsoDateRu } from "@/lib/repair-projects/format";
 import type { RepairProjectTaskBoardRow as Row } from "@/lib/repair-projects/team-types";
 import { repairProjectStagePath } from "@/lib/repair-projects/routes";
 
 type Props = {
   task: Row;
   metaParts: string[];
+  dueSuffix: string | null;
   stageL1Id?: string;
   busy?: boolean;
   onToggleDone: (task: Row, nextDone: boolean) => void;
@@ -17,6 +17,7 @@ type Props = {
 export function RepairProjectTaskBoardRow({
   task,
   metaParts,
+  dueSuffix,
   stageL1Id,
   busy,
   onToggleDone,
@@ -48,7 +49,7 @@ export function RepairProjectTaskBoardRow({
               {part}
             </span>
           ))}
-          {task.due ? ` · ${formatIsoDateRu(task.due)}` : ""}
+          {dueSuffix ? ` · ${dueSuffix}` : null}
         </small>
       </button>
       <Link

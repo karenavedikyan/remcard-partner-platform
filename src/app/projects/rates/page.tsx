@@ -1,14 +1,12 @@
 import { headers } from "next/headers";
-import Link from "next/link";
 import { SessionGate } from "@/components/auth/SessionGate";
 import { CabinetShell } from "@/components/layout/CabinetShell";
-import { RtTopTabs } from "@/components/repair-projects/RtTopTabs";
+import { RepairProjectsRatesWorkspace } from "@/components/repair-projects/RepairProjectsRatesWorkspace";
 import { RepairProjectsUnavailable } from "@/components/repair-projects/RepairProjectsUnavailable";
 import { fetchCabinetPresentationServer } from "@/lib/cabinet-presentation/server";
 import { repairProjectsNavVisible } from "@/lib/repair-projects/access";
 import { repairProjectsPageEyebrow } from "@/lib/repair-projects/copy";
 import { requireProPageUser } from "@/lib/session";
-import { Panel } from "@/components/ui/Panel";
 import "@/components/repair-projects/repair-projects.global.css";
 
 export const dynamic = "force-dynamic";
@@ -29,15 +27,7 @@ export default async function ProjectsRatesPage() {
   return (
     <CabinetShell returnTo={RETURN_PATH}>
       {allowed ? (
-        <div className="stack rt-section">
-          <RtTopTabs active="rates" />
-          <Panel>
-            <p className="muted">Раздел «Мои расценки» подключается отдельной задачей.</p>
-            <Link href="/projects" className="linkbtn">
-              К проектам
-            </Link>
-          </Panel>
-        </div>
+        <RepairProjectsRatesWorkspace pageEyebrow={pageEyebrow} />
       ) : (
         <RepairProjectsUnavailable pageEyebrow={pageEyebrow} />
       )}

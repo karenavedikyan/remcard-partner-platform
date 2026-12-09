@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
-import { RtTopTabs } from "@/components/repair-projects/RtTopTabs";
+import { RepairProjectsPageChrome } from "@/components/repair-projects/RepairProjectsPageChrome";
 import { RepairProjectTaskBoardRow as TaskBoardRow } from "@/components/repair-projects/tasks/RepairProjectTaskBoardRow";
 import {
+  fetchNavigatorRef,
   fetchRepairProjectDetail,
   fetchRepairProjects,
   fetchRepairProjectsTasksBoard,
@@ -17,7 +18,10 @@ import {
   dueMatchesFilter,
   flattenBoardGroups,
   memberInitials,
+  stepTitleMapForProject,
   sumLineForOpenTasks,
+  taskBoardDueSuffix,
+  taskBoardRowMetaParts,
   todayIsoLocal,
 } from "@/lib/repair-projects/team-logic";
 import type {
@@ -31,7 +35,11 @@ import { repairProjectPath, repairProjectStagePath } from "@/lib/repair-projects
 
 const SLICE = 5;
 
-export function RepairProjectsTasksWorkspace() {
+type Props = {
+  pageEyebrow: string;
+};
+
+export function RepairProjectsTasksWorkspace({ pageEyebrow }: Props) {
   const [listMeta, setListMeta] = useState<RepairProjectListResponse | null>(null);
   const [givenCount, setGivenCount] = useState(0);
   const [board, setBoard] = useState<Awaited<ReturnType<typeof fetchRepairProjectsTasksBoard>> | null>(
@@ -44,17 +52,21 @@ export function RepairProjectsTasksWorkspace() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [busyTask, setBusyTask] = useState<string | null>(null);
   const [stageL1Maps, setStageL1Maps] = useState<Record<string, Record<string, string>>>({});
+  const [stepTitleMaps, setStepTitleMaps] = useState<Record<string, Record<string, string>>>({});
+  const [mineChipCount, setMineChipCount] = useState(0);
   const todayIso = todayIsoLocal();
   const weekIso = addDaysIso(todayIso, 7);
 
   const load = useCallback(async () => {
-    const [list, raw, givenBoard] = await Promise.all([
+    const [list, raw, mineBoard, givenBoard] = await Promise.all([
       fetchRepairProjects(),
       fetchRepairProjectsTasksBoard({ scope }),
+      fetchRepairProjectsTasksBoard({ scope: "mine" }),
       fetchRepairProjectsTasksBoard({ scope: "given" }),
     ]);
     setListMeta(list);
     setBoard(raw);
+    setMineChipCount(list.myTasksTodoCount ?? mineBoard.summary.open);
     setGivenCount(givenBoard.summary.open);
   }, [scope]);
 
@@ -75,11 +87,16 @@ export function RepairProjectsTasksWorkspace() {
   useEffect(() => {
     for (const pid of projectIds) {
       if (stageL1Maps[pid]) continue;
-      void fetchRepairProjectDetail(pid).then((detail) => {
+      void fetchRepairProjectDetail(pid).then(async (detail) => {
         const map = Object.fromEntries(
           detail.r.stages.map((s) => [s.id, s.stageL1Id] as const),
         );
+        const roomType =
+          detail.r.roomScope === "room" ? detail.r.roomType : null;
+        const nav = await fetchNavigatorRef(detail.r.obj.objectType, roomType);
+        const titles = stepTitleMapForProject(detail.r.stages, nav);
         setStageL1Maps((prev) => ({ ...prev, [pid]: map }));
+        setStepTitleMaps((prev) => ({ ...prev, [pid]: titles }));
       });
     }
   }, [projectIds, stageL1Maps]);
@@ -205,21 +222,21 @@ export function RepairProjectsTasksWorkspace() {
     }
   };
 
-  const metaFor = (task: RepairProjectTaskBoardRow) => {
-    const parts: string[] = [];
-    if (
-      groupMode === "route" &&
-      routes.length > 1 &&
-      !route &&
-      scope === "given"
-    ) {
-      parts.push(task.projectName);
-    }
-    parts.push(task.stageName);
-    if (task.stepLabel) parts.push(task.stepLabel);
-    if (scope === "given" && groupMode !== "who" && task.who) parts.push(task.who);
-    return parts;
-  };
+  const metaFor = (task: RepairProjectTaskBoardRow) =>
+    taskBoardRowMetaParts({
+      scope,
+      groupMode,
+      showProjectName:
+        groupMode === "route" &&
+        routes.length > 1 &&
+        !route &&
+        scope === "given",
+      projectName: task.projectName,
+      stageName: task.stageName,
+      stepLabel: task.stepLabel,
+      who: task.who,
+      stepTitleById: stepTitleMaps[task.projectId],
+    });
 
   const stageL1 = (task: RepairProjectTaskBoardRow) =>
     stageL1Maps[task.projectId]?.[task.stageId];
@@ -227,12 +244,13 @@ export function RepairProjectsTasksWorkspace() {
   const filteredActive = !!(route || who || due);
 
   return (
-    <div className="stack rt-section" data-testid="routes-section">
-      <RtTopTabs
-        active="tasks"
-        purchasesTodoCount={listMeta?.purchasesTodoCount}
-        tasksTodoCount={listMeta?.myTasksTodoCount ?? board?.myTasksCount}
-      />
+    <RepairProjectsPageChrome
+      pageEyebrow={pageEyebrow}
+      activeTopTab="tasks"
+      purchasesTodoCount={listMeta?.purchasesTodoCount}
+      tasksTodoCount={listMeta?.myTasksTodoCount ?? mineChipCount}
+      view="tasks"
+    >
       <div className="rt-toolbar rt-taskbar">
         <div className="rt-chips" role="group" aria-label="Чьи задачи">
           <button
@@ -245,7 +263,7 @@ export function RepairProjectsTasksWorkspace() {
               setWho("");
             }}
           >
-            Мои <b>{listMeta?.myTasksTodoCount ?? board?.myTasksCount ?? 0}</b>
+            Мне <b>{mineChipCount}</b>
           </button>
           <button
             type="button"
@@ -254,7 +272,7 @@ export function RepairProjectsTasksWorkspace() {
             data-testid="rt-task-scope-given"
             onClick={() => setScope("given")}
           >
-            Поручено мной <b>{givenCount}</b>
+            Я поручил <b>{givenCount}</b>
           </button>
         </div>
         <div className="rt-taskfilters" data-testid="rt-taskfilters">
@@ -333,6 +351,7 @@ export function RepairProjectsTasksWorkspace() {
                     key={task.taskId}
                     task={task}
                     metaParts={metaFor(task)}
+                    dueSuffix={taskBoardDueSuffix(task.due)}
                     stageL1Id={stageL1(task)}
                     busy={busyTask === task.taskId}
                     onToggleDone={toggleDone}
@@ -375,6 +394,6 @@ export function RepairProjectsTasksWorkspace() {
       <small className="muted">
         Здесь собраны задачи со всех проектов. Отметка выполнения сохраняется в этапе.
       </small>
-    </div>
+    </RepairProjectsPageChrome>
   );
 }
