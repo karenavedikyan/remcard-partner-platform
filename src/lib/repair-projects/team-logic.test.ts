@@ -3,8 +3,11 @@ import {
   assignWorkOptions,
   buildAssignRequestBody,
   dueMatchesFilter,
+  isNavigatorTechnicalLabel,
   memberInitials,
   openTasksInAssignScope,
+  resolveStepDisplayLabel,
+  taskBoardRowMetaParts,
 } from "@/lib/repair-projects/team-logic";
 import type { RepairProjectRouteStage } from "@/lib/repair-projects/detail-types";
 import type { StageTaskStepGroup } from "@/lib/repair-projects/stage-tasks-logic";
@@ -47,6 +50,36 @@ describe("team-logic", () => {
     expect(body.taskIds).toEqual(["t1"]);
     expect(body.memberId).toBe("m1");
     expect(body.dueDate).toBe("2026-12-15");
+  });
+
+  it("hides navigator technical step ids from meta", () => {
+    expect(isNavigatorTechnicalLabel("L2-0-1")).toBe(true);
+    expect(resolveStepDisplayLabel("L2-0-1", { "L2-0-1": "Осмотр объекта" })).toBe(
+      "Осмотр объекта",
+    );
+    expect(
+      taskBoardRowMetaParts({
+        scope: "mine",
+        groupMode: "route",
+        showProjectName: false,
+        projectName: "Квартира",
+        stageName: "Диагностика",
+        stepLabel: "L2-0-1",
+        who: null,
+        stepTitleById: { "L2-0-1": "Осмотр объекта" },
+      }),
+    ).toEqual(["Диагностика", "Осмотр объекта"]);
+    expect(
+      taskBoardRowMetaParts({
+        scope: "mine",
+        groupMode: "route",
+        showProjectName: false,
+        projectName: "Квартира",
+        stageName: "Диагностика",
+        stepLabel: "L2-0-1",
+        who: null,
+      }),
+    ).toEqual(["Диагностика"]);
   });
 
   it("matches due filters", () => {

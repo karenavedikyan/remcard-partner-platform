@@ -5,10 +5,12 @@ import type {
   RepairProjectRouteTask,
   RepairProjectViewer,
 } from "@/lib/repair-projects/detail-types";
+import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 import type {
   PostRepairProjectAssignBody,
   RepairProjectTaskBoardRow,
   RepairProjectTeamMemberRow,
+  TasksBoardScope,
   TasksDueFilter,
 } from "@/lib/repair-projects/team-types";
 import type { StageTaskStepGroup } from "@/lib/repair-projects/stage-tasks-logic";
@@ -245,4 +247,62 @@ export function customerKindLabel(kind: string): string {
   if (kind === "org") return "Организация";
   if (kind === "group") return "Группа";
   return "Человек";
+}
+
+/** Технические id шагов навигатора (L2-0-1 и т.п.) — не показываем как подпись. */
+export function isNavigatorTechnicalLabel(label: string | null | undefined): boolean {
+  if (!label?.trim()) return false;
+  return /^L\d+(-\d+)+$/.test(label.trim());
+}
+
+export function resolveStepDisplayLabel(
+  stepLabel: string | null | undefined,
+  titleById?: Record<string, string>,
+): string | null {
+  if (!stepLabel?.trim()) return null;
+  const raw = stepLabel.trim();
+  if (isNavigatorTechnicalLabel(raw)) {
+    return titleById?.[raw] ?? null;
+  }
+  return raw;
+}
+
+export function taskBoardRowMetaParts(input: {
+  scope: TasksBoardScope;
+  groupMode: "route" | "who";
+  showProjectName: boolean;
+  projectName: string;
+  stageName: string;
+  stepLabel: string | null;
+  who: string | null;
+  stepTitleById?: Record<string, string>;
+}): string[] {
+  const parts: string[] = [];
+  if (input.showProjectName) parts.push(input.projectName);
+  parts.push(input.stageName);
+  const step = resolveStepDisplayLabel(input.stepLabel, input.stepTitleById);
+  if (step && step !== input.stageName) parts.push(step);
+  if (input.scope === "given" && input.groupMode !== "who" && input.who) {
+    parts.push(input.who);
+  }
+  return parts;
+}
+
+export function stepTitleMapForProject(
+  stages: RepairProjectRouteStage[],
+  navigator: RepairNavigatorRef,
+): Record<string, string> {
+  const map: Record<string, string> = {};
+  for (const st of stages) {
+    for (const sub of st.subs ?? []) map[sub.id] = sub.title;
+    const navStage = navigator.stages.find((s) => s.id === st.stageL1Id);
+    for (const step of navStage?.steps ?? []) map[step.id] = step.title;
+  }
+  return map;
+}
+
+export function taskBoardDueSuffix(due: string | null): string | null {
+  if (!due) return null;
+  const when = formatIsoDateRu(due);
+  return when ? `до ${when}` : null;
 }

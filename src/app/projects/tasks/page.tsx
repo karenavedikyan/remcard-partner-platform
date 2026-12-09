@@ -27,7 +27,7 @@ export default async function ProjectsTasksPage() {
   return (
     <CabinetShell returnTo={RETURN_PATH}>
       {allowed ? (
-        <RepairProjectsTasksWorkspace />
+        <RepairProjectsTasksWorkspace pageEyebrow={pageEyebrow} />
       ) : (
         <RepairProjectsUnavailable pageEyebrow={pageEyebrow} />
       )}

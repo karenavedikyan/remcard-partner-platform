@@ -3,15 +3,10 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { RepairProjectPurchasesBoard } from "@/components/repair-projects/purchases/RepairProjectPurchasesBoard";
-import { RtTopTabs } from "@/components/repair-projects/RtTopTabs";
+import { RepairProjectsPageChrome } from "@/components/repair-projects/RepairProjectsPageChrome";
 import { RepairProjectSay } from "@/components/repair-projects/RepairProjectSay";
 import { fetchRepairProjects } from "@/lib/repair-projects/api";
-import {
-  REPAIR_PROJECTS_PAGE_DESCRIPTION,
-  REPAIR_PROJECTS_PAGE_TITLE,
-} from "@/lib/repair-projects/copy";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
-import { PageHeading } from "@/components/ui/PageHeading";
 
 type Props = {
   pageEyebrow: string;
@@ -47,19 +42,15 @@ export function RepairProjectsPurchasesWorkspace({ pageEyebrow }: Props) {
   };
 
   return (
-    <>
-      <PageHeading
-        eyebrow={pageEyebrow}
-        title={REPAIR_PROJECTS_PAGE_TITLE}
-        description={REPAIR_PROJECTS_PAGE_DESCRIPTION}
-      />
+  <>
       <RepairProjectSay>{say}</RepairProjectSay>
-      <div className="stack rt-section" data-testid="routes-section" data-rt-view="buys">
-        <RtTopTabs
-          active="buys"
-          purchasesTodoCount={data?.purchasesTodoCount}
-          tasksTodoCount={data?.myTasksTodoCount}
-        />
+      <RepairProjectsPageChrome
+        pageEyebrow={pageEyebrow}
+        activeTopTab="buys"
+        purchasesTodoCount={data?.purchasesTodoCount}
+        tasksTodoCount={data?.myTasksTodoCount}
+        view="buys"
+      >
         <RepairProjectPurchasesBoard
           mode="all"
           projects={data?.projects ?? []}
@@ -68,7 +59,7 @@ export function RepairProjectsPurchasesWorkspace({ pageEyebrow }: Props) {
           onFiltersChange={onFiltersChange}
           onSay={setSay}
         />
-      </div>
+      </RepairProjectsPageChrome>
     </>
   );
 }
