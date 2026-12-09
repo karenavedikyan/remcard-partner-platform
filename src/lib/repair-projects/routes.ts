@@ -42,8 +42,16 @@ export function repairProjectAfterCreatePath(projectId: string): string {
 export function repairProjectMaterialRequestPath(
   projectId: string,
   stageL1Id: string,
-  view?: "replies",
+  options?: { from?: string; view?: "replies" },
 ): string {
   const base = `${REPAIR_PROJECTS_HREF}/${encodeURIComponent(projectId)}/stages/${encodeURIComponent(stageL1Id)}/request`;
-  return view === "replies" ? `${base}?view=replies` : base;
+  const qs = new URLSearchParams();
+  if (options?.from) qs.set("from", options.from);
+  if (options?.view === "replies") qs.set("view", "replies");
+  const tail = qs.toString();
+  return tail ? `${base}?${tail}` : base;
+}
+
+export function materialRequestPublicPath(token: string): string {
+  return `/m/${encodeURIComponent(token)}`;
 }

@@ -3,6 +3,7 @@
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RtPill } from "@/components/repair-projects/RtPill";
+import { materialRequestHasCompare } from "@/lib/repair-projects/material-reply-logic";
 import {
   MATERIAL_REQUEST_STATUS,
   materialRequestBrief,
@@ -16,6 +17,7 @@ type Props = {
   stageDone: boolean;
   canOpen: boolean;
   onOpen: () => void;
+  onCompare?: () => void;
 };
 
 export function RepairProjectReqCard({
@@ -24,15 +26,22 @@ export function RepairProjectReqCard({
   stageDone,
   canOpen,
   onOpen,
+  onCompare,
 }: Props) {
   const made = Boolean(request?.touched);
   const live = materialRequestLive(request);
+  const compare =
+    live &&
+    request &&
+    materialRequestHasCompare(request.status) &&
+    request.replies.some((r) => !r.declined);
   if (!made && (!todoLeft || stageDone)) return null;
 
-  const compareReplies = request?.status === "replied";
   const [pillLabel, pillTone] = request
     ? MATERIAL_REQUEST_STATUS[request.status] ?? ["Заявка", ""]
     : ["", ""];
+
+  const activeCount = request?.replies.filter((r) => !r.declined).length ?? 0;
 
   return (
     <div className="rt-kpcard" data-testid="rt-req-card">
@@ -56,12 +65,16 @@ export function RepairProjectReqCard({
       {canOpen ? (
         <RtButton
           type="button"
-          variant={compareReplies || !made ? "primary" : "default"}
+          variant={made && !compare ? "default" : "primary"}
           data-testid="rt-req-open"
-          onClick={onOpen}
+          onClick={compare && onCompare ? onCompare : onOpen}
         >
-          <RtIconByName name={compareReplies ? "scale" : made ? "eye" : "file-plus-2"} />
-          {compareReplies ? "Сравнить ответы" : made ? "Открыть заявку" : "Сформировать заявку"}
+          <RtIconByName name={compare ? "scale" : made ? "eye" : "file-plus-2"} />
+          {compare
+            ? `Сравнить ответы${activeCount ? ` · ${activeCount}` : ""}`
+            : made
+              ? "Открыть заявку"
+              : "Сформировать заявку"}
         </RtButton>
       ) : null}
     </div>

@@ -595,6 +595,16 @@ describe("remcard proxy transport checks", () => {
     assert.equal(isAllowedProxyRoute("POST", `${rpMr}/send`), true);
     assert.equal(isAllowedProxyRoute("POST", `${rpMr}/revoke`), true);
     assert.equal(isAllowedProxyRoute("GET", `${rpMr}/pdf`), true);
+    assert.equal(isAllowedProxyRoute("POST", `${rpMr}/choose`), true);
+    assert.equal(isAllowedProxyRoute("POST", `${rpMr}/bought`), true);
+    assert.equal(
+      isAllowedProxyRoute("GET", "/api/public/repair-material-requests/tok-material-abc"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/public/repair-material-requests/tok-material-abc/reply"),
+      true,
+    );
     assert.equal(isAllowedProxyRoute("GET", "/api/pro/repair-projects/tasks"), true);
     assert.equal(
       isAllowedProxyRoute("POST", "/api/pro/repair-projects/pr-abc123/assign"),

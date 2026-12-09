@@ -10,10 +10,12 @@ import { RtPill } from "@/components/repair-projects/RtPill";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { remcardFetchBlob } from "@/lib/api-client";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
+import { RepairProjectMaterialRequestReplies } from "@/components/repair-projects/purchases/RepairProjectMaterialRequestReplies";
 import {
   canEditMaterialRequest,
   MATERIAL_REQUEST_STATUS,
   materialRequestPublicUrl,
+  materialRequestPublicUrlFromApiPath,
   purchaseApiMessage,
   purchaseRowSubtitle,
 } from "@/lib/repair-projects/purchase-logic";
@@ -21,6 +23,8 @@ import type { MaterialRequestDto, PurchaseRow } from "@/lib/repair-projects/purc
 import {
   fetchRepairProjectMaterialRequest,
   patchRepairProjectMaterialRequest,
+  postRepairProjectMaterialRequestBought,
+  postRepairProjectMaterialRequestChoose,
   postRepairProjectMaterialRequestRevoke,
   postRepairProjectMaterialRequestSend,
   repairProjectMaterialRequestPdfPath,
@@ -37,6 +41,7 @@ type Props = {
   detail: RepairProjectDetailResponse;
   backLabel: string;
   backHref: string;
+  initialView?: "form" | "replies";
 };
 
 export function RepairProjectMaterialRequestWorkspace({
@@ -45,6 +50,7 @@ export function RepairProjectMaterialRequestWorkspace({
   detail,
   backLabel,
   backHref,
+  initialView = "form",
 }: Props) {
   const router = useRouter();
   useRepairProjectsSectionScroll(projectId, stageL1Id);
@@ -60,6 +66,8 @@ export function RepairProjectMaterialRequestWorkspace({
   const [busy, setBusy] = useState(false);
   const [say, setSay] = useState<string | null>(null);
   const [publicUrl, setPublicUrl] = useState("");
+  const [view, setView] = useState<"form" | "replies">(initialView);
+  const [pickEditing, setPickEditing] = useState(false);
 
   const load = useCallback(async () => {
     if (!stage) return;
@@ -70,9 +78,7 @@ export function RepairProjectMaterialRequestWorkspace({
       setOpenItems(open);
       setItemsByKey(new Map(res.purchases.items.map((i) => [i.key, i])));
       if (res.request.publicToken && !res.request.linkRevoked) {
-        setPublicUrl(
-          materialRequestPublicUrl(`/api/public/repair-material-requests/${res.request.publicToken}`),
-        );
+        setPublicUrl(materialRequestPublicUrl(res.request.publicToken));
       } else {
         setPublicUrl("");
       }
@@ -85,6 +91,14 @@ export function RepairProjectMaterialRequestWorkspace({
     window.scrollTo(0, 0);
     void load();
   }, [load]);
+
+  useEffect(() => {
+    setView(initialView);
+  }, [initialView]);
+
+  useEffect(() => {
+    if (request && request.status === "draft") setView("form");
+  }, [request?.status, request]);
 
   const selectedKeys = useMemo(() => {
     if (!request) return new Set<string>();
@@ -121,7 +135,9 @@ export function RepairProjectMaterialRequestWorkspace({
     try {
       const res = await postRepairProjectMaterialRequestSend(projectId, stage.id);
       setRequest(res.request);
-      const url = materialRequestPublicUrl(res.publicUrl);
+      const url = res.request.publicToken
+        ? materialRequestPublicUrl(res.request.publicToken)
+        : materialRequestPublicUrlFromApiPath(res.publicUrl);
       setPublicUrl(url);
       setSay(null);
       return url;
@@ -142,7 +158,7 @@ export function RepairProjectMaterialRequestWorkspace({
         if (!url) return;
       }
       const { blob, filename } = await remcardFetchBlob(
-        `/api/pro/repair-projects/${encodeURIComponent(projectId)}/stages/${encodeURIComponent(stage.id)}/material-request/pdf`,
+        repairProjectMaterialRequestPdfPath(projectId, stage.id),
       );
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -177,8 +193,42 @@ export function RepairProjectMaterialRequestWorkspace({
     );
   }
 
+  const onChooseReply = async (replyId: string) => {
+    if (!stage || !canEdit || locked) return;
+    setBusy(true);
+    try {
+      const res = await postRepairProjectMaterialRequestChoose(projectId, stage.id, { replyId });
+      setRequest(res.request);
+      setPickEditing(false);
+      setView("replies");
+      setSay(null);
+    } catch (caught) {
+      setSay(purchaseApiMessage(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onBought = async () => {
+    if (!stage || !canEdit || locked) return;
+    setBusy(true);
+    try {
+      const res = await postRepairProjectMaterialRequestBought(projectId, stage.id);
+      setRequest(res.request);
+      setSay(null);
+    } catch (caught) {
+      setSay(purchaseApiMessage(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const req = request;
   const statusPair = req ? MATERIAL_REQUEST_STATUS[req.status] : null;
+  const showTabs = req && req.status !== "draft";
+  const effectiveView =
+    req && req.status !== "draft" && view === "replies" ? "replies" : "form";
+  const expensesHref = repairProjectStagePath(projectId, stageL1Id, "expenses");
   const specialistName =
     detail.r.members.find((m) => m.role === "lead")?.displayName?.trim() || "Специалист";
 
@@ -209,6 +259,44 @@ export function RepairProjectMaterialRequestWorkspace({
           </p>
         ) : null}
 
+        {showTabs ? (
+          <div className="tabs proc-tabs rt-reqtabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={effectiveView === "form"}
+              className={effectiveView === "form" ? "selected" : ""}
+              data-testid="rt-req-tab-form"
+              onClick={() => setView("form")}
+            >
+              Заявка
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={effectiveView === "replies"}
+              className={effectiveView === "replies" ? "selected" : ""}
+              data-testid="rt-req-tab-replies"
+              onClick={() => setView("replies")}
+            >
+              Ответы{(req.replies?.length ?? 0) ? ` · ${req.replies.length}` : ""}
+            </button>
+          </div>
+        ) : null}
+
+        {effectiveView === "replies" && req ? (
+          <RepairProjectMaterialRequestReplies
+            request={req}
+            itemsByKey={itemsByKey}
+            canMutate={canEdit && !locked}
+            busy={busy}
+            pickEditing={pickEditing}
+            onPickEditing={setPickEditing}
+            expensesHref={expensesHref}
+            onChoose={(id) => void onChooseReply(id)}
+            onBought={() => void onBought()}
+          />
+        ) : (
         <div className="rt-offer-grid">
           <section className="panel stack rt-offer-set" data-testid="rt-req-set">
             <h3>Что в заявке</h3>
@@ -400,11 +488,23 @@ export function RepairProjectMaterialRequestWorkspace({
               </RtButton>
             ) : null}
 
+            {req?.eventLog.length ? (
+              <ul className="rt-offer-log" data-testid="rt-req-log">
+                {req.eventLog.map((entry, i) => (
+                  <li key={`${entry.at}-${i}`}>
+                    <span>{entry.text}</span>
+                    <small>{entry.at.slice(0, 16).replace("T", " ")}</small>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+
             <small className="rt-offer-legal">
               RemCard деньги не принимает: заказ и оплата — напрямую с продавцом.
             </small>
           </section>
         </div>
+        )}
       </section>
     </>
   );
