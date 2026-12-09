@@ -142,6 +142,13 @@ describe("RepairProjectsListWorkspace", () => {
     fetchRepairProjects.mockResolvedValue(demoList());
     renderWorkspace();
     await screen.findByTestId("rt-list");
+    expect(screen.getByText(PAGE_EYEBROW)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Проекты" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Ремонт объекта от старта до финиша: этапы, расчёты, команда и деньги.",
+      ),
+    ).toBeTruthy();
     expect(screen.getByTestId("rt-card-pr-alpha")).toBeTruthy();
     const foreign = screen.getByTestId("rt-card-pr-foreign");
     expect(within(foreign).getByText(/ведёт Пётр Орлов/)).toBeTruthy();

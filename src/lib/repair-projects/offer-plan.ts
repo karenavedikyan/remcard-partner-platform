@@ -77,3 +77,13 @@ export function offerPlanDelta(p: OfferSheetPlan, e: OfferSheetEstimate): number
 export function offerCondSum(p: OfferSheetPlan, e: OfferSheetEstimate): number {
   return offerCondRows(p, e).reduce((a, c) => a + c.sum, 0);
 }
+
+/** Пункты «Не входит в стоимость» — как `exclList` в прототипе partner/routes.js */
+export function offerExclusionLines(p: OfferSheetPlan, e: OfferSheetEstimate): string[] {
+  const fromEstimate = (e.exclusions ?? []).map((t) => ({
+    text: t,
+    on: !(p.exclOff ?? []).includes(t),
+  }));
+  const own = (p.exclOwn ?? []).map((t) => ({ text: t, on: true }));
+  return [...fromEstimate, ...own].filter((x) => x.on).map((x) => x.text);
+}
