@@ -1287,7 +1287,7 @@
 .rt-know.rt-choice--3 .rt-radio>span{display:grid;gap:4px;align-items:start}
 
 /* Лист КП: оформление — шапка исполнителя, тёмный блок с ценой, доли этапов, блок RemCard, оговорка */
-.rt-kp{position:relative;overflow:visible;padding-top:46px}
+.rt-kp{position:relative;overflow:visible;padding-top:46px;min-width:0;max-width:100%;box-sizing:border-box}
 .rt-kp::before{content:"";position:absolute;inset:0 0 auto 0;height:6px;background:linear-gradient(90deg,var(--kp-accent),#e0685d 55%,#f1b9a8)}
 .rt-kp-head{border-bottom:0;padding-bottom:0}
 .rt-kp-logo.is-file{background:#fff;border:1px solid var(--kp-line);overflow:hidden;padding:4px}
@@ -1325,7 +1325,7 @@
 .rt-rc-brand b{font-size:17px;font-weight:800;letter-spacing:-.03em;color:#1f2421}
 .rt-rc-brand b i{font-style:normal;color:#bb3035}
 .rt-rc-brand small{font-size:10px!important;letter-spacing:.06em;text-transform:uppercase;color:#5f645e!important}
-.rt-kp-rc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px;align-items:center;padding:20px 22px;border-radius:16px;background:linear-gradient(135deg,#fbf1ee,#f5f4f0);border:1px solid #f0dcd6}
+.rt-kp-rc{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:center;padding:20px 22px;border-radius:16px;background:linear-gradient(135deg,#fbf1ee,#f5f4f0);border:1px solid #f0dcd6;min-width:0;max-width:100%}
 .rt-kp-rc-main{display:grid;gap:14px;min-width:0}
 .rt-kp-rc-head{display:flex;align-items:center;gap:16px;min-width:0}
 .rt-kp-rc-head p{font-size:13px;color:var(--kp-ink);min-width:0}
@@ -1392,19 +1392,17 @@
   .rt-kp-table .s{white-space:normal;padding-left:6px}
   .rt-kp-two{grid-template-columns:1fr;gap:18px}
   .rt-kp-two>div{padding:14px}
-  .rt-kp-rc{grid-template-columns:auto minmax(0,1fr) auto;gap:12px 16px;padding:12px 16px;align-items:center}
-  .rt-kp-rc>p{font-size:12px;line-height:1.45;color:var(--kp-muted);min-width:0;max-width:none}
+  .rt-kp-rc{grid-template-columns:minmax(0,1fr);padding:12px 16px;gap:12px;min-width:0;max-width:100%}
+  .rt-kp-rc>.rt-rc-brand{justify-self:start;max-width:100%;min-width:0}
+  .rt-kp-rc>p{font-size:12px;line-height:1.45;color:var(--kp-muted);min-width:0;max-width:100%;overflow-wrap:anywhere}
   .rt-kp-rc>p b{color:var(--kp-ink)}
-  .rt-kp-rc-qr{display:flex;flex-direction:row;align-items:center;gap:10px;text-align:left;justify-items:start;flex-shrink:0}
-  .rt-kp-rc-qr>span{display:grid;gap:1px;min-width:0}
-  .rt-kp-qr{width:52px!important;height:52px!important;flex-shrink:0}
+  .rt-kp-rc-qr{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-width:0;max-width:100%}
+  .rt-kp-rc-qr>span{display:grid;gap:1px;min-width:0;flex:1 1 12rem;overflow-wrap:anywhere}
+  .rt-kp-rc-qr b{overflow-wrap:anywhere;word-break:break-word}
+  .rt-kp-qr{width:52px!important;height:52px!important;flex:0 0 auto}
   .rt-kp-foot{flex-direction:column;align-items:flex-start;gap:12px}
   .rt-kp-made{text-align:left;align-items:flex-start}
   .rt-kp-table tfoot .is-total td{font-size:16px}
-}
-@container rt-kp-host (max-width:480px){
-  .rt-kp-rc{grid-template-columns:1fr;gap:10px;padding:12px}
-  .rt-kp-rc-qr{flex-wrap:wrap}
 }
 @media (max-width:640px){
   .rt-kp{padding-top:28px}
@@ -1871,15 +1869,20 @@
   .rt-total-kp .btn{justify-content:center}
 }
 
-/* Лист КП: полоса RemCard — одна строка, без повторного логотипа в подвале */
-.rt-kp-rc{grid-template-columns:auto minmax(0,1fr) auto;gap:16px;padding:12px 16px;border-radius:12px}
+/* Лист КП: полоса RemCard — широкий хост: строка; узкий — см. @container rt-kp-host */
+.rt-kp-rc{min-width:0;max-width:100%;padding:12px 16px;border-radius:12px}
 .rt-kp-rc>p{font-size:12px;line-height:1.4;color:var(--kp-muted);min-width:0}
 .rt-kp-rc>p b{color:var(--kp-ink)}
 .rt-kp-rc .rt-rc-brand svg{width:26px!important;height:26px!important}
 .rt-kp-rc .rt-rc-brand b{font-size:15px}
-.rt-kp-rc-qr{display:flex;align-items:center;gap:10px;text-align:left;justify-items:start}
-.rt-kp-rc-qr>span{display:grid;gap:1px}
+.rt-kp-rc-qr>span{display:grid;gap:1px;min-width:0}
 .rt-kp-qr{width:52px!important;height:52px!important;border-radius:6px}
+@container rt-kp-host (min-width:921px){
+  .rt-kp-rc{grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center}
+  .rt-kp-rc-qr{display:flex;align-items:center;gap:10px;text-align:left;flex-wrap:wrap;min-width:0;max-width:100%}
+  .rt-kp-rc-qr>span{overflow-wrap:anywhere;flex:1 1 8rem}
+  .rt-kp-rc-qr b{overflow-wrap:anywhere}
+}
 .rt-kp-foot{padding-top:12px}
 /* Лист КП: скидка — как выгода заказчика */
 .rt-kp-save{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin:2px 0}

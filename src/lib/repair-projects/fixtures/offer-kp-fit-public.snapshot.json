@@ -1,0 +1,100 @@
+{
+  "sheet": {
+    "number": "КП-002",
+    "version": 2,
+    "documentDate": "2026-11-20",
+    "validDays": 30,
+    "comment": null,
+    "showStageSums": true,
+    "showLogo": false,
+    "status": "approved",
+    "recipientName": "Иван Петров",
+    "responsible": "Игорь Волков",
+    "contacts": [],
+    "logoUrl": null,
+    "execLegal": "ИП Волков",
+    "inn": "123456789012",
+    "estimate": {
+      "total": 1118457,
+      "min": 860625,
+      "max": 1434375,
+      "works": 620000,
+      "materials": 430000,
+      "furniture": 0,
+      "appliance": 0,
+      "turnkey": 1118457,
+      "reservePercent": 10,
+      "dmin": 38,
+      "dmax": 69,
+      "segment": "Комфорт",
+      "breakdown": [
+        {
+          "id": "demolition",
+          "title": "Демонтаж",
+          "total": 185000,
+          "work": 120000,
+          "material": 65000,
+          "days": 5
+        },
+        {
+          "id": "electric",
+          "title": "Электрика",
+          "total": 312000,
+          "work": 190000,
+          "material": 122000,
+          "days": 12
+        },
+        {
+          "id": "plumbing",
+          "title": "Сантехника",
+          "total": 278000,
+          "work": 165000,
+          "material": 113000,
+          "days": 10
+        },
+        {
+          "id": "finish",
+          "title": "Чистовая отделка",
+          "total": 343457,
+          "work": 145000,
+          "material": 198457,
+          "days": 21
+        }
+      ],
+      "input": { "area": 60, "custom": [] },
+      "exclusions": ["Мебель", "Техника"]
+    },
+    "plan": {
+      "own": {},
+      "items": {
+        "demolition": [{ "label": "Вывоз мусора", "sum": 15000 }],
+        "electric": [{ "label": "Щитовая", "sum": 22000 }]
+      },
+      "conds": {},
+      "condsOwn": [],
+      "exclOff": [],
+      "exclOwn": []
+    },
+    "estimateTotal": 1118457,
+    "offerRepair": 1050000,
+    "offerStale": false,
+    "sentTotal": null,
+    "planTouched": false,
+    "exclusions": [],
+    "reservePercent": 10,
+    "offerFine": ["Сроки ориентировочные.", "Материалы согласуются отдельно."],
+    "offerTermsSections": [],
+    "offerTermsFooter": "",
+    "approvedAt": "2026-11-25T10:00:00.000Z",
+    "changesText": null,
+    "publicToken": "e2e-kp-fit-token",
+    "tokenRevokedAt": null,
+    "projectTitle": "Квартира 60 м² · Краснодар",
+    "objectSummary": "Квартира, 60 м²",
+    "segmentLabel": "Комфорт",
+    "durationLabel": "4 мес.",
+    "stageCount": 4,
+    "executorSubtitle": "Игорь Волков · remcard.ru/p/demo",
+    "partnerProfileHref": ""
+  }
+}
