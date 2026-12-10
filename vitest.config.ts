@@ -10,6 +10,7 @@ export default defineConfig({
     },
   },
   test: {
+    exclude: ["**/node_modules/**", "**/dist/**", "**/*.e2e.test.ts"],
     environment: "jsdom",
     env: {
       NODE_ENV: "development",
