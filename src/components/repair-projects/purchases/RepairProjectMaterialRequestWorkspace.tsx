@@ -15,6 +15,7 @@ import { materialRequestRepliesTabLabel } from "@/lib/repair-projects/material-r
 import {
   canEditMaterialRequest,
   MATERIAL_REQUEST_STATUS,
+  materialRequestPickSummary,
   materialRequestPublicUrl,
   materialRequestPublicUrlFromApiPath,
   purchaseApiMessage,
@@ -224,6 +225,9 @@ export function RepairProjectMaterialRequestWorkspace({
   };
 
   const req = request;
+  const pickSummary = req
+    ? materialRequestPickSummary(req, openItems.length)
+    : `Позиции: 0 из ${openItems.length}`;
   const statusPair = req ? MATERIAL_REQUEST_STATUS[req.status] : null;
   const showTabs = req && req.status !== "draft";
   const effectiveView =
@@ -308,8 +312,8 @@ export function RepairProjectMaterialRequestWorkspace({
             >
               <summary>
                 <span>
-                  <strong>
-                    Позиции: {selectedKeys.size} из {openItems.length}
+                  <strong data-testid="rt-req-pick-summary">
+                    {pickSummary}
                   </strong>
                   <small>Купленное в заявку не попадает</small>
                 </span>

@@ -94,11 +94,25 @@ export function materialRequestLive(req: MaterialRequestDto | null | undefined):
   return Boolean(req?.touched && req.status !== "draft");
 }
 
-export function materialRequestBrief(req: MaterialRequestDto): string {
-  if (req.brief?.trim()) return req.brief.trim();
-  const n = req.lines.length;
+function materialRequestLineCountLabel(n: number): string {
   if (!n) return "Позиции не выбраны";
   return `${n} ${pluralRu(n, "позиция", "позиции", "позиций")} в заявке`;
+}
+
+export function materialRequestBrief(req: MaterialRequestDto): string {
+  if (req.brief?.trim()) return req.brief.trim();
+  return materialRequestLineCountLabel(req.lines.length);
+}
+
+/** Сводка в блоке «Что в заявке»: черновик — выбор из открытых покупок, иначе — состав заявки. */
+export function materialRequestPickSummary(
+  req: MaterialRequestDto,
+  openItemCount: number,
+): string {
+  if (req.status === "draft") {
+    return `Позиции: ${req.lines.length} из ${openItemCount}`;
+  }
+  return materialRequestLineCountLabel(req.lines.length);
 }
 
 export function boardShowLabel(
