@@ -27,10 +27,21 @@ describe("offer KP sheet layout (no horizontal clip in narrow hosts)", () => {
 
   it("stacks hero and price column inside narrow KP hosts", () => {
     const block = css.match(
-      /@container rt-kp-host \(max-width:920px\)\{[\s\S]*?\}\n@media \(max-width:640px\)/,
+      /@container rt-kp-host \(max-width:920px\)\{[\s\S]*?\}\n@container rt-kp-host \(max-width:480px\)/,
     );
     expect(block).toBeTruthy();
     expect(block![0]).toMatch(/\.rt-kp-hero\{[^}]*grid-template-columns:\s*1fr/);
     expect(block![0]).toMatch(/\.rt-kp-table \.s\{[^}]*white-space:\s*normal/);
+  });
+
+  it("keeps RemCard promo bar in one row on medium hosts (public /kp width)", () => {
+    const block = css.match(
+      /@container rt-kp-host \(max-width:920px\)\{[\s\S]*?\}\n@container rt-kp-host \(max-width:480px\)/,
+    );
+    expect(block).toBeTruthy();
+    expect(block![0]).toMatch(
+      /\.rt-kp-rc\{[^}]*grid-template-columns:\s*auto minmax\(0,\s*1fr\) auto/,
+    );
+    expect(block![0]).toMatch(/\.rt-kp-rc-qr\{[^}]*display:\s*flex/);
   });
 });
