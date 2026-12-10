@@ -33,7 +33,6 @@ import {
 import {
   repairProjectStagePath,
 } from "@/lib/repair-projects/routes";
-import { copyToClipboard } from "@/components/ui/copyToClipboard";
 import { useRepairProjectsSectionScroll } from "@/lib/repair-projects/useRepairProjectsSectionScroll";
 
 type Props = {
@@ -434,16 +433,15 @@ export function RepairProjectMaterialRequestWorkspace({
                       copiedLabel="Скопировано"
                       variant="primary"
                       value={publicUrl}
+                      resolveValue={async () => {
+                        const existing = publicUrl.trim();
+                        if (existing) return existing;
+                        const url = await ensureSend();
+                        if (!url) throw new Error("Не удалось создать ссылку на заявку");
+                        return url;
+                      }}
                       disabled={busy || !canEdit}
                       data-testid="rt-req-send-copy"
-                      copyFn={async () => {
-                        let url = publicUrl;
-                        if (!url) {
-                          url = (await ensureSend()) ?? "";
-                        }
-                        if (!url) return false;
-                        return (await copyToClipboard(url)) !== "error";
-                      }}
                     />
                     {canEdit ? (
                       <RtButton
