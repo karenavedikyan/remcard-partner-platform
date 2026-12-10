@@ -180,7 +180,7 @@ function seedRoutes() {
   };
   const r2 = {
     id: "r2", name: "Дом 140 м² · пос. Северный", type: "house", area: 140, address: "Краснодар, пос. Северный, ул. Ягодная, 7", start: "01.12.2026", finish: "30.04.2027",
-    lead: "Андрей Ковалёв", leadRole: "прораб", scope: "part", role: "Моя часть: Электрика", state: "active", consent: true, know: "remcard",
+    lead: "Андрей Ковалёв", leadRole: "прораб", scope: "part", role: "Моя часть: Электрика", state: "active", consent: true, know: "remcard", incoming: { from: "Андрей Ковалёв" },
     customer: { kind: "org", title: "ООО «Светлый интерьер»", members: [{ name: "ООО «Светлый интерьер»", main: true, access: "В RemCard" }] },
     received: 0, myPay: { sum: 58000, paid: 0 },
     stages: [mkStage("L1-7", { status: "active", start: "08.12", finish: "25.12", works: ["electric"], hints: [{ id: "h4", step: "", text: "Кабель завозим через задние ворота: парадный въезд заказчик закрыл до конца отделки фасада.", to: "", by: "Андрей Ковалёв" }, { id: "h5", step: "", text: "Игорь, схему присылай мне до 11 декабря — согласую с заказчиком до закупки кабеля.", to: ME, by: "Андрей Ковалёв" }], tasks: [task("Сделать расчёт по электрике", ME, 0, "завтра"), task("Согласовать схему с прорабом", ME, 0, "11.12"), task("Завезти кабель", ME, 0, "14.12")] })],
@@ -318,6 +318,20 @@ function renderOnboarding() {
     <div class="es-foot"><span>Раздел бесплатный и доступен сразу после регистрации.</span><button type="button" class="linkbtn" data-action="empty:demo" data-testid="es-show-demo">Посмотреть на примере</button></div>
   </section>`;
 }
+function headActs(r) {
+  const item = (icon, label, act, tid) => `<button type="button" data-rt-action="${act}" data-testid="${tid}">${ic(icon)} ${label}</button>`;
+  const own = r.lead === ME && !r.deleted;
+  const more = own ? [
+    !r.archived ? item("copy", "Создать копию", `copy-ask:${r.id}`, "rt-copy") : "",
+    !r.archived && r.pendingTransfer?.kind === "link" ? item("link", "Ссылка для передачи", `xfer-link:${r.id}`, "rt-xfer-link-open") : "",
+    !r.archived ? (r.pendingTransfer ? item("undo-2", "Отменить передачу", `xfer-cancel:${r.id}`, "rt-xfer-cancel") : item("send", "Передать проект", `xfer-ask:${r.id}`, "rt-xfer")) : "",
+    r.archived ? item("archive-restore", "Вернуть из архива", `archive-restore:${r.id}`, "rt-restore") : item("archive", "Архивировать", `archive-ask:${r.id}`, "rt-archive"),
+    item("trash-2", "Удалить", `del-ask:${r.id}`, "rt-delete"),
+  ].filter(Boolean).join("") : "";
+  const dl = leads(r) || r.allowDl ? btn(`${ic("download")} Скачать проект`, `export-ask:${r.id}`, "", 'data-testid="rt-export"') : "";
+  if (!dl && !more) return "";
+  return `<div class="rt-head-acts">${dl}${more ? `<details class="rt-more rt-head-more" data-testid="rt-head-more"><summary class="btn" aria-label="Ещё действия с проектом">${ic("ellipsis")} Ещё</summary><div class="rt-more-menu">${more}</div></details>` : ""}</div>`;
+}
 function selBar(s, shown) {
   const sel = (s.sel || []).filter((i) => shown.some((r) => r.id === i)), n = sel.length, arch = s.filter === "archive", bin = s.filter === "trash", all = shown.length && n === shown.length, dis = n ? "" : "disabled", del = btn(`${ic("trash-2")} Удалить`, "bulk-delete-ask", "danger", n ? 'data-testid="rt-bulk-delete"' : "disabled");
   return `<div class="rt-selbar" data-testid="rt-selbar"><label class="rt-selall"><input type="checkbox" ${all ? "checked" : ""} data-rt-action="sel-all"><span>Выбрано: <b>${n}</b> из ${shown.length}</span></label><div class="row">${bin ? btn("Восстановить", "bulk-undelete", "", n ? 'data-testid="rt-bulk-undelete"' : "disabled") + btn(`${ic("trash-2")} Удалить сейчас`, "bulk-purge-ask", "danger", n ? 'data-testid="rt-bulk-purge"' : "disabled") : arch ? btn("Вернуть из архива", "bulk-restore", "", dis) + del : btn(`${ic("archive")} Архивировать`, "bulk-archive", "", n ? 'data-testid="rt-bulk-archive"' : "disabled") + del}</div></div>`;
@@ -329,7 +343,8 @@ function renderList(s) {
   const counts = { all: live.length, action: live.filter(myMove).length, active: live.filter((r) => r.state !== "done").length, done: live.filter((r) => r.state === "done").length, archive: arch.length, trash: bin.length };
   const shown = s.filter === "trash" ? bin : s.filter === "archive" ? arch : live.filter((r) => s.filter === "all" || (s.filter === "active" && r.state !== "done") || (s.filter === "action" && myMove(r)) || (s.filter === "done" && r.state === "done"));
   return `<div class="rt-toolbar rt-listbar"><div class="rt-chips" role="group" aria-label="Фильтр проектов">${[["all", "Все"], ["action", "Ваш ход"], ["active", "В работе"], ["done", "Сданы"], ["archive", "Архив"], ["trash", "Корзина"]].map(([k, l]) => `<button type="button" class="rt-chip" aria-pressed="${s.filter === k}" data-rt-action="filter:${k}">${l} <b>${counts[k]}</b></button>`).join("")}</div>
-    <div class="row">${s.filter === "trash" ? "" : btn(s.selMode ? `${ic("check")} Готово` : ic("pencil"), "sel-mode", s.selMode ? "rt-selmode is-on" : "rt-selmode icon", `data-testid="rt-sel-mode" aria-pressed="${!!s.selMode}" title="Выбрать проекты" aria-label="Выбрать проекты"`)}${btn(`${ic("plus")} Создать проект`, "new", "primary", 'data-testid="rt-new"')}</div></div>
+    <div class="row">${s.filter === "trash" ? "" : btn(s.selMode ? `${ic("check")} Готово` : ic("pencil"), "sel-mode", s.selMode ? "rt-selmode is-on" : "icon", `data-testid="rt-sel-mode" aria-pressed="${!!s.selMode}" title="Выбрать проекты" aria-label="Выбрать проекты"`)}${s.filter === "trash" ? "" : btn(ic("upload"), "import-ask", "icon", 'data-testid="rt-import" title="Загрузить проект из файла" aria-label="Загрузить проект из файла"')}${btn(`${ic("plus")} Создать проект`, "new", "primary", 'data-testid="rt-new"')}</div></div>
+  ${s.selMode || s.filter === "trash" || s.filter === "archive" ? "" : live.filter((r) => r.incoming).map((r) => `<div class="notice rt-note rt-incoming" data-testid="rt-incoming-${r.id}">${ic("send")}<span><b>${esc(r.incoming.from)} передаёт вам проект «${esc(r.name)}».</b> Вы станете ведущим, когда примете его.</span>${btn("Посмотреть", `xfer-in:${r.id}`, "rt-btn-sm", 'data-testid="rt-incoming-open"')}</div>`).join("")}
   ${s.selMode || s.filter === "trash" ? selBar(s, shown) : ""}
   <div class="rt-list rt-list--rows" data-testid="rt-list">${shown.map((r) => routeCard(r, s.selMode || s.filter === "trash" ? new Set(s.sel || []) : null)).join("") || '<p class="muted">${s.filter === "trash" ? "Корзина пуста. Удалённые проекты лежат здесь 7 дней, затем удаляются безвозвратно." : s.filter === "archive" ? "В архиве пока пусто. Архивные проекты не показываются в списках, задачах и покупках; их можно вернуть." : "В этом фильтре проектов нет."}</p>'}</div>
   <p class="rt-listnote">В чужом проекте вы видите только свою часть.</p>`;
@@ -1327,7 +1342,7 @@ function routeHead(s, r) {
   return `${back("Проекты", "list")}
   <section class="panel rt-head rt-hero" data-testid="rt-route">
     <div class="rt-hero-main">
-      <div class="rt-head-top"><div><p class="rt-eyebrow">Навигатор ремонта</p><h2>${esc(r.name)}</h2><small>${ic("map-pin")}${esc(r.address)}</small></div><div class="rt-head-pills">${r.archived ? pill("В архиве", "") : pill(stLabel, stTone)}${pill(r.role)}${leads(r) || r.allowDl ? btn(`${ic("download")} Скачать проект`, `export-ask:${r.id}`, "", 'data-testid="rt-export"') : ""}${r.lead === ME && !r.deleted ? btn(`${ic("trash-2")} Удалить`, `del-ask:${r.id}`, "", 'data-testid="rt-delete"') : ""}${r.lead === ME ? (r.archived ? btn("Вернуть из архива", `archive-restore:${r.id}`, "", 'data-testid="rt-restore"') : btn(`${ic("archive")} Архивировать`, `archive-ask:${r.id}`, "", 'data-testid="rt-archive"')) : ""}</div></div>
+      <div class="rt-head-top"><div><p class="rt-eyebrow">Навигатор ремонта</p><h2>${esc(r.name)}</h2><small>${ic("map-pin")}${esc(r.address)}</small></div><div class="rt-head-pills rt-head-split"><div class="rt-head-labels">${r.archived ? pill("В архиве", "") : pill(stLabel, stTone)}${pill(r.role)}${r.pendingTransfer ? pill("Передача: ждёт принятия", "") : ""}</div>${headActs(r)}</div></div>
       <div class="rt-head-meta"><span>${ic("user-round")}${r.customer ? `${esc(r.customer.title)} <em>${custKind(r.customer)}</em>` : "Заказчик не добавлен"}</span><span>${ic("calendar")}${esc(r.start)} — ${esc(r.finish)}</span>${r.lead !== ME ? `<span>${ic("hard-hat")}Ведёт ${esc(r.lead)}, ${esc(r.leadRole || "")}</span>` : ""}</div>
       <div class="rt-facts" data-testid="rt-facts">${fact("Этапы", `${dSt} <i>из ${nSt}</i>`, "принято")}${fact("Задачи", `${dT} <i>из ${nT}</i>`, "выполнено")}${r.state === "done" && !leads(r) ? fact("Принят", esc(doneDate(r)), `принял ${esc(leadNom(r).toLowerCase())}`, "good") : pace ? fact("Срок", pace.day ? `День ${pace.day} <i>из ${pace.total}</i>` : `${pace.total} ${plural(pace.total, "день", "дня", "дней")}`, pace.label, pace.tone) : fact("Срок", "—", "даты не заданы")}</div>
     </div>
@@ -1995,6 +2010,30 @@ export function hydrateRoutes(config) {
       <div class="rt-dialog-foot"><button type="button" class="btn" data-action="close-dialog">Отмена</button><button type="submit" class="btn primary" data-testid="rt-assign-save">${ic("user-check")} Поручить</button></div>
     </form>`);
   }
+  const COPY_SCOPE = `<div class="notice rt-note">${ic("info")}<span><b>Перенесём:</b> этапы и задачи без отметок о выполнении, расчёты и смету, список работ.</span></div><div class="notice rt-note">${ic("lock")}<span><b>Не перенесём:</b> сроки, фото и файлы, расходы, покупки и оплаты, команду и ссылки, данные заказчика и адрес объекта.</span></div>`;
+  const xferMates = (r) => ((r && r.team) || []).filter((m) => /^В RemCard/.test(m.access || ""));
+  const xferUrl = (r) => `https://prof.remcard.ru/projects?transfer=${r.id.toUpperCase()}-DEMO`;
+  function xferDialog(r, who) {
+    const mates = xferMates(r);
+    if (!mates.length) who = "link";
+    const opt = (v, title, sub, off) => `<button type="button" class="rt-pick${who === v ? " is-on" : ""}" aria-pressed="${who === v}" ${off ? "disabled" : ""} data-rt-action="xfer-set:${v}:${r.id}" data-testid="rt-xfer-${v}"><strong>${title}</strong><small>${sub}</small></button>`;
+    config.openDialog("Передать проект", `<div class="stack rt-dialog" data-testid="rt-xfer-dialog">
+      <p class="small">Новый ведущий получит проект целиком: команду, деньги, ссылки и журнал. Пока он не принял передачу, проект остаётся у вас.</p>
+      <div class="stack"><b>Кому</b><div class="rt-picks rt-picks--2">${opt("team", "Коллега из команды", mates.length ? "участник проекта с аккаунтом RemCard" : "в команде нет специалистов с аккаунтом RemCard", !mates.length)}${opt("link", "По ссылке", "специалист RemCard не из команды")}</div></div>
+      ${who === "team" ? `<label class="field">Коллега<select id="rt-xfer-mate" data-testid="rt-xfer-mate">${mates.map((m) => `<option value="${esc(m.name)}">${esc(m.name)} · ${esc(m.role)}</option>`).join("")}</select></label>` : ""}
+      <div class="notice rt-note">${ic("info")}<span>${who === "link" ? "Ссылка одноразовая и действует 7 дней. " : ""}После принятия вы станете исполнителем по своим задачам. Вернуть проект сможет только новый ведущий.</span></div>
+      <div class="rt-dialog-foot"><button type="button" class="btn" data-action="close-dialog">Отмена</button><button type="button" class="btn primary" data-rt-action="xfer-yes:${r.id}" data-testid="rt-xfer-yes">${ic(who === "link" ? "link" : "send")} ${who === "link" ? "Создать ссылку" : "Отправить"}</button></div></div>`);
+  }
+  function xferLinkDialog(r) {
+    config.openDialog("Ссылка для передачи проекта", `<div class="stack rt-dialog" data-testid="rt-xfer-link-dialog"><p class="small">Отправьте ссылку специалисту RemCard. Он войдёт в свой кабинет, увидит проект «${esc(r.name)}» и примет его. Ссылка одноразовая и действует 7 дней.</p>
+      ${linkShare(xferUrl(r), "rt-xfer-url", "xfer-copy", "demo:Ссылка уйдёт специалисту через бота RemCard.")}
+      <small>Пока проект не принят, он остаётся у вас. Отменить передачу можно в меню «Ещё».</small></div>`);
+  }
+  function xferInDialog(r) {
+    config.openDialog("Вам передают проект", `<div class="stack rt-dialog" data-testid="rt-xfer-in-dialog"><p class="small">${esc(r.incoming.from)} передаёт вам проект «${esc(r.name)}». После принятия вы станете ведущим.</p>
+      <div class="notice rt-note">${ic("info")}<span><b>Перейдёт к вам:</b> команда, деньги, ссылки и журнал проекта. Прежний ведущий останется исполнителем по своим задачам.</span></div>
+      <div class="rt-dialog-foot"><button type="button" class="btn" data-rt-action="xfer-in-no:${r.id}" data-testid="rt-xfer-in-no">Отказаться</button><button type="button" class="btn primary" data-rt-action="xfer-in-yes:${r.id}" data-testid="rt-xfer-in-yes">${ic("check")} Принять</button></div></div>`);
+  }
   function exportDialog(r, e) {
     const opt = (k, v, title, sub) => `<button type="button" class="rt-pick${e[k] === v ? " is-on" : ""}" aria-pressed="${e[k] === v}" data-rt-action="export-set:${k}:${v}:${r.id}" data-testid="rt-exp-${k}-${v}"><strong>${title}</strong><small>${sub}</small></button>`;
     if (r.lead !== ME) e.ver = "client";
@@ -2038,7 +2077,7 @@ export function hydrateRoutes(config) {
 
   document.addEventListener("click", (e) => { const sc = e.target.closest?.("[data-rt-scroll]"); if (sc) { const to = document.getElementById(sc.dataset.rtScroll); if (to) window.scrollTo({ top: Math.max(0, to.getBoundingClientRect().top + window.scrollY - 90), behavior: "smooth" }); } });
   document.addEventListener("click", (e) => {
-    document.querySelectorAll("details.rt-more[open]").forEach((x) => { if (!x.contains(e.target)) x.open = false; });
+    document.querySelectorAll("details.rt-more[open]").forEach((x) => { if (!x.contains(e.target) || e.target.closest(".rt-more-menu [data-rt-action]")) x.open = false; });
     const el = e.target.closest("[data-rt-action]");
     if (!el || !active()) return;
     const [name, a, b, c] = el.dataset.rtAction.split(":");
@@ -2061,7 +2100,20 @@ export function hydrateRoutes(config) {
       case "bulk-undelete": { const ids = new Set(s.sel || []); s.routes.forEach((x) => { if (ids.has(x.id)) { delete x.deleted; logEvt(x, "Восстановил проект из корзины"); } }); s.sel = []; rerender(); return say(`Восстановлено проектов: ${ids.size}.`); }
       case "bulk-purge-ask": { const ids = s.sel || []; if (!ids.length) return null; return config.openDialog("Удалить навсегда?", `<div class="stack rt-dialog" data-testid="rt-purge-dialog"><p class="small">Проектов: ${ids.length}. Восстановить их после этого будет нельзя.</p><div class="rt-dialog-foot"><button type="button" class="btn" data-action="close-dialog">Нет, оставить</button><button type="button" class="btn danger" data-rt-action="bulk-purge-yes" data-testid="rt-purge-yes">Да, удалить навсегда</button></div></div>`); }
       case "bulk-purge-yes": { const ids = new Set(s.sel || []); const left = s.routes.filter((x) => !(ids.has(x.id) && x.deleted)); const gone = s.routes.length - left.length; s.routes.splice(0, s.routes.length, ...left); s.sel = []; config.closeDialog(); rerender(); return say(`Удалено безвозвратно: ${gone}.`); }
-      case "archive-ask": { const x = s.routes.find((q) => q.id === a); if (!x) return null; return config.openDialog("Архивировать проект?", `<div class="stack rt-dialog" data-testid="rt-archive-dialog"><p class="small">Проект «${esc(x.name)}» уйдёт в архив: исчезнет из списка, задач и покупок. Данные, расчёты и фото сохранятся, ссылки заказчику и продавцам перестанут открываться. Вернуть проект можно в любой момент: «Проекты» → «Архив».</p><div class="rt-dialog-foot"><button type="button" class="btn" data-action="close-dialog">Отмена</button><button type="button" class="btn primary" data-rt-action="archive-yes:${x.id}" data-testid="rt-archive-yes">Архивировать</button></div></div>`); }
+      case "copy-ask": { const x = s.routes.find((q) => q.id === a); if (!x) return null; return config.openDialog("Копия проекта", `<div class="stack rt-dialog" data-testid="rt-copy-dialog"><p class="small">Создадим новый проект «${esc(x.name)} (копия)» как черновик. Подходит для повторяющегося ремонта: структура и расчёты уже готовы.</p>${COPY_SCOPE}<div class="rt-dialog-foot"><button type="button" class="btn" data-action="close-dialog">Отмена</button><button type="button" class="btn primary" data-rt-action="copy-yes:${x.id}" data-testid="rt-copy-yes">${ic("copy")} Создать копию</button></div></div>`); }
+      case "copy-yes": { const x = s.routes.find((q) => q.id === a); if (x) { const c = JSON.parse(JSON.stringify(x)); c.id = `${x.id}-c${s.routes.length}`; c.name = `${x.name} (копия)`; c.state = "draft"; c.address = "Адрес не указан"; c.team = []; c.files = []; c.received = 0; c.archived = false; c.deleted = false; c.pendingTransfer = null; c.incoming = null; c.start = "не задано"; c.finish = c.estimate && c.estimate.dmin ? `по расчёту ${durationRange(c.estimate.dmin, c.estimate.dmax)}` : "не задано"; c.events = []; c.customer = null; c.offer = null; c.consent = false; (c.stages || []).forEach((st) => { st.status = "todo"; st.start = ""; st.finish = ""; st.resp = {}; st.photos = []; st.expenses = []; st.extras = []; st.fund = []; st.timers = {}; st.buy = { done: {}, own: [] }; delete st.acceptedAt; delete st.accepted; (st.tasks || []).forEach((t) => { t.done = false; t.who = ""; t.due = ""; }); }); logEvt(c, `Создан как копия проекта «${x.name}»`); logEvt(x, "Создал копию проекта"); s.routes.unshift(c); } config.closeDialog(); s.view = "list"; s.filter = "all"; rerender(true); return say("Копия создана как черновик. Укажите заказчика и адрес."); }
+      case "xfer-ask": { const x = s.routes.find((q) => q.id === a); if (!x) return null; s.xferWho = "team"; return xferDialog(x, s.xferWho); }
+      case "xfer-set": { const x = s.routes.find((q) => q.id === b); if (!x) return null; s.xferWho = a === "link" ? "link" : "team"; return xferDialog(x, s.xferWho); }
+      case "xfer-cancel": { const x = s.routes.find((q) => q.id === a); if (x) { x.pendingTransfer = null; logEvt(x, "Отменил передачу проекта"); } rerender(); return say("Передача отменена. Проект остаётся у вас."); }
+      case "xfer-yes": { const x = s.routes.find((q) => q.id === a); if (!x) return null; const link = s.xferWho === "link" || !xferMates(x).length; const who = link ? "специалист по ссылке" : (document.getElementById("rt-xfer-mate")?.value || xferMates(x)[0].name); x.pendingTransfer = { kind: link ? "link" : "team", to: who }; logEvt(x, `Предложил передать проект: ${who}`); rerender(); if (link) { xferLinkDialog(x); return say("Ссылка создана. Проект остаётся у вас, пока его не примут."); } config.closeDialog(); return say(`Передача отправлена: ${who}. Проект остаётся у вас, пока её не примут.`); }
+      case "xfer-link": { const x = s.routes.find((q) => q.id === a); return x && x.pendingTransfer ? xferLinkDialog(x) : null; }
+      case "xfer-copy": { const v = document.getElementById("rt-xfer-url")?.value || ""; try { navigator.clipboard?.writeText(v); } catch {} return say("Ссылка скопирована."); }
+      case "xfer-in": { const x = s.routes.find((q) => q.id === a); return x && x.incoming ? xferInDialog(x) : null; }
+      case "xfer-in-yes": { const x = s.routes.find((q) => q.id === a); if (x && x.incoming) { const from = x.incoming.from; x.incoming = null; x.team = [{ name: from, role: x.leadRole || "Специалист", part: "Свои задачи", access: "В RemCard" }, ...(x.team || [])]; x.lead = ME; x.scope = "whole"; x.role = "Веду весь проект"; logEvt(x, `Принял проект от прежнего ведущего: ${from}`); } config.closeDialog(); rerender(); return say("Проект принят. Теперь вы ведущий."); }
+      case "xfer-in-no": { const x = s.routes.find((q) => q.id === a); if (x) x.incoming = null; config.closeDialog(); rerender(); return say("Вы отказались. Проект остался у прежнего ведущего."); }
+      case "import-ask": return config.openDialog("Загрузить проект из файла", `<div class="stack rt-dialog" data-testid="rt-import-dialog"><p class="small">Выберите ZIP-архив, скачанный из RemCard через «Скачать проект» в версии «Полная». Из него создадим новый проект-черновик, где вы ведущий.</p><div class="rt-import" data-testid="rt-import-drop"><span class="rt-ico">${ic("file-archive")}</span><div class="rt-import-text"><strong>ZIP-архив проекта</strong><small data-rt-import-name>Версия «Полная», до 50 МБ</small></div><div class="rt-import-acts"><label class="btn rt-btn-sm rt-file">${ic("upload")}<span>Выбрать файл</span><input type="file" accept=".zip,application/zip" data-rt-import-file data-testid="rt-import-file"></label></div></div>${COPY_SCOPE}<div class="rt-dialog-foot"><button type="button" class="btn" data-action="close-dialog">Отмена</button><button type="button" class="btn primary" data-rt-action="import-yes" data-testid="rt-import-yes" disabled>${ic("upload")} Загрузить</button></div></div>`);
+      case "import-yes": { config.closeDialog(); return say("В прототипе файл не читается. В кабинете из ZIP создастся черновик проекта."); }
+      case "archive-ask": { const x = s.routes.find((q) => q.id === a); if (!x) return null; return config.openDialog("Архивировать проект?", `<div class="stack rt-dialog" data-testid="rt-archive-dialog"><p class="small">Проект «${esc(x.name)}» уйдёт в архив: исчезнет из списка, задач и покупок. Данные, расчёты и фото сохранятся, ссылки заказчику и продавцам перестанут открываться. Вернуть проект можно в любой момент: «Проекты» → «Архив».</p><div class="rt-dialog-foot"><button type="button" class="btn" data-action="close-dialog">Отмена</button><button type="button" class="btn primary" data-rt-action="archive-yes:${x.id}" data-testid="rt-archive-yes">${ic("archive")} Архивировать</button></div></div>`); }
       case "archive-yes": { const x = s.routes.find((q) => q.id === a); if (x) { x.archived = true; logEvt(x, "Отправил проект в архив"); } config.closeDialog(); s.view = "list"; s.filter = "all"; rerender(true); return say("Проект в архиве. Вернуть его можно во вкладке «Архив»."); }
       case "archive-restore": { const x = s.routes.find((q) => q.id === a); if (x) { x.archived = false; logEvt(x, "Вернул проект из архива"); } rerender(); return say("Проект возвращён из архива."); }
       case "list": s.view = "list"; s.wizard = null; return rerender("back");
@@ -2326,6 +2378,7 @@ export function hydrateRoutes(config) {
   document.addEventListener("change", (e) => {
     const t = e.target;
     if (!active() || !t.closest?.('[data-testid="routes-section"], .rt-dialog')) return;
+    if ("rtImportFile" in (t.dataset || {})) { const f = t.files?.[0], d = t.closest(".rt-dialog"); const n = d?.querySelector("[data-rt-import-name]"); if (n) n.textContent = f ? `${f.name} · ${Math.max(1, Math.round(f.size / 1024))} КБ` : "Версия «Полная», до 50 МБ"; const b = d?.querySelector('[data-testid="rt-import-yes"]'); if (b) b.disabled = !f; return; }
     if ("rtAssignWork" in (t.dataset || {})) { t.form?.querySelectorAll("[data-rt-who-works]").forEach((x) => x.classList.toggle("is-cur", x.dataset.rtWhoWorks.split(" ").includes(t.value))); t.form?.querySelectorAll("[data-rt-assign-tasks] [data-step]").forEach((x) => { x.hidden = x.dataset.step !== t.value; }); return; }
     if (t.name === "who" && t.closest(".rt-assign")) { t.closest("[data-rt-who-list]")?.classList.remove("is-err"); if (t.value === "__link") t.form.querySelector('[name="linkname"]')?.focus({ preventScroll: true }); return; }
     const s = cur(), r = routeOf(s), w = s.wizard;
