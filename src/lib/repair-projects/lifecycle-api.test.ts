@@ -43,8 +43,8 @@ describe("lifecycle api client", () => {
   });
 
   it("posts archive on project path", async () => {
-    remcardFetch.mockResolvedValue({ viewer: {}, r: { id: "p1" } });
-    await postRepairProjectArchive("p1");
+    remcardFetch.mockResolvedValue({ ok: true });
+    await expect(postRepairProjectArchive("p1")).resolves.toEqual({ ok: true });
     expect(remcardFetch).toHaveBeenCalledWith("/api/pro/repair-projects/p1/archive", {
       method: "POST",
     });
@@ -60,8 +60,8 @@ describe("lifecycle api client", () => {
   });
 
   it("delete purge uses purge subpath", async () => {
-    remcardFetch.mockResolvedValue({});
-    await deleteRepairProjectPurge("p1");
+    remcardFetch.mockResolvedValue({ ok: true });
+    await expect(deleteRepairProjectPurge("p1")).resolves.toEqual({ ok: true });
     expect(remcardFetch).toHaveBeenCalledWith("/api/pro/repair-projects/p1/purge", {
       method: "DELETE",
     });

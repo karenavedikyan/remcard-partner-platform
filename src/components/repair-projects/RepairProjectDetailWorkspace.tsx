@@ -110,6 +110,15 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
   }, [projectId, loadNavigatorFor]);
 
   useEffect(() => {
+    abortRef.current?.abort();
+    setData(null);
+    setNavigator(null);
+    setError(null);
+    setInitialLoad(true);
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [projectId]);
+
+  useEffect(() => {
     void refresh();
     return () => abortRef.current?.abort();
   }, [refresh]);

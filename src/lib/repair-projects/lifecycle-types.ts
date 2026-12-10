@@ -16,6 +16,9 @@ export type RepairProjectBulkResponse = {
   skipped: Array<{ id: string; reason: RepairProjectBulkSkipReason }>;
 };
 
+/** Ответ lifecycleMutationResponse на archive / unarchive / trash / restore / purge / cancel transfer. */
+export type RepairProjectLifecycleOkResponse = { ok: true };
+
 export type RepairProjectExportVersion = "customer" | "full";
 export type RepairProjectExportFormat = "pdf" | "zip";
 

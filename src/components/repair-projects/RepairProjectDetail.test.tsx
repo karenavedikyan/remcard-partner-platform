@@ -120,6 +120,40 @@ describe("RepairProjectDetailWorkspace", () => {
     expect(banner).toHaveTextContent("План взят из расчёта");
   });
 
+  it("reloads detail when projectId changes (copy navigation)", async () => {
+    const copyDetail = {
+      ...DETAIL_FIXTURE_ACTIVE,
+      r: {
+        ...DETAIL_FIXTURE_ACTIVE.r,
+        id: "pr-copy",
+        name: "Квартира 60 м² · Копия",
+      },
+    };
+    fetchRepairProjectDetail.mockImplementation((id: string) =>
+      Promise.resolve(id === "pr-copy" ? copyDetail : DETAIL_FIXTURE_ACTIVE),
+    );
+    const { rerender } = render(
+      <RepairProjectDetailWorkspace projectId="cmxdibkpf0001215rfxcu1sfv" />,
+    );
+    expect(
+      await screen.findByRole("heading", {
+        level: 2,
+        name: DETAIL_FIXTURE_ACTIVE.r.name,
+      }),
+    ).toBeTruthy();
+    rerender(<RepairProjectDetailWorkspace projectId="pr-copy" />);
+    expect(
+      await screen.findByRole("heading", {
+        level: 2,
+        name: copyDetail.r.name,
+      }),
+    ).toBeTruthy();
+    expect(fetchRepairProjectDetail).toHaveBeenCalledWith(
+      "pr-copy",
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+  });
+
   it("switches to stages tab via router replace", async () => {
     const user = userEvent.setup();
     render(<RepairProjectDetailWorkspace projectId="cmxdibkpf0001215rfxcu1sfv" />);

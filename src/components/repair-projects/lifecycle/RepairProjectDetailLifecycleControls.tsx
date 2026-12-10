@@ -81,22 +81,39 @@ export function RepairProjectDetailLifecycleControls({
       ? repairProjectTransferUrl(pendingTransfer.token)
       : "";
 
-  const run = async (fn: () => Promise<RepairProjectDetailResponse | void>, ok: string) => {
+  const closeDialogs = () => {
+    setArchiveOpen(false);
+    setDeleteOpen(false);
+    setPurgeOpen(false);
+    setExportOpen(false);
+    setCopyOpen(false);
+    setXferOpen(false);
+  };
+
+  const runOk = async (fn: () => Promise<void>, ok: string) => {
     setBusy(true);
     try {
-      const next = await fn();
-      if (next) onDetailChange(next);
+      await fn();
       onSay(ok);
     } catch {
       onSay("Не удалось выполнить действие. Повторите.");
     } finally {
       setBusy(false);
-      setArchiveOpen(false);
-      setDeleteOpen(false);
-      setPurgeOpen(false);
-      setExportOpen(false);
-      setCopyOpen(false);
-      setXferOpen(false);
+      closeDialogs();
+    }
+  };
+
+  const runRefetchDetail = async (mutate: () => Promise<unknown>, ok: string) => {
+    setBusy(true);
+    try {
+      await mutate();
+      onDetailChange(await fetchRepairProjectDetail(projectId));
+      onSay(ok);
+    } catch {
+      onSay("Не удалось выполнить действие. Повторите.");
+    } finally {
+      setBusy(false);
+      closeDialogs();
     }
   };
 
@@ -183,8 +200,8 @@ export function RepairProjectDetailLifecycleControls({
   const cancelTransfer = async () => {
     setBusy(true);
     try {
-      const next = await deleteRepairProjectTransfer(projectId);
-      onDetailChange(next);
+      await deleteRepairProjectTransfer(projectId);
+      onDetailChange(await fetchRepairProjectDetail(projectId));
       onSay("Передача отменена. Проект остаётся у вас.");
     } catch {
       onSay("Не удалось отменить передачу.");
@@ -203,7 +220,10 @@ export function RepairProjectDetailLifecycleControls({
     onTransferCancel: () => void cancelTransfer(),
     onArchive: () => setArchiveOpen(true),
     onRestore: () =>
-      void run(() => postRepairProjectUnarchive(projectId), "Проект возвращён из архива."),
+      void runRefetchDetail(
+        () => postRepairProjectUnarchive(projectId),
+        "Проект возвращён из архива.",
+      ),
     onDelete: () => setDeleteOpen(true),
   });
 
@@ -257,7 +277,10 @@ export function RepairProjectDetailLifecycleControls({
               className="rt-btn-sm"
               disabled={busy}
               onClick={() =>
-                void run(() => postRepairProjectRestore(projectId), "Проект восстановлен из корзины.")
+                void runRefetchDetail(
+                  () => postRepairProjectRestore(projectId),
+                  "Проект восстановлен из корзины.",
+                )
               }
             >
               Восстановить
@@ -311,10 +334,9 @@ export function RepairProjectDetailLifecycleControls({
         busy={busy}
         onClose={() => setArchiveOpen(false)}
         onConfirm={() =>
-          void run(async () => {
-            const next = await postRepairProjectArchive(projectId);
+          void runOk(async () => {
+            await postRepairProjectArchive(projectId);
             router.push(REPAIR_PROJECTS_HREF);
-            return next;
           }, "Проект в архиве. Вернуть его можно во вкладке «Архив».")
         }
       />
@@ -324,10 +346,9 @@ export function RepairProjectDetailLifecycleControls({
         busy={busy}
         onClose={() => setDeleteOpen(false)}
         onConfirm={() =>
-          void run(async () => {
-            const next = await postRepairProjectTrash(projectId);
+          void runOk(async () => {
+            await postRepairProjectTrash(projectId);
             router.push(REPAIR_PROJECTS_HREF);
-            return next;
           }, "Проект в корзине. Его можно восстановить в течение 7 дней.")
         }
       />
@@ -337,7 +358,7 @@ export function RepairProjectDetailLifecycleControls({
         busy={busy}
         onClose={() => setPurgeOpen(false)}
         onConfirm={() =>
-          void run(async () => {
+          void runOk(async () => {
             await deleteRepairProjectPurge(projectId);
             router.push(REPAIR_PROJECTS_HREF);
           }, "Проект удалён безвозвратно.")
