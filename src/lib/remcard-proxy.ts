@@ -219,6 +219,47 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
       pattern: /^\/api\/pro\/portfolio\/[\w-]+$/,
     },
     { methods: new Set(["GET", "POST"]), pattern: /^\/api\/pro\/repair-projects$/ },
+    { methods: new Set(["POST"]), pattern: /^\/api\/pro\/repair-projects\/bulk$/ },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$|bulk$|rates$|tasks$|purchases$)[^/]+\/archive$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$|bulk$|rates$|tasks$|purchases$)[^/]+\/unarchive$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$|bulk$|rates$|tasks$|purchases$)[^/]+\/trash$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$|bulk$|rates$|tasks$|purchases$)[^/]+\/restore$/,
+    },
+    {
+      methods: new Set(["DELETE"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$|bulk$|rates$|tasks$|purchases$)[^/]+\/purge$/,
+    },
+    {
+      methods: new Set(["PATCH"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$|bulk$|rates$|tasks$|purchases$)[^/]+\/rights$/,
+    },
+    {
+      methods: new Set(["GET"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$|bulk$|rates$|tasks$|purchases$)[^/]+\/events$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$|bulk$|rates$|tasks$|purchases$)[^/]+\/export$/,
+    },
     {
       methods: new Set(["GET", "POST"]),
       pattern: /^\/api\/pro\/repair-projects\/rates$/,

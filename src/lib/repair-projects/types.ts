@@ -22,13 +22,32 @@ export type RepairProjectCard = {
   myMoves: number;
   plan: number;
   spent: number;
+  archivedAt?: string | null;
+  deletedAt?: string | null;
+  purgeAt?: string | null;
+  daysLeft?: number | null;
+  canManage?: boolean;
+  downloadForWorkers?: boolean;
 };
 
 export type RepairProjectListResponse = {
   projects: RepairProjectCard[];
-  counts: { all: number; action: number; active: number; done: number };
+  counts: {
+    all: number;
+    action: number;
+    active: number;
+    done: number;
+    archive: number;
+    trash: number;
+  };
   purchasesTodoCount?: number;
   myTasksTodoCount?: number;
 };
 
-export type RepairProjectListFilter = "all" | "action" | "active" | "done";
+export type RepairProjectListFilter =
+  | "all"
+  | "action"
+  | "active"
+  | "done"
+  | "archive"
+  | "trash";

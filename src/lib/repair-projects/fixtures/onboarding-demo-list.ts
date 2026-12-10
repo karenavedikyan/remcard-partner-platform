@@ -5,7 +5,7 @@ import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
  * подставляется в UI через `demoPreview`, без повторного запроса к API и не в ответе бэкенда.
  */
 export const REPAIR_PROJECTS_ONBOARDING_DEMO_LIST: RepairProjectListResponse = {
-  counts: { all: 4, action: 1, active: 3, done: 1 },
+  counts: { all: 4, action: 1, active: 3, done: 1, archive: 0, trash: 0 },
   projects: [
     {
       id: "pr-alpha",

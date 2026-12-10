@@ -1,4 +1,4 @@
-import { RemcardApiError, remcardFetch } from "@/lib/api-client";
+import { RemcardApiError, remcardFetch, remcardFetchBlob } from "@/lib/api-client";
 import { fetchReceivingAppealsWorkspace } from "@/lib/clients-parity/receiving-appeals-api";
 import {
   mapAppealsToWizardClients,
@@ -89,6 +89,18 @@ import type {
   RepairProjectRatesIntegrationDto,
   RepairProjectRatesResponse,
 } from "@/lib/repair-projects/rates-types";
+import {
+  assertRepairProjectBulkResponse,
+  assertRepairProjectEventsResponse,
+} from "@/lib/repair-projects/lifecycle-contract";
+import type {
+  PatchRepairProjectRightsBody,
+  PostRepairProjectExportBody,
+  RepairProjectBulkResponse,
+  RepairProjectEventDto,
+  RepairProjectBulkAction,
+  RepairProjectListScope,
+} from "@/lib/repair-projects/lifecycle-types";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
 import type {
   PostRepairProjectAssignBody,
@@ -123,8 +135,83 @@ const CALCULATOR_PATH = "/api/pro/repair-projects/reference/calculator";
 const NAVIGATOR_PATH = "/api/pro/repair-projects/reference/navigator";
 const ESTIMATE_PATH = "/api/pro/repair-projects/estimate";
 
-export async function fetchRepairProjects(): Promise<RepairProjectListResponse> {
-  return remcardFetch<RepairProjectListResponse>("/api/pro/repair-projects");
+export async function fetchRepairProjects(
+  scope: RepairProjectListScope = "active",
+): Promise<RepairProjectListResponse> {
+  const qs = scope === "active" ? "" : `?scope=${encodeURIComponent(scope)}`;
+  return remcardFetch<RepairProjectListResponse>(`/api/pro/repair-projects${qs}`);
+}
+
+function repairProjectIdPath(projectId: string): string {
+  return `/api/pro/repair-projects/${encodeURIComponent(projectId)}`;
+}
+
+export async function postRepairProjectArchive(projectId: string): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(`${repairProjectIdPath(projectId)}/archive`, {
+    method: "POST",
+  });
+}
+
+export async function postRepairProjectUnarchive(
+  projectId: string,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(`${repairProjectIdPath(projectId)}/unarchive`, {
+    method: "POST",
+  });
+}
+
+export async function postRepairProjectTrash(projectId: string): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(`${repairProjectIdPath(projectId)}/trash`, {
+    method: "POST",
+  });
+}
+
+export async function postRepairProjectRestore(projectId: string): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(`${repairProjectIdPath(projectId)}/restore`, {
+    method: "POST",
+  });
+}
+
+export async function deleteRepairProjectPurge(projectId: string): Promise<void> {
+  await remcardFetch<unknown>(`${repairProjectIdPath(projectId)}/purge`, { method: "DELETE" });
+}
+
+export async function postRepairProjectsBulk(body: {
+  action: RepairProjectBulkAction;
+  ids: string[];
+}): Promise<RepairProjectBulkResponse> {
+  const payload = await remcardFetch<unknown>("/api/pro/repair-projects/bulk", {
+    method: "POST",
+    body,
+  });
+  assertRepairProjectBulkResponse(payload);
+  return payload;
+}
+
+export async function patchRepairProjectRights(
+  projectId: string,
+  body: PatchRepairProjectRightsBody,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(`${repairProjectIdPath(projectId)}/rights`, {
+    method: "PATCH",
+    body,
+  });
+}
+
+export async function fetchRepairProjectEvents(projectId: string): Promise<RepairProjectEventDto[]> {
+  const payload = await remcardFetch<unknown>(`${repairProjectIdPath(projectId)}/events`);
+  assertRepairProjectEventsResponse(payload);
+  return payload;
+}
+
+export async function postRepairProjectExport(
+  projectId: string,
+  body: PostRepairProjectExportBody,
+): Promise<{ blob: Blob; filename: string | null }> {
+  return remcardFetchBlob(`${repairProjectIdPath(projectId)}/export`, {
+    method: "POST",
+    body,
+  });
 }
 
 export async function fetchRepairProjectDetail(

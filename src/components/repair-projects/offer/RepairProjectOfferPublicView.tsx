@@ -8,6 +8,10 @@ import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RepairProjectPublicChrome } from "@/components/repair-projects/public/RepairProjectPublicChrome";
 import { RemcardApiError } from "@/lib/api-client";
 import {
+  isRepairProjectUnavailableError,
+  repairProjectUnavailablePublicMessage,
+} from "@/lib/repair-projects/lifecycle-logic";
+import {
   fetchPublicRepairOffer,
   postPublicRepairOfferAnswer,
 } from "@/lib/repair-projects/offer-public-api";
@@ -67,6 +71,10 @@ export function RepairProjectOfferPublicView({ token }: Props) {
         (caught.status === 410 || caught.body?.errorCode === "repair_offer_revoked")
       ) {
         setView({ kind: "revoked" });
+        return;
+      }
+      if (isRepairProjectUnavailableError(caught)) {
+        setView({ kind: "error", message: repairProjectUnavailablePublicMessage() });
         return;
       }
       const message =

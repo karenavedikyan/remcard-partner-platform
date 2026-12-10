@@ -31,7 +31,7 @@ function renderWorkspace(search = "") {
 
 function demoList(): RepairProjectListResponse {
   return {
-    counts: { all: 4, action: 1, active: 3, done: 1 },
+    counts: { all: 4, action: 1, active: 3, done: 1, archive: 0, trash: 0 },
     projects: [
       {
         id: "pr-alpha",
@@ -129,7 +129,7 @@ describe("RepairProjectsListWorkspace", () => {
   it("renders onboarding and top tabs when list is empty", async () => {
     fetchRepairProjects.mockResolvedValue({
       projects: [],
-      counts: { all: 0, action: 0, active: 0, done: 0 },
+      counts: { all: 0, action: 0, active: 0, done: 0, archive: 0, trash: 0 },
     });
     renderWorkspace();
     expect(await screen.findByTestId("rt-empty")).toBeTruthy();
@@ -208,7 +208,7 @@ describe("RepairProjectsListWorkspace", () => {
 
   it("shows empty filter message", async () => {
     fetchRepairProjects.mockResolvedValue({
-      counts: { all: 1, action: 0, active: 0, done: 1 },
+      counts: { all: 1, action: 0, active: 0, done: 1, archive: 0, trash: 0 },
       projects: [demoList().projects.find((p) => p.id === "pr-done")!],
     });
     const user = userEvent.setup();
