@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RtDialog } from "@/components/repair-projects/RtDialog";
@@ -10,6 +10,7 @@ import {
   submitChecklist,
   submitNoticeText,
   submitTargetLabel,
+  type StageSubmitDialogResult,
 } from "@/lib/repair-projects/stage-submit-logic";
 
 type Props = {
@@ -19,7 +20,7 @@ type Props = {
   stage: RepairProjectRouteStage;
   viewer: RepairProjectViewer;
   onClose: () => void;
-  onSubmit: (comment: string) => Promise<boolean>;
+  onSubmit: (comment: string) => Promise<StageSubmitDialogResult>;
 };
 
 export function RepairProjectStageSubmitDialog({
@@ -32,13 +33,27 @@ export function RepairProjectStageSubmitDialog({
   onSubmit,
 }: Props) {
   const [comment, setComment] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const to = submitTargetLabel(route, viewer);
   const rows = submitChecklist(stage);
 
+  useEffect(() => {
+    if (!open) {
+      setError(null);
+      setComment("");
+    }
+  }, [open]);
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const ok = await onSubmit(comment.trim());
-    if (ok) setComment("");
+    setError(null);
+    const result = await onSubmit(comment.trim());
+    if (result.ok) {
+      setComment("");
+      onClose();
+    } else {
+      setError(result.error);
+    }
   };
 
   return (
@@ -66,6 +81,11 @@ export function RepairProjectStageSubmitDialog({
           <RtIconByName name="info" />
           <span>{submitNoticeText(route, viewer)}</span>
         </p>
+        {error ? (
+          <p className="error" role="alert" data-testid="rt-submit-error">
+            {error}
+          </p>
+        ) : null}
         <div className="rt-dialog-foot">
           <RtButton type="button" onClick={onClose}>
             Отмена

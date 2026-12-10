@@ -31,10 +31,14 @@ import { RepairProjectStageExtrasTab } from "@/components/repair-projects/stage/
 import { RepairProjectStageNextPanel } from "@/components/repair-projects/stage/RepairProjectStageNextPanel";
 import { RepairProjectStageSubmitDialog } from "@/components/repair-projects/stage/RepairProjectStageSubmitDialog";
 import {
+  buildStageSubmitBody,
   canSubmitStage,
   openTasksCount,
+  repairProjectApiErrorMessage,
+  stageSubmitApiMessage,
   submitTargetLabel,
 } from "@/lib/repair-projects/stage-submit-logic";
+import { stageExtrasApiMessage } from "@/lib/repair-projects/stage-extras-logic";
 import { RepairProjectAssignDialog } from "@/components/repair-projects/team/RepairProjectAssignDialog";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
 import {
@@ -296,8 +300,8 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
                 setData(next);
                 say("Этап возвращён в работу.");
                 return true;
-              } catch {
-                say("Не удалось отозвать со сдачи.");
+              } catch (err) {
+                say(repairProjectApiErrorMessage(err, "Не удалось отозвать со сдачи."));
                 return false;
               }
             })
@@ -388,8 +392,8 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
               setData(next);
               say("Этап возвращён в работу.");
               return true;
-            } catch {
-              say("Не удалось отозвать со сдачи.");
+            } catch (err) {
+              say(repairProjectApiErrorMessage(err, "Не удалось отозвать со сдачи."));
               return false;
             }
           })
@@ -428,8 +432,8 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
                 setData(next);
                 say("Предложение отправлено заказчику.");
                 return true;
-              } catch {
-                say("Не удалось отправить предложение.");
+              } catch (err) {
+                say(stageExtrasApiMessage(err));
                 return false;
               }
             })
@@ -443,8 +447,8 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
                 setData(next);
                 say("Предложение обновлено.");
                 return true;
-              } catch {
-                say("Не удалось сохранить изменения.");
+              } catch (err) {
+                say(stageExtrasApiMessage(err));
                 return false;
               }
             })
@@ -458,8 +462,8 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
                 setData(next);
                 say("Предложение отозвано.");
                 return true;
-              } catch {
-                say("Не удалось отозвать предложение.");
+              } catch (err) {
+                say(stageExtrasApiMessage(err));
                 return false;
               }
             })
@@ -626,23 +630,25 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
         stage={stage}
         viewer={data.viewer}
         onClose={() => setSubmitOpen(false)}
-        onSubmit={(comment) =>
-          run(async () => {
-            try {
-              const next = await refreshRepairProjectDetail(projectId, () =>
-                postRepairProjectStageSubmit(projectId, stage.id, {
-                  comment: comment || null,
-                }),
-              );
-              setData(next);
-              say("Этап сдан на приёмку.");
-              return true;
-            } catch {
-              say("Не удалось сдать этап.");
-              return false;
-            }
-          })
-        }
+        onSubmit={async (comment) => {
+          setBusy(true);
+          try {
+            const next = await refreshRepairProjectDetail(projectId, () =>
+              postRepairProjectStageSubmit(
+                projectId,
+                stage.id,
+                buildStageSubmitBody(stage, comment || null),
+              ),
+            );
+            setData(next);
+            say("Этап сдан на приёмку.");
+            return { ok: true as const };
+          } catch (err) {
+            return { ok: false as const, error: stageSubmitApiMessage(err) };
+          } finally {
+            setBusy(false);
+          }
+        }}
       />
       <RepairProjectAssignDialog
         open={assignOpen}
@@ -666,8 +672,8 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
               setAssignOpen(false);
               say("Задачи поручены. Исполнитель увидит их в «Моих задачах».");
               return true;
-            } catch {
-              say("Не удалось поручить задачи.");
+            } catch (err) {
+              say(repairProjectApiErrorMessage(err, "Не удалось поручить задачи."));
               return false;
             }
           });

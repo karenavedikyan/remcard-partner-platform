@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { RepairProjectRouteStage } from "@/lib/repair-projects/detail-types";
+import { RemcardApiError } from "@/lib/api-client";
 import {
+  buildStageSubmitBody,
   canRecallStage,
   canSubmitStage,
   extraStatusPill,
   openTasksCount,
+  stageSubmitApiMessage,
   submitChecklist,
   sumAcceptedExtras,
 } from "@/lib/repair-projects/stage-submit-logic";
@@ -50,6 +53,40 @@ describe("stage-submit-logic", () => {
     expect(rows.find((r) => r.id === "tasks")?.tone).toBe("warn");
     expect(rows.find((r) => r.id === "photos")?.tone).toBe("warn");
     expect(rows.some((r) => r.id === "hidden")).toBe(true);
+  });
+
+  it("buildStageSubmitBody adds confirmOpenTasks when tasks are open", () => {
+    const withOpen = stage({
+      tasks: [
+        {
+          id: "t1",
+          title: "",
+          done: false,
+          skipped: false,
+          responsibleMemberId: null,
+          dueDate: null,
+          workId: null,
+          sum: null,
+          note: null,
+          stepId: null,
+          nestedSubStageId: null,
+        },
+      ],
+    });
+    expect(buildStageSubmitBody(withOpen, "коммент")).toEqual({
+      comment: "коммент",
+      confirmOpenTasks: true,
+    });
+    expect(buildStageSubmitBody(stage({ tasks: [] }), null)).toEqual({ comment: null });
+  });
+
+  it("stageSubmitApiMessage surfaces backend text on 400", () => {
+    const msg = stageSubmitApiMessage(
+      new RemcardApiError(400, "На этапе 2 незакрытых задач — подтвердите сдачу", {
+        errorCode: "repair_stage_open_tasks",
+      }),
+    );
+    expect(msg).toContain("незакрытых задач");
   });
 
   it("counts open tasks", () => {

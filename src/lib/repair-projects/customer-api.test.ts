@@ -5,6 +5,7 @@ import {
   postPublicRepairProjectStageReturn,
   postRepairProjectProgressLinkRevoke,
   postRepairProjectProgressLinkSend,
+  postRepairProjectStageSubmit,
 } from "@/lib/repair-projects/api";
 
 const remcardFetch = vi.fn();
@@ -50,6 +51,17 @@ describe("repair-projects customer API paths", () => {
     expect(remcardFetch).toHaveBeenCalledWith(
       "/api/public/repair-projects/tok/extras/ex-1/answer",
       { method: "POST", body: { decision: "accept" } },
+    );
+  });
+
+  it("POST stage submit forwards confirmOpenTasks in body", async () => {
+    await postRepairProjectStageSubmit("pr-1", "st-1", {
+      comment: "готово",
+      confirmOpenTasks: true,
+    });
+    expect(remcardFetch).toHaveBeenCalledWith(
+      "/api/pro/repair-projects/pr-1/stages/st-1/submit",
+      { method: "POST", body: { comment: "готово", confirmOpenTasks: true } },
     );
   });
 });

@@ -1,3 +1,5 @@
+import { RemcardApiError } from "@/lib/api-client";
+import type { PostRepairProjectStageSubmitBody } from "@/lib/repair-projects/customer-types";
 import { formatDayMonthRu } from "@/lib/repair-projects/stage-extras-logic";
 import type {
   RepairProjectRoute,
@@ -6,6 +8,8 @@ import type {
 } from "@/lib/repair-projects/detail-types";
 import type { RepairStageExtraWork } from "@/lib/repair-projects/customer-types";
 import { formatRub } from "@/lib/repair-projects/format";
+
+export type StageSubmitDialogResult = { ok: true } | { ok: false; error: string };
 export type SubmitCheckTone = "ok" | "warn";
 
 export type SubmitCheckRow = {
@@ -16,6 +20,28 @@ export type SubmitCheckRow = {
 
 export function openTasksCount(stage: RepairProjectRouteStage): number {
   return stage.tasks.filter((t) => !t.skipped && !t.done).length;
+}
+
+/** Тело POST `…/stages/:id/submit`: при открытых задачах — явное подтверждение. */
+export function buildStageSubmitBody(
+  stage: RepairProjectRouteStage,
+  comment: string | null,
+): PostRepairProjectStageSubmitBody {
+  const body: PostRepairProjectStageSubmitBody = { comment: comment || null };
+  if (openTasksCount(stage) > 0) body.confirmOpenTasks = true;
+  return body;
+}
+
+export function repairProjectApiErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof RemcardApiError) {
+    const msg = err.message?.trim();
+    if (msg) return msg;
+  }
+  return fallback;
+}
+
+export function stageSubmitApiMessage(err: unknown): string {
+  return repairProjectApiErrorMessage(err, "Не удалось сдать этап.");
 }
 
 export function customerVisiblePhotosCount(stage: RepairProjectRouteStage): number {
