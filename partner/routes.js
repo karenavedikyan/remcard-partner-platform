@@ -280,6 +280,7 @@ const STATE = { active: ["В работе", "accent"], waiting: ["Смета у 
 const custKind = (c) => !c ? "" : c.kind === "group" ? `Группа · ${c.members.length} ${plural(c.members.length, "человек", "человека", "человек")}` : c.kind === "org" ? "Организация" : "Один заказчик";
 
 /* ───────── Общие элементы ───────── */
+const logEvt = (r, text) => { (r.log = r.log || []).unshift({ who: ME, text, at: new Date().toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) }); };
 const btn = (label, act, kind = "", extra = "") => `<button type="button" class="btn ${kind}" data-rt-action="${act}" ${extra}>${label}</button>`;
 const pill = (label, tone = "") => `<span class="pill ${tone}">${esc(label)}</span>`;
 const bar = (p) => `<div class="rt-bar" role="img" aria-label="Готово ${p}%"><span style="width:${p}%"></span></div>`;
@@ -288,22 +289,22 @@ const back = (label, act) => `<button type="button" class="rt-back" data-rt-acti
 const stat = (label, value, note = "") => `<div class="rt-stat"><small>${label}</small><strong>${value}</strong>${note ? `<span>${note}</span>` : ""}</div>`;
 const note = (text, icon = "info") => `<p class="notice rt-note">${ic(icon)}<span>${text}</span></p>`;
 function topTabs(s) {
-  const tasks = allTasks(s).filter((t) => !t.done && t.who === ME).length, buys = buyGroups(s.routes.filter((r) => r.state !== "done")).reduce((a, g) => a + g.todo.length, 0);
+  const tasks = allTasks(s).filter((t) => !t.done && t.who === ME).length, buys = buyGroups(s.routes.filter((r) => r.state !== "done" && !r.archived && !r.deleted)).reduce((a, g) => a + g.todo.length, 0);
   return `<div class="tabs proc-tabs rt-top" role="tablist" data-testid="rt-top">${[["routes", "Проекты"], ["tasks", `Мои задачи${tasks ? ` · ${tasks}` : ""}`], ["buys", `Покупки${buys ? ` · ${buys}` : ""}`], ["rates", "Мои расценки"]].map(([k, l]) => `<button type="button" role="tab" aria-selected="${s.top === k}" class="${s.top === k ? "selected" : ""}" data-rt-action="top:${k}" data-testid="rt-top-${k}">${l}</button>`).join("")}</div>`;
 }
-const allTasks = (s) => s.routes.filter((r) => r.state !== "done").flatMap((r) => r.stages.flatMap((st) => st.tasks.filter((t) => !t.nav || st.status !== "todo" || t.date).map((t) => ({ ...t, ref: t, route: r, stage: st }))));
+const allTasks = (s) => s.routes.filter((r) => r.state !== "done" && !r.archived && !r.deleted).flatMap((r) => r.stages.flatMap((st) => st.tasks.filter((t) => !t.nav || st.status !== "todo" || t.date).map((t) => ({ ...t, ref: t, route: r, stage: st }))));
 
 /* ───────── Список проектов ───────── */
 /* Строка проекта в списке: название и роль → текущий этап → сумма и срок → один индикатор (ваш ход или статус). */
-function routeCard(r) {
+function routeCard(r, sel) {
   const p = routeProgress(r), cur = currentStage(r), mine = routeActions(r).filter((x) => !x.wait).length, total = routeTotal(r), [stLabel, stTone] = STATE[r.state] || STATE.draft, done = r.state === "done";
   const who = r.lead !== ME ? `${esc(r.role)} · ведёт ${esc(r.lead)}` : `${esc(r.role)}${r.customer ? ` · ${esc(r.customer.title)}` : ""}`;
   return `<article class="rt-card rt-rr${done ? " is-done" : ""}" data-testid="rt-card-${r.id}">
-    <button type="button" class="rt-card-open" data-rt-action="open:${r.id}" aria-label="Открыть проект ${esc(r.name)}"></button>
+    ${sel ? `<label class="rt-selbox" data-testid="rt-sel-${r.id}"><input type="checkbox" ${sel.has(r.id) ? "checked" : ""} data-rt-action="sel-toggle:${r.id}" aria-label="Выбрать проект ${esc(r.name)}"></label>` : `<button type="button" class="rt-card-open" data-rt-action="open:${r.id}" aria-label="Открыть проект ${esc(r.name)}"></button>`}
     <div class="rt-rr-main"><h3>${esc(r.name)}</h3><small>${who}</small></div>
     <div class="rt-card-progress"><div><strong>${done ? "Все этапы приняты" : `${esc(stageById(cur.id).name)}${r.scope === "part" ? "" : ` · этап ${r.stages.indexOf(cur) + 1} из ${r.stages.length}`}`}</strong><span>${p}%</span></div>${bar(p)}</div>
     <div class="rt-rr-sum"><strong>${total ? rub(total) : r.estimate && r.scope === "whole" ? estLabel(r.estimate) : "Без расчёта"}</strong><small>${done ? `сдан ${esc(doneDate(r))}` : `до ${esc(r.finish)}`}</small></div>
-    <div class="rt-rr-state">${mine && !done ? `<span class="pill accent" data-testid="rt-card-act">Ваш ход · ${mine}</span>` : pill(stLabel, stTone === "accent" ? "" : stTone)}</div>
+    <div class="rt-rr-state">${r.deleted ? pill(`Удалится через ${r.deleted} дн.`, "") : r.archived ? pill("В архиве", "") : mine && !done ? `<span class="pill accent" data-testid="rt-card-act">Ваш ход · ${mine}</span>` : pill(stLabel, stTone === "accent" ? "" : stTone)}</div>
     ${ic("chevron-right")}
   </article>`;
 }
@@ -317,14 +318,20 @@ function renderOnboarding() {
     <div class="es-foot"><span>Раздел бесплатный и доступен сразу после регистрации.</span><button type="button" class="linkbtn" data-action="empty:demo" data-testid="es-show-demo">Посмотреть на примере</button></div>
   </section>`;
 }
+function selBar(s, shown) {
+  const sel = (s.sel || []).filter((i) => shown.some((r) => r.id === i)), n = sel.length, arch = s.filter === "archive", bin = s.filter === "trash", all = shown.length && n === shown.length, dis = n ? "" : "disabled", del = btn(`${ic("trash-2")} Удалить`, "bulk-delete-ask", "danger", n ? 'data-testid="rt-bulk-delete"' : "disabled");
+  return `<div class="rt-selbar" data-testid="rt-selbar"><label class="rt-selall"><input type="checkbox" ${all ? "checked" : ""} data-rt-action="sel-all"><span>Выбрано: <b>${n}</b> из ${shown.length}</span></label><div class="row">${bin ? btn("Восстановить", "bulk-undelete", "", n ? 'data-testid="rt-bulk-undelete"' : "disabled") + btn(`${ic("trash-2")} Удалить сейчас`, "bulk-purge-ask", "danger", n ? 'data-testid="rt-bulk-purge"' : "disabled") : arch ? btn("Вернуть из архива", "bulk-restore", "", dis) + del : btn(`${ic("archive")} Архивировать`, "bulk-archive", "", n ? 'data-testid="rt-bulk-archive"' : "disabled") + del}</div></div>`;
+}
 function renderList(s) {
   if (!s.routes.length) return renderOnboarding();
   const myMove = (r) => r.state !== "done" && routeActions(r).some((x) => !x.wait);
-  const counts = { all: s.routes.length, action: s.routes.filter(myMove).length, active: s.routes.filter((r) => r.state !== "done").length, done: s.routes.filter((r) => r.state === "done").length };
-  const shown = s.routes.filter((r) => s.filter === "all" || (s.filter === "active" && r.state !== "done") || (s.filter === "action" && myMove(r)) || (s.filter === "done" && r.state === "done"));
-  return `<div class="rt-toolbar rt-listbar"><div class="rt-chips" role="group" aria-label="Фильтр проектов">${[["all", "Все"], ["action", "Ваш ход"], ["active", "В работе"], ["done", "Сданы"]].map(([k, l]) => `<button type="button" class="rt-chip" aria-pressed="${s.filter === k}" data-rt-action="filter:${k}">${l} <b>${counts[k]}</b></button>`).join("")}</div>
-    ${btn(`${ic("plus")} Создать проект`, "new", "primary", 'data-testid="rt-new"')}</div>
-  <div class="rt-list rt-list--rows" data-testid="rt-list">${shown.map(routeCard).join("") || '<p class="muted">В этом фильтре проектов нет.</p>'}</div>
+  const live = s.routes.filter((r) => !r.archived && !r.deleted), arch = s.routes.filter((r) => r.archived && !r.deleted), bin = s.routes.filter((r) => r.deleted);
+  const counts = { all: live.length, action: live.filter(myMove).length, active: live.filter((r) => r.state !== "done").length, done: live.filter((r) => r.state === "done").length, archive: arch.length, trash: bin.length };
+  const shown = s.filter === "trash" ? bin : s.filter === "archive" ? arch : live.filter((r) => s.filter === "all" || (s.filter === "active" && r.state !== "done") || (s.filter === "action" && myMove(r)) || (s.filter === "done" && r.state === "done"));
+  return `<div class="rt-toolbar rt-listbar"><div class="rt-chips" role="group" aria-label="Фильтр проектов">${[["all", "Все"], ["action", "Ваш ход"], ["active", "В работе"], ["done", "Сданы"], ["archive", "Архив"], ["trash", "Корзина"]].map(([k, l]) => `<button type="button" class="rt-chip" aria-pressed="${s.filter === k}" data-rt-action="filter:${k}">${l} <b>${counts[k]}</b></button>`).join("")}</div>
+    <div class="row">${s.filter === "trash" ? "" : btn(s.selMode ? `${ic("check")} Готово` : ic("pencil"), "sel-mode", s.selMode ? "rt-selmode is-on" : "rt-selmode icon", `data-testid="rt-sel-mode" aria-pressed="${!!s.selMode}" title="Выбрать проекты" aria-label="Выбрать проекты"`)}${btn(`${ic("plus")} Создать проект`, "new", "primary", 'data-testid="rt-new"')}</div></div>
+  ${s.selMode || s.filter === "trash" ? selBar(s, shown) : ""}
+  <div class="rt-list rt-list--rows" data-testid="rt-list">${shown.map((r) => routeCard(r, s.selMode || s.filter === "trash" ? new Set(s.sel || []) : null)).join("") || '<p class="muted">${s.filter === "trash" ? "Корзина пуста. Удалённые проекты лежат здесь 7 дней, затем удаляются безвозвратно." : s.filter === "archive" ? "В архиве пока пусто. Архивные проекты не показываются в списках, задачах и покупках; их можно вернуть." : "В этом фильтре проектов нет."}</p>'}</div>
   <p class="rt-listnote">В чужом проекте вы видите только свою часть.</p>`;
 }
 
@@ -765,7 +772,7 @@ function buyBoard(s, routes, one) {
   ${note(`Список собирается сам из расчётов ${one ? "этапов" : "по всем проектам"}. Свою позицию и памятку навигатора добавляйте внутри этапа. Заказчик покупки не видит.`)}`;
 }
 const tabBuy = (s, r) => buyBoard(s, [r], true);
-const renderBuys = (s) => buyBoard(s, s.routes.filter((r) => r.state !== "done"), false);
+const renderBuys = (s) => buyBoard(s, s.routes.filter((r) => r.state !== "done" && !r.archived && !r.deleted), false);
 /* Заявка на материалы этапа: собирается из списка покупок — что и сколько нужно, с разбивкой по работам. Цен в заявке нет: их называет продавец.
    Лист, отправка ссылкой и PDF — те же общие блоки, что у КП. Продавцы — партнёры RemCard, которые торгуют материалами этого этапа. */
 const SELLERS = [
@@ -1320,7 +1327,7 @@ function routeHead(s, r) {
   return `${back("Проекты", "list")}
   <section class="panel rt-head rt-hero" data-testid="rt-route">
     <div class="rt-hero-main">
-      <div class="rt-head-top"><div><p class="rt-eyebrow">Навигатор ремонта</p><h2>${esc(r.name)}</h2><small>${ic("map-pin")}${esc(r.address)}</small></div><div class="rt-head-pills">${pill(stLabel, stTone)}${pill(r.role)}</div></div>
+      <div class="rt-head-top"><div><p class="rt-eyebrow">Навигатор ремонта</p><h2>${esc(r.name)}</h2><small>${ic("map-pin")}${esc(r.address)}</small></div><div class="rt-head-pills">${r.archived ? pill("В архиве", "") : pill(stLabel, stTone)}${pill(r.role)}${leads(r) || r.allowDl ? btn(`${ic("download")} Скачать проект`, `export-ask:${r.id}`, "", 'data-testid="rt-export"') : ""}${r.lead === ME && !r.deleted ? btn(`${ic("trash-2")} Удалить`, `del-ask:${r.id}`, "", 'data-testid="rt-delete"') : ""}${r.lead === ME ? (r.archived ? btn("Вернуть из архива", `archive-restore:${r.id}`, "", 'data-testid="rt-restore"') : btn(`${ic("archive")} Архивировать`, `archive-ask:${r.id}`, "", 'data-testid="rt-archive"')) : ""}</div></div>
       <div class="rt-head-meta"><span>${ic("user-round")}${r.customer ? `${esc(r.customer.title)} <em>${custKind(r.customer)}</em>` : "Заказчик не добавлен"}</span><span>${ic("calendar")}${esc(r.start)} — ${esc(r.finish)}</span>${r.lead !== ME ? `<span>${ic("hard-hat")}Ведёт ${esc(r.lead)}, ${esc(r.leadRole || "")}</span>` : ""}</div>
       <div class="rt-facts" data-testid="rt-facts">${fact("Этапы", `${dSt} <i>из ${nSt}</i>`, "принято")}${fact("Задачи", `${dT} <i>из ${nT}</i>`, "выполнено")}${r.state === "done" && !leads(r) ? fact("Принят", esc(doneDate(r)), `принял ${esc(leadNom(r).toLowerCase())}`, "good") : pace ? fact("Срок", pace.day ? `День ${pace.day} <i>из ${pace.total}</i>` : `${pace.total} ${plural(pace.total, "день", "дня", "дней")}`, pace.label, pace.tone) : fact("Срок", "—", "даты не заданы")}</div>
     </div>
@@ -1472,14 +1479,20 @@ function tabTeam(s, r) {
   const c = r.customer;
   const cust = c ? `<div class="rt-people">${c.members.map((m) => `<div class="rt-person"><span class="rt-ava">${esc(m.name.replace(/[«»"]/g, "").split(" ").filter((x) => !/^(ООО|ИП)$/.test(x)).map((x) => x[0]).slice(0, 2).join(""))}</span><div><strong>${esc(m.name)}</strong><small>${m.main ? "Главный заказчик: принимает сметы и этапы" : "Участник: видит проект"} · ${esc(m.access)}</small></div></div>`).join("")}</div>
     ${leads(r) ? `<div class="row">${btn(`${ic("user-plus")} Добавить участника`, "demo:Участник получит ссылку и увидит проект. Принимать сметы и этапы он сможет, если главный заказчик даст такое право.")}${btn(`${ic("share-2")} Ссылка для заказчика`, "share")}</div>` : ""}` : `<p class="muted">Заказчик пока не добавлен.</p><div>${btn(`${ic("user-plus")} Добавить заказчика`, "demo:Откроется тот же шаг «Заказчик», что при создании проекта.", "primary")}</div>`;
+  const can = (v) => (v ? pill("Да", "good") : pill("Нет", ""));
+  const rights = [["Архивировать, удалить, восстановить проект", 1, 0, 0], ["Скачать «Для заказчика»", 1, r.allowDl ? 1 : 0, 0], ["Скачать «Полную» версию", 1, 0, 0], ["Видеть журнал действий", 1, 0, 0]];
+  const journal = [...(r.log || []), { who: leads(r) ? ME : r.lead, text: "Создал проект", at: esc(r.start) }];
   const execs = leads(r)
     ? [{ name: "Игорь Волков (вы)", role: r.scope === "whole" ? "Прораб" : "Исполнитель", part: r.scope === "whole" ? "Весь проект" : r.role.replace("Моя часть: ", ""), access: "Ведёт проект", me: true }, ...r.team]
     : [{ name: `${r.lead}`, role: r.leadRole || "", part: "Ведёт проект, поручил вам часть", access: "В RemCard" }, { name: "Игорь Волков (вы)", role: "Электрик", part: r.role.replace("Моя часть: ", ""), access: "В RemCard", me: true }];
+  const extra = leads(r) ? `<section class="panel stack" data-testid="rt-rights"><div class="row between"><h3>Права на проект</h3></div><div class="rt-rights"><div class="rt-rights-h"><span></span><b>Ведущий</b><b>Исполнитель</b><b>Заказчик</b></div>${rights.map(([n, a, b, c]) => `<div class="rt-rights-r"><span>${n}</span>${can(a)}${can(b)}${can(c)}</div>`).join("")}</div><div class="rt-row" data-testid="rt-dl-allow"><div class="rt-row-main"><strong>Исполнителям можно скачивать проект</strong><small>${r.allowDl ? "Разрешено: версия «Для заказчика» по их части. Отключить можно в любой момент." : "Запрещено: кнопка «Скачать проект» у исполнителей скрыта."}</small></div>${pill(r.allowDl ? "Разрешено" : "Запрещено", r.allowDl ? "good" : "")}${btn(r.allowDl ? "Запретить" : "Разрешить", `dl-allow:${r.id}`, "rt-btn-sm")}</div>${note("Архивирует, удаляет и выгружает полную версию только ведущий проекта. Скачивание версии «Для заказчика» исполнителям разрешает и отзывает он же.")}</section>
+  <section class="panel stack" data-testid="rt-journal"><div class="row between"><h3>Журнал действий</h3>${pill(`Записей: ${journal.length}`)}</div>${journal.map((j) => `<div class="rt-row"><div class="rt-row-main"><strong>${esc(j.text)}</strong><small>${esc(j.who)}</small></div><small>${j.at}</small></div>`).join("")}${note("Журнал хранится вместе с проектом и не редактируется. Видит только ведущий.")}</section>` : "";
   return `<section class="panel stack"><div class="row between"><h3>Заказчик</h3>${c ? pill(custKind(c)) : ""}</div>${cust}
     ${c && c.kind !== "person" ? note("Сторона заказчика одна. Доступ к проекту есть у всех её участников: они видят смету, ход работ и то, что отмечено «Показать заказчику».") : ""}</section>
   <section class="panel stack"><div class="row between"><h3>Исполнители</h3>${leads(r) && r.state !== "done" ? btn(`${ic("user-plus")} Поручить этап`, "assign", "primary rt-btn-sm", 'data-testid="rt-assign"') : ""}</div>
     ${execs.map((m, n) => `<div class="rt-row"><div class="rt-row-main"><strong>${esc(m.name)}</strong><small>${esc(m.role)}${m.role ? " · " : ""}${esc(m.part)}</small></div>${pill(m.access, /В RemCard|Ведёт/.test(m.access) ? "good" : "")}${leads(r) && !m.me ? `<button type="button" class="btn rt-btn-sm" data-rt-action="reassign:${n - 1}">Сменить</button>` : ""}</div>`).join("")}
     ${note(leads(r) ? "Каждый исполнитель видит только свою часть проекта и адрес объекта. Если сменить ответственного, этап увидит новый исполнитель, а прежний перестанет его видеть. Уже сделанное и начисленное в фонде оплаты остаётся в учёте." : "Вы видите заказчика, адрес и свою часть. Другие исполнители и их суммы вам не показываются.", "lock")}</section>
+  ${extra}
   <section class="panel stack" data-testid="rt-know-panel"><div class="row between"><h3>Подсказки и рекомендации</h3>${pill(knowRu(knowOf(r)))}</div>
     ${leads(r) ? `${knowPicker(knowOf(r), "team")}${note("Вы создали проект и решаете, что видит команда в подэтапах этапов. Ваши подсказки исполнителям показываются всегда. Выбор действует только в этом проекте.", "message-square-text")}` : note(`Источники выбрал ведущий проекта — ${esc(r.lead)}. В подэтапах этапа вы видите его указания${knowHas(knowOf(r), "peers") ? ", «Опыт специалистов»" : ""}${knowHas(knowOf(r), "remcard") ? " и подсказки RemCard" : ""}.`, "message-square-text")}</section>`;
 }
@@ -1768,7 +1781,7 @@ export function routesHomeToday(config) {
   ic = config.icon || ic;
   if (config.empty) return "";
   const s = ws(config.key, false);
-  const items = s.routes.filter((r) => r.state !== "done").flatMap((r) => routeActions(r).slice(0, 2).map((a) => ({ r, a }))).slice(0, 4);
+  const items = s.routes.filter((r) => r.state !== "done" && !r.archived && !r.deleted).flatMap((r) => routeActions(r).slice(0, 2).map((a) => ({ r, a }))).slice(0, 4);
   if (!items.length) return "";
   return `<section class="panel stack rt-today" data-testid="rt-today"><div class="row between"><h2>Сегодня по проектам</h2><button type="button" class="linkbtn" data-rt-action="home-open">Все проекты</button></div>
     ${items.map(({ r, a }) => `<div class="rt-action">${ic("route")}<span><strong>${esc(r.name)}</strong><small>${esc(a.text)}</small></span>${btn("Открыть", `home-go:${r.id}:${a.act}`, "rt-btn-sm")}</div>`).join("")}</section>`;
@@ -1794,7 +1807,7 @@ export function routesHome(config) {
       <ol class="rt-next-steps"><li class="is-now"><b>Рассчитайте ремонт</b><small>Ответьте на вопросы калькулятора — получите стоимость, срок и план по этапам.</small></li><li><b>Отправьте предложение заказчику</b><small>Коммерческое предложение с вашими контактами: в кабинет RemCard, ссылкой или PDF.</small></li><li><b>Ведите работы по шагам</b><small>Задачи навигатора, фото скрытых работ, сдача этапов заказчику.</small></li></ol>
       <div class="row">${btn(`${ic("plus")} Создать проект`, "home-new", "primary", 'data-testid="rt-home-new"')}${nav("Добавить клиента", "nav:clients")}</div></div></section>
     ${quick}<div class="rt-hm-foot">${bonusCell}</div></div>`;
-  const live = s.routes.filter((r) => r.state !== "done");
+  const live = s.routes.filter((r) => r.state !== "done" && !r.archived && !r.deleted);
   const all = live.flatMap((r) => routeActions(r).map((a) => ({ r, a }))), mine = all.filter((x) => !x.a.wait), wait = all.filter((x) => x.a.wait);
   const top = mine[0], go = (x) => `home-go:${x.r.id}:${x.a.act}`, short = (t) => esc(String(t).replace(/^Ваша задача(?: \([^)]*\))?: /, ""));
   const lead = live.filter((r) => leads(r)), received = lead.reduce((a, r) => a + (r.received || 0), 0), toGet = lead.reduce((a, r) => a + Math.max(0, routeTotal(r) - (r.received || 0)), 0);
@@ -1982,6 +1995,18 @@ export function hydrateRoutes(config) {
       <div class="rt-dialog-foot"><button type="button" class="btn" data-action="close-dialog">Отмена</button><button type="submit" class="btn primary" data-testid="rt-assign-save">${ic("user-check")} Поручить</button></div>
     </form>`);
   }
+  function exportDialog(r, e) {
+    const opt = (k, v, title, sub) => `<button type="button" class="rt-pick${e[k] === v ? " is-on" : ""}" aria-pressed="${e[k] === v}" data-rt-action="export-set:${k}:${v}:${r.id}" data-testid="rt-exp-${k}-${v}"><strong>${title}</strong><small>${sub}</small></button>`;
+    if (r.lead !== ME) e.ver = "client";
+    const client = e.ver === "client", zip = e.fmt === "zip", own = r.lead === ME;
+    config.openDialog("Скачать проект", `<div class="stack rt-dialog" data-testid="rt-export-dialog">
+      <p class="small">Файл можно отправить заказчику или команде. Он открывается без сайта, входа и интернета: данные берутся из проекта на момент скачивания.</p>
+      <div class="stack"><b>Версия</b><div class="rt-picks rt-picks--2">${opt("ver", "client", "Для заказчика", "только то, что отмечено «Показать заказчику»")}${own ? opt("ver", "full", "Полная", "всё, включая ваши расходы и закупочные цены") : ""}</div></div>
+      <div class="stack"><b>Формат</b><div class="rt-picks rt-picks--2">${opt("fmt", "pdf", "PDF", "один файл для чтения и отправки")}${opt("fmt", "zip", "Архив ZIP", "PDF, таблица Excel, фото и файл данных")}</div></div>
+      <div class="notice rt-note">${ic("info")}<span><b>Войдёт:</b> сведения о проекте, этапы и задачи, ${client ? "смета для заказчика, принятые работы, фото «для заказчика»" : "расчёты и смета, покупки, расходы и деньги, команда, все фото и файлы"}${zip ? "; в архиве также таблица Excel со сметой и покупками, папка с фото и файл project.json для переноса" : ""}.</span></div>
+      <small>${client ? "Адрес объекта и контакты заказчика включены, только если вы их указали в проекте." : "Полную версию не отправляйте заказчику: в ней ваши внутренние цены и расходы."}</small>
+      <div class="rt-dialog-foot"><button type="button" class="btn" data-action="close-dialog">Отмена</button><button type="button" class="btn primary" data-rt-action="export-go:${r.id}" data-testid="rt-export-go">${ic("download")} Скачать ${zip ? "ZIP" : "PDF"}</button></div></div>`);
+  }
   function shareDialog(r) {
     const url = `https://remcard.ru/route/${r.id.toUpperCase()}-DEMO`;
     config.openDialog("Ссылка для заказчика", `<div class="stack rt-dialog"><p class="small">Заказчик откроет ссылку и увидит проект у себя на remcard.ru в разделе «Мой ремонт»: этапы, смету и всё, что вы отметили «Показать заказчику».</p>
@@ -2022,6 +2047,23 @@ export function hydrateRoutes(config) {
     switch (name) {
       case "top": s.top = a; s.view = "list"; return rerender(true);
       case "filter": s.filter = a; return rerender();
+      case "dl-allow": { const x = s.routes.find((q) => q.id === a); if (!x) return null; x.allowDl = !x.allowDl; logEvt(x, x.allowDl ? "Разрешил исполнителям скачивать проект" : "Запретил исполнителям скачивать проект"); rerender(); return say(x.allowDl ? "Исполнители могут скачивать версию «Для заказчика»." : "Скачивание для исполнителей отключено."); }
+      case "export-ask": { const x = s.routes.find((q) => q.id === a); if (!x) return null; s.exp = s.exp || { ver: "client", fmt: "pdf" }; return exportDialog(x, s.exp); }
+      case "export-set": { s.exp = s.exp || { ver: "client", fmt: "pdf" }; s.exp[a] = b; return exportDialog(s.routes.find((q) => q.id === c), s.exp); }
+      case "export-go": { const e2 = s.exp || { ver: "client", fmt: "pdf" }; { const xr = s.routes.find((q) => q.id === a); if (xr) logEvt(xr, `Скачал проект: ${e2.ver === "client" ? "для заказчика" : "полная версия"}, ${e2.fmt === "pdf" ? "PDF" : "ZIP"}`); } config.closeDialog(); return say(`Файл «${esc(s.routes.find((q) => q.id === a)?.name || "Проект")}» (${e2.ver === "client" ? "для заказчика" : "полная версия"}, ${e2.fmt === "pdf" ? "PDF" : "ZIP"}) собран и скачан. Он открывается без сайта и входа. В прототипе файл не создаётся.`); }
+      case "sel-mode": s.selMode = !s.selMode; s.sel = []; return rerender();
+      case "sel-toggle": { const q = new Set(s.sel || []); q.has(a) ? q.delete(a) : q.add(a); s.sel = [...q]; return rerender(); }
+      case "sel-all": { const ids = s.routes.filter((x) => s.filter === "archive" ? x.archived : !x.archived).filter((x) => s.filter === "all" || s.filter === "archive" || (s.filter === "done" ? x.state === "done" : s.filter === "active" ? x.state !== "done" : true)).map((x) => x.id); s.sel = (s.sel || []).length === ids.length ? [] : ids; return rerender(); }
+      case "bulk-archive": { const ids = new Set(s.sel || []); if (!ids.size) return null; let k = 0; s.routes.forEach((x) => { if (ids.has(x.id) && x.lead === ME) { x.archived = true; logEvt(x, "Отправил проект в архив"); k++; } }); s.sel = []; s.selMode = false; rerender(); return say(k ? `В архив отправлено проектов: ${k}${k < ids.size ? `. Чужие проекты (${ids.size - k}) остались: архивирует ведущий.` : ""} Вернуть их можно во вкладке «Архив».` : "Эти проекты ведёт не вы: архивирует только ведущий проекта."); }
+      case "bulk-restore": { const ids = new Set(s.sel || []); s.routes.forEach((x) => { if (ids.has(x.id)) x.archived = false; }); s.sel = []; rerender(); return say(`Возвращено из архива: ${ids.size}.`); }
+      case "bulk-delete-ask": case "del-ask": { if (name === "del-ask") s.sel = [a]; const ids = (s.sel || []); if (!ids.length) return null; const names = ids.map((i) => s.routes.find((x) => x.id === i)?.name).filter(Boolean); return config.openDialog(ids.length > 1 ? `Удалить проекты: ${ids.length}?` : "Удалить проект?", `<div class="stack rt-dialog" data-testid="rt-delete-dialog"><p class="small">Вы точно хотите удалить? Проекты попадут в корзину и через 7 дней будут удалены безвозвратно, вместе с этапами, расчётами, заявками, фото и файлами. Ссылки заказчикам и продавцам перестанут открываться. До этого срока проект можно восстановить из корзины. Чтобы сохранить данные навсегда, сначала скачайте проект.</p><ul class="rt-delist">${names.map((n) => `<li>${esc(n)}</li>`).join("")}</ul><div class="rt-dialog-foot"><button type="button" class="btn" data-action="close-dialog">Нет, оставить</button><button type="button" class="btn danger" data-rt-action="bulk-delete-yes" data-testid="rt-delete-yes">${ic("trash-2")} Да, удалить</button></div></div>`); }
+      case "bulk-delete-yes": { const ids = new Set(s.sel || []); let k = 0; s.routes.forEach((x) => { if (ids.has(x.id) && x.lead === ME) { x.deleted = 7; x.archived = false; logEvt(x, "Перенёс проект в корзину"); k++; } }); s.sel = []; s.selMode = false; if (s.view !== "list") s.view = "list"; config.closeDialog(); rerender(true); return say(k ? `В корзине: ${k}. Проекты удалятся безвозвратно через 7 дней, до этого их можно восстановить.${k < ids.size ? ` Чужие проекты (${ids.size - k}) не тронуты: удаляет ведущий.` : ""}` : "Эти проекты ведёт не вы: удаляет только ведущий проекта."); }
+      case "bulk-undelete": { const ids = new Set(s.sel || []); s.routes.forEach((x) => { if (ids.has(x.id)) { delete x.deleted; logEvt(x, "Восстановил проект из корзины"); } }); s.sel = []; rerender(); return say(`Восстановлено проектов: ${ids.size}.`); }
+      case "bulk-purge-ask": { const ids = s.sel || []; if (!ids.length) return null; return config.openDialog("Удалить навсегда?", `<div class="stack rt-dialog" data-testid="rt-purge-dialog"><p class="small">Проектов: ${ids.length}. Восстановить их после этого будет нельзя.</p><div class="rt-dialog-foot"><button type="button" class="btn" data-action="close-dialog">Нет, оставить</button><button type="button" class="btn danger" data-rt-action="bulk-purge-yes" data-testid="rt-purge-yes">Да, удалить навсегда</button></div></div>`); }
+      case "bulk-purge-yes": { const ids = new Set(s.sel || []); const left = s.routes.filter((x) => !(ids.has(x.id) && x.deleted)); const gone = s.routes.length - left.length; s.routes.splice(0, s.routes.length, ...left); s.sel = []; config.closeDialog(); rerender(); return say(`Удалено безвозвратно: ${gone}.`); }
+      case "archive-ask": { const x = s.routes.find((q) => q.id === a); if (!x) return null; return config.openDialog("Архивировать проект?", `<div class="stack rt-dialog" data-testid="rt-archive-dialog"><p class="small">Проект «${esc(x.name)}» уйдёт в архив: исчезнет из списка, задач и покупок. Данные, расчёты и фото сохранятся, ссылки заказчику и продавцам перестанут открываться. Вернуть проект можно в любой момент: «Проекты» → «Архив».</p><div class="rt-dialog-foot"><button type="button" class="btn" data-action="close-dialog">Отмена</button><button type="button" class="btn primary" data-rt-action="archive-yes:${x.id}" data-testid="rt-archive-yes">Архивировать</button></div></div>`); }
+      case "archive-yes": { const x = s.routes.find((q) => q.id === a); if (x) { x.archived = true; logEvt(x, "Отправил проект в архив"); } config.closeDialog(); s.view = "list"; s.filter = "all"; rerender(true); return say("Проект в архиве. Вернуть его можно во вкладке «Архив»."); }
+      case "archive-restore": { const x = s.routes.find((q) => q.id === a); if (x) { x.archived = false; logEvt(x, "Вернул проект из архива"); } rerender(); return say("Проект возвращён из архива."); }
       case "list": s.view = "list"; s.wizard = null; return rerender("back");
       case "new": s.top = "routes"; s.view = "new"; s.wizard = newWizard(); return rerender(true);
       case "open": s.view = "route"; s.routeId = a; s.tab = "overview"; return rerender(true);
