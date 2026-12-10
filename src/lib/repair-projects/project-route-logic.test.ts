@@ -81,7 +81,7 @@ describe("project-route-logic", () => {
     expect(acts).toHaveLength(0);
     const freshActs = visibleRouteActions(DETAIL_FIXTURE_FRESH.r.actions);
     expect(freshActs).toHaveLength(1);
-    expect(repairProjectActionHref("p1", freshActs[0]!.act)).toBe("/projects/p1?tab=team");
+    expect(repairProjectActionHref("p1", freshActs[0]!.act)).toBe("/projects/p1?view=cust");
   });
 
   it("routeNowEyebrow always includes stage index for lead view", () => {

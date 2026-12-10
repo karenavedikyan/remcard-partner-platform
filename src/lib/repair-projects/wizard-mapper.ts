@@ -2,18 +2,22 @@ import {
   toApiCalculatorAnswers,
   toApiPlan,
 } from "@/lib/repair-projects/wizard-api";
+import type { RepairProjectRoute } from "@/lib/repair-projects/detail-types";
 import type {
   CalculatorObjectAnswers,
   CreateRepairProjectBody,
+  PatchRepairProjectBody,
   RepairCalculatorRef,
   RepairEstimateRequest,
+  RepairEstimateResponse,
   RepairNavigatorRef,
   RepairNavigatorStage,
   RepairPlanBar,
+  RepairProjectCustomerPayload,
   RepairWizardState,
   WizardClientOption,
 } from "@/lib/repair-projects/wizard-types";
-import { fmt } from "@/lib/repair-projects/format";
+import { durationRange, fmt } from "@/lib/repair-projects/format";
 
 export const CUSTOM_CITY_ID = "__custom__";
 export const LOCALITY_CAVEAT =
@@ -433,6 +437,197 @@ export function buildEstimateRequest(
   };
 }
 
+export function buildCustomerPayload(
+  fields: Pick<
+    RepairWizardState,
+    "custMode" | "custKind" | "members" | "org" | "clientAppealId"
+  >,
+  clientLabel: string,
+): RepairProjectCustomerPayload | undefined {
+  if (fields.custMode === "new") {
+    const members = fields.members
+      .map((m) => ({ name: m.name.trim(), main: m.main }))
+      .filter((m) => m.name);
+    if (members.length && !members.some((m) => m.main)) members[0]!.main = true;
+    if (fields.custKind === "org" && fields.org.trim()) {
+      const title = fields.org.trim();
+      return {
+        mode: "new",
+        kind: "org",
+        title,
+        members: members.length ? members : [{ name: title, main: true }],
+      };
+    }
+    if (members.length) {
+      const title = members.map((m) => m.name).join(", ");
+      return {
+        mode: "new",
+        kind: fields.custKind === "group" && members.length < 2 ? "person" : fields.custKind,
+        title,
+        members,
+      };
+    }
+    return undefined;
+  }
+  if (fields.custMode === "existing" && clientLabel.trim()) {
+    const title = clientLabel.trim();
+    return {
+      mode: "existing",
+      kind: "person",
+      title,
+      members: [{ name: title, main: true }],
+    };
+  }
+  return undefined;
+}
+
+export function buildPatchProjectCustomerBody(
+  fields: Pick<
+    RepairWizardState,
+    "custMode" | "custKind" | "members" | "org" | "clientAppealId" | "address" | "start" | "finish"
+  >,
+  clientLabel: string,
+): PatchRepairProjectBody {
+  const body: PatchRepairProjectBody = {};
+  const trimmedAddress = fields.address.trim();
+  if (trimmedAddress) body.address = trimmedAddress;
+  if (fields.start) body.workStartDate = fields.start;
+  if (fields.finish) body.workFinishDate = fields.finish;
+  const customer = buildCustomerPayload(fields, clientLabel);
+  if (customer) body.customer = customer;
+  return body;
+}
+
+export function validateAddProjectCustomer(
+  fields: Pick<
+    RepairWizardState,
+    "custMode" | "custKind" | "members" | "org" | "clientAppealId"
+  >,
+  clientLabel: string,
+): string | null {
+  if (fields.custMode === "existing") {
+    if (!fields.clientAppealId || !clientLabel.trim()) {
+      return "Выберите клиента из списка.";
+    }
+    return null;
+  }
+  if (fields.custMode === "new") {
+    return validateWizardCreate(fields as RepairWizardState);
+  }
+  return "Выберите заказчика или создайте нового.";
+}
+
+export function routeToCalculatorObjectAnswers(route: RepairProjectRoute): CalculatorObjectAnswers {
+  const obj = route.obj;
+  return {
+    objectType: obj.objectType,
+    city: obj.city,
+    scope: route.roomScope === "room" ? "room" : "full",
+    roomType: route.roomType,
+    area: route.area,
+    rooms: typeof obj.rooms === "number" ? obj.rooms : 2,
+    stage: (obj.stage as string | undefined) ?? null,
+    segment: obj.segment ?? null,
+    style: (obj.style as string | undefined) ?? null,
+    options: Array.isArray(obj.options) ? (obj.options as string[]) : [],
+    custom: [],
+    customDraft: { label: "", sum: "", err: "" },
+    furniture: "none",
+    appliance: "none",
+    localityName: obj.localityName ?? "",
+    localityRegion: obj.localityRegion ?? "",
+  };
+}
+
+const EMPTY_PLAN_EDITS: RepairWizardState["plan"] = {
+  own: {},
+  items: {},
+  conds: {},
+  condsOwn: [],
+  exclOff: [],
+  exclOwn: [],
+};
+
+/** Минимальный estimate для WizardStepCustomer на уже созданном проекте. */
+export function routeToCustomerWizardEstimate(
+  route: RepairProjectRoute,
+  calc: RepairCalculatorRef,
+): RepairEstimateResponse {
+  const input = routeToCalculatorObjectAnswers(route);
+  const dmin = route.estimate.dmin;
+  const dmax = route.estimate.dmax;
+  const placeLabel = displayCityLabel(input, calc.cities);
+  return {
+    input,
+    total: route.estimateTotal,
+    extra: 0,
+    min: route.estimate.min ?? route.estimateTotal,
+    max: route.estimate.max ?? route.estimateTotal,
+    works: 0,
+    materials: 0,
+    options: 0,
+    perM2: 0,
+    furniture: 0,
+    appliance: 0,
+    turnkey: route.estimateTotal,
+    reserve: 0,
+    reservePercent: calc.reservePercent,
+    factors: [],
+    exclusions: [],
+    comparison: [],
+    dmin,
+    dmax,
+    breakdown: [],
+    segment: "",
+    planDelta: 0,
+    stageDelta: 0,
+    condSum: 0,
+    displayTotal: route.estimateTotal,
+    planChanged: false,
+    planTouched: false,
+    plan: EMPTY_PLAN_EDITS,
+    planBars: [],
+    condRows: [],
+    exclRows: [],
+    summary: {
+      reserve: 0,
+      perM2: 0,
+      turnkey: route.estimateTotal,
+      durationLabel: durationRange(dmin, dmax),
+    },
+    defaultName: route.name,
+    objectSummary: route.name,
+    placeLabel,
+  };
+}
+
+export function initialAddCustomerFields(route: RepairProjectRoute): Pick<
+  RepairWizardState,
+  | "custMode"
+  | "custKind"
+  | "clientAppealId"
+  | "members"
+  | "org"
+  | "address"
+  | "start"
+  | "finish"
+  | "finishTouched"
+  | "error"
+> {
+  return {
+    custMode: "existing",
+    custKind: "person",
+    clientAppealId: "",
+    members: [{ name: "", main: true }],
+    org: "",
+    address: route.address ?? "",
+    start: route.start ?? "",
+    finish: route.finish ?? "",
+    finishTouched: Boolean(route.finish),
+    error: "",
+  };
+}
+
 export function buildCreatePayload(
   state: RepairWizardState,
   calc: RepairCalculatorRef,
@@ -452,37 +647,8 @@ export function buildCreatePayload(
   };
   if (state.nameTouched && state.name.trim()) body.name = state.name.trim();
 
-  if (state.custMode === "new") {
-    const members = state.members
-      .map((m) => ({ name: m.name.trim(), main: m.main }))
-      .filter((m) => m.name);
-    if (members.length && !members.some((m) => m.main)) members[0]!.main = true;
-    if (state.custKind === "org" && state.org.trim()) {
-      const title = state.org.trim();
-      body.customer = {
-        mode: "new",
-        kind: "org",
-        title,
-        members: members.length ? members : [{ name: title, main: true }],
-      };
-    } else if (members.length) {
-      const title = members.map((m) => m.name).join(", ");
-      body.customer = {
-        mode: "new",
-        kind: state.custKind === "group" && members.length < 2 ? "person" : state.custKind,
-        title,
-        members,
-      };
-    }
-  } else if (state.custMode === "existing" && clientLabel.trim()) {
-    const title = clientLabel.trim();
-    body.customer = {
-      mode: "existing",
-      kind: "person",
-      title,
-      members: [{ name: title, main: true }],
-    };
-  }
+  const customer = buildCustomerPayload(state, clientLabel);
+  if (customer) body.customer = customer;
 
   return body;
 }

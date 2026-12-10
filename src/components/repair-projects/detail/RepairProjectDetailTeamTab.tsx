@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
@@ -30,6 +31,7 @@ import {
   memberInitials,
   teamExecutorRows,
 } from "@/lib/repair-projects/team-logic";
+import { repairProjectCustomerViewPath } from "@/lib/repair-projects/routes";
 import type { PostRepairProjectMemberBody } from "@/lib/repair-projects/team-types";
 import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 import {
@@ -177,7 +179,18 @@ export function RepairProjectDetailTeamTab({
             ))}
           </div>
         ) : (
-          <p className="muted">Заказчик пока не добавлен.</p>
+          <>
+            <p className="muted">Заказчик пока не добавлен.</p>
+            {canManage ? (
+              <Link
+                href={repairProjectCustomerViewPath(projectId, "team")}
+                className="btn rt-btn-sm"
+                data-testid="rt-team-cust-add"
+              >
+                Добавить заказчика
+              </Link>
+            ) : null}
+          </>
         )}
         {canManage && customer ? (
           <div className="row">

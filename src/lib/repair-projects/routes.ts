@@ -22,6 +22,26 @@ export function repairProjectPathWithSay(projectId: string, say: string): string
   return `${base}?say=${encodeURIComponent(say)}`;
 }
 
+/** Экран добавления заказчика (view cust) на карточке проекта. */
+export function repairProjectCustomerViewPath(
+  projectId: string,
+  fromTab: RepairProjectDetailTab = "overview",
+): string {
+  const qs = new URLSearchParams({ view: "cust" });
+  if (fromTab !== "overview") qs.set("from", fromTab);
+  return `${repairProjectPath(projectId)}?${qs.toString()}`;
+}
+
+export function repairProjectCustomerReturnTab(from: string | null): RepairProjectDetailTab {
+  if (from === "stages") return "stages";
+  if (from === "calcs") return "calcs";
+  if (from === "buy") return "buy";
+  if (from === "team") return "team";
+  if (from === "money") return "money";
+  if (from === "files") return "files";
+  return "overview";
+}
+
 export function repairProjectCalcPath(projectId: string, calcId: string): string {
   return `${REPAIR_PROJECTS_HREF}/${encodeURIComponent(projectId)}/calcs/${encodeURIComponent(calcId)}`;
 }

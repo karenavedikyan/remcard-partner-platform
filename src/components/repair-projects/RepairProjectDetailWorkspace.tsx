@@ -22,6 +22,7 @@ import { useRepairProjectsSectionScroll } from "@/lib/repair-projects/useRepairP
 import { RepairProjectDetailFilesTab } from "@/components/repair-projects/detail/RepairProjectDetailFilesTab";
 import { RepairProjectDetailMoneyTab } from "@/components/repair-projects/detail/RepairProjectDetailMoneyTab";
 import { RepairProjectDetailTeamTab } from "@/components/repair-projects/detail/RepairProjectDetailTeamTab";
+import { RepairProjectAddCustomerForm } from "@/components/repair-projects/customer/RepairProjectAddCustomerForm";
 import { RemcardApiError } from "@/lib/api-client";
 import {
   fetchCalculatorRef,
@@ -33,7 +34,12 @@ import type {
   RepairProjectDetailTab,
 } from "@/lib/repair-projects/detail-types";
 import { repairProjectTabFromParam } from "@/lib/repair-projects/project-route-logic";
-import { repairProjectPath, REPAIR_PROJECTS_HREF } from "@/lib/repair-projects/routes";
+import {
+  repairProjectCustomerReturnTab,
+  repairProjectCustomerViewPath,
+  repairProjectPath,
+  REPAIR_PROJECTS_HREF,
+} from "@/lib/repair-projects/routes";
 import type { RepairCalculatorRef, RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 
 type LoadError =
@@ -49,6 +55,8 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const tab = repairProjectTabFromParam(searchParams.get("tab"));
+  const viewParam = searchParams.get("view");
+  const customerReturnTab = repairProjectCustomerReturnTab(searchParams.get("from"));
   useRepairProjectsSectionScroll(projectId, tab);
   const createdName = searchParams.get("created");
   const sayParam = searchParams.get("say");
@@ -110,6 +118,15 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
   }, [projectId, loadNavigatorFor]);
 
   useEffect(() => {
+    abortRef.current?.abort();
+    setData(null);
+    setNavigator(null);
+    setError(null);
+    setInitialLoad(true);
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [projectId]);
+
+  useEffect(() => {
     void refresh();
     return () => abortRef.current?.abort();
   }, [refresh]);
@@ -125,6 +142,13 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
       window.scrollTo({ top: 0, behavior: "auto" });
     }
   }, [createdName, projectId]);
+
+  useEffect(() => {
+    if (viewParam !== "cust" || !data) return;
+    if (data.r.customer || !data.viewer.isLead) {
+      router.replace(repairProjectPath(projectId, tab), { scroll: false });
+    }
+  }, [viewParam, data, projectId, tab, router]);
 
   useEffect(() => {
     if (!sayParam) return;
@@ -182,9 +206,19 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
   }
 
   const showSkeleton = initialLoad && !data;
+  const showCustomerView =
+    viewParam === "cust" && !!data?.viewer.isLead && !data.r.customer && !!calc;
+
+  const closeCustomerView = () => {
+    router.replace(repairProjectPath(projectId, customerReturnTab), { scroll: false });
+  };
 
   return (
-    <div className="stack rt-section" data-testid="routes-section" data-rt-view={tab}>
+    <div
+      className="stack rt-section"
+      data-testid="routes-section"
+      data-rt-view={showCustomerView ? "cust" : tab}
+    >
       {createdName ? <CreatedProjectBanner name={createdName} /> : null}
       {showSkeleton ? <RepairProjectDetailSkeleton /> : null}
       {data && calc && navigator ? (
@@ -192,6 +226,17 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
           <RepairProjectHead
             r={data.r}
             calc={calc}
+            leadCustomerAdd={
+              data.viewer.isLead && !data.r.customer && !showCustomerView ? (
+                <Link
+                  href={repairProjectCustomerViewPath(projectId, tab)}
+                  className="btn rt-btn-sm"
+                  data-testid="rt-head-cust-add"
+                >
+                  Добавить
+                </Link>
+              ) : null
+            }
             lifecycleControls={
               <RepairProjectDetailLifecycleControls
                 projectId={projectId}
@@ -202,6 +247,21 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
             }
           />
           <RepairProjectSay>{sayMessage}</RepairProjectSay>
+          {showCustomerView ? (
+            <RepairProjectAddCustomerForm
+              projectId={projectId}
+              detail={data}
+              calc={calc}
+              onCancel={closeCustomerView}
+              onSay={setSayMessage}
+              onSaved={(next) => {
+                setData(next);
+                window.scrollTo({ top: 0, behavior: "auto" });
+                router.replace(repairProjectPath(projectId, "team"), { scroll: false });
+              }}
+            />
+          ) : (
+            <>
           <RepairProjectDetailTabs
             tab={tab}
             onTab={setTab}
@@ -273,6 +333,8 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
                 }
               />
             </div>
+          )}
+            </>
           )}
         </>
       ) : null}

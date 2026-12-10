@@ -56,6 +56,8 @@
 
 ## Права
 
+`PATCH /api/pro/repair-projects/:id` — заказчик (`customer` как при создании), `address`, `workStartDate`, `workFinishDate`. Ответ: полная карточка `{ viewer, r }`.
+
 `PATCH /api/pro/repair-projects/:id/rights`
 
 ```json

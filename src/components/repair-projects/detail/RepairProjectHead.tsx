@@ -24,9 +24,16 @@ type Props = {
   calc: RepairCalculatorRef;
   now?: Date;
   lifecycleControls?: ReactNode;
+  leadCustomerAdd?: ReactNode;
 };
 
-export function RepairProjectHead({ r, calc, now = new Date(), lifecycleControls }: Props) {
+export function RepairProjectHead({
+  r,
+  calc,
+  now = new Date(),
+  lifecycleControls,
+  leadCustomerAdd,
+}: Props) {
   const cityLabel = repairProjectCityLabel(r.city, r.obj, calc);
   const address = repairProjectAddressLine(r, cityLabel);
   const schedule = repairProjectScheduleLine(r);
@@ -74,7 +81,10 @@ export function RepairProjectHead({ r, calc, now = new Date(), lifecycleControls
                   <em>{customerKindLabel(r.customer)}</em>
                 </>
               ) : (
-                "Заказчик не добавлен"
+                <>
+                  Заказчик не добавлен
+                  {leadCustomerAdd}
+                </>
               )}
             </span>
             <span>

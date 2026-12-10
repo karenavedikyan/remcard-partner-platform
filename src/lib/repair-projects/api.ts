@@ -100,6 +100,7 @@ import type {
   RepairProjectBulkResponse,
   RepairProjectEventDto,
   RepairProjectBulkAction,
+  RepairProjectLifecycleOkResponse,
   RepairProjectListScope,
 } from "@/lib/repair-projects/lifecycle-types";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
@@ -128,6 +129,7 @@ import {
 } from "@/lib/repair-projects/wizard-api";
 import type {
   CreateRepairProjectBody,
+  PatchRepairProjectBody,
   CreateRepairProjectResponse,
   RepairCalculatorRef,
   RepairEstimateRequest,
@@ -153,34 +155,45 @@ function repairProjectIdPath(projectId: string): string {
   return `/api/pro/repair-projects/${encodeURIComponent(projectId)}`;
 }
 
-export async function postRepairProjectArchive(projectId: string): Promise<RepairProjectDetailResponse> {
-  return remcardFetch<RepairProjectDetailResponse>(`${repairProjectIdPath(projectId)}/archive`, {
+export async function postRepairProjectArchive(
+  projectId: string,
+): Promise<RepairProjectLifecycleOkResponse> {
+  return remcardFetch<RepairProjectLifecycleOkResponse>(`${repairProjectIdPath(projectId)}/archive`, {
     method: "POST",
   });
 }
 
 export async function postRepairProjectUnarchive(
   projectId: string,
-): Promise<RepairProjectDetailResponse> {
-  return remcardFetch<RepairProjectDetailResponse>(`${repairProjectIdPath(projectId)}/unarchive`, {
+): Promise<RepairProjectLifecycleOkResponse> {
+  return remcardFetch<RepairProjectLifecycleOkResponse>(
+    `${repairProjectIdPath(projectId)}/unarchive`,
+    { method: "POST" },
+  );
+}
+
+export async function postRepairProjectTrash(
+  projectId: string,
+): Promise<RepairProjectLifecycleOkResponse> {
+  return remcardFetch<RepairProjectLifecycleOkResponse>(`${repairProjectIdPath(projectId)}/trash`, {
     method: "POST",
   });
 }
 
-export async function postRepairProjectTrash(projectId: string): Promise<RepairProjectDetailResponse> {
-  return remcardFetch<RepairProjectDetailResponse>(`${repairProjectIdPath(projectId)}/trash`, {
+export async function postRepairProjectRestore(
+  projectId: string,
+): Promise<RepairProjectLifecycleOkResponse> {
+  return remcardFetch<RepairProjectLifecycleOkResponse>(`${repairProjectIdPath(projectId)}/restore`, {
     method: "POST",
   });
 }
 
-export async function postRepairProjectRestore(projectId: string): Promise<RepairProjectDetailResponse> {
-  return remcardFetch<RepairProjectDetailResponse>(`${repairProjectIdPath(projectId)}/restore`, {
-    method: "POST",
+export async function deleteRepairProjectPurge(
+  projectId: string,
+): Promise<RepairProjectLifecycleOkResponse> {
+  return remcardFetch<RepairProjectLifecycleOkResponse>(`${repairProjectIdPath(projectId)}/purge`, {
+    method: "DELETE",
   });
-}
-
-export async function deleteRepairProjectPurge(projectId: string): Promise<void> {
-  await remcardFetch<unknown>(`${repairProjectIdPath(projectId)}/purge`, { method: "DELETE" });
 }
 
 export async function postRepairProjectsBulk(body: {
@@ -245,8 +258,8 @@ export async function postRepairProjectTransfer(
 
 export async function deleteRepairProjectTransfer(
   projectId: string,
-): Promise<RepairProjectDetailResponse> {
-  return remcardFetch<RepairProjectDetailResponse>(`${repairProjectIdPath(projectId)}/transfer`, {
+): Promise<RepairProjectLifecycleOkResponse> {
+  return remcardFetch<RepairProjectLifecycleOkResponse>(`${repairProjectIdPath(projectId)}/transfer`, {
     method: "DELETE",
   });
 }
@@ -302,6 +315,16 @@ export async function fetchRepairProjectDetail(
   return remcardFetch<RepairProjectDetailResponse>(
     `/api/pro/repair-projects/${encodeURIComponent(id)}`,
     { signal: options?.signal },
+  );
+}
+
+export async function patchRepairProject(
+  projectId: string,
+  body: PatchRepairProjectBody,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `/api/pro/repair-projects/${encodeURIComponent(projectId)}`,
+    { method: "PATCH", body },
   );
 }
 

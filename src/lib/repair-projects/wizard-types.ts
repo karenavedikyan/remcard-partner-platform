@@ -263,6 +263,13 @@ export type RepairWizardState = {
   exclDraft: { text: string; err: string };
 };
 
+export type RepairProjectCustomerPayload = {
+  mode: "existing" | "new";
+  kind?: WizardCustomerKind;
+  title?: string;
+  members?: Array<{ name: string; main?: boolean }>;
+};
+
 export type CreateRepairProjectBody = {
   calculatorAnswers: Record<string, unknown>;
   plan?: Record<string, unknown>;
@@ -273,12 +280,15 @@ export type CreateRepairProjectBody = {
   address?: string;
   workStartDate?: string;
   workFinishDate?: string;
-  customer?: {
-    mode: "existing" | "new";
-    kind?: WizardCustomerKind;
-    title?: string;
-    members?: Array<{ name: string; main?: boolean }>;
-  };
+  customer?: RepairProjectCustomerPayload;
+};
+
+/** PATCH /api/pro/repair-projects/:id — заказчик, адрес и сроки (nav-m1). */
+export type PatchRepairProjectBody = {
+  address?: string;
+  workStartDate?: string;
+  workFinishDate?: string;
+  customer?: RepairProjectCustomerPayload;
 };
 
 export type CreateRepairProjectResponse = {

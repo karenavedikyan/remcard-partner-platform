@@ -166,7 +166,7 @@ export const DETAIL_FIXTURE_FRESH: RepairProjectDetailResponse = {
       {
         text: "В проекте пока нет заказчика",
         cta: "Добавить заказчика",
-        act: "tab:team",
+        act: "view:cust",
       },
     ],
   },
