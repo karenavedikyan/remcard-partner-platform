@@ -202,7 +202,7 @@ export function RepairProjectMaterialRequestPublicView({ token }: Props) {
       </header>
 
       <div className="rt-mr-public-grid">
-        <section className="panel stack" data-testid="rt-mr-sheet">
+        <section className="panel stack rt-mr-sheet" data-testid="rt-mr-sheet">
           <h2>Что просил специалист</h2>
           <table className="rt-req-table">
             <tbody>
@@ -293,52 +293,56 @@ export function RepairProjectMaterialRequestPublicView({ token }: Props) {
                           <strong>{p.title}</strong>
                           <small>{p.qty ?? "количество не указано"}</small>
                         </div>
-                        <label className="rt-mr-price">
-                          <span>{materialPublicPriceLabel(p.qty)}</span>
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            maxLength={9}
-                            disabled={off}
-                            value={draft.price}
-                            data-testid={`rt-mr-price-${index}`}
-                            onChange={(e) =>
-                              setLines((prev) =>
-                                prev.map((row, ri) =>
-                                  ri === index ? { ...row, price: e.target.value } : row,
-                                ),
-                              )
-                            }
-                          />
-                        </label>
-                        <label className="rt-mr-stock">
-                          <span>Наличие</span>
-                          <select
-                            value={draft.stock}
-                            data-testid={`rt-mr-stock-${index}`}
-                            onChange={(e) =>
-                              setLines((prev) =>
-                                prev.map((row, ri) =>
-                                  ri === index
-                                    ? {
-                                        ...row,
-                                        stock: e.target.value as PublicReplyLineDraft["stock"],
-                                      }
-                                    : row,
-                                ),
-                              )
-                            }
-                          >
-                            {REPLY_STOCK_OPTIONS.map(([value, label]) => (
-                              <option key={value} value={value}>
-                                {label}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <div className="rt-mr-sum">
-                          <span>Сумма</span>
-                          <strong data-testid={`rt-mr-sum-${index}`}>{lineSum(index, draft)}</strong>
+                        <div className="rt-mr-fields">
+                          <label className="field rt-mr-price">
+                            {materialPublicPriceLabel(p.qty)}
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={9}
+                              disabled={off}
+                              value={draft.price}
+                              data-testid={`rt-mr-price-${index}`}
+                              onChange={(e) =>
+                                setLines((prev) =>
+                                  prev.map((row, ri) =>
+                                    ri === index ? { ...row, price: e.target.value } : row,
+                                  ),
+                                )
+                              }
+                            />
+                          </label>
+                          <label className="field rt-mr-stock">
+                            Наличие
+                            <select
+                              value={draft.stock}
+                              data-testid={`rt-mr-stock-${index}`}
+                              onChange={(e) =>
+                                setLines((prev) =>
+                                  prev.map((row, ri) =>
+                                    ri === index
+                                      ? {
+                                          ...row,
+                                          stock: e.target.value as PublicReplyLineDraft["stock"],
+                                        }
+                                      : row,
+                                  ),
+                                )
+                              }
+                            >
+                              {REPLY_STOCK_OPTIONS.map(([value, label]) => (
+                                <option key={value} value={value}>
+                                  {label}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <div className="field rt-mr-sum">
+                            Сумма
+                            <p className="rt-mr-sum-val">
+                              <strong data-testid={`rt-mr-sum-${index}`}>{lineSum(index, draft)}</strong>
+                            </p>
+                          </div>
                         </div>
                         {draft.stock === "sub" ? (
                           <label className="rt-mr-sub field">
