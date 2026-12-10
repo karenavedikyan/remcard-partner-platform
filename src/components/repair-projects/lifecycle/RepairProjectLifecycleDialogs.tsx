@@ -85,6 +85,7 @@ export function RepairProjectArchiveDialog({
             disabled={busy}
             onClick={onConfirm}
           >
+            <RtIconByName name="archive" />
             Архивировать
           </RtButton>
         </div>

@@ -18,6 +18,8 @@ type Props = {
   sheetClassName?: string;
   children: ReactNode;
   testId?: string;
+  /** SSR layout snapshots (playwright): без portal и без блокировки скролла. */
+  layoutInline?: boolean;
 };
 
 function focusDialogInitial(sheet: HTMLElement): void {
@@ -47,6 +49,7 @@ export function RtDialog({
   sheetClassName,
   children,
   testId = "rt-dialog",
+  layoutInline = false,
 }: Props) {
   const titleId = useId();
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -55,7 +58,7 @@ export function RtDialog({
   onCloseRef.current = onClose;
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || layoutInline) return;
     const active = document.activeElement;
     returnFocusRef.current = active instanceof HTMLElement ? active : null;
 
@@ -72,10 +75,10 @@ export function RtDialog({
       }
       returnFocusRef.current = null;
     };
-  }, [open]);
+  }, [layoutInline, open]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || layoutInline) return;
     lockBodyScroll();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -103,11 +106,11 @@ export function RtDialog({
       window.removeEventListener("focusin", onFocusIn, true);
       unlockBodyScroll();
     };
-  }, [open, busy]);
+  }, [busy, layoutInline, open]);
 
-  if (!open || typeof document === "undefined") return null;
+  if (!open) return null;
 
-  return createPortal(
+  const sheet = (
     <div className="rt-scope" data-rt-dialog-root>
       <div
         className="rt-dialog-backdrop"
@@ -146,7 +149,11 @@ export function RtDialog({
           <div className="rt-dialog-body">{children}</div>
         </div>
       </div>
-    </div>,
-    document.body,
+    </div>
   );
+
+  if (layoutInline) return sheet;
+  if (typeof document === "undefined") return null;
+
+  return createPortal(sheet, document.body);
 }

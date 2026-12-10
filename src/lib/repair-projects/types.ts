@@ -28,6 +28,7 @@ export type RepairProjectCard = {
   daysLeft?: number | null;
   canManage?: boolean;
   downloadForWorkers?: boolean;
+  pendingTransfer?: import("@/lib/repair-projects/transfer-types").RepairProjectPendingTransfer | null;
 };
 
 export type RepairProjectListResponse = {

@@ -1,5 +1,6 @@
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
+import { RtMoreMenu } from "@/components/repair-projects/shared/RtMoreMenu";
 
 export type StepNodeActions = {
   onSelect?: () => void;
@@ -149,19 +150,19 @@ export function RepairProjectNodeBar({
   return (
     <div className="rt-bulk rt-nodebar" data-testid="rt-bulk">
       {assignChip}
-      <details className="rt-more" data-testid="rt-more">
-        <summary className="rt-chip rt-chip--add" aria-label="Ещё действия" title="Ещё">
-          <RtIconByName name="ellipsis" />
-        </summary>
-        <div className="rt-more-menu">
-          {menuItems.map((item) => (
-            <button key={item.key} type="button" data-testid={item.testid} onClick={item.onClick}>
-              <RtIconByName name={item.icon} />
-              {item.label}
-            </button>
-          ))}
-        </div>
-      </details>
+      <RtMoreMenu
+        testId="rt-more"
+        summaryClassName="rt-chip rt-chip--add"
+        summaryAriaLabel="Ещё действия"
+        summaryLabel={<RtIconByName name="ellipsis" />}
+      >
+        {menuItems.map((item) => (
+          <button key={item.key} type="button" data-testid={item.testid} onClick={item.onClick}>
+            <RtIconByName name={item.icon} />
+            {item.label}
+          </button>
+        ))}
+      </RtMoreMenu>
     </div>
   );
 }

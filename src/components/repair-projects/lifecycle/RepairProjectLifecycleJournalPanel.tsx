@@ -5,6 +5,7 @@ import { RtPill } from "@/components/repair-projects/RtPill";
 import { fetchRepairProjectEvents } from "@/lib/repair-projects/api";
 import type { RepairProjectEventDto } from "@/lib/repair-projects/lifecycle-types";
 import { formatIsoDateRu } from "@/lib/repair-projects/format";
+import { repairProjectEventLabel } from "@/lib/repair-projects/repair-project-event-label";
 
 type Props = {
   projectId: string;
@@ -19,35 +20,6 @@ function formatEventAt(at: string): string {
     hour: "2-digit",
     minute: "2-digit",
   });
-}
-
-function eventLabel(event: RepairProjectEventDto): string {
-  const meta = event.meta ?? {};
-  switch (event.kind) {
-    case "created":
-      return "Создал проект";
-    case "archived":
-      return "Отправил проект в архив";
-    case "unarchived":
-      return "Вернул проект из архива";
-    case "trashed":
-      return "Перенёс проект в корзину";
-    case "restored":
-      return "Восстановил проект из корзины";
-    case "purged":
-      return "Удалил проект навсегда";
-    case "exported": {
-      const version = meta.version === "full" ? "полная версия" : "для заказчика";
-      const format = meta.format === "zip" ? "ZIP" : "PDF";
-      return `Скачал проект: ${version}, ${format}`;
-    }
-    case "download_for_workers_enabled":
-      return "Разрешил исполнителям скачивать проект";
-    case "download_for_workers_disabled":
-      return "Запретил исполнителям скачивать проект";
-    default:
-      return event.kind;
-  }
 }
 
 export function RepairProjectLifecycleJournalPanel({ projectId }: Props) {
@@ -86,7 +58,7 @@ export function RepairProjectLifecycleJournalPanel({ projectId }: Props) {
       {rows.map((event) => (
         <div key={event.id} className="rt-row">
           <div className="rt-row-main">
-            <strong>{eventLabel(event)}</strong>
+            <strong>{repairProjectEventLabel(event)}</strong>
             <small>{event.actorName}</small>
           </div>
           <small>{formatEventAt(event.at) || formatIsoDateRu(event.at)}</small>

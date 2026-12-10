@@ -228,7 +228,13 @@ export const CopyButton = forwardRef<HTMLButtonElement, CopyButtonProps>(
                 )}
               </span>
               <span className={styles.labelFace}>
-                {saved ? <CheckIcon /> : null}
+                {saved ? (
+                  <CheckIcon />
+                ) : idleIcon ? (
+                  <span className={styles.leadingIcon} aria-hidden="true">
+                    {idleIcon}
+                  </span>
+                ) : null}
                 {status === "error" ? label : visibleLabel}
               </span>
             </span>

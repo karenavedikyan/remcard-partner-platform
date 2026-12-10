@@ -6,7 +6,11 @@ import {
   fetchRepairProjects,
   postRepairProjectArchive,
   postRepairProjectsBulk,
+  postRepairProjectCopy,
   postRepairProjectExport,
+  postRepairProjectImport,
+  postRepairProjectTransfer,
+  fetchRepairProjectIncomingTransfers,
 } from "@/lib/repair-projects/api";
 
 const remcardFetch = vi.fn();
@@ -76,5 +80,39 @@ describe("lifecycle api client", () => {
       method: "POST",
       body: { version: "customer", format: "pdf" },
     });
+  });
+
+  it("copy posts to copy subpath", async () => {
+    remcardFetch.mockResolvedValue({ id: "copy1" });
+    await postRepairProjectCopy("p1");
+    expect(remcardFetch).toHaveBeenCalledWith("/api/pro/repair-projects/p1/copy", { method: "POST" });
+  });
+
+  it("transfer posts body", async () => {
+    remcardFetch.mockResolvedValue({ viewer: {}, r: {} });
+    await postRepairProjectTransfer("p1", { to: "link" });
+    expect(remcardFetch).toHaveBeenCalledWith("/api/pro/repair-projects/p1/transfer", {
+      method: "POST",
+      body: { to: "link" },
+    });
+  });
+
+  it("incoming transfers collection path", async () => {
+    remcardFetch.mockResolvedValue({ items: [] });
+    await fetchRepairProjectIncomingTransfers();
+    expect(remcardFetch).toHaveBeenCalledWith("/api/pro/repair-projects/transfers/incoming");
+  });
+
+  it("import uses multipart path", async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: "imp1" }),
+    });
+    const file = new File(["x"], "a.zip", { type: "application/zip" });
+    await postRepairProjectImport(file);
+    expect(global.fetch).toHaveBeenCalledWith(
+      "/api/remcard/api/pro/repair-projects/import",
+      expect.objectContaining({ method: "POST" }),
+    );
   });
 });

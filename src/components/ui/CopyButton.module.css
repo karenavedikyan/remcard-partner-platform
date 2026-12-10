@@ -140,6 +140,16 @@
   flex-shrink: 0;
 }
 
+.leadingIcon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.leadingIcon svg {
+  width: 18px;
+  height: 18px;
+}
+
 .labelFace {
   grid-area: 1 / 1;
   display: inline-flex;

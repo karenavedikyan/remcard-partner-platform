@@ -18,6 +18,8 @@ import {
   proxyRemcardRequest,
   responseMustNotIncludeBody,
   UPSTREAM_TIMEOUT_MS,
+  REPAIR_PROJECT_IMPORT_UPSTREAM_TIMEOUT_MS,
+  upstreamTimeoutMsForPath,
   validateProxyLocation,
 } from "./remcard-proxy.ts";
 
@@ -634,6 +636,59 @@ describe("remcard proxy transport checks", () => {
     assert.equal(
       isAllowedProxyRoute("POST", "/api/pro/repair-projects/pr-abc123/progress-link/revoke"),
       true,
+    );
+    assert.equal(isAllowedProxyRoute("POST", "/api/pro/repair-projects/import"), true);
+    assert.equal(isAllowedProxyRoute("GET", "/api/pro/repair-projects/import"), false);
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/repair-projects/pr-abc123/copy"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/repair-projects/pr-abc123/transfer"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("DELETE", "/api/pro/repair-projects/pr-abc123/transfer"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("GET", "/api/pro/repair-projects/transfers/incoming"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/repair-projects/transfers/xfer-1/accept"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/repair-projects/transfers/xfer-1/decline"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("GET", "/api/pro/repair-projects/transfers/link/tok-abc"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/repair-projects/transfers/link/tok-abc/accept"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/repair-projects/transfers/link/tok-abc/decline"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/repair-projects/transfers/link/tok-abc/extra"),
+      false,
+    );
+    assert.equal(isAllowedProxyRoute("POST", "/api/pro/repair-projects/import/copy"), false);
+    assert.equal(isAllowedProxyRoute("GET", "/api/pro/repair-projects/transfers/incoming/x"), false);
+    assert.equal(isAllowedProxyRoute("POST", "/api/pro/repair-projects/import/accept"), false);
+    assert.equal(
+      upstreamTimeoutMsForPath("POST", "/api/pro/repair-projects/import"),
+      REPAIR_PROJECT_IMPORT_UPSTREAM_TIMEOUT_MS,
+    );
+    assert.equal(
+      upstreamTimeoutMsForPath("GET", "/api/pro/repair-projects/transfers/incoming"),
+      UPSTREAM_TIMEOUT_MS,
     );
     assert.equal(isAllowedProxyRoute("GET", "/api/public/repair-offers/kp-tok-abc"), true);
     assert.equal(

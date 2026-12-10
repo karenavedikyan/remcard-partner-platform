@@ -2,15 +2,34 @@
  * Playwright layout: список с выбором, корзина, диалог выгрузки, права, журнал @ 390 / 1386, light/dark.
  */
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { JSDOM } from "jsdom";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { chromium, type Browser } from "playwright";
 import { RepairProjectCard } from "@/components/repair-projects/RepairProjectCard";
 import { RepairProjectListSelectionBar } from "@/components/repair-projects/lifecycle/RepairProjectListSelectionBar";
 import { RepairProjectLifecycleRightsPanel } from "@/components/repair-projects/lifecycle/RepairProjectLifecycleRightsPanel";
+import { RepairProjectDetailLifecycleControls } from "@/components/repair-projects/lifecycle/RepairProjectDetailLifecycleControls";
+import {
+  RepairProjectCopyDialog,
+  RepairProjectImportDialog,
+  RepairProjectTransferDialog,
+  RepairProjectTransferIncomingDialog,
+  RepairProjectTransferInvalidDialog,
+  RepairProjectTransferLinkDialog,
+} from "@/components/repair-projects/lifecycle/RepairProjectM9Dialogs";
+import {
+  RepairProjectIncomingTransfersList,
+  RepairProjectListImportButton,
+} from "@/components/repair-projects/lifecycle/RepairProjectsListM9";
+import { DETAIL_FIXTURE_ACTIVE } from "@/lib/repair-projects/detail-fixtures";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: () => {} }),
+}));
 
 const VIEWPORTS = [
   { width: 390, label: "390" },
@@ -77,6 +96,9 @@ describe("repair projects lifecycle layout", () => {
   const files: string[] = [];
 
   beforeAll(async () => {
+    const dom = new JSDOM("<!doctype html><html><body></body></html>");
+    vi.stubGlobal("document", dom.window.document);
+    vi.stubGlobal("window", dom.window);
     browser = await chromium.launch();
   });
 
@@ -191,6 +213,308 @@ describe("repair projects lifecycle layout", () => {
         expect(await page.getByTestId("rt-rights").count()).toBe(1);
         expect(await page.getByTestId("rt-dl-allow").count()).toBe(1);
         expect(await page.getByTestId("rt-journal").count()).toBe(1);
+        await assertNoOverflow(page);
+        await page.close();
+      });
+    }
+  }
+
+  const xferMate = {
+    id: "mem-1",
+    name: "Пётр Орлов",
+    roleLabel: "Электрик",
+    role: "executor" as const,
+    status: "active" as const,
+    access: "in_remcard" as const,
+    accessLabel: "В RemCard",
+    scopeLabel: "Электрика",
+    scopeStageL1Ids: ["st-1"],
+    userId: "u2",
+  };
+
+  for (const theme of ["light", "dark"] as const) {
+    for (const vp of VIEWPORTS) {
+      it(`M9 head acts ${vp.label}px ${theme}`, async () => {
+        const body = renderToStaticMarkup(
+          createElement(
+            "section",
+            { className: "panel rt-head rt-hero" },
+            createElement(RepairProjectDetailLifecycleControls, {
+              projectId: "p1",
+              detail: DETAIL_FIXTURE_ACTIVE,
+              onDetailChange: () => {},
+              onSay: () => {},
+              initialHeadMoreOpen: true,
+            }),
+          ),
+        );
+        const file = writeFixture(`m9-head-${theme}-${vp.label}`, buildHtml(body, theme));
+        const page = await browser.newPage();
+        await page.setViewportSize({ width: vp.width, height: 900 });
+        await page.goto(`file://${file}`);
+        const exportBtn = page.getByTestId("rt-export");
+        const moreBtn = page.getByTestId("rt-head-more").locator(".rt-more-trigger");
+        const exportBox = await exportBtn.boundingBox();
+        const moreBox = await moreBtn.boundingBox();
+        expect(exportBox?.height).toBeTruthy();
+        expect(moreBox?.height).toBeTruthy();
+        if (exportBox && moreBox) {
+          expect(Math.abs(exportBox.height - moreBox.height)).toBeLessThanOrEqual(2);
+        }
+        const triggerBorder = await moreBtn.evaluate((el) => getComputedStyle(el).borderColor);
+        const accent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim());
+        expect(triggerBorder.length).toBeGreaterThan(0);
+        if (accent) {
+          expect(triggerBorder).not.toBe("rgba(0, 0, 0, 0)");
+        }
+        const menuBox = await page.locator(".rt-more-menu").boundingBox();
+        expect(menuBox).toBeTruthy();
+        if (menuBox) {
+          expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(vp.width + 2);
+        }
+        await assertNoOverflow(page);
+        await page.close();
+      });
+
+      it(`M9 copy dialog ${vp.label}px ${theme}`, async () => {
+        const body = renderToStaticMarkup(
+          createElement(RepairProjectCopyDialog, {
+            open: true,
+            projectName: "Квартира",
+            onClose: () => {},
+            onConfirm: () => {},
+            layoutInline: true,
+          }),
+        );
+        const file = writeFixture(`m9-copy-${theme}-${vp.label}`, buildHtml(body, theme));
+        const page = await browser.newPage();
+        await page.setViewportSize({ width: vp.width, height: 700 });
+        await page.goto(`file://${file}`);
+        expect(await page.getByTestId("rt-copy-dialog").count()).toBe(1);
+        await assertNoOverflow(page);
+        await page.close();
+      });
+
+      it(`M9 import dialog empty ${vp.label}px ${theme}`, async () => {
+        const body = renderToStaticMarkup(
+          createElement(RepairProjectImportDialog, {
+            open: true,
+            onClose: () => {},
+            onImport: () => {},
+            layoutInline: true,
+          }),
+        );
+        const file = writeFixture(`m9-import-${theme}-${vp.label}`, buildHtml(body, theme));
+        const page = await browser.newPage();
+        await page.setViewportSize({ width: vp.width, height: 700 });
+        await page.goto(`file://${file}`);
+        expect(await page.getByTestId("rt-import-dialog").count()).toBe(1);
+        await assertNoOverflow(page);
+        await page.close();
+      });
+
+      it(`M9 import dialog with file ${vp.label}px ${theme}`, async () => {
+        const body = renderToStaticMarkup(
+          createElement(RepairProjectImportDialog, {
+            open: true,
+            layoutPreviewImportLabel: "full-project.zip · 12 МБ",
+            onClose: () => {},
+            onImport: () => {},
+            layoutInline: true,
+          }),
+        );
+        const file = writeFixture(`m9-import-file-${theme}-${vp.label}`, buildHtml(body, theme));
+        const page = await browser.newPage();
+        await page.setViewportSize({ width: vp.width, height: 700 });
+        await page.goto(`file://${file}`);
+        const importName = await page.locator("[data-rt-import-name]").textContent();
+        expect(importName).toMatch(/full-project\.zip/);
+        await assertNoOverflow(page);
+        await page.close();
+      });
+
+      it(`M9 transfer dialog member ${vp.label}px ${theme}`, async () => {
+        const body = renderToStaticMarkup(
+          createElement(RepairProjectTransferDialog, {
+            open: true,
+            mates: [xferMate],
+            onClose: () => {},
+            onSubmit: () => {},
+            layoutInline: true,
+          }),
+        );
+        const file = writeFixture(`m9-xfer-member-${theme}-${vp.label}`, buildHtml(body, theme));
+        const page = await browser.newPage();
+        await page.setViewportSize({ width: vp.width, height: 800 });
+        await page.goto(`file://${file}`);
+        expect(await page.getByTestId("rt-xfer-mate").count()).toBe(1);
+        await assertNoOverflow(page);
+        await page.close();
+      });
+
+      it(`M9 transfer dialog link ${vp.label}px ${theme}`, async () => {
+        const body = renderToStaticMarkup(
+          createElement(RepairProjectTransferDialog, {
+            open: true,
+            mates: [],
+            onClose: () => {},
+            onSubmit: () => {},
+            layoutInline: true,
+          }),
+        );
+        const file = writeFixture(`m9-xfer-linkmode-${theme}-${vp.label}`, buildHtml(body, theme));
+        const page = await browser.newPage();
+        await page.setViewportSize({ width: vp.width, height: 800 });
+        await page.goto(`file://${file}`);
+        expect(await page.getByTestId("rt-xfer-link").count()).toBe(1);
+        await assertNoOverflow(page);
+        await page.close();
+      });
+
+      it(`M9 transfer link dialog ${vp.label}px ${theme}`, async () => {
+        const body = renderToStaticMarkup(
+          createElement(RepairProjectTransferLinkDialog, {
+            open: true,
+            projectName: "Дом",
+            transferUrl: "https://cabinet.example/projects?transfer=tok",
+            onClose: () => {},
+            layoutInline: true,
+          }),
+        );
+        const file = writeFixture(`m9-xfer-link-${theme}-${vp.label}`, buildHtml(body, theme));
+        const page = await browser.newPage();
+        await page.setViewportSize({ width: vp.width, height: 700 });
+        await page.goto(`file://${file}`);
+        const share = page.locator(".rt-linkshare");
+        expect(await share.locator("button").count()).toBe(2);
+        const first = await share.locator("button").nth(0).boundingBox();
+        const second = await share.locator("button").nth(1).boundingBox();
+        if (first && second) {
+          expect(second.y - (first.y + first.height)).toBeGreaterThanOrEqual(6);
+        }
+        await assertNoOverflow(page);
+        await page.close();
+      });
+
+      it(`M9 incoming list ${vp.label}px ${theme}`, async () => {
+        const body = renderToStaticMarkup(
+          createElement(RepairProjectIncomingTransfersList, {
+            hidden: false,
+            items: [
+              {
+                id: "x1",
+                fromName: "Анна",
+                projectName: "Дом",
+                projectId: "p1",
+                createdAt: "2026-12-01T00:00:00Z",
+              },
+            ],
+            onOpen: () => {},
+          }),
+        );
+        const file = writeFixture(`m9-incoming-${theme}-${vp.label}`, buildHtml(body, theme));
+        const page = await browser.newPage();
+        await page.setViewportSize({ width: vp.width, height: 400 });
+        await page.goto(`file://${file}`);
+        const block = page.getByTestId("rt-incoming-x1");
+        const text = block.locator("span");
+        const btn = block.getByTestId("rt-incoming-open");
+        const textBox = await text.boundingBox();
+        const btnBox = await btn.boundingBox();
+        expect(textBox).toBeTruthy();
+        expect(btnBox).toBeTruthy();
+        if (textBox && btnBox && vp.width <= 390) {
+          expect(textBox.width).toBeGreaterThan(vp.width * 0.55);
+          expect(btnBox.y).toBeGreaterThanOrEqual(textBox.y + textBox.height - 4);
+          const blockBox = await block.boundingBox();
+          const iconBox = await block.locator("svg").boundingBox();
+          expect(blockBox).toBeTruthy();
+          expect(iconBox).toBeTruthy();
+          if (blockBox && iconBox && textBox && btnBox) {
+            expect(textBox.height).toBeLessThan(80);
+            const slackBelowBtn =
+              blockBox.y + blockBox.height - (btnBox.y + btnBox.height);
+            expect(slackBelowBtn).toBeLessThan(24);
+            const gapAfterText = btnBox.y - (textBox.y + textBox.height);
+            expect(gapAfterText).toBeGreaterThanOrEqual(0);
+            expect(gapAfterText).toBeLessThan(40);
+            const contentSpan = btnBox.y + btnBox.height - iconBox.y;
+            const pad = await block.evaluate((el) => {
+              const st = getComputedStyle(el);
+              return (
+                parseFloat(st.paddingTop) +
+                parseFloat(st.paddingBottom) +
+                parseFloat(st.borderTopWidth) +
+                parseFloat(st.borderBottomWidth)
+              );
+            });
+            expect(blockBox.height).toBeLessThanOrEqual(contentSpan + pad + 12);
+          }
+        }
+        const weight = await text.evaluate((el) => getComputedStyle(el).fontWeight);
+        const boldWeight = await text.locator("b").evaluate((el) => getComputedStyle(el).fontWeight);
+        expect(Number(boldWeight)).toBeGreaterThan(Number(weight));
+        await assertNoOverflow(page);
+        await page.close();
+      });
+
+      it(`M9 incoming and invalid dialogs ${vp.label}px ${theme}`, async () => {
+        const body =
+          renderToStaticMarkup(
+            createElement(RepairProjectTransferIncomingDialog, {
+              open: true,
+              fromName: "Анна",
+              projectName: "Дом",
+              onClose: () => {},
+              onDecline: () => {},
+              onAccept: () => {},
+              layoutInline: true,
+            }),
+          ) +
+          renderToStaticMarkup(
+            createElement(RepairProjectTransferInvalidDialog, {
+              open: true,
+              message: "Срок ссылки истёк. Попросите ведущего отправить проект снова.",
+              onClose: () => {},
+              layoutInline: true,
+            }),
+          );
+        const file = writeFixture(`m9-xfer-in-${theme}-${vp.label}`, buildHtml(body, theme));
+        const page = await browser.newPage();
+        await page.setViewportSize({ width: vp.width, height: 900 });
+        await page.goto(`file://${file}`);
+        expect(await page.getByTestId("rt-xfer-in-dialog").count()).toBe(1);
+        expect(await page.getByTestId("rt-xfer-invalid-dialog").count()).toBe(1);
+        await assertNoOverflow(page);
+        await page.close();
+      });
+
+      it(`M9 list toolbar ${vp.label}px ${theme}`, async () => {
+        const body = renderToStaticMarkup(
+          createElement(
+            "div",
+            { className: "rt-toolbar rt-listbar row" },
+            createElement("button", {
+              type: "button",
+              className: "btn sel-mode icon",
+              "data-testid": "rt-sel-mode",
+            }),
+            createElement(RepairProjectListImportButton, {
+              hidden: false,
+              onOpenImport: () => {},
+            }),
+          ),
+        );
+        const file = writeFixture(`m9-listbar-${theme}-${vp.label}`, buildHtml(body, theme));
+        const page = await browser.newPage();
+        await page.setViewportSize({ width: vp.width, height: 400 });
+        await page.goto(`file://${file}`);
+        const sel = await page.getByTestId("rt-sel-mode").boundingBox();
+        const imp = await page.getByTestId("rt-import").boundingBox();
+        expect(sel?.width).toBe(48);
+        expect(sel?.height).toBe(48);
+        expect(imp?.width).toBe(48);
+        expect(imp?.height).toBe(48);
         await assertNoOverflow(page);
         await page.close();
       });

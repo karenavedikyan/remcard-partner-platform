@@ -2,6 +2,7 @@ import type {
   RepairProjectProgressLink,
   RepairStageExtraWork,
 } from "@/lib/repair-projects/customer-types";
+import type { RepairProjectPendingTransfer } from "@/lib/repair-projects/transfer-types";
 import type { RepairProjectTeamBlock } from "@/lib/repair-projects/team-types";
 import type { RepairProjectWorkerLink } from "@/lib/repair-projects/worker-types";
 
@@ -217,6 +218,7 @@ export type RepairProjectRoute = {
   deletedAt?: string | null;
   purgeAt?: string | null;
   downloadForWorkers?: boolean;
+  pendingTransfer?: RepairProjectPendingTransfer | null;
 };
 
 export type RepairProjectViewer = {

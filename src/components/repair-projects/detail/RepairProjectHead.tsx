@@ -56,9 +56,12 @@ export function RepairProjectHead({ r, calc, now = new Date(), lifecycleControls
                 {address}
               </small>
             </div>
-            <div className="rt-head-pills">
-              <RtPill tone={state.tone}>{state.label}</RtPill>
-              {r.role ? <RtPill>{r.role}</RtPill> : null}
+            <div className="rt-head-pills rt-head-split">
+              <div className="rt-head-labels">
+                <RtPill tone={state.tone}>{state.label}</RtPill>
+                {r.role ? <RtPill>{r.role}</RtPill> : null}
+                {r.pendingTransfer ? <RtPill>Передача: ждёт принятия</RtPill> : null}
+              </div>
               {lifecycleControls}
             </div>
           </div>

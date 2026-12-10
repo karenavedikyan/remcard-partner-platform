@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { CopyButton } from "@/components/ui/CopyButton";
@@ -11,6 +12,11 @@ type Props = {
   onEnsureUrl?: () => Promise<string | null>;
   onCopied?: () => void;
   testIdCopy?: string;
+  showMail?: boolean;
+  messengerShareText?: string;
+  mailSubject?: string;
+  mailBodyIntro?: string;
+  copyWithIcon?: boolean;
 };
 
 export function RepairProjectLinkShareBlock({
@@ -20,26 +26,40 @@ export function RepairProjectLinkShareBlock({
   onEnsureUrl,
   onCopied,
   testIdCopy = "rt-link-copy",
+  showMail = true,
+  messengerShareText = "Ход ремонта на объекте",
+  mailSubject = "Ссылка на ход ремонта",
+  mailBodyIntro = "Откройте ссылку, чтобы посмотреть ход ремонта:",
+  copyWithIcon = false,
 }: Props) {
+  const resolveUrl = async (): Promise<string> => {
+    const existing = publicUrl.trim();
+    if (existing) return existing;
+    if (!onEnsureUrl) throw new Error("Ссылка ещё не создана");
+    const url = (await onEnsureUrl())?.trim() ?? "";
+    if (!url) throw new Error("Не удалось создать ссылку");
+    return url;
+  };
+
   const shareViaMessenger = async () => {
-    let url = publicUrl.trim();
-    if (!url && onEnsureUrl) url = (await onEnsureUrl()) ?? "";
-    if (!url) return;
-  window.open(
-      `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent("Ход ремонта на объекте")}`,
+    const url = await resolveUrl();
+    window.open(
+      `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(messengerShareText)}`,
       "_blank",
       "noopener,noreferrer",
     );
   };
 
   const shareViaMail = async () => {
-    let url = publicUrl.trim();
-    if (!url && onEnsureUrl) url = (await onEnsureUrl()) ?? "";
-    if (!url) return;
-    const subject = encodeURIComponent("Ссылка на ход ремонта");
-    const body = encodeURIComponent(`Откройте ссылку, чтобы посмотреть ход ремонта:\n\n${url}`);
+    const url = await resolveUrl();
+    const subject = encodeURIComponent(mailSubject);
+    const body = encodeURIComponent(`${mailBodyIntro}\n\n${url}`);
     window.location.href = `mailto:?subject=${subject}&body=${body}`;
   };
+
+  const copyIdleIcon: ReactNode | undefined = copyWithIcon ? (
+    <RtIconByName name="copy" />
+  ) : undefined;
 
   return (
     <>
@@ -53,26 +73,22 @@ export function RepairProjectLinkShareBlock({
           copiedLabel="Скопировано"
           variant="primary"
           value={publicUrl}
-          resolveValue={async () => {
-            const existing = publicUrl.trim();
-            if (existing) return existing;
-            if (!onEnsureUrl) throw new Error("Ссылка ещё не создана");
-            const url = (await onEnsureUrl())?.trim() ?? "";
-            if (!url) throw new Error("Не удалось создать ссылку");
-            return url;
-          }}
+          resolveValue={resolveUrl}
           disabled={busy}
           data-testid={testIdCopy}
+          idleIcon={copyIdleIcon}
           onCopied={() => onCopied?.()}
         />
         <RtButton type="button" disabled={busy} onClick={() => void shareViaMessenger()}>
           <RtIconByName name="send" />
           Отправить в Telegram или MAX
         </RtButton>
-        <RtButton type="button" disabled={busy} onClick={() => void shareViaMail()}>
-          <RtIconByName name="mail" />
-          Отправить на почту
-        </RtButton>
+        {showMail ? (
+          <RtButton type="button" disabled={busy} onClick={() => void shareViaMail()}>
+            <RtIconByName name="mail" />
+            Отправить на почту
+          </RtButton>
+        ) : null}
       </div>
     </>
   );

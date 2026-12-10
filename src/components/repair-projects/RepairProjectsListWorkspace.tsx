@@ -29,6 +29,10 @@ import {
   RepairProjectPurgeDialog,
 } from "@/components/repair-projects/lifecycle/RepairProjectLifecycleDialogs";
 import { RepairProjectListSelectionBar } from "@/components/repair-projects/lifecycle/RepairProjectListSelectionBar";
+import {
+  RepairProjectListImportButton,
+  RepairProjectsListM9Host,
+} from "@/components/repair-projects/lifecycle/RepairProjectsListM9";
 import { RepairProjectSay } from "@/components/repair-projects/RepairProjectSay";
 import { Panel } from "@/components/ui/Panel";
 import { REPAIR_PROJECTS_ONBOARDING_DEMO_LIST } from "@/lib/repair-projects/fixtures/onboarding-demo-list";
@@ -76,6 +80,7 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
   const [sayMessage, setSayMessage] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [purgeOpen, setPurgeOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   const load = useCallback(async (scope: RepairProjectListScope) => {
     setLoadState("loading");
@@ -251,27 +256,33 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
             </div>
             <div className="row">
               {filter !== "trash" ? (
-                <RtButton
-                  type="button"
-                  className={`rt-selmode icon${selMode ? " is-on" : ""}`}
-                  data-testid="rt-sel-mode"
-                  aria-pressed={selMode}
-                  title="Выбрать проекты"
-                  aria-label="Выбрать проекты"
-                  onClick={() => {
-                    setSelMode((v) => !v);
-                    if (selMode) setSelectedIds([]);
-                  }}
-                >
-                  {selMode ? (
-                    <>
-                      <RtIconByName name="check" />
-                      Готово
-                    </>
-                  ) : (
-                    <RtIconByName name="pencil" />
-                  )}
-                </RtButton>
+                <>
+                  <RtButton
+                    type="button"
+                    className={`sel-mode${selMode ? " rt-selmode is-on" : " icon"}`}
+                    data-testid="rt-sel-mode"
+                    aria-pressed={selMode}
+                    title="Выбрать проекты"
+                    aria-label="Выбрать проекты"
+                    onClick={() => {
+                      setSelMode((v) => !v);
+                      if (selMode) setSelectedIds([]);
+                    }}
+                  >
+                    {selMode ? (
+                      <>
+                        <RtIconByName name="check" />
+                        Готово
+                      </>
+                    ) : (
+                      <RtIconByName name="pencil" />
+                    )}
+                  </RtButton>
+                  <RepairProjectListImportButton
+                    hidden={false}
+                    onOpenImport={() => setImportOpen(true)}
+                  />
+                </>
               ) : null}
               <Link href="/projects/new" className="btn primary" data-testid="rt-new">
                 <RtIconPlus />
@@ -279,6 +290,15 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
               </Link>
             </div>
           </div>
+
+          <RepairProjectsListM9Host
+            filter={filter}
+            selMode={selMode}
+            listReady={loadState === "loaded" && !demoPreview}
+            onSay={setSayMessage}
+            importOpen={importOpen}
+            onImportOpenChange={setImportOpen}
+          />
 
           {selectionActive ? (
             <RepairProjectListSelectionBar

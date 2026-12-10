@@ -51,6 +51,7 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
   const tab = repairProjectTabFromParam(searchParams.get("tab"));
   useRepairProjectsSectionScroll(projectId, tab);
   const createdName = searchParams.get("created");
+  const sayParam = searchParams.get("say");
   const [data, setData] = useState<RepairProjectDetailResponse | null>(null);
   const [calc, setCalc] = useState<RepairCalculatorRef | null>(null);
   const [navigator, setNavigator] = useState<RepairNavigatorRef | null>(null);
@@ -124,6 +125,13 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
       window.scrollTo({ top: 0, behavior: "auto" });
     }
   }, [createdName, projectId]);
+
+  useEffect(() => {
+    if (!sayParam) return;
+    setSayMessage(sayParam);
+    window.scrollTo({ top: 0, behavior: "auto" });
+    router.replace(repairProjectPath(projectId, tab), { scroll: false });
+  }, [sayParam, projectId, tab, router]);
 
   const setTab = (next: RepairProjectDetailTab) => {
     if (next === "calcs" && data && !data.viewer.isLead) {

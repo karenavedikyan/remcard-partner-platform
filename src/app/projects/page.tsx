@@ -12,12 +12,19 @@ import "@/components/repair-projects/repair-projects.global.css";
 
 export const dynamic = "force-dynamic";
 
-const RETURN_PATH = "/projects";
+type PageProps = {
+  searchParams: Promise<{ transfer?: string }>;
+};
 
-export default async function ProjectsPage() {
-  const user = await requireProPageUser(RETURN_PATH);
+export default async function ProjectsPage({ searchParams }: PageProps) {
+  const params = await searchParams;
+  const returnPath = params.transfer
+    ? `/projects?transfer=${encodeURIComponent(params.transfer)}`
+    : "/projects";
+
+  const user = await requireProPageUser(returnPath);
   if (!user) {
-    return <SessionGate reason="session" returnTo={RETURN_PATH} />;
+    return <SessionGate reason="session" returnTo={returnPath} />;
   }
 
   const cookieHeader = (await headers()).get("cookie");
@@ -26,7 +33,7 @@ export default async function ProjectsPage() {
   const pageEyebrow = repairProjectsPageEyebrow(presentation.navMode);
 
   return (
-    <CabinetShell returnTo={RETURN_PATH}>
+    <CabinetShell returnTo={returnPath}>
       {allowed ? (
         <Suspense fallback={null}>
           <RepairProjectsListWorkspace pageEyebrow={pageEyebrow} />

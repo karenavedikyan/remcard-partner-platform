@@ -86,3 +86,40 @@
 ## Публичный доступ
 
 При архивации/удалении гостевые ссылки возвращают `410` или `errorCode: repair_project_unavailable`.
+
+## Копия, передача и загрузка проекта (M9)
+
+### Поля в ответах
+
+У проекта в `GET /:id` и в списке (для ведущего): `pendingTransfer: null | { id, kind: "member"|"link", toName, createdAt, expiresAt, token? }`.  
+`token` только при `kind=link` (кабинет строит `/projects?transfer=<token>`).
+
+### Копия
+
+`POST /:id/copy` — только ведущий (`403` + `not_lead`). Архив/корзина: `409` + `wrong_state`. Ответ `201` `{ id }`.
+
+### Импорт
+
+`POST /import` — `multipart/form-data`, поле `file` (ZIP до 50 МБ). Ответ `201` `{ id }`.  
+Ошибки: `413` `import_too_large`; `400` `import_not_zip`, `import_no_project_json`, `import_customer_version`, `import_unsupported_version`, `import_invalid`.
+
+Формат выгрузки: `REPAIR_PROJECT_EXPORT_JSON_VERSION = 2`; в ZIP «Полная» в `project.json` блок `restore` для восстановления.
+
+### Передача
+
+| Метод | Путь | Описание |
+| --- | --- | --- |
+| `POST` | `/:id/transfer` | Тело `{ to: "member", memberId }` или `{ to: "link" }`. Ответ `200` — карточка с `pendingTransfer`. |
+| `DELETE` | `/:id/transfer` | Отмена ожидающей передачи |
+| `GET` | `/transfers/incoming` | `{ items: [{ id, projectId, projectName, fromName, createdAt }] }` |
+| `POST` | `/transfers/:id/accept` | `{ projectId }` |
+| `POST` | `/transfers/:id/decline` | `{ ok: true }` |
+| `GET` | `/transfers/link/:token` | `{ state, projectName?, fromName?, expiresAt? }` |
+| `POST` | `/transfers/link/:token/accept` | `{ projectId }` |
+| `POST` | `/transfers/link/:token/decline` | `{ ok: true }` |
+
+Коды: `transfer_pending`, `transfer_bad_member`, `transfer_own`, `transfer_wrong_partner_type`, `transfer_unavailable` (410).
+
+### Журнал (дополнительные `kind`)
+
+`copied`, `created` (с `copiedFrom` / `imported`), `transfer_offered`, `transfer_cancelled`, `transfer_accepted`, `transfer_declined`.
