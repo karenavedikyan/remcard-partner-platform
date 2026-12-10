@@ -30,6 +30,8 @@ export type RepairProjectExtraDeleteResponse = { deleted: true };
 
 export type PostRepairProjectStageSubmitBody = {
   comment?: string | null;
+  /** Подтверждение сдачи при незакрытых задачах (диалог «Сдать этап»). */
+  confirmOpenTasks?: boolean;
 };
 
 export type PostRepairProjectStageExtraBody = {
