@@ -49,4 +49,16 @@ describe("offer KP sheet layout (no horizontal clip in narrow hosts)", () => {
       /@container rt-kp-host \(min-width:921px\)\{[\s\S]*?\.rt-kp-rc\{[^}]*grid-template-columns:\s*auto minmax\(0,\s*1fr\) auto/,
     );
   });
+
+  it("keeps KP sheet text on --kp-* tokens (not cabinet dark-theme muted/good)", () => {
+    const kpBlock = css.match(/\.rt-kp\{--kp-ink:[^}]+\}/);
+    expect(kpBlock).toBeTruthy();
+    expect(kpBlock![0]).toMatch(/--kp-good:#2f7a55/);
+    expect(css).toMatch(/\.rt-kp-note p\{[^}]*color:var\(--kp-ink\)/);
+    expect(css).toMatch(/\.rt-kp \.rt-kp-stamp\{[^}]*color:var\(--kp-good\)/);
+    expect(css).toMatch(
+      /\.rt-worker-public \.rt-kp-public-sheet>\.rt-kp-stamp\{[^}]*color:var\(--good\)/,
+    );
+    expect(css).not.toMatch(/\.rt-worker-public \.rt-kp-stamp\{[^}]*color:var\(--good\)/);
+  });
 });
