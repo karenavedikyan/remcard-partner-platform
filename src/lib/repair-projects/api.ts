@@ -1,4 +1,5 @@
-import { RemcardApiError, remcardFetch } from "@/lib/api-client";
+import type { ApiErrorBody } from "@/lib/api-client";
+import { RemcardApiError, remcardFetch, remcardFetchBlob } from "@/lib/api-client";
 import { fetchReceivingAppealsWorkspace } from "@/lib/clients-parity/receiving-appeals-api";
 import {
   mapAppealsToWizardClients,
@@ -89,7 +90,25 @@ import type {
   RepairProjectRatesIntegrationDto,
   RepairProjectRatesResponse,
 } from "@/lib/repair-projects/rates-types";
+import {
+  assertRepairProjectBulkResponse,
+  assertRepairProjectEventsResponse,
+} from "@/lib/repair-projects/lifecycle-contract";
+import type {
+  PatchRepairProjectRightsBody,
+  PostRepairProjectExportBody,
+  RepairProjectBulkResponse,
+  RepairProjectEventDto,
+  RepairProjectBulkAction,
+  RepairProjectListScope,
+} from "@/lib/repair-projects/lifecycle-types";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
+import type {
+  PostRepairProjectTransferBody,
+  RepairProjectCopyResponse,
+  RepairProjectIncomingTransfersResponse,
+  RepairProjectTransferLinkInfo,
+} from "@/lib/repair-projects/transfer-types";
 import type {
   PostRepairProjectAssignBody,
   PostRepairProjectMemberBody,
@@ -123,8 +142,157 @@ const CALCULATOR_PATH = "/api/pro/repair-projects/reference/calculator";
 const NAVIGATOR_PATH = "/api/pro/repair-projects/reference/navigator";
 const ESTIMATE_PATH = "/api/pro/repair-projects/estimate";
 
-export async function fetchRepairProjects(): Promise<RepairProjectListResponse> {
-  return remcardFetch<RepairProjectListResponse>("/api/pro/repair-projects");
+export async function fetchRepairProjects(
+  scope: RepairProjectListScope = "active",
+): Promise<RepairProjectListResponse> {
+  const qs = scope === "active" ? "" : `?scope=${encodeURIComponent(scope)}`;
+  return remcardFetch<RepairProjectListResponse>(`/api/pro/repair-projects${qs}`);
+}
+
+function repairProjectIdPath(projectId: string): string {
+  return `/api/pro/repair-projects/${encodeURIComponent(projectId)}`;
+}
+
+export async function postRepairProjectArchive(projectId: string): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(`${repairProjectIdPath(projectId)}/archive`, {
+    method: "POST",
+  });
+}
+
+export async function postRepairProjectUnarchive(
+  projectId: string,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(`${repairProjectIdPath(projectId)}/unarchive`, {
+    method: "POST",
+  });
+}
+
+export async function postRepairProjectTrash(projectId: string): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(`${repairProjectIdPath(projectId)}/trash`, {
+    method: "POST",
+  });
+}
+
+export async function postRepairProjectRestore(projectId: string): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(`${repairProjectIdPath(projectId)}/restore`, {
+    method: "POST",
+  });
+}
+
+export async function deleteRepairProjectPurge(projectId: string): Promise<void> {
+  await remcardFetch<unknown>(`${repairProjectIdPath(projectId)}/purge`, { method: "DELETE" });
+}
+
+export async function postRepairProjectsBulk(body: {
+  action: RepairProjectBulkAction;
+  ids: string[];
+}): Promise<RepairProjectBulkResponse> {
+  const payload = await remcardFetch<unknown>("/api/pro/repair-projects/bulk", {
+    method: "POST",
+    body,
+  });
+  assertRepairProjectBulkResponse(payload);
+  return payload;
+}
+
+export async function patchRepairProjectRights(
+  projectId: string,
+  body: PatchRepairProjectRightsBody,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(`${repairProjectIdPath(projectId)}/rights`, {
+    method: "PATCH",
+    body,
+  });
+}
+
+export async function fetchRepairProjectEvents(projectId: string): Promise<RepairProjectEventDto[]> {
+  const payload = await remcardFetch<unknown>(`${repairProjectIdPath(projectId)}/events`);
+  assertRepairProjectEventsResponse(payload);
+  return payload;
+}
+
+export async function postRepairProjectExport(
+  projectId: string,
+  body: PostRepairProjectExportBody,
+): Promise<{ blob: Blob; filename: string | null }> {
+  return remcardFetchBlob(`${repairProjectIdPath(projectId)}/export`, {
+    method: "POST",
+    body,
+  });
+}
+
+export async function postRepairProjectCopy(projectId: string): Promise<RepairProjectCopyResponse> {
+  return remcardFetch<RepairProjectCopyResponse>(`${repairProjectIdPath(projectId)}/copy`, {
+    method: "POST",
+  });
+}
+
+export async function postRepairProjectImport(file: File): Promise<RepairProjectCopyResponse> {
+  const formData = new FormData();
+  formData.append("file", file, file.name);
+  return remcardMultipart<RepairProjectCopyResponse>("/api/pro/repair-projects/import", formData);
+}
+
+export async function postRepairProjectTransfer(
+  projectId: string,
+  body: PostRepairProjectTransferBody,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(`${repairProjectIdPath(projectId)}/transfer`, {
+    method: "POST",
+    body,
+  });
+}
+
+export async function deleteRepairProjectTransfer(
+  projectId: string,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(`${repairProjectIdPath(projectId)}/transfer`, {
+    method: "DELETE",
+  });
+}
+
+export async function fetchRepairProjectIncomingTransfers(): Promise<RepairProjectIncomingTransfersResponse> {
+  return remcardFetch<RepairProjectIncomingTransfersResponse>(
+    "/api/pro/repair-projects/transfers/incoming",
+  );
+}
+
+export async function postRepairProjectTransferAccept(transferId: string): Promise<{ projectId: string }> {
+  return remcardFetch<{ projectId: string }>(
+    `/api/pro/repair-projects/transfers/${encodeURIComponent(transferId)}/accept`,
+    { method: "POST" },
+  );
+}
+
+export async function postRepairProjectTransferDecline(transferId: string): Promise<{ ok: true }> {
+  return remcardFetch<{ ok: true }>(
+    `/api/pro/repair-projects/transfers/${encodeURIComponent(transferId)}/decline`,
+    { method: "POST" },
+  );
+}
+
+export async function fetchRepairProjectTransferLink(
+  token: string,
+): Promise<RepairProjectTransferLinkInfo> {
+  return remcardFetch<RepairProjectTransferLinkInfo>(
+    `/api/pro/repair-projects/transfers/link/${encodeURIComponent(token)}`,
+  );
+}
+
+export async function postRepairProjectTransferLinkAccept(
+  token: string,
+): Promise<{ projectId: string }> {
+  return remcardFetch<{ projectId: string }>(
+    `/api/pro/repair-projects/transfers/link/${encodeURIComponent(token)}/accept`,
+    { method: "POST" },
+  );
+}
+
+export async function postRepairProjectTransferLinkDecline(token: string): Promise<{ ok: true }> {
+  return remcardFetch<{ ok: true }>(
+    `/api/pro/repair-projects/transfers/link/${encodeURIComponent(token)}/decline`,
+    { method: "POST" },
+  );
 }
 
 export async function fetchRepairProjectDetail(
@@ -647,16 +815,18 @@ async function remcardMultipart<T>(path: string, formData: FormData): Promise<T>
     credentials: "include",
   });
   if (!res.ok) {
-    let errorBody: { error?: string; message?: string } | null = null;
+    let errorBody: ApiErrorBody | null = null;
     try {
       const text = await res.text();
-      errorBody = text ? (JSON.parse(text) as { error?: string }) : null;
+      errorBody = text ? (JSON.parse(text) as ApiErrorBody) : null;
     } catch {
       // ignore
     }
     throw new RemcardApiError(
       res.status,
-      errorBody?.error?.trim() || errorBody?.message?.trim() || "Не удалось загрузить файл",
+      errorBody?.message?.trim() ||
+        errorBody?.error?.trim() ||
+        "Не удалось загрузить файл",
       errorBody,
     );
   }

@@ -1,9 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { fetchRepairProjects } from "@/lib/repair-projects/api";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  deleteRepairProjectPurge,
+  fetchRepairProjects,
+  postRepairProjectsBulk,
+} from "@/lib/repair-projects/api";
 import { filterRepairProjects } from "@/lib/repair-projects/card-copy";
+import {
+  repairProjectBulkResultSay,
+  repairProjectListEmptyMessage,
+  repairProjectListScope,
+} from "@/lib/repair-projects/lifecycle-logic";
+import type { RepairProjectListScope } from "@/lib/repair-projects/lifecycle-types";
 import type {
   RepairProjectListFilter,
   RepairProjectListResponse,
@@ -12,8 +22,18 @@ import { RepairProjectCard } from "@/components/repair-projects/RepairProjectCar
 import { RepairProjectsListSkeleton } from "@/components/repair-projects/RepairProjectsListSkeleton";
 import { RepairProjectsOnboarding } from "@/components/repair-projects/RepairProjectsOnboarding";
 import { RepairProjectsPageChrome } from "@/components/repair-projects/RepairProjectsPageChrome";
-import { RtIconPlus } from "@/components/repair-projects/RepairProjectIcons";
+import { RtIconByName, RtIconPlus } from "@/components/repair-projects/RepairProjectIcons";
 import { RtButton } from "@/components/repair-projects/RtButton";
+import {
+  RepairProjectDeleteDialog,
+  RepairProjectPurgeDialog,
+} from "@/components/repair-projects/lifecycle/RepairProjectLifecycleDialogs";
+import { RepairProjectListSelectionBar } from "@/components/repair-projects/lifecycle/RepairProjectListSelectionBar";
+import {
+  RepairProjectListImportButton,
+  RepairProjectsListM9Host,
+} from "@/components/repair-projects/lifecycle/RepairProjectsListM9";
+import { RepairProjectSay } from "@/components/repair-projects/RepairProjectSay";
 import { Panel } from "@/components/ui/Panel";
 import { REPAIR_PROJECTS_ONBOARDING_DEMO_LIST } from "@/lib/repair-projects/fixtures/onboarding-demo-list";
 
@@ -22,6 +42,8 @@ const FILTER_LABELS: Array<{ key: RepairProjectListFilter; label: string }> = [
   { key: "action", label: "Ваш ход" },
   { key: "active", label: "В работе" },
   { key: "done", label: "Сданы" },
+  { key: "archive", label: "Архив" },
+  { key: "trash", label: "Корзина" },
 ];
 
 const LOAD_ERROR_MESSAGE =
@@ -33,35 +55,156 @@ type Props = {
   pageEyebrow: string;
 };
 
+function normalizeCounts(
+  counts: RepairProjectListResponse["counts"] | undefined,
+): RepairProjectListResponse["counts"] {
+  return {
+    all: counts?.all ?? 0,
+    action: counts?.action ?? 0,
+    active: counts?.active ?? 0,
+    done: counts?.done ?? 0,
+    archive: counts?.archive ?? 0,
+    trash: counts?.trash ?? 0,
+  };
+}
+
 export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
   const [filter, setFilter] = useState<RepairProjectListFilter>("all");
+  const [listScope, setListScope] = useState<RepairProjectListScope>("active");
   const [data, setData] = useState<RepairProjectListResponse | null>(null);
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [demoPreview, setDemoPreview] = useState(false);
+  const [selMode, setSelMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [sayMessage, setSayMessage] = useState<string | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [purgeOpen, setPurgeOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (scope: RepairProjectListScope) => {
     setLoadState("loading");
     try {
-      const response = await fetchRepairProjects();
-      setData(response);
+      const response = await fetchRepairProjects(scope);
+      setData({
+        ...response,
+        counts: normalizeCounts(response.counts),
+      });
       setLoadState("loaded");
-    } catch (caught) {
-      void caught;
+    } catch {
       setLoadState("error");
       setData(null);
     }
   }, []);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (demoPreview) return;
+    void load(listScope);
+  }, [load, listScope, demoPreview]);
+
+  const applyFilter = (next: RepairProjectListFilter) => {
+    setFilter(next);
+    const scope = repairProjectListScope(next);
+    setListScope(scope);
+    setSelectedIds([]);
+    if (scope !== "active") setSelMode(false);
+  };
 
   const showDemoList = demoPreview && loadState === "loaded";
   const listData = showDemoList ? REPAIR_PROJECTS_ONBOARDING_DEMO_LIST : data;
   const projects = listData?.projects ?? [];
-  const counts = listData?.counts ?? { all: 0, action: 0, active: 0, done: 0 };
-  const filtered = filterRepairProjects(projects, filter);
-  const emptyAll = loadState === "loaded" && !demoPreview && projects.length === 0;
+  const counts = normalizeCounts(listData?.counts);
+  const filtered = useMemo(() => {
+    if (filter === "archive" || filter === "trash") return projects;
+    return filterRepairProjects(projects, filter);
+  }, [projects, filter]);
+
+  const selectionActive = selMode || filter === "trash";
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const shownIds = filtered.map((p) => p.id);
+  const selectedShown = selectedIds.filter((id) => shownIds.includes(id));
+  const allSelected = filtered.length > 0 && selectedShown.length === filtered.length;
+
+  const emptyAll = loadState === "loaded" && !demoPreview && projects.length === 0 && listScope === "active";
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const toggleAll = () => {
+    if (allSelected) {
+      setSelectedIds((prev) => prev.filter((id) => !shownIds.includes(id)));
+      return;
+    }
+    setSelectedIds((prev) => [...new Set([...prev, ...shownIds])]);
+  };
+
+  const refreshAfterBulk = async () => {
+    setSelectedIds([]);
+    setSelMode(false);
+    await load(listScope);
+  };
+
+  const runBulk = async (
+    action: "archive" | "unarchive" | "trash" | "restore" | "purge",
+    ids: string[],
+  ) => {
+    if (!ids.length) return;
+    setBusy(true);
+    try {
+      if (action === "purge") {
+        await Promise.all(ids.map((id) => deleteRepairProjectPurge(id)));
+        setSayMessage(`Удалено безвозвратно: ${ids.length}.`);
+      } else {
+        const response = await postRepairProjectsBulk({ action, ids });
+        const say = (() => {
+          switch (action) {
+            case "archive":
+              return repairProjectBulkResultSay(response, {
+                doneOne: "Проект в архиве.",
+                doneMany: (n) => `В архив отправлено проектов: ${n}`,
+                none: "Эти проекты ведёт не вы: архивирует только ведущий проекта.",
+                partialLead: `. Чужие проекты ({n}) остались: архивирует ведущий.`,
+              });
+            case "unarchive":
+              return repairProjectBulkResultSay(response, {
+                doneOne: "Проект возвращён из архива.",
+                doneMany: (n) => `Возвращено из архива: ${n}`,
+                none: "Не удалось вернуть проекты из архива.",
+              });
+            case "trash":
+              return repairProjectBulkResultSay(response, {
+                doneOne: "Проект в корзине. Его можно восстановить в течение 7 дней.",
+                doneMany: (n) =>
+                  `В корзине: ${n}. Проекты удалятся безвозвратно через 7 дней, до этого их можно восстановить.`,
+                none: "Эти проекты ведёт не вы: удаляет только ведущий проекта.",
+                partialLead: `. Чужие проекты ({n}) не тронуты: удаляет ведущий.`,
+              });
+            case "restore":
+              return repairProjectBulkResultSay(response, {
+                doneOne: "Проект восстановлен.",
+                doneMany: (n) => `Восстановлено проектов: ${n}`,
+                none: "Не удалось восстановить проекты.",
+              });
+            default:
+              return "";
+          }
+        })();
+        setSayMessage(say);
+      }
+      await refreshAfterBulk();
+    } catch {
+      setSayMessage("Не удалось выполнить действие. Повторите.");
+    } finally {
+      setBusy(false);
+      setDeleteOpen(false);
+      setPurgeOpen(false);
+    }
+  };
+
+  const deleteNames = selectedShown
+    .map((id) => projects.find((p) => p.id === id)?.name)
+    .filter(Boolean) as string[];
 
   return (
     <RepairProjectsPageChrome
@@ -71,54 +214,140 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
       tasksTodoCount={data?.myTasksTodoCount}
       view="list"
     >
-        {loadState === "loading" ? <RepairProjectsListSkeleton /> : null}
+      <RepairProjectSay>{sayMessage}</RepairProjectSay>
 
-        {loadState === "error" ? (
-          <Panel className="rt-error-panel">
-            <p role="alert">{LOAD_ERROR_MESSAGE}</p>
-            <RtButton type="button" onClick={() => void load()}>
-              Повторить
-            </RtButton>
-          </Panel>
-        ) : null}
+      {loadState === "loading" ? <RepairProjectsListSkeleton /> : null}
 
-        {loadState === "loaded" && emptyAll ? (
-          <RepairProjectsOnboarding onDemo={() => setDemoPreview(true)} />
-        ) : null}
+      {loadState === "error" ? (
+        <Panel className="rt-error-panel">
+          <p role="alert">{LOAD_ERROR_MESSAGE}</p>
+          <RtButton type="button" onClick={() => void load(listScope)}>
+            Повторить
+          </RtButton>
+        </Panel>
+      ) : null}
 
-        {loadState === "loaded" && (showDemoList || !emptyAll) ? (
-          <>
-            <div className="rt-toolbar rt-listbar">
-              <div className="rt-chips" role="group" aria-label="Фильтр проектов">
-                {FILTER_LABELS.map(({ key, label }) => (
-                  <button
-                    key={key}
+      {loadState === "loaded" && emptyAll ? (
+        <RepairProjectsOnboarding onDemo={() => setDemoPreview(true)} />
+      ) : null}
+
+      {loadState === "loaded" && (showDemoList || !emptyAll) ? (
+        <>
+          <div className="rt-toolbar rt-listbar">
+            <div className="rt-chips" role="group" aria-label="Фильтр проектов">
+              {FILTER_LABELS.map(({ key, label }) => (
+                <button
+                  key={key}
+                  type="button"
+                  className="rt-chip"
+                  aria-pressed={filter === key}
+                  onClick={() => applyFilter(key)}
+                >
+                  {label}{" "}
+                  <b>
+                    {key === "archive"
+                      ? counts.archive
+                      : key === "trash"
+                        ? counts.trash
+                        : counts[key]}
+                  </b>
+                </button>
+              ))}
+            </div>
+            <div className="row">
+              {filter !== "trash" ? (
+                <>
+                  <RtButton
                     type="button"
-                    className="rt-chip"
-                    aria-pressed={filter === key}
-                    onClick={() => setFilter(key)}
+                    className={`sel-mode${selMode ? " rt-selmode is-on" : " icon"}`}
+                    data-testid="rt-sel-mode"
+                    aria-pressed={selMode}
+                    title="Выбрать проекты"
+                    aria-label="Выбрать проекты"
+                    onClick={() => {
+                      setSelMode((v) => !v);
+                      if (selMode) setSelectedIds([]);
+                    }}
                   >
-                    {label} <b>{counts[key]}</b>
-                  </button>
-                ))}
-              </div>
+                    {selMode ? (
+                      <>
+                        <RtIconByName name="check" />
+                        Готово
+                      </>
+                    ) : (
+                      <RtIconByName name="pencil" />
+                    )}
+                  </RtButton>
+                  <RepairProjectListImportButton
+                    hidden={false}
+                    onOpenImport={() => setImportOpen(true)}
+                  />
+                </>
+              ) : null}
               <Link href="/projects/new" className="btn primary" data-testid="rt-new">
                 <RtIconPlus />
                 Создать проект
               </Link>
             </div>
-            <div className="rt-list rt-list--rows" data-testid="rt-list">
-              {filtered.length > 0 ? (
-                filtered.map((project) => (
-                  <RepairProjectCard key={project.id} project={project} />
-                ))
-              ) : (
-                <p className="muted">В этом фильтре проектов нет.</p>
-              )}
-            </div>
-            <p className="rt-listnote">В чужом проекте вы видите только свою часть.</p>
-          </>
-        ) : null}
+          </div>
+
+          <RepairProjectsListM9Host
+            filter={filter}
+            selMode={selMode}
+            listReady={loadState === "loaded" && !demoPreview}
+            onSay={setSayMessage}
+            importOpen={importOpen}
+            onImportOpenChange={setImportOpen}
+          />
+
+          {selectionActive ? (
+            <RepairProjectListSelectionBar
+              filter={filter}
+              selectedCount={selectedShown.length}
+              shownCount={filtered.length}
+              allSelected={allSelected}
+              onToggleAll={toggleAll}
+              onArchive={() => void runBulk("archive", selectedShown)}
+              onUnarchive={() => void runBulk("unarchive", selectedShown)}
+              onTrash={() => setDeleteOpen(true)}
+              onRestore={() => void runBulk("restore", selectedShown)}
+              onPurge={() => setPurgeOpen(true)}
+            />
+          ) : null}
+
+          <div className="rt-list rt-list--rows" data-testid="rt-list">
+            {filtered.length > 0 ? (
+              filtered.map((project) => (
+                <RepairProjectCard
+                  key={project.id}
+                  project={project}
+                  selectionMode={selectionActive}
+                  selected={selectedSet.has(project.id)}
+                  onToggleSelect={toggleSelect}
+                />
+              ))
+            ) : (
+              <p className="muted">{repairProjectListEmptyMessage(filter)}</p>
+            )}
+          </div>
+          <p className="rt-listnote">В чужом проекте вы видите только свою часть.</p>
+        </>
+      ) : null}
+
+      <RepairProjectDeleteDialog
+        open={deleteOpen}
+        names={deleteNames}
+        busy={busy}
+        onClose={() => setDeleteOpen(false)}
+        onConfirm={() => void runBulk("trash", selectedShown)}
+      />
+      <RepairProjectPurgeDialog
+        open={purgeOpen}
+        count={selectedShown.length}
+        busy={busy}
+        onClose={() => setPurgeOpen(false)}
+        onConfirm={() => void runBulk("purge", selectedShown)}
+      />
     </RepairProjectsPageChrome>
   );
 }

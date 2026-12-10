@@ -17,6 +17,11 @@ export function repairProjectPath(
   return `${base}?tab=${encodeURIComponent(tab)}`;
 }
 
+export function repairProjectPathWithSay(projectId: string, say: string): string {
+  const base = repairProjectPath(projectId);
+  return `${base}?say=${encodeURIComponent(say)}`;
+}
+
 export function repairProjectCalcPath(projectId: string, calcId: string): string {
   return `${REPAIR_PROJECTS_HREF}/${encodeURIComponent(projectId)}/calcs/${encodeURIComponent(calcId)}`;
 }

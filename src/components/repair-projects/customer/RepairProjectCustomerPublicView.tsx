@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RemcardApiError } from "@/lib/api-client";
+import {
+  isRepairProjectUnavailableError,
+  repairProjectUnavailablePublicMessage,
+} from "@/lib/repair-projects/lifecycle-logic";
 import type { PublicRepairProjectResponse } from "@/lib/repair-projects/customer-types";
 import {
   publicCustomerExtras,
@@ -58,6 +62,10 @@ export function RepairProjectCustomerPublicView({ token, cityLabelById }: Props)
         (caught.status === 410 || caught.body?.errorCode === "repair_progress_revoked")
       ) {
         setView({ kind: "revoked" });
+        return;
+      }
+      if (isRepairProjectUnavailableError(caught)) {
+        setView({ kind: "error", message: repairProjectUnavailablePublicMessage() });
         return;
       }
       const message =

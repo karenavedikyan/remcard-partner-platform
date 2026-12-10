@@ -23,13 +23,16 @@ type Props = {
   r: RepairProjectRoute;
   calc: RepairCalculatorRef;
   now?: Date;
+  lifecycleControls?: ReactNode;
 };
 
-export function RepairProjectHead({ r, calc, now = new Date() }: Props) {
+export function RepairProjectHead({ r, calc, now = new Date(), lifecycleControls }: Props) {
   const cityLabel = repairProjectCityLabel(r.city, r.obj, calc);
   const address = repairProjectAddressLine(r, cityLabel);
   const schedule = repairProjectScheduleLine(r);
-  const state = PROJECT_STATE_LABELS[r.state];
+  const state = r.archivedAt
+    ? { label: "В архиве", tone: "" as const }
+    : PROJECT_STATE_LABELS[r.state];
   const stagesDone = countStagesDone(r.stages);
   const tasks = countTasksProgress(r.stages);
   const progress = repairProjectRouteProgressPercent(r.stages);
@@ -53,9 +56,13 @@ export function RepairProjectHead({ r, calc, now = new Date() }: Props) {
                 {address}
               </small>
             </div>
-            <div className="rt-head-pills">
-              <RtPill tone={state.tone}>{state.label}</RtPill>
-              {r.role ? <RtPill>{r.role}</RtPill> : null}
+            <div className="rt-head-pills rt-head-split">
+              <div className="rt-head-labels">
+                <RtPill tone={state.tone}>{state.label}</RtPill>
+                {r.role ? <RtPill>{r.role}</RtPill> : null}
+                {r.pendingTransfer ? <RtPill>Передача: ждёт принятия</RtPill> : null}
+              </div>
+              {lifecycleControls}
             </div>
           </div>
           <div className="rt-head-meta">

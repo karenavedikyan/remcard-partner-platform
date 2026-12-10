@@ -13,6 +13,7 @@ import { repairProjectWorkerPublicUrl } from "@/lib/repair-projects/worker-publi
 import {
   mergeProgressLinkIntoDetail,
   mergeWorkerLinkIntoDetail,
+  patchRepairProjectRights,
   postRepairProjectAssign,
   postRepairProjectMember,
   postRepairProjectProgressLinkRevoke,
@@ -20,6 +21,8 @@ import {
   postRepairProjectWorkerLink,
   postRepairProjectWorkerLinkRevoke,
 } from "@/lib/repair-projects/api";
+import { RepairProjectLifecycleJournalPanel } from "@/components/repair-projects/lifecycle/RepairProjectLifecycleJournalPanel";
+import { RepairProjectLifecycleRightsPanel } from "@/components/repair-projects/lifecycle/RepairProjectLifecycleRightsPanel";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
 import {
   accessPillTone,
@@ -297,6 +300,36 @@ export function RepairProjectDetailTeamTab({
             : "Вы видите заказчика, адрес и свою часть. Другие исполнители и их суммы вам не показываются."}
         </small>
       </section>
+
+      {viewer.isLead ? (
+        <>
+          <RepairProjectLifecycleRightsPanel
+            downloadForWorkers={r.downloadForWorkers ?? false}
+            busy={busy}
+            onToggleDownload={() => {
+              void (async () => {
+                setBusy(true);
+                try {
+                  const next = await patchRepairProjectRights(projectId, {
+                    downloadForWorkers: !r.downloadForWorkers,
+                  });
+                  onDetailChange(next);
+                  onSay(
+                    next.r.downloadForWorkers
+                      ? "Исполнители могут скачивать версию «Для заказчика»."
+                      : "Скачивание для исполнителей отключено.",
+                  );
+                } catch {
+                  onSay("Не удалось изменить права.");
+                } finally {
+                  setBusy(false);
+                }
+              })();
+            }}
+          />
+          <RepairProjectLifecycleJournalPanel projectId={projectId} />
+        </>
+      ) : null}
 
       <section className="panel stack" data-testid="rt-know-panel">
         <div className="row between">

@@ -3,6 +3,7 @@ import { RtProgressBar } from "@/components/repair-projects/RtProgressBar";
 import { RtPill } from "@/components/repair-projects/RtPill";
 import { RtIconChevronRight } from "@/components/repair-projects/RepairProjectIcons";
 import {
+  repairProjectCardLifecyclePill,
   repairProjectPlanFactLine,
   repairProjectDeadlineLine,
   repairProjectRoleLine,
@@ -15,25 +16,41 @@ import type { RepairProjectCard as RepairProjectCardModel } from "@/lib/repair-p
 
 type Props = {
   project: RepairProjectCardModel;
+  selectionMode?: boolean;
+  selected?: boolean;
+  onToggleSelect?: (id: string) => void;
 };
 
-export function RepairProjectCard({ project }: Props) {
+export function RepairProjectCard({
+  project,
+  selectionMode = false,
+  selected = false,
+  onToggleSelect,
+}: Props) {
   const done = project.state === "done";
-  const showMove = repairProjectShowsYourMove(project);
-  const statePill = repairProjectStatePill(project);
+  const lifecyclePill = repairProjectCardLifecyclePill(project);
+  const showMove = !lifecyclePill && repairProjectShowsYourMove(project);
+  const statePill = lifecyclePill ?? repairProjectStatePill(project);
   const href = `/projects/${encodeURIComponent(project.id)}`;
   const planFactLine = repairProjectPlanFactLine(project);
 
   return (
     <article
-      className={`rt-card rt-rr${done ? " is-done" : ""}`}
+      className={`rt-card rt-rr${done ? " is-done" : ""}${selectionMode ? " is-selecting" : ""}`}
       data-testid={`rt-card-${project.id}`}
     >
-      <Link
-        href={href}
-        className="rt-card-open"
-        aria-label={`Открыть проект ${project.name}`}
-      />
+      {selectionMode ? (
+        <label className="rt-selbox" data-testid={`rt-sel-${project.id}`}>
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={() => onToggleSelect?.(project.id)}
+            aria-label={`Выбрать проект ${project.name}`}
+          />
+        </label>
+      ) : (
+        <Link href={href} className="rt-card-open" aria-label={`Открыть проект ${project.name}`} />
+      )}
       <div className="rt-rr-main">
         <h3>{project.name}</h3>
         <small>{repairProjectRoleLine(project)}</small>

@@ -12,10 +12,20 @@ const navigationMock = vi.hoisted(() => ({ search: "" }));
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(navigationMock.search),
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));
+
+const fetchRepairProjectIncomingTransfers = vi.fn();
 
 vi.mock("@/lib/repair-projects/api", () => ({
   fetchRepairProjects: () => fetchRepairProjects(),
+  fetchRepairProjectIncomingTransfers: () => fetchRepairProjectIncomingTransfers(),
+  fetchRepairProjectTransferLink: vi.fn(),
+  postRepairProjectImport: vi.fn(),
+  postRepairProjectTransferAccept: vi.fn(),
+  postRepairProjectTransferDecline: vi.fn(),
+  postRepairProjectTransferLinkAccept: vi.fn(),
+  postRepairProjectTransferLinkDecline: vi.fn(),
 }));
 
 const PAGE_EYEBROW = "Специалист";
@@ -31,7 +41,7 @@ function renderWorkspace(search = "") {
 
 function demoList(): RepairProjectListResponse {
   return {
-    counts: { all: 4, action: 1, active: 3, done: 1 },
+    counts: { all: 4, action: 1, active: 3, done: 1, archive: 0, trash: 0 },
     projects: [
       {
         id: "pr-alpha",
@@ -124,12 +134,13 @@ function demoList(): RepairProjectListResponse {
 describe("RepairProjectsListWorkspace", () => {
   beforeEach(() => {
     fetchRepairProjects.mockReset();
+    fetchRepairProjectIncomingTransfers.mockResolvedValue({ items: [] });
   });
 
   it("renders onboarding and top tabs when list is empty", async () => {
     fetchRepairProjects.mockResolvedValue({
       projects: [],
-      counts: { all: 0, action: 0, active: 0, done: 0 },
+      counts: { all: 0, action: 0, active: 0, done: 0, archive: 0, trash: 0 },
     });
     renderWorkspace();
     expect(await screen.findByTestId("rt-empty")).toBeTruthy();
@@ -206,9 +217,35 @@ describe("RepairProjectsListWorkspace", () => {
     expect(await screen.findByTestId("rt-list")).toBeTruthy();
   });
 
+  it("shows all six filter chip counts from API", async () => {
+    fetchRepairProjects.mockResolvedValue({
+      counts: { all: 10, action: 2, active: 5, done: 3, archive: 4, trash: 1 },
+      projects: demoList().projects,
+    });
+    renderWorkspace();
+    await screen.findByTestId("rt-list");
+    expect(screen.getByRole("button", { name: /Все\s+10/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Ваш ход\s+2/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /В работе\s+5/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Сданы\s+3/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Архив\s+4/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Корзина\s+1/ })).toBeTruthy();
+  });
+
+  it("shows import on archive filter but hides in trash", async () => {
+    fetchRepairProjects.mockResolvedValue(demoList());
+    const user = userEvent.setup();
+    renderWorkspace();
+    await screen.findByTestId("rt-list");
+    await user.click(screen.getByRole("button", { name: /Архив/i }));
+    expect(screen.getByTestId("rt-import")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /Корзина/i }));
+    expect(screen.queryByTestId("rt-import")).toBeNull();
+  });
+
   it("shows empty filter message", async () => {
     fetchRepairProjects.mockResolvedValue({
-      counts: { all: 1, action: 0, active: 0, done: 1 },
+      counts: { all: 1, action: 0, active: 0, done: 1, archive: 0, trash: 0 },
       projects: [demoList().projects.find((p) => p.id === "pr-done")!],
     });
     const user = userEvent.setup();

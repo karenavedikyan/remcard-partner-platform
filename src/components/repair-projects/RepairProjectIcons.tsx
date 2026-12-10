@@ -92,6 +92,37 @@ export function RtIconListChecks(props: IconProps) {
 const ICONS: Record<string, ReactNode> = {
 "arrow-left": <><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></>,
   "arrow-right": <><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></>,
+  archive: (
+    <>
+      <rect width="20" height="5" x="2" y="3" rx="1" />
+      <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+      <path d="M10 12h4" />
+    </>
+  ),
+  "archive-restore": (
+    <>
+      <rect width="20" height="5" x="2" y="3" rx="1" />
+      <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+      <path d="M12 12v9" />
+      <path d="m9 15 3-3 3 3" />
+    </>
+  ),
+  "file-archive": (
+    <>
+      <path d="M10 12v-1" />
+      <path d="M10 18v-2" />
+      <path d="M10 7V6" />
+      <path d="M14 12v-1" />
+      <path d="M14 18v-2" />
+      <path d="M14 7V6" />
+      <path d="M18 12v-1" />
+      <path d="M18 18v-2" />
+      <path d="M18 7V6" />
+      <path d="M3 7h18" />
+      <path d="M6 7V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" />
+      <rect width="20" height="14" x="2" y="7" rx="2" />
+    </>
+  ),
   "check": <><path d="M20 6 9 17l-5-5" /></>,
   "home": <><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></>,
   "door-open": <><path d="M11 20H2" /><path d="M11 4.562v16.157a1 1 0 0 0 1.242.97L19 20V5.562a2 2 0 0 0-1.515-1.94l-4-1A2 2 0 0 0 11 4.561z" /><path d="M11 4H8a2 2 0 0 0-2 2v14" /><path d="M14 12h.01" /><path d="M22 20h-3" /></>,

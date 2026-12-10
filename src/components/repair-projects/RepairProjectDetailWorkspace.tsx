@@ -10,6 +10,7 @@ import { CreatedProjectBanner } from "@/components/repair-projects/CreatedProjec
 import { RepairProjectDetailSkeleton } from "@/components/repair-projects/RepairProjectDetailSkeleton";
 import { RepairProjectDetailTabs } from "@/components/repair-projects/detail/RepairProjectDetailTabs";
 import { RepairProjectHead } from "@/components/repair-projects/detail/RepairProjectHead";
+import { RepairProjectDetailLifecycleControls } from "@/components/repair-projects/lifecycle/RepairProjectDetailLifecycleControls";
 import { RepairProjectRouteActions } from "@/components/repair-projects/detail/RepairProjectRouteActions";
 import { RepairProjectRouteMap } from "@/components/repair-projects/detail/RepairProjectRouteMap";
 import { RepairProjectRoutePlanFact } from "@/components/repair-projects/detail/RepairProjectRoutePlanFact";
@@ -50,6 +51,7 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
   const tab = repairProjectTabFromParam(searchParams.get("tab"));
   useRepairProjectsSectionScroll(projectId, tab);
   const createdName = searchParams.get("created");
+  const sayParam = searchParams.get("say");
   const [data, setData] = useState<RepairProjectDetailResponse | null>(null);
   const [calc, setCalc] = useState<RepairCalculatorRef | null>(null);
   const [navigator, setNavigator] = useState<RepairNavigatorRef | null>(null);
@@ -124,6 +126,13 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
     }
   }, [createdName, projectId]);
 
+  useEffect(() => {
+    if (!sayParam) return;
+    setSayMessage(sayParam);
+    window.scrollTo({ top: 0, behavior: "auto" });
+    router.replace(repairProjectPath(projectId, tab), { scroll: false });
+  }, [sayParam, projectId, tab, router]);
+
   const setTab = (next: RepairProjectDetailTab) => {
     if (next === "calcs" && data && !data.viewer.isLead) {
       router.replace(repairProjectPath(projectId, "overview"), { scroll: false });
@@ -180,7 +189,18 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
       {showSkeleton ? <RepairProjectDetailSkeleton /> : null}
       {data && calc && navigator ? (
         <>
-          <RepairProjectHead r={data.r} calc={calc} />
+          <RepairProjectHead
+            r={data.r}
+            calc={calc}
+            lifecycleControls={
+              <RepairProjectDetailLifecycleControls
+                projectId={projectId}
+                detail={data}
+                onDetailChange={setData}
+                onSay={setSayMessage}
+              />
+            }
+          />
           <RepairProjectSay>{sayMessage}</RepairProjectSay>
           <RepairProjectDetailTabs
             tab={tab}

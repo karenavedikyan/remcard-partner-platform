@@ -99,13 +99,21 @@ async function buildRemcardFetchHeaders(options: FetchOptions): Promise<HeadersI
  */
 export async function remcardFetchBlob(
   path: string,
-  options: Omit<FetchOptions, "body"> = {},
+  options: Omit<FetchOptions, "body"> & { body?: unknown } = {},
 ): Promise<{ blob: Blob; filename: string | null }> {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const method = options.method ?? "GET";
+  const headers = await buildRemcardFetchHeaders({
+    ...options,
+    method: method === "GET" ? "GET" : method,
+    requireCsrf: method !== "GET" ? true : options.requireCsrf,
+  });
   const response = await fetch(`/api/remcard${normalizedPath}`, {
-    method: options.method ?? "GET",
+    method,
     credentials: "include",
     cache: "no-store",
+    headers,
+    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
   });
 
   if (!response.ok) {

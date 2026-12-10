@@ -15,6 +15,15 @@ import {
 import { CSRF_COOKIE, CSRF_HEADER } from "@/lib/csrf-constants";
 
 export const UPSTREAM_TIMEOUT_MS = 15_000;
+/** ZIP-импорт проекта до 50 МБ может дольше идти на upstream. */
+export const REPAIR_PROJECT_IMPORT_UPSTREAM_TIMEOUT_MS = 120_000;
+
+export function upstreamTimeoutMsForPath(method: string, pathname: string): number {
+  if (method.toUpperCase() === "POST" && pathname === "/api/pro/repair-projects/import") {
+    return REPAIR_PROJECT_IMPORT_UPSTREAM_TIMEOUT_MS;
+  }
+  return UPSTREAM_TIMEOUT_MS;
+}
 
 const SESSION_COOKIE = "remcard-token";
 const PRO_BRANCH_CONTEXT_COOKIE = "remcard-pro-branch";
@@ -219,6 +228,79 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
       pattern: /^\/api\/pro\/portfolio\/[\w-]+$/,
     },
     { methods: new Set(["GET", "POST"]), pattern: /^\/api\/pro\/repair-projects$/ },
+    { methods: new Set(["POST"]), pattern: /^\/api\/pro\/repair-projects\/bulk$/ },
+    { methods: new Set(["POST"]), pattern: /^\/api\/pro\/repair-projects\/import$/ },
+    { methods: new Set(["GET"]), pattern: /^\/api\/pro\/repair-projects\/transfers\/incoming$/ },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/repair-projects\/transfers\/[^/]+\/accept$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/repair-projects\/transfers\/[^/]+\/decline$/,
+    },
+    {
+      methods: new Set(["GET"]),
+      pattern: /^\/api\/pro\/repair-projects\/transfers\/link\/[^/]+$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/repair-projects\/transfers\/link\/[^/]+\/accept$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/repair-projects\/transfers\/link\/[^/]+\/decline$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference(?:\/|$)|estimate(?:\/|$)|bulk(?:\/|$)|rates(?:\/|$)|tasks(?:\/|$)|purchases(?:\/|$)|import(?:\/|$)|transfers(?:\/|$))[^/]+\/copy$/,
+    },
+    {
+      methods: new Set(["POST", "DELETE"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference(?:\/|$)|estimate(?:\/|$)|bulk(?:\/|$)|rates(?:\/|$)|tasks(?:\/|$)|purchases(?:\/|$)|import(?:\/|$)|transfers(?:\/|$))[^/]+\/transfer$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$|bulk$|rates$|tasks$|purchases$)[^/]+\/archive$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$|bulk$|rates$|tasks$|purchases$)[^/]+\/unarchive$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$|bulk$|rates$|tasks$|purchases$)[^/]+\/trash$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$|bulk$|rates$|tasks$|purchases$)[^/]+\/restore$/,
+    },
+    {
+      methods: new Set(["DELETE"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$|bulk$|rates$|tasks$|purchases$)[^/]+\/purge$/,
+    },
+    {
+      methods: new Set(["PATCH"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$|bulk$|rates$|tasks$|purchases$)[^/]+\/rights$/,
+    },
+    {
+      methods: new Set(["GET"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$|bulk$|rates$|tasks$|purchases$)[^/]+\/events$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference$|estimate$|bulk$|rates$|tasks$|purchases$)[^/]+\/export$/,
+    },
     {
       methods: new Set(["GET", "POST"]),
       pattern: /^\/api\/pro\/repair-projects\/rates$/,
@@ -585,7 +667,8 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
     },
     {
       methods: new Set(["GET"]),
-      pattern: /^\/api\/pro\/repair-projects\/(?!reference$|estimate$)[^/]+$/,
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference(?:\/|$)|estimate(?:\/|$)|bulk(?:\/|$)|rates(?:\/|$)|tasks(?:\/|$)|purchases(?:\/|$)|import(?:\/|$)|transfers(?:\/|$))[^/]+$/,
     },
     { methods: new Set(["GET", "POST"]), pattern: /^\/api\/pro\/partner-type\/switch$/ },
     { methods: new Set(["GET"]), pattern: /^\/api\/pro\/partner-taxonomy$/ },
@@ -1484,7 +1567,7 @@ export async function proxyRemcardRequest(
     headers,
     cache: "no-store",
     redirect: "manual",
-    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    signal: AbortSignal.timeout(upstreamTimeoutMsForPath(upperMethod, pathname)),
   };
 
   if (upperMethod !== "GET" && upperMethod !== "HEAD") {

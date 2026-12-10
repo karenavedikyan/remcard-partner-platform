@@ -105,6 +105,13 @@ describe("RepairProjectDetailWorkspace", () => {
     );
   });
 
+  it("shows say message from query and strips param", async () => {
+    search = `say=${encodeURIComponent("Проект загружен. Вы ведущий.")}`;
+    render(<RepairProjectDetailWorkspace projectId="cmxdibkpf0001215rfxcu1sfv" />);
+    expect(await screen.findByText("Проект загружен. Вы ведущий.")).toBeTruthy();
+    expect(replace).toHaveBeenCalledWith("/projects/cmxdibkpf0001215rfxcu1sfv", { scroll: false });
+  });
+
   it("shows created banner from query over project head", async () => {
     search = "created=Квартира+64";
     render(<RepairProjectDetailWorkspace projectId="cmxdibkpf0001215rfxcu1sfv" />);
