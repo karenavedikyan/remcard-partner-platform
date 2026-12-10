@@ -101,7 +101,11 @@ describe("RepairProjectDetailWorkspace", () => {
     expect(screen.getByTestId("rt-actions")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Добавить заказчика" })).toHaveAttribute(
       "href",
-      "/projects/fresh-project?tab=team",
+      "/projects/fresh-project?view=cust",
+    );
+    expect(screen.getByTestId("rt-head-cust-add")).toHaveAttribute(
+      "href",
+      "/projects/fresh-project?view=cust",
     );
   });
 

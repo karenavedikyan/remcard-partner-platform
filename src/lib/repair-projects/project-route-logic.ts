@@ -15,6 +15,7 @@ import {
   repairProjectStageProgressPercent,
 } from "@/lib/repair-projects/repair-project-progress-logic";
 import {
+  repairProjectCustomerViewPath,
   repairProjectPath,
   repairProjectStagePath,
   type RepairProjectStageTab,
@@ -69,6 +70,7 @@ export function repairProjectActionHref(projectId: string, act: string): string 
         : undefined;
     return repairProjectStagePath(projectId, stageL1Id, tab);
   }
+  if (act === "view:cust") return repairProjectCustomerViewPath(projectId, "overview");
   if (act === "tab:overview") return repairProjectPath(projectId, "overview");
   if (act === "tab:stages") return repairProjectPath(projectId, "stages");
   if (act === "tab:calcs") return repairProjectPath(projectId, "calcs");

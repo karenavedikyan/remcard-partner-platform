@@ -129,6 +129,7 @@ import {
 } from "@/lib/repair-projects/wizard-api";
 import type {
   CreateRepairProjectBody,
+  PatchRepairProjectBody,
   CreateRepairProjectResponse,
   RepairCalculatorRef,
   RepairEstimateRequest,
@@ -314,6 +315,16 @@ export async function fetchRepairProjectDetail(
   return remcardFetch<RepairProjectDetailResponse>(
     `/api/pro/repair-projects/${encodeURIComponent(id)}`,
     { signal: options?.signal },
+  );
+}
+
+export async function patchRepairProject(
+  projectId: string,
+  body: PatchRepairProjectBody,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `/api/pro/repair-projects/${encodeURIComponent(projectId)}`,
+    { method: "PATCH", body },
   );
 }
 

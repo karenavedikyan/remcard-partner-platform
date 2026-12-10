@@ -4,6 +4,7 @@ import path from "node:path";
 import { levelDeltaLabel, pluralCustomItems, pluralLevels } from "@/lib/repair-projects/format";
 import {
   buildCreatePayload,
+  buildPatchProjectCustomerBody,
   buildEstimateDepsKey,
   isLatestEstimateSeq,
   buildEstimateRequest,
@@ -97,6 +98,25 @@ describe("repair wizard mapper", () => {
     expect(shouldAutoAdvanceQuestion(cityQ, state.obj, calcStub.cities, false)).toBe(true);
     state.obj.city = "__custom__";
     expect(shouldAutoAdvanceQuestion(cityQ, state.obj, calcStub.cities, false)).toBe(false);
+  });
+
+  it("builds PATCH customer body for existing client on a project", () => {
+    const state = freshWizardState();
+    state.clientAppealId = "appeal-42";
+    state.address = "ул. Мира, 10";
+    state.start = "2027-01-01";
+    state.finish = "2027-06-01";
+    expect(buildPatchProjectCustomerBody(state, "Заявка · Иван")).toEqual({
+      address: "ул. Мира, 10",
+      workStartDate: "2027-01-01",
+      workFinishDate: "2027-06-01",
+      customer: {
+        mode: "existing",
+        kind: "person",
+        title: "Заявка · Иван",
+        members: [{ name: "Заявка · Иван", main: true }],
+      },
+    });
   });
 
   it("builds estimate request and create payload for existing client", () => {

@@ -38,6 +38,8 @@ type Props = {
   onAddress: (value: string) => void;
   onStart: (value: string) => void;
   onFinish: (value: string) => void;
+  /** На экране добавления заказчика к существующему проекту — без «Добавлю позже». */
+  hideLaterMode?: boolean;
 };
 
 export function WizardStepCustomer({
@@ -61,6 +63,7 @@ export function WizardStepCustomer({
   onAddress,
   onStart,
   onFinish,
+  hideLaterMode,
 }: Props) {
   const placeLabel = estimate.placeLabel || displayCityLabel(obj, calc.cities);
   const durationHint =
@@ -68,7 +71,7 @@ export function WizardStepCustomer({
   const modes: Array<[WizardCustomerMode, string]> = [
     ["existing", "Из моих клиентов"],
     ["new", "Новый заказчик"],
-    ["later", "Добавлю позже"],
+    ...(hideLaterMode ? [] : ([["later", "Добавлю позже"]] as Array<[WizardCustomerMode, string]>)),
   ];
 
   return (
