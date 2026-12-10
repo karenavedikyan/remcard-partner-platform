@@ -1,13 +1,33 @@
 import { describe, expect, it } from "vitest";
 import {
   canMutatePurchasesOnStage,
+  materialRequestPickSummary,
   purchaseRowSubtitle,
 } from "@/lib/repair-projects/purchase-logic";
 import type {
   RepairProjectRouteStage,
   RepairProjectViewer,
 } from "@/lib/repair-projects/detail-types";
-import type { PurchaseRow } from "@/lib/repair-projects/purchase-types";
+import type { MaterialRequestDto, PurchaseRow } from "@/lib/repair-projects/purchase-types";
+
+const baseRequest = (status: MaterialRequestDto["status"], lineKeys: string[]): MaterialRequestDto => ({
+  id: "req1",
+  number: "ЗМ-1",
+  status,
+  fulfillment: "delivery",
+  touched: status !== "draft",
+  brief: "",
+  needDate: null,
+  comment: null,
+  lines: lineKeys.map((key) => ({ key })),
+  sentSellerIds: [],
+  eventLog: [],
+  replies: [],
+  chosenReplyId: null,
+  sentAt: status === "draft" ? null : "2026-01-01T00:00:00.000Z",
+  publicToken: null,
+  linkRevoked: false,
+});
 
 const baseStage = (): RepairProjectRouteStage => ({
   id: "st1",
@@ -59,6 +79,19 @@ describe("canMutatePurchasesOnStage", () => {
   it("denies when stage done", () => {
     const st = { ...baseStage(), status: "done" as const };
     expect(canMutatePurchasesOnStage(viewer("lead", "m-lead"), st)).toBe(false);
+  });
+});
+
+describe("materialRequestPickSummary", () => {
+  it("draft shows selected count out of open purchases", () => {
+    const req = baseRequest("draft", ["a", "b", "c", "d", "e", "f"]);
+    expect(materialRequestPickSummary(req, 12)).toBe("Позиции: 6 из 12");
+  });
+
+  it("sent and later statuses show line count in the request only", () => {
+    const req = baseRequest("bought", ["a", "b", "c", "d", "e", "f"]);
+    expect(materialRequestPickSummary(req, 1)).toBe("6 позиций в заявке");
+    expect(materialRequestPickSummary(baseRequest("sent", ["x"]), 0)).toBe("1 позиция в заявке");
   });
 });
 
