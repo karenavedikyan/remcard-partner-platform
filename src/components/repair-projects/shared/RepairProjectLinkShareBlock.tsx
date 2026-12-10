@@ -3,7 +3,6 @@
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { CopyButton } from "@/components/ui/CopyButton";
-import { copyToClipboard } from "@/components/ui/copyToClipboard";
 
 type Props = {
   publicUrl: string;
@@ -54,16 +53,17 @@ export function RepairProjectLinkShareBlock({
           copiedLabel="Скопировано"
           variant="primary"
           value={publicUrl}
+          resolveValue={async () => {
+            const existing = publicUrl.trim();
+            if (existing) return existing;
+            if (!onEnsureUrl) throw new Error("Ссылка ещё не создана");
+            const url = (await onEnsureUrl())?.trim() ?? "";
+            if (!url) throw new Error("Не удалось создать ссылку");
+            return url;
+          }}
           disabled={busy}
           data-testid={testIdCopy}
-          copyFn={async (text) => {
-            let url = text.trim() || publicUrl;
-            if (!url && onEnsureUrl) url = (await onEnsureUrl()) ?? "";
-            if (!url) return false;
-            const result = await copyToClipboard(url);
-            if (result !== "error") onCopied?.();
-            return result !== "error";
-          }}
+          onCopied={() => onCopied?.()}
         />
         <RtButton type="button" disabled={busy} onClick={() => void shareViaMessenger()}>
           <RtIconByName name="send" />

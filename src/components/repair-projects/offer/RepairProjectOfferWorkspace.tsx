@@ -12,7 +12,6 @@ import { useRepairProjectsSectionScroll } from "@/lib/repair-projects/useRepairP
 import { RtDialog } from "@/components/repair-projects/RtDialog";
 import { RtPill } from "@/components/repair-projects/RtPill";
 import { CopyButton } from "@/components/ui/CopyButton";
-import { copyToClipboard } from "@/components/ui/copyToClipboard";
 import { offerStr } from "@/lib/repair-projects/offer-null";
 import { RemcardApiError, remcardFetch } from "@/lib/api-client";
 import {
@@ -150,15 +149,15 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
   const publicUrl =
     offer.publicToken && !offer.tokenRevokedAt ? offerPublicUrl(offer.publicToken) : "";
 
-  const ensureSend = async (via: string): Promise<boolean> => {
+  const ensureSend = async (via: string): Promise<string | null> => {
     if (!projectHasCustomer(r.customer)) {
       setSayMessage("Сначала добавьте заказчика в проект");
-      return false;
+      return null;
     }
     if (!hasAck) {
       if (!ackDraft) {
         setAckErr(true);
-        return false;
+        return null;
       }
       await patchRepairProjectOfferProfile({ offerAck: true });
       const prof = await fetchRepairProjectOfferProfile();
@@ -169,13 +168,16 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
       await postRepairProjectOfferSend(projectId, { via });
       const refreshed = await fetchRepairProjectOffer(projectId);
       applyOffer(refreshed);
+      const token = refreshed.offer.publicToken;
+      const url =
+        token && !refreshed.offer.tokenRevokedAt ? offerPublicUrl(token) : null;
       if (via === "copy") setSayMessage("Ссылка на предложение скопирована.");
       else if (via === "pdf") setSayMessage(null);
       else setSayMessage("Предложение отправлено. Ответ заказчика придёт в уведомлениях.");
-      return true;
+      return url;
     } catch (caught) {
       setSayMessage(caught instanceof RemcardApiError ? caught.message : "Не удалось отправить КП");
-      return false;
+      return null;
     } finally {
       setBusy(false);
     }
@@ -183,12 +185,15 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
 
   const resolvePublicLink = async (): Promise<string> => {
     if (publicUrl) return publicUrl;
-    const ok = await ensureSend("link");
-    if (!ok) return "";
-    const refreshed = await fetchRepairProjectOffer(projectId);
-    applyOffer(refreshed);
-    if (!refreshed.offer.publicToken || refreshed.offer.tokenRevokedAt) return "";
-    return offerPublicUrl(refreshed.offer.publicToken);
+    return (await ensureSend("link")) ?? "";
+  };
+
+  const resolvePublicUrlForCopy = async (): Promise<string> => {
+    const existing = publicUrl.trim();
+    if (existing) return existing;
+    const url = await ensureSend("copy");
+    if (!url) throw new Error("Не удалось создать ссылку на предложение");
+    return url;
   };
 
   const shareViaMessenger = async () => {
@@ -729,24 +734,9 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
                       copiedLabel="Скопировано"
                       variant="primary"
                       value={publicUrl}
+                      resolveValue={resolvePublicUrlForCopy}
                       disabled={busy}
                       data-testid="rt-link-copy"
-                      copyFn={async (text) => {
-                        let url = text.trim() || publicUrl;
-                        if (!url) {
-                          const ok = await ensureSend("copy");
-                          if (!ok) return false;
-                          const refreshed = await fetchRepairProjectOffer(projectId);
-                          applyOffer(refreshed);
-                          url =
-                            refreshed.offer.publicToken && !refreshed.offer.tokenRevokedAt
-                              ? offerPublicUrl(refreshed.offer.publicToken)
-                              : "";
-                          if (!url) return false;
-                        }
-                        const result = await copyToClipboard(url);
-                        return result !== "error";
-                      }}
                     />
                     <RtButton type="button" disabled={busy} onClick={() => void shareViaMessenger()}>
                       <RtIconByName name="send" />
