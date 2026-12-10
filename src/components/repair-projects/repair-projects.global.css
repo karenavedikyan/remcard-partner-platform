@@ -1392,16 +1392,19 @@
   .rt-kp-table .s{white-space:normal;padding-left:6px}
   .rt-kp-two{grid-template-columns:1fr;gap:18px}
   .rt-kp-two>div{padding:14px}
-  .rt-kp-rc{grid-template-columns:1fr;padding:16px;gap:16px}
-  .rt-kp-rc-head{flex-direction:column;align-items:flex-start;gap:8px}
-  .rt-kp-rc ul{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .rt-kp-rc-qr{grid-template-columns:auto minmax(0,1fr);justify-items:start;text-align:left;column-gap:12px;align-items:center}
-  .rt-kp-qr{grid-row:1/3;width:64px!important;height:64px!important}
-  .rt-kp-rc-qr small{align-self:end}
-  .rt-kp-rc-qr b{align-self:start;overflow-wrap:anywhere}
+  .rt-kp-rc{grid-template-columns:auto minmax(0,1fr) auto;gap:12px 16px;padding:12px 16px;align-items:center}
+  .rt-kp-rc>p{font-size:12px;line-height:1.45;color:var(--kp-muted);min-width:0;max-width:none}
+  .rt-kp-rc>p b{color:var(--kp-ink)}
+  .rt-kp-rc-qr{display:flex;flex-direction:row;align-items:center;gap:10px;text-align:left;justify-items:start;flex-shrink:0}
+  .rt-kp-rc-qr>span{display:grid;gap:1px;min-width:0}
+  .rt-kp-qr{width:52px!important;height:52px!important;flex-shrink:0}
   .rt-kp-foot{flex-direction:column;align-items:flex-start;gap:12px}
   .rt-kp-made{text-align:left;align-items:flex-start}
   .rt-kp-table tfoot .is-total td{font-size:16px}
+}
+@container rt-kp-host (max-width:480px){
+  .rt-kp-rc{grid-template-columns:1fr;gap:10px;padding:12px}
+  .rt-kp-rc-qr{flex-wrap:wrap}
 }
 @media (max-width:640px){
   .rt-kp{padding-top:28px}
@@ -1413,13 +1416,8 @@
   .rt-kp-chips{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding-top:14px}
   .rt-kp-table .n{width:32px}
   .rt-kp-two>div{padding:14px}
-  .rt-kp-rc{grid-template-columns:1fr;padding:16px;gap:16px}
-  .rt-kp-rc-head{flex-direction:column;align-items:flex-start;gap:8px}
-  .rt-kp-rc ul{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .rt-kp-rc-qr{grid-template-columns:auto minmax(0,1fr);justify-items:start;text-align:left;column-gap:12px;align-items:center}
-  .rt-kp-qr{grid-row:1/3;width:64px!important;height:64px!important}
-  .rt-kp-rc-qr small{align-self:end}
-  .rt-kp-rc-qr b{align-self:start;overflow-wrap:anywhere}
+  .rt-kp-rc{grid-template-columns:1fr;padding:12px;gap:10px}
+  .rt-kp-rc-qr{flex-wrap:wrap}
   .rt-kp-made{align-items:flex-start}
 }
 @media print{
