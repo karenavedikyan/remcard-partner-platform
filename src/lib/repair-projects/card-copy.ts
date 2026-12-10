@@ -1,4 +1,5 @@
 import { formatIsoDateRu, formatRub, moneyShort } from "@/lib/repair-projects/format";
+import { repairProjectTrashDaysLeftLabel } from "@/lib/repair-projects/lifecycle-logic";
 import type { RepairProjectCard, RepairProjectState } from "@/lib/repair-projects/types";
 
 export type RepairProjectStatePill = {
@@ -72,6 +73,15 @@ export function repairProjectStatePill(project: RepairProjectCard): RepairProjec
 
 export function repairProjectShowsYourMove(project: RepairProjectCard): boolean {
   return project.state !== "done" && project.myMoves > 0;
+}
+
+export function repairProjectCardLifecyclePill(
+  project: RepairProjectCard,
+): RepairProjectStatePill | null {
+  const trashLabel = repairProjectTrashDaysLeftLabel(project.daysLeft);
+  if (trashLabel) return { label: trashLabel, tone: "" };
+  if (project.archivedAt) return { label: "В архиве", tone: "" };
+  return null;
 }
 
 export function filterRepairProjects(

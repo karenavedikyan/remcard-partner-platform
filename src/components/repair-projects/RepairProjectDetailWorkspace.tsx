@@ -10,6 +10,7 @@ import { CreatedProjectBanner } from "@/components/repair-projects/CreatedProjec
 import { RepairProjectDetailSkeleton } from "@/components/repair-projects/RepairProjectDetailSkeleton";
 import { RepairProjectDetailTabs } from "@/components/repair-projects/detail/RepairProjectDetailTabs";
 import { RepairProjectHead } from "@/components/repair-projects/detail/RepairProjectHead";
+import { RepairProjectDetailLifecycleControls } from "@/components/repair-projects/lifecycle/RepairProjectDetailLifecycleControls";
 import { RepairProjectRouteActions } from "@/components/repair-projects/detail/RepairProjectRouteActions";
 import { RepairProjectRouteMap } from "@/components/repair-projects/detail/RepairProjectRouteMap";
 import { RepairProjectRoutePlanFact } from "@/components/repair-projects/detail/RepairProjectRoutePlanFact";
@@ -180,7 +181,18 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
       {showSkeleton ? <RepairProjectDetailSkeleton /> : null}
       {data && calc && navigator ? (
         <>
-          <RepairProjectHead r={data.r} calc={calc} />
+          <RepairProjectHead
+            r={data.r}
+            calc={calc}
+            lifecycleControls={
+              <RepairProjectDetailLifecycleControls
+                projectId={projectId}
+                detail={data}
+                onDetailChange={setData}
+                onSay={setSayMessage}
+              />
+            }
+          />
           <RepairProjectSay>{sayMessage}</RepairProjectSay>
           <RepairProjectDetailTabs
             tab={tab}

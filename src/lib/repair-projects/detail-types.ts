@@ -213,6 +213,10 @@ export type RepairProjectRoute = {
   actions: RepairProjectAction[];
   planFactTotal?: RepairProjectPlanFactTotal;
   showPurchasesTab?: boolean;
+  archivedAt?: string | null;
+  deletedAt?: string | null;
+  purgeAt?: string | null;
+  downloadForWorkers?: boolean;
 };
 
 export type RepairProjectViewer = {
