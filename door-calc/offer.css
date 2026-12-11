@@ -44,8 +44,12 @@ tr{break-inside:avoid}
 .ft{margin-top:10px;font-size:10px;color:var(--muted);display:flex;justify-content:space-between}
 @page{size:A4;margin:0}
 .rcb{display:inline-flex;align-items:center;gap:8px;text-align:left}.rcb__t{display:grid;line-height:1.1}.rcb__t b{font-size:17px;font-weight:800;letter-spacing:-.03em;color:var(--ink)}.rcb__t b span{color:var(--brand)}.rcb__t small{font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.01em}
+.sign{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:18px;font-size:12px;color:var(--muted)}
 @media print{html,body{background:#fff;height:296mm;overflow:hidden}.screen{display:none}main{margin:0;padding:0;display:block}.page{box-shadow:none;width:auto;min-height:auto;height:296mm;overflow:hidden}}
 @media(max-width:900px){.screen{position:static;width:auto}main{margin-left:0;padding:8px;overflow:auto;justify-content:flex-start}}
+@media screen and (max-width:900px){.page{zoom:var(--fit,1)}}
 
 html.framed .edit,html.framed .back,html.framed .demo{display:none}
 html.framed .screen__bar{justify-content:flex-end}
+
+@media print{.page[data-doc=sheet],.page[data-doc=kp]{height:auto;overflow:visible}}

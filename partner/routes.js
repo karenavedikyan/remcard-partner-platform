@@ -151,7 +151,7 @@ function seedRoutes() {
         photos: [["Обмазка, первый слой", 1, "L2-8-1", "process", "04.12"], ["Лента в углах и манжеты", 1, "L2-8-1", "hidden", "05.12"], ["Второй слой, заход на стены", 0, "L2-8-1", "hidden", "05.12"]].map(([t, show, step, cat, date]) => ({ id: id("p"), title: t, show: !!show, step, cat, date })),
         fund: [{ id: id("f"), work: "Штукатурка и стяжка", who: "Бригада «Север»", sum: 86000, paid: 0 }] }),
       mkStage("L1-9", { start: "16.01", finish: "12.02", tasks: [{ ...task("Плитка в санузле и на кухне", "Бригада «Север»", 0), work: "tile" }, { ...task("Ламинат и плинтус", ME, 0), work: "floor" }, { ...task("Покраска стен", ME, 0), work: "walls" }], fund: [{ id: id("f"), work: "Плитка", who: "Бригада «Север»", sum: 46000, paid: 0 }] }),
-      mkStage("L1-10", { start: "13.02", finish: "22.02", works: ["doors", "light", "fixtures"], tasks: [task("Установка дверей", ME, 0), task("Светильники и розетки", "Павел Нестеров", 0)] }),
+      mkStage("L1-10", { start: "13.02", finish: "22.02", works: ["doors", "light", "fixtures"], tasks: [{ ...task("Установка дверей", ME, 0), work: "doors" }, { ...task("Светильники и розетки", "Павел Нестеров", 0), work: "light" }] }),
       mkStage("L1-11", { start: "23.02", finish: "28.02", tasks: [task("Приёмка с заказчиком", ME, 0), task("Финальная уборка", ME, 0)] }),
     ],
     calcs: [
@@ -346,7 +346,7 @@ function renderList(s) {
   const live = s.routes.filter((r) => !r.archived && !r.deleted), arch = s.routes.filter((r) => r.archived && !r.deleted), bin = s.routes.filter((r) => r.deleted);
   const counts = { all: live.length, action: live.filter(myMove).length, active: live.filter((r) => r.state !== "done").length, done: live.filter((r) => r.state === "done").length, archive: arch.length, trash: bin.length };
   const shown = s.filter === "trash" ? bin : s.filter === "archive" ? arch : live.filter((r) => s.filter === "all" || (s.filter === "active" && r.state !== "done") || (s.filter === "action" && myMove(r)) || (s.filter === "done" && r.state === "done"));
-  return `<div class="rt-toolbar rt-listbar"><div class="rt-chips" role="group" aria-label="Фильтр проектов">${[["all", "Все"], ["action", "Ваш ход"], ["active", "В работе"], ["done", "Сданы"], ["archive", "Архив"], ["trash", "Корзина"]].map(([k, l]) => `<button type="button" class="rt-chip" aria-pressed="${s.filter === k}" data-rt-action="filter:${k}">${l} <b>${counts[k]}</b></button>`).join("")}</div>
+  return `${s.selMode || s.filter === "trash" || s.filter === "archive" ? "" : transferCards(s)}<div class="rt-toolbar rt-listbar"><div class="rt-chips" role="group" aria-label="Фильтр проектов">${[["all", "Все"], ["action", "Ваш ход"], ["active", "В работе"], ["done", "Сданы"], ["archive", "Архив"], ["trash", "Корзина"]].map(([k, l]) => `<button type="button" class="rt-chip" aria-pressed="${s.filter === k}" data-rt-action="filter:${k}">${l} <b>${counts[k]}</b></button>`).join("")}</div>
     <div class="row">${s.filter === "trash" ? "" : btn(s.selMode ? `${ic("check")} Готово` : ic("pencil"), "sel-mode", s.selMode ? "rt-selmode is-on" : "icon", `data-testid="rt-sel-mode" aria-pressed="${!!s.selMode}" title="Выбрать проекты" aria-label="Выбрать проекты"`)}${s.filter === "trash" ? "" : btn(ic("upload"), "import-ask", "icon", 'data-testid="rt-import" title="Загрузить проект из файла" aria-label="Загрузить проект из файла"')}${btn(`${ic("plus")} Создать проект`, "new", "primary", 'data-testid="rt-new"')}</div></div>
   ${s.draft && !s.selMode && s.filter !== "trash" && s.filter !== "archive" ? draftRow(s.draft) : ""}
   ${s.selMode || s.filter === "trash" || s.filter === "archive" ? "" : live.filter((r) => r.incoming).map((r) => `<div class="notice rt-note rt-incoming" data-testid="rt-incoming-${r.id}">${ic("send")}<span><b>${esc(r.incoming.from)} передаёт вам проект «${esc(r.name)}».</b> Вы станете ведущим, когда примете его.</span>${btn("Посмотреть", `xfer-in:${r.id}`, "rt-btn-sm", 'data-testid="rt-incoming-open"')}</div>`).join("")}
@@ -1507,7 +1507,7 @@ function tabStages(s, r) {
 }
 function calcRow(c) {
   const [l, tone] = CALC_STATUS[c.status];
-  return `<div class="rt-row rt-calcrow" data-testid="rt-calc-${c.id}"><div class="rt-row-main"><button type="button" class="rt-link" data-rt-action="calc:${c.id}">${esc(calcTitle(c))}</button><small>${stageById(c.stage).name} · ${SOURCE[c.source]} · версия ${c.version}</small></div>
+  return `<div class="rt-row rt-calcrow" data-testid="rt-calc-${c.id}"><div class="rt-row-main"><button type="button" class="rt-link" data-rt-action="calc:${c.id}">${esc(calcTitle(c))}</button><small>${stageById(c.stage).name} · ${c.door === "calc" ? "Калькулятор дверей" : c.door === "linked" ? "Заказ монтажника" : SOURCE[c.source]} · версия ${c.version}</small></div>
     <strong class="rt-sum">${rub(calcSum(c))}</strong>${pill(l, tone)}${showToggle(c.show, `calc-show:${c.id}`)}</div>`;
 }
 function tabCalcs(s, r) {
@@ -1607,6 +1607,99 @@ function stageNext(r, st, compact = false) {
 }
 
 /* ───────── Этап ───────── */
+/* ───────── Двери в проекте (стр. 175, блок 5 сервиса установки) ─────────
+   В этапе с работой «Двери» ведущий проекта видит одну карточку «Установка дверей»:
+   расчёт из калькулятора дверей (товары — в материалы сметы, услуги — в работы), исполнитель
+   (я сам, мастер из команды, партнёр-установщик) либо заказ монтажника, принятый в проект.
+   Вид исполнителя и подписи — те же классы, что в карточке заказа службы сервиса (partner/orders.css). */
+const DJ_PARTNERS = [
+  { id: "pz", name: "Павел Жуков", post: "монтажник", color: "#7a5cc8", phone: "+7 918 400-20-20", pay: { v: 2000, u: "door" } },
+  { id: "dy", name: "Салон «Двери Юга»", post: "служба сервиса", color: "#2f7d6b", phone: "+7 861 200-30-40", pay: { v: 60, u: "pct" } },
+];
+const DJ_EX = { wait: ["ждёт ответа", ""], ok: ["принял", "ok"], no: ["отклонил", "warn"] };
+const hasDoors = (st) => st.works.includes("doors");
+const doorOf = (st) => st.door || (st.door = { calc: null, ex: null, linked: null });
+const djTasks = (st) => st.tasks.filter((t) => t.work === "doors");
+const djTeamWho = (st) => djTasks(st).map((t) => t.who).find((w) => w && w !== ME) || "";
+const djPaySum = (c, p) => (p && p.v ? (p.u === "pct" ? Math.round(((c?.svc || 0) * p.v) / 100) : p.v * (c?.n || 1)) : 0);
+const djPayBasis = (c, p) => (p && p.v ? (p.u === "pct" ? `${p.v} % от суммы услуг` : `${rub(p.v)} за проём × ${c?.n || 1}`) : "согласуете с исполнителем");
+const djOpen = (n) => `${n} ${plural(n, "проём", "проёма", "проёмов")}`;
+const djCust = (r) => (r.customer?.members?.find((m) => m.main) || r.customer?.members?.[0])?.name || r.customer?.title || "";
+let djOrg = "specialist";
+const djCalcHref = (r, st) => `../door-calc/wizard.html?ctx=lk&${djOrg === "company" ? "as=svc&org=company" : "as=inst"}&mode=both&prj=${encodeURIComponent(st.id)}&client=${encodeURIComponent(djCust(r))}&addr=${encodeURIComponent(r.address || "")}`;
+const djPerson = (m, sub) => `<div class="or-person"><span class="or-ava" style="--c:${m.color || "var(--ink)"}">${esc(initials(String(m.name).replace(/[«»"]/g, "")))}</span><span class="or-person-t"><strong>${esc(m.name)}</strong><small>${esc(sub)}</small></span></div>`;
+const transfersOf = (s) => s.transfers || (s.transfers = s.routes.some((r) => r.id === "r1" && leads(r)) ? [{ id: "tr1", from: "Павел Жуков", post: "монтажник", color: "#7a5cc8", phone: "+7 918 400-20-20", no: 41, client: "Семён Рогов", addr: "Краснодар, ул. Зиповская, 12, кв. 84", work: "Установка 4 дверей", n: 4, svc: 24000, when: "пн, 15 февраля, 10:00", status: "Замер сделан", photos: 3, pay: "direct", routeId: "r1" }] : []);
+const djPayNote = (x) => (x.pay === "foreman"
+  ? `Оплата через вас: клиент платит вам, после завершения в кошельке появится запись «Оплата работ исполнителю» на ${rub(x.svc)}.`
+  : "Оплачивается отдельно: клиент платит монтажнику напрямую. В деньги проекта заказ не входит.");
+function applyDoorCalc(r, st, c) {
+  const n = (v) => Math.max(0, Math.round(Number(v) || 0)), d = doorOf(st);
+  const m = { n: n(c.n), goods: n(c.goods), svc: n(c.svc), total: n(c.total), work: String(c.work || "").slice(0, 80) };
+  if (!m.n || !m.total) return false;
+  r.calcs = r.calcs.filter((x) => !(x.door === "calc" && x.stage === st.id));
+  const calc = mkCalc({ title: `Двери: ${m.work || djOpen(m.n)}`, work: "doors", stage: st.id, source: "manual", door: "calc", lines: [...(m.goods ? [{ k: "m", name: "Двери, погонаж и фурнитура", unit: "компл.", qty: 1, price: m.goods }] : []), ...(m.svc ? [{ k: "w", name: `Установка и доп. работы · ${djOpen(m.n)}`, unit: "услуга", qty: 1, price: m.svc }] : [])] });
+  r.calcs.push(calc); d.calc = { ...m, calcId: calc.id };
+  if (d.ex) d.ex.sum = djPaySum(d.calc, d.ex.pay);
+  return true;
+}
+function transferCards(s) {
+  const list = transfersOf(s);
+  return list.length ? `<div class="rt-dj-in" data-testid="rt-transfers">${list.map((x) => `<section class="panel or-card rt-dj rt-dj--in" data-testid="rt-transfer"><div class="or-card-head"><h3>${ic("share-2")} Вам передают заказ</h3>${pill("ждёт вашего решения", "accent")}</div>
+    ${djPerson({ name: x.from, color: x.color }, `партнёр · ${x.post}`)}
+    <p class="rt-dj-what"><strong>${esc(x.work)}</strong><span>${esc(x.client)} · ${esc(x.addr)}</span></p>
+    <div class="row">${btn("Посмотреть и принять", `dj-in:${x.id}`, "primary", 'data-testid="rt-transfer-open"')}</div></section>`).join("")}</div>` : "";
+}
+function doorJob(r, st) {
+  const d = doorOf(st), c = d.calc, x = d.ex, L = d.linked, locked = st.status === "done";
+  const head = (label, tone) => `<div class="or-card-head"><h3>${ic("door-open")} Установка дверей</h3>${pill(label, tone)}</div>`;
+  if (L) return `<section class="panel or-card rt-dj" data-testid="rt-door-job" data-door-state="linked">${head("ведёт монтажник", "good")}
+    ${djPerson({ name: L.from, color: L.color }, `партнёр · ${L.post} · заказ № ${L.no}`)}
+    <dl class="or-dl"><div><dt>Работа</dt><dd>${esc(L.work)}</dd></div><div><dt>Дата</dt><dd>${esc(L.when)}</dd></div><div><dt>Статус заказа</dt><dd>${esc(L.status)}</dd></div><div><dt>Услуги</dt><dd>${rub(L.svc)}</dd></div><div><dt>Фото</dt><dd>${L.photos}</dd></div></dl>
+    <p class="or-exnote" data-testid="rt-door-pay">${ic(L.pay === "foreman" ? "wallet" : "info")}<span>${djPayNote(L)}</span></p>
+    <div class="row"><a class="btn" href="tel:${esc(L.phone.replace(/[^+\d]/g, ""))}">${ic("phone")} Позвонить</a>${btn("Отвязать от проекта", `dj-unlink:${st.id}`, "", 'data-testid="rt-door-unlink"')}</div>
+    <p class="or-hint">${ic("lock")} Монтажник ведёт заказ у себя. Дата, статус и фото обновляются здесь сами. Остальной проект и смету он не видит.</p></section>`;
+  if (!c) return `<section class="panel or-card rt-dj" data-testid="rt-door-job" data-door-state="none">${head("нет расчёта", "")}
+    <p class="muted">Замер и расчёт делаются в калькуляторе дверей. Клиент и адрес возьмутся из проекта, расчёт попадёт в смету.</p>
+    ${locked ? "" : `<div class="row"><a class="btn" href="${djCalcHref(r, st)}" data-testid="rt-door-calc-open">${ic("calculator")} Рассчитать двери</a></div>`}</section>`;
+  const team = !x ? djTeamWho(st) : "";
+  const exec = x ? (() => { const m = x.link ? { name: x.name, color: "" } : DJ_PARTNERS.find((p) => p.id === x.id), [label, cls] = DJ_EX[x.state];
+      return `<div class="rt-dj-exec" data-testid="rt-door-exec" data-exec="partner"><div class="or-card-head">${djPerson(m, x.link ? "приглашён по ссылке" : `партнёр · ${m.post}`)}<span class="pill ${cls}" data-testid="rt-door-ex-state">${x.state === "ok" ? `${ic("check")} ` : ""}${label}</span></div>
+        <dl class="or-dl"><div data-testid="rt-door-ex-pay"><dt>Оплата исполнителю<small class="muted">${esc(djPayBasis(c, x.pay))}</small></dt><dd>${x.sum ? rub(x.sum) : "—"}</dd></div><div><dt>Оплату услуг принимает</dt><dd>${x.payer === "inst" ? "исполнитель на месте" : "вы"}</dd></div>${x.date ? `<div><dt>Дата установки</dt><dd>${esc(x.date.split("-").reverse().join("."))}</dd></div>` : ""}</dl>
+        ${x.state === "wait" ? `<div class="row">${btn("Напомнить", "dj-remind", "", 'data-testid="rt-door-remind"')}${btn("Отозвать", `dj-cancel:${st.id}`, "", 'data-testid="rt-door-cancel"')}</div><div class="or-terms-demo" role="group" aria-label="Демонстрация ответа исполнителя"><span class="or-eyebrow">Ответ исполнителя · демо</span><div class="row">${btn("Принял", `dj-demo:${st.id}:ok`, "", 'data-testid="rt-door-demo-ok"')}${btn("Отклонил", `dj-demo:${st.id}:no`, "", 'data-testid="rt-door-demo-no"')}</div></div>`
+          : `<div class="row">${x.state === "ok" && m.phone ? `<a class="btn" href="tel:${esc(m.phone.replace(/[^+\d]/g, ""))}">${ic("phone")} Позвонить</a>` : ""}${btn(x.state === "no" ? `${ic("user-check")} Поручить другому` : "Сменить", `dj-exec:${st.id}`, "", 'data-testid="rt-door-exec-open"')}</div>`}
+        <p class="or-hint">${ic("wallet")} У исполнителя это заказ в разделе «Заказы». После завершения в кошельке появится запись «${x.payer === "inst" ? "Вознаграждение за заказ" : "Оплата работ исполнителю"}».</p></div>`; })()
+    : `<div class="rt-dj-exec" data-testid="rt-door-exec" data-exec="${team ? "team" : "me"}"><div class="or-card-head">${team ? djPerson({ name: team }, "моя команда · оплата в фонде оплаты мастерам") : `<span class="rt-dj-me"><strong>Устанавливаю сам</strong><small>Можно поручить мастеру из команды или партнёру-установщику.</small></span>`}${locked ? "" : btn(team ? "Сменить" : "Изменить", `dj-exec:${st.id}`, "", 'data-testid="rt-door-exec-open"')}</div></div>`;
+  return `<section class="panel or-card rt-dj" data-testid="rt-door-job" data-door-state="calc">${head("расчёт готов", "good")}
+    <dl class="or-dl"><div data-testid="rt-door-sum"><dt>${esc(c.work || djOpen(c.n))}<small class="muted">в смете проекта</small></dt><dd>${rub(c.total)}</dd></div>
+      ${c.goods ? `<div class="or-sub"><dt>Товары → материалы</dt><dd>${rub(c.goods)}</dd></div>` : ""}${c.svc ? `<div class="or-sub"><dt>Услуги → работы</dt><dd>${rub(c.svc)}</dd></div>` : ""}</dl>
+    <div class="row">${btn("Открыть в смете", `calc:${c.calcId}`, "", 'data-testid="rt-door-calc-view"')}${locked ? "" : `<a class="btn" href="${djCalcHref(r, st)}" data-testid="rt-door-calc-open">${ic("calculator")} Пересчитать</a>`}</div>
+    <h4 class="rt-dj-sub">Кто устанавливает</h4>${exec}</section>`;
+}
+function djExecDialog(r, st) {
+  const d = doorOf(st), c = d.calc, x = d.ex, team = djTeamWho(st), cur = x ? "partner" : team ? "team" : "me";
+  const opt = (v, t, sub) => `<label class="or-opt or-opt-s"><input type="radio" name="exec" value="${v}" ${cur === v ? "checked" : ""} data-testid="rt-dj-exec-${v}"><span><strong>${t}</strong><small>${sub}</small></span></label>`;
+  return `<form class="stack rt-dialog rt-dj-form" data-rt-form="dj-exec:${st.id}" data-testid="rt-dj-form">
+    <fieldset class="or-fs"><legend>Исполнитель</legend>${opt("me", "Я сам", "Работа остаётся за вами.")}${opt("team", "Мастер из моей команды", "Оплата — в фонде оплаты мастерам, кошелёк не участвует.")}${opt("partner", "Партнёр-установщик", "У него это будет заказ в разделе «Заказы». Расчёт между вами — в кошельке.")}</fieldset>
+    <div class="rt-dj-team stack">${r.team.length ? `<label class="field">Кому<select name="who" data-testid="rt-dj-who">${r.team.map((m) => `<option ${m.name === team ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select></label>${r.scope === "whole" ? `<label class="field">Сумма в фонд оплаты, ₽<input name="fund" inputmode="numeric" placeholder="Можно внести позже"></label>` : ""}` : `<p class="muted">В команде проекта пока никого нет. Добавьте мастера на вкладке «Команда».</p>`}</div>
+    <div class="rt-dj-partner stack"><fieldset class="or-fs"><legend>Кому</legend><p class="small muted" data-testid="rt-dj-hint">В списке — ваши партнёры, которые устанавливают двери. Найти других: Партнёры → специализация «Двери».</p><div class="rt-dj-list">${DJ_PARTNERS.map((p, n) => `<label class="or-opt or-opt-s"><input type="radio" name="partner" value="${p.id}" ${(x && !x.link ? x.id === p.id : n === 0) ? "checked" : ""} data-testid="rt-dj-partner-${p.id}"><span><strong>${esc(p.name)}</strong><small>${esc(p.post)} · по условиям сотрудничества: ${esc(djPayBasis(c, p.pay))} = ${rub(djPaySum(c, p.pay))}</small></span></label>`).join("")}
+      <label class="or-opt or-opt-s"><input type="radio" name="partner" value="__link" ${x?.link ? "checked" : ""} data-testid="rt-dj-partner-link"><span><strong>Установщика нет в RemCard</strong><small>Отправите ссылку. Оплату согласуете, когда он примет приглашение.</small></span></label></div>
+      <label class="field rt-dj-linkname">Имя установщика<input name="linkname" maxlength="60" placeholder="Например, Сергей, двери" autocomplete="off"></label></fieldset>
+      <fieldset class="or-fs"><legend>Кому клиент платит за услуги</legend><div class="or-chips"><label class="or-chip"><input type="radio" name="payer" value="me" ${x?.payer === "inst" ? "" : "checked"}><span>Мне</span></label><label class="or-chip"><input type="radio" name="payer" value="inst" ${x?.payer === "inst" ? "checked" : ""} data-testid="rt-dj-payer-inst"><span>Исполнителю</span></label></div></fieldset>
+      <label class="field">Дата установки<input type="date" name="date" value="${esc(x?.date || "")}"></label>
+      <p class="or-hint">${ic("lock")} Исполнитель увидит замер, расчёт услуг, адрес и клиента. Остальной проект и смету он не видит.</p></div>
+    <div class="rt-dialog-foot"><button type="button" class="btn" data-action="close-dialog">Отмена</button><button type="submit" class="btn primary" data-testid="rt-dj-save">Сохранить</button></div></form>`;
+}
+function djAcceptDialog(s, x) {
+  const mine = s.routes.filter((r) => leads(r) && r.state !== "done");
+  return `<form class="stack rt-dialog rt-dj-form" data-rt-form="dj-accept:${x.id}" data-testid="rt-dj-accept-form">
+    ${djPerson({ name: x.from, color: x.color }, `партнёр · ${x.post} · заказ № ${x.no}`)}
+    <dl class="or-dl"><div><dt>Работа</dt><dd>${esc(x.work)}</dd></div><div><dt>Клиент</dt><dd>${esc(x.client)}</dd></div><div><dt>Адрес</dt><dd class="rt-dj-wrap">${esc(x.addr)}</dd></div><div><dt>Дата</dt><dd>${esc(x.when)}</dd></div><div><dt>Услуги</dt><dd>${rub(x.svc)}</dd></div></dl>
+    <label class="field">В какой проект<select name="route" data-testid="rt-dj-route">${mine.map((r) => `<option value="${r.id}" ${r.id === x.routeId ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select>${mine.some((r) => r.id === x.routeId) ? `<small class="rt-dj-match">${ic("check")} Адрес и клиент совпали с этим проектом.</small>` : ""}</label>
+    <p class="or-exnote" data-testid="rt-dj-accept-pay">${ic(x.pay === "foreman" ? "wallet" : "info")}<span>${djPayNote(x)} Так выбрал монтажник при передаче.</span></p>
+    <p class="or-hint">${ic("info")} Заказ встанет в этап «Оборудование» блоком «Установка дверей». Вы увидите замер, расчёт, дату, статус и фото. Монтажник продолжит вести заказ у себя.</p>
+    <div class="rt-dialog-foot"><button type="button" class="btn" data-rt-action="dj-reject:${x.id}" data-testid="rt-dj-reject">Отклонить</button><button type="submit" class="btn primary" data-testid="rt-dj-accept">${ic("check")} Принять</button></div></form>`;
+}
+
 function renderStage(s) {
   const r = routeOf(s), st = r?.stages.find((x) => x.id === s.stageId);
   if (!st) { s.view = "route"; return renderRoute(s); }
@@ -1640,6 +1733,7 @@ function renderStage(s) {
     ${next}
     <div class="row rt-head-cta">${next ? "" : cta}${lead && st.status !== "done" ? btn(`${ic("user-plus")} Поручить`, `assign:${st.id}`, "", 'data-testid="rt-stage-assign"') : ""}</div>
   </section>
+  ${lead && hasDoors(st) ? doorJob(r, st) : ""}
   <div class="rt-tabwrap"><div class="tabs proc-tabs rt-tabs" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" aria-selected="${s.stageTab === k}" class="${s.stageTab === k ? "selected" : ""}" data-rt-action="stage-tab:${k}" data-testid="rt-stage-tab-${k}">${t}</button>`).join("")}</div></div>
   <section class="panel stack" data-testid="rt-stage-body-${s.stageTab}">${body}</section>`;
 }
@@ -1675,9 +1769,9 @@ function renderCalc(s) {
   };
   const mat = calcSum(c, "m"), total = calcSum(c);
   return `${back(`${r.name} · Расчёты`, "route-calcs")}
-  <section class="panel rt-head" data-testid="rt-calc-page"><div class="rt-head-top"><div><h2>${esc(calcTitle(c))}</h2><small>${stageById(c.stage).name} · версия ${c.version}${manual ? (c.replaced ? " · расчёт заменён своим" : " · калькулятора для этой работы нет") : ""}</small></div><div class="rt-head-pills">${pill(l, tone)}</div></div>
+  <section class="panel rt-head" data-testid="rt-calc-page"><div class="rt-head-top"><div><h2>${esc(calcTitle(c))}</h2><small>${stageById(c.stage).name} · версия ${c.version}${c.door === "calc" ? " · из калькулятора дверей" : c.door === "linked" ? " · заказ монтажника" : manual ? (c.replaced ? " · расчёт заменён своим" : " · калькулятора для этой работы нет") : ""}</small></div><div class="rt-head-pills">${pill(l, tone)}</div></div>
     ${manual ? "" : `<div class="tabs proc-tabs rt-seg" role="group" aria-label="Способ расчёта"><button type="button" class="${!own ? "selected" : ""}" data-rt-action="calc-mode:calc" data-testid="rt-mode-calc" ${locked ? "disabled" : ""}>${ic("calculator")} По калькулятору</button><button type="button" class="${own ? "selected" : ""}" data-rt-action="calc-mode:own" data-testid="rt-mode-own" ${locked ? "disabled" : ""}>${ic("pencil")} Свой расчёт</button></div>`}
-    <p class="muted">${locked ? "Расчёт согласован заказчиком. Строки закрыты от правок." : manual ? "Внесите материалы и работы вручную. Цены работ можно взять из «Моих расценок»." : own ? "Меняйте количество и цену в любой строке, добавляйте свои строки или замените расчёт целиком. Изменённые строки подсвечены, рядом видно значение калькулятора." : "Количество и цены посчитал калькулятор по данным ниже. Если считаете иначе, включите «Свой расчёт»."}</p>
+    <p class="muted">${locked ? "Расчёт согласован заказчиком. Строки закрыты от правок." : c.door === "calc" ? "Расчёт сделан в калькуляторе дверей: товары попали в материалы, услуги — в работы. Чтобы изменить замер или модель, пересчитайте двери в этапе. Свои строки можно добавить здесь." : c.door === "linked" ? "Сумма услуг из заказа монтажника. Она обновляется, когда монтажник меняет расчёт." : manual ? "Внесите материалы и работы вручную. Цены работ можно взять из «Моих расценок»." : own ? "Меняйте количество и цену в любой строке, добавляйте свои строки или замените расчёт целиком. Изменённые строки подсвечены, рядом видно значение калькулятора." : "Количество и цены посчитал калькулятор по данным ниже. Если считаете иначе, включите «Свой расчёт»."}</p>
     ${c.comment ? note(esc(c.comment), "message-circle") : ""}
   </section>
   ${inputs}
@@ -1789,9 +1883,38 @@ function rateImportPanel(s) {
     <small class="muted">${cnt("err") ? "Строки с ошибкой не загрузятся: поправьте их в файле и загрузите снова. " : ""}Расценки, которых нет в файле, останутся как есть.</small>
     <div class="row rt-imp-acts">${ok ? btn(`${ic("check")} Загрузить ${ok} ${plural(ok, "позицию", "позиции", "позиций")}`, "rate-import-apply", "primary", 'data-testid="rt-rate-import-apply"') : ""}${btn(ok ? "Отмена" : "Закрыть", "rate-import-cancel", "", 'data-testid="rt-rate-import-cancel"')}</div></div>`;
 }
-function renderRates(s) {
+/* ───────── Готовый набор «Установка дверей» (стр. 182) ─────────
+   Те же работы и цены, что в калькуляторе дверей (door-calc/services.js). Пустая цена — работа попадает в расчёт без цены. */
+const DOOR_SET = [
+  ["Замер", [["measure", "Замер проёмов", "выезд", 500]]],
+  ["Установка дверей", [["inst_swing", "Межкомнатная распашная", "проём", 4500], ["inst_double", "Двустворчатая", "проём", 9000], ["inst_slide", "Купе", "проём", 6000], ["inst_hidden", "Скрытая", "проём", 8000], ["inst_entry", "Входная", "проём", 5000], ["portal", "Проём без двери (портал)", "проём", 3000]]],
+  ["Доборы, наличники, фурнитура", [["dobor", "Монтаж доборов", "проём", 1000], ["nal", "Монтаж наличников", "сторона", 500], ["hinge", "Врезка петель", "дверь", 600], ["lock", "Врезка замка", "шт", 600], ["handle", "Установка ручки", "шт", 300], ["sill", "Установка порога", "шт", 500]]],
+  ["Доп. работы", [["demont", "Демонтаж старой двери", "проём", 800], ["widen", "Расширение проёма", "проём", ""], ["narrow", "Сужение проёма", "проём", 1500, true], ["trim", "Подрезка полотна", "шт", 700]]],
+  ["Выезды", [["trip", "Выезд за город", "выезд", 1000], ["lift", "Подъём без лифта", "этаж", 200]]],
+];
+const seedDoorSet = (filled) => ({ prices: Object.fromEntries(DOOR_SET.flatMap(([, rows]) => rows.map(([k, , , p]) => [k, filled ? p : ""]))), from: Object.fromEntries(DOOR_SET.flatMap(([, rows]) => rows.filter((x) => filled && x[4]).map(([k]) => [k, true]))), high: true, pct: 1, top: 2000, dbl: true });
+const doorSetOf = (s, config) => { if (s.doorSet === undefined) s.doorSet = config.install ? seedDoorSet(!config.empty) : null; return s.doorSet; };
+function renderDoorSet(s, config) {
+  const d = doorSetOf(s, config);
+  if (!d) return `<div class="rt-set-offer" data-testid="rt-door-offer"><span class="rt-ico">${ic("door-open")}</span><span class="rt-integ-text"><strong>Готовый набор «Установка дверей»</strong><small>Замер, установка, доборы, фурнитура, выезды. Работы уже перечислены, остаётся вписать свои цены.</small></span>${btn(`${ic("plus")}<span>Добавить набор</span>`, "door-add", "", 'data-testid="rt-door-add"')}</div>`;
+  const all = DOOR_SET.flatMap(([, rows]) => rows), auto = (k) => k === "inst_double" && d.dbl;
+  const val = (k) => (auto(k) ? (d.prices.inst_swing === "" ? "" : d.prices.inst_swing * 2) : d.prices[k]);
+  const done = all.filter(([k]) => val(k) !== "").length;
+  const row = ([k, name, unit]) => `<div class="rt-door-row" data-testid="rt-door-row"><span class="rt-door-name"><strong>${esc(name)}</strong><small>за ${esc(unit)}${auto(k) ? " · две установки" : ""}</small></span>
+    <span class="rt-door-price"><button type="button" class="rt-chip rt-door-from" data-rt-action="door-from:${k}" aria-pressed="${d.from[k] ? "true" : "false"}" aria-label="Цена «от», ${esc(name)}" ${auto(k) || val(k) === "" ? "disabled" : ""}>от</button><input class="rt-num" inputmode="decimal" value="${val(k)}" placeholder="в расчёте" data-rt-door="${k}" aria-label="Цена, ${esc(name)}" ${auto(k) ? "disabled" : ""}></span></div>`;
+  return `<section class="panel stack rt-door" data-testid="rt-door-set"><div class="row between"><h3>Установка дверей</h3><small data-testid="rt-door-count">цены указаны: ${done} из ${all.length}</small></div>
+    <p class="muted">Из этих цен собирается расчёт в калькуляторе дверей. Пустая цена: работа попадёт в расчёт без цены, впишете на месте. «От»: клиент увидит «от 1 500 ₽».</p>
+    ${DOOR_SET.map(([title, rows]) => `<div class="rt-door-sec"><h4>${esc(title)}</h4>${rows.map(row).join("")}</div>`).join("")}
+    <div class="rt-door-sec rt-door-rules" data-testid="rt-door-rules"><h4>Правила</h4>
+      <label class="rt-check"><input type="checkbox" data-rt-door-rule="high" ${d.high ? "checked" : ""}><span>Надбавка за высоту: + <input class="rt-num rt-door-mini" inputmode="decimal" value="${d.pct}" data-rt-door-rule="pct" aria-label="Процент надбавки" ${d.high ? "" : "disabled"}> % к установке за каждый сантиметр полотна выше <input class="rt-num rt-door-mini rt-door-mm" inputmode="numeric" value="${d.top}" data-rt-door-rule="top" aria-label="Высота полотна, мм" ${d.high ? "" : "disabled"}> мм</span></label>
+      <label class="rt-check"><input type="checkbox" data-rt-door-rule="dbl" ${d.dbl ? "checked" : ""}><span>Двустворчатая дверь считается как две установки</span></label>
+      <p class="rt-door-note">${ic("info")}<span>Доп. работы отмечаются галочкой в замере проёма и сами попадают в расчёт.</span></p></div>
+    <div class="row between rt-door-foot"><a class="btn" href="${config.calcHref || "../door-calc/wizard.html?ctx=lk&as=inst"}" data-testid="rt-door-calc">${ic("calculator")}<span>Открыть калькулятор</span></a><button type="button" class="linkbtn" data-rt-action="door-del">Убрать набор</button></div></section>`;
+}
+
+function renderRates(s, config) {
   const rq = s.integReq;
-  return `<section class="panel stack" data-testid="rt-rates"><div class="row between"><h3>Мои расценки</h3><small>${s.rates.length} ${plural(s.rates.length, "позиция", "позиции", "позиций")}</small></div>
+  return `${renderDoorSet(s, config)}<section class="panel stack" data-testid="rt-rates"><div class="row between"><h3>Мои расценки</h3><small>${s.rates.length} ${plural(s.rates.length, "позиция", "позиции", "позиций")}</small></div>
     <p class="muted">Ваши цены на работы. Они подставляются в расчёты вместо цен калькулятора. Заказчик видит только цены в смете, которую вы ему отправили.</p>
     <div class="rt-import" data-testid="rt-rate-import"><span class="rt-ico">${ic("file-spreadsheet")}</span><div class="rt-import-text"><strong>Много позиций? Загрузите таблицей</strong><small>Скачайте шаблон, впишите работы и цены в Excel и загрузите файл. До загрузки покажем, что добавится и где ошибки.</small></div>
       <div class="rt-import-acts"><a class="btn rt-btn-sm" href="./assets/remcard-rascenki-shablon.xlsx" download="RemCard-rascenki-shablon.xlsx" data-testid="rt-rate-template">${ic("download")}<span>Шаблон Excel</span></a><label class="btn primary rt-btn-sm rt-file">${ic("upload")}<span>Загрузить таблицу</span><input type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-rt-rate-file data-testid="rt-rate-file"></label></div>
@@ -1809,13 +1932,21 @@ function renderRates(s) {
 }
 
 /* ───────── Вход ───────── */
+/* Набор «Установка дверей» вне раздела «Проекты»: расценки службы сервиса магазина и компании (стр. 203). */
+export function renderDoorRates(config) {
+  ic = config.icon || ic;
+  const s = ws(config.key, !!config.empty);
+  if (s.doorSet == null && !s.doorSetSeeded) { s.doorSet = seedDoorSet(!config.empty); s.doorSetSeeded = true; }
+  return `<div class="stack rt-section" data-rt-scope="door" data-testid="rt-door-scope">${renderDoorSet(s, { ...config, install: true })}</div>`;
+}
 export function renderRoutes(config) {
+  djOrg = String(config.key).split(":")[0] === "company" ? "company" : "specialist";
   ic = config.icon || ic;
   const s = ws(config.key, config.empty);
   let body;
   if (s.top === "tasks") body = renderTasks(s);
   else if (s.top === "buys") body = renderBuys(s);
-  else if (s.top === "rates") body = renderRates(s);
+  else if (s.top === "rates") body = renderRates(s, config);
   else body = s.view === "new" && s.wizard ? renderWizard(s, config.key) : s.view === "cust" && s.wizard ? custScreen(s) : s.view === "offer" ? offerScreen(s, config.key) : s.view === "request" ? requestScreen(s, config.key) : s.view === "route" ? renderRoute(s) : s.view === "stage" ? renderStage(s) : s.view === "calc" ? renderCalc(s) : renderList(s);
   const deep = s.top === "routes" && s.view !== "list";
   return `<div class="stack rt-section" data-testid="routes-section" data-rt-view="${s.top === "routes" ? s.view : s.top}" data-rt-page="${s.top !== "routes" ? s.top : s.view === "route" ? s.tab : s.view === "request" && s.reqView === "replies" ? "replies" : s.view}">${deep ? "" : topTabs(s)}${body}</div>`;
@@ -1859,7 +1990,8 @@ export function routesHome(config) {
   const stat = (n, label, attr) => `<button type="button" class="rt-hm-stat" ${attr}><strong>${n}</strong><span>${label}</span></button>`;
   const row = (x, waiting) => `<button type="button" class="rt-hm-row${waiting ? " is-wait" : ""}" data-rt-action="${go(x)}"><span class="rt-hm-dot">${ic(waiting ? "hourglass" : "circle-dot")}</span><span class="rt-hm-row-text"><strong>${short(x.a.text)}</strong><small>${esc(x.r.name)}${!waiting && x.a.tag && /срок/i.test(x.a.tag) ? ` · <b>${esc(x.a.tag.toLowerCase())}</b>` : ""}</small></span>${ic("chevron-right")}</button>`;
   const leadRow = ([n, what]) => `<button type="button" class="rt-hm-row" data-action="nav:clients"><span class="rt-hm-dot">${ic("user-round")}</span><span class="rt-hm-row-text"><strong>Новое обращение: ${n}</strong><small>${what}</small></span>${ic("chevron-right")}</button>`;
-  const items = [...mine.slice(1).map((x) => row(x)), ...HOME_LEADS.map(leadRow)], shown = s.homeAll ? items : items.slice(0, 4);
+  const inRow = (x) => `<button type="button" class="rt-hm-row" data-rt-action="home-open" data-testid="rt-home-transfer"><span class="rt-hm-dot">${ic("share-2")}</span><span class="rt-hm-row-text"><strong>${esc(x.from)} передаёт вам заказ: ${esc(x.work)}</strong><small>${esc(x.client)} · ждёт вашего решения</small></span>${ic("chevron-right")}</button>`;
+  const items = [...transfersOf(s).map(inRow), ...mine.slice(1).map((x) => row(x)), ...HOME_LEADS.map(leadRow)], shown = s.homeAll ? items : items.slice(0, 4);
   const route = (r) => { const cur = currentStage(r), k = r.stages.indexOf(cur) + 1, p = routeProgress(r), pace = routePace(r);
     return `<button type="button" class="rt-hm-route" data-testid="rt-home-route" data-rt-action="${cur.status === "todo" ? `home-go:${r.id}:tab:overview` : `home-go:${r.id}:stage:${cur.id}:tasks`}"><span class="rt-hm-route-top"><strong>${esc(r.name)}</strong><b>${p}%</b></span><span class="rt-bar rt-bar--thin" role="img" aria-label="Готово ${p}%"><span style="width:${p}%"></span></span><small>Этап ${k} из ${r.stages.length} · ${esc(stageById(cur.id)?.name || cur.id)}${pace ? ` · ${pace.label.replace(/^./, (c) => c.toLowerCase())}` : ""}</small></button>`; };
   return `<div class="rt-home rt-hm" data-testid="rt-home">
@@ -1887,16 +2019,20 @@ export function routesClientBlock(config, clientName) {
   return `<section class="panel stack rt-client" data-testid="rt-client-block"><div class="row between"><h3>Проекты клиента</h3>${btn(`${ic("plus")} Создать проект`, `home-new:${esc(clientName)}`, "rt-btn-sm")}</div>
     ${list.map((r) => `<div class="rt-row"><div class="rt-row-main"><button type="button" class="rt-link" data-rt-action="home-go:${r.id}:tab:overview">${esc(r.name)}</button><small>${esc(r.role)} · ${STATE[r.state][0]} · ${routeProgress(r)}%</small></div><strong class="rt-sum">${routeTotal(r) ? rub(routeTotal(r)) : ""}</strong></div>`).join("") || '<p class="muted">Проектов с этим клиентом пока нет. Создайте проект, чтобы сделать расчёт и вести ремонт по этапам.</p>'}</section>`;
 }
-export function primeRoutesView(key, view) {
+export function primeRoutesView(key, view, extra = {}) {
   const s = ws(key, false);
   s.top = "routes"; s.view = "list"; s.wizard = null;
+  /* Демо: вариант передачи заказа монтажника с оплатой через прораба (rt_tr_pay=foreman). */
+  if (extra.trPay === "foreman") transfersOf(s).forEach((x) => { x.pay = "foreman"; });
   const r1 = s.routes.find((r) => r.id === "r1") || s.routes[0];
   if (!r1) return;
   const open = (tab) => { s.view = "route"; s.routeId = r1.id; s.tab = tab; };
   if (view === "new") { s.view = "new"; s.wizard = newWizard(); }
   else if (["overview", "stages", "calcs", "buy", "team", "money", "files"].includes(view)) open(view);
   else if (view === "buys") { s.top = "buys"; s.buyShow = "todo"; s.buyRoute = ""; s.buyStage = ""; }
-  else if (view === "stage") { open("stages"); s.view = "stage"; s.stageId = "L1-7"; s.stageTab = "tasks"; }
+  else if (view === "stage") { open("stages"); s.view = "stage"; s.stageId = r1.stages.some((x) => x.id === extra.stage) ? extra.stage : "L1-7"; s.stageTab = "tasks";
+    const st = r1.stages.find((x) => x.id === s.stageId);
+    if (st && hasDoors(st) && extra.calc) { let c = null; try { c = JSON.parse(extra.calc); } catch (_) { c = null; } if (c) applyDoorCalc(r1, st, c); } }
   else if (view === "calc") { open("calcs"); s.view = "calc"; s.calcId = (r1.calcs.find((c) => c.calc === "tile") || r1.calcs[0])?.id; }
   else if (view === "offer") { open("calcs"); s.view = "offer"; if (!r1.offer) r1.offer = newOffer({ date: "06.11.2026", status: "approved", okDate: "08.11.2026", touched: true, sentTotal: estTotal(r1.estimate), note: "Начать можем 10 ноября. Черновые материалы закупаю со скидкой партнёра.", log: [{ text: "Согласовано заказчиком: Семён Рогов", t: "08.11.2026" }, { text: "Отправлено в кабинет RemCard", t: "06.11.2026" }] }); }
   else if (view === "request") { open("stages"); s.view = "request"; s.stageId = "L1-7"; s.reqView = "form"; s.reqFrom = "stage"; }
@@ -1912,7 +2048,7 @@ export function hydrateRoutes(config) {
   if (bound) return;
   bound = true;
   const cur = () => ws(config.key(), config.empty());
-  const active = () => !!document.querySelector('[data-testid="routes-section"], [data-testid="rt-home"], [data-testid="rt-today"], [data-testid="rt-client-block"], dialog[open] .rt-dialog');
+  const active = () => !!document.querySelector('[data-testid="routes-section"], [data-rt-scope], [data-testid="rt-home"], [data-testid="rt-today"], [data-testid="rt-client-block"], dialog[open] .rt-dialog');
   /* Переход на следующий экран: экран всегда начинается сверху, новое содержимое въезжает, полоса вопросов доезжает до нового значения. */
   const enter = (dir, prevBar) => {
     const sec = document.querySelector('[data-testid="routes-section"]'), wz = sec?.querySelector('[data-testid="rt-wizard"], .rt-wizard-sub');
@@ -2120,6 +2256,15 @@ export function hydrateRoutes(config) {
     const rest = el.dataset.rtAction.slice(name.length + 1);
     const s = cur(), r = routeOf(s);
     switch (name) {
+      case "dj-in": { const x = transfersOf(s).find((t) => t.id === a); return x ? config.openDialog("Принять заказ в проект", djAcceptDialog(s, x)) : null; }
+      case "dj-reject": { const x = transfersOf(s).find((t) => t.id === a); s.transfers = transfersOf(s).filter((t) => t.id !== a); config.closeDialog(); rerender(); return say(`Передача отклонена.${x ? ` ${x.from} получит уведомление, заказ останется у него.` : ""}`); }
+      case "dj-exec": { const st = r?.stages.find((x) => x.id === a); return st ? config.openDialog("Кто устанавливает двери", djExecDialog(r, st)) : null; }
+      case "dj-remind": return say("Напоминание отправлено исполнителю.");
+      case "dj-cancel": { const st = r?.stages.find((x) => x.id === a); if (st) doorOf(st).ex = null; rerender(); return say("Поручение отозвано. Исполнитель получил уведомление."); }
+      case "dj-demo": { const st = r?.stages.find((x) => x.id === a), x = st && doorOf(st).ex; if (x) x.state = b === "ok" ? "ok" : "no"; rerender(); return say(b === "ok" ? "Исполнитель принял заказ. Он ведёт его у себя в «Заказах»." : "Исполнитель отклонил заказ. Поручите другому."); }
+      case "dj-unlink": { const st = r?.stages.find((x) => x.id === a), L = st && doorOf(st).linked; if (!L) return null;
+        return config.openDialog("Отвязать заказ от проекта", `<div class="stack rt-dialog" data-testid="rt-dj-unlink-dialog"><p>Заказ № ${L.no} останется у монтажника, а в проекте блок «Установка дверей» освободится. ${esc(L.from)} получит уведомление.</p><div class="rt-dialog-foot"><button type="button" class="btn" data-action="close-dialog">Отмена</button>${btn("Отвязать", `dj-unlink-ok:${st.id}`, "primary", 'data-testid="rt-door-unlink-ok"')}</div></div>`); }
+      case "dj-unlink-ok": { const st = r?.stages.find((x) => x.id === a), L = st && doorOf(st).linked; if (L) { doorOf(st).linked = null; r.calcs = r.calcs.filter((x) => !(x.door === "linked" && x.stage === st.id)); } config.closeDialog(); rerender(); return say("Заказ отвязан от проекта. Он остался у монтажника."); }
       case "top": s.top = a; s.view = "list"; return rerender(true);
       case "filter": s.filter = a; return rerender();
       case "dl-allow": { const x = s.routes.find((q) => q.id === a); if (!x) return null; x.allowDl = !x.allowDl; logEvt(x, x.allowDl ? "Разрешил исполнителям скачивать проект" : "Запретил исполнителям скачивать проект"); rerender(); return say(x.allowDl ? "Исполнители могут скачивать версию «Для заказчика»." : "Скачивание для исполнителей отключено."); }
@@ -2400,6 +2545,9 @@ export function hydrateRoutes(config) {
       case "calc-send": { const cc = calcOf(s, r); cc.status = "sent"; cc.show = true; cc.comment = ""; rerender(); return say(!leads(r) ? `Расчёт передан ${leadDat(r)}. Он включит его в общую смету.` : r.customer ? "Расчёт отправлен заказчику. Он может согласовать его или попросить правки." : "Расчёт готов к отправке. Добавьте заказчика на вкладке «Команда»."); }
       case "send-estimate": { r.calcs.forEach((cc) => { if (cc.show && cc.status === "draft") cc.status = "sent"; }); if (r.state === "draft") r.state = "waiting"; rerender(); return say(!leads(r) ? `Смета передана ${leadDat(r)}. Передача сохранена как версия.` : r.customer ? "Смета отправлена заказчику. Отправка сохранена как версия." : "Добавьте заказчика, чтобы отправить смету."); }
       case "rate-del": s.rates = s.rates.filter((q) => q.id !== a); return rerender();
+      case "door-add": s.doorSet = seedDoorSet(false); rerender(); return say("Набор добавлен. Впишите свои цены.");
+      case "door-del": s.doorSet = null; return rerender();
+      case "door-from": if (s.doorSet) { s.doorSet.from[a] = !s.doorSet.from[a]; } return rerender();
       case "rate-import-demo": s.rateErr = ""; s.rateImport = { file: "расценки-пример.xlsx", rows: rateAnalyze(s, RATE_DEMO), all: false }; return rerender();
       case "rate-import-all": s.rateImport.all = !s.rateImport.all; return rerender();
       case "rate-import-cancel": s.rateImport = null; return rerender();
@@ -2428,7 +2576,7 @@ export function hydrateRoutes(config) {
 
   document.addEventListener("change", (e) => {
     const t = e.target;
-    if (!active() || !t.closest?.('[data-testid="routes-section"], .rt-dialog')) return;
+    if (!active() || !t.closest?.('[data-testid="routes-section"], [data-rt-scope], .rt-dialog')) return;
     if ("rtImportFile" in (t.dataset || {})) { const f = t.files?.[0], d = t.closest(".rt-dialog"); const n = d?.querySelector("[data-rt-import-name]"); if (n) n.textContent = f ? `${f.name} · ${Math.max(1, Math.round(f.size / 1024))} КБ` : "Версия «Полная», до 50 МБ"; const b = d?.querySelector('[data-testid="rt-import-yes"]'); if (b) b.disabled = !f; return; }
     if ("rtAssignWork" in (t.dataset || {})) { t.form?.querySelectorAll("[data-rt-who-works]").forEach((x) => x.classList.toggle("is-cur", x.dataset.rtWhoWorks.split(" ").includes(t.value))); t.form?.querySelectorAll("[data-rt-assign-tasks] [data-step]").forEach((x) => { x.hidden = x.dataset.step !== t.value; }); return; }
     if (t.name === "who" && t.closest(".rt-assign")) { t.closest("[data-rt-who-list]")?.classList.remove("is-err"); if (t.value === "__link") t.form.querySelector('[name="linkname"]')?.focus({ preventScroll: true }); return; }
@@ -2509,6 +2657,8 @@ export function hydrateRoutes(config) {
     if ("rtOfferTo" in t.dataset && w) { const v = t.value; if (v === "new") w.custMode = "new"; else if (v === "none") w.custMode = "later"; else { w.custMode = "existing"; w.client = v.slice(7); } return rerender(); }
     if (t.dataset.rtExec) { const x = execOf(s, config.key()); x[t.dataset.rtExec] = t.value.trim(); if (!x.legal) x.inn = ""; return rerender(); }
     if (t.dataset.rtOffer) { const c = offerCtx(s, config.key()); if (!c) return; const k = t.dataset.rtOffer; if (k === "note") { c.o.note = t.value; return; } c.o[k] = t.type === "checkbox" ? t.checked : +t.value; return rerender(); }
+    if (t.dataset.rtDoor && s.doorSet) { const v = String(t.value).replace(/\s/g, "").replace(",", "."); s.doorSet.prices[t.dataset.rtDoor] = v === "" ? "" : Math.max(0, Math.round(+v || 0)); if (v === "") s.doorSet.from[t.dataset.rtDoor] = false; rerender(); return say("Расценка сохранена."); }
+    if (t.dataset.rtDoorRule && s.doorSet) { const k = t.dataset.rtDoorRule; if (t.type === "checkbox") s.doorSet[k] = t.checked; else s.doorSet[k] = Math.max(0, +String(t.value).replace(",", ".") || 0); return rerender(); }
     if (t.dataset.rtRate) { s.rates.find((q) => q.id === t.dataset.rtRate).price = Math.max(0, +String(t.value).replace(",", ".") || 0); return say("Расценка сохранена."); }
     if (t.dataset.rtCalcInput) { const c = calcOf(s, r); c.inputs[t.dataset.rtCalcInput] = t.tagName === "SELECT" ? t.value : Math.max(0, +String(t.value).replace(",", ".") || 0); return rerender(); }
     if (t.dataset.rtLine) {
@@ -2565,6 +2715,28 @@ export function hydrateRoutes(config) {
     if (!f) return;
     e.preventDefault();
     const s = cur(), r = routeOf(s), st = stageOf(s, r), d = Object.fromEntries(new FormData(f)), kind = f.dataset.rtForm, n = (v) => Math.max(0, +String(v || "").replace(/\s/g, "").replace(",", ".") || 0);
+    if (kind.startsWith("dj-accept:")) { const x = transfersOf(s).find((t) => t.id === kind.split(":")[1]), to = s.routes.find((q) => q.id === d.route);
+      if (!x || !to) return config.closeDialog();
+      let target = to.stages.find((q) => q.id === "L1-10");
+      if (!target) { target = mkStage("L1-10", { works: ["doors"] }); to.stages.push(target); to.stages.sort((p, q) => RT_STAGES.findIndex((m) => m.id === p.id) - RT_STAGES.findIndex((m) => m.id === q.id)); }
+      else if (!hasDoors(target)) target.works.push("doors");
+      const { id: _, routeId: __, ...rest } = x; doorOf(target).linked = rest; doorOf(target).ex = null;
+      if (x.pay === "foreman") to.calcs.push(mkCalc({ title: `${x.work} · ${x.from}`, work: "doors", stage: "L1-10", source: "manual", door: "linked", lines: [{ k: "w", name: x.work, unit: "услуга", qty: 1, price: x.svc }] }));
+      s.transfers = transfersOf(s).filter((t) => t.id !== x.id); s.view = "stage"; s.routeId = to.id; s.tab = "stages"; s.stageId = "L1-10"; s.stageTab = "tasks";
+      config.closeDialog(); rerender(true); return say(`Заказ принят в проект. ${x.from} получил уведомление и продолжает вести заказ у себя.`); }
+    if (kind.startsWith("dj-exec:")) { const target = r.stages.find((x) => x.id === kind.split(":")[1]); if (!target) return config.closeDialog();
+      const dj = doorOf(target), tasks = djTasks(target);
+      if (d.exec === "team") { if (!d.who) return say("В команде проекта пока никого нет.");
+        dj.ex = null; if (!tasks.length) target.tasks.push({ ...task("Установка дверей", d.who, 0), work: "doors" }); else tasks.forEach((t) => { if (!t.done) t.who = d.who; }); target.resp.doors = d.who;
+        if (n(d.fund)) target.fund.push({ id: id("f"), work: "Установка дверей", who: d.who, sum: Math.round(n(d.fund)), paid: 0 });
+        config.closeDialog(); rerender(); return say(`Поручено: ${d.who}. Он увидит задачу в своём кабинете.${n(d.fund) ? " Сумма внесена в фонд оплаты." : ""}`); }
+      if (d.exec === "partner") { const link = d.partner === "__link", p = DJ_PARTNERS.find((x) => x.id === d.partner);
+        if (link && !d.linkname?.trim()) { f.querySelector('[name="linkname"]')?.focus(); return say("Укажите имя установщика — так он будет подписан в проекте."); }
+        if (!link && !p) return say("Выберите исполнителя.");
+        const pay = link ? null : p.pay; dj.ex = { id: link ? "" : p.id, link, name: link ? d.linkname.trim() : p.name, state: "wait", pay, sum: djPaySum(dj.calc, pay), payer: d.payer === "inst" ? "inst" : "me", date: d.date || "" };
+        tasks.forEach((t) => { if (!t.done) t.who = ME; }); delete target.resp.doors;
+        config.closeDialog(); rerender(); return say(link ? "Ссылка для установщика готова. Когда он примет приглашение, заказ появится у него." : `Поручение отправлено: ${p.name}. Он увидит его у себя в заказах.`); }
+      dj.ex = null; tasks.forEach((t) => { if (!t.done) t.who = ME; }); delete target.resp.doors; config.closeDialog(); rerender(); return say("Установка дверей остаётся за вами."); }
     if (kind === "task") { if (!d.title?.trim()) return; st.tasks.push({ ...task(d.title.trim(), d.who || ME, 0), ...(d.step ? { step: d.step } : {}), ...(d.sub ? { sub: d.sub } : {}) }); if (d.step) s.stepOpen = { ...(s.stepOpen || {}), [d.step]: true }; rerender(); if (f.dataset.rtStepAdd !== undefined) document.querySelector(`[data-rt-step-add="${f.dataset.rtStepAdd}"] input[name=title]`)?.focus({ preventScroll: true }); return say(`Задача добавлена: «${d.title.trim()}».`); }
     if (kind.startsWith("fact:")) { const [, fsid, ftop, fsub] = kind.split(":"), target = r.stages.find((x) => x.id === fsid);
       if (!d.title?.trim()) { f.querySelector('[name="title"]')?.focus(); return say("Укажите, что купили или оплатили."); }

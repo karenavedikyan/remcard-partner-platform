@@ -1,6 +1,6 @@
 // Prototype markup matching the deployed da8812b CounterpartyProfile and
 // PartnerPartnershipDetailDialog layout. No production code or API calls.
-import { partnerDirections, stageLabel } from "./partner-directory.js";
+import { partnerDirections, stageLabel } from "./partner-directory.js?v=wm1";
 
 export function directoryProspectHtml({partner, dictionary, typeLabel, policy, actions, escape:esc}) {
   const groups=partnerDirections(partner);
@@ -29,7 +29,7 @@ export function directoryProspectHtml({partner, dictionary, typeLabel, policy, a
   </div>`;
 }
 
-export function currentSiteCooperationHtml({partner, dictionary, typeLabel, status, categories, actions, directions, receivingPolicy="", compact=true, escape:esc}) {
+export function currentSiteCooperationHtml({partner, dictionary, typeLabel, status, categories, actions, directions, receivingPolicy="", installTerms="", compact=true, escape:esc}) {
   const groups=partnerDirections(partner);
   const chips=values=>values.length ? `<div class="site-coop-chips">${values.map(s=>`<span>${esc(s)}</span>`).join("")}</div>` : '<p class="muted">Не указано</p>';
   const names=group=>groups[group].map(id=>dictionary[group].find(t=>t.id===id)?.label).filter(Boolean);
@@ -47,6 +47,7 @@ export function currentSiteCooperationHtml({partner, dictionary, typeLabel, stat
       </section>
       ${directions || ""}
       ${receivingPolicy}
+      ${installTerms}
       <section class="site-coop-section"><h3>О партнёре</h3><p class="muted">Описание пока не добавлено.</p></section>
       <section class="site-coop-section"><h3>Направления работы</h3><p class="site-coop-label">Товары</p>${chips(names("products"))}<p class="site-coop-label">Услуги</p>${chips(names("services"))}<p class="site-coop-label">Этапы ремонта</p>${chips(groups.stages.map(id=>stageLabel(dictionary,id)).filter(Boolean))}</section>
       <section class="site-coop-section"><h3>География</h3><p>${esc(partner.city || "Не указано")}</p></section>

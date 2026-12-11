@@ -14,6 +14,7 @@ export function hydrateMobileNavigation({
   contextKey,
   refresh,
   report,
+  defaults,
 }) {
   const sidebar = document.querySelector(".sidebar");
   if (sidebar && !sidebar.dataset.mobileNavigation) {
@@ -24,7 +25,9 @@ export function hydrateMobileNavigation({
     const byKey = new Map(
       buttons.map((button) => [button.dataset.action.split(":")[1], button]),
     );
-    const defaultKeys = [
+    const defaultKeys = defaults?.some((key) => byKey.has(key))
+      ? defaults.filter((key) => byKey.has(key)).slice(0, 4)
+      : [
       ...new Set(
         [
           "home",

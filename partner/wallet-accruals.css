@@ -1886,3 +1886,81 @@ html[data-theme="dark"] .wallet-accruals-history__hub-link {
   padding: 8px;
   text-align: left;
 }
+
+/* ——— Услуги установки в кошельке (блок 4) ——— */
+.wallet-install-ico {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  vertical-align: -2px;
+  margin-right: 5px;
+  color: #b52a2e;
+}
+
+[data-theme=dark] .wallet-install-ico {
+  color: #e8858a;
+}
+
+.wallet-accruals-history__sep {
+  width: 1px;
+  align-self: stretch;
+  margin: 4px 2px;
+  background: rgba(29, 29, 31, 0.14);
+}
+
+[data-theme=dark] .wallet-accruals-history__sep {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.wallet-accruals-history__filter--type {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+}
+
+.wallet-accruals-history__filter--type.is-active .wallet-install-ico {
+  color: #fff;
+}
+
+.wallet-accruals-history__count {
+  margin-left: 6px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(29, 29, 31, 0.08);
+  font-size: 0.6875rem;
+  line-height: 18px;
+  text-align: center;
+}
+
+.wallet-accruals-history__filter--type.is-active .wallet-accruals-history__count,
+[data-theme=dark] .wallet-accruals-history__count {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.wallet-txn-facts__cell--wide {
+  grid-column: 1 / -1;
+}
+
+.wallet-txn-facts--install .wallet-txn-facts__cell--wide dd {
+  font-weight: 600;
+}
+
+.wallet-install-actions {
+  display: grid;
+  gap: var(--pw-2, 8px);
+  margin: 0 0 var(--pw-4, 16px);
+}
+
+.wallet-install-actions .pw-btn {
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+}
+
+.wallet-install-note {
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--wallet-accrual-ink-muted-strong, #5d5d63);
+}

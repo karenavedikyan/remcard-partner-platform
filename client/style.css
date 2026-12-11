@@ -3804,3 +3804,13 @@ fieldset.calc-wizard__fields:disabled textarea {
 /* Меню, открытое на узком экране, не остаётся висеть после расширения окна */
 @media (min-width: 1101px) { html:not([data-rel="2"]) .mobile-nav.is-open { display: none; } }
 @media (min-width: 1201px) { .mobile-nav.is-open { display: none; } }
+
+/* Формат работы партнёра: «Ремонт под ключ · от А до Я» (общее правило work-mode-core.js). */
+.mcard__tags--tk { color: var(--primary, #c12b2f); font-weight: 800; }
+.pill--tk { background: #fff; color: #c12b2f; font-weight: 800; margin-left: .4rem; }
+.pfmt { margin: 1rem 0 0; padding: .9rem 1rem; border-radius: var(--r-md, 12px); background: var(--offset); display: grid; gap: .25rem; }
+.pfmt b { font-size: 1rem; }
+.pfmt p { margin: 0; font-size: var(--text-sm); color: var(--muted); line-height: 1.45; }
+.fmtstrip { margin: 0 0 .75rem; }
+.fmtstrip .chip { flex: none; min-height: 36px; font-size: var(--text-sm); }
+.fmtstrip .chip em { font-style: normal; font-weight: 500; opacity: .7; }

@@ -12,7 +12,7 @@
   var STD = [{ w: 600, from: 700, to: 790 }, { w: 700, from: 791, to: 850 }, { w: 800, from: 851, to: 940 }, { w: 900, from: 941, to: 1040 }];
   var DEF = { box: .16, d100: .12, d150: .17, d200: .22, planka: .08, nal: .06, hinge: .045, handle: .12, lock: .08, zav: .06, sill: .1 };
   var uid = 0;
-  function newOp(room) { return { id: ++uid, room: room || "", type: "inter", w: "", h: "", depth: "", side: "left", nalF: true, nalB: true, dobor: null, zav: false, hinge: true, handle: true, lock: true, sill: false, blade: "", note: "" }; }
+  function newOp(room) { return { id: ++uid, room: room || "", type: "inter", w: "", h: "", depth: "", side: "left", nalF: true, nalB: true, dobor: null, zav: false, hinge: true, handle: true, lock: true, sill: false, blade: "", note: "", kind: "swing", rev: false, push: "pull", w1: "", w2: "", main: "left", quarter: false, floor: "fin", jobs: {}, photos: 0, inh: false }; }
   var S = { obj: { client: (/[?&]ctx=lk/.test(location.search) && new URLSearchParams(location.search).get("client")) || "", phone: "", address: "" }, ops: [newOp("")], step: 1, cur: 0, modelId: null, manual: { on: false, name: "", maker: "" }, prices: {}, pricesFor: null, disc: "", share: true, vars: [], vi: 0, adding: false, prevVi: 0, cmpOpen: window.innerWidth > 860 };
   var MAXV = 4;
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -38,15 +38,19 @@
       var inter = o.type === "inter", info = { i: i, o: o, lines: [] }; per.push(info);
       if (o.type === "arch") info.lines.push("Без двери: облагораживание");
       if (inter) {
-        var p = bladeOf(m, o);
-        if (p.w) { add("blade" + p.w, "Полотно " + p.w + " мм", 1); info.lines.push("Полотно " + p.w + " мм"); } else { add("blade?", "Полотно (ширина не определена)", 1); info.lines.push("Полотно: ширина не определена"); }
-        box += 2.5; info.lines.push("Коробка");
-        if (o.hinge) add("hinge", "Петли", 2); if (o.handle) add("handle", "Ручка", 1); if (o.lock) add("lock", "Замок", 1); if (o.zav) { add("zav", "Завёртка", 1); info.lines.push("Завёртка"); }
+        var p = bladeOf(m, o), kd = o.kind || "swing", dbl = kd === "double";
+        if (kd !== "swing") info.lines.push(SV.kindName(o));
+        if (dbl && +o.w1 && +o.w2) { [+o.w1, +o.w2].forEach(function (bw) { add("blade" + bw, "Полотно " + bw + " мм", 1); }); info.lines.push("Полотна " + (+o.w1) + " и " + (+o.w2) + " мм"); }
+        else if (dbl) { add("blade?", "Полотно (ширина не определена)", 2); info.lines.push("Два полотна: ширина не указана"); }
+        else if (p.w) { add("blade" + p.w, "Полотно " + p.w + " мм", 1); info.lines.push("Полотно " + p.w + " мм"); } else { add("blade?", "Полотно (ширина не определена)", 1); info.lines.push("Полотно: ширина не определена"); }
+        if (kd === "hidden") info.lines.push("Скрытый короб в комплекте"); else if (kd === "slide") { add("slide", "Механизм купе", 1); info.lines.push("Механизм купе"); } else { box += 2.5; info.lines.push("Коробка"); }
+        if (o.hinge && kd !== "slide") add("hinge", "Петли", dbl ? 4 : 2); if (o.handle) add("handle", "Ручка", dbl ? 2 : 1); if (o.lock) add("lock", "Замок", 1); if (o.zav) { add("zav", "Завёртка", 1); info.lines.push("Завёртка"); }
       }
       if (o.sill) { add("sill", "Порог", 1); info.lines.push("Порог"); }
-      var nq = (o.nalF ? 2.5 : 0) + (o.nalB ? 2.5 : 0);
+      var hid = inter && o.kind === "hidden", nq = hid ? 0 : (o.nalF ? 2.5 : 0) + (o.nalB ? 2.5 : 0);
       if (nq) { add("nal", "Наличник", nq); info.lines.push("Наличник " + String(nq).replace(".", ",") + " шт"); }
       var d = parseInt(o.depth, 10);
+      if (hid) return;
       if (!dobEff(o)) { info.lines.push(d ? "Добор не нужен" : "Добор: глубина не указана"); return; }
       if (!d) { info.lines.push("Добор: глубина не указана"); return; }
       var r = d - BOX; info.R = r;
@@ -79,7 +83,7 @@
     if (box) out.push({ k: "box", name: "Коробка", q: box });
     Object.keys(dq).sort().forEach(function (z) { out.push({ k: "d" + z, name: "Добор " + z + " мм", q: dq[z] }); });
     if (pl) out.push({ k: "planka", name: "Стыковочная планка", q: pl });
-    ["nal", "hinge", "handle", "lock", "zav", "sill"].forEach(function (k) { if (rows[k]) out.push(rows[k]); });
+    ["slide", "nal", "hinge", "handle", "lock", "zav", "sill"].forEach(function (k) { if (rows[k]) out.push(rows[k]); });
     out.forEach(function (r) { r.q = Math.ceil(r.q - 1e-9); r.pk = /^blade/.test(r.k) ? "blade" : r.k; });
     return { per: per, rows: out };
   }
@@ -95,15 +99,22 @@
     return { sum: sum, none: none, dp: dp, dsc: dsc, total: sum - dsc };
   }
   var PL = [["blade", "Полотно"], ["box", "Коробка"], ["d100", "Добор 100"], ["d150", "Добор 150"], ["d200", "Добор 200"], ["planka", "Стыковочная планка"], ["nal", "Наличник"], ["sill", "Порог"], ["hinge", "Петля"], ["handle", "Ручка"], ["lock", "Замок"], ["zav", "Завёртка"]];
-  function openOffer(href) {
+  var DOCS = { kp: ["КП клиенту", "Товары и услуги. Оплату исполнителя клиент не видит.", "Так предложение выглядит в PDF"], req: ["Заявка продавцу", "Только размеры и товары, без цен и услуг.", "Заявка продавцу"], sheet: ["Лист установщика", "Замер, комплектация, работы и оплата исполнителя. Без цен товара.", "Лист установщика"] };
+  function openDocs() {
+    var old = document.getElementById("docsOv"); if (old) old.remove();
+    var ov = document.createElement("div"); ov.id = "docsOv"; ov.className = "docs";
+    ov.innerHTML = '<div class="docs__in" role="dialog" aria-label="Документы"><div class="docs__h"><b>Документы</b><button class="iconbtn" data-docs-close aria-label="Закрыть">' + ic("x") + '</button></div>' + ["kp", "req", "sheet"].filter(function (k) { return k !== "req" || CTX === "lk"; }).map(function (k) { return '<button class="docs__i" data-doc="' + k + '" data-testid="doc-' + k + '"><span class="docs__ic">' + ic("file") + '</span><span><b>' + DOCS[k][0] + '</b><small>' + DOCS[k][1] + '</small></span>' + ic("chev") + '</button>'; }).join("") + '<p class="note">Каждый документ открывается по ссылке и сохраняется в PDF.</p></div>';
+    document.body.appendChild(ov);
+  }
+  function openOffer(href, title) {
     var old = document.getElementById("offerOv"); if (old) old.remove();
     var ov = document.createElement("div"); ov.id = "offerOv";
     ov.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(20,20,20,.72);display:flex;flex-direction:column;align-items:center;padding:12px;gap:10px";
-    ov.innerHTML = '<div style="width:100%;max-width:900px;display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="color:#fff;font-size:15px">Так предложение выглядит в PDF</b><button class="btn btn--primary" data-offer-close><span>Закрыть</span></button></div><div id="offerHost" style="flex:1;width:100%;max-width:900px;overflow:auto;border-radius:12px;background:#e9e7e2"></div>';
+    ov.innerHTML = '<div style="width:100%;max-width:900px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px"><b style="color:#fff;font-size:15px;flex:1 1 160px;min-width:0">' + (title || "Так предложение выглядит в PDF") + '</b><span style="display:flex;gap:8px"><a class="btn btn--ghost" style="background:#fff;color:#252923" target="_blank" rel="noopener" href="' + href + '" data-offer-tab><span>Открыть отдельно</span></a><button class="btn btn--primary" data-offer-close><span>Закрыть</span></button></span></div><div id="offerHost" style="flex:1;width:100%;max-width:900px;overflow:auto;border-radius:12px;background:#e9e7e2"></div>';
     document.body.appendChild(ov);
     var host = document.getElementById("offerHost"), hash = href.indexOf("#") >= 0 ? href.slice(href.indexOf("#")) : "";
     var sh = host.attachShadow({ mode: "open" });
-    Promise.all([fetch("./offer.css?v=4").then(function (r) { return r.text(); }), loadOfferJs()]).then(function (a) {
+    Promise.all([fetch("./offer.css?v=7").then(function (r) { return r.text(); }), loadOfferJs()]).then(function (a) {
       var st = document.createElement("style"); st.textContent = a[0].replace(/@media print\{[^]*$/m, "").replace(":root", ":host") + ":host{font-family:Manrope,system-ui,sans-serif;color:#252923;font-size:13px;line-height:1.4;display:block}";
       var wrap = document.createElement("div"), art = document.createElement("article"); art.className = "page"; art.style.margin = "0"; art.style.transformOrigin = "0 0";
       wrap.style.cssText = "margin:10px auto;overflow:hidden";
@@ -118,14 +129,16 @@
   }
   function loadOfferJs() {
     if (window.RCOffer) return Promise.resolve();
-    return new Promise(function (res, rej) { var s = document.createElement("script"); s.src = "./offer.js?v=4"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+    return new Promise(function (res, rej) { var s = document.createElement("script"); s.src = "./offer.js?v=6"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
   }
-  function offerHref() {
-    var res = calc(), t = totals(res), m = curModel();
+  function perLines(inf) { return goodsOn() ? inf.lines : inf.lines.filter(function (l) { return !/^Полотн|^Два полотна|^Коробка/.test(l); }); }
+  function offerHref(doc) {
+    var res = calc(), t = totals(res), m = curModel(), lk = CTX === "lk";
     var pl = { obj: S.obj, model: { name: m ? m.name : "Модель не выбрана", maker: m ? m.maker : "" }, disc: t.dp,
-      per: res.per.map(function (inf) { var o = inf.o; return { n: inf.i + 1, room: o.room, type: o.type === "entry" ? "Входная" : o.type === "arch" ? "Без двери (облагораживание)" : "Межкомнатная", size: (o.w || "?") + " × " + (o.h || "?") + (o.depth ? ", стена " + o.depth : ""), lines: inf.lines }; }),
+      per: res.per.map(function (inf) { var o = inf.o; return { n: inf.i + 1, room: o.room, type: o.type === "entry" ? "Входная" : o.type === "arch" ? "Без двери (облагораживание)" : lk && o.kind && o.kind !== "swing" ? "Межкомнатная, " + SV.kindName(o).toLowerCase() : "Межкомнатная", size: (o.w || "?") + " × " + (o.h || "?") + (o.depth ? ", стена " + o.depth : ""), lines: perLines(inf), inst: lk ? SV.instLines(o) : null, note: o.note, photos: o.photos }; }),
       rows: res.rows.map(function (r) { var p = priceOf(r); return [r.name, r.q, p]; }) };
-    return "./offer.html#" + btoa(unescape(encodeURIComponent(JSON.stringify(pl))));
+    if (lk) { pl.doc = doc || "kp"; pl.goods = goodsOn(); pl.svc = svcOn() ? SV.docData() : null; pl.order = QP.get("no") || ORDER; if (WHO === "inst") pl.by = "inst"; }
+    return (doc === "sheet" ? "./sheet.html#" : "./offer.html#") + btoa(unescape(encodeURIComponent(JSON.stringify(pl))));
   }
   /* ---------- сравнение моделей: проёмы общие, у каждого варианта своя модель, цены и ширины полотен ---------- */
   function snap() { var bl = {}; S.ops.forEach(function (o) { bl[o.id] = o.blade; }); return { modelId: S.modelId, manual: Object.assign({}, S.manual), prices: Object.assign({}, S.prices), pricesFor: S.pricesFor, bl: bl }; }
@@ -149,7 +162,33 @@
   /* ---------- оформление: сайт remcard.ru и кабинет партнёра ---------- */
   var CTX = /[?&]ctx=lk/.test(location.search) ? "lk" : "site";
   var QP = new URLSearchParams(location.search), PREV = QP.get("sent") || "", ORDER = CTX === "lk" ? (QP.get("order") || "") : "";
+  var WHO = CTX === "lk" && QP.get("as") === "inst" ? "inst" : "shop", INST_L = "../partner/index.html?role=specialist&dataset=demo";
+  /* Служба сервиса магазина или компании: расчёт сохраняется в заказ раздела «Установка» (as=svc). */
+  var SVC = CTX === "lk" && QP.get("as") === "svc", ORG = QP.get("org") === "company" ? "company" : "store", SVC_L = "../partner/index.html?role=" + ORG + "&dataset=demo", SVC_Q = "?ctx=lk&as=svc" + (ORG === "company" ? "&org=company" : "");
+  /* Расчёт из этапа проекта (prj=<id этапа>): клиент и адрес приходят из проекта, расчёт возвращается в этап и в смету. Специалист (as=inst) или компания (as=svc&org=company). */
+  var PRJ = WHO === "inst" || SVC ? (QP.get("prj") || "") : "", PRJ_BACK = (SVC ? SVC_L : INST_L) + "&open=routes&rt_view=stage&rt_stage=" + encodeURIComponent(PRJ);
+  if (PRJ && QP.get("addr")) S.obj.address = QP.get("addr");
+  S.mode = CTX === "lk" && /^(both|goods|svc)$/.test(QP.get("mode") || "") ? QP.get("mode") : WHO === "inst" ? "svc" : SVC ? "both" : "goods";
+  var SV = window.RCDoorSvc({ S: S, esc: esc, rub: rub, ic: ic, plural: plural, dobEff: dobEff, who: WHO });
+  if (CTX === "lk" && QP.get("demo")) {
+    S.ops = [newOp("Спальня"), newOp("Гостиная"), newOp("Кладовая")];
+    Object.assign(S.ops[0], { w: "880", h: "2120", depth: "160", jobs: { demont: true }, photos: 2, note: "Стена из газоблока, проводка слева." });
+    Object.assign(S.ops[1], { kind: "double", w: "1300", h: "2060", depth: "200", w1: "650", w2: "650", side: "right" });
+    Object.assign(S.ops[2], { kind: "hidden", w: "780", h: "2050", depth: "120", nalF: false, nalB: false, dobor: false, floor: "screed" });
+    S.obj = { client: QP.get("client") || "Олег Петров", phone: "+7 918 222-33-44", address: (PRJ && QP.get("addr")) || "Краснодар, ул. Северная, 255, кв. 12" };
+    if (S.mode !== "svc") S.modelId = CATALOG[0].id;
+    S.step = Math.min(Math.max(+QP.get("step") || 1, 1), 4); if (S.step === 3 && S.mode === "svc") S.step = 4;
+  }
+  function svcOn() { return S.mode !== "goods"; }
+  function goodsOn() { return S.mode !== "svc"; }
+  function stepN() { return goodsOn() ? 4 : 3; }
+  function stepNo() { return !goodsOn() && S.step === 4 ? 3 : S.step; }
+  function stepName() { return S.step === 2 && svcOn() ? "Замер" : STEPS[S.step - 1]; }
+  function grand(res) { return (goodsOn() ? totals(res).total : 0) + (svcOn() ? SV.totals().total : 0); }
   function backHref(sent) {
+    if (PRJ) return PRJ_BACK + (sent ? "&rt_calc=" + encodeURIComponent(JSON.stringify(sent)) : "");
+    if (SVC) return SVC_L + "&open=install&in_view=" + (ORDER || sent ? "order" : "orders") + (ORDER ? "&or_id=" + encodeURIComponent(ORDER) : "") + (sent ? "&or_calc=" + encodeURIComponent(JSON.stringify(sent)) : "");
+    if (WHO === "inst") return INST_L + "&open=orders&or_view=" + (ORDER || sent ? "order" : "calc") + (ORDER ? "&or_id=" + encodeURIComponent(ORDER) : "") + (sent ? "&or_calc=" + encodeURIComponent(JSON.stringify(sent)) : "");
     var base = "../partner/index.html?role=company&dataset=demo&open=goods&door_order=" + encodeURIComponent(ORDER);
     var js = sent ? JSON.stringify(sent) : PREV;
     return base + (js ? "&door_sent=" + encodeURIComponent(js) : "");
@@ -171,7 +210,10 @@
     door: '<path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/>',
     wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
     pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
-    chev: '<path d="m9 18 6-6-6-6"/>'
+    chev: '<path d="m9 18 6-6-6-6"/>',
+    info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+    lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    calc: '<rect width="16" height="20" x="4" y="2" rx="2"/><path d="M8 6h8"/><path d="M16 14v4"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/>'
   };
   function ic(n, c) { return '<svg class="i' + (c ? " " + c : "") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + '</svg>'; }
   function plural(n, a, b, c) { var m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c; }
@@ -179,16 +221,19 @@
   function theme() { return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light"; }
   var MARK = '<svg class="brand__mark" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="currentColor"/><path d="M10 26V12l8-5 8 5v14h-5v-8h-6v8z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></svg>';
   function shell() {
-    var site = CTX === "site", C = "../client/index.html#/", L = "../partner/index.html?role=company&dataset=demo";
+    var site = CTX === "site", inst = WHO === "inst", C = "../client/index.html#/", L = PRJ ? PRJ_BACK : inst ? INST_L + "&open=orders&or_view=home" : SVC ? SVC_L + "&open=install&in_view=orders" : "../partner/index.html?role=company&dataset=demo";
+    var orgName = ORG === "company" ? "«Оптовик» · демо" : "Дом материалов · демо", orgKind = ORG === "company" ? "Компания" : "Магазин";
     var themeBtn = '<button class="iconbtn" data-act="theme" aria-label="День или ночь" id="thm">' + ic(theme() === "dark" ? "sun" : "moon") + '</button>';
-    var strip = '<div class="proto"><span>Интерактивный макет · демо-данные</span><span class="proto__sw"><a href="?ctx=site" class="' + (site ? "on" : "") + '">Сайт для клиентов</a><a href="?ctx=lk" class="' + (site ? "" : "on") + '">Кабинет партнёра</a></span><a class="proto__all" href="../index.html">Все прототипы</a></div>';
+    var strip = '<div class="proto"><span>Интерактивный макет · демо-данные</span><span class="proto__sw"><a href="?ctx=site" class="' + (site ? "on" : "") + '">Сайт для клиентов</a><a href="?ctx=lk" class="' + (site || inst || SVC ? "" : "on") + '">Кабинет магазина</a><a href="?ctx=lk&as=svc" class="' + (SVC ? "on" : "") + '">Служба сервиса</a><a href="?ctx=lk&as=inst" class="' + (inst ? "on" : "") + '">Кабинет монтажника</a></span><a class="proto__all" href="../index.html">Все прототипы</a></div>';
     var brand = '<a class="brand" href="' + (site ? C : L) + '">' + MARK + '<span class="brand__text"><span class="brand__word">remcard<i>.</i></span><span class="brand__sub">' + (site ? "навигатор ремонта" : "для партнёров") + '</span></span></a>';
     var head = site
       ? '<header class="hdr"><div class="wrap hdr__in">' + brand + '<nav class="nav" id="nav" aria-label="Разделы"><a class="is-active" href="' + C + 'calc/start">Калькулятор</a><a href="' + C + 'navigator">Навигатор</a><a href="' + C + 'catalog">Каталог</a><a href="' + C + 'concierge">Консьерж</a></nav><div class="hdr__right"><a class="btn btn--ghost btn--sm hdr__login" href="' + C + '">' + ic("user") + ' Войти</a>' + themeBtn + '<button class="iconbtn hdr__burger" data-act="menu" aria-label="Разделы сайта" aria-expanded="false">' + ic("menu") + '</button></div></div></header>'
-      : '<header class="hdr"><div class="hdr__in hdr__in--lk">' + brand + '<div class="hdr__right">' + themeBtn + '<span class="who"><span class="who__av">ОП</span><span class="who__t"><b>«Оптовик» · демо</b><small>Компания · категория «Двери»</small></span></span></div></div></header>';
+      : '<header class="hdr"><div class="hdr__in hdr__in--lk">' + brand + '<div class="hdr__right">' + themeBtn + '<span class="who"><span class="who__av">' + (inst ? "ИВ" : SVC && ORG === "store" ? "ДМ" : "ОП") + '</span><span class="who__t"><b>' + (inst ? "Игорь Волков · демо" : SVC ? orgName : "«Оптовик» · демо") + '</b><small>' + (PRJ ? (SVC ? orgKind : "Специалист") + " · проекты" : inst ? "Специалист · установка дверей" : SVC ? orgKind + " · служба сервиса" : "Компания · категория «Двери»") + '</small></span></span></div></div></header>';
     var nav = [["home", "Главная", L], ["users", "Клиенты", L], ["ticket", "Сертификаты", L], ["scan", "Сканер", L], ["box", "Каталог", ORDER ? null : L + "&open=goods"], ["users", "Партнёры", L], ["wallet", "Кошелёк", L], ["user", "Профиль", L]];
-    var side = site ? "" : '<aside class="side"><div class="ws"><span class="eyebrow">Ваше пространство</span><strong>«Оптовик» · демо</strong><small>Компания</small></div><nav aria-label="Разделы кабинета">' + nav.map(function (n) { return n[2] ? '<a class="navbtn" href="' + n[2] + '">' + ic(n[0]) + n[1] + '</a>' : '<span class="navbtn on" aria-current="page">' + ic(n[0]) + n[1] + '</span>'; }).join("") + '</nav><p class="side__n">Раздел виден партнёрам, у которых выбрана категория «Двери».</p></aside>';
-    var crumbs = site ? '<div class="crumbs"><a href="' + C + 'calc/start">Калькулятор</a>' + ic("chev") + '<a href="' + C + 'calc/materials">Отдельный расчёт</a>' + ic("chev") + '<span>Двери и проёмы</span></div>' : ORDER ? '<div class="crumbs"><a href="' + backHref() + '">Заявки с каталога</a>' + ic("chev") + '<a href="' + backHref() + '">Заявка № ' + esc(ORDER) + '</a>' + ic("chev") + '<span>Расчёт по дверям</span></div>' : '<div class="crumbs"><a href="' + L + '&open=goods">Каталог</a>' + ic("chev") + '<span>Калькулятор дверей</span></div>';
+    if (SVC) nav = [["home", "Главная", SVC_L], ["calc", "Установка", null], ["users", "Клиенты", SVC_L], ["ticket", "Сертификаты", SVC_L], ["scan", "Сканер", SVC_L], ["wallet", "Кошелёк", SVC_L], ["user", "Профиль", SVC_L]];
+    if (inst) nav = [["home", "Главная", L], ["calc", "Расчёт", null], ["users", "Клиенты", L], ["wallet", "Кошелёк", L], ["users", "Партнёры", L], ["user", "Профиль", L]];
+    var side = site ? "" : '<aside class="side"><div class="ws"><span class="eyebrow">Ваше пространство</span><strong>' + (inst ? "Игорь Волков" : SVC ? orgName : "«Оптовик» · демо") + '</strong><small>' + (inst ? "Специалист" : SVC ? orgKind : "Компания") + '</small></div><nav aria-label="Разделы кабинета">' + nav.map(function (n) { return n[2] ? '<a class="navbtn" href="' + n[2] + '">' + ic(n[0]) + n[1] + '</a>' : '<span class="navbtn on" aria-current="page">' + ic(n[0]) + n[1] + '</span>'; }).join("") + '</nav><p class="side__n">' + (PRJ ? "Расчёт попадёт в смету проекта: товары в материалы, услуги в работы." : inst || SVC ? "Замер и расчёт сохраняются в заказе." : "Раздел виден партнёрам, у которых выбрана категория «Двери».") + '</p></aside>';
+    var crumbs = site ? '<div class="crumbs"><a href="' + C + 'calc/start">Калькулятор</a>' + ic("chev") + '<a href="' + C + 'calc/materials">Отдельный расчёт</a>' + ic("chev") + '<span>Двери и проёмы</span></div>' : SVC && !PRJ ? '<div class="crumbs"><a href="' + L + '">Установка</a>' + ic("chev") + (ORDER ? '<a href="' + backHref() + '">Заказ</a>' + ic("chev") : "") + '<span>Замер и расчёт дверей</span></div>' : PRJ ? '<div class="crumbs"><a href="' + L + '">Проект: этап</a>' + ic("chev") + '<span>Замер и расчёт дверей</span></div>' : inst ? '<div class="crumbs"><a href="' + (ORDER ? L : backHref()) + '">' + (ORDER ? "Заказы" : "Расчёт") + '</a>' + ic("chev") + (ORDER ? '<a href="' + backHref() + '">Заказ</a>' + ic("chev") : "") + '<span>Замер и расчёт дверей</span></div>' : ORDER ? '<div class="crumbs"><a href="' + backHref() + '">Заявки с каталога</a>' + ic("chev") + '<a href="' + backHref() + '">Заявка № ' + esc(ORDER) + '</a>' + ic("chev") + '<span>Расчёт по дверям</span></div>' : '<div class="crumbs"><a href="' + L + '&open=goods">Каталог</a>' + ic("chev") + '<span>Калькулятор дверей</span></div>';
     document.body.className = "ctx-" + CTX;
     document.body.innerHTML = strip + head + '<div class="shell">' + side + '<main class="page"><div class="page__in">' + crumbs + '<div id="view"></div></div></main></div><div id="bar"></div>';
   }
@@ -247,9 +292,10 @@
   function sceneHtml(o) {
     var entry = o.type === "entry", arch = o.type === "arch", left = o.side === "left";
     var L = "left:124px;", R = "right:38px;", hs = left ? L : R, os2 = left ? "right:78px;" : "left:164px;";
-    var c = chip("nalF", "Наличник", "лицевой", o.nalF, L + "top:112px") + chip("nalB", "Наличник", "обратный", o.nalB, R + "top:112px");
-    if (!entry && !arch) c += chip("hinge", "Петли", "2 шт", o.hinge, (left ? "left:138px;" : "right:52px;") + "top:166px") + chip("handle", "Ручка", "", o.handle, os2 + "top:280px") + chip("lock", "Замок", "", o.lock, os2 + "top:324px") + chip("zav", "Завёртка", "", o.zav, os2 + "top:368px");
-    c += chip("dobor", "Добор", depthNote(o), dobEff(o), hs + "top:" + (entry || arch ? 300 : 416) + "px");
+    var kd = CTX === "lk" && !entry && !arch ? (o.kind || "swing") : "swing", hid = kd === "hidden";
+    var c = hid ? "" : chip("nalF", "Наличник", "лицевой", o.nalF, L + "top:112px") + chip("nalB", "Наличник", "обратный", o.nalB, R + "top:112px");
+    if (!entry && !arch) c += (kd === "slide" ? "" : chip("hinge", "Петли", kd === "double" ? "4 шт" : "2 шт", o.hinge, (left ? "left:138px;" : "right:52px;") + "top:166px")) + chip("handle", "Ручка", "", o.handle, os2 + "top:280px") + chip("lock", "Замок", "", o.lock, os2 + "top:324px") + chip("zav", "Завёртка", "", o.zav, os2 + "top:368px");
+    if (!hid) c += chip("dobor", "Добор", depthNote(o), dobEff(o), hs + "top:" + (entry || arch ? 300 : 416) + "px");
     if (!arch) c += chip("sill", "Порог", "", o.sill, "left:238px;transform:translateX(-50%);top:468px");
     return '<div class="stagebox"><div class="stage"><div class="sv">' + sceneSvg(o) + '</div>' + c +
       '<label class="hin hin--w"><span>Ширина, мм</span><input data-k="w" type="number" inputmode="numeric" value="' + esc(o.w) + '" placeholder="900"></label>' +
@@ -257,7 +303,7 @@
       '<label class="hin hin--d"><span>Глубина стены, мм</span><input data-k="depth" type="number" inputmode="numeric" value="' + esc(o.depth) + '" placeholder="250"></label></div></div>';
   }
   function fit() {
-    var compact = window.innerWidth > 860 && window.innerHeight < 861 && S.step === 2;
+    var compact = window.innerWidth > 860 && window.innerHeight < 861 && S.step === 2 && !svcOn();
     document.body.classList.toggle("is-compact2", compact);
     document.querySelectorAll(".stagebox").forEach(function (b) {
       var g = b.closest(".s2__grid");
@@ -290,11 +336,11 @@
 
   /* ---------- экраны ---------- */
   function top() {
-    var seg = STEPS.map(function (n, i) { return '<i class="' + (i + 1 < S.step ? "done" : i + 1 === S.step ? "on" : "") + '"></i>'; }).join("");
-    var exit = CTX === "site" ? "../client/index.html#/calc/materials" : "../partner/index.html?role=company&dataset=demo";
-    return '<div class="wtop"><button class="iconbtn" data-act="back" aria-label="Назад"' + (S.step === 1 ? " disabled" : "") + '>' + ic("left") + '</button><div class="wprog" role="progressbar" aria-valuemin="1" aria-valuemax="4" aria-valuenow="' + S.step + '" aria-label="Шаг ' + S.step + ' из 4">' + seg + '</div><a class="iconbtn" href="' + exit + '" aria-label="Закрыть калькулятор">' + ic("x") + '</a></div>';
+    var sn = stepNo(), seg = STEPS.slice(0, stepN()).map(function (n, i) { return '<i class="' + (i + 1 < sn ? "done" : i + 1 === sn ? "on" : "") + '"></i>'; }).join("");
+    var exit = CTX === "site" ? "../client/index.html#/calc/materials" : WHO === "inst" || SVC ? backHref() : "../partner/index.html?role=company&dataset=demo";
+    return '<div class="wtop"><button class="iconbtn" data-act="back" aria-label="Назад"' + (S.step === 1 ? " disabled" : "") + '>' + ic("left") + '</button><div class="wprog" role="progressbar" aria-valuemin="1" aria-valuemax="' + stepN() + '" aria-valuenow="' + stepNo() + '" aria-label="Шаг ' + stepNo() + ' из ' + stepN() + '">' + seg + '</div><a class="iconbtn" href="' + exit + '" aria-label="Закрыть калькулятор">' + ic("x") + '</a></div>';
   }
-  function eyebrow(extra) { return '<span class="eyebrow">Шаг ' + S.step + ' из 4 · ' + STEPS[S.step - 1] + (extra || "") + '</span>'; }
+  function eyebrow(extra) { return '<span class="eyebrow">Шаг ' + stepNo() + ' из ' + stepN() + ' · ' + stepName() + (extra || "") + '</span>'; }
   function barHtml(back, nextHtml, hint) {
     return '<div class="bar"><div class="bar__in">' + (back ? '<button class="btn btn--ghost btn--lg bar__back" data-act="back">' + ic("left") + '<span>Назад</span></button>' : "") + nextHtml + '</div>' + (hint ? '<div class="bar__h">' + hint + '</div>' : "") + '</div>';
   }
@@ -302,29 +348,32 @@
   function s1() {
     var n = S.ops.length, doors = "";
     for (var i = 0; i < Math.min(n, 12); i++) doors += '<i></i>';
-    return { html: '<section class="scr scr--narrow">' + eyebrow() + '<h1>Сколько проёмов?</h1><p class="lead">Размеры и комплектацию каждого проёма укажем на следующем шаге.</p>' +
+    var mode = CTX === "lk" ? '<div class="fld mode" data-testid="mode"><span class="fld__l">Что считаем?</span><div class="seg seg--full seg--mode">' + [["both", "Двери и установка"], ["goods", "Только двери"], ["svc", "Только установка"]].map(function (x) { return '<button data-act="mode" data-v="' + x[0] + '" class="' + (S.mode === x[0] ? "is-on" : "") + '" aria-pressed="' + (S.mode === x[0]) + '">' + x[1] + '</button>'; }).join("") + '</div></div>' : "";
+    return { html: '<section class="scr scr--narrow">' + eyebrow() + mode + '<h1>Сколько проёмов?</h1><p class="lead">' + (svcOn() ? "Замер каждого проёма заполним на следующем шаге." : "Размеры и комплектацию каждого проёма укажем на следующем шаге.") + '</p>' +
       '<div class="count"><button class="count__b" data-act="minus" aria-label="Меньше"' + (n < 2 ? " disabled" : "") + '>' + ic("minus") + '</button><div class="count__n"><b>' + n + '</b><span>' + plural(n, "проём", "проёма", "проёмов") + '</span></div><button class="count__b" data-act="plus" aria-label="Больше">' + ic("plus") + '</button></div>' +
       '<div class="doors" aria-hidden="true">' + doors + (n > 12 ? '<span>+' + (n - 12) + '</span>' : "") + '</div>' +
       '<div class="quick" role="group" aria-label="Быстрый выбор">' + [1, 2, 3, 4, 5, 6].map(function (k) { return '<button data-act="setn" data-v="' + k + '" class="' + (n === k ? "on" : "") + '">' + k + '</button>'; }).join("") + '</div></section>',
-      bar: barHtml(false, nextBtn("Далее: размеры", true)) };
+      bar: barHtml(false, nextBtn(svcOn() ? "Далее: замер" : "Далее: размеры", true)) };
   }
-  function sumLines(i) { var inf = calc().per[i]; return inf.lines.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join(""); }
+  function sumLines(i) { var inf = calc().per[i]; return perLines(inf).map(function (l) { return "<li>" + esc(l) + "</li>"; }).join(""); }
   function dotsHtml() {
     return S.ops.map(function (x, i) { return '<button class="dot' + (i === S.cur ? " on" : x.w && x.h ? " full" : "") + '" data-act="goop" data-v="' + i + '" aria-label="Проём ' + (i + 1) + '">' + (i !== S.cur && x.w && x.h ? ic("check") : i + 1) + '</button>'; }).join("");
   }
   function s2() {
-    var o = S.ops[S.cur], n = S.ops.length, entry = o.type === "entry", arch = o.type === "arch", last = S.cur === n - 1;
+    var o = S.ops[S.cur], n = S.ops.length, entry = o.type === "entry", arch = o.type === "arch", last = S.cur === n - 1, slide = CTX === "lk" && o.type === "inter" && o.kind === "slide";
+    var fin = last && svcOn() ? '<div class="fin" data-testid="fin">' + SV.gapsHtml() + '<button class="btn btn--ghost btn--sm" data-act="blank" data-testid="blank">' + ic("file") + ' Сохранить только замер</button><small>Бланк без модели и цен. Расчёт можно сделать позже.</small></div>' : "";
     var seg = function (act, v, on, t) { return '<button data-act="' + act + '" data-v="' + v + '" class="' + (on ? "is-on" : "") + '">' + t + '</button>'; };
     return { html: '<section class="scr s2" data-id="' + o.id + '"><div class="s2__grid">' +
       '<div class="s2__head"><div class="s2__top">' + eyebrow(' · проём ' + (S.cur + 1) + ' из ' + n) + (n > 1 ? '<div class="dots" id="dots">' + dotsHtml() + '</div>' : "") + '</div>' +
       '<label class="room">' + ic("pencil") + '<input data-k="room" value="' + esc(o.room) + '" placeholder="Проём ' + (S.cur + 1) + ': название помещения" aria-label="Название помещения"></label>' +
-      '<div class="seg seg--full">' + seg("type", "inter", !entry && !arch, "Межкомнатная") + seg("type", "entry", entry, "Входная") + seg("type", "arch", arch, "Без двери") + '</div></div>' +
+      '<div class="seg seg--full">' + seg("type", "inter", !entry && !arch, "Межкомнатная") + seg("type", "entry", entry, "Входная") + seg("type", "arch", arch, "Без двери") + '</div>' + (CTX === "lk" && !entry && !arch ? SV.kindSeg(o) : "") + '</div>' +
       '<div class="s2__scene">' + sceneHtml(o) + '</div>' +
       '<div class="s2__more">' +
-      (arch ? "" : '<div class="fld"><span class="fld__l">Петли</span><div class="seg seg--full">' + seg("side", "left", o.side === "left", "Слева") + seg("side", "right", o.side === "right", "Справа") + '</div></div>') +
-      '<div class="sumbox"><span class="eyebrow">Состав проёма</span><ul id="sum2">' + sumLines(S.cur) + '</ul><small>' + (arch ? "Облагораживание без двери: добор, наличники." : entry ? "Входная дверь считается в общем заказе: добор, наличники и порог." : "Отмечайте нужное прямо на проёме. Ширина полотна уточнится после выбора модели.") + '</small></div>' +
-      '<div class="rowbtns"><button class="btn btn--ghost btn--sm" data-act="dup">' + ic("copy") + ' Копировать проём</button><button class="btn btn--text btn--sm" data-act="del"' + (n < 2 ? " disabled" : "") + '>' + ic("trash") + ' Удалить</button></div></div>' +
-      '</div></section>', bar: barHtml(true, nextBtn(last ? "Далее: модель" : "Далее: проём " + (S.cur + 2), true)) };
+      (arch ? "" : slide ? '<div class="fld"><span class="fld__l">Сдвиг полотна</span><div class="seg seg--full">' + seg("side", "left", o.side === "left", "Влево") + seg("side", "right", o.side === "right", "Вправо") + '</div></div>' : '<div class="fld"><span class="fld__l">Петли</span><div class="seg seg--full">' + seg("side", "left", o.side === "left", "Слева") + seg("side", "right", o.side === "right", "Справа") + '</div>' + (svcOn() ? '<small class="fld__h">Смотрим с той стороны, куда дверь открывается на себя: петли слева, значит левая.</small>' : "") + '</div>') +
+      (svcOn() ? SV.instHtml(o) : "") +
+      '<div class="sumbox"><span class="eyebrow">Состав проёма</span><ul id="sum2">' + sumLines(S.cur) + '</ul><small>' + (arch ? "Облагораживание без двери: добор, наличники." : entry ? "Входная дверь считается в общем заказе: добор, наличники и порог." : goodsOn() ? "Отмечайте нужное прямо на проёме. Ширина полотна уточнится после выбора модели." : "Отмечайте на проёме то, что нужно установить: из этого соберутся услуги.") + '</small></div>' +
+      '<div class="rowbtns"><button class="btn btn--ghost btn--sm" data-act="dup">' + ic("copy") + ' Копировать проём</button><button class="btn btn--text btn--sm" data-act="del"' + (n < 2 ? " disabled" : "") + '>' + ic("trash") + ' Удалить</button></div>' + fin + '</div>' +
+      '</div></section>', bar: barHtml(true, nextBtn(last ? (goodsOn() ? "Далее: модель" : "Далее: расчёт") : "Далее: проём " + (S.cur + 2), true)) };
   }
   function s3() {
     var m = curModel(), ok = !!m, taken = takenIds();
@@ -342,6 +391,13 @@
   }
   function totHtml(res) {
     var t = totals(res);
+    if (svcOn()) {
+      var st = SV.totals(), g = goodsOn(), none = (g ? t.none : 0) + st.none;
+      return '<div class="sumc__total" data-testid="grand">' + rub(grand(res)) + '</div><dl class="sumc__rows">' +
+        (g ? '<div><dt>Товары' + (t.dsc ? ", скидка " + String(t.dp).replace(".", ",") + " %" : "") + '</dt><dd>' + rub(t.total) + '</dd></div>' : '<div><dt>Проёмов</dt><dd>' + S.ops.length + '</dd></div>') +
+        '<div><dt>Услуги' + (st.ap ? ", " + (S.svc.adjKind === "disc" ? "скидка " : "надбавка ") + String(st.ap).replace(".", ",") + " %" : "") + '</dt><dd>' + rub(st.total) + '</dd></div></dl>' +
+        (none ? '<div class="sumc__warn">Цена не задана: ' + none + ' поз. Сумма посчитана без них.</div>' : "");
+    }
     return '<div class="sumc__total">' + rub(t.total) + '</div>' +
       '<dl class="sumc__rows"><div><dt>Без скидки</dt><dd>' + rub(t.sum) + '</dd></div><div><dt>Скидка' + (t.dp ? " " + String(t.dp).replace(".", ",") + " %" : "") + '</dt><dd>' + (t.dsc ? "− " + rub(t.dsc) : "—") + '</dd></div></dl>' +
       (t.dsc ? '<div class="sumc__gain">' + ic("check") + ' Выгода клиента: ' + rub(t.dsc) + '</div>' : "") +
@@ -356,10 +412,10 @@
   function perHtml(res) {
     var m = curModel();
     return res.per.map(function (inf) {
-      var o = inf.o, bl = bladeOf(m, o), ask = o.type === "inter" && (bl.src === "std" || bl.src === "manual" || bl.src === "out" || bl.src === "nowidth");
+      var o = inf.o, bl = bladeOf(m, o), ask = o.type === "inter" && o.kind !== "double" && (bl.src === "std" || bl.src === "manual" || bl.src === "out" || bl.src === "nowidth");
       var opts = [600, 700, 800, 900].concat([600, 700, 800, 900].indexOf(+o.blade) < 0 && o.blade ? [+o.blade] : []);
-      return '<div class="pr" data-id="' + o.id + '"><div class="pr__h"><span class="pr__n">' + (inf.i + 1) + '</span><b>' + esc(o.room || "Проём " + (inf.i + 1)) + '</b><small>' + (o.w || "?") + " × " + (o.h || "?") + (o.depth ? " · стена " + o.depth : "") + '</small></div><ul>' + inf.lines.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + '</ul>' +
-        (ask ? '<label class="f f--inline">Ширина полотна' + (bl.src === "std" ? " · по стандартной сетке" : bl.src === "out" ? " · проём вне диапазона" : "") + '<select data-k="blade">' + (bl.w ? "" : '<option value="" selected>выберите</option>') + opts.map(function (x) { return '<option value="' + x + '"' + (bl.w === x ? " selected" : "") + ">" + x + " мм</option>"; }).join("") + '</select></label>' : "") + '</div>';
+      return '<div class="pr" data-id="' + o.id + '"><div class="pr__h"><span class="pr__n">' + (inf.i + 1) + '</span><b>' + esc(o.room || "Проём " + (inf.i + 1)) + '</b><small>' + (o.w || "?") + " × " + (o.h || "?") + (o.depth ? " · стена " + o.depth : "") + '</small></div><ul>' + perLines(inf).filter(function (l) { return !(svcOn() && /^Полотна /.test(l)); }).concat(svcOn() ? SV.instLines(o) : []).map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + '</ul>' + (svcOn() && o.note ? '<p class="pr__note">' + esc(o.note) + '</p>' : "") +
+        (ask && goodsOn() ? '<label class="f f--inline">Ширина полотна' + (bl.src === "std" ? " · по стандартной сетке" : bl.src === "out" ? " · проём вне диапазона" : "") + '<select data-k="blade">' + (bl.w ? "" : '<option value="" selected>выберите</option>') + opts.map(function (x) { return '<option value="' + x + '"' + (bl.w === x ? " selected" : "") + ">" + x + " мм</option>"; }).join("") + '</select></label>' : "") + '</div>';
     }).join("");
   }
   function cmpHtml() {
@@ -385,15 +441,24 @@
   }
   function cmpRefresh() { var c = $("#cmp"); if (c) c.innerHTML = cmpHtml(); }
   function s4() {
-    var res = calc(), m = curModel(), n = S.ops.length, many = S.vars.length > 1;
-    return { html: '<section class="scr">' + eyebrow() + '<h1>Расчёт готов</h1><p class="lead">' + esc(m ? m.name : "") + (m && m.maker ? " · " + esc(m.maker) : "") + ' · ' + n + ' ' + plural(n, "проём", "проёма", "проёмов") + '</p><div class="cmp" id="cmp">' + cmpHtml() + '</div><div class="res">' +
-      '<aside class="res__side"><div class="sumc"><span class="eyebrow">Итого</span><div id="tot">' + totHtml(res) + '</div><label class="sumc__disc"><span>Скидка, %</span><span class="unit"><input data-disc type="number" inputmode="decimal" min="0" max="100" value="' + esc(S.disc) + '" placeholder="0"><i>%</i></span></label></div>' +
-      '<div class="res__edit"><button class="btn btn--ghost btn--sm" data-act="goto" data-v="2">' + ic("pencil") + ' Изменить проёмы</button><button class="btn btn--ghost btn--sm" data-act="goto" data-v="3">' + ic("door") + ' Сменить модель</button>' + (many ? "" : '<button class="btn btn--ghost btn--sm res__add" data-act="addvar">' + ic("plus") + ' Добавить модель для сравнения</button>') + '</div></aside>' +
-      '<div class="res__main"><div class="card"><div class="card__h"><h2>Спецификация</h2><small>Количество по заказу, округлено вверх</small></div><div class="shead"><span>Позиция</span><span>Цена за шт.</span><span>Сумма</span></div><div id="spec">' + specHtml(res) + '</div>' +
-      '<label class="chk"><input type="checkbox" data-share' + (S.share ? " checked" : "") + '><span>Делить добор между проёмами</span></label></div>' +
+    var res = calc(), m = curModel(), n = S.ops.length, many = S.vars.length > 1, g = goodsOn(), sv = svcOn();
+    var lead = (g ? esc(m ? m.name : "") + (m && m.maker ? " · " + esc(m.maker) : "") + ' · ' : "") + n + ' ' + plural(n, "проём", "проёма", "проёмов") + (sv && !g ? " · только установка" : "");
+    var side = '<aside class="res__side"><div class="sumc"><span class="eyebrow">Итого</span><div id="tot">' + totHtml(res) + '</div>' + (g ? '<label class="sumc__disc"><span>' + (sv ? "Скидка на товары, %" : "Скидка, %") + '</span><span class="unit"><input data-disc type="number" inputmode="decimal" min="0" max="100" value="' + esc(S.disc) + '" placeholder="0"><i>%</i></span></label>' : "") + '</div>' +
+      '<div class="res__edit"><button class="btn btn--ghost btn--sm' + (g ? "" : " res__add") + '" data-act="goto" data-v="2">' + ic("pencil") + (sv ? ' Изменить замер' : ' Изменить проёмы') + '</button>' + (g ? '<button class="btn btn--ghost btn--sm" data-act="goto" data-v="3">' + ic("door") + ' Сменить модель</button>' + (many ? "" : '<button class="btn btn--ghost btn--sm res__add" data-act="addvar">' + ic("plus") + ' Добавить модель для сравнения</button>') : "") + '</div></aside>';
+    var spec = g ? '<div class="card"><div class="card__h"><h2>' + (sv ? "Товары" : "Спецификация") + '</h2><small>Количество по заказу, округлено вверх</small></div><div class="shead"><span>Позиция</span><span>Цена за шт.</span><span>Сумма</span></div><div id="spec">' + specHtml(res) + '</div>' +
+      '<label class="chk"><input type="checkbox" data-share' + (S.share ? " checked" : "") + '><span>Делить добор между проёмами</span></label></div>' : "";
+    var svc = sv ? '<div id="gapsBox">' + SV.gapsHtml() + '</div>' + SV.cardHtml(WHO === "inst" ? INST_L + "&open=routes&rt_view=rates" : SVC ? SVC_L + "&open=install&in_view=rates" : "../partner/index.html?role=company&dataset=demo") + SV.execHtml() : "";
+    var docs = '<button class="btn btn--ghost btn--lg bar__docs" data-act="docs" data-testid="docs">' + ic("file") + '<span>Документы</span></button>';
+    var ok = grand(res) > 0;
+    var bar = !sv ? (ORDER ? '<button class="btn btn--primary btn--lg" data-send' + (ok ? "" : " disabled title=\"Укажите цены\"") + '>' + ic("file") + '<span>Отправить клиенту</span></button><a class="btn btn--ghost btn--lg bar__next" target="_blank" rel="noopener" href="#" data-offer><span>PDF</span></a>' : '<a class="btn btn--primary btn--lg bar__next" target="_blank" rel="noopener" href="#" data-offer>' + ic("file") + '<span>Предложение PDF</span></a>')
+      : docs + (WHO === "inst" || SVC ? '<button class="btn btn--primary btn--lg bar__next" data-save data-testid="save"' + (ok ? "" : " disabled title=\"Укажите цены\"") + '><span>' + (PRJ ? "Сохранить в проект" : "Сохранить в заказ") + '</span>' + ic("right") + '</button>'
+        : ORDER ? '<button class="btn btn--primary btn--lg bar__next" data-send' + (ok ? "" : " disabled title=\"Укажите цены\"") + '><span>Отправить клиенту</span>' + ic("right") + '</button>'
+        : '<a class="btn btn--primary btn--lg bar__next" target="_blank" rel="noopener" href="#" data-offer><span>КП клиенту</span>' + ic("right") + '</a>');
+    return { html: '<section class="scr">' + eyebrow() + '<h1>Расчёт готов</h1><p class="lead">' + lead + '</p>' + (g ? '<div class="cmp" id="cmp">' + cmpHtml() + '</div>' : "") + '<div class="res">' + side +
+      '<div class="res__main">' + (sv && !g ? svc : spec + svc) +
       '<div class="card"><div class="card__h"><h2>По проёмам</h2></div><div id="per">' + perHtml(res) + '</div></div>' +
-      '<details class="card pl"><summary><span><b>' + (CTX === "lk" ? "Данные заказчика" : "Ваши данные") + '</b><small>Попадут в предложение, необязательно</small></span>' + ic("chev") + '</summary><div class="g2" style="margin-top:14px"><label class="f">' + (CTX === "lk" ? "Заказчик" : "Имя") + '<input data-o="client" value="' + esc(S.obj.client) + '"></label><label class="f">Телефон<input data-o="phone" inputmode="tel" value="' + esc(S.obj.phone) + '"></label><label class="f f--wide">Адрес объекта<input data-o="address" value="' + esc(S.obj.address) + '"></label></div></details></div>' +
-      '</div></section>', bar: barHtml(true, (ORDER ? '<button class="btn btn--primary btn--lg" data-send' + (totals(res).total > 0 ? "" : " disabled title=\"Укажите цены\"") + '>' + ic("file") + '<span>Отправить клиенту</span></button><a class="btn btn--ghost btn--lg bar__next" target="_blank" rel="noopener" href="#" data-offer><span>PDF</span></a>' : '<a class="btn btn--primary btn--lg bar__next" target="_blank" rel="noopener" href="#" data-offer>' + ic("file") + '<span>Предложение PDF</span></a>')) };
+      '<details class="card pl"><summary><span><b>' + (CTX === "lk" ? "Данные заказчика" : "Ваши данные") + '</b><small>Попадут в ' + (sv ? "документы" : "предложение") + ', необязательно</small></span>' + ic("chev") + '</summary><div class="g2" style="margin-top:14px"><label class="f">' + (CTX === "lk" ? "Заказчик" : "Имя") + '<input data-o="client" value="' + esc(S.obj.client) + '"></label><label class="f">Телефон<input data-o="phone" inputmode="tel" value="' + esc(S.obj.phone) + '"></label><label class="f f--wide">Адрес объекта<input data-o="address" value="' + esc(S.obj.address) + '"></label></div></details></div>' +
+      '</div></section>', bar: barHtml(true, bar) };
   }
   var lastKey = "";
   function render(keep) {
@@ -406,8 +471,19 @@
   function go(step) { S.step = step; render(false); }
   function refresh() {
     var res = calc(), ae = document.activeElement; $("#tot").innerHTML = totHtml(res); cmpRefresh();
+    if (!$("#spec")) return;
     if (!(ae && ae.hasAttribute && ae.hasAttribute("data-pr"))) $("#spec").innerHTML = specHtml(res);
     if (!(ae && ae.tagName === "SELECT" && ae.hasAttribute("data-k"))) $("#per").innerHTML = perHtml(res); else { var cur = ae.closest(".pr"); res.per.forEach(function (inf) { if (cur && inf.o.id == cur.getAttribute("data-id")) cur.querySelector("ul").innerHTML = inf.lines.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join(""); }); }
+  }
+  /* Услуги: пересчёт без перерисовки полей, в которых печатают. */
+  function svcSync(full) {
+    var res = calc(), t = $("#tot"); if (t) t.innerHTML = totHtml(res);
+    var l = $("#svcList"); if (!l) return;
+    if (full) { l.innerHTML = SV.listHtml(); $("#svcAdd").innerHTML = SV.addHtml(); }
+    else SV.rows().forEach(function (r) { var el = $('[data-sk="' + r.k + '"] [data-ssum]'); if (el) el.innerHTML = SV.sumCell(r); });
+    $("#svcFoot").innerHTML = SV.footHtml();
+    var es = $("#execSum"); if (es) es.innerHTML = SV.execSum();
+    syncSend();
   }
   function sceneSync(sc, o) {
     var sv = $(".sv", sc); if (sv) sv.innerHTML = sceneSvg(o);
@@ -423,10 +499,14 @@
     if (snd) {
       var res = calc(), tt = totals(res), m = curModel(), d = new Date();
       var when = "сегодня, " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
-      var sent = { model: m ? m.name : "Модель не выбрана", total: tt.total, disc: tt.dp, rows: res.rows.length, when: when };
+      var sent = { model: m ? m.name : "Модель не выбрана", total: grand(res), disc: tt.dp, rows: res.rows.length, when: when };
       location.href = backHref(sent);
       return;
     }
+    if (e.target.closest("[data-save]")) { location.href = backHref(orderData(false)); return; }
+    var dc = e.target.closest("[data-doc]"); if (dc) { var dk = dc.getAttribute("data-doc"); document.getElementById("docsOv").remove(); openOffer(offerHref(dk), DOCS[dk][2]); return; }
+    if (e.target.closest("[data-docs-close]") || e.target.id === "docsOv") { document.getElementById("docsOv").remove(); return; }
+    if (e.target.closest("[data-offer-tab]")) return;
     var of = e.target.closest("[data-offer]"); if (of) { e.preventDefault(); of.href = offerHref(); openOffer(of.href); return; }
     if (e.target.closest("[data-offer-close]")) { var ov = document.getElementById("offerOv"); if (ov) ov.remove(); return; }
     var pk = e.target.closest("[data-pick]");
@@ -438,23 +518,43 @@
     if (a === "plus") { if (S.ops.length < 20) S.ops.push(newOp()); }
     else if (a === "minus") { if (S.ops.length > 1) S.ops.pop(); }
     else if (a === "setn") { var n = +v2; while (S.ops.length < n) S.ops.push(newOp()); while (S.ops.length > n) S.ops.pop(); }
-    else if (a === "next") { if (S.step === 2 && S.cur < S.ops.length - 1) { S.cur++; render(false); return; } if (S.step === 1) S.cur = 0; go(S.step + 1); return; }
+    else if (a === "mode") { S.mode = v2; }
+    else if (a === "docs") { openDocs(); return; }
+    else if (a === "blank") { if (WHO === "inst" || SVC) location.href = backHref(orderData(true)); else openOffer(offerHref("sheet"), DOCS.sheet[2]); return; }
+    else if (a === "goop2") { S.cur = +v2; go(2); return; }
+    else if (a === "next") {
+      if (S.step === 2 && S.cur < S.ops.length - 1) { var nx = S.ops[S.cur + 1]; if (CTX === "lk" && !nx.inh && !nx.w && !nx.h) { nx.type = o.type; nx.kind = o.kind; nx.floor = o.floor; nx.nalF = o.nalF; nx.nalB = o.nalB; if (o.kind === "hidden" && o.type === "inter") nx.dobor = false; nx.inh = true; } S.cur++; render(false); return; }
+      if (S.step === 1) S.cur = 0; go(S.step === 2 && !goodsOn() ? 4 : S.step + 1); return;
+    }
     else if (a === "addvar") { if (S.vars.length >= MAXV) return; save(); S.prevVi = S.vi; S.vi = S.vars.length; S.adding = true; S.modelId = null; S.manual = { on: false, name: "", maker: "" }; S.prices = {}; S.pricesFor = null; S.ops.forEach(function (x) { x.blade = ""; }); go(3); return; }
     else if (a === "var") { if (+v2 === S.vi) return; save(); S.vi = +v2; load(S.vars[S.vi]); render(true); return; }
     else if (a === "delvar") { if (S.vars.length < 2) return; save(); S.vars.splice(+v2, 1); if (S.vi > +v2) S.vi--; else if (S.vi === +v2) S.vi = Math.min(+v2, S.vars.length - 1); load(S.vars[S.vi]); render(true); return; }
-    else if (a === "back") { if (S.step === 1) return; if (S.step === 3 && S.adding) { S.adding = false; S.vi = S.prevVi; load(S.vars[S.vi]); go(4); return; } if (S.step === 2 && S.cur > 0) { S.cur--; render(false); return; } if (S.step === 3) S.cur = S.ops.length - 1; go(S.step - 1); return; }
+    else if (a === "back") { if (S.step === 1) return; if (S.step === 3 && S.adding) { S.adding = false; S.vi = S.prevVi; load(S.vars[S.vi]); go(4); return; } if (S.step === 2 && S.cur > 0) { S.cur--; render(false); return; } if (S.step === 3 || (S.step === 4 && !goodsOn())) S.cur = S.ops.length - 1; go(S.step === 4 && !goodsOn() ? 2 : S.step - 1); return; }
     else if (a === "goto") { if (+v2 === 2) S.cur = 0; go(+v2); return; }
     else if (a === "goop") { S.cur = +v2; render(false); return; }
-    else if (a === "type") { o.type = v2; o.nalF = true; o.nalB = o.type !== "entry"; if (o.type === "arch") o.sill = false; }
+    else if (a === "type") { o.type = v2; o.nalF = true; o.nalB = o.type !== "entry"; if (o.type === "arch") o.sill = false; if (o.type === "inter" && o.kind === "hidden") { o.nalF = false; o.nalB = false; o.dobor = false; } else if (o.dobor === false) o.dobor = null; }
     else if (a === "side") o.side = v2;
     else if (a === "del") { S.ops.splice(S.cur, 1); S.cur = Math.min(S.cur, S.ops.length - 1); }
-    else if (a === "dup") { S.ops.splice(S.cur + 1, 0, Object.assign({}, o, { id: ++uid })); S.cur++; render(false); return; }
+    else if (/^(kind|rev|push|main|floor|job|photo|extraAdd|extraDel|ownAdd|ownDel|adjKind|execOpen|execWho|execKind)$/.test(a)) {
+      var how = SV.click(a, v2, o);
+      if (how === "svc") { svcSync(true); if (a === "ownAdd") { var ni = document.querySelectorAll("#svcList .srow__name"); if (ni.length) ni[ni.length - 1].focus(); } return; }
+      if (how === "exec") { $("#execBody").innerHTML = SV.execBody(); return; }
+    }
+    else if (a === "dup") { S.ops.splice(S.cur + 1, 0, Object.assign({}, o, { id: ++uid, jobs: Object.assign({}, o.jobs), inh: true })); S.cur++; render(false); return; }
     render(true);
   });
-  function syncSend() { var b = $("[data-send]"); if (b) { var ok = totals(calc()).total > 0; b.disabled = !ok; if (ok) b.removeAttribute("title"); else b.title = "Укажите цены"; } }
+  /* Что уходит в заказ монтажника: число проёмов и суммы. Состав расчёта остаётся в калькуляторе. */
+  function orderData(blank) {
+    var res = calc(), n = S.ops.length, st = svcOn() ? SV.totals() : null, x = st ? SV.exec(st) : null;
+    var doors = S.ops.filter(function (o) { return o.type !== "arch"; }).length, port = n - doors;
+    var work = blank ? "Замер, " + n + " " + plural(n, "проём", "проёма", "проёмов") : (doors ? "Установка " + doors + " " + plural(doors, "двери", "дверей", "дверей") : "") + (doors && port ? " и " : "") + (port ? (doors ? "" : "Облагораживание ") + port + " " + plural(port, doors ? "портала" : "проёма", doors ? "порталов" : "проёмов", doors ? "порталов" : "проёмов") : "");
+    return { n: n, total: blank ? 0 : grand(res), goods: blank || !goodsOn() ? 0 : totals(res).total, svc: blank || !st ? 0 : st.total, blank: blank ? 1 : 0, work: work, client: S.obj.client, exec: x && !x.me ? { who: S.svc.exec.person, pay: x.pay, v: parseFloat(String(S.svc.exec.pay).replace(",", ".")) || 0, u: S.svc.exec.kind === "pct" ? "pct" : "door" } : null };
+  }
+  function syncSend() { var b = $("[data-send],[data-save]"); if (b) { var ok = grand(calc()) > 0; b.disabled = !ok; if (ok) b.removeAttribute("title"); else b.title = "Укажите цены"; } }
   document.addEventListener("input", function (e) {
     var t = e.target;
     setTimeout(syncSend, 0);
+    var sk = SV.input(t); if (sk) { svcSync(false); return; }
     if (t.hasAttribute("data-disc")) { S.disc = t.value; $("#tot").innerHTML = totHtml(calc()); cmpRefresh(); return; }
     if (t.hasAttribute("data-pr")) {
       var k = t.getAttribute("data-pr"); S.prices[k] = t.value;
@@ -468,7 +568,8 @@
     var k2 = t.getAttribute("data-k"); if (!k2) return;
     var sc = t.closest("[data-id]"), o = opById(sc.getAttribute("data-id"));
     o[k2] = t.type === "checkbox" ? t.checked : t.value;
-    if (k2 === "room") return;
+    if (k2 === "room" || k2 === "note" || k2 === "quarter") return;
+    if (k2 === "h") { var hw = $("#hwarn"); if (hw) hw.innerHTML = SV.hWarn(o); }
     if (k2 === "blade") { refresh(); return; }
     if (k2 === "depth") { o.dobor = null; var cb = $("[data-k=dobor]", sc); if (cb) { cb.checked = dobEff(o); cb.closest(".chip").classList.toggle("on", cb.checked); } }
     if (t.type === "checkbox") t.closest(".chip").classList.toggle("on", t.checked);

@@ -12,6 +12,11 @@
     {date:"2026-11-10",display:"10 ноября, 09:23",amount:0,title:"Артем",id:null},
     {date:"2026-11-09",display:"9 ноября, 16:17",amount:0,title:"Артем",id:null}
   ];
+  /* Блок 4: записи по услугам установки. Источник — тот же, что у кошелька кабинета (память страницы кабинета). */
+  const installLedger = (() => { try { return globalThis.__rcInstallLedger || (window.parent !== window ? window.parent.__rcInstallLedger : null) || null; } catch (_) { return null; } })();
+  const INSTALL_STATE = { wait: "Ожидает", ok: "Подтверждено", hold: "Приостановлено", paid: "Выплачено" };
+  const installRows = () => (installLedger?.lines?.() || []).map((l) => ({ id: l.id, date: String(l.install.doneAt || "").slice(0, 10), kind: l.category, partner: l.partner, no: l.install.orderNo, amount: l.gross, dir: l.direction, state: l.install.state }));
+  const dayText = (d) => { const t = new Date(d + "T12:00:00"); return Number.isNaN(+t) ? "" : t.toLocaleDateString("ru-RU", { day: "numeric", month: "long" }); };
   let view = "purchases",
     selectedAccrual = accruals[0];
   let accrualOperationLabel = "Вознаграждение профклиенту";
@@ -79,7 +84,18 @@
   $("#theme").addEventListener("click",()=>{theme=theme==="dark"?"light":"dark";setTheme();});
   setTheme();
   const empty = (title,text,reset) => `<div class="empty"><strong>${title}</strong><p>${text}</p>${reset?'<button class="text-button" data-reset>Сбросить отбор</button>':""}</div>`;
+  function renderInstall(){
+    const all = installRows(), search = $("#search").value.trim().toLocaleLowerCase("ru-RU");
+    const status = $("#status").value, from = $("#from").value, to = $("#to").value;
+    const matches = all.filter(r => (`${r.partner} ${r.kind} заказ № ${r.no}`).toLocaleLowerCase("ru-RU").includes(search) && (status === "all" || (status === "paid") === (r.state === "paid")) && (!from || r.date >= from) && (!to || r.date <= to));
+    $("#result-count").textContent = `Установка: ${matches.length} из ${all.length}`;
+    $("#clear-search").hidden = !search;
+    const count = [status!=="all",!!from,!!to].filter(Boolean).length;
+    $("#filter-count").hidden = count===0; $("#filter-count").textContent=String(count);
+    $("#history-rows").innerHTML = matches.length ? matches.map(r=>`<button class="operation" data-install-row="${r.id}" data-testid="history-install-row"><div class="operation-main"><strong>${r.kind}</strong><p class="row-partner">${r.dir === "in" ? "Мне должен" : "Я должен"}: ${r.partner}</p><p>Заказ № ${r.no} · ${dayText(r.date)}</p></div><div class="operation-money"><strong>${money(r.amount)}</strong><small class="status ${r.state === "ok" || r.state === "paid" ? "" : "neutral"}">${INSTALL_STATE[r.state] || ""}</small></div><span class="arrow" aria-hidden="true">›</span></button>`).join("") : empty("Ничего не найдено","Измените запрос или выбранный период.",true);
+  }
   function renderHistory(){
+    if (view === "install") return renderInstall();
     const isPurchase = view === "purchases";
     const all = isPurchase ? purchases : accruals;
     const search = $("#search").value.trim().toLocaleLowerCase("ru-RU");
@@ -112,6 +128,7 @@
   function refreshViewPurpose(){
     const purpose = $("#view-purpose");
     if (!purpose) return;
+    if (view === "install") { purpose.textContent = "Расчёты с партнёрами по заказам на установку · оплата напрямую"; return; }
     if (viewPurposeCopy && viewPurposeCopy[view]) {
       purpose.textContent = viewPurposeCopy[view];
       return;
@@ -122,12 +139,13 @@
   }
   function setView(next){
     view = next;
-    $("#history-view").hidden=!["purchases","accruals"].includes(view);
+    $("#history-view").hidden=!["purchases","accruals","install"].includes(view);
     $("#detail-view").hidden=view!=="detail";
     document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.view===view)));
-    if(["purchases","accruals"].includes(view)){
+    if(["purchases","accruals","install"].includes(view)){
       refreshViewPurpose();
-      $("#status option[value=active]").textContent=view==="purchases"?"Подтверждена":"Начислено";
+      $("#search").placeholder=view==="install"?"Партнёр или номер заказа":"Партнёр или сертификат";
+      $("#status option[value=active]").textContent=view==="purchases"?"Подтверждена":view==="install"?"Не выплачено":"Начислено";
       renderHistory();
     }
     if(view==="detail"){
@@ -165,6 +183,7 @@
       $("#dialog-partner").textContent="Артем";$("#dialog-certificate").textContent="RC-X9Z0WZ";$("#dialog-order").textContent="9 ноября 2026, 16:17";
       $("#dialog-note").textContent="К оплате за покупку. До скидки: 115 000 ₽, скидка: 11 500 ₽.";$("#dialog-return").textContent="Вернуться к истории";$("#purchase-dialog").showModal();
     }
+    if(b.dataset.installRow!==undefined){installLedger?.openRecord?.(b.dataset.installRow);return;}
     if(b.dataset.accrualRow!==undefined){selectedAccrual=accruals[Number(b.dataset.accrualRow)];setView("detail");}
   });
   $("#filter-button").addEventListener("click",()=>{
@@ -185,6 +204,12 @@
     else{$("#search").value="RC-X9Z0WZ";$("#status").value="all";$("#from").value="";$("#to").value="";setView("purchases");}
   });
   ["#search","#status","#from","#to"].forEach(s=>$(s).addEventListener("input",renderHistory));
+  if (installRows().length) {
+    const tab = document.createElement("button");
+    tab.dataset.view = "install"; tab.dataset.testid = "history-tab-install"; tab.setAttribute("aria-pressed", "false");
+    tab.innerHTML = `Установка <span>${installRows().length}</span>`;
+    document.querySelector(".history-tabs")?.append(tab);
+  }
   ["#close-dialog","#dialog-return"].forEach(s=>$(s).addEventListener("click",()=>$("#purchase-dialog").close()));
   if (isCabinetEmbed) {
     const applyWalletState = (state) => {

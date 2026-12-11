@@ -1,10 +1,10 @@
 // Новая компоновка раздела «Партнёры» и витрина поиска партнёров.
 // Только дизайн: действия, фильтры и данные те же, что в прежней версии макета.
-import { partnerDirections, directionLabel, stageLabel, filterDirectory } from "./partner-directory.js";
+import { partnerDirections, directionLabel, stageLabel, filterDirectory, partnerWorkMode, workModeFilterLabel, coveredByTurnkey } from "./partner-directory.js?v=wm1";
 import { openAgentPartnersHub, agentPartnersLeadHtml } from "./agent-partners-hub.js";
 import { certificatePolicySnapshot } from "./certificate-policy.js";
 import { directoryDirectionState, directoryCooperationHtml } from "./partnership-directions.js";
-import { cardMeta, trustLineHtml, partnerLogo, profileIcon } from "./partner-profile.js";
+import { cardMeta, trustLineHtml, partnerLogo, profileIcon } from "./partner-profile.js?v=wm1";
 import { invitationSnapshot } from "./invitation-fields.js";
 
 let api = null; // { E, d, D, r, se, paint }
@@ -479,9 +479,10 @@ export function hubFindShell(options) {
   const { state, dictionary, cities, typeLabels, certReturn } = options;
   const showcaseBody = `<div class="pr-showcase-intro"><p class="small">Найдите, кого рекомендовать своим клиентам. Направления и условия видны сразу.</p>${d(`${D("arrow-left")} Другой способ приглашения`, "partner-hub-choose", "ghost pr-back")}</div>
     <label class="field pr-search"><span class="sr-only">Поиск по словам</span><span class="pr-search-box">${D("search")}<input id="directory-query" type="search" maxlength="120" value="${r(state.q)}" placeholder="Название, товар, услуга, этап или ID"></span></label>
-    <details class="optional pr-refine pr-showcase-refine" ${state.city || state.type ? "open" : ""}><summary>Город и тип партнёра${state.city || state.type ? " · выбраны" : ""}</summary><div class="directory-filters">
+    <details class="optional pr-refine pr-showcase-refine" ${state.city || state.type || state.mode ? "open" : ""}><summary>Город, тип партнёра и формат работы${state.city || state.type || state.mode ? " · выбраны" : ""}</summary><div class="directory-filters">
       <label class="field">Город<select data-directory-filter="city"><option value="">Все</option>${cities.map((c) => `<option value="${r(c)}" ${state.city === c ? "selected" : ""}>${r(c)}</option>`).join("")}</select></label>
       <label class="field">Тип партнёра<select data-directory-filter="type"><option value="">Все</option>${["store", "company", "specialist", "agent"].map((t) => `<option value="${t}" ${state.type === t ? "selected" : ""}>${typeLabels[t]}</option>`).join("")}</select></label>
+      <label class="field">Формат работы<select data-directory-filter="mode" data-testid="directory-mode"><option value="">Любой</option><option value="turnkey" ${state.mode === "turnkey" ? "selected" : ""}>Ремонт под ключ · от А до Я</option><option value="kinds" ${state.mode === "kinds" ? "selected" : ""}>Отдельные виды работ</option></select></label>
       <label class="field">Специализация<select data-directory-filter="specialization" data-testid="directory-specialization"><option value="">Все специализации</option>${["services", "products"].map((group) => `<optgroup label="${group === "services" ? "Работы и услуги" : "Товары и материалы"}">${dictionary[group].map((item) => `<option value="${group}:${r(item.id)}" ${state.specialization === `${group}:${item.id}` ? "selected" : ""}>${r(item.label)}</option>`).join("")}</optgroup>`).join("")}</select></label>
       <label class="field">Этап ремонта<select data-directory-filter="stage" data-testid="directory-stage"><option value="">Все этапы</option>${dictionary.stages.map((item) => `<option value="${r(item.id)}" ${state.stage === item.id ? "selected" : ""}>${r(item.label)}</option>`).join("")}</select></label>
     </div></details>
@@ -545,6 +546,7 @@ export function showcaseResults(options) {
     ["stage", state.stage ? `Этап: ${stageLabel(dictionary, state.stage)}` : ""],
     ["city", state.city ? `Город: ${state.city}` : ""],
     ["type", state.type ? `Тип: ${typeLabels[state.type]}` : ""],
+    ["mode", state.mode ? `Формат: ${workModeFilterLabel(state.mode)}` : ""],
     ["q", state.q.trim() ? `Поиск: ${state.q.trim()}` : ""],
   ].filter(([, label]) => label);
   const activeRow = active.length
@@ -555,15 +557,18 @@ export function showcaseResults(options) {
     const cooperation=directoryDirectionState(p);
     const connected=cooperation?.connected ?? p.ready;
     const dirs = partnerDirections(p);
-    const labels = ["services", "products"].flatMap((group) => dirs[group].map((id) => dictionary[group].find((x) => x.id === id)?.label).filter(Boolean));
-    const stages = dirs.stages.map((id) => stageLabel(dictionary, id)).filter(Boolean);
+    const wm = partnerWorkMode(p, dictionary);
+    const labels = ["services", "products"].flatMap((group) => dirs[group].filter((id) => !(group === "services" && id === "renovation")).map((id) => dictionary[group].find((x) => x.id === id)?.label).filter(Boolean));
+    const stages = wm.turnkey ? ["Все этапы ремонта"] : dirs.stages.map((id) => stageLabel(dictionary, id)).filter(Boolean);
+    const format = wm.turnkey ? '<span class="pc-format is-turnkey" data-testid="pc-format">Под ключ · от А до Я</span>' : wm.kinds.length ? '<span class="pc-format" data-testid="pc-format">Отдельные работы:</span>' : "";
+    const covered = coveredByTurnkey(p, state.specialization) ? `<p class="pc-covered">${r(directionLabel(dictionary, state.specialization).replace(/^[^:]+:\s*/, ""))} — входит в ремонт под ключ</p>` : "";
     const terms = p.generalTerms || [];
     const shownTerms = terms.slice(0, 3);
     const percents = terms.map(t => Number(t.limit)).filter(Number.isFinite);
     const percentLabel = !percents.length ? "" : Math.min(...percents) === Math.max(...percents)
       ? `${Math.min(...percents)}%` : `${Math.min(...percents)}–${Math.max(...percents)}%`;
     const meta = cardMeta(p);
-    const shown = (labels.length ? labels : p.topics || []).slice(0, 3);
+    const shown = (labels.length ? labels : wm.turnkey ? [] : p.topics || []).slice(0, 3);
     const more = Math.max(0, labels.length - shown.length);
     const policy = certificatePolicySnapshot(p).policy;
     const ops = Number(policy.operations);
@@ -581,7 +586,8 @@ export function showcaseResults(options) {
       <div class="pc-main">
         <div class="pc-head">${partnerLogo(p, r)}<div class="pc-title"><h3><button type="button" class="pc-open" data-action="partner-profile:${r(p.id)}" data-testid="partner-profile-${r(p.id)}">${r(p.name)}</button>${meta.verified ? `<span class="pc-verified" role="img" aria-label="Проверен RemCard" title="Проверен RemCard">${profileIcon.check}</span>` : ""}</h3><p class="pc-sub">${typeLabels[p.type]} · ${r(p.city)}</p></div></div>
         ${meta.tagline ? `<p class="pc-tagline">${r(meta.tagline)}</p>` : ""}
-        <div class="pc-chips">${shown.length ? shown.map((l) => `<span>${r(l)}</span>`).join("") + (more ? `<span class="pc-more">+${more}</span>` : "") : '<span class="pc-more">Направления не указаны</span>'}</div>
+        <div class="pc-chips">${format}${shown.length ? shown.map((l) => `<span>${r(l)}</span>`).join("") + (more ? `<span class="pc-more">+${more}</span>` : "") : format ? "" : '<span class="pc-more">Направления не указаны</span>'}</div>
+        ${covered}
         ${stages.length ? `<p class="pc-stages">${r(stages.slice(0, 2).join(" · "))}${stages.length > 2 ? ` и ещё ${stages.length - 2}` : ""}</p>` : ""}
         ${trustLineHtml(p)}
       </div>

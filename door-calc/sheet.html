@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Лист установщика · макет PDF · RemCard</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./offer.css?v=7">
+<link rel="stylesheet" href="../prototype-numbering.css?v=190-kp1">
+<script src="../prototype-numbering.js?v=208-mg1" defer></script>
+</head>
+<body>
+<div class="screen">
+  <div class="screen__bar"><a href="./wizard.html?ctx=lk&as=inst&demo=1&step=4" class="back">← К расчёту</a><span class="demo">Макет PDF · демо-данные</span><button class="btn pri" id="print">Сохранить как PDF</button></div>
+  <aside class="edit">
+    <h2>Лист установщика</h2>
+    <p class="note">Документ для исполнителя: замер, комплектация, работы и его оплата. Цен товара и суммы заказа в нём нет. Открывается по ссылке из заказа и из поручения.</p>
+    <div hidden><label>Логотип<input type="file" id="logo" accept="image/*"></label>
+    <label>Название компании<input data-p="company"></label>
+    <label>Менеджер<input data-p="manager"></label>
+    <label>Телефон<input data-p="phone"></label>
+    <label>Мессенджер<input data-p="messenger"></label>
+    <label>E-mail<input data-p="email"></label>
+    <label>Сайт<input data-p="site"></label>
+    <label>Адрес<input data-p="address"></label>
+    <label>Примечание в конце<textarea data-p="note" rows="3"></textarea></label></div>
+  </aside>
+</div>
+<main><article class="page" id="page"></article></main>
+<script>window.__offerDoc = "sheet";</script>
+<script src="./offer.js?v=6"></script>
+</body>
+</html>

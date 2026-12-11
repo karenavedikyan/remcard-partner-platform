@@ -15,6 +15,7 @@ import {
   formatRub,
   mergeSchedule,
 } from "./wallet-accruals-math.js";
+import { installLedger } from "./install-ledger.js";
 
 const esc = (v = "") =>
   String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -91,6 +92,7 @@ export function getAccrualState(config) {
       detailTab: "confirmed",
       scheduleExpanded: false,
       historyFilter: "all",
+      typeFilter: "all",
       activeDirection: "in",
       txnView: null,
       txnReturnPanel: null,
@@ -107,6 +109,7 @@ export function setAccrualScenario(config, scenario) {
   s.detailTab = "confirmed";
   s.scheduleExpanded = false;
   s.historyFilter = "all";
+  s.typeFilter = "all";
   s.activeDirection = "in";
   s.txnView = null;
   s.txnReturnPanel = null;
@@ -115,7 +118,8 @@ export function setAccrualScenario(config, scenario) {
 
 function linesFor(config) {
   if (config.role === "agent") return buildAgentReceivableLines();
-  return buildAccrualLines(getAccrualState(config).scenario);
+  /* Услуги установки: записи из завершённых заказов, в том же формате, что и остальные строки кошелька. */
+  return [...installLedger.lines(config), ...buildAccrualLines(getAccrualState(config).scenario)];
 }
 
 function overviewFor(config, incomingOnly) {
@@ -198,9 +202,12 @@ function formatDayMonth(iso) {
   return `${day}.${month}`;
 }
 
+const lineDate = (line) => line.install?.doneAt || line.confirmDate || ACCRUAL_DEMO_ANCHOR;
+
 function historyRowFromLine(line, kind, amount, sortDate, paidEntry = null) {
   return {
     lineId: line.id,
+    install: line.install || null,
     kind,
     amount,
     sortDate: sortDate || ACCRUAL_DEMO_ANCHOR,
@@ -228,13 +235,13 @@ export function buildHistoryRows(lines, incomingOnly) {
     }
     if (!allowed.has(line.direction)) continue;
     if (line.waitingConfirmation > 0) {
-      rows.push(historyRowFromLine(line, "waiting", line.waitingConfirmation, line.confirmDate || ACCRUAL_DEMO_ANCHOR));
+      rows.push(historyRowFromLine(line, "waiting", line.waitingConfirmation, lineDate(line)));
     }
     if (line.confirmedUnpaid > 0) {
-      rows.push(historyRowFromLine(line, "confirmed", line.confirmedUnpaid, line.confirmDate || ACCRUAL_DEMO_ANCHOR));
+      rows.push(historyRowFromLine(line, "confirmed", line.confirmedUnpaid, lineDate(line)));
     }
     if (line.suspended > 0) {
-      rows.push(historyRowFromLine(line, "suspended", line.suspended, line.confirmDate || ACCRUAL_DEMO_ANCHOR));
+      rows.push(historyRowFromLine(line, "suspended", line.suspended, lineDate(line)));
     }
     for (const h of line.paidHistory || []) {
       rows.push(
@@ -291,6 +298,8 @@ function badgeMetaForKind(kind, row) {
   }
 }
 
+const INSTALL_ICON = `<svg class="wallet-install-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>`;
+
 function renderStatusBadge(kind, amount, row, { strikethrough = false } = {}) {
   const meta = badgeMetaForKind(kind, row);
   const amountClass = strikethrough ? " wallet-status-badge__amount--strike" : "";
@@ -324,10 +333,10 @@ function renderAccrualRow({
   const tag = asStatic ? "div" : "button";
   const typeAttr = asStatic ? "" : ' type="button"';
   const actionAttr = asStatic ? "" : ` data-accrual-action="${esc(action)}"`;
-  return `<${tag}${typeAttr} class="wallet-accrual-row wallet-accruals-history__row" data-accrual-row-kind="${esc(kind)}"${actionAttr} data-testid="${esc(testid)}">
+  return `<${tag}${typeAttr} class="wallet-accrual-row wallet-accruals-history__row${line.install ? " is-install" : ""}" data-accrual-row-kind="${esc(kind)}"${line.install ? ` data-install-kind="${esc(line.install.kind)}"` : ""}${actionAttr} data-testid="${esc(testid)}">
     <span class="wallet-accrual-row__main">
-      <strong class="wallet-accrual-row__title">${esc(line.category)}</strong>
-      <span class="wallet-accrual-row__sub">${esc(line.partner)}${line.purchaseId ? ` · № ${esc(line.purchaseId)}` : ""}</span>
+      <strong class="wallet-accrual-row__title">${line.install ? INSTALL_ICON : ""}${esc(line.category)}</strong>
+      <span class="wallet-accrual-row__sub">${esc(line.partner)}${line.purchaseId ? ` · ${line.install ? `заказ${line.install.whose ? ` ${esc(line.install.whose)}` : ""} ` : ""}№ ${esc(line.purchaseId)}` : ""}</span>
       <span class="wallet-accrual-row__sub wallet-accrual-row__date">${formatShortDate(sortDate)}</span>
     </span>
     ${renderStatusBadge(kind, amount, row, { strikethrough })}
@@ -357,14 +366,17 @@ function renderHistoryPanel(config, incomingOnly, activeDirection, options = {})
     filter = "all";
     st.historyFilter = "all";
   }
-  const visible = filterHistoryRows(allRows, filter, incomingOnly);
+  const installCount = allRows.filter((r) => r.install).length;
+  if (!installCount) st.typeFilter = "all";
+  const onlyInstall = st.typeFilter === "install";
+  const visible = filterHistoryRows(onlyInstall ? allRows.filter((r) => r.install) : allRows, filter, incomingOnly);
   config.refreshClientPurchaseLedger?.();
   const fetchLedger =
     typeof config.clientPurchaseLedgerRows === "function"
       ? (dir) => config.clientPurchaseLedgerRows(dir)
       : (dir) => clientPurchaseLedgerRows(config, dir);
   const clientLedger = filterClientPurchaseLedgerRows(fetchLedger(direction), filter);
-  const clientLedgerHtml = clientLedger.map((entry) => renderClientPurchaseLedgerRow(entry, direction)).join("");
+  const clientLedgerHtml = onlyInstall ? "" : clientLedger.map((entry) => renderClientPurchaseLedgerRow(entry, direction)).join("");
   const total = sumHistoryRowAmounts(visible);
   const filters =
     direction === "in"
@@ -385,12 +397,17 @@ function renderHistoryPanel(config, incomingOnly, activeDirection, options = {})
       return `<button type="button" class="wallet-accruals-history__filter${active ? " is-active" : ""}" data-accrual-action="history-filter:${id}" data-testid="wallet-history-filter-${id}">${esc(label)}</button>`;
     })
     .join("");
+  /* Отдельный фильтр: операции по услугам установки не смешиваются с начислениями по сертификатам. */
+  const typeChip = installCount
+    ? `<button type="button" class="wallet-accruals-history__filter wallet-accruals-history__filter--type${onlyInstall ? " is-active" : ""}" data-accrual-action="history-type:${onlyInstall ? "all" : "install"}" aria-pressed="${onlyInstall}" data-testid="wallet-history-type-install">${INSTALL_ICON}Установка<span class="wallet-accruals-history__count">${installCount}</span></button>`
+    : "";
 
   const demoList = visible
     .map((r) =>
       renderAccrualRow({
         line: {
           id: r.lineId,
+          install: r.install,
           category: r.category,
           partner: r.partner,
           purchaseId: r.purchaseId,
@@ -418,14 +435,14 @@ function renderHistoryPanel(config, incomingOnly, activeDirection, options = {})
       ? `<a href="#" class="wallet-accruals-history__hub-link" data-action="proto-standalone:147" data-testid="wallet-history-hub-link">Покупки и транзакции в разделе «История»</a>`
       : "";
 
-  return `<aside class="wallet-accruals-history" data-testid="wallet-history" data-history-filter="${st.historyFilter}" data-history-direction="${direction}">
+  return `<aside class="wallet-accruals-history" data-testid="wallet-history" data-history-type="${st.typeFilter}" data-history-filter="${st.historyFilter}" data-history-direction="${direction}">
     <div class="wallet-accruals-history__header">
       <div class="wallet-accruals-history__header-text">
         ${historyHub}
         <span class="wallet-accruals-history__eyebrow">История · ${esc(DIRECTION_LABELS[direction])}</span>
         <strong class="wallet-accruals-history__total" data-testid="wallet-history-total">${renderHistoryTotalMarkup(total, filter)}</strong>
       </div>
-      <div class="wallet-accruals-history__filters" role="group" aria-label="Фильтр истории">${filterChips}</div>
+      <div class="wallet-accruals-history__filters" role="group" aria-label="Фильтр истории">${filterChips}${typeChip}</div>
     </div>
     <div class="wallet-accruals-history__list">${list}</div>
   </aside>`;
@@ -511,8 +528,8 @@ function renderSchedule(config, overview, incomingOnly, { embedded = false, dire
         line,
         amount: row.amount,
         kind: "schedule",
-        sortDate: row.confirmDate || ACCRUAL_DEMO_ANCHOR,
-        action: txnActionFromLine(lineWithId, "schedule", row.amount, row.confirmDate || ACCRUAL_DEMO_ANCHOR),
+        sortDate: row.confirmDate || lineDate(line),
+        action: txnActionFromLine(lineWithId, "schedule", row.amount, row.confirmDate || lineDate(line)),
         testid: `wallet-schedule-${row.lineId}`,
         scheduleCaption: parts.caption,
         scheduleExtra: parts.extra,
@@ -564,8 +581,8 @@ function panelBucketBody(kind, arg, overview, config, direction) {
           line: l,
           amount: l.confirmedUnpaid,
           kind: "confirmed",
-          sortDate: l.confirmDate || ACCRUAL_DEMO_ANCHOR,
-          action: txnActionFromLine(l, "confirmed", l.confirmedUnpaid, l.confirmDate || ACCRUAL_DEMO_ANCHOR),
+          sortDate: lineDate(l),
+          action: txnActionFromLine(l, "confirmed", l.confirmedUnpaid, lineDate(l)),
         }),
       )
       .join("")}</div>`;
@@ -591,8 +608,8 @@ function panelBucketBody(kind, arg, overview, config, direction) {
           line: l,
           amount: l.waitingConfirmation,
           kind: "waiting",
-          sortDate: l.confirmDate || ACCRUAL_DEMO_ANCHOR,
-          action: txnActionFromLine(l, "waiting", l.waitingConfirmation, l.confirmDate || ACCRUAL_DEMO_ANCHOR),
+          sortDate: lineDate(l),
+          action: txnActionFromLine(l, "waiting", l.waitingConfirmation, lineDate(l)),
           testid: `wallet-detail-waiting-${l.id}`,
         }),
       )
@@ -609,8 +626,8 @@ function panelBucketBody(kind, arg, overview, config, direction) {
           line: l,
           amount: l.suspended,
           kind: "suspended",
-          sortDate: l.confirmDate || ACCRUAL_DEMO_ANCHOR,
-          action: txnActionFromLine(l, "suspended", l.suspended, l.confirmDate || ACCRUAL_DEMO_ANCHOR),
+          sortDate: lineDate(l),
+          action: txnActionFromLine(l, "suspended", l.suspended, lineDate(l)),
           testid: `wallet-detail-suspended-${l.id}`,
         }),
       )
@@ -692,6 +709,7 @@ function badgeKindForTxn(rowKind) {
 }
 
 function operationDateForLine(line, txnView) {
+  if (line.install) return line.install.doneAt;
   if (line.excluded || txnView.rowKind === "return") {
     return (txnView.sortDate || ACCRUAL_DEMO_ANCHOR).slice(0, 10);
   }
@@ -714,7 +732,7 @@ function defaultTxnViewForLine(line) {
       lineId: line.id,
       rowKind: "waiting",
       amount: line.waitingConfirmation,
-      sortDate: line.confirmDate || ACCRUAL_DEMO_ANCHOR,
+      sortDate: lineDate(line),
       paidAt: "",
     };
   }
@@ -723,7 +741,7 @@ function defaultTxnViewForLine(line) {
       lineId: line.id,
       rowKind: "confirmed",
       amount: line.confirmedUnpaid,
-      sortDate: line.confirmDate || ACCRUAL_DEMO_ANCHOR,
+      sortDate: lineDate(line),
       paidAt: "",
     };
   }
@@ -732,7 +750,7 @@ function defaultTxnViewForLine(line) {
       lineId: line.id,
       rowKind: "suspended",
       amount: line.suspended,
-      sortDate: line.confirmDate || ACCRUAL_DEMO_ANCHOR,
+      sortDate: lineDate(line),
       paidAt: "",
     };
   }
@@ -809,7 +827,71 @@ function renderTxnHeroBadge(line, txnView) {
   );
 }
 
+/* Услуги установки: в записи видно основание — заказ, расчёт суммы и кто подтверждает. */
+function renderInstallFacts(line, txnView) {
+  const it = line.install;
+  const kind = normalizedTxnKind(txnView.rowKind);
+  const who = it.confirmBy === "me" ? "вы" : line.partner;
+  const cells = [
+    ["Направление", line.direction === "in" ? "Мне должны" : "Я должен"],
+    ["Заказ завершён", formatIsoShort(it.doneAt)],
+    ["Основание", `Заказ${it.whose ? ` ${it.whose}` : ""} № ${it.orderNo} · ${it.work}`, true],
+    ["Расчёт", it.calc, true],
+    ["Оплата клиента", it.basis, true],
+  ];
+  if (kind === "suspended") cells.push(["Причина", line.suspendedReason || "—", true]);
+  else if (kind === "received" || kind === "paid-out") cells.push(["Дата оплаты", formatIsoShort(txnView.paidAt || txnView.sortDate)]);
+  else cells.push([kind === "confirmed" ? "Подтвердил" : "Подтверждает", who === "вы" ? (kind === "confirmed" ? "вы" : "вы, как платящая сторона") : who, true]);
+  return `<dl class="wallet-txn-facts wallet-txn-facts--install" data-testid="wallet-install-facts">${cells
+    .map(
+      ([label, value, wide]) =>
+        `<div class="wallet-txn-facts__cell${wide ? " wallet-txn-facts__cell--wide" : ""}"><dt>${esc(label)}</dt><dd>${esc(String(value))}</dd></div>`,
+    )
+    .join("")}</dl>`;
+}
+
+function renderInstallTimeline(line, txnView) {
+  const it = line.install;
+  const kind = normalizedTxnKind(txnView.rowKind);
+  const mine = it.confirmBy === "me";
+  const steps = [{ state: "done", title: `Заказ завершён · ${formatIsoShort(it.doneAt)}` }];
+  if (kind === "waiting") {
+    steps.push({ state: "current", title: mine ? "Ожидает вашего подтверждения" : `Ожидает подтверждения · ${line.partner}` });
+    steps.push({ state: "future", title: "Оплата напрямую партнёру" });
+  } else if (kind === "confirmed") {
+    steps.push({ state: "done", title: mine ? "Вы подтвердили сумму" : `Подтверждено · ${line.partner}` });
+    steps.push({ state: "current", title: mine ? "Оплатите партнёру и отметьте во вкладке «Выплаты»" : "Ожидает оплаты от партнёра" });
+  } else if (kind === "suspended") {
+    steps.push({ state: "current", title: `Приостановлено · ${line.suspendedReason || "без комментария"}`, tone: "amber" });
+    steps.push({ state: "future", title: "Оплата" });
+  } else {
+    steps.push({ state: "done", title: "Подтверждено" });
+    steps.push({ state: "done", title: `${kind === "received" ? "Получено" : "Выплачено"} · ${formatIsoShort(txnView.paidAt || txnView.sortDate)} · ${formatRub(txnView.amount)}` });
+  }
+  return `<ol class="wallet-txn-timeline" data-testid="wallet-txn-timeline">${steps
+    .map(
+      (s) =>
+        `<li class="wallet-txn-timeline__step wallet-txn-timeline__step--${s.state}${s.tone ? ` wallet-txn-timeline__step--${s.tone}` : ""}"><span class="wallet-txn-timeline__dot" aria-hidden="true"></span><span class="wallet-txn-timeline__label">${esc(s.title)}</span></li>`,
+    )
+    .join("")}</ol>`;
+}
+
+function renderInstallActions(line, txnView) {
+  const it = line.install;
+  const kind = normalizedTxnKind(txnView.rowKind);
+  const confirm =
+    kind === "waiting" && it.confirmBy === "me"
+      ? `<button type="button" class="pw-btn primary wallet-install-actions__main" data-accrual-action="install-confirm:${esc(line.id)}" data-testid="wallet-install-confirm">Подтвердить ${formatRub(txnView.amount)}</button>`
+      : "";
+  const order = it.orderId
+    ? `<button type="button" class="pw-btn" data-accrual-action="install-order:${esc(line.id)}" data-testid="wallet-install-order">Открыть заказ № ${esc(String(it.orderNo))}</button>`
+    : "";
+  return `<div class="wallet-install-actions" data-testid="wallet-install-actions">${confirm}${order}
+    <p class="wallet-install-note">Оплата идёт напрямую между вами и партнёром. RemCard деньги не принимает и не удерживает.</p></div>`;
+}
+
 function renderTxnFacts(line, txnView) {
+  if (line.install) return renderInstallFacts(line, txnView);
   const kind = normalizedTxnKind(txnView.rowKind);
   const direction = line.direction === "in" ? "Мне должны" : "Я должен";
   const dateOp = operationDateForLine(line, txnView);
@@ -861,6 +943,7 @@ function renderTxnFacts(line, txnView) {
 }
 
 function renderTxnTimeline(line, txnView) {
+  if (line.install) return renderInstallTimeline(line, txnView);
   const kind = normalizedTxnKind(txnView.rowKind);
   const dateOp = operationDateForLine(line, txnView);
   const steps = [];
@@ -916,6 +999,7 @@ function renderTxnTimeline(line, txnView) {
 }
 
 function renderTxnRelated(config, line, txnView, incomingOnly) {
+  if (line.install) return renderInstallActions(line, txnView);
   if (!line.purchaseId) return "";
   const direction = getActiveDirection(config);
   const dir = incomingOnly ? "in" : direction;
@@ -954,9 +1038,13 @@ function renderTxnRelated(config, line, txnView, incomingOnly) {
 
 function renderTransactionPanel(config, line, txnView, incomingOnly) {
   const st = getAccrualState(config);
-  const purchaseSub = line.purchaseId ? `${line.partner} · Заказ № ${line.purchaseId}` : line.partner;
+  const purchaseSub = line.install
+    ? `${line.partner} · услуги установки`
+    : line.purchaseId
+      ? `${line.partner} · Заказ № ${line.purchaseId}`
+      : line.partner;
   const backLabel = st.txnReturnPanel ? "← Назад" : "← К истории";
-  return `<article class="wallet-txn-panel" data-testid="wallet-txn-panel">
+  return `<article class="wallet-txn-panel${line.install ? " wallet-txn-panel--install" : ""}" data-testid="wallet-txn-panel">
     <div class="wallet-txn-panel__top">
       <div class="wallet-txn-panel__head-row">
         <h3 id="accrual-panel-title" class="wallet-txn-panel__title">${esc(line.category)}</h3>
@@ -1335,6 +1423,29 @@ export function hydrateWalletAccruals(config, root = document) {
       openPanel(`txn|${lineId}`);
       return;
     }
+    if (action.startsWith("history-type:")) {
+      st.typeFilter = action.slice(13) === "install" ? "install" : "all";
+      refresh();
+      return;
+    }
+    if (action.startsWith("install-confirm:")) {
+      const lineId = action.slice(16);
+      if (!installLedger.confirm(config, lineId)) return;
+      const line = linesFor(config).find((l) => l.id === lineId);
+      if (line) st.txnView = defaultTxnViewForLine(line);
+      installLedger.pendingOpen = lineId;
+      dialog?.close();
+      config.notify?.("Сумма подтверждена. Запись перешла в «К выплате».", "success");
+      refresh();
+      return;
+    }
+    if (action.startsWith("install-order:")) {
+      const lineId = action.slice(14);
+      clearTxnDialogState(config, body);
+      dialog?.close();
+      installLedger.openOrder(config, lineId);
+      return;
+    }
     if (action.startsWith("history-filter:")) {
       const filter = action.slice(15);
       st.historyFilter = filter;
@@ -1348,6 +1459,24 @@ export function hydrateWalletAccruals(config, root = document) {
     }
     openPanel(action);
   });
+
+  if (installLedger.pendingOpen) {
+    const lineId = installLedger.pendingOpen;
+    const line = linesFor(config).find((l) => l.id === lineId);
+    const st = getAccrualState(config);
+    if (line && !incomingOnly && st.activeDirection !== line.direction) {
+      /* Список за окном должен показывать ту же сторону расчётов, что и открытая запись. */
+      st.activeDirection = line.direction;
+      queueMicrotask(refresh);
+      return;
+    }
+    installLedger.pendingOpen = null;
+    if (line && findAccessibleLine(linesFor(config), lineId, incomingOnly)) {
+      st.txnReturnPanel = null;
+      st.txnView = defaultTxnViewForLine(line);
+      openPanel(`txn|${lineId}`);
+    }
+  }
 
   const focusEdition = consumeEditionFocusTarget();
   if (focusEdition) {

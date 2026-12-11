@@ -13,38 +13,75 @@
     rows: [["Полотно 800 мм", 1, 9800], ["Полотно 600 мм", 1, 9800], ["Коробка", 5, 1570], ["Добор 100 мм", 3, 1180], ["Добор 150 мм", 5, 1670], ["Добор 200 мм", 3, 2160], ["Стыковочная планка", 3, 780], ["Наличник", 13, 590], ["Петли", 4, 440], ["Ручка", 2, 1180], ["Замок", 2, 780]],
     disc: 5
   };
-  var data = demo;
-  try { var h = (location.hash || window.__offerHash || "").replace(/^#/, ""); if (h) data = JSON.parse(decodeURIComponent(escape(atob(h)))); } catch (e) { data = demo; }
+  var base = window.__offerDoc === "sheet" ? null : demo, data = base;
+  try { var h = (location.hash || window.__offerHash || "").replace(/^#/, ""); if (h) data = JSON.parse(decodeURIComponent(escape(atob(h)))); } catch (e) { data = base; }
   var P = { company: "Оптовик", manager: "Менеджер по дверям", phone: "+7 861 000-00-00", messenger: "Telegram, MAX: +7 900 000-00-00", email: "sales@optovik.example", site: "optovik.example", address: "г. Краснодар, ул. Складская, 1", note: "Предложение рассчитано по данным замера. Окончательная стоимость подтверждается менеджером при оформлении заказа.", logo: "" };
+  var INST = { company: "Игорь Волков", manager: "Игорь Волков", phone: "+7 918 222-33-44", messenger: "Telegram, MAX: +7 918 222-33-44", email: "volkov@example.ru", site: "установка дверей", address: "г. Краснодар", note: "Расчёт сделан по данным замера." };
+  var DOC = { kp: "Коммерческое предложение", req: "Заявка продавцу", sheet: "Лист установщика" };
+  /* Демо для страницы «Лист установщика», когда данные расчёта не переданы. */
+  var demoSheet = {
+    doc: "sheet", by: "inst", goods: false, order: "15",
+    obj: { client: "Олег Петров", phone: "+7 918 222-33-44", address: "Краснодар, ул. Северная, 255, кв. 12" },
+    model: { name: "", maker: "" },
+    per: [
+      { n: 1, room: "Спальня", type: "Межкомнатная", size: "880 × 2120, стена 160", lines: ["Наличник 5 шт", "Добор 100, остаток 95 мм"], inst: ["Петли слева", "Пол: чистовой", "Демонтаж старой двери"], note: "Стена из газоблока, проводка слева.", photos: 2 },
+      { n: 2, room: "Гостиная", type: "Межкомнатная, двустворчатая", size: "1300 × 2060, стена 200", lines: ["Наличник 5 шт", "Добор 150, остаток 135 мм"], inst: ["Петли справа", "Полотна 650 и 650 мм, главное левое", "Пол: чистовой"], note: "", photos: 0 },
+      { n: 3, room: "Кладовая", type: "Межкомнатная, скрытая", size: "780 × 2050, стена 120", lines: ["Скрытый короб в комплекте"], inst: ["Петли слева", "Открывается на себя", "Пол: стяжка"], note: "", photos: 0 }
+    ],
+    rows: [],
+    svc: { rows: [["Установка межкомнатной двери", "1 проём", 4500, 4500], ["Установка двустворчатой двери", "1 проём", 9000, 9000], ["Установка скрытой двери", "1 проём", 8000, 8000], ["Надбавка за высоту", "проём 1: +5 %", null, 225], ["Монтаж доборов", "2 проёма", 1000, 2000], ["Монтаж наличников", "4 стороны", 500, 2000], ["Врезка петель", "4 двери", 600, 2400], ["Врезка замка", "3 шт", 600, 1800], ["Установка ручки", "4 шт", 300, 1200], ["Демонтаж старой двери", "1 проём", 800, 800]], adj: null, total: 31925, none: 0, exec: { who: "Руслан Гаджиев", pay: 22348, basis: "70 % от суммы услуг" } }
+  };
   function render() {
+    var doc = DOC[data.doc] ? data.doc : "kp", kp = doc === "kp", sheet = doc === "sheet", req = doc === "req";
+    var goods = data.goods !== false && data.rows && data.rows.length, sv = !req && data.svc ? data.svc : null;
+    var Q = data.by === "inst" ? INST : P;
     var sum = 0, none = 0;
-    data.rows.forEach(function (r) { if (r[2] == null || r[2] === "") none++; else sum += r[1] * r[2]; });
-    var dp = Math.min(Math.max(+data.disc || 0, 0), 100), dsc = Math.round(sum * dp / 100), total = sum - dsc;
+    if (goods) data.rows.forEach(function (r) { if (r[2] == null || r[2] === "") none++; else sum += r[1] * r[2]; });
+    var dp = Math.min(Math.max(+data.disc || 0, 0), 100), dsc = Math.round(sum * dp / 100), gtotal = sum - dsc;
+    var total = gtotal + (sv ? sv.total : 0);
     var d = new Date(), ds = d.toLocaleDateString("ru-RU");
-    var o = data.obj || {};
+    var o = data.obj || {}, m = data.model || {};
+    var who = sv && sv.exec && sv.exec.who ? sv.exec.who : Q.manager;
+    var right = sheet ? '<div class="box"><small>Исполнитель</small><b>' + esc(who) + '</b>' + (sv ? 'Оплата за заказ: <b style="display:inline">' + rub(sv.exec.pay) + '</b>' + (sv.exec.basis ? "<br>" + esc(sv.exec.basis) : "") : "Оплата не указана") + '</div>'
+      : goods || req ? '<div class="box"><small>Модель двери</small><b>' + esc(m.name && goods ? m.name : "Подобрать по размерам") + '</b>' + esc(goods ? m.maker || "" : "") + (kp ? '<br>Менеджер: ' + esc(Q.manager) : "") + '</div>'
+      : '<div class="box"><small>Исполнитель</small><b>' + esc(Q.company) + '</b>' + esc(Q.phone) + '</div>';
+    var left = req ? '<div class="box"><small>От кого</small><b>' + esc(Q.company) + '</b>' + esc(Q.phone) + (o.address ? "<br>Объект: " + esc(o.address) : "") + '</div>'
+      : '<div class="box"><small>Заказчик</small><b>' + esc(o.client || "Не указан") + '</b>' + esc(o.phone || "") + (o.address ? "<br>" + esc(o.address) : "") + '</div>';
+    var per = '<h3>Проёмы</h3><table><thead><tr><th>№</th><th>Проём</th><th>Размер, мм</th><th>' + (sheet ? "Комплектация и установка" : "Состав") + '</th>' + (sheet ? "<th>Заметка, фото</th>" : "") + '</tr></thead><tbody>' +
+      data.per.map(function (p) { var ln = p.lines.concat(sheet && p.inst ? p.inst : []); return "<tr><td>" + p.n + "</td><td><b>" + esc(p.room || "Проём") + "</b><br>" + esc(p.type) + "</td><td>" + esc(p.size) + "</td><td>" + ln.map(esc).join(", ") + "</td>" + (sheet ? "<td>" + esc(p.note || "") + (p.photos ? (p.note ? "<br>" : "") + "Фото: " + p.photos + " шт" : "") + (!p.note && !p.photos ? "—" : "") + "</td>" : "") + "</tr>"; }).join("") + '</tbody></table>';
+    var spec = !goods ? "" : kp ? '<h3>' + (sv ? "Товары" : "Спецификация") + '</h3><table><thead><tr><th>Позиция</th><th class="r">Кол-во</th><th class="r">Цена за шт.</th><th class="r">Сумма</th></tr></thead><tbody>' +
+      data.rows.map(function (r) { var pr = r[2] == null || r[2] === ""; return "<tr><td>" + esc(r[0]) + '</td><td class="r">' + r[1] + ' шт</td><td class="r">' + (pr ? '<span class="na">по запросу</span>' : rub(r[2])) + '</td><td class="r">' + (pr ? "—" : rub(r[1] * r[2])) + "</td></tr>"; }).join("") + '</tbody></table>'
+      : '<h3>' + (req ? "Товары" : "Комплектация") + '</h3><table><thead><tr><th>Позиция</th><th class="r">Кол-во</th></tr></thead><tbody>' + data.rows.map(function (r) { return "<tr><td>" + esc(r[0]) + '</td><td class="r">' + r[1] + ' шт</td></tr>'; }).join("") + '</tbody></table>';
+    var svc = !sv ? "" : kp ? '<h3>Услуги</h3><table><thead><tr><th>Работа</th><th class="r">Кол-во</th><th class="r">Цена</th><th class="r">Сумма</th></tr></thead><tbody>' +
+      sv.rows.map(function (r) { return "<tr><td>" + esc(r[0]) + '</td><td class="r">' + esc(r[1]) + '</td><td class="r">' + (r[2] == null ? (r[3] == null ? '<span class="na">по запросу</span>' : "") : rub(r[2])) + '</td><td class="r">' + (r[3] == null ? "—" : rub(r[3])) + "</td></tr>"; }).join("") +
+      (sv.adj ? '<tr><td colspan="3">' + esc(sv.adj[0]) + '</td><td class="r">' + (sv.adj[1] < 0 ? "− " : "+ ") + rub(Math.abs(sv.adj[1])) + '</td></tr>' : "") + '</tbody></table>'
+      : '<h3>Работы</h3><table><thead><tr><th>Работа</th><th class="r">Кол-во</th></tr></thead><tbody>' + sv.rows.map(function (r) { return "<tr><td>" + esc(r[0]) + '</td><td class="r">' + esc(r[1]) + '</td></tr>'; }).join("") + '</tbody></table>';
+    var nn = none + (sv && kp ? sv.none : 0);
+    var tot = kp ? '<div class="tot">' + (sv ? (goods ? '<div><span>Товары' + (dsc ? ", скидка " + dp + " %" : "") + '</span><b>' + rub(gtotal) + '</b></div>' : "") + '<div><span>Услуги</span><b>' + rub(sv.total) + '</b></div>' : '<div><span>Стоимость без скидки</span><b>' + rub(sum) + '</b></div>' + (dsc ? '<div><span>Скидка ' + dp + ' %</span><b>− ' + rub(dsc) + '</b></div>' : "")) + '<div class="big"><span>Итого</span><span>' + rub(total) + '</span></div>' +
+      (dsc && !sv ? '<div class="save"><span>Ваша выгода</span><span>' + rub(dsc) + '</span></div>' : "") + (nn ? '<div style="font-size:11px;color:#8a5a12">Цена по ' + nn + ' поз. уточняется, в итог не включена.</div>' : "") + '</div>'
+      : sheet && sv ? '<div class="tot"><div class="big"><span>Вам за заказ</span><span>' + rub(sv.exec.pay) + '</span></div><div style="font-size:11px;color:var(--muted)">Цены товара и сумма заказа в листе не показываются.</div></div>' : "";
+    var sign = kp && sv ? '<div class="sign"><span>Согласовано до начала работ: ____________________</span><span>Работы принял: ____________________</span></div>' : sheet ? '<div class="sign"><span>Работы выполнил: ____________________</span><span>Работы принял: ____________________</span></div>' : "";
+    $page.setAttribute("data-doc", doc);
     $page.innerHTML =
-      '<div class="hd"><div class="logo">' + (P.logo ? '<img src="' + P.logo + '" alt="">' : esc((P.company || "?").slice(0, 2).toUpperCase())) + '</div>' +
-      '<div class="hd__c"><b>' + esc(P.company) + '</b><span>' + esc(P.phone) + ' · ' + esc(P.site) + '</span></div>' +
+      '<div class="hd"><div class="logo">' + (P.logo ? '<img src="' + P.logo + '" alt="">' : esc((Q.company || "?").slice(0, 2).toUpperCase())) + '</div>' +
+      '<div class="hd__c"><b>' + esc(Q.company) + '</b><span>' + esc(Q.phone) + ' · ' + esc(Q.site) + '</span></div>' +
       '<div class="hd__r"><span class="rcb"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#c4292f"/><path d="M10 26V12l8-5 8 5v14h-5v-8h-6v8z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></svg><span class="rcb__t"><b>remcard<span>.</span></b><small>калькулятор ремонта</small></span></span></div></div>' +
-      '<h1>Коммерческое предложение</h1><div class="meta">№ КП-0001 от ' + ds + ' · Демо-данные</div>' +
-      '<div class="two"><div class="box"><small>Заказчик</small><b>' + esc(o.client || "Не указан") + '</b>' + esc(o.phone || "") + (o.address ? "<br>" + esc(o.address) : "") + '</div>' +
-      '<div class="box"><small>Модель двери</small><b>' + esc(data.model.name) + '</b>' + esc(data.model.maker) + '<br>Менеджер: ' + esc(P.manager) + '</div></div>' +
-      '<h3>Проёмы</h3><table><thead><tr><th>№</th><th>Проём</th><th>Размер, мм</th><th>Состав</th></tr></thead><tbody>' +
-      data.per.map(function (p) { return "<tr><td>" + p.n + "</td><td><b>" + esc(p.room || "Проём") + "</b><br>" + esc(p.type) + "</td><td>" + esc(p.size) + "</td><td>" + p.lines.map(esc).join(", ") + "</td></tr>"; }).join("") + '</tbody></table>' +
-      '<h3>Спецификация</h3><table><thead><tr><th>Позиция</th><th class="r">Кол-во</th><th class="r">Цена за шт.</th><th class="r">Сумма</th></tr></thead><tbody>' +
-      data.rows.map(function (r) { var pr = r[2] == null || r[2] === ""; return "<tr><td>" + esc(r[0]) + '</td><td class="r">' + r[1] + ' шт</td><td class="r">' + (pr ? '<span class="na">по запросу</span>' : rub(r[2])) + '</td><td class="r">' + (pr ? "—" : rub(r[1] * r[2])) + "</td></tr>"; }).join("") + '</tbody></table>' +
-      '<div class="tot"><div><span>Стоимость без скидки</span><b>' + rub(sum) + '</b></div>' + (dsc ? '<div><span>Скидка ' + dp + ' %</span><b>− ' + rub(dsc) + '</b></div>' : "") + '<div class="big"><span>Итого</span><span>' + rub(total) + '</span></div>' +
-      (dsc ? '<div class="save"><span>Ваша выгода</span><span>' + rub(dsc) + '</span></div>' : "") + (none ? '<div style="font-size:11px;color:#8a5a12">Цена по ' + none + ' поз. уточняется, в итог не включена.</div>' : "") + '</div>' +
-      '<div class="ct"><div style="font-size:11px;color:var(--muted);margin-bottom:8px">' + esc(P.note) + '</div><div class="ct__in"><b>Как с нами связаться</b>' +
-      '<span><em>Менеджер:</em> ' + esc(P.manager) + '</span><span><em>Телефон:</em> ' + esc(P.phone) + '</span><span><em>Мессенджер:</em> ' + esc(P.messenger) + '</span><span><em>E-mail:</em> ' + esc(P.email) + '</span><span><em>Сайт:</em> ' + esc(P.site) + '</span><span><em>Адрес:</em> ' + esc(P.address) + '</span></div>' +
-      '<div class="ft"><span>' + esc(P.company) + '</span><span>Макет на согласование · демо-данные</span></div></div>';
+      '<h1>' + DOC[doc] + '</h1><div class="meta">' + (kp ? "№ КП-0001" : req ? "№ З-0001" : "Заказ № " + esc(data.order || "0001")) + ' от ' + ds + ' · Демо-данные</div>' +
+      '<div class="two">' + left + right + '</div>' + per + spec + svc + tot + sign +
+      '<div class="ct"><div style="font-size:11px;color:var(--muted);margin-bottom:8px">' + esc(req ? "Заявка составлена по данным замера. Прошу подтвердить наличие и цену." : sheet ? "Лист составлен по данным замера. Вопросы по заказу задавайте автору расчёта." : Q.note) + '</div><div class="ct__in"><b>' + (sheet ? "Автор расчёта" : "Как с нами связаться") + '</b>' +
+      '<span><em>' + (data.by === "inst" ? "Мастер" : "Менеджер") + ':</em> ' + esc(Q.manager) + '</span><span><em>Телефон:</em> ' + esc(Q.phone) + '</span><span><em>Мессенджер:</em> ' + esc(Q.messenger) + '</span><span><em>E-mail:</em> ' + esc(Q.email) + '</span>' + (data.by === "inst" ? "" : '<span><em>Сайт:</em> ' + esc(Q.site) + '</span>') + '<span><em>Адрес:</em> ' + esc(Q.address) + '</span></div>' +
+      '<div class="ft"><span>' + esc(Q.company) + '</span><span>Макет на согласование · демо-данные</span></div></div>';
   }
+  if (!data) data = demoSheet;
   var $page = document.getElementById("page");
   if ($page) {
   document.querySelectorAll("[data-p]").forEach(function (i) { i.value = P[i.getAttribute("data-p")]; i.addEventListener("input", function () { P[i.getAttribute("data-p")] = i.value; render(); }); });
   document.getElementById("logo").addEventListener("change", function (e) { var f = e.target.files[0]; if (!f) return; var fr = new FileReader(); fr.onload = function () { P.logo = fr.result; render(); }; fr.readAsDataURL(f); });
   document.getElementById("print").addEventListener("click", function () { window.print(); });
   render();
+  /* На узком экране лист А4 уменьшается до ширины экрана (только на экране, печать без изменений). */
+  var fitPage = function () { var k = Math.min(1, (document.documentElement.clientWidth - 16) / 794); $page.style.setProperty("--fit", k.toFixed(3)); };
+  fitPage(); window.addEventListener("resize", fitPage);
   } else {
     window.RCOffer = function (el, hash) { $page = el; try { var hh = (hash || "").replace(/^#/, ""); data = hh ? JSON.parse(decodeURIComponent(escape(atob(hh)))) : demo; } catch (e) { data = demo; } render(); };
   }

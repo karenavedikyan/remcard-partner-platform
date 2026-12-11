@@ -1,4 +1,4 @@
-import { NATIVE_PAGES } from "./cabinet-native-pages.generated.js?v=native2";
+import { NATIVE_PAGES } from "./cabinet-native-pages.generated.js?v=native3";
 
 export const hasNativeCabinetPage = n => Object.hasOwn(NATIVE_PAGES, n);
 

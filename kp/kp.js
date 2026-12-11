@@ -23,9 +23,15 @@ const params = new URLSearchParams(location.search);
 const STATES = ["open", "approved", "changes", "old", "expired", "revoked"];
 let state = STATES.includes(params.get("state")) ? params.get("state") : "open";
 let ask = "Хотелось бы уложиться в 1,0 млн ₽ и начать с 15 декабря.";
-let okDate = "08.12.2026";
+let okDate = new URLSearchParams(location.search).get("kind") === "install" ? "10.12.2026" : "08.12.2026";
 let err = "";
 let editing = false;
+/* Вариант «Установка дверей»: одна ссылка на весь заказ, стадии переключаются в демо-панели (kp-install.js). */
+const IN = params.get("kind") === "install" ? window.RCKpInstall : null;
+let stage = IN && IN.STAGES.some((x) => x[0] === params.get("stage")) ? params.get("stage") : "calc";
+const review = { stars: 0, sent: false, shared: false };
+let issue = false;
+if (IN) ask = "Посчитайте, пожалуйста, вариант без замка в кладовой.";
 
 const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const sheet = (withStamp, old) => {
@@ -39,7 +45,29 @@ const askBox = (label) => `<label class="kp-field">Что изменить<texta
   <div class="kp-actions"><button type="button" class="kp-btn" data-act="ask" data-testid="kp-ask">${label}</button></div>`;
 const terms = () => $("#kp-terms-t").innerHTML;
 
+function answerOpen(who) {
+  return `<section class="kp-answer" data-testid="kp-answer"><h2>Ваш ответ</h2><p>Ответ увидит ${who}. Договор и оплата — напрямую с ним, RemCard в расчётах не участвует.</p>
+      <div class="kp-actions"><button type="button" class="kp-btn primary" data-act="ok" data-testid="kp-ok">${ICON.check} Согласовать</button></div>
+      ${askBox("Запросить изменения")}</section>`;
+}
+function renderInstall() {
+  if (stage !== "calc" && state !== "changes") state = "approved";
+  if (stage === "calc" && !["open", "approved", "changes"].includes(state)) state = "open";
+  $(".kp-demo").innerHTML = IN.demo(stage);
+  history.replaceState(null, "", `?kind=install&stage=${stage}${stage === "calc" ? `&state=${state}` : ""}`);
+  let answer = "";
+  if (stage === "calc") {
+    if (state === "open") answer = answerOpen("мастер");
+    else if (state === "approved") answer = `<section class="kp-answer" data-testid="kp-answer"><div class="kp-note is-ok">${ICON.check}<span><strong>Вы согласовали расчёт ${okDate}.</strong> Мастер получил ответ и предложит дату установки. Она появится на этой же странице.</span></div>
+      ${editing ? askBox("Отправить запрос") : `<div class="kp-actions"><button type="button" class="kp-btn" data-act="edit">Передумали? Запросить изменения</button></div>`}</section>`;
+    else answer = `<section class="kp-answer" data-testid="kp-answer"><div class="kp-note">${ICON.msg}<span><strong>Вы попросили изменить расчёт:</strong> «${esc(ask)}»<br>Мастер получил запрос. Новый расчёт появится на этой же странице.</span></div>
+      <div class="kp-actions"><button type="button" class="kp-btn primary" data-act="ok">${ICON.check} Всё же согласовать</button></div></section>`;
+  }
+  view.innerHTML = `${IN.head()}${IN.steps(stage)}${IN.body({ stage, state, okDate, ask, err, editing, review, issue, tools, answer, icon: ICON, esc })}`;
+}
+
 function render() {
+  if (IN) return renderInstall();
   document.querySelectorAll(".kp-demo [data-state]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.state === state)));
   history.replaceState(null, "", `?state=${state}`);
   const head = `<div class="kp-head"><h1>Коммерческое предложение</h1><p>Вам прислал предложение исполнитель Игорь Волков. Регистрация не нужна: ответить можно прямо здесь.</p></div>`;
@@ -57,9 +85,7 @@ function render() {
   }
   let answer = "";
   if (state === "open") {
-    answer = `<section class="kp-answer" data-testid="kp-answer"><h2>Ваш ответ</h2><p>Ответ увидит исполнитель. Договор и оплата — напрямую с ним, RemCard в расчётах не участвует.</p>
-      <div class="kp-actions"><button type="button" class="kp-btn primary" data-act="ok" data-testid="kp-ok">${ICON.check} Согласовать</button></div>
-      ${askBox("Запросить изменения")}</section>`;
+    answer = answerOpen("исполнитель");
   } else if (state === "approved") {
     answer = `<section class="kp-answer" data-testid="kp-answer"><div class="kp-note is-ok">${ICON.check}<span><strong>Вы согласовали предложение ${okDate}.</strong> Исполнитель получил ответ и свяжется с вами. «Согласовать» значит только, что вас в целом устраивает предложение; договор заключается отдельно.</span></div>
       ${editing ? askBox("Отправить запрос") : `<div class="kp-actions"><button type="button" class="kp-btn" data-act="edit">Передумали? Запросить изменения</button></div>`}</section>`;
@@ -71,15 +97,20 @@ function render() {
 }
 
 document.addEventListener("click", (e) => {
+  const sg = e.target.closest("[data-stage]"); if (sg) { stage = sg.dataset.stage; if (state === "changes") state = "approved"; err = ""; editing = false; render(); window.scrollTo(0, 0); return; }
+  const star = e.target.closest("[data-star]"); if (star) { const keep = $("#kp-review-text")?.value || ""; review.stars = +star.dataset.star; err = ""; render(); $("#kp-review-text").value = keep; return; }
   const st = e.target.closest("[data-state]"); if (st) { state = st.dataset.state; err = ""; editing = false; render(); window.scrollTo(0, 0); return; }
   if (e.target.closest(".kp-tools [data-act=print]")) { window.print(); return; }
   if (e.target.closest("[data-rt-action=offer-terms]")) { const d = $("#kp-terms"); d.open = true; d.scrollIntoView({ block: "start" }); return; }
   const a = e.target.closest("[data-act]"); if (!a) return;
-  if (a.dataset.act === "ok") { state = "approved"; okDate = "08.12.2026"; editing = false; err = ""; render(); window.scrollTo(0, 0); }
+  if (a.dataset.act === "issue") { issue = true; render(); return; }
+  if (a.dataset.act === "share") { review.shared = true; render(); return; }
+  if (a.dataset.act === "review") { if (!review.stars) { const keep = $("#kp-review-text").value; err = "Поставьте оценку от 1 до 5."; render(); $("#kp-review-text").value = keep; return; } review.sent = true; err = ""; render(); return; }
+  if (a.dataset.act === "ok") { state = "approved"; okDate = IN ? "10.12.2026" : "08.12.2026"; editing = false; err = ""; render(); window.scrollTo(0, 0); }
   if (a.dataset.act === "edit") { editing = true; render(); $("#kp-ask")?.focus(); }
   if (a.dataset.act === "ask") {
     const t = $("#kp-ask").value.trim();
-    if (!t) { err = "Напишите, что изменить: до 300 знаков."; render(); $("#kp-ask").focus(); return; }
+    if (!t) { err = IN && stage === "date" ? "Напишите, когда вам удобно." : "Напишите, что изменить: до 300 знаков."; editing = IN && stage === "date" ? true : editing; render(); $("#kp-ask").focus(); return; }
     ask = t; state = "changes"; editing = false; err = ""; render(); window.scrollTo(0, 0);
   }
 });

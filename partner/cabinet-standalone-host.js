@@ -7,7 +7,7 @@ import {
   waitForStandaloneFrameContent,
 } from "./cabinet-standalone-srcdoc.js?v=embed12";
 import { demoRandomToken } from "./demo-random-id.js";
-import { hasNativeCabinetPage, mountNativeCabinetPage } from "./cabinet-native-pages.js?v=native2";
+import { hasNativeCabinetPage, mountNativeCabinetPage } from "./cabinet-native-pages.js?v=native3";
 
 export const STANDALONE_BY_N = {
   139: { path: "certificate.html", title: "Гостевой сертификат", guest: true },

@@ -20,7 +20,15 @@
   const gammaOf = (id) => C.gammas.find((g) => g.id === id);
   const masters = () => D.partners.filter((p) => p.kind !== 'store');
   const stores = () => D.partners.filter((p) => p.kind === 'store');
-  const partnerTags = (p) => p.tags.map((t) => (p.kind === 'store' ? D.storeCategories[t] : D.specializations[t]) || t);
+  /* Формат работы мастера или компании: «Ремонт под ключ · от А до Я» или отдельные виды работ (общее правило work-mode-core.js).
+     В данных партнёра хранится только его выбор; всё, что входит в ремонт под ключ, добавляется при поиске и в фильтрах. */
+  const WM = window.RCWorkMode;
+  const specLabel = (t) => D.specializations[t] || t;
+  const partnerFormat = (p) => (p.kind === 'store' ? { has: false, turnkey: false, kinds: [] } : WM.describe(p.tags, specLabel, 3));
+  const partnerTags = (p) => (p.kind === 'store' ? p.tags.map((t) => D.storeCategories[t] || t) : WM.kinds(p.tags).map(specLabel));
+  const partnerSpecs = (p) => (p.kind === 'store' ? partnerTags(p) : WM.services(p.tags).map(specLabel));
+  const partnerStages = (p) => (p.kind === 'store' ? p.stages : WM.stages(p.tags, p.stages));
+  const partnerLine = (p) => (partnerFormat(p).turnkey ? 'Под ключ · от А до Я' : partnerTags(p).slice(0, 2).join(' · '));
   const partnerGoods = (id) => C.products.filter((p) => p.seller === id);
   const partnerSvcs = (id) => C.services.filter((s) => s.seller === id);
   // «Открыто сейчас» по строке часов работы вида «пн–сб 9:00–19:00»
@@ -372,7 +380,7 @@
     const i = info(p.id);
     return `<article class="mcard"><a class="good__link" href="${catPath('/catalog/' + p.id)}" aria-label="${esc(p.name)}"></a>
       <div class="mcard__img">${partnerPhoto(p, i, '', true, true)}<span class="mcard__kind">${D.kinds[p.kind]}</span>${i.verified ? `<span class="mcard__ver" title="Проверен RemCard">${icon('badge-check')}<span class="mcard__ver-t"> Проверен</span></span>` : ''}</div>
-      <div class="mcard__body"><b class="mcard__name">${esc(p.name)}</b><span class="mcard__tags">${partnerTags(p).slice(0, 2).map(esc).join(' · ')}</span>
+      <div class="mcard__body"><b class="mcard__name">${esc(p.name)}</b><span class="mcard__tags${partnerFormat(p).turnkey ? ' mcard__tags--tk' : ''}" data-testid="mcard-format">${esc(partnerLine(p))}</span>
         <div class="mcard__row">${stars(p.rating)}<span class="muted xs">${p.reviews} ${plural(p.reviews, 'отзыв', 'отзыва', 'отзывов')}</span></div>
         <div class="mcard__row mcard__row--bottom"><span class="xs">${icon('map-pin')} ${esc(i.district ? distOf(i.district).title : p.city)}</span><b class="mcard__price">${esc(p.price)}</b></div>
       </div></article>`;
@@ -533,7 +541,7 @@
   // Атрибуты партнёра для фасетов
   function pAttrs(p) {
     const i = info(p.id);
-    return { Кто: D.kinds[p.kind], Специализация: partnerTags(p), Район: i.district ? distOf(i.district).title : p.city, Рейтинг: [p.rating >= 4.8 ? '4.8 и выше' : null, p.rating >= 4.5 ? '4.5 и выше' : null].filter(Boolean), 'Проверен RemCard': i.verified ? 'Да' : 'Нет', 'Договор и чек': i.contract ? 'Да' : 'Нет', Шоурум: i.showroom ? 'Да' : 'Нет', Самовывоз: i.pickup ? 'Да' : 'Нет', Опыт: [p.years >= 5 ? 'от 5 лет' : null, p.years >= 10 ? 'от 10 лет' : null].filter(Boolean), Город: p.city };
+    return { Кто: D.kinds[p.kind], 'Формат работы': p.kind === 'store' ? [] : [partnerFormat(p).turnkey ? 'Ремонт под ключ' : null, partnerFormat(p).kinds.length ? 'Отдельные виды работ' : null].filter(Boolean), Специализация: partnerSpecs(p), Район: i.district ? distOf(i.district).title : p.city, Рейтинг: [p.rating >= 4.8 ? '4.8 и выше' : null, p.rating >= 4.5 ? '4.5 и выше' : null].filter(Boolean), 'Проверен RemCard': i.verified ? 'Да' : 'Нет', 'Договор и чек': i.contract ? 'Да' : 'Нет', Шоурум: i.showroom ? 'Да' : 'Нет', Самовывоз: i.pickup ? 'Да' : 'Нет', Опыт: [p.years >= 5 ? 'от 5 лет' : null, p.years >= 10 ? 'от 10 лет' : null].filter(Boolean), Город: p.city };
   }
   function passPartner(p, skip) {
     const a = pAttrs(p); const i = info(p.id);
@@ -541,7 +549,7 @@
     if (F.cat && !(p.kind === 'store' ? partnerGoods(p.id).some((x) => x.cat === F.cat) : partnerSvcs(p.id).some((s) => s.cats.includes(F.cat)))) return false;
     if (F.stage && !(p.kind === 'store' ? partnerGoods(p.id).some((x) => prodStage(x) === F.stage) : partnerSvcs(p.id).some((s) => s.stage === F.stage))) return false;
     if (F.room && !(p.kind === 'store' ? partnerGoods(p.id).some((x) => x.rooms.includes(F.room)) : partnerSvcs(p.id).some((s) => s.rooms.includes(F.room)))) return false;
-    if (!match([p.name, p.about, p.city, partnerTags(p).join(' '), i.addr || '', a.Район].join(' '))) return false;
+    if (!match([p.name, p.about, p.city, partnerSpecs(p).join(' '), partnerFormat(p).turnkey ? 'под ключ от а до я' : '', i.addr || '', a.Район].join(' '))) return false;
     for (const [k, vals] of Object.entries(F.f)) { if (k === skip || !vals.length) continue; if (!vals.some((v) => hasAttr({ attrs: a }, k, v))) return false; }
     return true;
   }
@@ -616,11 +624,18 @@
     return `${fgroup('Вид работ', groups)}${fgroup('Район выезда', dists)}${fgroup('Цена за единицу', priceGroup(scope, 'priceNum'), false)}${attrGroups(C.serviceFacets, scope, passSvc, (s) => s.attrs)}${fgroup('Помещение', rooms, false)}`;
   }
   const passSvcNoSub = (s) => { const x = F.sub; F.sub = ''; const r = passSvc(s); F.sub = x; return r; };
+  /* Главный выбор клиента среди исполнителей: один подрядчик на весь ремонт или мастер на отдельную работу. */
+  function formatStrip() {
+    const key = 'Формат работы'; const cur = (F.f[key] || [])[0] || '';
+    const hrefOf = (v) => { const f = { ...F.f }; if (v) f[key] = [v]; else delete f[key]; return href({ f }); };
+    const n = (v) => masters().filter((p) => passPartner(p, key) && (!v || hasAttr({ attrs: pAttrs(p) }, key, v))).length;
+    return `<div class="chips chips--scroll fmtstrip" data-testid="format-strip">${[['', 'Все'], ['Ремонт под ключ', 'Под ключ · от А до Я'], ['Отдельные виды работ', 'Отдельные работы']].map(([v, l]) => `<button type="button" class="chip ${cur === v ? 'is-on' : ''}" aria-pressed="${cur === v}" data-href="${hrefOf(v)}" data-testid="format-${v ? (v === 'Ремонт под ключ' ? 'turnkey' : 'kinds') : 'all'}">${l} <em>${n(v)}</em></button>`).join('')}</div>`;
+  }
   function filtersPartners(scope, isStores) {
     const dists = C.districts.map((d) => { const n = (isStores ? stores() : masters()).filter((p) => passPartner(p) && info(p.id).district === d.id).length; return n || F.dist === d.id ? check(F.dist === d.id, href({ dist: F.dist === d.id ? '' : d.id }), d.title, n) : ''; }).join('');
     const cats = C.categories.map((c) => { const n = scope.filter((p) => (isStores ? partnerGoods(p.id).some((x) => x.cat === c.id) : partnerSvcs(p.id).some((s) => s.cats.includes(c.id)))).length; return n || F.cat === c.id ? check(F.cat === c.id, href({ cat: F.cat === c.id ? '' : c.id }), c.title, n) : ''; }).join('');
     const schema = isStores ? C.partnerFacets.filter(([k]) => !['Кто', 'Договор и чек', 'Опыт'].includes(k)) : C.partnerFacets.filter(([k]) => !['Шоурум', 'Самовывоз'].includes(k));
-    return `${fgroup('Район', dists)}${isStores ? fgroup('Что продают', cats) : attrGroups([['Специализация', null]], scope, passPartner, pAttrs)}${attrGroups(schema, scope, passPartner, pAttrs)}${isStores ? '' : fgroup('Категории товаров', cats, false)}`;
+    return `${fgroup('Район', dists)}${isStores ? fgroup('Что продают', cats) : attrGroups([['Формат работы', ['Ремонт под ключ', 'Отдельные виды работ']], ['Специализация', null]], scope, passPartner, pAttrs)}${attrGroups(schema, scope, passPartner, pAttrs)}${isStores ? '' : fgroup('Категории товаров', cats, false)}`;
   }
   function activeChips() {
     const out = [];
@@ -648,12 +663,12 @@
     const cats = C.categories.flatMap((c) => [[c.title, href({ sec: 'goods', cat: c.id }), c.img, 'категория'], ...c.subs.map((s) => [s, href({ sec: 'goods', cat: c.id, sub: s }), c.img, c.title])]).filter(([n]) => has(n)).slice(0, 3);
     const goods = C.products.filter((p) => has(p.name) || has(p.variant) || has(p.brand) || has(p.sub) || has(catOf(p.cat).title)).sort((a, b) => (has(b.name) || has(b.brand)) - (has(a.name) || has(a.brand))).slice(0, 4);
     const svcs = C.services.filter((s) => has(s.title) || has(s.desc)).slice(0, 3);
-    const ms = masters().filter((p) => has(p.name) || partnerTags(p).some(has)).slice(0, 3);
+    const ms = masters().filter((p) => has(p.name) || partnerSpecs(p).some(has)).slice(0, 3);
     const ss = stores().filter((p) => has(p.name) || partnerTags(p).some(has) || has(info(p.id).addr)).slice(0, 3);
     const ds = C.districts.filter((d) => has(d.title)).slice(0, 2);
     const rs = C.rooms.filter((r) => has(r.title)).slice(0, 2);
     const html = grp('Разделы', cats.map(([n, h, im, sub]) => row(h, im, n, sub))) + grp('Товары', goods.map((p) => row(catalogHref(`/catalog/p/${p.id}`), p.imgs[0], prodTitle(p), `${rub(p.price)} · ${seller(p.seller).name}`))) + grp('Услуги', svcs.map((s) => row(catalogHref(`/catalog/s/${s.id}`), s.img, s.title, `${s.price} · ${seller(s.seller).name}`)))
-      + grp('Мастера и компании', ms.map((p) => row(catalogHref(`/catalog/${p.id}`), info(p.id).photo, p.name, partnerTags(p).slice(0, 2).join(', ')))) + grp('Магазины', ss.map((p) => row(catalogHref(`/catalog/${p.id}`), info(p.id).photo, p.name, info(p.id).addr)))
+      + grp('Мастера и компании', ms.map((p) => row(catalogHref(`/catalog/${p.id}`), info(p.id).photo, p.name, partnerLine(p)))) + grp('Магазины', ss.map((p) => row(catalogHref(`/catalog/${p.id}`), info(p.id).photo, p.name, info(p.id).addr)))
       + grp('Рядом', [...ds.map((d) => row(href({ dist: d.id }), '', `Район ${d.title}`, 'мастера и магазины')), ...rs.map((r) => row(href({ room: r.id }), r.img, r.title, 'всё для помещения'))]);
     return html ? `<div class="sug">${html}<a class="sug__all" href="${href({ q: text.trim() })}">${icon('search')} Искать «${esc(text.trim())}» везде</a></div>` : `<div class="sug"><p class="xs" style="padding:.8rem 1rem">Ничего похожего. Нажмите Enter — поищем по описаниям.</p></div>`;
   }
@@ -711,7 +726,7 @@
       ${F.sec === 'all' && !st && window.RC_R(2) ? `<div class="chips chips--scroll" style="margin-top:.5rem">${C.rooms.map((r) => `<button type="button" class="chip ${F.room === r.id ? 'is-on' : ''}" data-href="${href({ room: F.room === r.id ? '' : r.id })}">${r.title}</button>`).join('')}</div>` : ''}`}
       <div class="shop-body ${sidebar ? 'has-side' : ''}">${panel}
         <div class="shop-main">
-          ${full ? '' : subStrip + groupsStrip + svcGroups}
+          ${full ? '' : subStrip + groupsStrip + svcGroups}${F.sec === 'masters' && !mapMode ? formatStrip() : ''}
           <div class="shop-bar">${sidebar ? `<button type="button" class="btn btn--ghost btn--sm fbtn" id="fbtn" data-testid="fbtn" aria-label="Фильтры">${icon('sliders-horizontal')} Фильтры${nAct ? `<b>${nAct}</b>` : ''}</button>` : ''}
             <div class="achips">${activeChips()}${nAct > 1 ? `<a class="link small" href="${resetHref()}">Сбросить всё</a>` : ''}</div>
             <div class="shop-bar__r">${full ? `<span class="small muted vfound" data-testid="shop-found-bar">Найдено: ${R.goods.length}</span>` : ''}${F.sec === 'goods' ? `<button type="button" class="chip ${F.stock ? 'is-on' : ''}" data-testid="stock-chip" aria-pressed="${!!F.stock}" data-href="${href({ stock: F.stock ? '' : '1' })}">Только в наличии</button>` : ''}${sortOpts.length ? `<select id="shop-sort" class="sel-sm" aria-label="Сортировка">${sortOpts.map(([v, l]) => `<option value="${v}" ${F.sort === v ? 'selected' : ''} ${v === '-' ? 'disabled' : ''}>${l}</option>`).join('')}</select>` : ''}
@@ -841,7 +856,7 @@
     const i = info(p.id); const isStore = p.kind === 'store'; const folio = i.portfolio || []; const heroBg = isStore || !folio.length ? i.photo : folio[0]; const goods = partnerGoods(p.id); const svcs = partnerSvcs(p.id); const open = openNow(i.hours);
     const tabs = [goods.length ? ['goods', `Товары · ${goods.length}`] : null, svcs.length ? ['svcs', `Услуги · ${svcs.length}`] : null, folio.length ? ['folio', 'Портфолио'] : null, ['reviews', `Отзывы · ${p.reviews}`], ['about', 'О партнёре']].filter(Boolean);
     if (ptab.id !== id || !tabs.some(([t]) => t === ptab.t)) { ptab.id = id; ptab.t = tabs[0][0]; }
-    const proj = activeProject();
+    const proj = activeProject(); const fmt = partnerFormat(p);
     const stagesL1 = (window.NAV && window.NAV.stagesL1) || [];
     const bodies = {
       /* Каталог продавца из 1С: поиск и фильтры «как в ЛК» (seller-filters.js); у остальных продавцов — прежний список. */
@@ -849,8 +864,8 @@
       svcs: () => `<div class="goods goods--svc">${svcs.map(serviceCard).join('')}</div>`,
       folio: () => `<div class="folio">${folio.map((im, k) => `<button type="button" data-folio="${k}"><img src="${im}" alt="" loading="lazy"></button>`).join('')}</div>`,
       reviews: () => `<div class="stack" style="gap:.6rem">${[['Ольга, Краснодар', 'Всё по срокам, аккуратно, с фотоотчётом по скрытым работам.', '5.0'], ['Андрей, Новороссийск', 'Смету сверили со средними ценами — без накруток. Рекомендую.', '5.0'], ['Марина, ФМР', isStore ? 'Помогли с раскладкой и посчитали запас. Привезли на следующий день.' : 'Пришёл вовремя, после себя убрал. Вопросы решал по телефону быстро.', '4.8']].map(([a, t, r]) => `<div class="evt"><div><b class="ink">${a}</b><small>${t}</small></div><span class="pill pill--amber">${icon('star')} ${r}</span></div>`).join('')}</div>`,
-      about: () => `<p>${esc(p.about)}</p><div class="chips" style="margin:1rem 0">${partnerTags(p).map((t) => `<span class="chip" style="pointer-events:none">${esc(t)}</span>`).join('')}</div>
-        <h4 style="margin:1rem 0 .6rem">Этапы маршрута, на которых поможет</h4><div class="stack" style="gap:.4rem">${p.stages.map((sid) => { const s = stagesL1.find((x) => x.id === sid); return s ? `<a class="evt" href="#/navigator?stage=${sid}"><div class="row" style="gap:.6rem;flex-wrap:nowrap"><span class="bar__ico">${window.RC.stageIcon(sid)}</span><div><b class="ink">${s.title}</b><small>${esc(s.description)}</small></div></div>${icon('chevron-right')}</a>` : ''; }).join('')}</div>`,
+      about: () => `<p>${esc(p.about)}</p>${fmt.turnkey ? `<div class="pfmt" data-testid="partner-format"><b>Ремонт под ключ · от А до Я</b><p>Ведёт объект целиком, на всех этапах ремонта. Входит: ${esc(WM.WORKS.map(specLabel).join(', ').toLowerCase())}.</p></div>` : ''}${partnerTags(p).length ? `${isStore ? '' : `<h4 style="margin:1rem 0 0">${fmt.turnkey ? 'Также отдельно' : 'Отдельные виды работ'}</h4>`}<div class="chips" style="margin:${isStore ? '1rem' : '.6rem'} 0 1rem" data-testid="partner-kinds">${partnerTags(p).map((t) => `<span class="chip" style="pointer-events:none">${esc(t)}</span>`).join('')}</div>` : ''}
+        <h4 style="margin:1rem 0 .6rem">Этапы маршрута, на которых поможет</h4><div class="stack" style="gap:.4rem">${partnerStages(p).map((sid) => { const s = stagesL1.find((x) => x.id === sid); return s ? `<a class="evt" href="#/navigator?stage=${sid}"><div class="row" style="gap:.6rem;flex-wrap:nowrap"><span class="bar__ico">${window.RC.stageIcon(sid)}</span><div><b class="ink">${s.title}</b><small>${esc(s.description)}</small></div></div>${icon('chevron-right')}</a>` : ''; }).join('')}</div>`,
     };
     const pins = i.x ? [{ x: i.x, y: i.y, title: p.name, href: '#', dist: i.district, cls: isStore ? 'is-store' : '' }] : [];
     /* Режим «На весь экран» (catalog-view.js): только строка управления и список товаров продавца. */
@@ -859,7 +874,7 @@
       ${returnBar}
       <div class="crumbs"><a href="${href()}">Каталог</a>${icon('chevron-right')}<a href="${href({ sec: isStore ? 'stores' : 'masters' })}">${isStore ? 'Магазины' : 'Мастера и компании'}</a></div>
       <div class="phero${heroBg ? '' : ' phero--noph'}">${heroBg ? `<img class="phero__bg" src="${heroBg}" alt="">` : ''}
-        <div class="phero__in">${!isStore ? partnerPhoto(p, i, 'phero__av') : ''}<div class="phero__t"><span class="pill pill--light">${D.kinds[p.kind]}</span><h1>${esc(p.name)} ${i.verified ? `<span class="ver" title="Проверен RemCard">${icon('badge-check')}</span>` : ''}</h1>
+        <div class="phero__in">${!isStore ? partnerPhoto(p, i, 'phero__av') : ''}<div class="phero__t"><span class="pill pill--light">${D.kinds[p.kind]}</span>${fmt.turnkey ? '<span class="pill pill--tk" data-testid="phero-format">Под ключ · от А до Я</span>' : ''}<h1>${esc(p.name)} ${i.verified ? `<span class="ver" title="Проверен RemCard">${icon('badge-check')}</span>` : ''}</h1>
           <div class="phero__meta">${stars(p.rating)}<span>${p.reviews} ${plural(p.reviews, 'отзыв', 'отзыва', 'отзывов')}</span>${p.years ? `<span>опыт ${p.years} лет</span>` : i.since ? `<span>с ${i.since} года</span>` : ''}<span>${icon('map-pin')} ${i.district ? distOf(i.district).title + ', ' : ''}${esc(p.city)}</span></div></div></div></div>
       <div class="pgrid">
         <div>

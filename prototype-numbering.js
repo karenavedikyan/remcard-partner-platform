@@ -348,8 +348,24 @@ const PAGE_DEFS = [
   { n: 190, id: "site:kp-public", title: "Сайт · коммерческое предложение по ссылке (для заказчика)", zone: "standalone", rel: "kp/index.html" },
   { n: 191, id: "site:project-public", title: "Сайт · ход ремонта по ссылке (для заказчика): принять этап, доп. работы", zone: "standalone", rel: "project/index.html" },
   { n: 192, id: "site:project-master", title: "Сайт · мои задачи по ссылке (для мастера без регистрации)", zone: "standalone", rel: "project/master.html" },
+  { n: 193, id: "partner:specialist:orders-home", title: "Кабинет специалиста · Заказы · главная монтажника (календарь заказов)", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "home", ordersView: "home" },
+  { n: 194, id: "partner:specialist:orders-new", title: "Кабинет специалиста · Заказы · новый заказ", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "home", ordersView: "new" },
+  { n: 195, id: "partner:specialist:orders-order", title: "Кабинет специалиста · Заказы · карточка заказа", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "home", ordersView: "order" },
+  { n: 196, id: "partner:specialist:orders-totals", title: "Кабинет специалиста · Заказы · итоги (получил, отдал, осталось себе)", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "home", ordersView: "totals" },
+  { n: 197, id: "partner:specialist:orders-mode", title: "Кабинет специалиста · Заказы · вопрос «Как вы работаете?»", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "home", ordersView: "mode" },
+  { n: 198, id: "partner:specialist:orders-assign", title: "Кабинет специалиста · Заказы · входящее поручение от партнёра", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "home", ordersView: "assign" },
+  { n: 199, id: "door-calc:measure", title: "Калькулятор дверей · шаг «Замер»: вид двери и поля для установки", zone: "standalone", rel: "door-calc/wizard.html", query: "?ctx=lk&as=inst&demo=1&step=2" },
+  { n: 200, id: "door-calc:calc", title: "Калькулятор дверей · шаг «Расчёт»: товары, услуги, исполнитель и оплата", zone: "standalone", rel: "door-calc/wizard.html", query: "?ctx=lk&as=inst&mode=both&demo=1&step=4" },
+  { n: 201, id: "door-calc:sheet", title: "Калькулятор дверей · лист установщика (документ для исполнителя)", zone: "standalone", rel: "door-calc/sheet.html" },
+  { n: 202, id: "partner:specialist:orders-calc", title: "Кабинет специалиста · Расчёт: замеры, расчёты по заказам, расценки", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "doorcalc", ordersView: "calc" },
+  { n: 203, id: "partner:store:install-rates", title: "Кабинет магазина · Установка · расценки на услуги (набор «Установка дверей»)", zone: "partner", r2: false, partnerRole: "store", partnerSection: "install", installView: "rates" },
+  { n: 204, id: "partner:store:install-team", title: "Кабинет магазина · Установка · служба сервиса: исполнители и загрузка", zone: "partner", r2: false, partnerRole: "store", partnerSection: "install", installView: "team" },
+  { n: 205, id: "partner:store:install-orders", title: "Кабинет магазина · Установка · заказы: календарь и фильтр по исполнителю", zone: "partner", r2: false, partnerRole: "store", partnerSection: "install", installView: "orders" },
+  { n: 206, id: "partner:store:install-does", title: "Кабинет магазина · вопрос «Что вы делаете?»", zone: "partner", r2: false, partnerRole: "store", partnerSection: "install", installView: "does" },
+  { n: 207, id: "partner:employee:install-assign", title: "Кабинет сотрудника · поручение на установку и своя оплата", zone: "partner", r2: false, partnerRole: "employee", partnerSection: "install", installView: "assign" },
+  { n: 208, id: "partner:store:install-order", title: "Кабинет магазина · Установка · карточка заказа: исполнитель и поручение", zone: "partner", r2: false, partnerRole: "store", partnerSection: "install", installView: "order" },
 ];
-// TOTAL 192
+// TOTAL 208
 
 /**
  * Статус страницы относительно кода на проде. Обновлять при каждом выпуске.
@@ -368,12 +384,17 @@ const PAGE_STATUS_DEFS = {
 const PAGE_STATUS_ORDER = ["todo", "wip", "change", "done"];
 const R2_NOTE = "Релиз 2: в коде нет";
 const SUPPLIER_NOTE = "П. 16 плана: бэкенд пишет Cursor (не принят), экраны не начаты";
+const CALC_NOTE = "Сервис установки: услуги в калькуляторе дверей, на проде нет. Согласуется в прототипе (блок 2 «Калькулятор дверей»)";
+const SERVICE_NOTE = "Сервис установки: служба сервиса магазина и компании, на проде нет. Согласуется в прототипе (блок 3 «Служба сервиса»)";
+const INSTALL_NOTE = "Сервис установки: новый раздел, на проде нет. Согласуется в прототипе (блок 1 «Заказы»)";
 const ROUTES_NOTE = "Проекты: новый раздел, на проде нет. Согласуется в прототипе, выпуск этапами М1–М5";
 const ORDERS_NOTE = "Этап 2 каталога, заявки клиентов: в коде нет";
 const AGENT_NA_NOTE = "У агента раздел недоступен, отдельной страницы нет";
 const PAGE_STATUS = {
   1: ["na", "Вход в прототип, в продукте такой страницы нет"],
-  18: ["change", "П. 14 и 15 плана: общий каталог товаров всех продавцов, фильтры «Только в наличии» и «Продавец»"],
+  47: ["change", "Сервис установки, решение 11.12.2026: у специалиста шаг «Чем вы занимаетесь?» — выбор формата «Ремонт под ключ — от А до Я» и/или «Отдельные виды работ». Согласуется в прототипе"],
+  49: ["change", "Формат работы в витрине партнёров: метка «Под ключ · от А до Я», фильтр «Формат работы», поиск по работам, входящим в «под ключ», строка «Как работает» в профиле. Согласуется в прототипе"],
+  18: ["change", "П. 14 и 15 плана: общий каталог товаров всех продавцов, фильтры «Только в наличии» и «Продавец»; формат работы у мастеров и компаний: переключатель «Все · Под ключ · Отдельные работы», метка в карточке и на странице партнёра (согласуется в прототипе)"],
   19: ["change", "П. 15 плана: «Где купить» по всем продавцам; заявка продавцу (этап 2)"],
   21: ["todo", R2_NOTE],
   22: ["change", "Этап 2 каталога: «Отправить продавцам» и заявки"],
@@ -434,6 +455,22 @@ const PAGE_STATUS = {
   187: ["todo", ROUTES_NOTE],
   188: ["todo", ROUTES_NOTE],
   189: ["todo", ROUTES_NOTE],
+  193: ["todo", INSTALL_NOTE],
+  194: ["todo", INSTALL_NOTE],
+  195: ["todo", INSTALL_NOTE],
+  196: ["todo", INSTALL_NOTE],
+  197: ["todo", "Сервис установки: тот же выбор, что на шаге регистрации «Чем вы занимаетесь?» (стр. 47); на проде нет. Согласуется в прототипе"],
+  198: ["todo", INSTALL_NOTE],
+  199: ["todo", CALC_NOTE],
+  200: ["todo", CALC_NOTE],
+  201: ["todo", CALC_NOTE],
+  202: ["todo", CALC_NOTE],
+  203: ["todo", SERVICE_NOTE],
+  204: ["todo", SERVICE_NOTE],
+  205: ["todo", SERVICE_NOTE],
+  206: ["todo", SERVICE_NOTE],
+  207: ["todo", SERVICE_NOTE],
+  208: ["todo", SERVICE_NOTE],
 };
 for (const p of PAGE_DEFS) {
   const st = PAGE_STATUS[p.n];
@@ -660,6 +697,11 @@ for (const p of PAGE_DEFS) {
     return document.querySelector('[data-testid="routes-section"]')?.getAttribute("data-rt-page") || null;
   }
 
+  /** Кабинет монтажника: экран раздела «Заказы» (см. partner/orders.js, атрибут data-or-page). */
+  function readOrdersView() {
+    return document.querySelector('[data-testid="orders-section"]')?.getAttribute("data-or-page") || null;
+  }
+
   function readWalletTemplate() {
     const shell = document.querySelector('[data-testid="wallet-shell"]');
     if (!shell) return null;
@@ -674,6 +716,16 @@ for (const p of PAGE_DEFS) {
 
   function resolvePartnerCabinetPage(ctx) {
     const { role, section } = ctx;
+    /* Служба сервиса (стр. 203–208): экран раздела «Установка» читается из data-or-page="in-…"; компания использует страницы магазина. */
+    const inView = readOrdersView();
+    if (inView && inView.indexOf("in-") === 0) {
+      const emp = role === "employee";
+      return byId.get(`partner:${emp ? "employee" : "store"}:install-${inView.slice(3)}`) || byId.get(emp ? "partner:employee:install-assign" : "partner:store:install-orders");
+    }
+    if (section === "home" || section === "doorcalc") {
+      const view = readOrdersView();
+      if (view) return byId.get(`partner:${role}:orders-${view}`) || byId.get(`partner:${role}:orders-home`) || byId.get(`partner:${role}:home`);
+    }
     if (section === "clients" || section === "scanner") {
       const view = readClientAppealsView() || (section === "scanner" ? "scan" : "list");
       return byId.get(`partner:${role}:clients-${view}`) || byId.get(`partner:${role}:clients-list`);
@@ -728,6 +780,11 @@ for (const p of PAGE_DEFS) {
       return resolvePartnerCabinetPage(ctx);
     }
     if (rel === MINI_APP_REL) return resolveMiniAppPage();
+    /* Калькулятор дверей в кабинете: страница по шагу мастера (см. door-calc/wizard.js, класс wz--N). На сайте для клиентов калькулятор не менялся. */
+    if (rel === "door-calc/wizard.html") {
+      if (new URLSearchParams(location.search).get("ctx") !== "lk") return byId.get("hub");
+      return byId.get(document.querySelector(".wz--4") ? "door-calc:calc" : "door-calc:measure");
+    }
     const standalone = PAGE_DEFS.find((p) => p.zone === "standalone" && p.rel === rel);
     if (standalone) return standalone;
     return byId.get("hub");
@@ -792,12 +849,22 @@ for (const p of PAGE_DEFS) {
     if (page.zone === "standalone" && page.cabinetEmbed && CABINET_EMBED_OPEN[page.n]) {
       return cabinetEmbedHref(page);
     }
-    if (page.rel && page.zone !== "partner") return hubUrl(page.rel);
+    if (page.rel && page.zone !== "partner") return `${hubUrl(page.rel)}${page.query || ""}`;
     if (page.zone === "partner" && page.partnerMode === "registration") return hubUrl("partner/index.html");
     if (page.partnerRole) {
       const params = new URLSearchParams({ role: page.partnerRole });
       const section = page.partnerSection || "home";
-      if (page.r2 && PARTNER_DEEP_OPEN.has(section)) {
+      if (page.installView) {
+        params.set("open", "install");
+        params.set("in_view", page.installView);
+        params.set("dataset", "demo");
+        params.set("proto_page", String(page.n));
+      } else if (page.ordersView) {
+        params.set("open", "orders");
+        params.set("or_view", page.ordersView);
+        params.set("dataset", "demo");
+        params.set("proto_page", String(page.n));
+      } else if (page.r2 && PARTNER_DEEP_OPEN.has(section)) {
         params.set("open", section);
       } else {
         params.set("open", section === "goods" || section === "routes" ? section : "clients");
@@ -827,7 +894,7 @@ for (const p of PAGE_DEFS) {
   function partnerCabinetReadyForNav(page) {
     const cabinetBtn = document.querySelector('[data-testid="view-cabinet"]');
     if (!cabinetBtn || cabinetBtn.getAttribute("aria-pressed") !== "true") return false;
-    if (!page?.partnerSection) return true;
+    if (!page?.partnerSection || page.installView) return true;
     const navKey = partnerNavAction(page.partnerSection, page);
     return !!document.querySelector(`[data-action="nav:${navKey}"]`);
   }
@@ -845,6 +912,18 @@ for (const p of PAGE_DEFS) {
     if (page.partnerSection) {
       const navKey = partnerNavAction(page.partnerSection, page);
       document.querySelector(`[data-action="nav:${navKey}"]`)?.click();
+    }
+    if (page.partnerRole === "specialist") {
+      setTimeout(() => {
+        window.__protoApplyOrdersPage?.(page);
+        scheduleRefresh();
+      }, 40);
+    }
+    if (["store", "company", "employee"].includes(page.partnerRole)) {
+      setTimeout(() => {
+        window.__protoApplyInstallPage?.(page);
+        scheduleRefresh();
+      }, 40);
     }
     if (page.routesView) {
       setTimeout(() => {

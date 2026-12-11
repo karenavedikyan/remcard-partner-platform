@@ -1,4 +1,5 @@
 import { renderWelcome, hydrateWelcome } from "./registration-welcome.js";
+import { emptyWorkMode, workModeIds, workModeValid, workModePickerHtml, workModeChange, workModeSync, holdPageHeight } from "./work-mode.js?v=wm3";
 // A self-contained demonstration. No credentials, messages or production writes.
 export const entryState = {
   provider: "MAX",
@@ -16,6 +17,8 @@ export const entryState = {
   dirQuery: "",
   dirError: false,
   withDirs: false,
+  /* Специалист: «Ремонт под ключ» и отдельные виды работ выбираются одним общим блоком. */
+  wm: emptyWorkMode(),
 };
 const dirRoles = ["company", "store", "specialist"];
 const needsDirs = (role) => dirRoles.includes(role);
@@ -97,6 +100,7 @@ const roleFields = {
 };
 export function beginRegistration(state, role = null) {
   entryState.registering = true;
+  entryState.wm = emptyWorkMode();
   entryState.returning = false;
   entryState.accepted = false;
   entryState.dataStep = 0;
@@ -116,8 +120,19 @@ export function initializeEntry(state) {
 const button = (text, action, primary = false) =>
   `<button type="button" class="btn${primary ? " primary" : ""}" data-entry="${action}">${text}</button>`;
 
+const escText = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const DIR_ERROR = "Выберите хотя бы одно направление, чтобы продолжить.";
+/* Части шага «Чем вы занимаетесь?» у магазина и компании. Ими же экран обновляется на месте, без перерисовки. */
+const dirPickedHtml = (groups, directions, esc = escText) => groups.flatMap((gr) => (entryState.dirs[gr] || []).map((id) => { const it = (directions[gr] || []).find((x) => x.id === id); return it ? `<span class="pw-chip pw-static">${gr === "products" ? "Товар" : "Услуга"}: ${esc(it.label)}</span>` : ""; })).join("") || '<span class="pw-muted">Пока ничего не выбрано</span>';
+function dirChoicesHtml(directions, esc = escText, order = null) {
+  const g = entryState.dirGroup, q = entryState.dirQuery.toLocaleLowerCase("ru"), picked = entryState.dirs[g] || [];
+  /* Отмеченные идут первыми только при первом показе списка; пока человек отмечает, строки местами не меняются. */
+  const first = order || picked;
+  const list = (directions[g] || []).filter((i) => i.label.toLocaleLowerCase("ru").includes(q)).sort((a, b) => Number(first.includes(b.id)) - Number(first.includes(a.id)));
+  return list.length ? list.map((i) => `<label class="pw-choice ${picked.includes(i.id) ? "is-selected" : ""}"><input type="checkbox" data-entry-dir="${g}" value="${esc(i.id)}" ${picked.includes(i.id) ? "checked" : ""}><span>${esc(i.label)}</span></label>`).join("") : '<p class="pw-empty">Ничего не найдено. Попробуйте другое слово.</p>';
+}
 function progress(step) {
-  const names = entryState.withDirs ? ["Тип партнёра", "Ваши данные", "Категории", "Подтверждение", "Кабинет"] : ["Тип партнёра", "Ваши данные", "Подтверждение", "Кабинет"];
+  const names = entryState.withDirs ? ["Тип партнёра", "Ваши данные", entryState.dirStep || "Категории", "Подтверждение", "Кабинет"] : ["Тип партнёра", "Ваши данные", "Подтверждение", "Кабинет"];
   return `<ol class="entry-progress" aria-label="Этапы регистрации">${names.map((name, index) =>
     `<li${index + 1 === step ? ' aria-current="step"' : ""}><span>${index + 1 < step ? "✓" : index + 1}</span>${name}</li>`).join("")}</ol>`;
 }
@@ -130,6 +145,7 @@ export function renderEntry(screen, { directions = {}, role, roleLabel, name, dr
   const employee = role === "employee";
   const partnershipInvite = entryState.invite && !employee;
   entryState.withDirs = needsDirs(role);
+  entryState.dirStep = role === "specialist" ? "Работы" : "Категории";
   if (screen === "welcome") return renderWelcome({ entryState, roleLabels, button });
   if (screen === "entry-data") {
     const fields = roleFields[role] || roleFields.agent;
@@ -152,26 +168,34 @@ export function renderEntry(screen, { directions = {}, role, roleLabel, name, dr
         <aside class="panel stack"><span class="eyebrow">${esc(roleLabel)}</span><h2>Без лишних вопросов на старте</h2><p class="muted">${plan.intro}</p><ol class="entry-role-roadmap">${plan.steps.map((step) => `<li>${step}</li>`).join("")}</ol><p class="small">${plan.later}</p></aside>
       </div>`, 2);
   }
+  if (screen === "entry-directions" && role === "specialist") {
+    return main(`
+    <div class="pw"><section class="panel stack entry-single">
+      <span class="eyebrow">Регистрация · ${esc(roleLabel)}</span>
+      <h1>Чем вы занимаетесь?</h1>
+      <p class="muted">Один ответ настраивает всё сразу: как вас видят в каталоге клиенты и партнёры, по каким работам создаются сертификаты и приглашения и что будет на главной. Можно выбрать оба варианта.</p>
+      <form id="entry-wm-form" class="stack" novalidate>
+        ${workModePickerHtml({ mode: entryState.wm, dictionary: directions, esc, showError: entryState.dirError, tid: "wm" })}
+        <div class="entry-actions"><button class="btn primary" type="submit" data-testid="wm-continue">Продолжить</button>${button("Назад", "dirs-back")}</div>
+        <p class="small">Ответ можно изменить позже: Профиль → «Как вы работаете».</p>
+      </form>
+    </section></div>`, 3, false, true);
+  }
   if (screen === "entry-directions") {
     const groups = dirGroupsFor(role);
     if (!groups.includes(entryState.dirGroup)) entryState.dirGroup = groups[0];
-    const g = entryState.dirGroup;
-    const q = entryState.dirQuery.toLocaleLowerCase("ru");
-    const picked = entryState.dirs[g] || [];
-    const list = (directions[g] || []).filter((i) => i.label.toLocaleLowerCase("ru").includes(q)).sort((a, b) => Number(picked.includes(b.id)) - Number(picked.includes(a.id)));
-    const chips = groups.flatMap((gr) => (entryState.dirs[gr] || []).map((id) => { const it = (directions[gr] || []).find((x) => x.id === id); return it ? `<span class="pw-chip pw-static">${gr === "products" ? "Товар" : "Услуга"}: ${esc(it.label)}</span>` : ""; })).join("");
     return main(`
     <div class="pw"><section class="panel stack entry-single">
       <span class="eyebrow">Регистрация · ${esc(roleLabel)}</span>
       <h1>Чем вы занимаетесь?</h1>
       <p class="muted">${role === "specialist" ? "Отметьте работы, которые выполняете." : "Отметьте товары и услуги, которые предлагаете."} Можно несколько. По ним создаются сертификаты и приглашения, поэтому после входа заходить в профиль не придётся.</p>
       <form id="entry-dirs-form" class="stack" novalidate>
-        <div class="pw-picked" aria-label="Выбранные направления">${chips || '<span class="pw-muted">Пока ничего не выбрано</span>'}</div>
+        <div class="pw-picked" aria-label="Выбранные направления">${dirPickedHtml(groups, directions, esc)}</div>
         ${groups.length > 1 ? `<div class="pw-group-tabs" role="group" aria-label="Вид направления">${groups.map((x) => `<button type="button" class="pw-btn ${entryState.dirGroup === x ? "active" : ""}" aria-pressed="${entryState.dirGroup === x}" data-entry="dir-group-${x}">${dirGroupNames[x]}</button>`).join("")}</div>` : ""}
         <label class="pw-search-label" for="entry-dir-search">Найти направление</label>
         <input type="search" id="entry-dir-search" value="${esc(entryState.dirQuery)}" placeholder="Например, двери или плитка">
-        <div class="pw-choices">${list.length ? list.map((i) => `<label class="pw-choice ${picked.includes(i.id) ? "is-selected" : ""}"><input type="checkbox" data-entry-dir="${g}" value="${esc(i.id)}" ${picked.includes(i.id) ? "checked" : ""}><span>${esc(i.label)}</span></label>`).join("") : '<p class="pw-empty">Ничего не найдено. Попробуйте другое слово.</p>'}</div>
-        <p class="field-error" role="alert">${entryState.dirError ? "Выберите хотя бы одно направление, чтобы продолжить." : ""}</p>
+        <div class="pw-choices">${dirChoicesHtml(directions, esc)}</div>
+        <p class="field-error" role="alert" data-entry-dir-error>${entryState.dirError ? DIR_ERROR : ""}</p>
         <div class="entry-actions"><button class="btn primary" type="submit">Продолжить</button>${button("Назад", "dirs-back")}</div>
       </form>
     </section></div>`, 3, false, true);
@@ -181,7 +205,7 @@ export function renderEntry(screen, { directions = {}, role, roleLabel, name, dr
       <span class="eyebrow">${entryState.returning ? "Вход в кабинет" : `Регистрация · ${esc(roleLabel)}`}</span>
       <h1>${entryState.returning ? "С возвращением" : "Осталось подтвердить вход"}</h1>
       <p class="muted">${entryState.returning ? "Выберите способ, уже привязанный к вашему аккаунту. Повторно проходить регистрацию не нужно." : "Ваши данные сохранены в этом прототипе. Подтвердите вход через MAX или Telegram, затем примите условия."}</p>
-      ${entryState.returning ? "" : `<dl class="entry-data-summary">${(roleFields[role] || []).filter(f => draft[f.key]).map(f => `<div><dt>${f.label}</dt><dd>${esc(draft[f.key])}</dd></div>`).join("")}${entryState.withDirs ? `<div><dt>Категории</dt><dd>${esc(["products", "services"].flatMap((gr) => (entryState.dirs[gr] || []).map((id) => (directions[gr] || []).find((x) => x.id === id)?.label).filter(Boolean)).join(", "))}</dd></div>` : ""}</dl>`}
+      ${entryState.returning ? "" : `<dl class="entry-data-summary">${(roleFields[role] || []).filter(f => draft[f.key]).map(f => `<div><dt>${f.label}</dt><dd>${esc(draft[f.key])}</dd></div>`).join("")}${entryState.withDirs ? `<div><dt>${role === "specialist" ? "Чем занимаетесь" : "Категории"}</dt><dd>${esc(["products", "services"].flatMap((gr) => (entryState.dirs[gr] || []).map((id) => (directions[gr] || []).find((x) => x.id === id)?.label).filter(Boolean)).join(", "))}</dd></div>` : ""}</dl>`}
       <div class="entry-providers">
         <button class="btn primary" type="button" data-entry="provider-max"><span class="entry-provider-mark" aria-hidden="true">M</span>Продолжить с MAX<span aria-hidden="true">↗</span></button>
         <button class="btn" type="button" data-entry="provider-telegram"><span class="entry-provider-mark" aria-hidden="true">T</span>Продолжить с Telegram<span aria-hidden="true">↗</span></button>
@@ -229,7 +253,7 @@ export function renderEntry(screen, { directions = {}, role, roleLabel, name, dr
   return "";
 }
 
-export function hydrateEntry({ root, state, render, dialog }) {
+export function hydrateEntry({ root, state, render, dialog, directions = {} }) {
   hydrateWelcome(root);
   const adminEntryHost = state.screen === "welcome"
     ? root.querySelector(".welcome-footer")
@@ -357,6 +381,8 @@ export function hydrateEntry({ root, state, render, dialog }) {
     } else if (["open-partners", "open-cabinet", "open-home", "open-profile"].includes(action)) {
       state.screen = "cabinet";
       state.page = action === "open-partners" ? "partners" : action === "open-profile" ? "profile" : "home";
+      /* Формат работы специалист выбрал на шаге «Чем вы занимаетесь?»: отдельного экрана после регистрации нет. */
+      if (state.role === "specialist" && !entryState.returning && workModeValid(entryState.wm)) state.workMode = workModeIds(entryState.wm);
       if (entryState.invite && action === "open-partners") {
         state.notice = "Сохранённое демоприглашение: «Дом материалов». Посмотрите условия и решите, подходит ли сотрудничество. Автоматического принятия нет.";
       }
@@ -387,23 +413,62 @@ export function hydrateEntry({ root, state, render, dialog }) {
     }
     render();
   });
-  root.querySelectorAll("[data-entry-dir]").forEach((box) => box.addEventListener("change", () => {
-    const g = box.dataset.entryDir;
-    const set = new Set(entryState.dirs[g] || []);
-    box.checked ? set.add(box.value) : set.delete(box.value);
-    entryState.dirs[g] = [...set];
-    entryState.dirError = false;
-    render();
-  }));
-  root.querySelector("#entry-dir-search")?.addEventListener("input", (event) => {
-    entryState.dirQuery = event.target.value;
-    render();
-    const el = root.querySelector("#entry-dir-search");
-    if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
-  });
+  const dirsForm = root.querySelector("#entry-dirs-form");
+  if (dirsForm) {
+    const groups = dirGroupsFor(state.role);
+    /* Порядок строк фиксируется при показе списка: отмеченная строка не уезжает из-под пальца. */
+    const orders = {}; const order = () => (orders[entryState.dirGroup] ||= [...(entryState.dirs[entryState.dirGroup] || [])]);
+    const choices = dirsForm.querySelector(".pw-choices"), errorEl = dirsForm.querySelector("[data-entry-dir-error]");
+    /* Меняем только нужную часть экрана и возвращаем элемент под пальцем на прежнее место. */
+    const keep = (anchor, change) => { const top = anchor.getBoundingClientRect().top; holdPageHeight(dirsForm); change(); const shift = anchor.getBoundingClientRect().top - top; if (Math.abs(shift) > .5) window.scrollBy({ top: shift, behavior: "instant" }); };
+    order();
+    dirsForm.addEventListener("change", (event) => {
+      const box = event.target.closest?.("[data-entry-dir]");
+      if (!box) return;
+      const g = box.dataset.entryDir, set = new Set(entryState.dirs[g] || []);
+      box.checked ? set.add(box.value) : set.delete(box.value);
+      entryState.dirs[g] = [...set];
+      entryState.dirError = false;
+      keep(box, () => { box.closest(".pw-choice")?.classList.toggle("is-selected", box.checked); dirsForm.querySelector(".pw-picked").innerHTML = dirPickedHtml(groups, directions); errorEl.textContent = ""; });
+    });
+    dirsForm.querySelector("#entry-dir-search")?.addEventListener("input", (event) => {
+      entryState.dirQuery = event.target.value;
+      keep(event.target, () => { choices.innerHTML = dirChoicesHtml(directions, escText, order()); });
+    });
+    /* Переключатель «Товары / Услуги»: меняется только список. Обработчик стоит раньше общего и останавливает его. */
+    dirsForm.querySelectorAll('[data-entry^="dir-group-"]').forEach((tab) => tab.addEventListener("click", (event) => {
+      event.stopImmediatePropagation();
+      entryState.dirGroup = tab.dataset.entry.slice(10);
+      keep(tab, () => { dirsForm.querySelectorAll('[data-entry^="dir-group-"]').forEach((x) => { const on = x === tab; x.classList.toggle("active", on); x.setAttribute("aria-pressed", String(on)); }); choices.innerHTML = dirChoicesHtml(directions, escText, order()); });
+    }, true));
+  }
+  const wmForm = root.querySelector("#entry-wm-form");
+  if (wmForm) {
+    const wmEvent = (event) => {
+      const el = event.target.closest?.("[data-wm]");
+      if (!el) return;
+      const k = el.dataset.wm;
+      if (event.type === "click" && k !== "own-add") return;
+      if (event.type === "change" && ["search", "own", "own-add"].includes(k)) return;
+      if (event.type === "input" && !["search", "own"].includes(k)) return;
+      if (!workModeChange(entryState.wm, el, directions)) return;
+      entryState.dirError = false;
+      workModeSync(wmForm, { mode: entryState.wm, dictionary: directions });
+    };
+    ["click", "change", "input"].forEach((t) => wmForm.addEventListener(t, wmEvent));
+    wmForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!workModeValid(entryState.wm)) { entryState.dirError = true; workModeSync(wmForm, { mode: entryState.wm, dictionary: directions, showError: true }); wmForm.querySelector(".wm-error")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
+      const ids = workModeIds(entryState.wm);
+      entryState.dirs = { products: [], services: ids };
+      state.drafts[state.role] = { ...state.drafts[state.role], products: [], services: ids };
+      state.screen = entryState.accepted ? "entry-ready" : "entry-login";
+      render();
+    });
+  }
   root.querySelector("#entry-dirs-form")?.addEventListener("submit", (event) => {
     event.preventDefault();
-    if (!(entryState.dirs.products.length + entryState.dirs.services.length)) { entryState.dirError = true; render(); return; }
+    if (!(entryState.dirs.products.length + entryState.dirs.services.length)) { entryState.dirError = true; const err = root.querySelector("[data-entry-dir-error]"); err.textContent = DIR_ERROR; err.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
     state.drafts[state.role] = { ...state.drafts[state.role], products: [...entryState.dirs.products], services: [...entryState.dirs.services] };
     state.screen = entryState.accepted ? "entry-ready" : "entry-login";
     render();

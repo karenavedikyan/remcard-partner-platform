@@ -1,5 +1,6 @@
 // Профиль партнёра и данные для карточки в поиске: что видит другой партнёр. Демонстрационные данные.
-import { partnerDirections, stageLabel } from "./partner-directory.js";
+import { partnerDirections, stageLabel, partnerWorkMode } from "./partner-directory.js?v=wm1";
+import "../work-mode-core.js";
 
 const IMG = "../client/assets/places/";
 // Поля профиля. Заполняет партнёр: tagline, about, logo, experience, team, area, segment, brands, hours, terms, works.
@@ -130,8 +131,10 @@ export function partnerProfileHtml({ partner, dictionary, typeLabel, policy, act
   const d = data(partner);
   const g = partnerDirections(partner);
   const names = (group) => g[group].map((id) => dictionary[group].find((x) => x.id === id)?.label).filter(Boolean);
-  const products = names("products"), services = names("services");
+  const wm = partnerWorkMode(partner, dictionary, 99);
+  const products = names("products"), services = wm.kinds;
   const stages = g.stages.map((id) => stageLabel(dictionary, id)).filter(Boolean);
+  const tkWorks = globalThis.RCWorkMode.WORKS.map((id) => dictionary.services.find((x) => x.id === id)?.label).filter(Boolean);
   const isAgent = partner.type === "agent", isStore = partner.type === "store";
   const chips = (list) => `<div class="pp-chips">${list.map((v) => `<span>${esc(v)}</span>`).join("")}</div>`;
   const rates = partner.generalTerms || [];
@@ -152,9 +155,10 @@ export function partnerProfileHtml({ partner, dictionary, typeLabel, policy, act
         ${works.length > 1 ? `<button type="button" class="pp-all" data-pp-photo="0">${ICON.photo}Все фото · ${d.worksCount}</button>` : ""}
       </div></section>` : "";
   const rows = [
-    services.length ? ["Работы и услуги", chips(services)] : null,
+    wm.turnkey ? ["Как работает", `<div class="pp-format" data-testid="pp-format"><b>Ремонт под ключ · от А до Я</b><p class="pp-muted">Ведёт объект целиком, на всех этапах ремонта. Входит: ${esc(tkWorks.join(", ").toLowerCase())}.</p></div>`] : null,
+    services.length ? [wm.turnkey ? "Также отдельно" : "Отдельные виды работ", chips(services)] : null,
     products.length ? ["Товары", chips(products)] : null,
-    stages.length ? ["Этапы ремонта", chips(stages)] : null,
+    wm.turnkey ? null : stages.length ? ["Этапы ремонта", chips(stages)] : null,
     isStore && d.brands.length ? ["Бренды", `<p>${esc(d.brands.join(", "))}</p>`] : null,
     d.area ? [isStore ? "Доставка" : "Где работает", `<p>${esc(d.area)}</p>`] : null,
   ].filter(Boolean);

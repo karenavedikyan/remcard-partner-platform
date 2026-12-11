@@ -41,7 +41,45 @@
     'p-igor-volkov': { id: 'p-igor-volkov', name: 'Игорь Волков', typeLabel: 'Специалист', city: 'Краснодар' },
     'p-elena-fomina': { id: 'p-elena-fomina', name: 'Елена Фомина', typeLabel: 'Агент', city: 'Краснодар' },
     'p-aleksey-romanov': { id: 'p-aleksey-romanov', name: 'Алексей Романов', typeLabel: 'Агент', city: 'Краснодар' },
-    'p-maria-orlova': { id: 'p-maria-orlova', name: 'Мария Орлова', typeLabel: 'Специалист', city: 'Краснодар' }
+    'p-maria-orlova': { id: 'p-maria-orlova', name: 'Мария Орлова', typeLabel: 'Специалист', city: 'Краснодар' },
+    'p-pavel-zhukov': { id: 'p-pavel-zhukov', name: 'Павел Жуков', typeLabel: 'Специалист', city: 'Краснодар' },
+    'p-dveri-yuga': { id: 'p-dveri-yuga', name: 'Салон «Двери Юга»', typeLabel: 'Магазин', city: 'Краснодар' }
+  };
+
+  /*
+   * Блок 4 «Условия и кошелёк»: записи по услугам установки (сценарий sc-wallet=install).
+   * Те же три вида операций и те же суммы, что в кошельке полного кабинета. Канонический реестр LEDGER не меняется.
+   */
+  function installRow(o) {
+    var st = o.state || 'wait';
+    return {
+      id: o.id, dir: o.dir, branchId: o.branchId || null, partnerId: o.partnerId, install: true,
+      orderId: '№ ' + o.no, certCode: null, clientName: null, basis: o.kind, work: o.work, calc: o.calc, ground: o.ground,
+      confirmedRub: st === 'ok' ? o.sum : 0, waitingRub: st === 'wait' ? o.sum : 0, suspendedRub: st === 'hold' ? o.sum : 0, paidRub: st === 'paid' ? o.sum : 0,
+      grossRub: o.sum, createdAt: o.date, statusDate: st === 'ok' || st === 'paid' ? o.date : null, paidDate: st === 'paid' ? o.paidDate || o.date : null,
+      suspendedReason: st === 'hold' ? o.reason : null, payoutMethod: st === 'paid' ? 'Оплата напрямую, подтверждена получателем' : null,
+      steps: [o.date + ' · Заказ на установку ' + '№ ' + o.no + ' завершён'].concat(o.steps || [])
+    };
+  }
+  var K_WORK = 'Оплата работ исполнителю', K_FEE = 'Вознаграждение за заказ', K_BUY = 'Вознаграждение за покупку клиента';
+  function orgInstallRows() {
+    return [
+      installRow({ id: 'inst-a38', dir: 'out', branchId: 'b1', partnerId: 'p-igor-volkov', no: 38, kind: K_WORK, work: 'Установка 3 дверей', sum: 6000, date: '10.12.2026', ground: 'Клиент оплатил услуги 16 500 ₽ вам', calc: '2 000 ₽ за проём × 3 = 6 000 ₽' }),
+      installRow({ id: 'inst-a34', dir: 'out', branchId: 'b1', partnerId: 'p-igor-volkov', no: 34, kind: K_WORK, work: 'Установка 2 дверей', sum: 4000, date: '05.12.2026', state: 'hold', reason: 'Клиент вернул двери, заказ отменён', calc: '2 000 ₽ за проём × 2 = 4 000 ₽' }),
+      installRow({ id: 'inst-a35', dir: 'out', branchId: 'b1', partnerId: 'p-igor-volkov', no: 35, kind: K_WORK, work: 'Установка 5 дверей', sum: 10000, date: '02.12.2026', paidDate: '04.12.2026', state: 'paid', calc: '2 000 ₽ за проём × 5 = 10 000 ₽', steps: ['04.12.2026 · Исполнитель подтвердил получение оплаты'] }),
+      installRow({ id: 'inst-b36', dir: 'out', branchId: 'b1', partnerId: 'p-igor-volkov', no: 36, kind: K_BUY, work: 'Покупка дверей клиентом исполнителя', sum: 4320, date: '07.12.2026', state: 'ok', ground: 'Клиент исполнителя купил у вас двери на 54 000 ₽', calc: '8 % по категории «Двери» × 54 000 ₽ = 4 320 ₽', steps: ['07.12.2026 · Подтверждено вами'] }),
+      installRow({ id: 'inst-a37', dir: 'in', branchId: 'b1', partnerId: 'p-pavel-zhukov', no: 37, kind: K_FEE, work: 'Установка 3 дверей', sum: 6000, date: '09.12.2026', ground: 'Клиент оплатил услуги 12 000 ₽ исполнителю на месте', calc: '12 000 ₽ − 2 000 ₽ за проём × 3 = 6 000 ₽' })
+    ];
+  }
+  var INSTALL_ROWS = {
+    store: orgInstallRows(),
+    company: orgInstallRows(),
+    specialist: [
+      installRow({ id: 'inst-o6', dir: 'out', partnerId: 'p-dveri-yuga', no: 12, kind: K_FEE, work: 'Установка 4 дверей', sum: 2400, date: '09.12.2026', ground: 'Клиент оплатил услуги 24 000 ₽ вам', calc: '10 % от суммы услуг 24 000 ₽ = 2 400 ₽' }),
+      installRow({ id: 'inst-a11', dir: 'in', partnerId: 'p-dveri-yuga', no: 11, kind: K_WORK, work: 'Установка 3 дверей по поручению', sum: 6000, date: '10.12.2026', ground: 'Клиент оплатил услуги салону', calc: '2 000 ₽ за проём × 3 = 6 000 ₽' }),
+      installRow({ id: 'inst-b10', dir: 'in', partnerId: 'p-dveri-yuga', no: 10, kind: K_BUY, work: 'Покупка дверей вашим клиентом', sum: 4320, date: '07.12.2026', state: 'ok', ground: 'Ваш клиент купил двери на 54 000 ₽', calc: '8 % по категории «Двери» × 54 000 ₽ = 4 320 ₽', steps: ['07.12.2026 · Подтверждено салоном'] }),
+      installRow({ id: 'inst-a09', dir: 'in', partnerId: 'p-dveri-yuga', no: 9, kind: K_WORK, work: 'Установка 5 дверей по поручению', sum: 10000, date: '02.12.2026', paidDate: '04.12.2026', state: 'paid', calc: '2 000 ₽ за проём × 5 = 10 000 ₽', steps: ['04.12.2026 · Вы подтвердили получение оплаты'] })
+    ]
   };
 
   var BRANCH_NAMES = {
@@ -1012,6 +1050,7 @@
     'wallet',
     [
       { id: 'empty', label: 'Пустой кошелёк (0 ₽)' },
+      { id: 'install', label: 'С заказами на установку' },
       { id: 'staff-branch', label: 'Сотрудник · доступ к 1 филиалу' },
       { id: 'staff-all', label: 'Сотрудник · все филиалы (просмотр)' },
       {
@@ -1105,6 +1144,7 @@
     if (bucket === 'waiting' || bucket === 'schedule') return row.waitingRub > 0;
     if (bucket === 'suspended') return row.suspendedRub > 0;
     if (bucket === 'paid') return row.paidRub > 0;
+    if (bucket === 'install') return !!row.install;
     return true;
   }
 
@@ -1113,6 +1153,7 @@
     if (bucket === 'waiting') return 'Нет сумм в ожидании';
     if (bucket === 'suspended') return 'Нет приостановленных сумм';
     if (bucket === 'paid') return dir === 'in' ? 'Пока нет поступлений' : 'Пока нет выплат';
+    if (bucket === 'install') return 'Нет записей по заказам на установку';
     return 'Операций пока нет';
   }
 
@@ -1216,6 +1257,7 @@
     }
 
     var rawRows = (wScenario === 'empty' || branchDenied) ? [] : roleDef.rows;
+    if (wScenario === 'install' && !branchDenied && INSTALL_ROWS[role]) rawRows = INSTALL_ROWS[role].concat(rawRows);
     var scopedRows = rawRows.filter(function (r) {
       if (!isOrg) return true;
       if (scopeMode === 'all') return allowedBranchIds.indexOf(r.branchId) >= 0;
@@ -1456,8 +1498,9 @@
     h += '<span class="' + badge.cls + '">' + esc(badge.text) + '</span>';
     h += '</div>';
 
-    h +=
-      '<p class="mwRowMeta">Сертификат ' + esc(row.certCode) +
+    h += row.install
+      ? '<p class="mwRowMeta" data-testid="mw-row-install">Установка · заказ ' + esc(row.orderId) + ' · ' + esc(row.work) + esc(branchPiece) + '</p>'
+      : '<p class="mwRowMeta">Сертификат ' + esc(row.certCode) +
       ' · Заказ ' + esc(row.orderId) +
       (row.clientName ? ' · Клиент: ' + esc(row.clientName) : '') +
       esc(branchPiece) +
@@ -1505,7 +1548,10 @@
     h += '<details class="mwDetails">';
     h += '<summary>Детали и хронология</summary>';
     h += '<div class="mwDetailsBody">';
-    h += '<div class="mwDetailPair"><span>Дата начисления</span><span>' + esc(row.createdAt) + '</span></div>';
+    h += '<div class="mwDetailPair"><span>' + (row.install ? 'Заказ завершён' : 'Дата начисления') + '</span><span>' + esc(row.createdAt) + '</span></div>';
+    if (row.install && row.ground) h += '<div class="mwDetailPair"><span>Основание</span><span>' + esc(row.ground) + '</span></div>';
+    if (row.install && row.calc) h += '<div class="mwDetailPair"><span>Расчёт</span><span>' + esc(row.calc) + '</span></div>';
+    if (row.install && row.waitingRub > 0) h += '<div class="mwDetailPair"><span>Подтверждает</span><span>' + (dir === 'out' ? 'вы, в полном кабинете' : 'партнёр') + '</span></div>';
     if (row.statusDate) {
       h += '<div class="mwDetailPair"><span>Дата подтверждения</span><span>' + esc(row.statusDate) + '</span></div>';
     }
@@ -1659,7 +1705,7 @@
 
     var dir = (!calc.incomingOnly && params.dir === 'out') ? 'out' : 'in';
     var bucket = params.bucket || 'all';
-    if (['all', 'confirmed', 'waiting', 'suspended', 'paid', 'schedule'].indexOf(bucket) < 0) bucket = 'all';
+    if (['all', 'confirmed', 'waiting', 'suspended', 'paid', 'schedule', 'install'].indexOf(bucket) < 0) bucket = 'all';
 
     var body = '<div class="mwStack">';
 
@@ -1827,6 +1873,10 @@
       { id: 'paid', label: paidLabel, count: totals.paidCount },
       { id: 'schedule', label: 'График', count: totals.waitingCount }
     ];
+    /* Блок 4: чип «Установка» появляется, только когда есть записи по заказам на установку */
+    var installCount = activeSide.rows.filter(function (r) { return r.install; }).length;
+    if (installCount) chips.push({ id: 'install', label: 'Установка', count: installCount });
+    else if (bucket === 'install') bucket = 'all';
 
     body += '<div class="mwFilterRow" role="group" aria-label="Фильтр по статусу">';
     for (var ch = 0; ch < chips.length; ch++) {

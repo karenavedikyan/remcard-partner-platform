@@ -5,9 +5,9 @@ import {showIncomingPayouts} from "./wallet-payout-register.js";
 import { initCertificatePolicy, openCertificatePolicy, certificatePolicyEntry, certificatePolicyPartnerEntry, certificateRecipientPolicy, certificatePolicySnapshot, receivingPolicySnapshot } from "./certificate-policy.js";
 import { invitationRates, invitationComment, invitationSnapshot, readInvitationRates, validInvitationRates, rateLabel } from "./invitation-fields.js";
 import { initDirectionalPartners, renderDirectionalPartners, directoryDirectionState, directoryCooperationHtml, incomingDirectoryPartners, openDirectionalCertificate, openDirectionalPartner } from "./partnership-directions.js";
-import { currentSiteCooperationHtml, directoryProspectHtml } from "./cooperation-site-view.js";
-import { partnerProfileHtml } from "./partner-profile.js";
-import { initPartnersRedesign, renderPartnersRedesign, markOutgoingFocus, scrollToZone, hubChoose, hubFindShell, showcaseResults, compactPartnerCollection, openPartnerInviteWizard, showPartnerInviteReady, recipientInvitationSummary, partnerInviteIsDirty, showPartnerInviteDiscardConfirm, clearPartnerInviteDraft } from "./partners-redesign.js?v=partners-review";
+import { currentSiteCooperationHtml, directoryProspectHtml } from "./cooperation-site-view.js?v=wm1";
+import { partnerProfileHtml } from "./partner-profile.js?v=wm1";
+import { initPartnersRedesign, renderPartnersRedesign, markOutgoingFocus, scrollToZone, hubChoose, hubFindShell, showcaseResults, compactPartnerCollection, openPartnerInviteWizard, showPartnerInviteReady, recipientInvitationSummary, partnerInviteIsDirty, showPartnerInviteDiscardConfirm, clearPartnerInviteDraft } from "./partners-redesign.js?v=wm2";
 import { initAgentPartnersHub, closeAgentPartnersHub } from "./agent-partners-hub.js";
 import { initCooperationControls, cooperationHasUnsavedDraft, requestClose } from "./cooperation-controls.js?v=coop8";
 import {
@@ -33,7 +33,7 @@ import {
   parseStandaloneDeepLink,
   prepareGuestStandaloneOpen,
   waitForCabinetReady,
-} from "./cabinet-standalone-host.js?v=native2";
+} from "./cabinet-standalone-host.js?v=native3";
 import { renderPartnerTypeSettings, hydratePartnerTypeSettings } from "./partner-type.js";
 import { hydrateCatalogWizard } from "./catalog-wizard.js";
 import { catalogPendingView } from "./catalog-status.js";
@@ -58,12 +58,37 @@ import {
   specialistPresetSection,
   ensureSpecialistPresetDictionary,
 } from "./specialist-presets.js";
-import { hydrateMobileNavigation } from "./mobile-navigation.js?v=routes-1";
+import { hydrateMobileNavigation } from "./mobile-navigation.js?v=orders-1";
 import { renderCareSection, careHomeTeaser, hydrateCareServices } from "./care-services.js?v=care2";
 import { renderProcurementSection, procurementHomeTeaser, hydrateProcurement } from "./procurement.js?v=proc5";
 import { renderProductCatalog, hydrateProductCatalog } from "./product-catalog.js?v=sa15";
-import { renderRoutes, hydrateRoutes, routesHomeToday, routesHome, routesHomeHello, routesHomeDay, routesClientBlock, primeRoutesView } from "./routes.js?v=rt49";
+import { renderRoutes, hydrateRoutes, routesHomeToday, routesHome, routesHomeHello, routesHomeDay, routesClientBlock, primeRoutesView, renderDoorRates } from "./routes.js?v=rt50";
 const routesRoleOn = () => ["specialist", "company"].includes(i.role);
+import { renderOrders, hydrateOrders, ordersOn, ordersAsking, setOrdersMode, ordersModeIds, ordersProfileCard, ordersTitle, ordersMuted, primeOrdersView, resetOrdersHome, installOn, primeInstall, installHomeTeaser, installProfileCard, installWalletLines, installWalletConfirm, installWalletOrderHref, installOpenOrder, installTermsHtml } from "./orders.js?v=or13";
+import { installLedger } from "./install-ledger.js";
+/* Специалист, который выполняет отдельные виды работ: главная — календарь заказов. */
+const ordersActive = () => i.role === "specialist" && !k() && ordersOn(careConfig().key);
+/* Главная специалиста показывает модуль заказов и тогда, когда открыт вопрос «Как вы работаете?» (после регистрации или из профиля). */
+const ordersHome = () => ordersActive() || (i.role === "specialist" && !k() && ordersAsking(careConfig().key));
+/* Формат работы специалиста и «Работы и услуги» в профиле — одни и те же данные.
+   Выбор из регистрации (шаг «Чем вы занимаетесь?») и из профиля сводится сюда; в профиле хранится только выбранное. */
+const syncWorkMode = () => {
+  if (i.role !== "specialist" || i.screen !== "cabinet" || k()) return;
+  const key = careConfig().key;
+  if (i.workMode) { setOrdersMode(key, i.workMode); i.workMode = null; }
+  const ids = ordersModeIds(key), cur = ie().services || [];
+  if (!ids || (ids.length === cur.length && ids.every((id) => cur.includes(id)))) return;
+  i.drafts.specialist = { ...ie(), services: ids };
+  syncProfileWizardSavedData("specialist", i.drafts.specialist);
+};
+const saveProfilePatch = (patch) => {
+  i.drafts[i.role] = { ...ie(), ...patch };
+  if (i.role === "specialist" && !k() && Array.isArray(patch?.services)) setOrdersMode(careConfig().key, patch.services);
+};
+const ordersConfig = () => ({ ...careConfig(), dictionary: Le, page: i.page, empty: emptyStateActive("home"), org: installRole() ? $e() : "", doorRates: () => renderDoorRates({ ...careConfig(), empty: emptyStateActive("routes"), calcHref: `../door-calc/wizard.html?ctx=lk&as=svc${i.role === "company" ? "&org=company" : ""}` }) });
+/* Служба сервиса: раздел «Установка» у магазина и компании, «Мои заказы» у сотрудника (стр. 203–208). */
+const installRole = () => (["store", "company"].includes(i.role) && !k()) || (k() && J());
+const installActive = () => installRole() && installOn(careConfig().key);
 import { renderClientAppeals, clientAppealsPageTitle, clientAppealsPageMuted, clientAppealsHeaderPill, clientAppealsSubpageBack, hydrateClientAppeals, openClientAppealFromLegacy, resetClientAppealsNav, primeClientAppealsView, primeClientAppealsScan, primeClientAppealsRepairObject, primeAgentObserverClientsFlow, refreshClientPurchaseLedgerForWallet, renderPayProfileReturnBanner, resumePayProfileCategoriesTrip, clearPayProfileReturnContext, getPayProfileReturnContext, clearAllPayProfileReturnContexts, buildClientAppealsStandaloneEmbedCtx, restoreClientAppealsRepairState, snapshotClientAppealsRepairState } from "./client-appeals.js?v=ca42-routes";
 import { referredPartnerSnapshots } from "./client-appeals.js?v=ca42-routes";
 import {
@@ -78,15 +103,15 @@ import { h as renderObserverGuestMain } from "./chunk-KTYMGLZA.js";
 import { d as renderAssignmentGuestSection } from "./chunk-UM77QSQJ.js";
 import { clientPurchaseLedgerRows } from "./client-purchase-ledger.js";
 import { createEmptyStates, renderEmptyState, emptyStateActive, renderDatasetControl, emptyHeaderPill, prepareClientsIntro } from "./empty-states.js?v=clients-intro-default-20261114";
-import { entryState, isEntryScreen, renderEntry, hydrateEntry, initializeEntry } from "./registration-entry.js";
+import { entryState, isEntryScreen, renderEntry, hydrateEntry, initializeEntry } from "./registration-entry.js?v=b9";
 import {
   renderAccountMenu,
   renderProfileSessionActions,
   renderSignedOut,
   hydrateAccountSession,
 } from "./account-session.js";
-import { filterDirectory, directionLabel, stageLabel, directoryFacts, directoryFullDirections } from "./partner-directory.js";
-import { openSettlementPartner, settlementPartnerSummary } from "./settlement-demo.js?v=cabinet-parity1";
+import { filterDirectory, directionLabel, stageLabel, directoryFacts, directoryFullDirections } from "./partner-directory.js?v=wm1";
+import { openSettlementPartner, settlementPartnerSummary } from "./settlement-demo.js?v=b4";
 import {
   certificateIdentity,
   certificateCard as renderCertificateCard,
@@ -113,7 +138,7 @@ import {
   showPartnerInvitations,
   showWalletSection,
   openWalletMasterLedger,
-} from "./cabinet-sections.js?v=cabinet-parity1";
+} from "./cabinet-sections.js?v=b4";
 import "./chunk-5TBO732O.js";
 
 async function buildCertificateGuestEmbedExtras(publicModel) {
@@ -2141,6 +2166,8 @@ var z = document.querySelector("#app"),
     wallet: ["Кошелёк", "wallet"],
     home: ["Главная", "house"],
     routes: ["Проекты", "route"],
+    doorcalc: ["Расчёт", "calculator"],
+    install: ["Установка", "wrench"],
     partners: ["Партнёры", "handshake"],
     clients: ["Клиенты", "users-round"],
     recommendations: ["Сертификаты", "ticket"],
@@ -2589,7 +2616,7 @@ function Te() {
     i.role !== "agent" &&
       (ue() || qe()) &&
       a.splice(a.length - 1, 0, "links");
-    keys = [...new Set([...a, "wallet", ...(ue() ? ["partners"] : [])])];
+    keys = [...new Set([...a, "wallet", ...(ue() ? ["partners"] : []), ...(ordersActive() ? ["doorcalc"] : []), ...(installActive() ? ["install"] : [])])];
   } else if (!J()) {
     keys = ["home", "profile"];
   } else {
@@ -2609,13 +2636,17 @@ function Te() {
       (e.has("terms") || e.has("catalog") || e.has("sale")) && t.push("care"),
       t.push("profile"),
       t.includes("settlements") && t.push("wallet"),
+      installActive() && t.splice(1, 0, "install"),
       (keys = t));
   }
   return filterNavByRelease(keys);
 }
 function pa(e) {
-  const items = [
+  const items = (ordersActive()
+    ? ["home", "doorcalc", "clients", "wallet", "partners", "recommendations", "routes", "scanner", "procurement", "care", "profile"]
+    : [
     "home",
+    "install",
     "routes",
     "clients",
     "recommendations",
@@ -2628,7 +2659,7 @@ function pa(e) {
     "procurement",
     "care",
     "profile",
-  ].filter((key) => e.includes(key) && !(i.role === "agent" && key === "recommendations"));
+  ]).filter((key) => e.includes(key) && !(i.role === "agent" && key === "recommendations"));
   return items
     .map((key) => {
       const current =
@@ -2636,7 +2667,7 @@ function pa(e) {
         (key === "wallet" &&
           ["bonus", "settlements"].includes(i.page)) ||
         (key === "partners" && i.page === "links" && !qe());
-      const label = key === "home" && i.role === "agent" ? "Сертификаты" : key === "links" ? "Приглашения сотрудников" : key === "history" && k() ? "Мои операции" : rt(key);
+      const label = key === "home" && i.role === "agent" ? "Сертификаты" : key === "install" && k() ? "Мои заказы" : key === "links" ? "Приглашения сотрудников" : key === "history" && k() ? "Мои операции" : rt(key);
       const r2Mark =
         prototypeRelease() === 2 && R2_NAV_KEYS.has(key)
           ? ' <span class="pill" style="font-size:10px;padding:2px 6px;margin-left:4px">R2</span>'
@@ -2968,7 +2999,7 @@ function st(e, t = !1) {
     ${d("Добавить категорию", "offer-add", "ghost")}<label class="field">Пояснение агенту \xB7 необязательно<textarea id="offer-message" rows="2" maxlength="400">${r(n.message)}</textarea></label><p class="field-error" id="offer-error" role="alert"></p><p class="notice">Это персональное предложение. Оно не меняет общие условия для других агентов и начнёт действовать только после принятия агентом.</p><button type="submit" class="btn primary">Отправить демопредложение агенту</button></form>`,
   );
 }
-var de = { q: "", city: "", type: "", specialization: "", stage: "" },
+var de = { q: "", city: "", type: "", specialization: "", stage: "", mode: "" },
   W = null,
   Ve = (e) =>
     i.invitations.find((t) => t.targetId === e && !t.disabled && !t.deleted);
@@ -3721,6 +3752,7 @@ function openPartnerCooperationEmbed(partner, collectionKey) {
     status:coop.statusLabel(partner.id),categories,escape:r,
     directions:directoryCooperationHtml(partner),
     receivingPolicy:(!direction || direction.incoming) ? certificatePolicyPartnerEntry(partner) : "",
+    installTerms:k() ? "" : installTermsHtml(careConfig().key, partner),
     actions:`${coop.cardBlockHtml(partner)}${canIssue ? d("Создать сертификат",`site-coop-certificate:${partner.id}`,"primary") : ""}<p class="small">Архив в списке не меняет условия сотрудничества. Пауза сотрудничества управляется отдельно.</p>${d("Назад к поиску","site-coop-back","ghost")}`,
   }));
   se.classList.add("site-cooperation-dialog");
@@ -4334,16 +4366,31 @@ function La() {
   if (i.page === "goods") {
     return renderProductCatalog({ ...careConfig(), empty: emptyStateActive("goods") });
   }
+  if (i.page === "install") {
+    if (!installRole() || (k() && !installActive())) {
+      i.page = "home";
+      return legacyLa();
+    }
+    return renderOrders(ordersConfig());
+  }
+  if (i.page === "doorcalc") {
+    if (!ordersActive()) {
+      i.page = "home";
+      return legacyLa();
+    }
+    return renderOrders(ordersConfig());
+  }
   if (i.page === "routes") {
     if (!routesRoleOn()) {
       i.page = "home";
       return legacyLa();
     }
-    return renderRoutes({ ...careConfig(), empty: emptyStateActive("routes") });
+    return renderRoutes({ ...careConfig(), empty: emptyStateActive("routes"), install: ordersActive() });
   }
   if (
     i.screen === "cabinet" &&
     emptyStateActive(emptyStates_page()) &&
+    !(i.page === "home" && ordersHome()) &&
     !["clients", "scanner", "wallet", "settlements", "bonus", "history"].includes(i.page)
   ) {
     const emptyHtml = renderEmptyState({ page: emptyStates_page(), role: i.role, employerRole: employeeEmployerRole() || (k() && J() ? Y : null) });
@@ -4372,10 +4419,11 @@ function La() {
         : "";
     const routesToday = routesRoleOn() ? routesHomeToday({ ...careConfig(), empty: emptyStateActive("routes") }) : "";
     /* Главная специалиста собрана вокруг его работы: что сделать сейчас, дела, проекты, деньги, клиенты. */
+    if (ordersHome()) return renderOrders(ordersConfig()) + r2Teasers;
     if (i.role === "specialist") return routesHome({ ...careConfig(), empty: emptyStateActive("routes"), certs: i.records.length }) + r2Teasers;
-    return routesToday + legacyLa() + r2Teasers;
+    return (installActive() && !k() ? installHomeTeaser(ordersConfig()) : "") + routesToday + legacyLa() + r2Teasers;
   }
-  if (i.page === "profile") return ja();
+  if (i.page === "profile") return (["store", "company"].includes(i.role) && !k() ? installProfileCard(ordersConfig()) : i.role === "specialist" && !k() ? ordersProfileCard(ordersConfig()) : "") + ja();
   if (i.page === "links" && qe())
     return `<section class="stack"><div>${d("Пригласить сотрудника", "new-link:employee")}</div>${je(
       i.invitations.filter((e) => e.kind === "employee"),
@@ -4468,6 +4516,29 @@ function La() {
   }
   return legacyLa();
 }
+/* Кошелёк берёт записи по услугам установки из тех же заказов, что и раздел «Заказы» / «Установка». */
+installLedger.lines = () => (["store", "company", "specialist"].includes(i.role) ? installWalletLines(careConfig().key) : []);
+installLedger.confirm = (_cfg, id) => installWalletConfirm(careConfig().key, id);
+/* Страница «История операций» (147) живёт во встроенном окне и читает те же записи. */
+window.__rcInstallLedger = installLedger;
+installLedger.openRecord = (id) => {
+  standaloneHost?.closeHost?.({ reset: true });
+  installLedger.pendingOpen = id || null;
+  showWalletSection(i.role, "settlements");
+  i.page = "wallet"; i.screen = "cabinet"; i.notice = "";
+  T();
+  window.scrollTo(0, 0);
+};
+installLedger.openOrder = (_cfg, id) => {
+  const key = careConfig().key, target = installWalletOrderHref(key, id);
+  if (!target || !installOpenOrder(key, target.id)) return false;
+  i.page = target.page;
+  i.screen = "cabinet";
+  i.notice = "";
+  T();
+  window.scrollTo(0, 0);
+  return true;
+};
 function careConfig() {
   return {
     key: `${i.role}:${i.role === "employee" ? employeeEmployerRole() || Y : "self"}`,
@@ -4480,8 +4551,30 @@ function careConfig() {
 window.__protoApplyRoutesPage = (page) => {
   if (page?.partnerSection !== "routes" || !page.routesView) return;
   if (i.role !== page.partnerRole || i.screen !== "cabinet" || !routesRoleOn()) return;
-  primeRoutesView(careConfig().key, page.routesView);
+  { const q = new URLSearchParams(location.search); primeRoutesView(careConfig().key, page.routesView, { stage: q.get("rt_stage") || "", calc: q.get("rt_calc") || "", trPay: q.get("rt_tr_pay") || "" }); }
   i.page = "routes";
+  R();
+};
+/* Страницы 193–198: кабинет монтажника. Остальные страницы специалиста возвращают режим «ремонт под ключ». */
+window.__protoApplyOrdersPage = (page) => {
+  if (page?.partnerRole !== "specialist" || i.role !== "specialist" || i.screen !== "cabinet" || k()) return;
+  const was = ordersOn(careConfig().key);
+  if (!page.ordersView && !was) return;
+  const hub = page.ordersView === "calc";
+  primeOrdersView(careConfig().key, hub ? "home" : page.ordersView || "");
+  if (page.ordersView) i.page = hub ? "doorcalc" : "home";
+  R();
+};
+/* Страницы 203–208: служба сервиса. Остальные страницы магазина, компании и сотрудника возвращают кабинет без раздела «Установка». */
+window.__protoApplyInstallPage = (page) => {
+  if (!page?.partnerRole || i.role !== page.partnerRole || i.screen !== "cabinet") return;
+  if (page.installView && i.role === "employee") i.invite = "valid";
+  if (!installRole()) return;
+  const key = careConfig().key, was = installOn(key) || i.page === "install";
+  if (!page.installView && !was) return;
+  primeInstall(key, page.installView || "");
+  if (page.installView) i.page = "install";
+  else if (i.page === "install") i.page = "home";
   R();
 };
 window.__protoApplyClientAppealsPage = (page) => {
@@ -4570,9 +4663,7 @@ function clientAppealsConfig() {
           data: ie(),
           directions: Le,
           userId: sa,
-          save: (patch) => {
-            i.drafts[i.role] = { ...ie(), ...patch };
-          },
+          save: saveProfilePatch,
           refresh: R,
         });
         i.notice =
@@ -4589,6 +4680,7 @@ function clientAppealsConfig() {
   };
 }
 function Ia() {
+  syncWorkMode();
   let e = Te();
   if (i.page === "links" && qe()) {
     i.page = "profile";
@@ -4602,8 +4694,8 @@ function Ia() {
     }
   }
   return (
-    e.includes(i.page) || (i.page = "home"),
-    `<div class="shell"><aside class="sidebar"><div class="workspace"><span class="eyebrow">${k() ? "Рабочее пространство" : "Ваше пространство"}</span><strong>${k() ? (J() ? r($e()) : "Ожидает приглашения") : ["store", "company"].includes(i.role) ? r($e()) : r(ke())}</strong><small>${k() ? (J() ? Se[i.preset].name : "Сотрудник") : ot()}</small></div><nav aria-label="Рабочие разделы">${pa(e)}</nav><div class="bottom"><small>Основное под рукой.<br>Дополнительные разделы в \xABЕщё\xBB.</small></div></aside><main id="main" class="content" tabindex="-1"><div class="page-header">${["clients", "scanner"].includes(i.page) ? clientAppealsSubpageBack(clientAppealsConfig()) : ""}<div><span class="eyebrow">${k() ? (J() ? r($e()) : "Вход в команду") : ot()}</span><h1>${i.page === "home" ? (k() ? "Ваш рабочий день" : i.role === "agent" ? "Сертификаты" : i.role === "specialist" ? routesHomeHello(careConfig()) : "Ваш кабинет") : i.page === "care" ? "Забота RemCard" : i.page === "procurement" ? "Закупки" : ["clients", "scanner"].includes(i.page) ? `${clientAppealsPageTitle(clientAppealsConfig())}${clientAppealsHeaderPill(clientAppealsConfig()) ? `<span class="ca-title-pill">${clientAppealsHeaderPill(clientAppealsConfig())}</span>` : ""}` : rt(i.page)}</h1><p class="muted">${i.page === "care" ? "Сервисы для клиентов и консалтинг для вас." : i.page === "procurement" ? "Поставщики, свободные ниши и заказы для вашего бизнеса." : i.page === "goods" ? "Ваши товары из 1С на сайте RemCard и заявки клиентов." : i.page === "routes" ? "Ремонт объекта от старта до финиша: этапы, расчёты, команда и деньги." : ["clients", "scanner"].includes(i.page) ? clientAppealsPageMuted(clientAppealsConfig()) : k() ? (J() ? Se[i.preset].name : "Остался один шаг до работы в команде") : i.role === "agent" ? "Рекомендуйте. Делитесь. Получайте бонусы." : i.page === "home" && i.role === "specialist" ? routesHomeDay() : "Начните с того, что нужно вам сегодня."}</p></div>${emptyHeaderPill(emptyStates_page()) || '<span class="pill">Демо</span>'}</div>${ka()}${i.notice ? `<p class="notice accent" role="status" style="margin-bottom:24px">${r(i.notice)}</p>` : ""}${La()}</main></div>`
+    e.includes(i.page) || (i.page === "install" && installRole() && !k()) || (i.page = "home"),
+    `<div class="shell"><aside class="sidebar"><div class="workspace"><span class="eyebrow">${k() ? "Рабочее пространство" : "Ваше пространство"}</span><strong>${k() ? (J() ? r($e()) : "Ожидает приглашения") : ["store", "company"].includes(i.role) ? r($e()) : r(ke())}</strong><small>${k() ? (J() ? Se[i.preset].name : "Сотрудник") : ot()}</small></div><nav aria-label="Рабочие разделы">${pa(e)}</nav><div class="bottom"><small>Основное под рукой.<br>Дополнительные разделы в \xABЕщё\xBB.</small></div></aside><main id="main" class="content" tabindex="-1"><div class="page-header">${["clients", "scanner"].includes(i.page) ? clientAppealsSubpageBack(clientAppealsConfig()) : ""}<div><span class="eyebrow">${k() ? (J() ? r($e()) : "Вход в команду") : ot()}</span><h1>${i.page === "home" ? (k() ? "Ваш рабочий день" : i.role === "agent" ? "Сертификаты" : i.role === "specialist" ? (ordersHome() ? ordersTitle(ordersConfig()) : routesHomeHello(careConfig())) : "Ваш кабинет") : i.page === "doorcalc" || i.page === "install" ? ordersTitle(ordersConfig()) : i.page === "care" ? "Забота RemCard" : i.page === "procurement" ? "Закупки" : ["clients", "scanner"].includes(i.page) ? `${clientAppealsPageTitle(clientAppealsConfig())}${clientAppealsHeaderPill(clientAppealsConfig()) ? `<span class="ca-title-pill">${clientAppealsHeaderPill(clientAppealsConfig())}</span>` : ""}` : rt(i.page)}</h1><p class="muted">${i.page === "install" ? ordersMuted(ordersConfig()) : i.page === "care" ? "Сервисы для клиентов и консалтинг для вас." : i.page === "procurement" ? "Поставщики, свободные ниши и заказы для вашего бизнеса." : i.page === "goods" ? "Ваши товары из 1С на сайте RemCard и заявки клиентов." : i.page === "routes" ? "Ремонт объекта от старта до финиша: этапы, расчёты, команда и деньги." : ["clients", "scanner"].includes(i.page) ? clientAppealsPageMuted(clientAppealsConfig()) : k() ? (J() ? Se[i.preset].name : "Остался один шаг до работы в команде") : i.role === "agent" ? "Рекомендуйте. Делитесь. Получайте бонусы." : ((i.page === "home" && ordersHome()) || (i.page === "doorcalc" && ordersActive())) ? ordersMuted(ordersConfig()) : i.page === "home" && i.role === "specialist" ? routesHomeDay() : "Начните с того, что нужно вам сегодня."}</p></div>${emptyHeaderPill(emptyStates_page()) || '<span class="pill">Демо</span>'}</div>${ka()}${i.notice ? `<p class="notice accent" role="status" style="margin-bottom:24px">${r(i.notice)}</p>` : ""}${La()}</main></div>`
   );
 }
 function Ea() {
@@ -4896,9 +4988,7 @@ var Ge = xt({
         ? `<label class="production-branch-context">Текущий рабочий филиал<select data-control="branch" aria-label="Текущий рабочий филиал">${(i.role === "store" ? ye.slice(0, 1) : ye).map((e, t) => `<option value="${t}" ${t === (i.role === "store" ? 0 : i.branch) ? "selected" : ""}>${r(ie().organization || ot())} \xB7 ${r(e)}</option>`).join("")}</select></label>`
         : "",
     userId: () => sa,
-    save: (e) => {
-      i.drafts[i.role] = { ...ie(), ...e };
-    },
+    save: saveProfilePatch,
     refresh: R,
     notice: (e) => {
       i.notice = e;
@@ -5021,16 +5111,49 @@ function R() {
     ma(),
     ce.hydrate(),
     hydrateMobileNavigation({
+      defaults: ordersActive() ? ["home", "doorcalc", "clients", "wallet"] : installActive() ? ["home", "install", "scanner", k() ? "clients" : "wallet", "clients", "partners", "profile"] : null,
       openDialog: E,
       closeDialog: _,
       icon: D,
-      contextKey: `${i.role}:${i.role === "employee" ? employeeEmployerRole() || Y : "self"}`,
+      contextKey: `${i.role}:${i.role === "employee" ? employeeEmployerRole() || Y : "self"}${ordersActive() ? ":orders" : ""}${installActive() ? ":install" : ""}`,
       refresh: R,
       report: (message) => U(message, "success"),
     }),
     hydrateCareServices({ key: () => careConfig().key, refresh: R, notify: (m) => U(m, "success") }),
     hydrateProcurement({ key: () => careConfig().key, refresh: R, notify: (m, t) => U(m, t || "success"), openDialog: E, closeDialog: _ }),
     hydrateProductCatalog({ key: () => careConfig().key, icon: D, refresh: R, notify: (m, t) => U(m, t || "success"), openDialog: E, closeDialog: _ }),
+    hydrateOrders({
+      key: () => careConfig().key,
+      refresh: R,
+      notify: (m) => U(m, "success"),
+      openDialog: E,
+      closeDialog: _,
+      go: (page) => {
+        i.page = page;
+        i.screen = "cabinet";
+        i.notice = "";
+      },
+      openRates: () => {
+        primeRoutesView(careConfig().key, "rates");
+        i.page = "routes";
+        i.screen = "cabinet";
+        i.notice = "";
+        T();
+      },
+      openPartner: (partnerId) => {
+        const partner = P.find((x) => x.id === partnerId);
+        if (partner) openPartnerCooperationEmbed(partner, "directory");
+      },
+      openWallet: (recordId) => {
+        installLedger.pendingOpen = recordId || null;
+        showWalletSection(i.role, "settlements");
+        i.page = "wallet";
+        i.screen = "cabinet";
+        i.notice = "";
+        T();
+        window.scrollTo(0, 0);
+      },
+    }),
     hydrateRoutes({
       key: () => careConfig().key,
       empty: () => emptyStateActive("routes"),
@@ -5066,6 +5189,7 @@ function R() {
       walletBranches: me,
       walletOffice: we,
       walletEmpty: emptyStateActive("wallet"),
+      notify: (m, t) => U(m, t || "success"),
     }),
     i.page === "profile" && i.screen === "cabinet")
   ) {
@@ -5125,7 +5249,7 @@ function R() {
     const muted = z.querySelector(".page-header .muted");
     if (muted) muted.textContent = clientAppealsPageMuted(clientAppealsConfig());
   }
-  hydrateEntry({ root: z, state: i, render: () => {
+  hydrateEntry({ root: z, state: i, directions: Le, render: () => {
     if (["store", "company"].includes(i.role)) Y = i.role;
     T();
   }, dialog: E });
@@ -5166,6 +5290,32 @@ function R() {
     }),
     be({ icons: ve }));
   standaloneHost?.afterCabinetRender?.();
+  syncCabinetAddress();
+}
+/* Адрес кабинета следует за открытым разделом. Кабинет открывают по ссылке с параметрами (open, or_view, rt_view и т. д.):
+   так возвращает калькулятор дверей и так работает оглавление страниц. Раньше адрес оставался прежним, когда пользователь
+   переходил в другой раздел, и обновление страницы возвращало на экран из ссылки (например, «Расчёт» после калькулятора).
+   Пока раздел тот же, адрес не меняется; при переходе в другой раздел адрес описывает уже его. */
+const ADDRESS_LINK_PARAMS = ["or_view", "or_id", "or_calc", "in_view", "rt_view", "rt_stage", "rt_calc", "rt_tr_pay", "inst", "w_open", "proto_page", "door_order", "door_sent", "policy_tab"];
+let cabinetAddress = null;
+const cabinetAddressKey = () => `${i.role}|${i.page}`;
+function syncCabinetAddress() {
+  if (cabinetAddress === null || i.screen !== "cabinet" || cabinetAddress === cabinetAddressKey()) return;
+  const q = new URLSearchParams(location.search);
+  if (q.has("proto_standalone") || q.get("cabinet_embed") === "1") return;
+  ADDRESS_LINK_PARAMS.forEach((name) => q.delete(name));
+  q.set("role", i.role);
+  if (i.page === "doorcalc") {
+    q.set("open", "orders");
+    q.set("or_view", "calc");
+  } else if (i.page === "home" && ordersActive()) {
+    q.set("open", "orders");
+  } else {
+    q.set("open", i.page);
+    if (ordersActive() || (installActive() && i.page !== "install")) q.set("inst", "1");
+  }
+  history.replaceState(history.state, "", `${location.pathname}?${q}${location.hash}`);
+  cabinetAddress = cabinetAddressKey();
 }
 document.addEventListener("keydown", (e) => Ge.keydown(e));
 document.addEventListener("remcard:mobile-icons", () => be({ icons: ve }));
@@ -5741,7 +5891,7 @@ document.addEventListener("click", (e) => {
       Ne(s),
       U("Условия приняты в макете. Партнёр доступен для сертификатов."));
   }
-  if (a === "directory-clear" && ["specialization", "stage", "city", "type", "q"].includes(s)) {
+  if (a === "directory-clear" && ["specialization", "stage", "city", "type", "mode", "q"].includes(s)) {
     de[s] = "";
     const control = s === "q" ? document.querySelector("#directory-query") : document.querySelector(`[data-directory-filter="${s}"]`);
     if (control) control.value = "";
@@ -5769,7 +5919,7 @@ document.addEventListener("click", (e) => {
     a === "site-coop-back" && (_(), $t()),
     a === "directory-invite" && Ht(s),
     a === "directory-reset" &&
-      ((de = { q: "", city: "", type: "", specialization: "", stage: "" }), $t()),
+      ((de = { q: "", city: "", type: "", specialization: "", stage: "", mode: "" }), $t()),
     a === "recipient-preview" && ((W = null), De(s)),
     a === "recipient-register" && De(s, "registration"),
     a === "recipient-existing")
@@ -6399,6 +6549,11 @@ if (["store", "company"].includes(i.role)) Y = i.role;
     i.role = role;
     if (["store", "company"].includes(role)) Y = role;
   }
+  if (q.get("inst") === "1" && ["store", "company", "specialist"].includes(i.role)) {
+    if (i.role === "specialist") primeOrdersView(careConfig().key, "home");
+    else primeInstall(careConfig().key, "home");
+    if (q.get("w_open")) installLedger.pendingOpen = q.get("w_open");
+  }
   if (["wallet", "payouts"].includes(open) && !q.has("proto_standalone")) {
     i.screen = "cabinet";
     i.page = "wallet";
@@ -6426,6 +6581,27 @@ if (["store", "company"].includes(i.role)) Y = i.role;
     syncPreviewProfileWizards(i.role);
     return;
   }
+  if (open === "install") {
+    if (!role || !["store", "company", "employee"].includes(role)) { i.role = "store"; Y = "store"; }
+    if (i.role === "employee") { i.invite = "valid"; Y = "store"; }
+    i.screen = "cabinet";
+    i.page = "install";
+    enterCabinetPreviewDrafts(i, { employerKey: Y, registering: false });
+    syncPreviewProfileWizards(i.role);
+    const inView = q.get("in_view") || "orders";
+    primeInstall(careConfig().key, inView === "orders" ? "home" : inView, { id: q.get("or_id") || "", calc: q.get("or_calc") || "" });
+    return;
+  }
+  if (open === "orders") {
+    i.role = "specialist";
+    i.screen = "cabinet";
+    i.page = "home";
+    enterCabinetPreviewDrafts(i, { employerKey: Y, registering: false });
+    syncPreviewProfileWizards(i.role);
+    primeOrdersView(careConfig().key, q.get("or_view") === "calc" ? "home" : q.get("or_view") || "home", { id: q.get("or_id") || "", calc: q.get("or_calc") || "" });
+    if (q.get("or_view") === "calc") i.page = "doorcalc";
+    return;
+  }
   if (open === "routes") {
     if (!role || !["specialist", "company"].includes(role)) i.role = "specialist";
     if (i.role === "company") Y = "company";
@@ -6433,7 +6609,7 @@ if (["store", "company"].includes(i.role)) Y = i.role;
     i.page = "routes";
     enterCabinetPreviewDrafts(i, { employerKey: Y, registering: false });
     syncPreviewProfileWizards(i.role);
-    primeRoutesView(careConfig().key, q.get("rt_view") || "list");
+    primeRoutesView(careConfig().key, q.get("rt_view") || "list", { stage: q.get("rt_stage") || "", calc: q.get("rt_calc") || "", trPay: q.get("rt_tr_pay") || "" });
     return;
   }
   if (open === "certificate-policy" || open === "partners") {
@@ -6458,8 +6634,19 @@ if (["store", "company"].includes(i.role)) Y = i.role;
     } else {
       i.page = open;
     }
+    return;
+  }
+  /* Остальные разделы меню (главная, профиль, сканер и т. д.): на них ведёт адрес, который кабинет записывает сам (syncCabinetAddress).
+     Раздела нет в меню роли — откроется главная. */
+  if (role && allowedRoles.includes(role) && !q.has("proto_standalone")) {
+    if (i.role === "employee") { i.invite = "valid"; Y = "store"; }
+    i.screen = "cabinet";
+    i.page = open;
+    enterCabinetPreviewDrafts(i, { employerKey: Y, registering: false });
+    syncPreviewProfileWizards(i.role);
   }
 })();
+if (i.screen === "cabinet" && new URLSearchParams(location.search).has("open")) cabinetAddress = cabinetAddressKey();
 if (i.screen === "cabinet") {
   applyCabinetPreviewSeeds(i.role);
 }
