@@ -21,6 +21,7 @@ import {
 } from "@/lib/repair-projects/format";
 import { RepairProjectPlanBars } from "@/components/repair-projects/estimate/RepairProjectPlanBars";
 import { WizardPlanConditions } from "@/components/repair-projects/wizard/WizardPlanConditions";
+import type { ReactNode } from "react";
 import type {
   CalculatorObjectAnswers,
   RepairCalculatorRef,
@@ -56,6 +57,7 @@ type Props = {
   onCondDraftChange: (draft: { label: string; value: string; kind: string; err: string }) => void;
   onExclOpen: (open: boolean) => void;
   onExclDraftChange: (draft: { text: string; err: string }) => void;
+  offerCard?: ReactNode;
 };
 
 function stageMeta(navigator: RepairNavigatorRef, stageId: string) {
@@ -89,6 +91,7 @@ export function WizardStepPlan({
   onCondDraftChange,
   onExclOpen,
   onExclDraftChange,
+  offerCard,
 }: Props) {
   const cur = estimate.comparison.find((c) => c.id === obj.segment);
   const placeholder = estimate.defaultName || objName(obj, calc.cities, calc.rooms);
@@ -281,6 +284,7 @@ export function WizardStepPlan({
                 : ""}
             </span>
           </div>
+          {offerCard}
         </div>
       </div>
     </div>

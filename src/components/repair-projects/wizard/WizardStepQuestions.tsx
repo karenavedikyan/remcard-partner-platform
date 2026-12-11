@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RtPick } from "@/components/repair-projects/RtPick";
@@ -104,6 +104,13 @@ export function WizardStepQuestions({
     q && shouldShowWqNextButton(q, obj, calc.cities, wqAutoAfterPick);
 
   const customErr = obj.customDraft.err;
+  const [customAddTried, setCustomAddTried] = useState(false);
+  useEffect(() => {
+    if (q?.id !== "options") setCustomAddTried(false);
+  }, [q?.id]);
+  const showCustomErr =
+    Boolean(customErr) &&
+    (customAddTried || Boolean(obj.customDraft.label.trim()) || Boolean(obj.customDraft.sum.trim()));
   const customOn = obj.custom.filter((c) => c.on);
   const optAll =
     calc.options.every((o) => obj.options.includes(o.id)) && obj.custom.every((c) => c.on);
@@ -563,6 +570,7 @@ export function WizardStepQuestions({
                     type="button"
                     data-testid="rt-custom-add"
                     onClick={() => {
+                      setCustomAddTried(true);
                       const label = obj.customDraft.label.trim();
                       const sum = Number(obj.customDraft.sum.replace(/\s/g, "")) || 0;
                       if (!label || sum <= 0) {
@@ -594,8 +602,8 @@ export function WizardStepQuestions({
                   Сумма прибавится к расчёту целиком: работы и материалы вместе. Пункт увидите в
                   «Расчёте всего ремонта».
                 </p>
-                {customErr ? (
-                  <p className="field-error" role="alert">
+                {showCustomErr ? (
+                  <p className="field-error" role="alert" data-testid="rt-custom-err">
                     {customErr}
                   </p>
                 ) : null}
