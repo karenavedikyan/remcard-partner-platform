@@ -352,6 +352,25 @@ export function toApiCalculatorAnswers(
   return body;
 }
 
+function toApiPlanCond(row: RepairPlanEdits["conds"][string]): Record<string, unknown> {
+  const out: Record<string, unknown> = { on: row.on };
+  if (row.value !== undefined && row.value !== null) out.value = row.value;
+  return out;
+}
+
+function toApiPlanCondOwn(c: RepairPlanEdits["condsOwn"][number]): Record<string, unknown> {
+  const out: Record<string, unknown> = {
+    id: c.id,
+    label: c.label ?? "",
+    unit: c.unit,
+    value: c.value,
+    on: c.on,
+  };
+  if (c.off) out.off = true;
+  return out;
+}
+
+/** Wire plan for navigator: built-in conds only on/value — never off (catalog defines discount). */
 export function toApiPlan(plan: RepairPlanEdits): Record<string, unknown> {
   return {
     own: { ...plan.own },
@@ -362,18 +381,9 @@ export function toApiPlan(plan: RepairPlanEdits): Record<string, unknown> {
       ]),
     ),
     conds: Object.fromEntries(
-      Object.entries(plan.conds).map(([k, v]) => [
-        k,
-        { on: v.on, value: v.value, ...(v.off ? { off: true } : {}) },
-      ]),
+      Object.entries(plan.conds).map(([k, v]) => [k, toApiPlanCond(v)]),
     ),
-    condsOwn: plan.condsOwn.map((c) => ({
-      id: c.id,
-      label: c.label ?? "",
-      unit: c.unit,
-      value: c.value,
-      ...(c.off ? { off: true } : {}),
-    })),
+    condsOwn: plan.condsOwn.map(toApiPlanCondOwn),
     exclOff: [...plan.exclOff],
     exclOwn: [...plan.exclOwn],
   };
