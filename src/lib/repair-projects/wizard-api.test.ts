@@ -83,6 +83,24 @@ describe("toApiPlan navigator contract", () => {
     expect(ownPctOff).toMatchObject({ off: true, unit: "pct", value: 7 });
   });
 
+  it("catalog discount id sends only on and value (wizard create / КП)", () => {
+    const plan: RepairPlanEdits = {
+      ...discountPlan,
+      conds: {
+        discount: {
+          id: "discount",
+          on: true,
+          value: 5,
+          unit: "pct",
+          off: true,
+        },
+      },
+    };
+    const wire = toApiPlan(plan);
+    expect(wire.conds).toEqual({ discount: { on: true, value: 5 } });
+    expect(validateApiPlanAgainstNavigator(wire)).toBeNull();
+  });
+
   it("matches patchBodyFromPlan used on detail and offer flows", () => {
     const fromDetail = toApiPlan(discountPlan);
     expect(validateApiPlanAgainstNavigator(fromDetail)).toBeNull();

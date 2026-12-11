@@ -19,6 +19,7 @@ import {
   pluralLevels,
   signRub,
 } from "@/lib/repair-projects/format";
+import { wizardCondRows, wizardCondSum, wizardDisplayTotal } from "@/lib/repair-projects/plan-conditions";
 import { RepairProjectPlanBars } from "@/components/repair-projects/estimate/RepairProjectPlanBars";
 import { WizardPlanConditions } from "@/components/repair-projects/wizard/WizardPlanConditions";
 import type { ReactNode } from "react";
@@ -97,12 +98,14 @@ export function WizardStepPlan({
   const placeholder = estimate.defaultName || objName(obj, calc.cities, calc.rooms);
   const customLines = obj.custom.filter((c) => c.on);
   const customOnCount = customLines.length;
-  const displayTotal = estimate.displayTotal;
+  const condRowsLive = wizardCondRows(estimate, plan);
+  const condSumLive = wizardCondSum(estimate, plan);
+  const displayTotal = wizardDisplayTotal(estimate, plan);
   const changed = estimate.planChanged;
   const touched = estimate.planTouched;
   const planBars = estimate.planBars ?? [];
   const maxB = Math.max(...planBars.map((b) => b.total), 1);
-  const condOnCount = (estimate.condRows ?? []).filter((c) => c.on && c.sum).length;
+  const condOnCount = condRowsLive.filter((c) => c.on && c.sum).length;
 
   return (
     <div className="rt-plan" data-testid="rt-wiz-plan">
@@ -248,7 +251,7 @@ export function WizardStepPlan({
           {estimate.condSum ? (
             <div className="is-own">
               <span>Условия объекта ({condOnCount})</span>
-              <b>{signRub(estimate.condSum)}</b>
+              <b>{signRub(condSumLive)}</b>
             </div>
           ) : null}
           <div className="is-reserve">
