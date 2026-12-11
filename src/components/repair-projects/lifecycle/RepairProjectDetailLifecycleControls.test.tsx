@@ -13,6 +13,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 const postRepairProjectCopy = vi.fn();
+const postRepairProjectUnarchive = vi.fn();
+const fetchRepairProjectDetail = vi.fn();
 
 vi.mock("@/lib/repair-projects/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/repair-projects/api")>();
@@ -22,12 +24,12 @@ vi.mock("@/lib/repair-projects/api", async (importOriginal) => {
     postRepairProjectExport: vi.fn(),
     postRepairProjectArchive: vi.fn(),
     postRepairProjectTrash: vi.fn(),
-    postRepairProjectUnarchive: vi.fn(),
+    postRepairProjectUnarchive: (...args: unknown[]) => postRepairProjectUnarchive(...args),
     postRepairProjectRestore: vi.fn(),
     deleteRepairProjectPurge: vi.fn(),
     postRepairProjectTransfer: vi.fn(),
     deleteRepairProjectTransfer: vi.fn(),
-    fetchRepairProjectDetail: vi.fn(),
+    fetchRepairProjectDetail: (...args: unknown[]) => fetchRepairProjectDetail(...args),
   };
 });
 
@@ -42,6 +44,10 @@ describe("RepairProjectDetailLifecycleControls head more menu", () => {
   beforeEach(() => {
     push.mockReset();
     postRepairProjectCopy.mockReset();
+    postRepairProjectUnarchive.mockReset();
+    fetchRepairProjectDetail.mockReset();
+    postRepairProjectUnarchive.mockResolvedValue({ ok: true });
+    fetchRepairProjectDetail.mockResolvedValue(DETAIL_FIXTURE_ACTIVE);
   });
 
   it("navigates to copy with say query", async () => {
@@ -96,6 +102,26 @@ describe("RepairProjectDetailLifecycleControls head more menu", () => {
       />,
     );
     expect(screen.queryByTestId("rt-head-more")).toBeNull();
+  });
+
+  it("archived project shows restore in more instead of archive", async () => {
+    const onDetailChange = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <RepairProjectDetailLifecycleControls
+        projectId="p1"
+        detail={leadDetail({ archivedAt: "2026-12-01T00:00:00.000Z" })}
+        onDetailChange={onDetailChange}
+        onSay={() => {}}
+      />,
+    );
+    await user.click(screen.getByTestId("rt-head-more").querySelector("button")!);
+    expect(screen.getByTestId("rt-restore")).toBeTruthy();
+    expect(screen.queryByTestId("rt-archive")).toBeNull();
+    await user.click(screen.getByTestId("rt-restore"));
+    expect(postRepairProjectUnarchive).toHaveBeenCalledWith("p1");
+    expect(fetchRepairProjectDetail).toHaveBeenCalledWith("p1");
+    expect(onDetailChange).toHaveBeenCalledWith(DETAIL_FIXTURE_ACTIVE);
   });
 
   it("trash shows restore without more menu", () => {

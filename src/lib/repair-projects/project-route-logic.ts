@@ -58,6 +58,15 @@ export function repairProjectStageTabFromParam(value: string | null): RepairProj
   return "tasks";
 }
 
+/** archivedAt / deletedAt с бэкенда; без полей — как активный проект (до выката API). */
+export function repairProjectInTrash(r: Pick<RepairProjectRoute, "deletedAt">): boolean {
+  return Boolean(r.deletedAt);
+}
+
+export function repairProjectArchived(r: Pick<RepairProjectRoute, "archivedAt">): boolean {
+  return Boolean(r.archivedAt);
+}
+
 export function repairProjectActionHref(projectId: string, act: string): string | null {
   if (act.startsWith("stage:")) {
     const parts = act.split(":");

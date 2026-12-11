@@ -162,6 +162,22 @@ describe("buildRepairProjectHeadMoreItems", () => {
     expect(items.map((i) => i.testId)).not.toContain("rt-xfer");
   });
 
+  it("trash project has no more-menu delete (purge is separate)", () => {
+    const items = buildRepairProjectHeadMoreItems({
+      archived: false,
+      inTrash: true,
+      pendingTransfer: null,
+      onCopy: noop,
+      onTransferLink: noop,
+      onTransfer: noop,
+      onTransferCancel: noop,
+      onArchive: noop,
+      onRestore: noop,
+      onDelete: noop,
+    });
+    expect(items.map((i) => i.testId)).toEqual([]);
+  });
+
   it("archived project has no copy or transfer", () => {
     const items = buildRepairProjectHeadMoreItems({
       archived: true,

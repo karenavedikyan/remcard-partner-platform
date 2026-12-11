@@ -18,6 +18,10 @@ import {
 } from "@/lib/repair-projects/api";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
 import { repairProjectCanDownload } from "@/lib/repair-projects/lifecycle-logic";
+import {
+  repairProjectArchived,
+  repairProjectInTrash,
+} from "@/lib/repair-projects/project-route-logic";
 import { REPAIR_PROJECTS_HREF, repairProjectPathWithSay } from "@/lib/repair-projects/routes";
 import { remcardApiErrorCode } from "@/lib/repair-projects/remcard-api-error-code";
 import { repairProjectApiErrorMessage } from "@/lib/repair-projects/m9-error-messages";
@@ -54,8 +58,8 @@ export function RepairProjectDetailLifecycleControls({
   const router = useRouter();
   const { r, viewer } = detail;
   const isLead = viewer.isLead;
-  const inTrash = Boolean(r.deletedAt);
-  const archived = Boolean(r.archivedAt);
+  const inTrash = repairProjectInTrash(r);
+  const archived = repairProjectArchived(r);
   const pendingTransfer = r.pendingTransfer ?? null;
   const [busy, setBusy] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
