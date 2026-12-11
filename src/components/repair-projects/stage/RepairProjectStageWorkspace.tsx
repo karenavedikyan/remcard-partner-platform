@@ -19,7 +19,6 @@ import { RemcardApiError } from "@/lib/api-client";
 import {
   fetchNavigatorRef,
   fetchRepairProjectDetail,
-  postRepairProjectAssign,
   deleteRepairProjectStageExtra,
   patchRepairProjectStageExtra,
   postRepairProjectStageExtra,
@@ -40,6 +39,13 @@ import {
 } from "@/lib/repair-projects/stage-submit-logic";
 import { stageExtrasApiMessage } from "@/lib/repair-projects/stage-extras-logic";
 import { RepairProjectAssignDialog } from "@/components/repair-projects/team/RepairProjectAssignDialog";
+import { useRepairProjectWorkerLinkDialog } from "@/components/repair-projects/worker/useRepairProjectWorkerLinkDialog";
+import {
+  runRepairProjectAssignFlow,
+  type RepairProjectAssignSubmitResult,
+} from "@/lib/repair-projects/worker-link-flow";
+import type { PostRepairProjectAssignBody } from "@/lib/repair-projects/team-types";
+import { DETAIL_FIXTURE_FRESH } from "@/lib/repair-projects/detail-fixtures";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
 import {
   repairProjectMaterialRequestPath,
@@ -110,6 +116,46 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
   const say = useCallback((message: string | null) => {
     setSayMessage(message);
   }, []);
+
+  const detailForWorkerLink = useMemo((): RepairProjectDetailResponse => {
+    if (data) return data;
+    return {
+      ...DETAIL_FIXTURE_FRESH,
+      r: { ...DETAIL_FIXTURE_FRESH.r, id: projectId },
+    };
+  }, [data, projectId]);
+
+  const workerLinkUi = useRepairProjectWorkerLinkDialog({
+    projectId,
+    detail: detailForWorkerLink,
+    onDetailChange: setData,
+    onSay: say,
+    canManage: Boolean(data?.viewer.isLead && data?.r.state !== "done"),
+  });
+
+  const submitAssign = useCallback(
+    async (body: PostRepairProjectAssignBody): Promise<RepairProjectAssignSubmitResult> => {
+      if (!data) return { ok: false, message: "Не удалось поручить задачи." };
+      setBusy(true);
+      try {
+        const result = await runRepairProjectAssignFlow(projectId, data, body);
+        if (!result.ok) {
+          if (result.linkDuplicate) return { ok: false, linkDuplicate: true };
+          say(result.message);
+          return { ok: false, message: result.message };
+        }
+        setData(result.detail);
+        return {
+          ok: true,
+          sayMessage: result.sayMessage,
+          workerLinkTarget: result.workerLinkTarget,
+        };
+      } finally {
+        setBusy(false);
+      }
+    },
+    [data, projectId, say],
+  );
 
   const mutations = useRepairProjectMutations(
     projectId,
@@ -664,21 +710,20 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
         showFundSum={data.viewer.isLead}
         scopeWhole={data.r.scope === "whole"}
         onClose={() => setAssignOpen(false)}
-        onSubmit={async (body) => {
-          await run(async () => {
-            try {
-              const next = await postRepairProjectAssign(projectId, body);
-              setData(next);
-              setAssignOpen(false);
-              say("Задачи поручены. Исполнитель увидит их в «Моих задачах».");
-              return true;
-            } catch (err) {
-              say(repairProjectApiErrorMessage(err, "Не удалось поручить задачи."));
-              return false;
-            }
-          });
+        onSubmit={submitAssign}
+        onAssigned={(result) => {
+          setAssignOpen(false);
+          if (result.workerLinkTarget) {
+            workerLinkUi.openForMember(result.workerLinkTarget.memberId, {
+              banner: result.sayMessage,
+            });
+          } else {
+            say(result.sayMessage);
+          }
         }}
+        onWorkerLink={(memberId) => workerLinkUi.openForMember(memberId)}
       />
+      {workerLinkUi.dialog}
     </div>
   );
 }

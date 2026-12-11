@@ -8,19 +8,14 @@ import { RtPill } from "@/components/repair-projects/RtPill";
 import { RepairProjectAddMemberDialog } from "@/components/repair-projects/team/RepairProjectAddMemberDialog";
 import { RepairProjectAssignDialog } from "@/components/repair-projects/team/RepairProjectAssignDialog";
 import { RepairProjectCustomerLinkDialog } from "@/components/repair-projects/customer/RepairProjectCustomerLinkDialog";
-import { RepairProjectWorkerLinkDialog } from "@/components/repair-projects/worker/RepairProjectWorkerLinkDialog";
+import { useRepairProjectWorkerLinkDialog } from "@/components/repair-projects/worker/useRepairProjectWorkerLinkDialog";
 import { repairProjectPublicUrl } from "@/lib/repair-projects/customer-public-ui";
-import { repairProjectWorkerPublicUrl } from "@/lib/repair-projects/worker-public-ui";
 import {
   mergeProgressLinkIntoDetail,
-  mergeWorkerLinkIntoDetail,
   patchRepairProjectRights,
-  postRepairProjectAssign,
   postRepairProjectMember,
   postRepairProjectProgressLinkRevoke,
   postRepairProjectProgressLinkSend,
-  postRepairProjectWorkerLink,
-  postRepairProjectWorkerLinkRevoke,
 } from "@/lib/repair-projects/api";
 import { RepairProjectLifecycleJournalPanel } from "@/components/repair-projects/lifecycle/RepairProjectLifecycleJournalPanel";
 import { RepairProjectLifecycleRightsPanel } from "@/components/repair-projects/lifecycle/RepairProjectLifecycleRightsPanel";
@@ -32,7 +27,11 @@ import {
   teamExecutorRows,
 } from "@/lib/repair-projects/team-logic";
 import { repairProjectCustomerViewPath } from "@/lib/repair-projects/routes";
-import type { PostRepairProjectMemberBody } from "@/lib/repair-projects/team-types";
+import type { PostRepairProjectAssignBody, PostRepairProjectMemberBody } from "@/lib/repair-projects/team-types";
+import {
+  runRepairProjectAssignFlow,
+  type RepairProjectAssignSubmitResult,
+} from "@/lib/repair-projects/worker-link-flow";
 import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 import {
   teamKnowExecutorNote,
@@ -83,21 +82,36 @@ export function RepairProjectDetailTeamTab({
   const [assignMemberId, setAssignMemberId] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
-  const [workerMemberId, setWorkerMemberId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const canManage = viewer.isLead && r.state !== "done";
 
-  const runAssign = async (body: Parameters<typeof postRepairProjectAssign>[1]) => {
+  const workerLinkUi = useRepairProjectWorkerLinkDialog({
+    projectId,
+    detail,
+    onDetailChange,
+    onSay,
+    canManage,
+  });
+
+  const submitAssign = async (
+    body: PostRepairProjectAssignBody,
+  ): Promise<RepairProjectAssignSubmitResult> => {
     setBusy(true);
     try {
-      const next = await postRepairProjectAssign(projectId, body);
-      onDetailChange(next);
-      setAssignOpen(false);
+      const result = await runRepairProjectAssignFlow(projectId, detail, body);
+      if (!result.ok) {
+        if (result.linkDuplicate) return { ok: false, linkDuplicate: true };
+        onSay(result.message);
+        return { ok: false, message: result.message };
+      }
+      onDetailChange(result.detail);
       onMoneyRefresh?.();
-      onSay("Задачи поручены. Исполнитель увидит их в «Моих задачах».");
-    } catch {
-      onSay("Не удалось поручить задачи. Повторите.");
+      return {
+        ok: true,
+        sayMessage: result.sayMessage,
+        workerLinkTarget: result.workerLinkTarget,
+      };
     } finally {
       setBusy(false);
     }
@@ -123,24 +137,6 @@ export function RepairProjectDetailTeamTab({
     link?.publicToken && !link.tokenRevokedAt
       ? repairProjectPublicUrl(link.publicToken)
       : "";
-
-  const workerRow = rows.find((row) => row.memberId === workerMemberId);
-  const workerPublicUrl =
-    workerRow?.workerLink?.publicToken && !workerRow.workerLink?.tokenRevokedAt
-      ? repairProjectWorkerPublicUrl(workerRow.workerLink.publicToken)
-      : "";
-
-  const ensureWorkerLink = async (memberId: string): Promise<string | null> => {
-    try {
-      const issued = await postRepairProjectWorkerLink(projectId, memberId);
-      onDetailChange(mergeWorkerLinkIntoDetail(detail, memberId, issued));
-      const token = issued.publicToken;
-      return token && !issued.tokenRevokedAt ? repairProjectWorkerPublicUrl(token) : null;
-    } catch {
-      onSay("Не удалось выдать ссылку мастеру.");
-      return null;
-    }
-  };
 
   const ensureCustomerLink = async (): Promise<string | null> => {
     try {
@@ -277,7 +273,7 @@ export function RepairProjectDetailTeamTab({
                 variant="ghost"
                 className="rt-btn-sm"
                 data-testid="rt-worker-link"
-                onClick={() => setWorkerMemberId(row.memberId)}
+                onClick={() => workerLinkUi.openForMember(row.memberId!)}
               >
                 <RtIconByName name="link" />
                 Ссылка мастеру
@@ -374,7 +370,18 @@ export function RepairProjectDetailTeamTab({
           showFundSum={viewer.isLead}
           scopeWhole={r.scope === "whole"}
           onClose={() => setAssignOpen(false)}
-          onSubmit={runAssign}
+          onSubmit={submitAssign}
+          onAssigned={(result) => {
+            setAssignOpen(false);
+            if (result.workerLinkTarget) {
+              workerLinkUi.openForMember(result.workerLinkTarget.memberId, {
+                banner: result.sayMessage,
+              });
+            } else {
+              onSay(result.sayMessage);
+            }
+          }}
+          onWorkerLink={(memberId) => workerLinkUi.openForMember(memberId)}
         />
       ) : null}
 
@@ -394,52 +401,7 @@ export function RepairProjectDetailTeamTab({
         onCopied={() => onSay("Ссылка скопирована.")}
       />
 
-      {workerRow && workerMemberId ? (
-        <RepairProjectWorkerLinkDialog
-          open={!!workerMemberId}
-          busy={busy}
-          memberName={workerRow.name}
-          publicUrl={workerPublicUrl}
-          onClose={() => setWorkerMemberId(null)}
-          onEnsureUrl={() => ensureWorkerLink(workerMemberId)}
-          onCopied={() => onSay("Ссылка скопирована.")}
-          onReissue={
-            canManage
-              ? async () => {
-                  setBusy(true);
-                  try {
-                    const issued = await postRepairProjectWorkerLink(projectId, workerMemberId);
-                    onDetailChange(mergeWorkerLinkIntoDetail(detail, workerMemberId, issued));
-                    onSay("Ссылка перевыпущена. Старая перестанет открываться.");
-                  } catch {
-                    onSay("Не удалось перевыпустить ссылку.");
-                  } finally {
-                    setBusy(false);
-                  }
-                }
-              : undefined
-          }
-          onRevoke={
-            canManage && workerPublicUrl
-              ? async () => {
-                  setBusy(true);
-                  try {
-                    const revoked = await postRepairProjectWorkerLinkRevoke(
-                      projectId,
-                      workerMemberId,
-                    );
-                    onDetailChange(mergeWorkerLinkIntoDetail(detail, workerMemberId, revoked));
-                    onSay("Ссылка мастера отозвана.");
-                  } catch {
-                    onSay("Не удалось отозвать ссылку.");
-                  } finally {
-                    setBusy(false);
-                  }
-                }
-              : undefined
-          }
-        />
-      ) : null}
+      {workerLinkUi.dialog}
     </>
   );
 }

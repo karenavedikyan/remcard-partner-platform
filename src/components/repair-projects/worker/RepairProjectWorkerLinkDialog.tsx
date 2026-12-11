@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { RtDialog } from "@/components/repair-projects/RtDialog";
 import { RepairProjectLinkShareBlock } from "@/components/repair-projects/shared/RepairProjectLinkShareBlock";
 
@@ -8,6 +9,9 @@ type Props = {
   busy?: boolean;
   memberName: string;
   publicUrl: string;
+  banner?: string | null;
+  linkRevoked?: boolean;
+  autoEnsureOnOpen?: boolean;
   onClose: () => void;
   onEnsureUrl: () => Promise<string | null>;
   onReissue?: () => void | Promise<void>;
@@ -20,13 +24,27 @@ export function RepairProjectWorkerLinkDialog({
   busy,
   memberName,
   publicUrl,
+  banner,
+  linkRevoked = false,
+  autoEnsureOnOpen,
   onClose,
   onEnsureUrl,
   onReissue,
   onRevoke,
   onCopied,
 }: Props) {
-  const revoked = !publicUrl;
+  const ensuredRef = useRef(false);
+
+  useEffect(() => {
+    if (!open) {
+      ensuredRef.current = false;
+      return;
+    }
+    if (!autoEnsureOnOpen || busy || publicUrl || linkRevoked || ensuredRef.current) return;
+    ensuredRef.current = true;
+    void onEnsureUrl();
+  }, [open, autoEnsureOnOpen, busy, publicUrl, linkRevoked, onEnsureUrl]);
+
   return (
     <RtDialog
       open={open}
@@ -34,7 +52,8 @@ export function RepairProjectWorkerLinkDialog({
       onClose={onClose}
       busy={busy}
     >
-      <div className="stack rt-dialog">
+      <div className="stack rt-dialog" data-testid="rt-worker-link-dialog">
+        {banner ? <p className="notice">{banner}</p> : null}
         <p className="small">
           Мастер откроет ссылку без регистрации: увидит только свои задачи, сможет отмечать
           выполнение, прикладывать фото и сообщить вам о готовности.
@@ -58,7 +77,7 @@ export function RepairProjectWorkerLinkDialog({
             </button>
           ) : null}
         </div>
-        {revoked ? (
+        {linkRevoked ? (
           <p className="muted small">Ссылка отозвана. Перевыпустите, чтобы мастер снова мог открыть страницу.</p>
         ) : null}
         <small>Тот же блок копирования и мессенджеров, что у ссылки для заказчика.</small>
