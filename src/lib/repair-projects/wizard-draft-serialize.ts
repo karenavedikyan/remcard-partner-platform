@@ -4,7 +4,12 @@ import type {
   WizardDraftSnapshotWire,
 } from "@/lib/repair-projects/draft-types";
 import { freshWizardState } from "@/lib/repair-projects/wizard-mapper";
-import type { RepairWizardState } from "@/lib/repair-projects/wizard-types";
+import type {
+  CalculatorObjectAnswers,
+  RepairPlanEdits,
+  RepairWizardState,
+  WizardMember,
+} from "@/lib/repair-projects/wizard-types";
 
 export function wizardStateToAnswers(state: RepairWizardState): RepairProjectWizardAnswers {
   return {
@@ -48,7 +53,105 @@ export function wizardSnapshotFromWire(raw: WizardDraftSnapshotWire): RepairProj
     return { step, answers: answersRaw as RepairProjectWizardAnswers };
   }
   const base = freshWizardState();
-  return { step, answers: wizardStateToAnswers({ ...base, step }) };
+  return {
+    step,
+    answers: {
+      ...wizardStateToAnswers(base),
+      ...answersRaw,
+    } as RepairProjectWizardAnswers,
+  };
+}
+
+function mergeCalculatorObjectAnswers(
+  base: CalculatorObjectAnswers,
+  partial: Partial<CalculatorObjectAnswers> | undefined,
+): CalculatorObjectAnswers {
+  if (!partial) {
+    return {
+      ...base,
+      custom: base.custom.map((c) => ({ ...c })),
+      customDraft: { ...base.customDraft },
+    };
+  }
+  const custom = Array.isArray(partial.custom)
+    ? partial.custom.map((c) => ({ ...c }))
+    : base.custom.map((c) => ({ ...c }));
+  const customDraft = partial.customDraft
+    ? { ...base.customDraft, ...partial.customDraft }
+    : { ...base.customDraft };
+  return { ...base, ...partial, custom, customDraft };
+}
+
+function mergePlanEdits(base: RepairPlanEdits, partial: Partial<RepairPlanEdits> | undefined): RepairPlanEdits {
+  if (!partial) {
+    return {
+      own: { ...base.own },
+      items: Object.fromEntries(
+        Object.entries(base.items).map(([k, rows]) => [k, rows.map((r) => ({ ...r }))]),
+      ),
+      conds: Object.fromEntries(
+        Object.entries(base.conds).map(([k, c]) => [k, { ...c }]),
+      ),
+      condsOwn: base.condsOwn.map((c) => ({ ...c })),
+      exclOff: [...base.exclOff],
+      exclOwn: [...base.exclOwn],
+    };
+  }
+  const items = partial.items
+    ? Object.fromEntries(
+        Object.entries(partial.items).map(([k, rows]) => [
+          k,
+          (rows ?? []).map((r) => ({ ...r })),
+        ]),
+      )
+    : Object.fromEntries(
+        Object.entries(base.items).map(([k, rows]) => [k, rows.map((r) => ({ ...r }))]),
+      );
+  const conds = partial.conds
+    ? Object.fromEntries(
+        Object.entries(partial.conds).map(([k, c]) => [k, { ...c }]),
+      )
+    : Object.fromEntries(
+        Object.entries(base.conds).map(([k, c]) => [k, { ...c }]),
+      );
+  return {
+    own: { ...base.own, ...(partial.own ?? {}) },
+    items,
+    conds,
+    condsOwn: partial.condsOwn
+      ? partial.condsOwn.map((c) => ({ ...c }))
+      : base.condsOwn.map((c) => ({ ...c })),
+    exclOff: partial.exclOff ? [...partial.exclOff] : [...base.exclOff],
+    exclOwn: partial.exclOwn ? [...partial.exclOwn] : [...base.exclOwn],
+  };
+}
+
+function mergeWizardAnswers(
+  base: RepairProjectWizardAnswers,
+  partial: Partial<RepairProjectWizardAnswers> | undefined,
+): RepairProjectWizardAnswers {
+  const p = partial ?? {};
+  const members: WizardMember[] = Array.isArray(p.members)
+    ? p.members.map((m) => ({ ...m }))
+    : base.members.map((m) => ({ ...m }));
+  return {
+    obj: mergeCalculatorObjectAnswers(base.obj, p.obj),
+    plan: mergePlanEdits(base.plan, p.plan),
+    name: p.name ?? base.name,
+    nameTouched: p.nameTouched ?? base.nameTouched,
+    address: p.address ?? base.address,
+    start: p.start ?? base.start,
+    finish: p.finish ?? base.finish,
+    finishTouched: p.finishTouched ?? base.finishTouched,
+    scope: p.scope ?? base.scope,
+    kind: p.kind ?? base.kind,
+    works: p.works !== undefined ? (p.works ? [...p.works] : null) : base.works,
+    custMode: p.custMode ?? base.custMode,
+    custKind: p.custKind ?? base.custKind,
+    clientAppealId: p.clientAppealId ?? base.clientAppealId,
+    members,
+    org: p.org ?? base.org,
+  };
 }
 
 export function restoreWizardStateFromSnapshot(
@@ -56,38 +159,30 @@ export function restoreWizardStateFromSnapshot(
   draftProjectId: string,
 ): RepairWizardState {
   const base = freshWizardState();
-  const a = snapshot.answers;
+  const mergedAnswers = mergeWizardAnswers(
+    wizardStateToAnswers(base),
+    snapshot.answers as Partial<RepairProjectWizardAnswers>,
+  );
   return {
     ...base,
     draftProjectId,
     step: snapshot.step,
-    obj: { ...base.obj, ...a.obj, custom: a.obj.custom.map((c) => ({ ...c })), customDraft: { ...a.obj.customDraft } },
-    plan: {
-      own: { ...a.plan.own },
-      items: Object.fromEntries(
-        Object.entries(a.plan.items).map(([k, rows]) => [k, rows.map((r) => ({ ...r }))]),
-      ),
-      conds: Object.fromEntries(
-        Object.entries(a.plan.conds).map(([k, c]) => [k, { ...c }]),
-      ),
-      condsOwn: a.plan.condsOwn.map((c) => ({ ...c })),
-      exclOff: [...a.plan.exclOff],
-      exclOwn: [...a.plan.exclOwn],
-    },
-    name: a.name,
-    nameTouched: a.nameTouched,
-    address: a.address,
-    start: a.start,
-    finish: a.finish,
-    finishTouched: a.finishTouched,
-    scope: a.scope,
-    kind: a.kind,
-    works: a.works ? new Set(a.works) : null,
-    custMode: a.custMode,
-    custKind: a.custKind,
-    clientAppealId: a.clientAppealId,
-    members: a.members.map((m) => ({ ...m })),
-    org: a.org,
+    obj: mergedAnswers.obj,
+    plan: mergedAnswers.plan,
+    name: mergedAnswers.name,
+    nameTouched: mergedAnswers.nameTouched,
+    address: mergedAnswers.address,
+    start: mergedAnswers.start,
+    finish: mergedAnswers.finish,
+    finishTouched: mergedAnswers.finishTouched,
+    scope: mergedAnswers.scope,
+    kind: mergedAnswers.kind,
+    works: mergedAnswers.works ? new Set(mergedAnswers.works) : null,
+    custMode: mergedAnswers.custMode,
+    custKind: mergedAnswers.custKind,
+    clientAppealId: mergedAnswers.clientAppealId,
+    members: mergedAnswers.members,
+    org: mergedAnswers.org,
     error: "",
   };
 }

@@ -15,7 +15,7 @@ export function RepairProjectOfferDraftPanel({ projectId }: Props) {
   return (
     <>
       <div className="notice rt-note" data-testid="rt-offer-draft-note">
-        <RtIconByName name="file-text" />
+        <RtIconByName name="save" />
         <span>
           <b>КП сохранено в черновике проекта.</b> Отправьте его заказчику и продолжайте: этапы и
           заказчика заполните на следующих шагах. Вернуться к черновику можно из списка проектов.

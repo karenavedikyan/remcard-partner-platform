@@ -26,6 +26,30 @@ describe("RepairProjectDraftRow", () => {
     expect(screen.getByTestId("rt-draft-del")).toHaveTextContent("Удалить черновик");
   });
 
+  it("shows localized offer status for sent without latin slug", () => {
+    render(
+      <RepairProjectDraftRow
+        draft={{ ...draft, offerNumber: "КП-004", offerStatus: "sent" }}
+        onResume={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/КП № КП-004, отправлено на согласование/)).toBeTruthy();
+    expect(screen.queryByText(/, sent/)).toBeNull();
+  });
+
+  it("omits unknown offer status label", () => {
+    render(
+      <RepairProjectDraftRow
+        draft={{ ...draft, offerNumber: "КП-099", offerStatus: "unknown" }}
+        onResume={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/КП № КП-099\./)).toBeTruthy();
+    expect(screen.queryByText(/unknown/)).toBeNull();
+  });
+
   it("fires resume and delete", async () => {
     const user = userEvent.setup();
     const onResume = vi.fn();

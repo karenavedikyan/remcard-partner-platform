@@ -2,6 +2,7 @@
 
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
+import { offerStatusListPhrase } from "@/lib/repair-projects/offer-ui";
 import type { RepairProjectDraftListItem } from "@/lib/repair-projects/types";
 
 const STEP_LABELS = ["Объект", "Расчёт", "Мои этапы", "Заказчик"];
@@ -20,14 +21,15 @@ function draftStepLabel(step: number): string {
 
 function offerSuffix(draft: RepairProjectDraftListItem): string {
   if (!draft.offerNumber) return "";
-  const status = draft.offerStatus ? String(draft.offerStatus).toLowerCase() : "черновик";
-  return ` · КП № ${draft.offerNumber}, ${status}`;
+  const phrase = offerStatusListPhrase(draft.offerStatus);
+  if (phrase) return ` · КП № ${draft.offerNumber}, ${phrase}`;
+  return ` · КП № ${draft.offerNumber}`;
 }
 
 export function RepairProjectDraftRow({ draft, busy, onResume, onDelete }: Props) {
   return (
     <div className="notice rt-note rt-draft" data-testid="rt-draft-row">
-      <RtIconByName name="file-text" />
+      <RtIconByName name="file-pen-line" />
       <span>
         <b>
           Черновик: {draft.title}

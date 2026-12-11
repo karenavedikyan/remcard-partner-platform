@@ -38,7 +38,9 @@ export type RepairProjectDraftListItem = {
   offerId: string;
   wizard: { step: number };
   updatedAt: string;
+  /** КП-номер (бэкенд drafts[]). */
   offerNumber?: string | null;
+  /** draft | sent | approved | changes */
   offerStatus?: string | null;
 };
 

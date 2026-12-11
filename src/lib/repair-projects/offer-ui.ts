@@ -11,6 +11,15 @@ export const OFFER_STATUS: Record<
   changes: ["Запрошены изменения", "accent"],
 };
 
+/** Подпись статуса КП в строке черновика (как в partner/routes.js draftRow). */
+export function offerStatusListPhrase(status: string | null | undefined): string | null {
+  if (!status?.trim()) return null;
+  const key = status.trim().toLowerCase() as RepairOfferStatus;
+  const row = OFFER_STATUS[key];
+  if (!row) return null;
+  return row[0].toLowerCase();
+}
+
 export const EXEC_LEGAL_OPTIONS: Array<{ value: string; label: string }> = [
   { value: "", label: "Не указывать — частное лицо" },
   { value: "самозанятый", label: "Самозанятый" },

@@ -5,6 +5,7 @@ import {
   buildWizardOfferWireBody,
 } from "@/lib/repair-projects/draft-api";
 import {
+  DRAFT_LIST_WITH_DRAFTS,
   DRAFT_WIZARD_E2E_CALC,
   DRAFT_WIZARD_E2E_CUSTOMER,
   DRAFT_WIZARD_OFFER_CREATED_RESPONSE,
@@ -39,6 +40,19 @@ describe("draft-api wire contract (navigator DRAFT-WIZARD-API)", () => {
   it("paths match documented routes", () => {
     expect(DRAFT_API.wizardOffer).toBe("/api/pro/repair-projects/wizard/offer");
     expect(DRAFT_API.draft("dr-1")).toBe("/api/pro/repair-projects/drafts/dr-1");
+  });
+
+  it("list drafts fixture includes offerNumber and offerStatus", () => {
+    expect(DRAFT_LIST_WITH_DRAFTS.drafts[0]).toMatchObject({
+      offerNumber: "КП-001",
+      offerStatus: "draft",
+    });
+    expect(DRAFT_LIST_WITH_DRAFTS.drafts[1]).toMatchObject({
+      offerNumber: "КП-004",
+      offerStatus: "sent",
+    });
+    expect(DRAFT_LIST_WITH_DRAFTS.projects).toHaveLength(0);
+    expect(DRAFT_LIST_WITH_DRAFTS.counts.all).toBe(0);
   });
 
   it("parses POST offer / GET draft response fixture", () => {
