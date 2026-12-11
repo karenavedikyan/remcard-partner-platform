@@ -2074,7 +2074,11 @@ export function hydrateRoutes(config) {
       <div class="stack"><b>Формат</b><div class="rt-picks rt-picks--2">${opt("fmt", "pdf", "PDF", "один файл для чтения и отправки")}${opt("fmt", "zip", "Архив ZIP", "PDF, таблица Excel, фото и файл данных")}</div></div>
       <div class="notice rt-note">${ic("info")}<span><b>Войдёт:</b> сведения о проекте, этапы и задачи, ${client ? "смета для заказчика, принятые работы, фото «для заказчика»" : "расчёты и смета, покупки, расходы и деньги, команда, все фото и файлы"}${zip ? "; в архиве также таблица Excel со сметой и покупками, папка с фото и файл project.json для переноса" : ""}.</span></div>
       <small>${client ? "Адрес объекта и контакты заказчика включены, только если вы их указали в проекте." : "Полную версию не отправляйте заказчику: в ней ваши внутренние цены и расходы."}</small>
-      <div class="rt-dialog-foot"><button type="button" class="btn" data-action="close-dialog">Отмена</button><button type="button" class="btn primary" data-rt-action="export-go:${r.id}" data-testid="rt-export-go">${ic("download")} Скачать ${zip ? "ZIP" : "PDF"}</button></div></div>`);
+      <button type="button" class="btn rt-linkbtn" data-rt-action="export-preview:${r.id}" data-testid="rt-export-preview">${ic("eye")} Как выглядит PDF</button><div class="rt-dialog-foot"><button type="button" class="btn" data-action="close-dialog">Отмена</button><button type="button" class="btn primary" data-rt-action="export-go:${r.id}" data-testid="rt-export-go">${ic("download")} Скачать ${zip ? "ZIP" : "PDF"}</button></div></div>`);
+  }
+  function pdfPreview(r, e) {
+    const client = e.ver === "client", src = `project-report.html?ver=${client ? "client" : "full"}`;
+    config.openDialog("Как выглядит PDF", `<div class="stack rt-dialog rt-pdfdlg" data-testid="rt-pdf-preview"><p class="small">Образец отчёта: ${client ? "версия «Для заказчика», 3 страницы" : "полная версия, 4 страницы"}. Данные в образце показаны для примера.</p><iframe class="rt-pdf-frame" src="${src}&embed=1" title="Образец PDF-отчёта по проекту" data-testid="rt-pdf-frame"></iframe><div class="rt-dialog-foot"><button type="button" class="btn rt-linkbtn" data-rt-action="export-ask:${r.id}">${ic("arrow-left")} К выбору файла</button><a class="btn" href="${src}" target="_blank" rel="noopener" data-testid="rt-pdf-open">${ic("external-link")} На весь экран</a></div></div>`);
   }
   function shareDialog(r) {
     const url = `https://remcard.ru/route/${r.id.toUpperCase()}-DEMO`;
@@ -2125,6 +2129,7 @@ export function hydrateRoutes(config) {
       case "dl-allow": { const x = s.routes.find((q) => q.id === a); if (!x) return null; x.allowDl = !x.allowDl; logEvt(x, x.allowDl ? "Разрешил исполнителям скачивать проект" : "Запретил исполнителям скачивать проект"); rerender(); return say(x.allowDl ? "Исполнители могут скачивать версию «Для заказчика»." : "Скачивание для исполнителей отключено."); }
       case "export-ask": { const x = s.routes.find((q) => q.id === a); if (!x) return null; s.exp = s.exp || { ver: "client", fmt: "pdf" }; return exportDialog(x, s.exp); }
       case "export-set": { s.exp = s.exp || { ver: "client", fmt: "pdf" }; s.exp[a] = b; return exportDialog(s.routes.find((q) => q.id === c), s.exp); }
+      case "export-preview": { const x = s.routes.find((q) => q.id === a); if (!x) return null; return pdfPreview(x, s.exp || { ver: "client", fmt: "pdf" }); }
       case "export-go": { const e2 = s.exp || { ver: "client", fmt: "pdf" }; { const xr = s.routes.find((q) => q.id === a); if (xr) logEvt(xr, `Скачал проект: ${e2.ver === "client" ? "для заказчика" : "полная версия"}, ${e2.fmt === "pdf" ? "PDF" : "ZIP"}`); } config.closeDialog(); return say(`Файл «${esc(s.routes.find((q) => q.id === a)?.name || "Проект")}» (${e2.ver === "client" ? "для заказчика" : "полная версия"}, ${e2.fmt === "pdf" ? "PDF" : "ZIP"}) собран и скачан. Он открывается без сайта и входа. В прототипе файл не создаётся.`); }
       case "sel-mode": s.selMode = !s.selMode; s.sel = []; return rerender();
       case "sel-toggle": { const q = new Set(s.sel || []); q.has(a) ? q.delete(a) : q.add(a); s.sel = [...q]; return rerender(); }

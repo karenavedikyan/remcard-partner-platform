@@ -2102,3 +2102,8 @@
 .rt-draft{align-items:center;flex-wrap:wrap;margin-bottom:var(--s3);gap:var(--s3)}
 .rt-draft>span:nth-of-type(1){flex:1 1 260px;min-width:0}
 .rt-draft>.row{flex:0 0 auto;gap:var(--s2);flex-wrap:wrap}
+
+.rt-linkbtn{margin-right:auto}
+.rt-pdfdlg{min-width:min(860px,100%)}
+.rt-pdf-frame{display:block;width:100%;height:min(62vh,720px);border:1px solid var(--line);border-radius:12px;background:#dddcd7}
+@media(max-width:560px){.rt-pdfdlg{min-width:0}.rt-pdf-frame{height:56vh}}
