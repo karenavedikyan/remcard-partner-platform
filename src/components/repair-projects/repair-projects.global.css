@@ -771,6 +771,12 @@
   .rt-planedit-sum{grid-template-columns:1fr;gap:var(--s2)}
 }
 
+/* Список: строка черновика мастера */
+.rt-draft{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--s3);min-width:0;margin-bottom:var(--s4)}
+.rt-draft .rt-ico,.rt-draft svg{width:20px;height:20px;flex-shrink:0;margin-top:2px}
+.rt-draft>span{flex:1;min-width:0;line-height:1.45}
+.rt-draft .row{flex-shrink:0;gap:var(--s2)}
+
 /* Мастер: экран «Для какого заказчика КП?» (partner/routes.js offer-who) */
 .rt-offer-who{display:grid;gap:var(--s4);min-width:0}
 .rt-offer-who-head{display:grid;gap:var(--s3)}

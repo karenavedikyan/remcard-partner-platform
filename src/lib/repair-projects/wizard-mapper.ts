@@ -109,6 +109,7 @@ export function workFinishDateForWizard(
 
 export function freshWizardState(): RepairWizardState {
   return {
+    draftProjectId: null,
     step: 1,
     q: 0,
     obj: freshCalculatorAnswers(),

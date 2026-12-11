@@ -234,6 +234,8 @@ export type WizardClientOption = {
 };
 
 export type RepairWizardState = {
+  /** Черновик на сервере после «Сформировать КП» или resume из списка. */
+  draftProjectId: string | null;
   step: 1 | 2 | 3 | 4;
   q: number;
   obj: CalculatorObjectAnswers;

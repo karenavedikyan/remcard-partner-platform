@@ -47,6 +47,7 @@ import type {
   RepairProjectOfferProfile,
   RepairProjectOfferResponse,
 } from "@/lib/repair-projects/offer-types";
+import { RepairProjectOfferDraftPanel } from "@/components/repair-projects/offer/RepairProjectOfferDraftPanel";
 import { repairProjectPath } from "@/lib/repair-projects/routes";
 import type { AuthMeResponse } from "@/lib/types";
 
@@ -785,6 +786,10 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
               <RtIconByName name="eye" />
               Как увидит заказчик
             </RtButton>
+
+            {detail?.r.wizardIncomplete || data?.wizardDraft ? (
+              <RepairProjectOfferDraftPanel projectId={projectId} />
+            ) : null}
 
             {(offer.eventLog ?? []).length ? (
               <ul className="rt-offer-log" data-testid="rt-offer-log">

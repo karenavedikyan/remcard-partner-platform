@@ -334,6 +334,18 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
       pattern: /^\/api\/pro\/repair-projects\/reference\/navigator$/,
     },
     { methods: new Set(["POST"]), pattern: /^\/api\/pro\/repair-projects\/estimate$/ },
+    { methods: new Set(["POST"]), pattern: /^\/api\/pro\/repair-projects\/wizard\/offer$/ },
+    { methods: new Set(["POST"]), pattern: /^\/api\/pro\/repair-projects\/wizard\/complete$/ },
+    {
+      methods: new Set(["GET"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference(?:\/|$)|estimate(?:\/|$)|bulk(?:\/|$)|rates(?:\/|$)|tasks(?:\/|$)|purchases(?:\/|$)|import(?:\/|$)|transfers(?:\/|$)|wizard(?:\/|$))[^/]+\/wizard$/,
+    },
+    {
+      methods: new Set(["DELETE"]),
+      pattern:
+        /^\/api\/pro\/repair-projects\/(?!reference(?:\/|$)|estimate(?:\/|$)|bulk(?:\/|$)|wizard(?:\/|$))[^/]+\/wizard-draft$/,
+    },
     {
       methods: new Set(["PATCH"]),
       pattern:

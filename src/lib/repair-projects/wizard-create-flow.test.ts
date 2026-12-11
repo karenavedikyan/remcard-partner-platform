@@ -10,6 +10,20 @@ import {
 } from "@/lib/repair-projects/wizard-create-flow";
 
 const createRepairProject = vi.fn();
+const postWizardOfferFromMaster = vi.fn();
+
+vi.mock("@/lib/repair-projects/draft-api", () => ({
+  postWizardOfferFromMaster: (...args: unknown[]) => postWizardOfferFromMaster(...args),
+  postWizardCompleteFromMaster: vi.fn(),
+  fetchRepairProjectWizardDraft: vi.fn(),
+  deleteRepairProjectWizardDraft: vi.fn(),
+  DRAFT_API: {
+    wizardOffer: "/api/pro/repair-projects/wizard/offer",
+    wizardComplete: "/api/pro/repair-projects/wizard/complete",
+    wizardGet: (id: string) => `/api/pro/repair-projects/${id}/wizard`,
+    wizardDelete: (id: string) => `/api/pro/repair-projects/${id}/wizard-draft`,
+  },
+}));
 
 vi.mock("@/lib/repair-projects/api", async (importOriginal) => {
   const orig = await importOriginal<typeof import("@/lib/repair-projects/api")>();
@@ -39,6 +53,7 @@ const navigator = {
 describe("wizard-create-flow", () => {
   beforeEach(() => {
     createRepairProject.mockReset();
+    postWizardOfferFromMaster.mockReset();
   });
 
   it("builds offer href after create", async () => {
@@ -81,7 +96,11 @@ describe("wizard-create-flow", () => {
   });
 
   it("offer-who validates explicit client and allows later", async () => {
-    createRepairProject.mockResolvedValue({ id: "pr-later", name: "Тест" });
+    postWizardOfferFromMaster.mockResolvedValue({
+      projectId: "pr-later",
+      offer: { id: "off-1" },
+      wizard: { step: 2, answers: {} },
+    });
     const state = freshWizardState();
     state.obj.objectType = "apartment-new";
     state.obj.stage = "bare";

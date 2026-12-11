@@ -14,6 +14,7 @@ const mockPush = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const fetchCalculatorRef = vi.fn();
@@ -21,6 +22,14 @@ const fetchNavigatorRef = vi.fn();
 const fetchWizardClients = vi.fn();
 const postRepairEstimate = vi.fn();
 const createRepairProject = vi.fn();
+const postWizardOfferFromMaster = vi.fn();
+
+vi.mock("@/lib/repair-projects/draft-api", () => ({
+  postWizardOfferFromMaster: (...args: unknown[]) => postWizardOfferFromMaster(...args),
+  postWizardCompleteFromMaster: vi.fn(),
+  fetchRepairProjectWizardDraft: vi.fn(),
+  deleteRepairProjectWizardDraft: vi.fn(),
+}));
 
 vi.mock("@/lib/repair-projects/api", () => ({
   fetchCalculatorRef: () => fetchCalculatorRef(),
@@ -192,6 +201,12 @@ describe("RepairProjectsNewWorkspace", () => {
     fetchWizardClients.mockReset();
     postRepairEstimate.mockReset();
     createRepairProject.mockReset();
+    postWizardOfferFromMaster.mockReset();
+    postWizardOfferFromMaster.mockResolvedValue({
+      projectId: "pr-1",
+      offer: { id: "off-1", number: "КП-1" },
+      wizard: { step: 2, answers: {} },
+    });
 
     fetchCalculatorRef.mockResolvedValue(calcRef);
     fetchNavigatorRef.mockResolvedValue(navigatorRef);
@@ -365,7 +380,8 @@ describe("RepairProjectsNewWorkspace", () => {
     expect(screen.getByTestId("rt-cust-existing")).toHaveValue("");
     await user.selectOptions(screen.getByTestId("rt-cust-existing"), "a1");
     await user.click(screen.getByTestId("rt-offer-who-go"));
-    await waitFor(() => expect(createRepairProject).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(postWizardOfferFromMaster).toHaveBeenCalledTimes(1));
+    expect(createRepairProject).not.toHaveBeenCalled();
     expect(mockPush).toHaveBeenCalledWith("/projects/pr-1/offer");
   });
 
@@ -378,7 +394,7 @@ describe("RepairProjectsNewWorkspace", () => {
     await user.click(screen.getByTestId("rt-offer-open"));
     await user.click(screen.getByTestId("rt-cust-mode-later"));
     await user.click(screen.getByTestId("rt-offer-who-go"));
-    await waitFor(() => expect(createRepairProject).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(postWizardOfferFromMaster).toHaveBeenCalledTimes(1));
   });
 
   it("offer-who: new customer without name shows alert", async () => {

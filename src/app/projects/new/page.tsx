@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { headers } from "next/headers";
 import { SessionGate } from "@/components/auth/SessionGate";
 import { CabinetShell } from "@/components/layout/CabinetShell";
@@ -27,7 +28,9 @@ export default async function NewRepairProjectPage() {
   return (
     <CabinetShell returnTo={RETURN_PATH}>
       {allowed ? (
-        <RepairProjectsNewWorkspace pageEyebrow={pageEyebrow} />
+        <Suspense fallback={<p className="muted">Загрузка мастера…</p>}>
+          <RepairProjectsNewWorkspace pageEyebrow={pageEyebrow} />
+        </Suspense>
       ) : (
         <RepairProjectsUnavailable pageEyebrow={pageEyebrow} />
       )}

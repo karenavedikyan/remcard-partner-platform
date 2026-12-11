@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { Panel } from "@/components/ui/Panel";
@@ -17,6 +18,11 @@ import {
   fetchWizardClients,
   postRepairEstimate,
 } from "@/lib/repair-projects/api";
+import { fetchRepairProjectWizardDraft } from "@/lib/repair-projects/draft-api";
+import {
+  restoreWizardStateFromSnapshot,
+  wizardStateAfterOfferContinue,
+} from "@/lib/repair-projects/wizard-draft-serialize";
 import {
   buildEstimateDepsKey,
   buildEstimateRequestByMode,
@@ -83,7 +89,11 @@ function PlanStepSkeleton() {
 }
 
 export function RepairProjectsNewWorkspace(_props: Props) {
+  const searchParams = useSearchParams();
+  const resumeDraftId = searchParams.get("draft");
+  const continueStages = searchParams.get("continue") === "stages";
   const [calc, setCalc] = useState<RepairCalculatorRef | null>(null);
+  const draftResumeSeq = useRef(0);
   const [navigator, setNavigator] = useState<RepairNavigatorRef | null>(null);
   const [clients, setClients] = useState<WizardClientOption[]>([]);
   const [state, setState] = useState<RepairWizardState>(() => freshWizardState());
@@ -143,6 +153,24 @@ export function RepairProjectsNewWorkspace(_props: Props) {
   useEffect(() => {
     void loadRefs();
   }, [loadRefs]);
+
+  useEffect(() => {
+    if (!resumeDraftId || !calc) return;
+    const seq = ++draftResumeSeq.current;
+    void fetchRepairProjectWizardDraft(resumeDraftId)
+      .then((wire) => {
+        if (seq !== draftResumeSeq.current) return;
+        let next = restoreWizardStateFromSnapshot(wire.wizard, wire.projectId);
+        if (continueStages) next = wizardStateAfterOfferContinue(next);
+        setOfferWhoOpen(false);
+        setState(next);
+        queueMicrotask(() => scrollWizardIntoView(wizardRef.current));
+      })
+      .catch(() => {
+        if (seq !== draftResumeSeq.current) return;
+        setState((s) => ({ ...s, error: "Не удалось открыть черновик. Повторите из списка проектов." }));
+      });
+  }, [resumeDraftId, continueStages, calc]);
 
   const visible = useMemo(
     () => (calc ? visibleWizardQuestions(state.obj) : []),

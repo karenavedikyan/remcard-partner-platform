@@ -2,6 +2,18 @@ import type { RepairProjectDetailTab } from "@/lib/repair-projects/detail-types"
 
 export const REPAIR_PROJECTS_HREF = "/projects";
 
+export function repairProjectNewWizardPath(
+  draftProjectId?: string,
+  opts?: { continueStages?: boolean },
+): string {
+  const base = `${REPAIR_PROJECTS_HREF}/new`;
+  const params = new URLSearchParams();
+  if (draftProjectId) params.set("draft", draftProjectId);
+  if (opts?.continueStages) params.set("continue", "stages");
+  const qs = params.toString();
+  return qs ? `${base}?${qs}` : base;
+}
+
 export type RepairProjectStageTab = "tasks" | "photos" | "expenses" | "extras" | "buy";
 
 export const REPAIR_PROJECTS_PURCHASES_HREF = `${REPAIR_PROJECTS_HREF}/purchases`;

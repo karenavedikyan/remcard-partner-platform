@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   deleteRepairProjectPurge,
@@ -18,7 +19,10 @@ import type {
   RepairProjectListFilter,
   RepairProjectListResponse,
 } from "@/lib/repair-projects/types";
+import { RepairProjectDraftRow } from "@/components/repair-projects/lifecycle/RepairProjectDraftRow";
 import { RepairProjectCard } from "@/components/repair-projects/RepairProjectCard";
+import { deleteRepairProjectWizardDraft } from "@/lib/repair-projects/draft-api";
+import { repairProjectNewWizardPath } from "@/lib/repair-projects/routes";
 import { RepairProjectsListSkeleton } from "@/components/repair-projects/RepairProjectsListSkeleton";
 import { RepairProjectsOnboarding } from "@/components/repair-projects/RepairProjectsOnboarding";
 import { RepairProjectsPageChrome } from "@/components/repair-projects/RepairProjectsPageChrome";
@@ -69,6 +73,7 @@ function normalizeCounts(
 }
 
 export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
+  const router = useRouter();
   const [filter, setFilter] = useState<RepairProjectListFilter>("all");
   const [listScope, setListScope] = useState<RepairProjectListScope>("active");
   const [data, setData] = useState<RepairProjectListResponse | null>(null);
@@ -113,6 +118,7 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
   const showDemoList = demoPreview && loadState === "loaded";
   const listData = showDemoList ? REPAIR_PROJECTS_ONBOARDING_DEMO_LIST : data;
   const projects = listData?.projects ?? [];
+  const drafts = listData?.drafts ?? [];
   const counts = normalizeCounts(listData?.counts);
   const filtered = useMemo(() => {
     if (filter === "archive" || filter === "trash") return projects;
@@ -120,6 +126,8 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
   }, [projects, filter]);
 
   const selectionActive = selMode || filter === "trash";
+  const showDraftRows =
+    !demoPreview && !selectionActive && filter !== "archive" && drafts.length > 0;
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const shownIds = filtered.map((p) => p.id);
   const selectedShown = selectedIds.filter((id) => shownIds.includes(id));
@@ -205,6 +213,19 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
   const deleteNames = selectedShown
     .map((id) => projects.find((p) => p.id === id)?.name)
     .filter(Boolean) as string[];
+
+  const deleteDraft = async (draftId: string) => {
+    setBusy(true);
+    try {
+      await deleteRepairProjectWizardDraft(draftId);
+      await load(listScope);
+      setSayMessage("Черновик удалён.");
+    } catch {
+      setSayMessage("Не удалось удалить черновик. Повторите.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <RepairProjectsPageChrome
@@ -314,6 +335,18 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
               onPurge={() => setPurgeOpen(true)}
             />
           ) : null}
+
+          {showDraftRows
+            ? drafts.map((draft) => (
+                <RepairProjectDraftRow
+                  key={draft.id}
+                  draft={draft}
+                  busy={busy}
+                  onResume={(id) => router.push(repairProjectNewWizardPath(id))}
+                  onDelete={(id) => void deleteDraft(id)}
+                />
+              ))
+            : null}
 
           <div className="rt-list rt-list--rows" data-testid="rt-list">
             {filtered.length > 0 ? (

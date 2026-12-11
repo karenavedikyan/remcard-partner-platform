@@ -217,6 +217,8 @@ export type RepairProjectRoute = {
   archivedAt?: string | null;
   deletedAt?: string | null;
   purgeAt?: string | null;
+  /** Мастер не завершён (черновик КП); см. wizard на GET /wizard. */
+  wizardIncomplete?: boolean;
   downloadForWorkers?: boolean;
   pendingTransfer?: RepairProjectPendingTransfer | null;
 };

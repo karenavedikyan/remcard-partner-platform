@@ -33,13 +33,18 @@ export function useRepairProjectWizardCreate({
   const [creating, setCreating] = useState(false);
   const createInFlight = useRef(false);
 
+  type CreateResult =
+    | { ok: true; projectId: string }
+    | { ok: false; message: string }
+    | undefined;
+
   const createProject = useCallback(
-    async (destination: WizardCreateDestination, options?: WizardCreateOptions) => {
+    async (destination: WizardCreateDestination, options?: WizardCreateOptions): Promise<CreateResult> => {
       if (createInFlight.current || creating) return;
       const state = getState();
       if (!calc || !navigator) {
         setError("Не удалось загрузить данные мастера. Повторите позже.");
-        return;
+        return { ok: false, message: "Не удалось загрузить данные мастера. Повторите позже." };
       }
       createInFlight.current = true;
       setCreating(true);
@@ -64,7 +69,7 @@ export function useRepairProjectWizardCreate({
           /* jsdom */
         }
         router.push(result.href);
-        return { ok: true as const };
+        return { ok: true as const, projectId: result.projectId };
       } finally {
         setCreating(false);
       }

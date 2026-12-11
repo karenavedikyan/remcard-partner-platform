@@ -117,6 +117,8 @@ export type RepairProjectOfferSheet = {
 export type RepairProjectOfferResponse = {
   offer: RepairProjectOfferDto;
   sheet: RepairProjectOfferSheet;
+  /** Черновик мастера не завершён — показать rt-offer-draft-note. */
+  wizardDraft?: boolean;
 };
 
 export type PatchRepairProjectOfferBody = {
