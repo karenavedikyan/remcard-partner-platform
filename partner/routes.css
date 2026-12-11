@@ -2098,3 +2098,7 @@
 .rt-pick:disabled{opacity:.55;cursor:not-allowed}
 .rt-import-text small{overflow-wrap:anywhere}
 @media (max-width:640px){.rt-incoming{flex-wrap:wrap}.rt-incoming>span{flex-basis:calc(100% - 40px)}.rt-incoming .btn{margin-left:auto}}
+.rt-err{display:block;color:#ff9b9b;font-size:13px;line-height:1.4;margin-top:6px}
+.rt-draft{align-items:center;flex-wrap:wrap;margin-bottom:var(--s3);gap:var(--s3)}
+.rt-draft>span:nth-of-type(1){flex:1 1 260px;min-width:0}
+.rt-draft>.row{flex:0 0 auto;gap:var(--s2);flex-wrap:wrap}
