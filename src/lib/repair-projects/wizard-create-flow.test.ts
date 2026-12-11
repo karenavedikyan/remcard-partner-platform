@@ -14,14 +14,11 @@ const postWizardOfferFromMaster = vi.fn();
 
 vi.mock("@/lib/repair-projects/draft-api", () => ({
   postWizardOfferFromMaster: (...args: unknown[]) => postWizardOfferFromMaster(...args),
-  postWizardCompleteFromMaster: vi.fn(),
   fetchRepairProjectWizardDraft: vi.fn(),
   deleteRepairProjectWizardDraft: vi.fn(),
   DRAFT_API: {
     wizardOffer: "/api/pro/repair-projects/wizard/offer",
-    wizardComplete: "/api/pro/repair-projects/wizard/complete",
-    wizardGet: (id: string) => `/api/pro/repair-projects/${id}/wizard`,
-    wizardDelete: (id: string) => `/api/pro/repair-projects/${id}/wizard-draft`,
+    draft: (id: string) => `/api/pro/repair-projects/drafts/${id}`,
   },
 }));
 
@@ -93,6 +90,29 @@ describe("wizard-create-flow", () => {
 
   it("requires navigator for validation", () => {
     expect(validateWizardProjectCreate(freshWizardState(), null, calc)).toMatch(/мастера/);
+  });
+
+  it("completes draft via POST /api/pro/repair-projects with draftProjectId", async () => {
+    createRepairProject.mockResolvedValue({ id: "dr-1", name: "Готово" });
+    const state = freshWizardState();
+    state.obj.objectType = "apartment-new";
+    state.obj.stage = "bare";
+    state.obj.segment = "comfort";
+    state.draftProjectId = "dr-1";
+    state.clientAppealId = "a1";
+    state.custMode = "existing";
+    state.works = new Set(["electric"]);
+    const result = await runWizardCreateFlow(
+      state,
+      calc,
+      navigator,
+      [{ appealId: "a1", label: "Клиент" }],
+      "project",
+    );
+    expect(result.ok).toBe(true);
+    expect(createRepairProject).toHaveBeenCalledWith(
+      expect.objectContaining({ draftProjectId: "dr-1", workIds: ["electric"] }),
+    );
   });
 
   it("offer-who validates explicit client and allows later", async () => {

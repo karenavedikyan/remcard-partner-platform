@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Сквозной контракт черновика мастера (in-memory stub до feat/repair-projects-draft-backend).
+ * Сквозной контракт черновика (stub remcardFetch по DRAFT-WIZARD-API.md).
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { freshWizardState } from "@/lib/repair-projects/wizard-mapper";
@@ -8,6 +8,10 @@ import { wizardSnapshotFromState } from "@/lib/repair-projects/wizard-draft-seri
 import type { RepairCalculatorRef, RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 import { runWizardCreateFlow } from "@/lib/repair-projects/wizard-create-flow";
 import { DRAFT_API } from "@/lib/repair-projects/draft-api";
+import {
+  DRAFT_WIZARD_E2E_CALC,
+  DRAFT_WIZARD_E2E_CUSTOMER,
+} from "@/lib/repair-projects/draft-wizard-api.fixtures";
 
 type Store = {
   drafts: Map<
@@ -15,13 +19,14 @@ type Store = {
     {
       title: string;
       offerId: string;
+      publicToken: string;
       wizard: ReturnType<typeof wizardSnapshotFromState>;
-      offerNumber: string;
     }
   >;
+  finished: Set<string>;
 };
 
-const store: Store = { drafts: new Map() };
+const store: Store = { drafts: new Map(), finished: new Set() };
 
 vi.mock("@/lib/api-client", async (importOriginal) => {
   const orig = await importOriginal<typeof import("@/lib/api-client")>();
@@ -29,48 +34,76 @@ vi.mock("@/lib/api-client", async (importOriginal) => {
     ...orig,
     remcardFetch: async (path: string, init?: { method?: string; body?: unknown }) => {
       const method = (init?.method ?? "GET").toUpperCase();
+
+      if (path === "/api/pro/repair-projects" && method === "POST") {
+        const body = init?.body as {
+          draftProjectId?: string;
+          calculatorAnswers?: Record<string, unknown>;
+          workIds?: string[];
+        };
+        if (!body.draftProjectId) {
+          return { r: { id: "pr-new", name: "Новый" } };
+        }
+        const row = store.drafts.get(body.draftProjectId);
+        if (!row) throw new orig.RemcardApiError(400, "Черновик не найден");
+        store.finished.add(body.draftProjectId);
+        store.drafts.delete(body.draftProjectId);
+        return { r: { id: body.draftProjectId, name: row.title, stages: [{ id: "st-1" }] } };
+      }
+
       if (path === DRAFT_API.wizardOffer && method === "POST") {
         const body = init?.body as {
           draftProjectId?: string;
-          wizard: ReturnType<typeof wizardSnapshotFromState>;
+          wizard: { step: number; answers: Record<string, unknown> };
+          customer?: { mode: string };
         };
+        expect(body.customer?.mode).not.toBe("later");
         const id = body.draftProjectId ?? `dr-${store.drafts.size + 1}`;
+        const existing = store.drafts.get(id);
+        const offerId = existing?.offerId ?? `off-${id}`;
+        const publicToken = existing?.publicToken ?? `tok-${id}`;
         const entry = {
           title: "Квартира тест",
-          offerId: `off-${id}`,
-          wizard: body.wizard,
-          offerNumber: "КП-TEST",
+          offerId,
+          publicToken,
+          wizard: {
+            step: body.wizard.step as 1 | 2 | 3 | 4,
+            answers: body.wizard.answers as ReturnType<typeof wizardSnapshotFromState>["answers"],
+          },
         };
         store.drafts.set(id, entry);
         return {
           projectId: id,
-          offer: { id: entry.offerId, number: entry.offerNumber },
+          offer: {
+            id: offerId,
+            number: "КП-TEST",
+            publicToken,
+            status: "draft",
+            offerRepair: 1,
+          },
           wizard: body.wizard,
         };
       }
-      if (path === DRAFT_API.wizardComplete && method === "POST") {
-        const body = init?.body as { draftProjectId: string };
-        const row = store.drafts.get(body.draftProjectId);
-        if (!row) throw new orig.RemcardApiError(404, "Черновик не найден");
-        store.drafts.delete(body.draftProjectId);
-        return { projectId: body.draftProjectId, name: row.title, state: "waiting" };
-      }
-      const getMatch = path.match(/\/api\/pro\/repair-projects\/([^/]+)\/wizard$/);
-      if (getMatch && method === "GET") {
-        const id = decodeURIComponent(getMatch[1]!);
+
+      const draftMatch = path.match(/^\/api\/pro\/repair-projects\/drafts\/([^/]+)$/);
+      if (draftMatch && method === "GET") {
+        const id = decodeURIComponent(draftMatch[1]!);
         const row = store.drafts.get(id);
         if (!row) throw new orig.RemcardApiError(404, "Черновик не найден");
         return {
           projectId: id,
-          title: row.title,
-          offerId: row.offerId,
-          wizard: row.wizard,
-          offerNumber: row.offerNumber,
+          offer: {
+            id: row.offerId,
+            number: "КП-TEST",
+            publicToken: row.publicToken,
+            status: "draft",
+            offerRepair: 1,
+          },
+          wizard: { step: row.wizard.step, answers: row.wizard.answers },
         };
       }
-      const delMatch = path.match(/\/api\/pro\/repair-projects\/([^/]+)\/wizard-draft$/);
-      if (delMatch && method === "DELETE") {
-        store.drafts.delete(decodeURIComponent(delMatch[1]!));
+      if (draftMatch && method === "DELETE") {
+        store.drafts.delete(decodeURIComponent(draftMatch[1]!));
         return { ok: true };
       }
       throw new Error(`unexpected remcardFetch ${method} ${path}`);
@@ -98,14 +131,15 @@ const navigator = {
 describe("wizard draft flow e2e (contract stub)", () => {
   beforeEach(() => {
     store.drafts.clear();
+    store.finished.clear();
   });
 
-  it("offer who creates draft, repeat updates same id, complete removes draft", async () => {
+  it("offer creates draft, repeat updates same offer, complete uses POST /repair-projects", async () => {
     const state = freshWizardState();
-    state.obj.objectType = "apartment-new";
-    state.obj.stage = "bare";
-    state.obj.segment = "comfort";
-    state.custMode = "later";
+    Object.assign(state.obj, DRAFT_WIZARD_E2E_CALC);
+    state.custMode = "new";
+    state.custKind = "person";
+    state.members = [{ name: "Иван", main: true, access: "" }];
 
     const first = await runWizardCreateFlow(
       state,
@@ -135,8 +169,17 @@ describe("wizard draft flow e2e (contract stub)", () => {
     state.draftProjectId = first.projectId;
     state.step = 4;
     state.works = new Set(["electric"]);
-    const done = await runWizardCreateFlow(state, calc, navigator, [], "project");
+    state.custMode = "existing";
+    state.clientAppealId = "appeal-1";
+    const done = await runWizardCreateFlow(
+      state,
+      calc,
+      navigator,
+      [{ appealId: "appeal-1", label: "Клиент" }],
+      "project",
+    );
     expect(done.ok).toBe(true);
     expect(store.drafts.has(first.projectId)).toBe(false);
+    expect(store.finished.has(first.projectId)).toBe(true);
   });
 });

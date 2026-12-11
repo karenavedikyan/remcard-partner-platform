@@ -1,8 +1,5 @@
 import { createRepairProject } from "@/lib/repair-projects/api";
-import {
-  postWizardCompleteFromMaster,
-  postWizardOfferFromMaster,
-} from "@/lib/repair-projects/draft-api";
+import { postWizardOfferFromMaster } from "@/lib/repair-projects/draft-api";
 import { RemcardApiError } from "@/lib/api-client";
 import {
   buildCreatePayload,
@@ -96,17 +93,16 @@ export async function runWizardCreateFlow(
     }
 
     if (state.draftProjectId && destination === "project") {
-      const wire = await postWizardCompleteFromMaster({
+      const created = await createRepairProject({
+        ...payload,
         draftProjectId: state.draftProjectId,
-        create: payload,
-        wizard,
       });
-      const name = wire.name ?? payload.name ?? "Проект";
+      const name = created.name ?? payload.name ?? "Проект";
       return {
         ok: true,
-        projectId: wire.projectId,
+        projectId: created.id,
         projectName: name,
-        href: wizardCreateHref(wire.projectId, "project", name),
+        href: wizardCreateHref(created.id, "project", name),
       };
     }
 

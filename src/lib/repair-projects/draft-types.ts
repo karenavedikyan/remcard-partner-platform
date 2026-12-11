@@ -42,23 +42,32 @@ export type RepairProjectDraftListItem = {
   offerStatus?: string | null;
 };
 
+/** Ответ POST wizard/offer и GET drafts/:id (поле `offer` как в GET :id/offer). */
+export type WizardDraftOfferWire = {
+  id: string;
+  number: string;
+  publicToken: string | null;
+  status: string;
+  offerRepair: number;
+  version?: number;
+  documentDate?: string;
+  validDays?: number;
+  comment?: string | null;
+  showStageSums?: boolean;
+  showLogo?: boolean;
+  touched?: boolean;
+  updatedAt?: string;
+};
+
+export type WizardDraftSnapshotWire = {
+  step: number;
+  answers: Record<string, unknown>;
+};
+
 export type PostWizardOfferResponse = {
   projectId: string;
-  offer: { id: string; number?: string; publicToken?: string | null };
-  wizard: RepairProjectWizardSnapshot;
+  offer: WizardDraftOfferWire;
+  wizard: WizardDraftSnapshotWire;
 };
 
-export type GetWizardDraftResponse = {
-  projectId: string;
-  title: string;
-  offerId: string;
-  wizard: RepairProjectWizardSnapshot;
-  offerNumber?: string | null;
-  offerStatus?: string | null;
-};
-
-export type PostWizardCompleteResponse = {
-  projectId: string;
-  name: string;
-  state: string;
-};
+export type GetWizardDraftResponse = PostWizardOfferResponse;

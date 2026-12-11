@@ -283,6 +283,8 @@ export type CreateRepairProjectBody = {
   workStartDate?: string;
   workFinishDate?: string;
   customer?: RepairProjectCustomerPayload;
+  /** Завершение черновика мастера — тот же проект, ответ 200. */
+  draftProjectId?: string;
 };
 
 /** PATCH /api/pro/repair-projects/:id — заказчик, адрес и сроки (nav-m1). */

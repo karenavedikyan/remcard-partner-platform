@@ -8,13 +8,16 @@ import type {
   RepairNavigatorRef,
 } from "@/lib/repair-projects/wizard-types";
 import { RemcardApiError } from "@/lib/api-client";
+import { freshWizardState } from "@/lib/repair-projects/wizard-mapper";
+import { wizardSnapshotFromState } from "@/lib/repair-projects/wizard-draft-serialize";
 import "@/components/repair-projects/repair-projects.global.css";
 
 const mockPush = vi.fn();
+let mockSearchParams = new URLSearchParams();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => mockSearchParams,
 }));
 
 const fetchCalculatorRef = vi.fn();
@@ -23,11 +26,11 @@ const fetchWizardClients = vi.fn();
 const postRepairEstimate = vi.fn();
 const createRepairProject = vi.fn();
 const postWizardOfferFromMaster = vi.fn();
+const fetchRepairProjectWizardDraft = vi.fn();
 
 vi.mock("@/lib/repair-projects/draft-api", () => ({
   postWizardOfferFromMaster: (...args: unknown[]) => postWizardOfferFromMaster(...args),
-  postWizardCompleteFromMaster: vi.fn(),
-  fetchRepairProjectWizardDraft: vi.fn(),
+  fetchRepairProjectWizardDraft: (...args: unknown[]) => fetchRepairProjectWizardDraft(...args),
   deleteRepairProjectWizardDraft: vi.fn(),
 }));
 
@@ -195,7 +198,9 @@ async function completeObjectQuestions(user: ReturnType<typeof userEvent.setup>)
 
 describe("RepairProjectsNewWorkspace", () => {
   beforeEach(() => {
+    mockSearchParams = new URLSearchParams();
     mockPush.mockReset();
+    fetchRepairProjectWizardDraft.mockReset();
     fetchCalculatorRef.mockReset();
     fetchNavigatorRef.mockReset();
     fetchWizardClients.mockReset();
@@ -395,6 +400,31 @@ describe("RepairProjectsNewWorkspace", () => {
     await user.click(screen.getByTestId("rt-cust-mode-later"));
     await user.click(screen.getByTestId("rt-offer-who-go"));
     await waitFor(() => expect(postWizardOfferFromMaster).toHaveBeenCalledTimes(1));
+  });
+
+  it("resume draft with continue=stages opens step «Мои этапы»", async () => {
+    const saved = freshWizardState();
+    saved.obj.objectType = "apartment-new";
+    saved.obj.segment = "comfort";
+    saved.obj.stage = "bare";
+    saved.step = 2;
+    mockSearchParams = new URLSearchParams("draft=dr-9&continue=stages");
+    fetchRepairProjectWizardDraft.mockResolvedValue({
+      projectId: "dr-9",
+      offer: {
+        id: "off-9",
+        number: "КП-009",
+        publicToken: "t".repeat(64),
+        status: "draft",
+        offerRepair: 900_000,
+      },
+      wizard: wizardSnapshotFromState(saved),
+    });
+
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    await waitFor(() => expect(fetchRepairProjectWizardDraft).toHaveBeenCalledWith("dr-9"));
+    expect(await screen.findByTestId("rt-wiz-est")).toBeTruthy();
+    expect(screen.queryByTestId("rt-wiz-plan")).toBeNull();
   });
 
   it("offer-who: new customer without name shows alert", async () => {

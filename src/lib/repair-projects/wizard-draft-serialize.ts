@@ -1,4 +1,8 @@
-import type { RepairProjectWizardAnswers, RepairProjectWizardSnapshot } from "@/lib/repair-projects/draft-types";
+import type {
+  RepairProjectWizardAnswers,
+  RepairProjectWizardSnapshot,
+  WizardDraftSnapshotWire,
+} from "@/lib/repair-projects/draft-types";
 import { freshWizardState } from "@/lib/repair-projects/wizard-mapper";
 import type { RepairWizardState } from "@/lib/repair-projects/wizard-types";
 
@@ -25,6 +29,26 @@ export function wizardStateToAnswers(state: RepairWizardState): RepairProjectWiz
 
 export function wizardSnapshotFromState(state: RepairWizardState): RepairProjectWizardSnapshot {
   return { step: state.step, answers: wizardStateToAnswers(state) };
+}
+
+function isWizardAnswersBlob(
+  raw: Record<string, unknown>,
+): raw is RepairProjectWizardAnswers & Record<string, unknown> {
+  return typeof raw.obj === "object" && raw.obj !== null && !Array.isArray(raw.obj);
+}
+
+/** GET drafts/:id → состояние мастера (ответы кабинета или пустая заготовка). */
+export function wizardSnapshotFromWire(raw: WizardDraftSnapshotWire): RepairProjectWizardSnapshot {
+  const step = Math.min(4, Math.max(1, Number(raw.step))) as 1 | 2 | 3 | 4;
+  const answersRaw =
+    raw.answers && typeof raw.answers === "object" && !Array.isArray(raw.answers)
+      ? (raw.answers as Record<string, unknown>)
+      : {};
+  if (isWizardAnswersBlob(answersRaw)) {
+    return { step, answers: answersRaw as RepairProjectWizardAnswers };
+  }
+  const base = freshWizardState();
+  return { step, answers: wizardStateToAnswers({ ...base, step }) };
 }
 
 export function restoreWizardStateFromSnapshot(

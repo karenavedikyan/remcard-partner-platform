@@ -1,0 +1,53 @@
+// @vitest-environment node
+import { describe, expect, it } from "vitest";
+import {
+  DRAFT_API,
+  buildWizardOfferWireBody,
+} from "@/lib/repair-projects/draft-api";
+import {
+  DRAFT_WIZARD_E2E_CALC,
+  DRAFT_WIZARD_E2E_CUSTOMER,
+  DRAFT_WIZARD_OFFER_CREATED_RESPONSE,
+} from "@/lib/repair-projects/draft-wizard-api.fixtures";
+import { wizardSnapshotFromWire } from "@/lib/repair-projects/wizard-draft-serialize";
+
+describe("draft-api wire contract (navigator DRAFT-WIZARD-API)", () => {
+  it("POST wizard/offer body matches backend shape", () => {
+    const body = buildWizardOfferWireBody({
+      create: {
+        calculatorAnswers: { ...DRAFT_WIZARD_E2E_CALC },
+        scope: "whole",
+        specializationKind: "foreman",
+        workIds: ["electric"],
+        customer: DRAFT_WIZARD_E2E_CUSTOMER,
+      },
+      wizard: { step: 2, answers: { foo: "bar" } as never },
+    });
+    expect(body).toEqual({
+      calculatorAnswers: DRAFT_WIZARD_E2E_CALC,
+      scope: "whole",
+      roomScope: "whole",
+      specializationKind: "foreman",
+      kind: "foreman",
+      customer: DRAFT_WIZARD_E2E_CUSTOMER,
+      wizard: { step: 2, answers: { foo: "bar" } },
+    });
+    expect(body).not.toHaveProperty("workIds");
+    expect(body).not.toHaveProperty("create");
+  });
+
+  it("paths match documented routes", () => {
+    expect(DRAFT_API.wizardOffer).toBe("/api/pro/repair-projects/wizard/offer");
+    expect(DRAFT_API.draft("dr-1")).toBe("/api/pro/repair-projects/drafts/dr-1");
+  });
+
+  it("parses POST offer / GET draft response fixture", () => {
+    const { wizard, offer, projectId } = DRAFT_WIZARD_OFFER_CREATED_RESPONSE;
+    expect(projectId).toBeTruthy();
+    expect(offer.id).toBeTruthy();
+    expect(offer.publicToken).toMatch(/^[0-9a-f]{64}$/);
+    const snapshot = wizardSnapshotFromWire(wizard);
+    expect(snapshot.step).toBe(2);
+    expect(snapshot.answers).toBeTruthy();
+  });
+});

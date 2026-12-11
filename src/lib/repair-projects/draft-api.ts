@@ -1,63 +1,84 @@
 /**
- * Контракт черновика мастера ↔ navigator.
- * Пути и формы сверять с feat/repair-projects-draft-backend route.ts.
+ * Черновик мастера ↔ navigator (`docs/repair-projects/DRAFT-WIZARD-API.md`).
  */
 import { remcardFetch } from "@/lib/api-client";
 import type {
   GetWizardDraftResponse,
-  PostWizardCompleteResponse,
   PostWizardOfferResponse,
   RepairProjectWizardSnapshot,
 } from "@/lib/repair-projects/draft-types";
+import { wizardSnapshotFromWire } from "@/lib/repair-projects/wizard-draft-serialize";
 import type { CreateRepairProjectBody } from "@/lib/repair-projects/wizard-types";
 
 export const DRAFT_API = {
   wizardOffer: "/api/pro/repair-projects/wizard/offer",
-  wizardComplete: "/api/pro/repair-projects/wizard/complete",
-  wizardGet: (projectId: string) =>
-    `/api/pro/repair-projects/${encodeURIComponent(projectId)}/wizard`,
-  wizardDelete: (projectId: string) =>
-    `/api/pro/repair-projects/${encodeURIComponent(projectId)}/wizard-draft`,
+  draft: (projectId: string) =>
+    `/api/pro/repair-projects/drafts/${encodeURIComponent(projectId)}`,
 } as const;
 
-export type PostWizardOfferBody = {
+/** Пути, которые кабинет больше не использует (запрещены в прокси). */
+export const DRAFT_API_LEGACY_FORBIDDEN = [
+  "/api/pro/repair-projects/wizard/complete",
+  "/api/pro/repair-projects/pr-abc/wizard",
+  "/api/pro/repair-projects/pr-abc/wizard-draft",
+] as const;
+
+export type PostWizardOfferInput = {
   draftProjectId?: string;
   create: CreateRepairProjectBody;
   wizard: RepairProjectWizardSnapshot;
 };
 
-export type PostWizardCompleteBody = {
-  draftProjectId: string;
-  create: CreateRepairProjectBody;
-  wizard: RepairProjectWizardSnapshot;
-};
+function roomScopeFromCalculatorAnswers(
+  calculatorAnswers: Record<string, unknown>,
+): "whole" | "room" {
+  return calculatorAnswers.scope === "room" ? "room" : "whole";
+}
+
+/** Тело POST wizard/offer — плоское, как в `wizard/offer/route.ts`. */
+export function buildWizardOfferWireBody(input: PostWizardOfferInput): Record<string, unknown> {
+  const { create, wizard, draftProjectId } = input;
+  const body: Record<string, unknown> = {
+    calculatorAnswers: create.calculatorAnswers,
+    scope: create.scope,
+    roomScope: roomScopeFromCalculatorAnswers(create.calculatorAnswers),
+    specializationKind: create.specializationKind,
+    kind: create.specializationKind,
+    wizard: {
+      step: wizard.step,
+      answers: wizard.answers as unknown as Record<string, unknown>,
+    },
+  };
+  if (create.plan) body.plan = create.plan;
+  if (create.customer) body.customer = create.customer;
+  if (create.address) body.address = create.address;
+  if (create.name) body.name = create.name;
+  if (draftProjectId?.trim()) body.draftProjectId = draftProjectId.trim();
+  return body;
+}
 
 export async function postWizardOfferFromMaster(
-  body: PostWizardOfferBody,
+  input: PostWizardOfferInput,
 ): Promise<PostWizardOfferResponse> {
   return remcardFetch<PostWizardOfferResponse>(DRAFT_API.wizardOffer, {
     method: "POST",
-    body,
+    body: buildWizardOfferWireBody(input),
   });
 }
 
-export async function postWizardCompleteFromMaster(
-  body: PostWizardCompleteBody,
-): Promise<PostWizardCompleteResponse> {
-  return remcardFetch<PostWizardCompleteResponse>(DRAFT_API.wizardComplete, {
-    method: "POST",
-    body,
-  });
-}
+export type RepairProjectWizardDraftLoaded = GetWizardDraftResponse & {
+  wizard: RepairProjectWizardSnapshot;
+};
 
 export async function fetchRepairProjectWizardDraft(
   projectId: string,
-): Promise<GetWizardDraftResponse> {
-  return remcardFetch<GetWizardDraftResponse>(DRAFT_API.wizardGet(projectId));
+): Promise<RepairProjectWizardDraftLoaded> {
+  const wire = await remcardFetch<GetWizardDraftResponse>(DRAFT_API.draft(projectId));
+  return { ...wire, wizard: wizardSnapshotFromWire(wire.wizard) };
 }
 
-export async function deleteRepairProjectWizardDraft(projectId: string): Promise<void> {
-  await remcardFetch<{ ok?: boolean }>(DRAFT_API.wizardDelete(projectId), {
+export async function deleteRepairProjectWizardDraft(projectId: string): Promise<{ ok: true }> {
+  return remcardFetch<{ ok: true }>(DRAFT_API.draft(projectId), {
     method: "DELETE",
   });
 }
