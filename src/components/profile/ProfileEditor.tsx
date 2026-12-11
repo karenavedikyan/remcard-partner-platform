@@ -410,9 +410,16 @@ function ProfileEditorInner({
       return;
     }
     let cancelled = false;
-    void fetchPartnerTaxonomy()
+    let pending: ReturnType<typeof fetchPartnerTaxonomy>;
+    try {
+      pending = fetchPartnerTaxonomy();
+    } catch {
+      return;
+    }
+    if (!pending || typeof pending.then !== "function") return;
+    void pending
       .then((data) => {
-        if (!cancelled) setMasterWorkModeTaxonomy(data);
+        if (!cancelled && data) setMasterWorkModeTaxonomy(data);
       })
       .catch(() => {
         if (!cancelled) setMasterWorkModeTaxonomy(null);

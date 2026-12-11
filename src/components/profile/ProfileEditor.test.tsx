@@ -111,13 +111,18 @@ vi.mock("@/components/work-mode/WorkModePicker", () => ({
   ),
 }));
 
-vi.mock("@/lib/partner-taxonomy", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/partner-taxonomy")>();
-  return {
-    ...actual,
-    fetchPartnerTaxonomy: vi.fn().mockResolvedValue({ products: [], services: [], stages: [] }),
-  };
-});
+vi.mock("@/lib/partner-taxonomy", () => ({
+  fetchPartnerTaxonomy: vi.fn().mockResolvedValue({
+    products: [],
+    services: [],
+    stages: [],
+  }),
+  fetchPublicPartnerTaxonomy: vi.fn().mockResolvedValue({
+    products: [],
+    services: [],
+    stages: [],
+  }),
+}));
 
 const cabinetAccess = ownerProfileCabinetAccess();
 
