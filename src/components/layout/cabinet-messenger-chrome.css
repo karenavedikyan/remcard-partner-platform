@@ -18,6 +18,8 @@ html[data-messenger-in-app="1"] [data-cabinet-sticky-sidebar] {
   height: auto;
 }
 
+html[data-cabinet-vv-sync="1"] [data-cabinet-mobile-bottom],
+html[data-cabinet-vv-sync="1"] [data-cabinet-mobile-sheet],
 html[data-messenger-in-app="1"] [data-cabinet-mobile-bottom],
 html[data-messenger-in-app="1"] [data-cabinet-mobile-sheet] {
   bottom: var(--cabinet-vv-layout-bottom, 0px);

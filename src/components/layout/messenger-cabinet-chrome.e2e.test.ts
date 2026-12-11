@@ -178,6 +178,32 @@ describe("messenger cabinet chrome (Playwright)", () => {
     await context.close();
   });
 
+  it("lifts bottom nav with data-cabinet-vv-sync only (mobile gap, Safari UA)", async () => {
+    const html = MOBILE_HTML.replace('data-messenger-in-app="1"', 'data-cabinet-vv-sync="1"');
+    const context = await browser.newContext({
+      userAgent: SAFARI_IOS_UA,
+      viewport: { width: 390, height: 844 },
+    });
+    const page = await context.newPage();
+    await page.setContent(html);
+    await installShiftedVisualViewport(page, 120, 650);
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty("--cabinet-vv-layout-bottom", "74px");
+    });
+
+    const styles = await page.evaluate(() => {
+      const top = document.querySelector("[data-testid=topbar]") as HTMLElement;
+      const bottom = document.querySelector("[data-testid=bottom]") as HTMLElement;
+      return {
+        topPosition: getComputedStyle(top).position,
+        bottomComputed: getComputedStyle(bottom).bottom,
+      };
+    });
+    expect(styles.topPosition).toBe("sticky");
+    expect(parseFloat(styles.bottomComputed)).toBeGreaterThan(0);
+    await context.close();
+  });
+
   it("does not alter desktop topbar at 1386px without messenger flag", async () => {
     const html = MOBILE_HTML.replace('data-messenger-in-app="1"', "");
     const context = await browser.newContext({
