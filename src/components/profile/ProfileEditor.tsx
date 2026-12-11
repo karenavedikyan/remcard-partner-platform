@@ -63,6 +63,9 @@ import {
 } from "./ProfileCabinetAccessContext";
 import type { ProfileCabinetAccess } from "@/lib/profile-cabinet-access";
 import { ProfileDirectionsPicker } from "./ProfileDirectionsPicker";
+import { WorkModePicker } from "@/components/work-mode/WorkModePicker";
+import { fetchPartnerTaxonomy } from "@/lib/partner-taxonomy";
+import type { PartnerTaxonomyResponse } from "@/lib/types";
 import { AgentProfileSection } from "./agent/AgentProfileSection";
 import { SpecialistProfileSection } from "./specialist/SpecialistProfileSection";
 import { BusinessProfileSection } from "./business/BusinessProfileSection";
@@ -256,6 +259,8 @@ function ProfileEditorInner({
   const [partnerActivities, setPartnerActivities] = useState<string[]>(
     user.partnerActivities ?? [],
   );
+  const [masterWorkModeTaxonomy, setMasterWorkModeTaxonomy] =
+    useState<PartnerTaxonomyResponse | null>(null);
   const [specialistR06Gate, setSpecialistR06Gate] = useState<{
     featureEnabled: boolean;
     eligible: boolean;
@@ -398,6 +403,24 @@ function ProfileEditorInner({
       cancelled = true;
     };
   }, [isOrgStaffWorkplaceUi, partnerActivities.join(","), initialAgentR02Gate]);
+
+  useEffect(() => {
+    if (partnerType !== "MASTER") {
+      setMasterWorkModeTaxonomy(null);
+      return;
+    }
+    let cancelled = false;
+    void fetchPartnerTaxonomy()
+      .then((data) => {
+        if (!cancelled) setMasterWorkModeTaxonomy(data);
+      })
+      .catch(() => {
+        if (!cancelled) setMasterWorkModeTaxonomy(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [partnerType]);
 
   const pureAgentActivities = isPureAgentActivities(partnerActivities);
   const pureAgentCompactUi =
@@ -1149,19 +1172,38 @@ function ProfileEditorInner({
 
         {!showBusinessProfileSurface ? analyticsConsentInset : null}
 
-        <Panel title="Чем вы занимаетесь">
+        <Panel title={partnerType === "MASTER" ? "Как вы работаете" : "Чем вы занимаетесь"}>
           <div data-profile-focus="directions">
-            <ProfileDirectionsPicker
-              disabled={!basicsEditable}
-              productCategoryIds={productCategoryIds}
-              serviceSpecializationIds={serviceSpecializationIds}
-              navigatorStageIds={navigatorStageIds}
-              primaryDirection={primaryDirection}
-              onChangeProducts={setProductCategoryIds}
-              onChangeServices={setServiceSpecializationIds}
-              onChangeStages={setNavigatorStageIds}
-              onChangePrimary={setPrimaryDirection}
-            />
+            {partnerType === "MASTER" ? (
+              masterWorkModeTaxonomy ? (
+                <WorkModePicker
+                  taxonomy={masterWorkModeTaxonomy}
+                  disabled={!basicsEditable}
+                  serviceSpecializationIds={serviceSpecializationIds}
+                  testIdPrefix="profile-wm"
+                  onChange={(ids) => {
+                    setServiceSpecializationIds(ids);
+                    setProductCategoryIds([]);
+                    setNavigatorStageIds([]);
+                    setPrimaryDirection(null);
+                  }}
+                />
+              ) : (
+                <p className={styles.hint}>Загружаем справочник работ…</p>
+              )
+            ) : (
+              <ProfileDirectionsPicker
+                disabled={!basicsEditable}
+                productCategoryIds={productCategoryIds}
+                serviceSpecializationIds={serviceSpecializationIds}
+                navigatorStageIds={navigatorStageIds}
+                primaryDirection={primaryDirection}
+                onChangeProducts={setProductCategoryIds}
+                onChangeServices={setServiceSpecializationIds}
+                onChangeStages={setNavigatorStageIds}
+                onChangePrimary={setPrimaryDirection}
+              />
+            )}
           </div>
         </Panel>
 

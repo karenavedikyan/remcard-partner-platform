@@ -105,6 +105,20 @@ vi.mock("./ProfileDirectionsPicker", () => ({
   ),
 }));
 
+vi.mock("@/components/work-mode/WorkModePicker", () => ({
+  WorkModePicker: ({ serviceSpecializationIds }: { serviceSpecializationIds: string[] }) => (
+    <div data-testid="work-mode-picker" data-services={serviceSpecializationIds.join(",")} />
+  ),
+}));
+
+vi.mock("@/lib/partner-taxonomy", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/partner-taxonomy")>();
+  return {
+    ...actual,
+    fetchPartnerTaxonomy: vi.fn().mockResolvedValue({ products: [], services: [], stages: [] }),
+  };
+});
+
 const cabinetAccess = ownerProfileCabinetAccess();
 
 const initial: ProProfileResponse = {

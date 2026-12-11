@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AuthFlow } from "@/components/auth/AuthFlow";
 import { ProfileDirectionsPicker } from "@/components/profile/ProfileDirectionsPicker";
+import { WorkModePicker } from "@/components/work-mode/WorkModePicker";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/FormField";
 import { useScrollToStepTop } from "@/hooks/useScrollToStepTop";
@@ -27,10 +28,10 @@ import {
   saveRegistrationWizardState,
 } from "@/lib/registration/draft";
 import {
-  REGISTRATION_DIRECTIONS_REQUIRED_MESSAGE,
   REGISTRATION_DIRECTIONS_SAVE_FAILED_MESSAGE,
   persistRegistrationWorkingDirections,
   registrationDirectionsSelected,
+  registrationDirectionsValidationError,
   registrationKindHasDirectionsStep,
 } from "@/lib/registration/join-directions";
 import {
@@ -49,6 +50,7 @@ import {
   waitForRegistrationReady,
 } from "@/lib/registration/join-finish";
 import type { RegistrationCapabilities, RegistrationKind } from "@/lib/registration/types";
+import type { PartnerTaxonomyResponse } from "@/lib/types";
 import { REGISTRATION_KIND_LABELS } from "@/lib/registration/types";
 import {
   clearPreAuthConsentAck,
@@ -116,6 +118,9 @@ export function RegistrationJoinFlow() {
   const [productCategoryIds, setProductCategoryIds] = useState<string[]>([]);
   const [serviceSpecializationIds, setServiceSpecializationIds] = useState<string[]>([]);
   const [directionLabelById, setDirectionLabelById] = useState<Record<string, string>>({});
+  const [registrationTaxonomy, setRegistrationTaxonomy] =
+    useState<PartnerTaxonomyResponse | null>(null);
+  const [workModeShowValidation, setWorkModeShowValidation] = useState(false);
   const [error, setError] = useState("");
   const [directionsSaveError, setDirectionsSaveError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -206,6 +211,7 @@ export function RegistrationJoinFlow() {
   useEffect(() => {
     if (!includeDirections) {
       setDirectionLabelById({});
+      setRegistrationTaxonomy(null);
       return;
     }
     let cancelled = false;
@@ -215,10 +221,15 @@ export function RegistrationJoinFlow() {
         const map: Record<string, string> = {};
         for (const item of data.products ?? []) map[item.id] = item.label;
         for (const item of data.services ?? []) map[item.id] = item.label;
+        for (const item of data.stages ?? []) map[item.id] = item.label;
         setDirectionLabelById(map);
+        setRegistrationTaxonomy(data);
       })
       .catch(() => {
-        if (!cancelled) setDirectionLabelById({});
+        if (!cancelled) {
+          setDirectionLabelById({});
+          setRegistrationTaxonomy(null);
+        }
       });
     return () => {
       cancelled = true;
@@ -370,10 +381,13 @@ export function RegistrationJoinFlow() {
     if (!isJoinRegistrationKind(kind) || !registrationKindHasDirectionsStep(kind)) return;
     const products = kind === "specialist" ? [] : productCategoryIds;
     const services = serviceSpecializationIds;
-    if (!registrationDirectionsSelected({ productCategoryIds: products, serviceSpecializationIds: services })) {
-      setError(REGISTRATION_DIRECTIONS_REQUIRED_MESSAGE);
+    const directionFields = { productCategoryIds: products, serviceSpecializationIds: services };
+    if (!registrationDirectionsSelected(kind, directionFields)) {
+      if (kind === "specialist") setWorkModeShowValidation(true);
+      setError(registrationDirectionsValidationError(kind, directionFields));
       return;
     }
+    setWorkModeShowValidation(false);
     setError("");
     mergeRegistrationDraftFields(kind, {
       productCategoryIds: products,
@@ -477,7 +491,7 @@ export function RegistrationJoinFlow() {
             ? []
             : (draft?.fields.productCategoryIds ?? productCategoryIds);
         const services = draft?.fields.serviceSpecializationIds ?? serviceSpecializationIds;
-        if (registrationDirectionsSelected({ productCategoryIds: products, serviceSpecializationIds: services })) {
+        if (registrationDirectionsSelected(finishKind, { productCategoryIds: products, serviceSpecializationIds: services })) {
           try {
             await persistRegistrationWorkingDirections({
               productCategoryIds: products,
@@ -935,41 +949,64 @@ export function RegistrationJoinFlow() {
               Чем вы занимаетесь?
             </h1>
             <p className={styles.muted}>
-              Отметьте товары и услуги, которые предлагаете. Можно несколько. По ним создаются
-              сертификаты и приглашения, поэтому после входа заходить в профиль не придётся.
+              {kind === "specialist"
+                ? "Один ответ настраивает всё сразу: как вас видят в каталоге клиенты и партнёры, по каким работам создаются сертификаты и приглашения и что будет на главной. Можно выбрать оба варианта."
+                : "Отметьте товары и услуги, которые предлагаете. Можно несколько. По ним создаются сертификаты и приглашения, поэтому после входа заходить в профиль не придётся."}
             </p>
             <div data-testid="registration-directions-picker">
-              <ProfileDirectionsPicker
-                loadTaxonomy={fetchPublicPartnerTaxonomy}
-                omitLead
-                omitNavigatorStagesAndPrimary
-                tileLayout
-                specialistMode={kind === "specialist"}
-                businessTabbedPick={kind === "store" || kind === "company"}
-                compactSpecialistGrid={false}
-                productCategoryIds={kind === "specialist" ? [] : productCategoryIds}
-                serviceSpecializationIds={serviceSpecializationIds}
-                navigatorStageIds={[]}
-                primaryDirection={null}
-                onChangeProducts={(ids) => {
-                  if (kind === "specialist") return;
-                  setProductCategoryIds(ids);
-                  if (isJoinRegistrationKind(kind)) {
-                    mergeRegistrationDraftFields(kind, { productCategoryIds: ids });
-                  }
-                }}
-                onChangeServices={(ids) => {
-                  setServiceSpecializationIds(ids);
-                  if (isJoinRegistrationKind(kind)) {
-                    mergeRegistrationDraftFields(kind, {
-                      serviceSpecializationIds: ids,
-                      productCategoryIds: kind === "specialist" ? [] : productCategoryIds,
-                    });
-                  }
-                }}
-                onChangeStages={() => {}}
-                onChangePrimary={() => {}}
-              />
+              {kind === "specialist" ? (
+                registrationTaxonomy ? (
+                  <WorkModePicker
+                    taxonomy={registrationTaxonomy}
+                    serviceSpecializationIds={serviceSpecializationIds}
+                    showValidation={workModeShowValidation}
+                    registrationFootnote
+                    testIdPrefix="wm"
+                    holdHeightRootRef={flowRef}
+                    onChange={(ids) => {
+                      setServiceSpecializationIds(ids);
+                      if (isJoinRegistrationKind(kind)) {
+                        mergeRegistrationDraftFields(kind, {
+                          serviceSpecializationIds: ids,
+                          productCategoryIds: [],
+                        });
+                      }
+                    }}
+                  />
+                ) : (
+                  <p className={styles.muted}>Загружаем справочник работ…</p>
+                )
+              ) : (
+                <ProfileDirectionsPicker
+                  loadTaxonomy={fetchPublicPartnerTaxonomy}
+                  omitLead
+                  omitNavigatorStagesAndPrimary
+                  tileLayout
+                  businessTabbedPick={kind === "store" || kind === "company"}
+                  compactSpecialistGrid={false}
+                  productCategoryIds={productCategoryIds}
+                  serviceSpecializationIds={serviceSpecializationIds}
+                  navigatorStageIds={[]}
+                  primaryDirection={null}
+                  onChangeProducts={(ids) => {
+                    setProductCategoryIds(ids);
+                    if (isJoinRegistrationKind(kind)) {
+                      mergeRegistrationDraftFields(kind, { productCategoryIds: ids });
+                    }
+                  }}
+                  onChangeServices={(ids) => {
+                    setServiceSpecializationIds(ids);
+                    if (isJoinRegistrationKind(kind)) {
+                      mergeRegistrationDraftFields(kind, {
+                        serviceSpecializationIds: ids,
+                        productCategoryIds,
+                      });
+                    }
+                  }}
+                  onChangeStages={() => {}}
+                  onChangePrimary={() => {}}
+                />
+              )}
             </div>
             {error ? <p className={styles.error}>{error}</p> : null}
             <div className={styles.footerActions}>
