@@ -10,19 +10,11 @@ type SharedProps = {
   onCreate: (destination: WizardCreateDestination) => void;
 };
 
-/** Карточка «Сформировать КП» на шаге «Стоимость» мастера. */
+/** Блок КП в rt-total-bar на шаге «Стоимость» — разметка как в прототипе partner/routes.js. */
 export function RepairProjectWizardOfferCard({ creating, disabled, onCreate }: SharedProps) {
   return (
-    <div className="rt-kpcard rt-wiz-offer" data-testid="rt-offer-card">
-      <span className="rt-ico">
-        <RtIconByName name="file-text" />
-      </span>
-      <div>
-        <strong>Коммерческое предложение</strong>
-        <small>
-          Лист с вашим логотипом, стоимостью и этапами
-        </small>
-      </div>
+    <div className="rt-total-kp" data-testid="rt-offer-card">
+      <small>Коммерческое предложение — лист с вашим логотипом, стоимостью и этапами</small>
       <RtButton
         type="button"
         variant="primary"

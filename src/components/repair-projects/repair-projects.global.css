@@ -1852,7 +1852,6 @@
 .rt-total-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s4) var(--s5);padding:var(--s4) var(--s5);border:1px solid var(--accent);border-radius:14px;background:var(--tint)}
 .rt-total-bar--plan-only{width:100%}
 .rt-total-bar--plan-only .rt-total-sum{max-width:none;width:100%}
-.rt-total-bar--plan-only .rt-wiz-offer{width:100%;background:var(--offset);border-color:var(--line)}
 .rt-created-banner p{margin:0}
 .rt-total-sum{display:grid;gap:2px;min-width:0;flex:1 1 320px}
 .rt-total-sum small{font-size:var(--text-xs);color:var(--ink);opacity:.8}
