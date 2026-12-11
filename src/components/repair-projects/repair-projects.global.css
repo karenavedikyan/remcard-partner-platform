@@ -27,7 +27,28 @@
 :is(.rt-section,.rt-scope) .field small{font-weight:400;line-height:1.45}
 :is(.rt-section,.rt-scope) .field-error{color:var(--accent);font-size:var(--text-sm);font-weight:600;margin:0}
 :is(.rt-section,.rt-scope) input[type="checkbox"],:is(.rt-section,.rt-scope) input[type="radio"]{accent-color:var(--accent);width:18px;height:18px;flex-shrink:0}
-:is(.rt-section,.rt-scope) input[type="date"]{font-variant-numeric:tabular-nums}
+:is(.rt-section,.rt-scope) input[type="date"]{
+  font-variant-numeric:tabular-nums;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  text-align:left;
+  -webkit-appearance:none;
+  appearance:none;
+}
+:is(.rt-section,.rt-scope) input[type="date"]::-webkit-date-and-time-value{
+  text-align:left;
+}
+:is(.rt-section,.rt-scope) .rt-form--addr .field,
+:is(.rt-section,.rt-scope) .rt-form--addr .rt-tipfield{
+  min-width:0;
+}
+:is(.rt-section,.rt-scope) .rt-form--addr input[type="date"]{
+  display:block;
+  width:100%;
+  max-width:100%;
+}
 :is(.rt-section,.rt-scope) .rt-back{text-decoration:none}
 :is(.rt-section,.rt-scope) .rt-back:hover{text-decoration:none}
 :is(.rt-section,.rt-scope) .rt-q-foot .linkbtn{text-decoration:none}
@@ -749,6 +770,12 @@
   .rt-planedit{grid-row:3;padding:var(--s3)}
   .rt-planedit-sum{grid-template-columns:1fr;gap:var(--s2)}
 }
+
+/* Мастер: экран «Для какого заказчика КП?» (partner/routes.js offer-who) */
+.rt-offer-who{display:grid;gap:var(--s4);min-width:0}
+.rt-offer-who-head{display:grid;gap:var(--s3)}
+.rt-offer-who-head h3{margin:0;font-size:var(--text-lg)}
+.rt-offer-who .rt-wizard-foot{margin-top:var(--s2)}
 
 /* Шаг «Расчёт»: название проекта и карточка коммерческого предложения */
 .rt-plan-name{max-width:560px;font-size:var(--text-sm)}

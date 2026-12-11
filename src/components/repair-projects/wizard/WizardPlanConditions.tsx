@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { wizardCondRows } from "@/lib/repair-projects/plan-conditions";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RtDeferredInput } from "@/components/repair-projects/RtDeferredInput";
@@ -49,15 +50,10 @@ export function WizardPlanConditions({
   onExclOpen,
   onExclDraftChange,
 }: Props) {
-  const rows = useMemo(() => {
-    const base = estimate.condRows ?? [];
-    return base.map((c) => {
-      if (c.own) return c;
-      const over = plan.conds[c.id];
-      if (!over) return c;
-      return { ...c, on: over.on, value: over.value, unit: over.unit, off: over.off };
-    });
-  }, [estimate.condRows, plan.conds]);
+  const rows = useMemo(
+    () => wizardCondRows(estimate, plan),
+    [estimate, plan],
+  );
   const on = rows.filter((c) => c.on);
   const sum = rows.reduce((a, c) => a + (c.on ? c.sum : 0), 0);
   const exclusions = estimate.exclRows ?? [];

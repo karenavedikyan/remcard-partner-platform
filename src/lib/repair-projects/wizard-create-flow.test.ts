@@ -79,4 +79,34 @@ describe("wizard-create-flow", () => {
   it("requires navigator for validation", () => {
     expect(validateWizardProjectCreate(freshWizardState(), null, calc)).toMatch(/мастера/);
   });
+
+  it("offer-who validates explicit client and allows later", async () => {
+    createRepairProject.mockResolvedValue({ id: "pr-later", name: "Тест" });
+    const state = freshWizardState();
+    state.obj.objectType = "apartment-new";
+    state.obj.stage = "bare";
+    state.obj.segment = "comfort";
+    state.custMode = "later";
+    const result = await runWizardCreateFlow(
+      state,
+      calc,
+      navigator,
+      [{ appealId: "a1", label: "Клиент" }],
+      "offer",
+      { fromOfferWho: true },
+    );
+    expect(result.ok).toBe(true);
+
+    state.custMode = "existing";
+    state.clientAppealId = "";
+    const blocked = await runWizardCreateFlow(
+      state,
+      calc,
+      navigator,
+      [{ appealId: "a1", label: "Клиент" }],
+      "offer",
+      { fromOfferWho: true },
+    );
+    expect(blocked).toEqual({ ok: false, message: "Выберите клиента из списка." });
+  });
 });

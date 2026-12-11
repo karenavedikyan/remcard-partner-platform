@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   runWizardCreateFlow,
   type WizardCreateDestination,
+  type WizardCreateOptions,
 } from "@/lib/repair-projects/wizard-create-flow";
 import type {
   RepairCalculatorRef,
@@ -33,7 +34,7 @@ export function useRepairProjectWizardCreate({
   const createInFlight = useRef(false);
 
   const createProject = useCallback(
-    async (destination: WizardCreateDestination) => {
+    async (destination: WizardCreateDestination, options?: WizardCreateOptions) => {
       if (createInFlight.current || creating) return;
       const state = getState();
       if (!calc || !navigator) {
@@ -44,11 +45,18 @@ export function useRepairProjectWizardCreate({
       setCreating(true);
       setError("");
       try {
-        const result = await runWizardCreateFlow(state, calc, navigator, clients, destination);
+        const result = await runWizardCreateFlow(
+          state,
+          calc,
+          navigator,
+          clients,
+          destination,
+          options,
+        );
         if (!result.ok) {
           createInFlight.current = false;
           setError(result.message);
-          return;
+          return { ok: false as const, message: result.message };
         }
         try {
           window.scrollTo(0, 0);
@@ -56,6 +64,7 @@ export function useRepairProjectWizardCreate({
           /* jsdom */
         }
         router.push(result.href);
+        return { ok: true as const };
       } finally {
         setCreating(false);
       }

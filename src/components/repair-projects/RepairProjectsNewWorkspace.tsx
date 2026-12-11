@@ -7,6 +7,7 @@ import { Panel } from "@/components/ui/Panel";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { useRepairProjectsSectionScroll } from "@/lib/repair-projects/useRepairProjectsSectionScroll";
 import { WizardStepCustomer } from "@/components/repair-projects/wizard/WizardStepCustomer";
+import { WizardStepOfferWho } from "@/components/repair-projects/wizard/WizardStepOfferWho";
 import { WizardStepPlan } from "@/components/repair-projects/wizard/WizardStepPlan";
 import { WizardStepQuestions } from "@/components/repair-projects/wizard/WizardStepQuestions";
 import { WizardStepStages } from "@/components/repair-projects/wizard/WizardStepStages";
@@ -91,6 +92,7 @@ export function RepairProjectsNewWorkspace(_props: Props) {
   const [segmentComparison, setSegmentComparison] =
     useState<RepairEstimateResponse | null>(null);
   const [wqAutoAfterPick, setWqAutoAfterPick] = useState(false);
+  const [offerWhoOpen, setOfferWhoOpen] = useState(false);
   const estimateTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const estimateSeq = useRef(0);
   const estimateAbort = useRef<AbortController | null>(null);
@@ -249,6 +251,31 @@ export function RepairProjectsNewWorkspace(_props: Props) {
     void createProject(destination);
   };
 
+  const openOfferWho = useCallback(() => {
+    flushFocusedInput();
+    setOfferWhoOpen(true);
+    setState((s) => ({
+      ...s,
+      custMode: clients.length ? "existing" : "new",
+      clientAppealId: "",
+      custKind: "person",
+      members: [{ name: "", main: true }],
+      org: "",
+      error: "",
+    }));
+    queueMicrotask(() => scrollWizardIntoView(wizardRef.current));
+  }, [clients.length]);
+
+  const closeOfferWho = useCallback(() => {
+    setOfferWhoOpen(false);
+    setState((s) => ({ ...s, error: "" }));
+  }, []);
+
+  const confirmOfferWho = useCallback(() => {
+    flushFocusedInput();
+    void createProject("offer", { fromOfferWho: true });
+  }, [createProject]);
+
   if (loadError) {
     return (
       <Panel className="rt-error-panel">
@@ -372,7 +399,29 @@ export function RepairProjectsNewWorkspace(_props: Props) {
 
           {state.step === 2 && !planStepReady ? <PlanStepSkeleton /> : null}
 
-          {planStepReady ? (
+          {offerWhoOpen && planStepReady ? (
+            <WizardStepOfferWho
+              custMode={state.custMode}
+              custKind={state.custKind}
+              clientAppealId={state.clientAppealId}
+              clients={clients}
+              members={state.members}
+              org={state.org}
+              error={state.error}
+              creating={creating}
+              onCustMode={(custMode) => setState((s) => ({ ...s, custMode, error: "" }))}
+              onCustKind={(custKind) => setState((s) => ({ ...s, custKind, error: "" }))}
+              onClientAppealId={(clientAppealId) =>
+                setState((s) => ({ ...s, clientAppealId, error: "" }))
+              }
+              onMembers={(members) => setState((s) => ({ ...s, members, error: "" }))}
+              onOrg={(org) => setState((s) => ({ ...s, org, error: "" }))}
+              onBackToPlan={closeOfferWho}
+              onConfirmOffer={confirmOfferWho}
+            />
+          ) : null}
+
+          {planStepReady && !offerWhoOpen ? (
             <div className="rt-plan-wrap" aria-busy={estimateLoading || undefined}>
             <WizardStepPlan
               calc={calc}
@@ -428,7 +477,7 @@ export function RepairProjectsNewWorkspace(_props: Props) {
                 <RepairProjectWizardOfferCard
                   creating={creating}
                   disabled={estimateLoading || !navigator}
-                  onCreate={flushAndCreate}
+                  onOpenOfferWho={openOfferWho}
                 />
               }
             />
@@ -514,13 +563,13 @@ export function RepairProjectsNewWorkspace(_props: Props) {
             />
           ) : null}
 
-          {state.error && !hideGlobalErrorForSegmentPreview ? (
+          {state.error && !hideGlobalErrorForSegmentPreview && !offerWhoOpen ? (
             <p className="field-error" role="alert">
               {state.error}
             </p>
           ) : null}
 
-          {state.step > 1 ? (
+          {state.step > 1 && !offerWhoOpen ? (
             <div className="rt-wizard-foot">
               <RtButton
                 type="button"

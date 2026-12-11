@@ -2,16 +2,20 @@
 
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
-import type { WizardCreateDestination } from "@/lib/repair-projects/wizard-create-flow";
-
 type SharedProps = {
   creating: boolean;
   disabled?: boolean;
-  onCreate: (destination: WizardCreateDestination) => void;
+  onCreate: (destination: import("@/lib/repair-projects/wizard-create-flow").WizardCreateDestination) => void;
+};
+
+type OfferCardProps = {
+  creating: boolean;
+  disabled?: boolean;
+  onOpenOfferWho: () => void;
 };
 
 /** Блок КП в rt-total-bar на шаге «Стоимость» — разметка как в прототипе partner/routes.js. */
-export function RepairProjectWizardOfferCard({ creating, disabled, onCreate }: SharedProps) {
+export function RepairProjectWizardOfferCard({ creating, disabled, onOpenOfferWho }: OfferCardProps) {
   return (
     <div className="rt-total-kp" data-testid="rt-offer-card">
       <small>Коммерческое предложение — лист с вашим логотипом, стоимостью и этапами</small>
@@ -20,7 +24,7 @@ export function RepairProjectWizardOfferCard({ creating, disabled, onCreate }: S
         variant="primary"
         data-testid="rt-offer-open"
         disabled={creating || disabled}
-        onClick={() => onCreate("offer")}
+        onClick={onOpenOfferWho}
       >
         <RtIconByName name="file-plus-2" />
         {creating ? "Создаём…" : "Сформировать КП"}
