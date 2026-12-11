@@ -13,6 +13,7 @@ export default defineConfig({
     include: [
       "src/lib/repair-projects/lifecycle-layout.e2e.test.ts",
       "src/lib/repair-projects/wizard-offer-who.e2e.test.ts",
+      "src/components/layout/messenger-cabinet-chrome.e2e.test.ts",
     ],
     exclude: [],
     environment: "node",

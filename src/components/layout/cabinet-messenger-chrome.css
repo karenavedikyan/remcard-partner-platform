@@ -1,0 +1,24 @@
+/*
+ * Telegram / MAX in-app WebView: sticky/fixed chrome is anchored to the layout viewport,
+ * which diverges from the visible viewport when the messenger UI overlaps the page.
+ * Applied only when html[data-messenger-in-app="1"] is set (boot script + useMessengerCabinetChrome).
+ */
+
+html[data-messenger-in-app="1"] [data-cabinet-sticky-topbar] {
+  position: relative;
+  top: auto;
+  z-index: auto;
+}
+
+html[data-messenger-in-app="1"] [data-cabinet-sticky-sidebar] {
+  position: relative;
+  top: auto;
+  max-height: none;
+  min-height: 0;
+  height: auto;
+}
+
+html[data-messenger-in-app="1"] [data-cabinet-mobile-bottom],
+html[data-messenger-in-app="1"] [data-cabinet-mobile-sheet] {
+  bottom: var(--cabinet-vv-layout-bottom, 0px);
+}
