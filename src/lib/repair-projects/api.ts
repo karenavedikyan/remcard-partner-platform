@@ -6,6 +6,7 @@ import {
   wizardClientLabel,
 } from "@/lib/repair-projects/wizard-mapper";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
+import { mapRepairProjectDetailResponse } from "@/lib/repair-projects/detail-mapper";
 import type {
   DeleteRepairProjectSubBody,
   PatchRepairProjectStageBody,
@@ -312,10 +313,11 @@ export async function fetchRepairProjectDetail(
   id: string,
   options?: { signal?: AbortSignal },
 ): Promise<RepairProjectDetailResponse> {
-  return remcardFetch<RepairProjectDetailResponse>(
+  const wire = await remcardFetch<unknown>(
     `/api/pro/repair-projects/${encodeURIComponent(id)}`,
     { signal: options?.signal },
   );
+  return mapRepairProjectDetailResponse(wire);
 }
 
 export async function patchRepairProject(

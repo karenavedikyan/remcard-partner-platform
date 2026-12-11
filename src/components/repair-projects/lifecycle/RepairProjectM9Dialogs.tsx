@@ -500,12 +500,14 @@ export function buildRepairProjectHeadMoreItems(input: {
       onClick: input.onArchive,
     });
   }
-  items.push({
-    key: "delete",
-    icon: "trash-2",
-    label: "Удалить",
-    testId: "rt-delete",
-    onClick: input.onDelete,
-  });
+  if (!input.inTrash) {
+    items.push({
+      key: "delete",
+      icon: "trash-2",
+      label: "Удалить",
+      testId: "rt-delete",
+      onClick: input.onDelete,
+    });
+  }
   return items;
 }

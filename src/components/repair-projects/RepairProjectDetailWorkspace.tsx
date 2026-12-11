@@ -145,7 +145,11 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
 
   useEffect(() => {
     if (viewParam !== "cust" || !data) return;
-    if (data.r.customer || !data.viewer.isLead) {
+    if (data.r.customer) {
+      router.replace(repairProjectPath(projectId, "team"), { scroll: false });
+      return;
+    }
+    if (!data.viewer.isLead) {
       router.replace(repairProjectPath(projectId, tab), { scroll: false });
     }
   }, [viewParam, data, projectId, tab, router]);

@@ -17,10 +17,15 @@ const fetchRepairProjectDetail = vi.fn();
 const fetchCalculatorRef = vi.fn();
 const fetchNavigatorRef = vi.fn();
 
+const patchRepairProject = vi.fn();
+const fetchWizardClients = vi.fn();
+
 vi.mock("@/lib/repair-projects/api", () => ({
   fetchRepairProjectDetail: (...args: unknown[]) => fetchRepairProjectDetail(...args),
   fetchCalculatorRef: () => fetchCalculatorRef(),
   fetchNavigatorRef: () => fetchNavigatorRef(),
+  patchRepairProject: (...args: unknown[]) => patchRepairProject(...args),
+  fetchWizardClients: () => fetchWizardClients(),
 }));
 
 const calcStub: RepairCalculatorRef = {
@@ -78,9 +83,12 @@ describe("RepairProjectDetailWorkspace", () => {
     fetchRepairProjectDetail.mockReset();
     fetchCalculatorRef.mockReset();
     fetchNavigatorRef.mockReset();
+    patchRepairProject.mockReset();
+    fetchWizardClients.mockReset();
     fetchRepairProjectDetail.mockResolvedValue(DETAIL_FIXTURE_ACTIVE);
     fetchCalculatorRef.mockResolvedValue(calcStub);
     fetchNavigatorRef.mockResolvedValue(navStub);
+    fetchWizardClients.mockResolvedValue([]);
   });
 
   it("renders overview blocks for active project fixture", async () => {
@@ -156,6 +164,31 @@ describe("RepairProjectDetailWorkspace", () => {
       "pr-copy",
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
+  });
+
+  it("after saving customer on view=cust opens team tab", async () => {
+    const withCustomer = {
+      ...DETAIL_FIXTURE_FRESH,
+      r: {
+        ...DETAIL_FIXTURE_FRESH.r,
+        customer: {
+          kind: "person" as const,
+          title: "Мария",
+          members: [{ name: "Мария", main: true, access: "Приглашение по ссылке" }],
+        },
+      },
+    };
+    patchRepairProject.mockResolvedValue(withCustomer);
+    fetchRepairProjectDetail.mockResolvedValue(DETAIL_FIXTURE_FRESH);
+    search = "view=cust";
+    const user = userEvent.setup();
+    render(<RepairProjectDetailWorkspace projectId="fresh-project" />);
+    await screen.findByTestId("rt-cust-view");
+    await user.click(screen.getByRole("button", { name: "Новый заказчик" }));
+    await user.type(screen.getAllByRole("textbox")[0]!, "Мария");
+    await user.click(screen.getByTestId("rt-cust-save"));
+    expect(patchRepairProject).toHaveBeenCalled();
+    expect(replace).toHaveBeenCalledWith("/projects/fresh-project?tab=team", { scroll: false });
   });
 
   it("switches to stages tab via router replace", async () => {
