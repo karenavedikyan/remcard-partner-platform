@@ -771,6 +771,12 @@
   .rt-planedit-sum{grid-template-columns:1fr;gap:var(--s2)}
 }
 
+/* Мастер: экран «Для какого заказчика КП?» (partner/routes.js offer-who) */
+.rt-offer-who{display:grid;gap:var(--s4);min-width:0}
+.rt-offer-who-head{display:grid;gap:var(--s3)}
+.rt-offer-who-head h3{margin:0;font-size:var(--text-lg)}
+.rt-offer-who .rt-wizard-foot{margin-top:var(--s2)}
+
 /* Шаг «Расчёт»: название проекта и карточка коммерческого предложения */
 .rt-plan-name{max-width:560px;font-size:var(--text-sm)}
 .rt-kpcard{display:flex;align-items:center;gap:var(--s4);padding:var(--s4);border:1px solid var(--accent);border-radius:12px;background:var(--tint);min-width:0}

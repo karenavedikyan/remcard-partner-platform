@@ -12,7 +12,7 @@ function renderInTotalBar(viewportWidth: number) {
         <small>Итоговая стоимость ремонта</small>
         <strong>900 000 ₽</strong>
       </div>
-      <RepairProjectWizardOfferCard creating={false} disabled={false} onCreate={vi.fn()} />
+      <RepairProjectWizardOfferCard creating={false} disabled={false} onOpenOfferWho={vi.fn()} />
     </div>,
   );
 }

@@ -10,7 +10,10 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["src/lib/repair-projects/lifecycle-layout.e2e.test.ts"],
+    include: [
+      "src/lib/repair-projects/lifecycle-layout.e2e.test.ts",
+      "src/lib/repair-projects/wizard-offer-who.e2e.test.ts",
+    ],
     exclude: [],
     environment: "node",
     testTimeout: 120_000,

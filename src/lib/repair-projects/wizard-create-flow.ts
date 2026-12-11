@@ -3,6 +3,7 @@ import { RemcardApiError } from "@/lib/api-client";
 import {
   buildCreatePayload,
   validateWizardCreate,
+  validateWizardOfferWho,
   validateWizardWorks,
 } from "@/lib/repair-projects/wizard-mapper";
 import { repairProjectAfterCreatePath, repairProjectOfferPath } from "@/lib/repair-projects/routes";
@@ -28,12 +29,21 @@ export function wizardCreateHref(projectId: string, destination: WizardCreateDes
   return `${repairProjectAfterCreatePath(projectId)}?created=${encodeURIComponent(name)}`;
 }
 
+export type WizardCreateOptions = {
+  /** Экран «Для какого заказчика КП?» на шаге «Стоимость». */
+  fromOfferWho?: boolean;
+};
+
 export function validateWizardProjectCreate(
   state: RepairWizardState,
   navigator: RepairNavigatorRef | null,
   calc: RepairCalculatorRef | null,
+  clients: WizardClientOption[] = [],
+  options?: WizardCreateOptions,
 ): string | null {
-  const customerError = validateWizardCreate(state);
+  const customerError = options?.fromOfferWho
+    ? validateWizardOfferWho(state, clients)
+    : validateWizardCreate(state);
   if (customerError) return customerError;
   if (!navigator || !calc) return WIZARD_CREATE_LOAD_ERROR;
   return validateWizardWorks(state, navigator, calc);
@@ -45,8 +55,15 @@ export async function runWizardCreateFlow(
   navigator: RepairNavigatorRef,
   clients: WizardClientOption[],
   destination: WizardCreateDestination,
+  options?: WizardCreateOptions,
 ): Promise<WizardCreateFlowResult> {
-  const validationError = validateWizardProjectCreate(state, navigator, calc);
+  const validationError = validateWizardProjectCreate(
+    state,
+    navigator,
+    calc,
+    clients,
+    options,
+  );
   if (validationError) return { ok: false, message: validationError };
 
   const clientLabel = clients.find((c) => c.appealId === state.clientAppealId)?.label ?? "";

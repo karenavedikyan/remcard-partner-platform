@@ -354,21 +354,46 @@ describe("RepairProjectsNewWorkspace", () => {
     vi.useRealTimers();
   });
 
-  it("creates project and opens offer from plan step", async () => {
+  it("opens offer-who from plan step and creates project with selected customer", async () => {
     render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
     await screen.findByTestId("rt-wizard");
     const user = userEvent.setup();
     await completeObjectQuestions(user);
     await waitFor(() => expect(screen.getByTestId("rt-wiz-plan")).toBeTruthy());
-    const offerCard = screen.getByTestId("rt-offer-card");
-    expect(offerCard.className).toBe("rt-total-kp");
-    expect(offerCard.querySelector("small")).toHaveTextContent(
-      "Коммерческое предложение — лист с вашим логотипом, стоимостью и этапами",
-    );
-    expect(offerCard.querySelector(".rt-ico")).toBeNull();
     await user.click(screen.getByTestId("rt-offer-open"));
+    expect(await screen.findByTestId("rt-offer-who")).toBeTruthy();
+    expect(screen.getByTestId("rt-cust-existing")).toHaveValue("");
+    await user.selectOptions(screen.getByTestId("rt-cust-existing"), "a1");
+    await user.click(screen.getByTestId("rt-offer-who-go"));
     await waitFor(() => expect(createRepairProject).toHaveBeenCalledTimes(1));
     expect(mockPush).toHaveBeenCalledWith("/projects/pr-1/offer");
+  });
+
+  it("offer-who: later mode creates without customer name", async () => {
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup();
+    await screen.findByTestId("rt-wizard");
+    await completeObjectQuestions(user);
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-plan")).toBeTruthy());
+    await user.click(screen.getByTestId("rt-offer-open"));
+    await user.click(screen.getByTestId("rt-cust-mode-later"));
+    await user.click(screen.getByTestId("rt-offer-who-go"));
+    await waitFor(() => expect(createRepairProject).toHaveBeenCalledTimes(1));
+  });
+
+  it("offer-who: new customer without name shows alert", async () => {
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup();
+    await screen.findByTestId("rt-wizard");
+    await completeObjectQuestions(user);
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-plan")).toBeTruthy());
+    await user.click(screen.getByTestId("rt-offer-open"));
+    await user.click(screen.getByTestId("rt-cust-mode-new"));
+    await user.click(screen.getByTestId("rt-offer-who-go"));
+    expect(createRepairProject).not.toHaveBeenCalled();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Укажите имя заказчика или выберите «Добавлю позже».",
+    );
   });
 
   it("shows 400 error from create and prevents duplicate POST on double click", async () => {

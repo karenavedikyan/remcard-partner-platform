@@ -301,6 +301,23 @@ export function validateWizardCreate(state: RepairWizardState): string | null {
   return null;
 }
 
+export const WIZARD_EXISTING_CLIENT_ERROR = "Выберите клиента из списка.";
+
+/** Шаг «Для какого заказчика КП?» — без молчаливого выбора первого клиента. */
+export function validateWizardOfferWho(
+  state: RepairWizardState,
+  clients: WizardClientOption[],
+): string | null {
+  const newErr = validateWizardCreate(state);
+  if (newErr) return newErr;
+  if (state.custMode === "existing") {
+    if (!state.clientAppealId || !clients.some((c) => c.appealId === state.clientAppealId)) {
+      return WIZARD_EXISTING_CLIENT_ERROR;
+    }
+  }
+  return null;
+}
+
 export function wizardStages(
   _obj: CalculatorObjectAnswers,
   navigator: RepairNavigatorRef,
