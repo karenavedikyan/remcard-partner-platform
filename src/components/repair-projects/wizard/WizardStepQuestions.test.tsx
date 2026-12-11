@@ -110,6 +110,45 @@ function renderSegmentQuestion(segmentComparison: RepairEstimateResponse | null)
   );
 }
 
+describe("WizardStepQuestions options custom item", () => {
+  it("hides custom validation until add attempt or input", async () => {
+    const calcWithOptions: RepairCalculatorRef = {
+      ...calc,
+      options: [{ id: "balc", label: "Балкон", perM2: 1000 }],
+    };
+    const state = freshWizardState();
+    state.obj.objectType = "apartment-new";
+    state.obj.scope = "full";
+    state.obj.city = "krasnodar";
+    state.obj.area = 64;
+    state.obj.rooms = 2;
+    state.obj.stage = "bare";
+    state.obj.segment = "comfort";
+    state.obj.customDraft = { label: "", sum: "", err: "Укажите название и сумму" };
+    const qIndex = visibleWizardQuestions(state.obj).findIndex((q) => q.id === "options");
+    render(
+      <WizardStepQuestions
+        calc={calcWithOptions}
+        obj={state.obj}
+        qIndex={qIndex}
+        estimatePreview={null}
+        segmentComparison={null}
+        wqAutoAfterPick={false}
+        onObjChange={vi.fn()}
+        onCustomChange={vi.fn()}
+        onNext={vi.fn()}
+        onPrev={vi.fn()}
+        onSkip={vi.fn()}
+        onSkipAll={vi.fn()}
+      />,
+    );
+    expect(screen.queryByTestId("rt-custom-err")).toBeNull();
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId("rt-custom-add"));
+    expect(screen.getByTestId("rt-custom-err")).toHaveTextContent("Укажите название и сумму");
+  });
+});
+
 describe("WizardStepQuestions segment level", () => {
   it("shows four comparison lines and no footer before level is chosen", () => {
     renderSegmentQuestion(comparisonEstimate);

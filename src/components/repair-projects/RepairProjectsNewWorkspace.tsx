@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { Panel } from "@/components/ui/Panel";
@@ -12,15 +11,12 @@ import { WizardStepPlan } from "@/components/repair-projects/wizard/WizardStepPl
 import { WizardStepQuestions } from "@/components/repair-projects/wizard/WizardStepQuestions";
 import { WizardStepStages } from "@/components/repair-projects/wizard/WizardStepStages";
 import {
-  createRepairProject,
   fetchCalculatorRef,
   fetchNavigatorRef,
   fetchWizardClients,
   postRepairEstimate,
 } from "@/lib/repair-projects/api";
-import { repairProjectAfterCreatePath } from "@/lib/repair-projects/routes";
 import {
-  buildCreatePayload,
   buildEstimateDepsKey,
   buildEstimateRequestByMode,
   defaultSpecializationKind,
@@ -30,12 +26,15 @@ import {
   presetWorks,
   shouldAutoAdvanceQuestion,
   isLatestEstimateSeq,
-  validateWizardCreate,
-  validateWizardWorks,
   visibleWizardQuestions,
   wizardStages,
   workFinishDateForWizard,
 } from "@/lib/repair-projects/wizard-mapper";
+import {
+  RepairProjectWizardCreateProjectButton,
+  RepairProjectWizardOfferCard,
+} from "@/components/repair-projects/wizard/RepairProjectWizardCreateAction";
+import { useRepairProjectWizardCreate } from "@/components/repair-projects/wizard/useRepairProjectWizardCreate";
 import type {
   RepairCalculatorRef,
   RepairEstimateResponse,
@@ -47,7 +46,6 @@ import { RemcardApiError } from "@/lib/api-client";
 
 const STEP_LABELS = ["Объект", "Расчёт", "Мои этапы", "Заказчик"];
 const LOAD_ERROR = "Не удалось загрузить данные мастера. Повторите позже.";
-const GENERIC_CREATE_ERROR = "Не удалось создать проект. Проверьте данные и повторите.";
 
 type Props = {
   pageEyebrow?: string;
@@ -84,13 +82,11 @@ function PlanStepSkeleton() {
 }
 
 export function RepairProjectsNewWorkspace(_props: Props) {
-  const router = useRouter();
   const [calc, setCalc] = useState<RepairCalculatorRef | null>(null);
   const [navigator, setNavigator] = useState<RepairNavigatorRef | null>(null);
   const [clients, setClients] = useState<WizardClientOption[]>([]);
   const [state, setState] = useState<RepairWizardState>(() => freshWizardState());
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
   const [estimateLoading, setEstimateLoading] = useState(false);
   const [segmentComparison, setSegmentComparison] =
     useState<RepairEstimateResponse | null>(null);
@@ -99,11 +95,22 @@ export function RepairProjectsNewWorkspace(_props: Props) {
   const estimateSeq = useRef(0);
   const estimateAbort = useRef<AbortController | null>(null);
   const manualQuestionNav = useRef(false);
-  const createInFlight = useRef(false);
   const wizardRef = useRef<HTMLElement | null>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
   useRepairProjectsSectionScroll(state.step, state.q);
+
+  const setWizardError = useCallback((message: string) => {
+    setState((s) => ({ ...s, error: message }));
+  }, []);
+
+  const { creating, createProject } = useRepairProjectWizardCreate({
+    getState: () => stateRef.current,
+    setError: setWizardError,
+    calc,
+    navigator,
+    clients,
+  });
 
   const loadRefs = useCallback(async () => {
     setLoadError(null);
@@ -237,42 +244,9 @@ export function RepairProjectsNewWorkspace(_props: Props) {
     setState((s) => ({ ...s, step: 2, error: "" }));
   };
 
-  const handleCreate = async () => {
-    if (createInFlight.current || creating) return;
-    const validationError = validateWizardCreate(state);
-    if (validationError) {
-      setState((s) => ({ ...s, error: validationError }));
-      return;
-    }
-    if (!navigator) {
-      setState((s) => ({ ...s, error: LOAD_ERROR }));
-      return;
-    }
-    const worksError = validateWizardWorks(state, navigator, calc!);
-    if (worksError) {
-      setState((s) => ({ ...s, error: worksError }));
-      return;
-    }
-    createInFlight.current = true;
-    setCreating(true);
-    setState((s) => ({ ...s, error: "" }));
-    try {
-      const clientLabel =
-        clients.find((c) => c.appealId === state.clientAppealId)?.label ?? "";
-      const payload = buildCreatePayload(state, calc!, navigator, clientLabel);
-      const created = await createRepairProject(payload);
-      const href = `${repairProjectAfterCreatePath(created.id)}?created=${encodeURIComponent(created.name)}`;
-      router.push(href);
-    } catch (caught) {
-      createInFlight.current = false;
-      const message =
-        caught instanceof RemcardApiError && caught.status === 400
-          ? caught.message || GENERIC_CREATE_ERROR
-          : GENERIC_CREATE_ERROR;
-      setState((s) => ({ ...s, error: message }));
-    } finally {
-      setCreating(false);
-    }
+  const flushAndCreate = (destination: Parameters<typeof createProject>[0]) => {
+    flushFocusedInput();
+    void createProject(destination);
   };
 
   if (loadError) {
@@ -450,6 +424,13 @@ export function RepairProjectsNewWorkspace(_props: Props) {
               onCondDraftChange={(condDraft) => setState((s) => ({ ...s, condDraft }))}
               onExclOpen={(exclOpen) => setState((s) => ({ ...s, exclOpen }))}
               onExclDraftChange={(exclDraft) => setState((s) => ({ ...s, exclDraft }))}
+              offerCard={
+                <RepairProjectWizardOfferCard
+                  creating={creating}
+                  disabled={estimateLoading || !navigator}
+                  onCreate={flushAndCreate}
+                />
+              }
             />
             </div>
           ) : null}
@@ -568,15 +549,11 @@ export function RepairProjectsNewWorkspace(_props: Props) {
                   {state.step === 2 ? "Дальше: мои этапы" : "Дальше"}
                 </RtButton>
               ) : (
-                <RtButton
-                  type="button"
-                  variant="primary"
-                  data-testid="rt-wiz-create"
-                  disabled={creating || works.size === 0}
-                  onClick={() => void handleCreate()}
-                >
-                  {creating ? "Создаём…" : "Создать проект"}
-                </RtButton>
+                <RepairProjectWizardCreateProjectButton
+                  creating={creating}
+                  disabled={works.size === 0}
+                  onCreate={flushAndCreate}
+                />
               )}
             </div>
           ) : null}

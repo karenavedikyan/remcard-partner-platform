@@ -354,6 +354,17 @@ describe("RepairProjectsNewWorkspace", () => {
     vi.useRealTimers();
   });
 
+  it("creates project and opens offer from plan step", async () => {
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    await screen.findByTestId("rt-wizard");
+    const user = userEvent.setup();
+    await completeObjectQuestions(user);
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-plan")).toBeTruthy());
+    await user.click(screen.getByTestId("rt-offer-open"));
+    await waitFor(() => expect(createRepairProject).toHaveBeenCalledTimes(1));
+    expect(mockPush).toHaveBeenCalledWith("/projects/pr-1/offer");
+  });
+
   it("shows 400 error from create and prevents duplicate POST on double click", async () => {
     let rejectCreate!: (reason: unknown) => void;
     createRepairProject.mockImplementation(
