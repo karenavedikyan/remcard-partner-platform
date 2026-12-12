@@ -341,7 +341,7 @@ function draftRow(w) {
   return `<div class="notice rt-note rt-draft" data-testid="rt-draft-row">${ic("file-pen-line")}<span><b>Черновик: ${esc(name)}</b> · не завершён${o ? ` · КП № ${esc(o.num)}, ${esc(OFFER_STATUS[o.status][0].toLowerCase())}` : ""}. Продолжите с шага «${esc(["Объект", "Расчёт", "Мои этапы", "Заказчик"][Math.max(0, Math.min(3, w.step - 1))])}».</span><span class="row">${btn("Продолжить", "draft-resume", "primary rt-btn-sm", 'data-testid="rt-draft-resume"')}${btn("Удалить черновик", "draft-del", "rt-btn-sm ghost", 'data-testid="rt-draft-del"')}</span></div>`;
 }
 function renderList(s) {
-  if (!s.routes.length) return renderOnboarding();
+  if (!s.routes.length) return `${s.draft ? draftRow(s.draft) : ""}${renderOnboarding()}`;
   const myMove = (r) => r.state !== "done" && routeActions(r).some((x) => !x.wait);
   const live = s.routes.filter((r) => !r.archived && !r.deleted), arch = s.routes.filter((r) => r.archived && !r.deleted), bin = s.routes.filter((r) => r.deleted);
   const counts = { all: live.length, action: live.filter(myMove).length, active: live.filter((r) => r.state !== "done").length, done: live.filter((r) => r.state === "done").length, archive: arch.length, trash: bin.length };
@@ -1231,7 +1231,7 @@ function renderWizard(s, key) {
   if (w.sub === "offer" && w.step === 2) return offerScreen(s, key);
   if (w.sub === "offer-who" && w.step === 2) return `${back("Расчёт", "offer-who-close")}
   <section class="panel stack rt-wizard rt-wizard-sub" data-testid="rt-offer-who"><div class="rt-wizard-head"><h2 tabindex="-1">Для какого заказчика КП?</h2></div>
-    <p class="small">Имя заказчика будет на листе предложения. Проект создастся вместе с КП, заказчика потом можно сменить на вкладке «Команда».</p>
+    <p class="small">Имя заказчика будет на листе предложения. КП сохранится в черновике проекта — заказчика можно сменить на шаге «Заказчик».</p>
     ${custBlock(w)}${w.error ? `<p class="field-error rt-err" role="alert" data-rt-err>${esc(w.error)}</p>` : ""}
     <div class="rt-wizard-foot">${btn("Назад", "offer-who-close")}${btn(`${ic("file-plus-2")} Сформировать КП`, "offer-who-go", "primary", 'data-testid="rt-offer-who-go"')}</div>
   </section>`;
