@@ -17,6 +17,12 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams("tab=tasks"),
 }));
 
+const fetchRepairProjectWizardDraft = vi.fn();
+
+vi.mock("@/lib/repair-projects/draft-api", () => ({
+  fetchRepairProjectWizardDraft: (...args: unknown[]) => fetchRepairProjectWizardDraft(...args),
+}));
+
 const fetchRepairProjectDetail = vi.fn();
 const fetchNavigatorRef = vi.fn();
 
@@ -39,6 +45,7 @@ describe("RepairProjectStageWorkspace", () => {
   beforeEach(() => {
     window.scrollTo = vi.fn() as typeof window.scrollTo;
     replace.mockReset();
+    fetchRepairProjectWizardDraft.mockReset();
     fetchRepairProjectDetail.mockReset();
     fetchNavigatorRef.mockReset();
     fetchRepairProjectDetail.mockResolvedValue(DETAIL_FIXTURE_STAGE_TASKS);
@@ -150,5 +157,16 @@ describe("RepairProjectStageWorkspace", () => {
     await waitFor(() => expect(patchMock).toHaveBeenCalled());
     await waitFor(() => expect(screen.getByText("Сервер недоступен")).toBeInTheDocument());
     expect(screen.queryByText("План по задаче сохранён.")).not.toBeInTheDocument();
+  });
+
+  it("does not GET drafts/:id when loading a regular project stage", async () => {
+    render(
+      <RepairProjectStageWorkspace
+        projectId={DETAIL_FIXTURE_STAGE_TASKS.r.id}
+        stageL1Id="L1-0"
+      />,
+    );
+    await screen.findAllByTestId("rt-task-row");
+    expect(fetchRepairProjectWizardDraft).not.toHaveBeenCalled();
   });
 });

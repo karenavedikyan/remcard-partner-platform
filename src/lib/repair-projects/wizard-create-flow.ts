@@ -1,4 +1,5 @@
 import { createRepairProject } from "@/lib/repair-projects/api";
+import { postWizardOfferFromMaster } from "@/lib/repair-projects/draft-api";
 import { RemcardApiError } from "@/lib/api-client";
 import {
   buildCreatePayload,
@@ -6,6 +7,7 @@ import {
   validateWizardOfferWho,
   validateWizardWorks,
 } from "@/lib/repair-projects/wizard-mapper";
+import { wizardSnapshotFromState } from "@/lib/repair-projects/wizard-draft-serialize";
 import { repairProjectAfterCreatePath, repairProjectOfferPath } from "@/lib/repair-projects/routes";
 import type {
   RepairCalculatorRef,
@@ -41,9 +43,13 @@ export function validateWizardProjectCreate(
   clients: WizardClientOption[] = [],
   options?: WizardCreateOptions,
 ): string | null {
-  const customerError = options?.fromOfferWho
-    ? validateWizardOfferWho(state, clients)
-    : validateWizardCreate(state);
+  if (options?.fromOfferWho) {
+    const customerError = validateWizardOfferWho(state, clients);
+    if (customerError) return customerError;
+    if (!navigator || !calc) return WIZARD_CREATE_LOAD_ERROR;
+    return null;
+  }
+  const customerError = validateWizardCreate(state);
   if (customerError) return customerError;
   if (!navigator || !calc) return WIZARD_CREATE_LOAD_ERROR;
   return validateWizardWorks(state, navigator, calc);
@@ -68,7 +74,38 @@ export async function runWizardCreateFlow(
 
   const clientLabel = clients.find((c) => c.appealId === state.clientAppealId)?.label ?? "";
   const payload = buildCreatePayload(state, calc, navigator, clientLabel);
+  const wizard = wizardSnapshotFromState(state);
+
   try {
+    if (destination === "offer" && options?.fromOfferWho) {
+      const wire = await postWizardOfferFromMaster({
+        draftProjectId: state.draftProjectId ?? undefined,
+        create: payload,
+        wizard,
+      });
+      const name = payload.name ?? wire.projectId;
+      return {
+        ok: true,
+        projectId: wire.projectId,
+        projectName: name,
+        href: wizardCreateHref(wire.projectId, "offer", name),
+      };
+    }
+
+    if (state.draftProjectId && destination === "project") {
+      const created = await createRepairProject({
+        ...payload,
+        draftProjectId: state.draftProjectId,
+      });
+      const name = created.name ?? payload.name ?? "Проект";
+      return {
+        ok: true,
+        projectId: created.id,
+        projectName: name,
+        href: wizardCreateHref(created.id, "project", name),
+      };
+    }
+
     const created = await createRepairProject(payload);
     const name = created.name ?? payload.name ?? "Проект";
     return {

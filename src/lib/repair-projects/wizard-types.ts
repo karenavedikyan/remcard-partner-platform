@@ -234,6 +234,8 @@ export type WizardClientOption = {
 };
 
 export type RepairWizardState = {
+  /** Черновик на сервере после «Сформировать КП» или resume из списка. */
+  draftProjectId: string | null;
   step: 1 | 2 | 3 | 4;
   q: number;
   obj: CalculatorObjectAnswers;
@@ -264,7 +266,7 @@ export type RepairWizardState = {
 };
 
 export type RepairProjectCustomerPayload = {
-  mode: "existing" | "new";
+  mode: "existing" | "new" | "later";
   kind?: WizardCustomerKind;
   title?: string;
   members?: Array<{ name: string; main?: boolean }>;
@@ -281,6 +283,8 @@ export type CreateRepairProjectBody = {
   workStartDate?: string;
   workFinishDate?: string;
   customer?: RepairProjectCustomerPayload;
+  /** Завершение черновика мастера — тот же проект, ответ 200. */
+  draftProjectId?: string;
 };
 
 /** PATCH /api/pro/repair-projects/:id — заказчик, адрес и сроки (nav-m1). */

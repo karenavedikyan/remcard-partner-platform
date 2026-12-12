@@ -31,8 +31,19 @@ export type RepairProjectCard = {
   pendingTransfer?: import("@/lib/repair-projects/transfer-types").RepairProjectPendingTransfer | null;
 };
 
+export type RepairProjectDraftListItem = {
+  id: string;
+  title: string;
+  offerId: string;
+  wizard: { step: number };
+  updatedAt: string;
+  offerNumber?: string | null;
+  offerStatus?: string | null;
+};
+
 export type RepairProjectListResponse = {
   projects: RepairProjectCard[];
+  drafts?: RepairProjectDraftListItem[];
   counts: {
     all: number;
     action: number;

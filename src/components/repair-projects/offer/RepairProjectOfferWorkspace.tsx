@@ -47,7 +47,10 @@ import type {
   RepairProjectOfferProfile,
   RepairProjectOfferResponse,
 } from "@/lib/repair-projects/offer-types";
-import { repairProjectPath } from "@/lib/repair-projects/routes";
+import { RepairProjectOfferDraftPanel } from "@/components/repair-projects/offer/RepairProjectOfferDraftPanel";
+import { RepairProjectOfferDraftCustomer } from "@/components/repair-projects/offer/RepairProjectOfferDraftCustomer";
+import { resolveWizardDraftActive } from "@/lib/repair-projects/wizard-draft-detect";
+import { repairProjectNewWizardPath, repairProjectPath } from "@/lib/repair-projects/routes";
 import type { AuthMeResponse } from "@/lib/types";
 
 type Props = {
@@ -77,6 +80,7 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
     err: "",
   });
   const [busy, setBusy] = useState(false);
+  const [wizardDraftActive, setWizardDraftActive] = useState(false);
   const sheetRef = useRef<HTMLElement | null>(null);
   const patchSeq = useRef(0);
 
@@ -91,6 +95,7 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
     setData(offer);
     setProfile(prof);
     setMe(auth);
+    setWizardDraftActive(resolveWizardDraftActive({ detail: d, offer }));
     try {
       const est = await postRepairEstimate(buildEstimateRequestFromRoute(d.r));
       setObjectSummary(est.objectSummary);
@@ -232,9 +237,15 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
   return (
   <div className="stack rt-section" data-rt-view="offer" data-testid="rt-offer-page">
     <RepairProjectSay>{sayMessage}</RepairProjectSay>
-    <Link href={repairProjectPath(projectId)} className="linkbtn rt-back" data-testid="rt-offer-back">
+    <Link
+      href={
+        wizardDraftActive ? repairProjectNewWizardPath(projectId) : repairProjectPath(projectId)
+      }
+      className="linkbtn rt-back"
+      data-testid="rt-offer-back"
+    >
       <RtIconByName name="arrow-left" />
-      {r.name}
+      {wizardDraftActive ? "Расчёт" : r.name}
     </Link>
 
     <section
@@ -270,15 +281,26 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
         ) : (
           <section className="panel stack rt-offer-set" data-testid="rt-offer-set">
             <h3>Что в предложении</h3>
-            <div className="rt-offer-to">
-              <small>Кому</small>
-              <strong>{customerTitle || "Заказчик не добавлен"}</strong>
-              <small>
-                {customerTitle
-                  ? "Заказчик проекта."
-                  : "Добавьте заказчика на вкладке «Команда» — его имя появится в предложении."}
-              </small>
-            </div>
+            {wizardDraftActive ? (
+              <RepairProjectOfferDraftCustomer
+                projectId={projectId}
+                onSaved={async () => {
+                  const d = await fetchRepairProjectDetail(projectId);
+                  setDetail(d);
+                }}
+                onError={setSayMessage}
+              />
+            ) : (
+              <div className="rt-offer-to">
+                <small>Кому</small>
+                <strong>{customerTitle || "Заказчик не добавлен"}</strong>
+                <small>
+                  {customerTitle
+                    ? "Заказчик проекта."
+                    : "Добавьте заказчика на вкладке «Команда» — его имя появится в предложении."}
+                </small>
+              </div>
+            )}
             <label className="field">
               Имя на листе
               <input
@@ -785,6 +807,8 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
               <RtIconByName name="eye" />
               Как увидит заказчик
             </RtButton>
+
+            {wizardDraftActive ? <RepairProjectOfferDraftPanel projectId={projectId} /> : null}
 
             {(offer.eventLog ?? []).length ? (
               <ul className="rt-offer-log" data-testid="rt-offer-log">
