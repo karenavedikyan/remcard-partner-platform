@@ -2,6 +2,8 @@
 .wm {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .wm > .wmOpt + .wmFold + .wmOpt {
@@ -20,6 +22,7 @@
 
 .wmFold > .wmFoldIn {
   min-height: 0;
+  min-width: 0;
   overflow: hidden;
   visibility: hidden;
   opacity: 0;
@@ -117,6 +120,10 @@
   border-radius: 12px;
   background: var(--offset, rgba(127, 127, 127, 0.09));
   min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: clip;
 }
 
 .wmDetails summary {
@@ -130,6 +137,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .wmTags {
@@ -149,6 +160,9 @@
   gap: 8px;
   align-items: center;
   justify-content: space-between;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .wmSearch {
@@ -167,8 +181,21 @@
 .wmChip {
   position: relative;
   cursor: pointer;
+  display: flex;
   max-width: 100%;
   min-width: 0;
+  flex: 0 1 auto;
+}
+
+.wmChip[data-wm-pending] {
+  flex: 1 1 100%;
+  width: 100%;
+  max-width: 100%;
+}
+
+.wmChip[data-wm-pending] > span {
+  flex: 1;
+  width: 100%;
 }
 
 .wmChip input {
@@ -179,7 +206,7 @@
   cursor: pointer;
 }
 
-.wmChip span {
+.wmChip > span {
   transition:
     background-color 0.14s ease,
     border-color 0.14s ease,
@@ -194,11 +221,14 @@
   font-size: 0.88rem;
   font-weight: 600;
   box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .wmChipLabelRow {
   gap: 6px;
   flex-wrap: nowrap;
+  width: 100%;
   max-width: 100%;
 }
 
@@ -211,6 +241,7 @@
 }
 
 .wmChipPending {
+  display: inline;
   font-size: 12px;
   font-weight: 400;
   line-height: 1.2;
@@ -234,6 +265,9 @@
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .wmOwn input {
