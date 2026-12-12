@@ -40,6 +40,8 @@ describe("WizardStepOfferWho", () => {
     expect(screen.getByTestId("rt-offer-who-go")).toHaveTextContent("Сформировать КП");
     expect(screen.getByTestId("rt-cust-existing")).toHaveValue("");
     expect(screen.getByRole("option", { name: "Выберите клиента" })).toBeTruthy();
+    expect(screen.getByText(/КП сохранится в черновике проекта/)).toBeTruthy();
+    expect(screen.queryByText(/Проект создастся вместе с КП/)).toBeNull();
   });
 
   it("shows new-customer validation error with role=alert", async () => {

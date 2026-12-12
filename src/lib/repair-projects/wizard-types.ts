@@ -266,7 +266,7 @@ export type RepairWizardState = {
 };
 
 export type RepairProjectCustomerPayload = {
-  mode: "existing" | "new";
+  mode: "existing" | "new" | "later";
   kind?: WizardCustomerKind;
   title?: string;
   members?: Array<{ name: string; main?: boolean }>;

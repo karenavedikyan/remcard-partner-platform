@@ -134,6 +134,9 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
   const allSelected = filtered.length > 0 && selectedShown.length === filtered.length;
 
   const emptyAll = loadState === "loaded" && !demoPreview && projects.length === 0 && listScope === "active";
+  const showListChrome = loadState === "loaded" && (showDemoList || !emptyAll);
+  const showDraftsAboveEmpty =
+    loadState === "loaded" && showDraftRows && emptyAll && listScope === "active";
 
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -248,11 +251,23 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
         </Panel>
       ) : null}
 
+      {showDraftsAboveEmpty
+        ? drafts.map((draft) => (
+            <RepairProjectDraftRow
+              key={draft.id}
+              draft={draft}
+              busy={busy}
+              onResume={(id) => router.push(repairProjectNewWizardPath(id))}
+              onDelete={(id) => void deleteDraft(id)}
+            />
+          ))
+        : null}
+
       {loadState === "loaded" && emptyAll ? (
         <RepairProjectsOnboarding onDemo={() => setDemoPreview(true)} />
       ) : null}
 
-      {loadState === "loaded" && (showDemoList || !emptyAll) ? (
+      {showListChrome ? (
         <>
           <div className="rt-toolbar rt-listbar">
             <div className="rt-chips" role="group" aria-label="Фильтр проектов">

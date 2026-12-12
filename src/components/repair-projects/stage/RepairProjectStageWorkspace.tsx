@@ -16,6 +16,8 @@ import { RepairProjectStageTabs } from "@/components/repair-projects/stage/Repai
 import { RepairProjectStageTasksPanel } from "@/components/repair-projects/stage/RepairProjectStageTasksPanel";
 import { useRepairProjectMutations } from "@/components/repair-projects/stage/useRepairProjectMutations";
 import { RemcardApiError } from "@/lib/api-client";
+import { repairProjectNewWizardPath } from "@/lib/repair-projects/routes";
+import { probeWizardDraftProject, wizardDraftFromDetail } from "@/lib/repair-projects/wizard-draft-detect";
 import {
   fetchNavigatorRef,
   fetchRepairProjectDetail,
@@ -171,6 +173,10 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
     abortRef.current = ac;
     try {
       const detail = await fetchRepairProjectDetail(projectId, { signal: ac.signal });
+      if (wizardDraftFromDetail(detail) || (await probeWizardDraftProject(projectId))) {
+        router.replace(repairProjectNewWizardPath(projectId));
+        return;
+      }
       const roomType =
         detail.r.roomScope === "room" ? detail.r.roomType : null;
       const nav = await fetchNavigatorRef(detail.r.obj.objectType, roomType);
@@ -195,7 +201,7 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
     } finally {
       setInitialLoad(false);
     }
-  }, [projectId]);
+  }, [projectId, router]);
 
   const setTab = useCallback(
     (next: RepairProjectStageTab) => {

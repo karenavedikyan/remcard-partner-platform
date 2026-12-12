@@ -2,6 +2,11 @@ import type { ReactNode } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { RepairProjectOfferWorkspace } from "@/components/repair-projects/offer/RepairProjectOfferWorkspace";
+import {
+  BACKEND_GET_DETAIL_WIRE_WITHOUT_FLAGS,
+  BACKEND_GET_OFFER_WIRE,
+  BACKEND_WIZARD_DRAFT_ID,
+} from "@/lib/repair-projects/backend-draft-wire.fixtures";
 import { DETAIL_FIXTURE_ACTIVE } from "@/lib/repair-projects/detail-fixtures";
 import type {
   RepairProjectOfferProfile,
@@ -10,6 +15,10 @@ import type {
   RepairProjectOfferSheet,
 } from "@/lib/repair-projects/offer-types";
 import "@/components/repair-projects/repair-projects.global.css";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}));
 
 vi.mock("next/link", () => ({
   default: ({
@@ -30,6 +39,12 @@ vi.mock("next/link", () => ({
 
 vi.mock("@/components/ui/CopyButton", () => ({
   CopyButton: () => null,
+}));
+
+const fetchRepairProjectWizardDraft = vi.fn();
+
+vi.mock("@/lib/repair-projects/draft-api", () => ({
+  fetchRepairProjectWizardDraft: (...args: unknown[]) => fetchRepairProjectWizardDraft(...args),
 }));
 
 const fetchRepairProjectDetail = vi.fn();
@@ -169,7 +184,9 @@ function offerResponse(overrides: Partial<RepairProjectOfferDto> = {}): RepairPr
 
 describe("RepairProjectOfferWorkspace", () => {
   beforeEach(() => {
+    fetchRepairProjectWizardDraft.mockRejectedValue(new Error("NOT_FOUND"));
     fetchRepairProjectDetail.mockResolvedValue(DETAIL_FIXTURE_ACTIVE);
+    fetchRepairProjectOffer.mockResolvedValue(offerResponse());
     fetchRepairProjectOfferProfile.mockResolvedValue(profileStub);
     postRepairEstimate.mockResolvedValue({ objectSummary: "Квартира, 60 м²" });
     remcardFetch.mockResolvedValue({
@@ -209,11 +226,31 @@ describe("RepairProjectOfferWorkspace", () => {
   });
 
   it("back link leads to project with project name", async () => {
-    fetchRepairProjectOffer.mockResolvedValue(offerResponse());
     render(<RepairProjectOfferWorkspace projectId={DETAIL_FIXTURE_ACTIVE.r.id} />);
     await waitFor(() => expect(screen.getByTestId("rt-offer-back")).toBeTruthy());
     const back = screen.getByTestId("rt-offer-back");
     expect(back.getAttribute("href")).toBe(`/projects/${DETAIL_FIXTURE_ACTIVE.r.id}`);
     expect(back.textContent).toContain(DETAIL_FIXTURE_ACTIVE.r.name);
+  });
+
+  it("shows draft panel when backend has no flags but GET drafts/:id succeeds", async () => {
+    fetchRepairProjectDetail.mockResolvedValue(BACKEND_GET_DETAIL_WIRE_WITHOUT_FLAGS);
+    fetchRepairProjectOffer.mockResolvedValue(BACKEND_GET_OFFER_WIRE);
+    fetchRepairProjectWizardDraft.mockResolvedValue({
+      projectId: BACKEND_WIZARD_DRAFT_ID,
+      wizard: { step: 2, answers: {} },
+    });
+    render(<RepairProjectOfferWorkspace projectId={BACKEND_WIZARD_DRAFT_ID} />);
+    await waitFor(() => expect(screen.getByTestId("rt-offer-draft-note")).toBeTruthy());
+    expect(screen.getByTestId("rt-offer-continue")).toHaveTextContent("Продолжить: мои этапы");
+    const back = screen.getByTestId("rt-offer-back");
+    expect(back.getAttribute("href")).toBe(`/projects/new?draft=${BACKEND_WIZARD_DRAFT_ID}`);
+    expect(back.textContent).toContain("Расчёт");
+  });
+
+  it("hides draft panel for finished project without drafts/:id", async () => {
+    render(<RepairProjectOfferWorkspace projectId={DETAIL_FIXTURE_ACTIVE.r.id} />);
+    await waitFor(() => expect(screen.getByTestId("rt-offer")).toBeTruthy());
+    expect(screen.queryByTestId("rt-offer-draft-note")).toBeNull();
   });
 });

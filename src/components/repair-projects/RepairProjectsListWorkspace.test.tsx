@@ -243,6 +243,28 @@ describe("RepairProjectsListWorkspace", () => {
     expect(screen.queryByTestId("rt-import")).toBeNull();
   });
 
+  it("shows draft row above empty onboarding when only draft exists", async () => {
+    fetchRepairProjects.mockResolvedValue({
+      counts: { all: 0, action: 0, active: 0, done: 0, archive: 0, trash: 0 },
+      projects: [],
+      drafts: [
+        {
+          id: "dr-only",
+          title: "Черновик только КП",
+          offerId: "off-1",
+          offerNumber: "КП-001",
+          offerStatus: "draft",
+          wizard: { step: 2 },
+          updatedAt: "2026-12-12T10:00:00.000Z",
+        },
+      ],
+    });
+    renderWorkspace();
+    expect(await screen.findByTestId("rt-draft-row")).toBeTruthy();
+    expect(screen.getByTestId("rt-empty")).toBeTruthy();
+    expect(screen.queryByTestId("rt-list")).toBeNull();
+  });
+
   it("shows empty filter message", async () => {
     fetchRepairProjects.mockResolvedValue({
       counts: { all: 1, action: 0, active: 0, done: 1, archive: 0, trash: 0 },

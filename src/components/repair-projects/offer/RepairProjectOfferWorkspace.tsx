@@ -48,7 +48,8 @@ import type {
   RepairProjectOfferResponse,
 } from "@/lib/repair-projects/offer-types";
 import { RepairProjectOfferDraftPanel } from "@/components/repair-projects/offer/RepairProjectOfferDraftPanel";
-import { repairProjectPath } from "@/lib/repair-projects/routes";
+import { resolveWizardDraftActive } from "@/lib/repair-projects/wizard-draft-detect";
+import { repairProjectNewWizardPath, repairProjectPath } from "@/lib/repair-projects/routes";
 import type { AuthMeResponse } from "@/lib/types";
 
 type Props = {
@@ -78,6 +79,7 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
     err: "",
   });
   const [busy, setBusy] = useState(false);
+  const [wizardDraftActive, setWizardDraftActive] = useState(false);
   const sheetRef = useRef<HTMLElement | null>(null);
   const patchSeq = useRef(0);
 
@@ -92,6 +94,7 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
     setData(offer);
     setProfile(prof);
     setMe(auth);
+    setWizardDraftActive(await resolveWizardDraftActive(projectId, { detail: d, offer }));
     try {
       const est = await postRepairEstimate(buildEstimateRequestFromRoute(d.r));
       setObjectSummary(est.objectSummary);
@@ -233,9 +236,15 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
   return (
   <div className="stack rt-section" data-rt-view="offer" data-testid="rt-offer-page">
     <RepairProjectSay>{sayMessage}</RepairProjectSay>
-    <Link href={repairProjectPath(projectId)} className="linkbtn rt-back" data-testid="rt-offer-back">
+    <Link
+      href={
+        wizardDraftActive ? repairProjectNewWizardPath(projectId) : repairProjectPath(projectId)
+      }
+      className="linkbtn rt-back"
+      data-testid="rt-offer-back"
+    >
       <RtIconByName name="arrow-left" />
-      {r.name}
+      {wizardDraftActive ? "Расчёт" : r.name}
     </Link>
 
     <section
@@ -787,9 +796,7 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
               Как увидит заказчик
             </RtButton>
 
-            {detail?.r.wizardIncomplete || data?.wizardDraft ? (
-              <RepairProjectOfferDraftPanel projectId={projectId} />
-            ) : null}
+            {wizardDraftActive ? <RepairProjectOfferDraftPanel projectId={projectId} /> : null}
 
             {(offer.eventLog ?? []).length ? (
               <ul className="rt-offer-log" data-testid="rt-offer-log">

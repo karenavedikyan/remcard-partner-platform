@@ -57,7 +57,6 @@ vi.mock("@/lib/api-client", async (importOriginal) => {
           wizard: { step: number; answers: Record<string, unknown> };
           customer?: { mode: string };
         };
-        expect(body.customer?.mode).not.toBe("later");
         const id = body.draftProjectId ?? `dr-${store.drafts.size + 1}`;
         const existing = store.drafts.get(id);
         const offerId = existing?.offerId ?? `off-${id}`;

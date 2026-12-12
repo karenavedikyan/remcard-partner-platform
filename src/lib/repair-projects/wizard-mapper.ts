@@ -309,13 +309,14 @@ export function validateWizardOfferWho(
   state: RepairWizardState,
   clients: WizardClientOption[],
 ): string | null {
-  const newErr = validateWizardCreate(state);
-  if (newErr) return newErr;
+  if (state.custMode === "later") return null;
   if (state.custMode === "existing") {
     if (!state.clientAppealId || !clients.some((c) => c.appealId === state.clientAppealId)) {
       return WIZARD_EXISTING_CLIENT_ERROR;
     }
+    return null;
   }
+  if (state.custMode === "new") return validateWizardCreate(state);
   return null;
 }
 
@@ -462,6 +463,9 @@ export function buildCustomerPayload(
   >,
   clientLabel: string,
 ): RepairProjectCustomerPayload | undefined {
+  if (fields.custMode === "later") {
+    return { mode: "later" };
+  }
   if (fields.custMode === "new") {
     const members = fields.members
       .map((m) => ({ name: m.name.trim(), main: m.main }))
