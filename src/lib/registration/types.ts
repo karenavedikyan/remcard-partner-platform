@@ -1,3 +1,5 @@
+import type { WorkModeUiSnapshot } from "@/lib/work-mode-picker";
+
 /** Registration entry kinds (specialist = MASTER in backend). */
 export type RegistrationKind =
   | "agent"
@@ -44,6 +46,8 @@ export type RegistrationDraftFields = {
   productCategoryIds?: string[];
   /** Working-profile service specializations; persisted after join finish. */
   serviceSpecializationIds?: string[];
+  /** Состояние WorkModePicker (kindsOpen, pending proposals) — не выводится из ids. */
+  workModeUiSnapshot?: WorkModeUiSnapshot;
 };
 
 export type RegistrationDraft = {

@@ -63,6 +63,12 @@ import {
 } from "./ProfileCabinetAccessContext";
 import type { ProfileCabinetAccess } from "@/lib/profile-cabinet-access";
 import { ProfileDirectionsPicker } from "./ProfileDirectionsPicker";
+import {
+  WorkModePicker,
+  type WorkModePickerHandle,
+} from "@/components/work-mode/WorkModePicker";
+import { fetchPartnerTaxonomy } from "@/lib/partner-taxonomy";
+import type { PartnerTaxonomyResponse } from "@/lib/types";
 import { AgentProfileSection } from "./agent/AgentProfileSection";
 import { SpecialistProfileSection } from "./specialist/SpecialistProfileSection";
 import { BusinessProfileSection } from "./business/BusinessProfileSection";
@@ -256,6 +262,10 @@ function ProfileEditorInner({
   const [partnerActivities, setPartnerActivities] = useState<string[]>(
     user.partnerActivities ?? [],
   );
+  const [masterWorkModeTaxonomy, setMasterWorkModeTaxonomy] =
+    useState<PartnerTaxonomyResponse | null>(null);
+  const workModeRef = useRef<WorkModePickerHandle>(null);
+  const [workModeShowValidation, setWorkModeShowValidation] = useState(false);
   const [specialistR06Gate, setSpecialistR06Gate] = useState<{
     featureEnabled: boolean;
     eligible: boolean;
@@ -398,6 +408,31 @@ function ProfileEditorInner({
       cancelled = true;
     };
   }, [isOrgStaffWorkplaceUi, partnerActivities.join(","), initialAgentR02Gate]);
+
+  useEffect(() => {
+    if (partnerType !== "MASTER") {
+      setMasterWorkModeTaxonomy(null);
+      return;
+    }
+    let cancelled = false;
+    let pending: ReturnType<typeof fetchPartnerTaxonomy>;
+    try {
+      pending = fetchPartnerTaxonomy();
+    } catch {
+      return;
+    }
+    if (!pending || typeof pending.then !== "function") return;
+    void pending
+      .then((data) => {
+        if (!cancelled && data) setMasterWorkModeTaxonomy(data);
+      })
+      .catch(() => {
+        if (!cancelled) setMasterWorkModeTaxonomy(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [partnerType]);
 
   const pureAgentActivities = isPureAgentActivities(partnerActivities);
   const pureAgentCompactUi =
@@ -849,6 +884,15 @@ function ProfileEditorInner({
   async function saveProfile(event: FormEvent) {
     event.preventDefault();
     if (!basicsEditable) return;
+    if (partnerType === "MASTER" && masterWorkModeTaxonomy) {
+      const validation = workModeRef.current?.validate() ?? { valid: true, error: "" };
+      if (!validation.valid) {
+        setWorkModeShowValidation(true);
+        setError("");
+        return;
+      }
+      setWorkModeShowValidation(false);
+    }
     setSaving(true);
     setError("");
     setSuccess("");
@@ -1149,19 +1193,44 @@ function ProfileEditorInner({
 
         {!showBusinessProfileSurface ? analyticsConsentInset : null}
 
-        <Panel title="Чем вы занимаетесь">
+        <Panel title={partnerType === "MASTER" ? "Как вы работаете" : "Чем вы занимаетесь"}>
           <div data-profile-focus="directions">
-            <ProfileDirectionsPicker
-              disabled={!basicsEditable}
-              productCategoryIds={productCategoryIds}
-              serviceSpecializationIds={serviceSpecializationIds}
-              navigatorStageIds={navigatorStageIds}
-              primaryDirection={primaryDirection}
-              onChangeProducts={setProductCategoryIds}
-              onChangeServices={setServiceSpecializationIds}
-              onChangeStages={setNavigatorStageIds}
-              onChangePrimary={setPrimaryDirection}
-            />
+            {partnerType === "MASTER" ? (
+              masterWorkModeTaxonomy ? (
+                <WorkModePicker
+                  ref={workModeRef}
+                  taxonomy={masterWorkModeTaxonomy}
+                  disabled={!basicsEditable}
+                  serviceSpecializationIds={serviceSpecializationIds}
+                  testIdPrefix="profile-wm"
+                  showValidation={workModeShowValidation}
+                  proposalSubmitMode="immediate"
+                  onValidityChange={(valid) => {
+                    if (valid) setWorkModeShowValidation(false);
+                  }}
+                  onChange={(ids) => {
+                    setServiceSpecializationIds(ids);
+                    setProductCategoryIds([]);
+                    setNavigatorStageIds([]);
+                    setPrimaryDirection(null);
+                  }}
+                />
+              ) : (
+                <p className={styles.hint}>Загружаем справочник работ…</p>
+              )
+            ) : (
+              <ProfileDirectionsPicker
+                disabled={!basicsEditable}
+                productCategoryIds={productCategoryIds}
+                serviceSpecializationIds={serviceSpecializationIds}
+                navigatorStageIds={navigatorStageIds}
+                primaryDirection={primaryDirection}
+                onChangeProducts={setProductCategoryIds}
+                onChangeServices={setServiceSpecializationIds}
+                onChangeStages={setNavigatorStageIds}
+                onChangePrimary={setPrimaryDirection}
+              />
+            )}
           </div>
         </Panel>
 

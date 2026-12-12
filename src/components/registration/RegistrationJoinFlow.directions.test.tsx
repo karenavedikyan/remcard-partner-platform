@@ -74,8 +74,12 @@ vi.mock("@/lib/partner-taxonomy", () => ({
   fetchPartnerTaxonomy: vi.fn(async () => ({ products: [], services: [], stages: [] })),
   fetchPublicPartnerTaxonomy: vi.fn(async () => ({
     products: [{ kind: "product", id: "doors", label: "Двери" }],
-    services: [{ kind: "service", id: "install", label: "Монтаж" }],
-    stages: [],
+    services: [
+      { kind: "service", id: "renovation", label: "Ремонт под ключ" },
+      { kind: "service", id: "doors", label: "Двери" },
+      { kind: "service", id: "install", label: "Монтаж" },
+    ],
+    stages: [{ kind: "stage", id: "L1-0", label: "Диагностика" }],
   })),
 }));
 
@@ -270,20 +274,22 @@ describe("RegistrationJoinFlow directions step", () => {
     expect(loadRegistrationDraft("store")?.fields.productCategoryIds).toEqual(["doors"]);
   });
 
-  it("persists selection across wizard restore for specialist services-only mode", async () => {
+  it("persists specialist work-mode selection across wizard restore", async () => {
     const user = userEvent.setup();
     saveRegistrationWizardState({ step: "directions", kind: "specialist", updatedAt: Date.now() });
     mergeRegistrationDraftFields("specialist", { displayName: "Алексей", city: "Казань" });
     renderJoin();
-    const picker = await screen.findByTestId("mock-directions-picker");
-    expect(picker).toHaveAttribute("data-specialist", "true");
-    await user.click(screen.getByTestId("pick-service"));
-    expect(loadRegistrationDraft("specialist")?.fields.serviceSpecializationIds).toEqual(["install"]);
+    await screen.findByTestId("wm-picker");
+    await user.click(screen.getByTestId("wm-turnkey"));
+    expect(loadRegistrationDraft("specialist")?.fields.serviceSpecializationIds).toEqual([
+      "renovation",
+    ]);
     await user.click(screen.getByRole("button", { name: /^продолжить$/i }));
     seedPreAuthAck("specialist");
     saveRegistrationWizardState({ step: "directions", kind: "specialist", updatedAt: Date.now() });
+    mergeRegistrationDraftFields("specialist", { serviceSpecializationIds: ["renovation"] });
     renderJoin();
-    expect(await screen.findByTestId("picked-services")).toHaveTextContent("install");
+    expect(await screen.findByTestId("wm-turnkey")).toBeChecked();
   });
 
   it("keeps agent flow without categories step and with four progress stages", async () => {

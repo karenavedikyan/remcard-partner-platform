@@ -26,6 +26,14 @@ vi.mock("@/components/profile/ProfileDirectionsPicker", () => ({
   ProfileDirectionsPicker: () => <div data-testid="directions-picker" />,
 }));
 
+vi.mock("@/components/work-mode/WorkModePicker", () => ({
+  WorkModePicker: () => <div data-testid="work-mode-picker" />,
+}));
+
+vi.mock("@/lib/partner-taxonomy", () => ({
+  fetchPartnerTaxonomy: vi.fn().mockResolvedValue({ products: [], services: [], stages: [] }),
+}));
+
 vi.mock("@/components/profile/agent/AgentPhoneField", () => ({
   AgentPhoneField: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
     <input

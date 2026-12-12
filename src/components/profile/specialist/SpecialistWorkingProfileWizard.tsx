@@ -14,15 +14,23 @@ import {
   patchSpecialistProfileDraft,
 } from "@/lib/specialist-r06/api";
 import type { SpecialistProfileDraftPayload } from "@/lib/specialist-r06/types";
-import { applySpecialistPreset } from "@/lib/specialist-r06/presets";
 import {
   specialistIdListDisplay,
   specialistKindDisplayLabel,
   specialistSpecializationSummary,
 } from "@/lib/specialist-r06/display-labels";
-import { ProfileDirectionsPicker } from "@/components/profile/ProfileDirectionsPicker";
 import { AgentPhoneField, type AgentPhoneFieldHandle } from "@/components/profile/agent/AgentPhoneField";
-import { SpecialistPresetSection } from "@/components/profile/specialist/SpecialistPresetSection";
+import {
+  WorkModePicker,
+  type WorkModePickerHandle,
+} from "@/components/work-mode/WorkModePicker";
+import { fetchPartnerTaxonomy } from "@/lib/partner-taxonomy";
+import type { PartnerTaxonomyResponse } from "@/lib/types";
+import {
+  workModeCatalogSummary,
+  workModeDraftFromServiceIds,
+  workModeValidateDraft,
+} from "@/lib/work-mode-picker";
 import type { ProProfileResponse } from "@/lib/types";
 import styles from "../agent/AgentProfileWizard.module.css";
 import stepStyles from "./SpecialistWorkingProfileWizard.module.css";
@@ -84,7 +92,7 @@ function specialistProfileForPublicFields(
 
 function stepPanelTitle(step: number): string {
   if (step === 0) return "Расскажите о себе";
-  if (step === 1) return "Чем вы занимаетесь?";
+  if (step === 1) return "Как вы работаете?";
   if (step === 2) return "Как вас видят партнёры";
   if (step === 3) return "Как с вами связаться?";
   if (step === 4) return "Всё верно?";
@@ -95,16 +103,6 @@ function stepContextLabel(step: number): string {
   if (step === 0) return "Обязательные данные";
   if (step === LAST_STEP) return "Перед сохранением";
   return "Можно пропустить";
-}
-
-function specialistPresetNotice(
-  kind: SpecialistProfileDraftPayload["specialistKind"],
-  applied: boolean,
-): string {
-  if (!kind) return "Категории и этапы можно выбрать вручную.";
-  if (kind === "other") return "Укажите свою специализацию и выберите категории/этапы вручную.";
-  if (applied) return "Стартовые категории и этапы подставлены. Проверьте и отредактируйте их.";
-  return "Текущий выбор сохранён. Чтобы добавить подсказки, откройте стартовый набор.";
 }
 
 function displayOrEmpty(value: string | undefined | null): string {
@@ -165,7 +163,21 @@ export function SpecialistWorkingProfileWizard({
     serverPayload: SpecialistProfileDraftPayload;
   } | null>(null);
   const [saving, setSaving] = useState(false);
-  const [specialistNotice, setSpecialistNotice] = useState("");
+  const [partnerTaxonomy, setPartnerTaxonomy] = useState<PartnerTaxonomyResponse | null>(null);
+  const [workModeShowValidation, setWorkModeShowValidation] = useState(false);
+  const workModeRef = useRef<WorkModePickerHandle>(null);
+
+  const validateWorkModeForWizard = useCallback(
+    (pickerOnScreen: boolean) => {
+      if (pickerOnScreen && workModeRef.current) {
+        return workModeRef.current.validate();
+      }
+      return workModeValidateDraft(
+        workModeDraftFromServiceIds(draft.serviceSpecializationIds ?? []),
+      );
+    },
+    [draft.serviceSpecializationIds],
+  );
   const phoneRef = useRef<AgentPhoneFieldHandle>(null);
   const profileRef = useRef<ProProfileResponse | null>(null);
   const [partnerLogoUrl, setPartnerLogoUrl] = useState("");
@@ -241,6 +253,20 @@ export function SpecialistWorkingProfileWizard({
   useEffect(() => {
     void hydrate();
   }, [hydrate]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchPartnerTaxonomy()
+      .then((data) => {
+        if (!cancelled) setPartnerTaxonomy(data);
+      })
+      .catch(() => {
+        if (!cancelled) setPartnerTaxonomy(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!onDirtyChange) return;
@@ -339,15 +365,16 @@ export function SpecialistWorkingProfileWizard({
       return;
     }
     if (step === 1) {
-      const products = draft.productCategoryIds?.length ?? 0;
-      const services = draft.serviceSpecializationIds?.length ?? 0;
-      if (products === 0 && services === 0) {
+      const validation = validateWorkModeForWizard(true);
+      if (!validation.valid) {
+        setWorkModeShowValidation(true);
         setBanner({
           kind: "error",
-          text: "Заполните направления работы в профиле",
+          text: validation.error,
         });
         return;
       }
+      setWorkModeShowValidation(false);
       await persist(2, draft);
       return;
     }
@@ -371,12 +398,12 @@ export function SpecialistWorkingProfileWizard({
       return;
     }
     {
-      const products = draft.productCategoryIds?.length ?? 0;
-      const services = draft.serviceSpecializationIds?.length ?? 0;
-      if (products === 0 && services === 0) {
+      const validation = validateWorkModeForWizard(false);
+      if (!validation.valid) {
+        setWorkModeShowValidation(true);
         setBanner({
           kind: "error",
-          text: "Заполните направления работы в профиле",
+          text: validation.error,
         });
         return;
       }
@@ -794,53 +821,36 @@ export function SpecialistWorkingProfileWizard({
                 className={stepStyles.stepPanel}
                 data-testid="specialist-profile-specialization-panel"
               >
-              <div className={styles.fields}>
-                <p className={stepStyles.specializationLead}>
-                  Выберите работы, которые выполняете. Можно несколько.
-                </p>
-                <div className={stepStyles.presetBundle}>
-                  <SpecialistPresetSection
-                    presentationVariant="workingProfile"
-                    specialistKind={draft.specialistKind}
-                    specialistTitle={draft.specialistTitle}
-                    notice={specialistNotice}
-                    onKindChange={(kind) => {
-                      const next = { ...draft, specialistKind: kind, productCategoryIds: [] };
-                      const applied = kind ? applySpecialistPreset(next, kind, false) : false;
-                      setDraft(next);
-                      setSpecialistNotice(specialistPresetNotice(kind, applied));
-                    }}
-                    onTitleChange={(title) => setDraft((d) => ({ ...d, specialistTitle: title }))}
-                    onApplyMerge={() => {
-                      const next = { ...draft, productCategoryIds: [] };
-                      if (draft.specialistKind) applySpecialistPreset(next, draft.specialistKind, true);
-                      setDraft(next);
-                      setSpecialistNotice(
-                        "Стартовый набор добавлен. Уже выбранные категории и этапы сохранены.",
-                      );
-                    }}
-                  />
+                <div className={styles.fields}>
+                  <p className={stepStyles.specializationLead}>
+                    От ответа зависит, как вас видят в каталоге и что будет на главной. Можно
+                    выбрать оба варианта.
+                  </p>
+                  {partnerTaxonomy ? (
+                    <WorkModePicker
+                      ref={workModeRef}
+                      taxonomy={partnerTaxonomy}
+                      disabled={saving}
+                      showValidation={workModeShowValidation}
+                      testIdPrefix="sp-wm"
+                      holdHeightRootRef={stepCardRef}
+                      proposalSubmitMode="immediate"
+                      onValidityChange={(valid) => {
+                        if (valid) setWorkModeShowValidation(false);
+                      }}
+                      serviceSpecializationIds={draft.serviceSpecializationIds ?? []}
+                      onChange={(ids) =>
+                        setDraft((d) => ({
+                          ...d,
+                          serviceSpecializationIds: ids,
+                          productCategoryIds: [],
+                        }))
+                      }
+                    />
+                  ) : (
+                    <p className={styles.intro}>Загружаем справочник работ…</p>
+                  )}
                 </div>
-                <ProfileDirectionsPicker
-                  specialistMode
-                  compactSpecialistGrid={false}
-                  tileLayout
-                  collapseAdvancedDirections
-                  presentationVariant="specialistWorkingProfile"
-                  omitLead
-                  taxonomyProposalScope="profile-specialist"
-                  productCategoryIds={[]}
-                  serviceSpecializationIds={draft.serviceSpecializationIds ?? []}
-                  navigatorStageIds={draft.navigatorStageIds ?? []}
-                  primaryDirection={null}
-                  onChangeProducts={() => {}}
-                  onChangeServices={(ids) =>
-                    setDraft((d) => ({ ...d, serviceSpecializationIds: ids, productCategoryIds: [] }))
-                  }
-                  onChangeStages={(ids) => setDraft((d) => ({ ...d, navigatorStageIds: ids }))}
-                  onChangePrimary={() => {}}
-                />
-              </div>
               </div>
             ) : null}
             {step === 2 ? (
@@ -1011,22 +1021,20 @@ export function SpecialistWorkingProfileWizard({
                   ))}
                 </dl>
                 <div className={stepStyles.reviewDirections}>
-                  <strong>Направления</strong>
+                  <strong>Как вы работаете</strong>
                   <div className={stepStyles.reviewChipRow}>
-                    {(draft.serviceSpecializationIds?.length ||
-                      draft.navigatorStageIds?.length) ? (
-                      <>
-                        {(draft.serviceSpecializationIds ?? []).map((id) => (
-                          <span key={`s-${id}`} className={stepStyles.reviewChip}>
-                            Услуга: {specialistIdListDisplay([id])}
-                          </span>
-                        ))}
-                        {(draft.navigatorStageIds ?? []).map((id) => (
-                          <span key={`st-${id}`} className={stepStyles.reviewChip}>
-                            Этап: {specialistIdListDisplay([id])}
-                          </span>
-                        ))}
-                      </>
+                    {draft.serviceSpecializationIds?.length && partnerTaxonomy ? (
+                      <span className={stepStyles.reviewChip}>
+                        {workModeCatalogSummary(
+                          draft.serviceSpecializationIds,
+                          partnerTaxonomy,
+                          6,
+                        ).short || specialistIdListDisplay(draft.serviceSpecializationIds)}
+                      </span>
+                    ) : draft.serviceSpecializationIds?.length ? (
+                      <span className={stepStyles.reviewChip}>
+                        {specialistIdListDisplay(draft.serviceSpecializationIds)}
+                      </span>
                     ) : (
                       <span className={styles.intro}>Можно добавить позже</span>
                     )}

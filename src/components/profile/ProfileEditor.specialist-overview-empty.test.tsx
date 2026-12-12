@@ -108,6 +108,12 @@ vi.mock("./ProfileTeamSection", () => ({
 vi.mock("./ProfileDirectionsPicker", () => ({
   ProfileDirectionsPicker: () => null,
 }));
+vi.mock("@/components/work-mode/WorkModePicker", () => ({
+  WorkModePicker: () => <div data-testid="work-mode-picker" />,
+}));
+vi.mock("@/lib/partner-taxonomy", () => ({
+  fetchPartnerTaxonomy: vi.fn().mockResolvedValue({ products: [], services: [], stages: [] }),
+}));
 
 vi.mock("@/components/profile/agent/AgentPhoneField", () => ({
   AgentPhoneField: () => null,

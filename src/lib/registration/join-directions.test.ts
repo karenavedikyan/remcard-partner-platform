@@ -16,11 +16,44 @@ describe("registration join directions", () => {
     assert.equal(registrationKindHasDirectionsStep(""), false);
   });
 
-  it("requires at least one product or service direction", () => {
-    assert.equal(registrationDirectionsSelected({}), false);
-    assert.equal(registrationDirectionsSelected({ productCategoryIds: [], serviceSpecializationIds: [] }), false);
-    assert.equal(registrationDirectionsSelected({ productCategoryIds: ["doors"] }), true);
-    assert.equal(registrationDirectionsSelected({ serviceSpecializationIds: ["install"] }), true);
+  it("requires at least one product or service direction for business roles", () => {
+    assert.equal(registrationDirectionsSelected("company", {}), false);
+    assert.equal(
+      registrationDirectionsSelected("store", {
+        productCategoryIds: [],
+        serviceSpecializationIds: [],
+      }),
+      false,
+    );
+    assert.equal(
+      registrationDirectionsSelected("company", { productCategoryIds: ["doors"] }),
+      true,
+    );
+    assert.equal(
+      registrationDirectionsSelected("store", { serviceSpecializationIds: ["install"] }),
+      true,
+    );
     assert.equal(REGISTRATION_DIRECTIONS_REQUIRED_MESSAGE.length > 0, true);
+  });
+
+  it("validates specialist work mode like the prototype", () => {
+    assert.equal(
+      registrationDirectionsSelected("specialist", { serviceSpecializationIds: [] }),
+      false,
+    );
+    assert.equal(
+      registrationDirectionsSelected("specialist", { serviceSpecializationIds: ["renovation"] }),
+      true,
+    );
+    assert.equal(
+      registrationDirectionsSelected("specialist", { serviceSpecializationIds: ["doors"] }),
+      true,
+    );
+    assert.equal(
+      registrationDirectionsSelected("specialist", {
+        serviceSpecializationIds: ["renovation", "doors"],
+      }),
+      true,
+    );
   });
 });
