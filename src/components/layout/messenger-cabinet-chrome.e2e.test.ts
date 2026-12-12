@@ -21,6 +21,13 @@ const AGENT_SHELL_CSS = readFileSync(
   path.join(process.cwd(), "src/components/layout/agent/AgentAppShell.module.css"),
   "utf8",
 );
+const APP_SHELL_CSS = readFileSync(
+  path.join(process.cwd(), "src/components/layout/AppShell.module.css"),
+  "utf8",
+);
+const GLOBAL_ROOT_VARS = `:root{--bg:#f6f5f3;--surface:#fff;--line:#e5e5df;--ink:#252923;--muted:#6c706a;--offset:#f2f1ee;--primary:#c12b2f;--soft:#fcf0ed;--primary-fg:#fff;--accent-fill:#c12b2f;--sidebar-width:14.875rem;--content-max:81.875rem;--topbar-height:4.75rem;--space-3:0.75rem;--space-4:1rem;--space-5:1.25rem;--radius-lg:16px;--radius-sm:8px;--font-body:system-ui,sans-serif}`;
+const TELEGRAM_ANDROID_UA =
+  "Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36 Telegram-Android/11.4.2";
 
 const SCREENSHOT_DIR = path.join(
   process.cwd(),
@@ -201,6 +208,133 @@ describe("messenger cabinet chrome (Playwright)", () => {
     });
     expect(styles.topPosition).toBe("sticky");
     expect(parseFloat(styles.bottomComputed)).toBeGreaterThan(0);
+    await context.close();
+  });
+
+  it("keeps business slide-out sidebar fixed at 390px with messenger flag (menu open)", async () => {
+    const businessHtml = `<!DOCTYPE html>
+<html lang="ru" data-theme="light" data-messenger-in-app="1">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+${GLOBAL_ROOT_VARS}
+${APP_SHELL_CSS}
+${CABINET_CSS}
+body { margin: 0; font-family: system-ui, sans-serif; }
+.main-fill { min-height: 900px; padding: 16px; }
+</style>
+</head>
+<body>
+<div class="shell" data-testid="shell">
+  <aside class="sidebar" data-cabinet-sticky-sidebar data-testid="sidebar" aria-label="Nav">Side</aside>
+  <div class="main">
+    <header class="topbar" data-cabinet-sticky-topbar data-testid="topbar">
+      <div class="topbarStart">
+        <button type="button" class="mobileMenuButton" data-testid="menu-open" aria-label="Меню">☰</button>
+      </div>
+    </header>
+    <main class="content"><div class="main-fill">Projects body</div></main>
+  </div>
+  <nav class="mobileBottom" data-cabinet-mobile-bottom data-testid="bottom">Bottom</nav>
+</div>
+<script>
+document.querySelector("[data-testid=menu-open]")?.addEventListener("click", () => {
+  document.querySelector("[data-testid=sidebar]")?.classList.add("sidebarOpen");
+  const backdrop = document.createElement("button");
+  backdrop.type = "button";
+  backdrop.className = "sidebarBackdrop";
+  backdrop.dataset.testid = "backdrop";
+  backdrop.setAttribute("aria-label", "Закрыть");
+  document.querySelector(".shell")?.prepend(backdrop);
+});
+</script>
+</body>
+</html>`;
+
+    const context = await browser.newContext({
+      userAgent: TELEGRAM_ANDROID_UA,
+      viewport: { width: 390, height: 844 },
+    });
+    const page = await context.newPage();
+    await page.setContent(businessHtml);
+
+    const before = await page.evaluate(() => ({
+      scrollHeight: document.documentElement.scrollHeight,
+      topY: (document.querySelector("[data-testid=topbar]") as HTMLElement).getBoundingClientRect().top,
+      scrollY: window.scrollY,
+    }));
+    expect(before.scrollY).toBe(0);
+
+    await page.getByTestId("menu-open").click();
+
+    const after = await page.evaluate(() => {
+      const sidebar = document.querySelector("[data-testid=sidebar]") as HTMLElement;
+      const topbar = document.querySelector("[data-testid=topbar]") as HTMLElement;
+      const bottom = document.querySelector("[data-testid=bottom]") as HTMLElement;
+      return {
+        scrollHeight: document.documentElement.scrollHeight,
+        sidebarPosition: getComputedStyle(sidebar).position,
+        backdropPosition: getComputedStyle(
+          document.querySelector("[data-testid=backdrop]") as HTMLElement,
+        ).position,
+        topY: topbar.getBoundingClientRect().top,
+        bottomPosition: getComputedStyle(bottom).position,
+        scrollY: window.scrollY,
+      };
+    });
+
+    expect(after.sidebarPosition).toBe("fixed");
+    expect(after.backdropPosition).toBe("fixed");
+    expect(after.bottomPosition).toBe("fixed");
+    expect(after.scrollHeight).toBe(before.scrollHeight);
+    expect(after.topY).toBe(0);
+    await context.close();
+  });
+
+  it("uses in-flow sidebar and relative topbar at 1280px with messenger flag", async () => {
+    const businessHtml = `<!DOCTYPE html>
+<html lang="ru" data-theme="light" data-messenger-in-app="1">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+${GLOBAL_ROOT_VARS}
+${APP_SHELL_CSS}
+${CABINET_CSS}
+body { margin: 0; }
+.main-fill { min-height: 1200px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" data-cabinet-sticky-sidebar data-testid="sidebar">Side</aside>
+  <div class="main">
+    <header class="topbar" data-cabinet-sticky-topbar data-testid="topbar">Top</header>
+    <main class="content"><div class="main-fill">Desktop</div></main>
+  </div>
+</div>
+</body>
+</html>`;
+
+    const context = await browser.newContext({
+      userAgent: TELEGRAM_ANDROID_UA,
+      viewport: { width: 1280, height: 900 },
+    });
+    const page = await context.newPage();
+    await page.setContent(businessHtml);
+
+    const layout = await page.evaluate(() => {
+      const sidebar = document.querySelector("[data-testid=sidebar]") as HTMLElement;
+      const topbar = document.querySelector("[data-testid=topbar]") as HTMLElement;
+      return {
+        sidebarPosition: getComputedStyle(sidebar).position,
+        topbarPosition: getComputedStyle(topbar).position,
+      };
+    });
+
+    expect(layout.sidebarPosition).toBe("relative");
+    expect(layout.topbarPosition).toBe("relative");
     await context.close();
   });
 

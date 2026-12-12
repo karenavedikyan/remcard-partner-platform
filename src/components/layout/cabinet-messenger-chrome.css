@@ -10,12 +10,18 @@ html[data-messenger-in-app="1"] [data-cabinet-sticky-topbar] {
   z-index: auto;
 }
 
-html[data-messenger-in-app="1"] [data-cabinet-sticky-sidebar] {
-  position: relative;
-  top: auto;
-  max-height: none;
-  min-height: 0;
-  height: auto;
+/*
+ * AppShell.module.css: below 901px the sidebar is a fixed overlay (.sidebarOpen),
+ * not sticky-in-flow — do not override position there.
+ */
+@media (min-width: 901px) {
+  html[data-messenger-in-app="1"] [data-cabinet-sticky-sidebar] {
+    position: relative;
+    top: auto;
+    max-height: none;
+    min-height: 0;
+    height: auto;
+  }
 }
 
 html[data-cabinet-vv-sync="1"] [data-cabinet-mobile-bottom],
