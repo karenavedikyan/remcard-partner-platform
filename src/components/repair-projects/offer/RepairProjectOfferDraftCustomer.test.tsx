@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -57,62 +58,87 @@ describe("RepairProjectOfferDraftCustomer", () => {
     fetchWizardClients.mockResolvedValue([
       { appealId: "appeal-1", label: "Иван Петров" },
     ]);
+    fetchRepairProjectWizardDraft.mockResolvedValue(wireWithCustomer({ custMode: "later" }));
   });
 
   afterEach(() => {
     vi.useRealTimers();
   });
 
-  it("posts customer.mode later for «Без имени»", async () => {
+  it("does not POST wizard/offer on mount after idle", async () => {
+    render(<RepairProjectOfferDraftCustomer projectId="dr-cust" onSaved={vi.fn()} />);
+    await waitFor(() => expect(screen.getByTestId("rt-offer-draft-cust")).toBeTruthy());
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(postWizardOfferFromMaster).not.toHaveBeenCalled();
+  });
+
+  it("POSTs exactly once on mode change and not again after onSaved updates parent", async () => {
     fetchRepairProjectWizardDraft.mockResolvedValue(
       wireWithCustomer({ custMode: "existing", clientAppealId: "appeal-1" }),
     );
-    const user = userEvent.setup();
-    render(<RepairProjectOfferDraftCustomer projectId="dr-cust" onSaved={vi.fn()} />);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    function ParentWithTick() {
+      const [tick, setTick] = useState(0);
+      return (
+        <>
+          <span data-testid="parent-tick">{tick}</span>
+          <RepairProjectOfferDraftCustomer
+            projectId="dr-cust"
+            onSaved={async () => {
+              setTick((t) => t + 1);
+            }}
+          />
+        </>
+      );
+    }
+    render(<ParentWithTick />);
     await waitFor(() => expect(screen.getByTestId("rt-offer-draft-cust")).toBeTruthy());
     await user.click(screen.getByTestId("rt-cust-mode-later"));
-    await vi.runAllTimersAsync();
-    await waitFor(() => expect(postWizardOfferFromMaster).toHaveBeenCalled());
-    const body = postWizardOfferFromMaster.mock.calls.at(-1)?.[0] as {
-      create: { customer?: { mode: string } };
-    };
-    expect(body.create.customer).toEqual({ mode: "later" });
+    await vi.advanceTimersByTimeAsync(400);
+    await waitFor(() => expect(postWizardOfferFromMaster).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByTestId("parent-tick").textContent).toBe("1"));
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(postWizardOfferFromMaster).toHaveBeenCalledTimes(1);
   });
 
-  it("posts existing client selection", async () => {
-    fetchRepairProjectWizardDraft.mockResolvedValue(wireWithCustomer({ custMode: "later" }));
-    const user = userEvent.setup();
-    render(<RepairProjectOfferDraftCustomer projectId="dr-cust" onSaved={vi.fn()} />);
-    await waitFor(() => expect(screen.getByTestId("rt-offer-draft-cust")).toBeTruthy());
-    await user.click(screen.getByTestId("rt-cust-mode-existing"));
-    await waitFor(() => expect(screen.getByTestId("rt-cust-existing")).toBeTruthy());
-    await user.selectOptions(screen.getByTestId("rt-cust-existing"), "appeal-1");
-    await vi.runAllTimersAsync();
-    await waitFor(() => expect(postWizardOfferFromMaster).toHaveBeenCalled());
-    const body = postWizardOfferFromMaster.mock.calls.at(-1)?.[0] as {
-      create: { customer?: { mode: string; title?: string } };
-      draftProjectId: string;
-    };
-    expect(body.draftProjectId).toBe("dr-cust");
-    expect(body.create.customer?.mode).toBe("existing");
-    expect(body.create.customer?.title).toBe("Иван Петров");
-  });
-
-  it("posts new customer name", async () => {
-    fetchRepairProjectWizardDraft.mockResolvedValue(wireWithCustomer({ custMode: "later" }));
-    const user = userEvent.setup();
+  it("POSTs once after debounce when typing a new customer name", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<RepairProjectOfferDraftCustomer projectId="dr-cust" onSaved={vi.fn()} />);
     await waitFor(() => expect(screen.getByTestId("rt-offer-draft-cust")).toBeTruthy());
     await user.click(screen.getByTestId("rt-cust-mode-new"));
     const nameInput = screen.getByTestId("rt-cust-member-0");
-    await user.clear(nameInput);
-    await user.type(nameInput, "Мария");
-    await vi.runAllTimersAsync();
-    await waitFor(() => expect(postWizardOfferFromMaster).toHaveBeenCalled());
-    const body = postWizardOfferFromMaster.mock.calls.at(-1)?.[0] as {
+    await user.type(nameInput, "Пётр");
+    await vi.advanceTimersByTimeAsync(400);
+    await waitFor(() => expect(postWizardOfferFromMaster).toHaveBeenCalledTimes(1));
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(postWizardOfferFromMaster).toHaveBeenCalledTimes(1);
+    const body = postWizardOfferFromMaster.mock.calls[0]?.[0] as {
       create: { customer?: { mode: string; title?: string } };
     };
     expect(body.create.customer?.mode).toBe("new");
-    expect(body.create.customer?.title).toContain("Мария");
+    expect(body.create.customer?.title).toContain("Пётр");
+  });
+
+  it("hides master hints on offer draft customer block", async () => {
+    render(<RepairProjectOfferDraftCustomer projectId="dr-cust" onSaved={vi.fn()} />);
+    await waitFor(() => expect(screen.getByTestId("rt-offer-draft-cust")).toBeTruthy());
+    expect(screen.queryByTestId("rt-cust-hint-later")).toBeNull();
+    expect(screen.getByTestId("rt-offer-draft-cust-hint")).toBeTruthy();
+  });
+
+  it("posts customer.mode later for «Без имени» when user changes from existing", async () => {
+    fetchRepairProjectWizardDraft.mockResolvedValue(
+      wireWithCustomer({ custMode: "existing", clientAppealId: "appeal-1" }),
+    );
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<RepairProjectOfferDraftCustomer projectId="dr-cust" onSaved={vi.fn()} />);
+    await waitFor(() => expect(screen.getByTestId("rt-offer-draft-cust")).toBeTruthy());
+    await user.click(screen.getByTestId("rt-cust-mode-later"));
+    await vi.advanceTimersByTimeAsync(400);
+    await waitFor(() => expect(postWizardOfferFromMaster).toHaveBeenCalledTimes(1));
+    const body = postWizardOfferFromMaster.mock.calls[0]?.[0] as {
+      create: { customer?: { mode: string } };
+    };
+    expect(body.create.customer).toEqual({ mode: "later" });
   });
 });

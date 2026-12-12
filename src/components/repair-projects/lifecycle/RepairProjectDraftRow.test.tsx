@@ -123,9 +123,6 @@ describe("RepairProjectDraftRow layout (playwright)", () => {
       expect(btnRow!.y).toBeGreaterThanOrEqual(textBox!.y);
       expect(textBox!.width).toBeGreaterThan(200);
     }
-    await page.screenshot({
-      path: path.join("/opt/cursor/artifacts", `draft-row-${label}.png`),
-    });
     await page.close();
   });
 });

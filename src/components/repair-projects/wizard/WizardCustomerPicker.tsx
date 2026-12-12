@@ -29,6 +29,8 @@ export type WizardCustomerPickerProps = {
   laterModeLabel?: string;
   /** Экран КП: не выбирать первого клиента по умолчанию в списке. */
   requireExplicitClient?: boolean;
+  /** Экран КП черновика: без подсказок шага мастера (приглашение, «Команда»). */
+  hideMasterHints?: boolean;
 };
 
 export function WizardCustomerPicker({
@@ -46,6 +48,7 @@ export function WizardCustomerPicker({
   hideLaterMode,
   laterModeLabel = "Добавлю позже",
   requireExplicitClient,
+  hideMasterHints,
 }: WizardCustomerPickerProps) {
   const modes: Array<[WizardCustomerMode, string]> = [
     ["existing", "Из моих клиентов"],
@@ -179,15 +182,17 @@ export function WizardCustomerPicker({
           {custKind !== "person" ? (
             <MemberAddBlock members={members} onMembers={onMembers} />
           ) : null}
-          <RtNote>
-            После создания вы получите ссылку-приглашение. Заказчик откроет её и увидит проект у
-            себя на remcard.ru в разделе «Мой ремонт».
-          </RtNote>
+          {hideMasterHints ? null : (
+            <RtNote data-testid="rt-cust-hint-new">
+              После создания вы получите ссылку-приглашение. Заказчик откроет её и увидит проект у
+              себя на remcard.ru в разделе «Мой ремонт».
+            </RtNote>
+          )}
         </>
       ) : null}
 
-      {custMode === "later" ? (
-        <RtNote>
+      {custMode === "later" && !hideMasterHints ? (
+        <RtNote data-testid="rt-cust-hint-later">
           Проект можно создать без заказчика: расчёт по объекту уже готов, этапы выбраны. Заказчика
           добавите позже на вкладке «Команда».
         </RtNote>

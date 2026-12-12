@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { WizardCustomerPicker } from "@/components/repair-projects/wizard/WizardCustomerPicker";
 import {
   fetchCalculatorRef,
@@ -44,6 +44,16 @@ type WizardCtx = {
   navigator: RepairNavigatorRef;
 };
 
+export function customerFieldsKey(fields: CustomerFields): string {
+  return JSON.stringify({
+    custMode: fields.custMode,
+    custKind: fields.custKind,
+    clientAppealId: fields.clientAppealId,
+    org: fields.org.trim(),
+    members: fields.members.map((m) => ({ name: m.name.trim(), main: m.main })),
+  });
+}
+
 function pickCustomerFields(state: RepairWizardState): CustomerFields {
   return {
     custMode: state.custMode,
@@ -66,8 +76,14 @@ function shouldPersistCustomer(fields: CustomerFields): boolean {
 /** Блок «Кому» на экране КП черновика (прототип offerScreen, ветка w). */
 export function RepairProjectOfferDraftCustomer({ projectId, onSaved, onError }: Props) {
   const ctxRef = useRef<WizardCtx | null>(null);
-  const skipPersistRef = useRef(true);
+  const lastSavedKeyRef = useRef<string>("");
   const persistSeq = useRef(0);
+  const clientsRef = useRef<WizardClientOption[]>([]);
+  const onSavedRef = useRef(onSaved);
+  const onErrorRef = useRef(onError);
+  onSavedRef.current = onSaved;
+  onErrorRef.current = onError;
+
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [fieldError, setFieldError] = useState("");
@@ -80,49 +96,15 @@ export function RepairProjectOfferDraftCustomer({ projectId, onSaved, onError }:
     org: "",
   }));
 
-  const persistCustomer = useCallback(
-    async (nextFields: CustomerFields) => {
-      const ctx = ctxRef.current;
-      if (!ctx || !shouldPersistCustomer(nextFields)) return;
-      const merged: RepairWizardState = { ...ctx.state, ...nextFields };
-      const validation = validateWizardOfferWho(merged, clients);
-      if (validation) {
-        setFieldError(validation);
-        return;
-      }
-      setFieldError("");
-      const seq = ++persistSeq.current;
-      setBusy(true);
-      try {
-        const clientLabel =
-          clients.find((c) => c.appealId === merged.clientAppealId)?.label ?? "";
-        await postWizardOfferFromMaster({
-          draftProjectId: projectId,
-          create: buildCreatePayload(merged, ctx.calc, ctx.navigator, clientLabel),
-          wizard: wizardSnapshotFromState(merged),
-        });
-        if (seq !== persistSeq.current) return;
-        ctxRef.current = { ...ctx, state: merged };
-        await onSaved();
-        onError?.(null);
-      } catch (caught) {
-        if (seq !== persistSeq.current) return;
-        const message =
-          caught instanceof RemcardApiError
-            ? caught.message
-            : "Не удалось сохранить заказчика";
-        onError?.(message);
-      } finally {
-        if (seq === persistSeq.current) setBusy(false);
-      }
-    },
-    [clients, onError, onSaved, projectId],
-  );
+  useEffect(() => {
+    clientsRef.current = clients;
+  }, [clients]);
 
   useEffect(() => {
     let cancelled = false;
-    skipPersistRef.current = true;
     setReady(false);
+    lastSavedKeyRef.current = "";
+    ctxRef.current = null;
     void (async () => {
       try {
         const [wire, calc, clientList] = await Promise.all([
@@ -130,32 +112,75 @@ export function RepairProjectOfferDraftCustomer({ projectId, onSaved, onError }:
           fetchCalculatorRef(),
           fetchWizardClients(),
         ]);
-        let state = restoreWizardStateFromSnapshot(wire.wizard, wire.projectId);
+        const state = restoreWizardStateFromSnapshot(wire.wizard, wire.projectId);
         const roomType = state.obj.scope === "room" ? state.obj.roomType : null;
         const navigator = await fetchNavigatorRef(state.obj.objectType ?? "apartment", roomType);
         if (cancelled) return;
+        const picked = pickCustomerFields(state);
         ctxRef.current = { state, calc, navigator };
+        clientsRef.current = clientList;
+        lastSavedKeyRef.current = customerFieldsKey(picked);
         setClients(clientList);
-        setFields(pickCustomerFields(state));
+        setFields(picked);
         setReady(true);
-        skipPersistRef.current = false;
       } catch {
-        if (!cancelled) onError?.("Не удалось загрузить черновик мастера");
+        if (!cancelled) onErrorRef.current?.("Не удалось загрузить черновик мастера");
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [onError, projectId]);
+  }, [projectId]);
 
   useEffect(() => {
-    if (!ready || skipPersistRef.current) return;
+    if (!ready) return;
+    const key = customerFieldsKey(fields);
+    if (key === lastSavedKeyRef.current) return;
     if (!shouldPersistCustomer(fields)) return;
+
     const handle = window.setTimeout(() => {
-      void persistCustomer(fields);
+      void (async () => {
+        const ctx = ctxRef.current;
+        if (!ctx || customerFieldsKey(fields) !== key) return;
+        if (key === lastSavedKeyRef.current) return;
+
+        const merged: RepairWizardState = { ...ctx.state, ...fields };
+        const clientList = clientsRef.current;
+        const validation = validateWizardOfferWho(merged, clientList);
+        if (validation) {
+          setFieldError(validation);
+          return;
+        }
+        setFieldError("");
+        const seq = ++persistSeq.current;
+        setBusy(true);
+        try {
+          const clientLabel =
+            clientList.find((c) => c.appealId === merged.clientAppealId)?.label ?? "";
+          await postWizardOfferFromMaster({
+            draftProjectId: projectId,
+            create: buildCreatePayload(merged, ctx.calc, ctx.navigator, clientLabel),
+            wizard: wizardSnapshotFromState(merged),
+          });
+          if (seq !== persistSeq.current) return;
+          lastSavedKeyRef.current = key;
+          ctxRef.current = { ...ctx, state: merged };
+          await onSavedRef.current?.();
+          onErrorRef.current?.(null);
+        } catch (caught) {
+          if (seq !== persistSeq.current) return;
+          const message =
+            caught instanceof RemcardApiError
+              ? caught.message
+              : "Не удалось сохранить заказчика";
+          onErrorRef.current?.(message);
+        } finally {
+          if (seq === persistSeq.current) setBusy(false);
+        }
+      })();
     }, 350);
     return () => window.clearTimeout(handle);
-  }, [fields, persistCustomer, ready]);
+  }, [fields, ready, projectId]);
 
   const patchFields = (patch: Partial<CustomerFields>) => {
     setFields((prev) => ({ ...prev, ...patch }));
@@ -181,6 +206,7 @@ export function RepairProjectOfferDraftCustomer({ projectId, onSaved, onError }:
         members={fields.members}
         org={fields.org}
         laterModeLabel="Без имени"
+        hideMasterHints
         requireExplicitClient
         onCustMode={(mode: WizardCustomerMode) => patchFields({ custMode: mode })}
         onCustKind={(kind: WizardCustomerKind) => patchFields({ custKind: kind })}
@@ -197,7 +223,7 @@ export function RepairProjectOfferDraftCustomer({ projectId, onSaved, onError }:
         Заказчик подставится в шаг «Заказчик» — второй раз вводить не нужно.
       </small>
       {busy ? (
-        <small className="muted" aria-live="polite">
+        <small className="muted" data-testid="rt-offer-draft-cust-busy" aria-live="polite">
           Сохранение…
         </small>
       ) : null}
