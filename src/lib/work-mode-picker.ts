@@ -2,22 +2,79 @@ import type { PartnerTaxonomyItem, PartnerTaxonomyResponse } from "@/lib/types";
 import { cleanTaxonomyProposalText } from "@/lib/taxonomy-proposal-normalize";
 import {
   WORK_MODE_TURNKEY,
+  WORK_MODE_TURNKEY_TITLE,
   workModeDescribe,
   workModeIdsFromSelection,
   workModeSelectionFromIds,
 } from "@/lib/work-mode-core";
 
+export const WORK_MODE_PROPOSAL_PREFIX = "wm-pending:" as const;
+
+export type WorkModePendingProposal = {
+  key: string;
+  label: string;
+};
+
 export type WorkModeDraft = {
   turnkey: boolean;
   kinds: string[];
   kindsOpen: boolean;
+  pendingProposals: WorkModePendingProposal[];
   q: string;
   own: string;
   ownError: string;
 };
 
+/** UI snapshot for registration draft / finish (no q/own). */
+export type WorkModeUiSnapshot = Pick<
+  WorkModeDraft,
+  "turnkey" | "kinds" | "kindsOpen" | "pendingProposals"
+>;
+
 export function emptyWorkModeDraft(): WorkModeDraft {
-  return { turnkey: false, kinds: [], kindsOpen: false, q: "", own: "", ownError: "" };
+  return {
+    turnkey: false,
+    kinds: [],
+    kindsOpen: false,
+    pendingProposals: [],
+    q: "",
+    own: "",
+    ownError: "",
+  };
+}
+
+export function isWorkModeProposalKind(id: string): boolean {
+  return id.startsWith(WORK_MODE_PROPOSAL_PREFIX);
+}
+
+export function workModeTaxonomyKindIds(kinds: string[]): string[] {
+  return kinds.filter((id) => !isWorkModeProposalKind(id));
+}
+
+export function createWorkModePendingProposal(raw: string): WorkModePendingProposal | null {
+  const label = cleanTaxonomyProposalText(raw);
+  if (label.length < 2 || label.length > 80) return null;
+  const key = `${WORK_MODE_PROPOSAL_PREFIX}${normalizeLabelKey(label)}`;
+  return { key, label };
+}
+
+export function workModeUiSnapshotFromDraft(draft: WorkModeDraft): WorkModeUiSnapshot {
+  return {
+    turnkey: draft.turnkey,
+    kinds: [...draft.kinds],
+    kindsOpen: draft.kindsOpen,
+    pendingProposals: [...draft.pendingProposals],
+  };
+}
+
+export function workModeDraftFromUiSnapshot(snapshot: WorkModeUiSnapshot): WorkModeDraft {
+  return {
+    ...emptyWorkModeDraft(),
+    turnkey: snapshot.turnkey,
+    kinds: [...snapshot.kinds],
+    kindsOpen: snapshot.kindsOpen,
+    pendingProposals: [...snapshot.pendingProposals],
+  };
 }
 
 export function workModeDraftFromServiceIds(ids: string[]): WorkModeDraft {
@@ -30,16 +87,34 @@ export function workModeDraftFromServiceIds(ids: string[]): WorkModeDraft {
   };
 }
 
+export function workModeDraftFromServiceIdsAndSnapshot(
+  ids: string[],
+  snapshot?: WorkModeUiSnapshot | null,
+): WorkModeDraft {
+  if (!snapshot) return workModeDraftFromServiceIds(ids);
+  const base = workModeDraftFromServiceIds(ids);
+  return mergeWorkModeDraftFromServiceIds(
+    workModeDraftFromUiSnapshot(snapshot),
+    ids,
+  );
+}
+
 /** Как workModeKindsOn в прототипе: явный kindsOpen=false закрывает блок. */
 export function workModeKindsSectionOpen(draft: WorkModeDraft): boolean {
   return draft.kindsOpen ?? draft.kinds.length > 0;
 }
 
 export function workModeServiceIdsFromDraft(draft: WorkModeDraft): string[] {
+  const kinds = workModeKindsSectionOpen(draft) ? workModeTaxonomyKindIds(draft.kinds) : [];
   return workModeIdsFromSelection({
     turnkey: draft.turnkey,
-    kinds: workModeKindsSectionOpen(draft) ? draft.kinds : [],
+    kinds,
   });
+}
+
+export function workModeSelectedKindCount(draft: WorkModeDraft): number {
+  if (!workModeKindsSectionOpen(draft)) return 0;
+  return draft.kinds.length;
 }
 
 export function workModeServiceIdsEqual(a: string[], b: string[]): boolean {
@@ -58,8 +133,12 @@ export function mergeWorkModeDraftFromServiceIds(
     return prev;
   }
   const fromProps = workModeDraftFromServiceIds(serviceSpecializationIds);
+  const proposalKinds = prev.kinds.filter(isWorkModeProposalKind);
+  const pendingProposals = prev.pendingProposals.filter((p) => proposalKinds.includes(p.key));
   return {
     ...fromProps,
+    kinds: [...new Set([...fromProps.kinds, ...proposalKinds])],
+    pendingProposals,
     kindsOpen: prev.kindsOpen || fromProps.kindsOpen,
     q: prev.q,
     own: prev.own,
@@ -69,7 +148,17 @@ export function mergeWorkModeDraftFromServiceIds(
 
 export function workModeDraftIsValid(draft: WorkModeDraft): boolean {
   const kindsOn = workModeKindsSectionOpen(draft);
-  return (draft.turnkey || kindsOn) && (!kindsOn || draft.kinds.length > 0);
+  return (draft.turnkey || kindsOn) && (!kindsOn || workModeSelectedKindCount(draft) > 0);
+}
+
+export function workModeValidateDraft(draft: WorkModeDraft): {
+  valid: boolean;
+  error: string;
+} {
+  return {
+    valid: workModeDraftIsValid(draft),
+    error: workModeDraftValidationError(draft),
+  };
 }
 
 export function workModeDraftValidationError(draft: WorkModeDraft): string {
@@ -86,6 +175,44 @@ export function workModeCatalogSummary(
   max = 3,
 ) {
   return workModeDescribe(ids, (id) => serviceLabel(taxonomy.services, id), max);
+}
+
+/** Каталоговая подпись с учётом локальных предложений «на проверке». */
+export function workModePickerCatalogSummary(
+  draft: WorkModeDraft,
+  taxonomy: PartnerTaxonomyResponse,
+  max = 3,
+) {
+  const ids = workModeServiceIdsFromDraft(draft);
+  const proposalNames =
+    workModeKindsSectionOpen(draft)
+      ? draft.pendingProposals
+          .filter((p) => draft.kinds.includes(p.key))
+          .map((p) => p.label)
+      : [];
+  const base = workModeDescribe(ids, (id) => serviceLabel(taxonomy.services, id), max);
+  if (!proposalNames.length) return base;
+  const mergedNames = [...base.kinds, ...proposalNames];
+  const lim = max || 3;
+  const shown =
+    mergedNames.slice(0, lim).join(", ") +
+    (mergedNames.length > lim ? ` и ещё ${mergedNames.length - lim}` : "");
+  const short = base.turnkey
+    ? WORK_MODE_TURNKEY_TITLE
+    : mergedNames.length
+      ? `Отдельные виды работ: ${shown}`
+      : base.short;
+  const extra =
+    base.turnkey && mergedNames.length
+      ? `Отдельно: ${shown}`
+      : base.extra;
+  return {
+    ...base,
+    kinds: mergedNames,
+    has: base.has || mergedNames.length > 0,
+    short,
+    extra,
+  };
 }
 
 export function workModeHomeHint(draft: WorkModeDraft): string {

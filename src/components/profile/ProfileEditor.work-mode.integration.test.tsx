@@ -96,6 +96,21 @@ vi.mock("@/lib/partner-taxonomy", () => ({
   fetchPublicPartnerTaxonomy: vi.fn(async () => qaTaxonomy),
 }));
 
+vi.mock("@/lib/taxonomy-proposal-api", () => ({
+  submitTaxonomyProposal: vi.fn().mockResolvedValue({
+    ok: true,
+    created: true,
+    message: "ok",
+    proposal: {
+      id: "p1",
+      kind: "SERVICE",
+      status: "PENDING",
+      originalName: "Монтаж перегородок",
+      createdAt: "2026-01-01T00:00:00Z",
+    },
+  }),
+}));
+
 const cabinetAccess = ownerProfileCabinetAccess();
 
 const masterInitial: ProProfileResponse = {
@@ -205,7 +220,7 @@ describe("ProfileEditor work mode (real WorkModePicker)", () => {
     expect(chipInput("profile-wm-list", "tiles")).toBeChecked();
   });
 
-  it("clears kinds when section is collapsed", async () => {
+  it("restores chip selection when reopening collapsed kinds section", async () => {
     const user = userEvent.setup();
     await renderMasterBasics();
     await user.click(screen.getByTestId("profile-wm-turnkey"));
@@ -213,8 +228,33 @@ describe("ProfileEditor work mode (real WorkModePicker)", () => {
     await user.click(chipInput("profile-wm-list", "doors"));
     await user.click(screen.getByTestId("profile-wm-kinds"));
     expect(screen.getByTestId("profile-wm-kinds")).not.toBeChecked();
-    expect(chipInput("profile-wm-list", "doors")).not.toBeChecked();
+    await user.click(screen.getByTestId("profile-wm-kinds"));
+    expect(chipInput("profile-wm-list", "doors")).toBeChecked();
     expect(screen.getByTestId("profile-wm-turnkey")).toBeChecked();
+  });
+
+  it("blocks save with single picker error when kinds section is open and empty", async () => {
+    const user = userEvent.setup();
+    await renderMasterBasics();
+    await user.click(screen.getByTestId("profile-wm-kinds"));
+    await user.click(screen.getByRole("button", { name: /сохранить основные данные/i }));
+    expect(await screen.findByTestId("profile-wm-error")).toHaveTextContent(
+      /отметьте хотя бы один вид работ/i,
+    );
+  });
+
+  it("adds unknown custom work as pending chip and submits proposal in profile", async () => {
+    const user = userEvent.setup();
+    const { submitTaxonomyProposal } = await import("@/lib/taxonomy-proposal-api");
+    await renderMasterBasics();
+    await user.click(screen.getByTestId("profile-wm-kinds"));
+    await user.type(
+      screen.getByRole("textbox", { name: /свой вариант вида работ/i }),
+      "Монтаж перегородок",
+    );
+    await user.click(screen.getByTestId("profile-wm-own-add"));
+    expect(screen.getAllByText(/на проверке/i).length).toBeGreaterThan(0);
+    await waitFor(() => expect(submitTaxonomyProposal).toHaveBeenCalled());
   });
 
   it("adds custom label and keeps it after another control click", async () => {

@@ -176,6 +176,11 @@
   cursor: pointer;
 }
 
+.wmChipPending {
+  font-weight: 400;
+  opacity: 0.85;
+}
+
 .wmChip span {
   transition:
     background-color 0.14s ease,

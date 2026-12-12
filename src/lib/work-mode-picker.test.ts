@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PartnerTaxonomyResponse } from "@/lib/types";
 import {
+  createWorkModePendingProposal,
   mergeWorkModeDraftFromServiceIds,
   resolveCustomWorkKindId,
   workModeDraftFromServiceIds,
@@ -35,6 +36,17 @@ describe("work-mode-picker validation", () => {
     expect(workModeKindsSectionOpen(draft)).toBe(true);
     expect(workModeDraftIsValid(draft)).toBe(false);
     expect(workModeDraftValidationError(draft)).toBe("Отметьте хотя бы один вид работ.");
+  });
+
+  it("counts pending proposal chip as selected kind", () => {
+    const draft = workModeDraftFromServiceIds([]);
+    draft.kindsOpen = true;
+    const proposal = createWorkModePendingProposal("Монтаж перегородок");
+    expect(proposal).not.toBeNull();
+    draft.pendingProposals = [proposal!];
+    draft.kinds = [proposal!.key];
+    expect(workModeDraftIsValid(draft)).toBe(true);
+    expect(workModeServiceIdsFromDraft(draft)).toEqual([]);
   });
 
   it("persists turnkey and explicit kinds only", () => {

@@ -1,14 +1,17 @@
 "use client";
 
 import {
+  forwardRef,
   useCallback,
   useEffect,
   useId,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
+import { submitTaxonomyProposal } from "@/lib/taxonomy-proposal-api";
 import type { PartnerTaxonomyResponse } from "@/lib/types";
 import {
   WORK_MODE_TURNKEY,
@@ -16,23 +19,32 @@ import {
   WORK_MODE_TURNKEY_WORKS,
 } from "@/lib/work-mode-core";
 import {
+  createWorkModePendingProposal,
   resolveCustomWorkKindId,
   serviceLabel,
-  workModeCatalogSummary,
-  workModeDraftFromServiceIds,
-  workModeDraftIsValid,
+  workModeDraftFromServiceIdsAndSnapshot,
   workModeDraftValidationError,
   workModeHomeHint,
   workModeKindChoices,
   workModeKindVisible,
   workModeKindsPrompt,
   workModeKindsSectionOpen,
+  workModePickerCatalogSummary,
+  workModeUiSnapshotFromDraft,
+  workModeValidateDraft,
   mergeWorkModeDraftFromServiceIds,
   workModeServiceIdsFromDraft,
   type WorkModeDraft,
+  type WorkModeUiSnapshot,
+  type WorkModePendingProposal,
 } from "@/lib/work-mode-picker";
 import { Button } from "@/components/ui/Button";
 import styles from "./work-mode.module.css";
+
+export type WorkModePickerHandle = {
+  getDraft: () => WorkModeDraft;
+  validate: () => { valid: boolean; error: string };
+};
 
 type Props = {
   taxonomy: PartnerTaxonomyResponse;
@@ -44,7 +56,18 @@ type Props = {
   /** Подпись внизу экрана регистрации, как в прототипе. */
   registrationFootnote?: boolean;
   holdHeightRootRef?: React.RefObject<HTMLElement | null>;
+  uiSnapshot?: WorkModeUiSnapshot | null;
+  onUiSnapshotChange?: (snapshot: WorkModeUiSnapshot) => void;
+  onValidityChange?: (valid: boolean) => void;
+  /** immediate: submitTaxonomyProposal при добавлении; defer: только локальный чип. */
+  proposalSubmitMode?: "immediate" | "defer";
 };
+
+function proposalChipVisible(draft: WorkModeDraft, label: string): boolean {
+  const q = draft.q.trim().toLocaleLowerCase("ru");
+  if (!q) return true;
+  return label.toLocaleLowerCase("ru").includes(q);
+}
 
 function holdPageHeight(el: HTMLElement | null, root?: HTMLElement | null) {
   const hold = root ?? el?.closest("main");
@@ -73,33 +96,62 @@ function WmFold({
   );
 }
 
-export function WorkModePicker({
-  taxonomy,
-  serviceSpecializationIds,
-  onChange,
-  disabled,
-  showValidation = false,
-  testIdPrefix = "wm",
-  registrationFootnote = false,
-  holdHeightRootRef,
-}: Props) {
+export const WorkModePicker = forwardRef<WorkModePickerHandle, Props>(function WorkModePicker(
+  {
+    taxonomy,
+    serviceSpecializationIds,
+    onChange,
+    disabled,
+    showValidation = false,
+    testIdPrefix = "wm",
+    registrationFootnote = false,
+    holdHeightRootRef,
+    uiSnapshot = null,
+    onUiSnapshotChange,
+    onValidityChange,
+    proposalSubmitMode = "defer",
+  },
+  ref,
+) {
   const ownAddId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState<WorkModeDraft>(() =>
-    workModeDraftFromServiceIds(serviceSpecializationIds),
+    workModeDraftFromServiceIdsAndSnapshot(serviceSpecializationIds, uiSnapshot),
   );
 
   useEffect(() => {
     setDraft((prev) => mergeWorkModeDraftFromServiceIds(prev, serviceSpecializationIds));
   }, [serviceSpecializationIds]);
 
+  useImperativeHandle(
+    ref,
+    () => ({
+      getDraft: () => draft,
+      validate: () => workModeValidateDraft(draft),
+    }),
+    [draft],
+  );
+
+  const emitDraft = useCallback(
+    (next: WorkModeDraft) => {
+      onChange(workModeServiceIdsFromDraft(next));
+      onUiSnapshotChange?.(workModeUiSnapshotFromDraft(next));
+      onValidityChange?.(workModeValidateDraft(next).valid);
+    },
+    [onChange, onUiSnapshotChange, onValidityChange],
+  );
+
   const publish = useCallback(
     (next: WorkModeDraft) => {
       setDraft(next);
-      onChange(workModeServiceIdsFromDraft(next));
+      emitDraft(next);
     },
-    [onChange],
+    [emitDraft],
   );
+
+  useEffect(() => {
+    onValidityChange?.(workModeValidateDraft(draft).valid);
+  }, [draft, onValidityChange]);
 
   useLayoutEffect(() => {
     holdPageHeight(rootRef.current, holdHeightRootRef?.current ?? null);
@@ -135,12 +187,11 @@ export function WorkModePicker({
     [taxonomy.stages],
   );
 
-  const summary = workModeCatalogSummary(
-    workModeServiceIdsFromDraft(draft),
-    taxonomy,
-    4,
-  );
-  const validationError = showValidation ? workModeDraftValidationError(draft) : "";
+  const summary = workModePickerCatalogSummary(draft, taxonomy, 4);
+  const validationError =
+    showValidation && !workModeValidateDraft(draft).valid
+      ? workModeDraftValidationError(draft)
+      : "";
 
   const toggleTurnkey = () => {
     if (disabled) return;
@@ -153,7 +204,6 @@ export function WorkModePicker({
     publish({
       ...draft,
       kindsOpen: nextOpen,
-      kinds: nextOpen ? draft.kinds : [],
       q: nextOpen ? draft.q : "",
       own: nextOpen ? draft.own : "",
       ownError: nextOpen ? "" : draft.ownError,
@@ -171,18 +221,39 @@ export function WorkModePicker({
   const addOwn = () => {
     if (disabled) return;
     const res = resolveCustomWorkKindId(taxonomy, draft.own);
-    if (!res.ok) {
-      publish({ ...draft, ownError: res.error });
+    if (res.ok) {
+      publish({
+        ...draft,
+        kinds: [...new Set([...draft.kinds, res.id])],
+        own: "",
+        ownError: "",
+        kindsOpen: true,
+      });
       return;
     }
-    publish({
+    const proposal = createWorkModePendingProposal(draft.own);
+    if (!proposal) {
+      publish({ ...draft, ownError: "Введите название от 2 до 80 символов." });
+      return;
+    }
+    const nextPending: WorkModePendingProposal[] = [
+      ...draft.pendingProposals.filter((p) => p.key !== proposal.key),
+      proposal,
+    ];
+    const next: WorkModeDraft = {
       ...draft,
-      kinds: [...new Set([...draft.kinds, res.id])],
+      kinds: [...new Set([...draft.kinds, proposal.key])],
+      pendingProposals: nextPending,
       own: "",
       ownError: "",
-      q: "",
       kindsOpen: true,
-    });
+    };
+    publish(next);
+    if (proposalSubmitMode === "immediate") {
+      void submitTaxonomyProposal({ kind: "SERVICE", name: proposal.label }).catch(() => {
+        /* soft */
+      });
+    }
   };
 
   return (
@@ -266,6 +337,30 @@ export function WorkModePicker({
             />
           </div>
           <div className={styles.wmChips}>
+            {draft.pendingProposals.map((proposal) => {
+              if (!draft.kinds.includes(proposal.key)) return null;
+              const visible = proposalChipVisible(draft, proposal.label);
+              const checked = draft.kinds.includes(proposal.key);
+              return (
+                <label
+                  key={proposal.key}
+                  className={`${styles.wmChip} ${visible ? "" : styles.wmChipHidden}`}
+                  data-wm-chip={proposal.key}
+                  data-wm-pending
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    disabled={disabled}
+                    onChange={(e) => toggleKind(proposal.key, e.target.checked)}
+                  />
+                  <span>
+                    {proposal.label}{" "}
+                    <small className={styles.wmChipPending}>на проверке</small>
+                  </span>
+                </label>
+              );
+            })}
             {allKinds.map((item) => {
               const visible = workModeKindVisible(draft, item);
               const checked = draft.kinds.includes(item.id);
@@ -286,7 +381,10 @@ export function WorkModePicker({
               );
             })}
           </div>
-          {visibleKinds.length === 0 ? (
+          {visibleKinds.length === 0 &&
+          !draft.pendingProposals.some(
+            (p) => draft.kinds.includes(p.key) && proposalChipVisible(draft, p.label),
+          ) ? (
             <p className={styles.wmSmall}>
               Ничего не найдено. Добавьте свой вариант ниже.
             </p>
@@ -360,8 +458,4 @@ export function WorkModePicker({
       ) : null}
     </div>
   );
-}
-
-export function workModePickerReady(draftIds: string[]): boolean {
-  return workModeDraftIsValid(workModeDraftFromServiceIds(draftIds));
-}
+});

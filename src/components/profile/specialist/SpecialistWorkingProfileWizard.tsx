@@ -20,15 +20,13 @@ import {
   specialistSpecializationSummary,
 } from "@/lib/specialist-r06/display-labels";
 import { AgentPhoneField, type AgentPhoneFieldHandle } from "@/components/profile/agent/AgentPhoneField";
-import { WorkModePicker } from "@/components/work-mode/WorkModePicker";
+import {
+  WorkModePicker,
+  type WorkModePickerHandle,
+} from "@/components/work-mode/WorkModePicker";
 import { fetchPartnerTaxonomy } from "@/lib/partner-taxonomy";
 import type { PartnerTaxonomyResponse } from "@/lib/types";
-import {
-  workModeCatalogSummary,
-  workModeDraftFromServiceIds,
-  workModeDraftIsValid,
-  workModeDraftValidationError,
-} from "@/lib/work-mode-picker";
+import { workModeCatalogSummary } from "@/lib/work-mode-picker";
 import type { ProProfileResponse } from "@/lib/types";
 import styles from "../agent/AgentProfileWizard.module.css";
 import stepStyles from "./SpecialistWorkingProfileWizard.module.css";
@@ -163,6 +161,7 @@ export function SpecialistWorkingProfileWizard({
   const [saving, setSaving] = useState(false);
   const [partnerTaxonomy, setPartnerTaxonomy] = useState<PartnerTaxonomyResponse | null>(null);
   const [workModeShowValidation, setWorkModeShowValidation] = useState(false);
+  const workModeRef = useRef<WorkModePickerHandle>(null);
   const phoneRef = useRef<AgentPhoneFieldHandle>(null);
   const profileRef = useRef<ProProfileResponse | null>(null);
   const [partnerLogoUrl, setPartnerLogoUrl] = useState("");
@@ -350,12 +349,15 @@ export function SpecialistWorkingProfileWizard({
       return;
     }
     if (step === 1) {
-      const wmDraft = workModeDraftFromServiceIds(draft.serviceSpecializationIds ?? []);
-      if (!workModeDraftIsValid(wmDraft)) {
+      const validation = workModeRef.current?.validate() ?? {
+        valid: false,
+        error: "Выберите хотя бы один вариант.",
+      };
+      if (!validation.valid) {
         setWorkModeShowValidation(true);
         setBanner({
           kind: "error",
-          text: workModeDraftValidationError(wmDraft),
+          text: validation.error,
         });
         return;
       }
@@ -383,12 +385,15 @@ export function SpecialistWorkingProfileWizard({
       return;
     }
     {
-      const wmDraft = workModeDraftFromServiceIds(draft.serviceSpecializationIds ?? []);
-      if (!workModeDraftIsValid(wmDraft)) {
+      const validation = workModeRef.current?.validate() ?? {
+        valid: false,
+        error: "Выберите хотя бы один вариант.",
+      };
+      if (!validation.valid) {
         setWorkModeShowValidation(true);
         setBanner({
           kind: "error",
-          text: workModeDraftValidationError(wmDraft),
+          text: validation.error,
         });
         return;
       }
@@ -813,11 +818,16 @@ export function SpecialistWorkingProfileWizard({
                   </p>
                   {partnerTaxonomy ? (
                     <WorkModePicker
+                      ref={workModeRef}
                       taxonomy={partnerTaxonomy}
                       disabled={saving}
                       showValidation={workModeShowValidation}
                       testIdPrefix="sp-wm"
                       holdHeightRootRef={stepCardRef}
+                      proposalSubmitMode="immediate"
+                      onValidityChange={(valid) => {
+                        if (valid) setWorkModeShowValidation(false);
+                      }}
                       serviceSpecializationIds={draft.serviceSpecializationIds ?? []}
                       onChange={(ids) =>
                         setDraft((d) => ({

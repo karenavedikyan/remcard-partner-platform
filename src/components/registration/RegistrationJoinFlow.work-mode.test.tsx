@@ -131,8 +131,33 @@ describe("RegistrationJoinFlow work mode (real WorkModePicker)", () => {
     expect(await screen.findByTestId("wm-error")).toHaveTextContent(
       /отметьте хотя бы один вид работ/i,
     );
+    expect(screen.queryByText(/выберите хотя бы один вариант/i)).toBeNull();
     expect(screen.queryByTestId("auth-flow")).toBeNull();
     expect(screen.getByTestId("wm-picker")).toBeInTheDocument();
+  });
+
+  it("shows only picker error and clears it after valid selection", async () => {
+    const user = userEvent.setup();
+    await renderDirectionsStep();
+    await user.click(screen.getByTestId("wm-kinds"));
+    await user.click(screen.getByRole("button", { name: /^продолжить$/i }));
+    expect(await screen.findByTestId("wm-error")).toBeInTheDocument();
+  await user.click(
+      screen.getByTestId("wm-list").querySelector('[data-wm-chip="doors"] input') as Element,
+    );
+    expect(screen.queryByTestId("wm-error")).toBeNull();
+  });
+
+  it("blocks turnkey with open empty kinds section", async () => {
+    const user = userEvent.setup();
+    await renderDirectionsStep();
+    await user.click(screen.getByTestId("wm-turnkey"));
+    await user.click(screen.getByTestId("wm-kinds"));
+    await user.click(screen.getByRole("button", { name: /^продолжить$/i }));
+    expect(await screen.findByTestId("wm-error")).toHaveTextContent(
+      /отметьте хотя бы один вид работ/i,
+    );
+    expect(screen.queryByTestId("auth-flow")).toBeNull();
   });
 
   it("keeps search query when selecting a kind chip", async () => {
@@ -166,7 +191,7 @@ describe("RegistrationJoinFlow work mode (real WorkModePicker)", () => {
     );
   });
 
-  it("clears selected kinds when closing separate works section", async () => {
+  it("keeps chip selection when closing and reopening separate works section", async () => {
     const user = userEvent.setup();
     await renderDirectionsStep();
     await user.click(screen.getByTestId("wm-turnkey"));
@@ -179,6 +204,32 @@ describe("RegistrationJoinFlow work mode (real WorkModePicker)", () => {
     expect(loadRegistrationDraft("specialist")?.fields.serviceSpecializationIds).toEqual([
       "renovation",
     ]);
+    await user.click(screen.getByTestId("wm-kinds"));
+    const doorsInput = screen
+      .getByTestId("wm-list")
+      .querySelector('[data-wm-chip="doors"] input') as HTMLInputElement;
+    expect(doorsInput).toBeChecked();
+  });
+
+  it("adds custom work as pending chip without unknown service id", async () => {
+    const user = userEvent.setup();
+    await renderDirectionsStep();
+    await user.click(screen.getByTestId("wm-kinds"));
+    await user.type(
+      screen.getByRole("textbox", { name: /свой вариант вида работ/i }),
+      "Монтаж перегородок",
+    );
+    await user.click(screen.getByTestId("wm-own-add"));
+    const pending = screen
+      .getByTestId("wm-list")
+      .querySelector("[data-wm-pending] input") as HTMLInputElement;
+    expect(pending).toBeChecked();
+    expect(screen.getByText(/на проверке/i)).toBeInTheDocument();
+    expect(loadRegistrationDraft("specialist")?.fields.serviceSpecializationIds).toEqual([]);
+    expect(
+      loadRegistrationDraft("specialist")?.fields.workModeUiSnapshot?.pendingProposals[0]
+        ?.label,
+    ).toBe("Монтаж перегородок");
   });
 
   it("keeps resolved custom label selection after another click", async () => {

@@ -1,8 +1,10 @@
 import { remcardFetch, RemcardApiError } from "@/lib/api-client";
 import {
   workModeDraftFromServiceIds,
+  workModeDraftFromUiSnapshot,
   workModeDraftIsValid,
   workModeDraftValidationError,
+  type WorkModeUiSnapshot,
 } from "@/lib/work-mode-picker";
 import type { RegistrationKind } from "./types";
 
@@ -13,17 +15,26 @@ export function registrationKindHasDirectionsStep(
   return kind === "specialist" || kind === "store" || kind === "company";
 }
 
+function specialistWorkModeDraftFromFields(fields: {
+  serviceSpecializationIds?: string[];
+  workModeUiSnapshot?: WorkModeUiSnapshot;
+}) {
+  if (fields.workModeUiSnapshot) {
+    return workModeDraftFromUiSnapshot(fields.workModeUiSnapshot);
+  }
+  return workModeDraftFromServiceIds(fields.serviceSpecializationIds ?? []);
+}
+
 export function registrationDirectionsSelected(
   kind: RegistrationKind | "" | null | undefined,
   fields: {
     productCategoryIds?: string[];
     serviceSpecializationIds?: string[];
+    workModeUiSnapshot?: WorkModeUiSnapshot;
   },
 ): boolean {
   if (kind === "specialist") {
-    return workModeDraftIsValid(
-      workModeDraftFromServiceIds(fields.serviceSpecializationIds ?? []),
-    );
+    return workModeDraftIsValid(specialistWorkModeDraftFromFields(fields));
   }
   return (
     (fields.productCategoryIds?.length ?? 0) > 0 ||
@@ -36,12 +47,11 @@ export function registrationDirectionsValidationError(
   fields: {
     productCategoryIds?: string[];
     serviceSpecializationIds?: string[];
+    workModeUiSnapshot?: WorkModeUiSnapshot;
   },
 ): string {
   if (kind === "specialist") {
-    return workModeDraftValidationError(
-      workModeDraftFromServiceIds(fields.serviceSpecializationIds ?? []),
-    );
+    return workModeDraftValidationError(specialistWorkModeDraftFromFields(fields));
   }
   if (!registrationDirectionsSelected(kind, fields)) {
     return REGISTRATION_DIRECTIONS_REQUIRED_MESSAGE;

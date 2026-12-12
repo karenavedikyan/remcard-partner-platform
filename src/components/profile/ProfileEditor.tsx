@@ -63,7 +63,10 @@ import {
 } from "./ProfileCabinetAccessContext";
 import type { ProfileCabinetAccess } from "@/lib/profile-cabinet-access";
 import { ProfileDirectionsPicker } from "./ProfileDirectionsPicker";
-import { WorkModePicker } from "@/components/work-mode/WorkModePicker";
+import {
+  WorkModePicker,
+  type WorkModePickerHandle,
+} from "@/components/work-mode/WorkModePicker";
 import { fetchPartnerTaxonomy } from "@/lib/partner-taxonomy";
 import type { PartnerTaxonomyResponse } from "@/lib/types";
 import { AgentProfileSection } from "./agent/AgentProfileSection";
@@ -261,6 +264,8 @@ function ProfileEditorInner({
   );
   const [masterWorkModeTaxonomy, setMasterWorkModeTaxonomy] =
     useState<PartnerTaxonomyResponse | null>(null);
+  const workModeRef = useRef<WorkModePickerHandle>(null);
+  const [workModeShowValidation, setWorkModeShowValidation] = useState(false);
   const [specialistR06Gate, setSpecialistR06Gate] = useState<{
     featureEnabled: boolean;
     eligible: boolean;
@@ -879,6 +884,15 @@ function ProfileEditorInner({
   async function saveProfile(event: FormEvent) {
     event.preventDefault();
     if (!basicsEditable) return;
+    if (partnerType === "MASTER" && masterWorkModeTaxonomy) {
+      const validation = workModeRef.current?.validate() ?? { valid: true, error: "" };
+      if (!validation.valid) {
+        setWorkModeShowValidation(true);
+        setError("");
+        return;
+      }
+      setWorkModeShowValidation(false);
+    }
     setSaving(true);
     setError("");
     setSuccess("");
@@ -1184,10 +1198,16 @@ function ProfileEditorInner({
             {partnerType === "MASTER" ? (
               masterWorkModeTaxonomy ? (
                 <WorkModePicker
+                  ref={workModeRef}
                   taxonomy={masterWorkModeTaxonomy}
                   disabled={!basicsEditable}
                   serviceSpecializationIds={serviceSpecializationIds}
                   testIdPrefix="profile-wm"
+                  showValidation={workModeShowValidation}
+                  proposalSubmitMode="immediate"
+                  onValidityChange={(valid) => {
+                    if (valid) setWorkModeShowValidation(false);
+                  }}
                   onChange={(ids) => {
                     setServiceSpecializationIds(ids);
                     setProductCategoryIds([]);
