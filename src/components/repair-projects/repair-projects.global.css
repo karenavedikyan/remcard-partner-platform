@@ -809,6 +809,17 @@
 .rt-offer-sheet{grid-area:sheet;min-width:0;container-type:inline-size;container-name:rt-kp-host}
 .rt-offer-set,.rt-offer-cust{grid-area:set}
 .rt-offer-send{grid-area:send}
+/* КП: «Кому» в колонке rt-offer-set (~348px) — не как на шаге «Заказчик» мастера */
+.rt-offer-set .rt-offer-draft-cust{min-width:0;max-width:100%;overflow-x:clip}
+.rt-offer-set .rt-offer-draft-cust .tabs.proc-tabs.rt-cust-tabs{display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:100%}
+.rt-offer-set .rt-offer-draft-cust .tabs.proc-tabs.rt-cust-tabs button{white-space:normal;text-align:center;width:100%;box-sizing:border-box}
+.rt-offer-set .rt-offer-draft-cust .rt-choice--3{grid-template-columns:minmax(0,1fr)}
+.rt-offer-set .rt-offer-draft-cust .rt-form,
+.rt-offer-set .rt-offer-draft-cust .rt-form--one{grid-template-columns:minmax(0,1fr);max-width:100%}
+.rt-offer-set .rt-offer-draft-cust .rt-members,
+.rt-offer-set .rt-offer-draft-cust .rt-member{min-width:0;max-width:100%}
+.rt-offer-set .rt-offer-draft-cust .rt-member .field{flex:1 1 0;min-width:0}
+.rt-offer-set .rt-offer-draft-cust :is(input,select,textarea){max-width:100%;box-sizing:border-box}
 .rt-offer-grid .panel{padding:var(--s5);gap:var(--s4)}
 .rt-offer-grid .field{font-size:var(--text-sm);max-width:none}
 .rt-offer-grid .btn{width:100%}
