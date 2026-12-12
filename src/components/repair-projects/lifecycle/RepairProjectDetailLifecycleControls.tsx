@@ -23,6 +23,7 @@ import {
   repairProjectInTrash,
 } from "@/lib/repair-projects/project-route-logic";
 import { REPAIR_PROJECTS_HREF, repairProjectPathWithSay } from "@/lib/repair-projects/routes";
+import { repairProjectExportFallbackFilename } from "@/lib/repair-projects/export-filename";
 import { remcardApiErrorCode } from "@/lib/repair-projects/remcard-api-error-code";
 import { repairProjectApiErrorMessage } from "@/lib/repair-projects/m9-error-messages";
 import { repairProjectTransferUrl, repairProjectXferMateCandidates } from "@/lib/repair-projects/transfer-logic";
@@ -128,7 +129,8 @@ export function RepairProjectDetailLifecycleControls({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = filename ?? `${r.name}.${body.format === "zip" ? "zip" : "pdf"}`;
+      a.download =
+        filename ?? repairProjectExportFallbackFilename(r.name, body.version, body.format);
       a.click();
       URL.revokeObjectURL(url);
       const versionLabel = body.version === "full" ? "полная версия" : "для заказчика";

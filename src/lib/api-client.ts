@@ -1,5 +1,6 @@
 import { withCsrfHeaders } from "@/lib/client-csrf";
 import { appConfig } from "@/lib/config";
+import { parseContentDispositionFilename } from "@/lib/proxy-content-disposition";
 import type { AuthMeResponse } from "@/lib/types";
 
 export type ApiErrorBody = {
@@ -132,9 +133,8 @@ export async function remcardFetchBlob(
   }
 
   const disposition = response.headers.get("content-disposition");
-  const filenameMatch = disposition?.match(/filename=\"?([^\";]+)\"?/i);
   const blob = await response.blob();
-  return { blob, filename: filenameMatch?.[1] ?? null };
+  return { blob, filename: parseContentDispositionFilename(disposition) };
 }
 
 export async function remcardFetch<T>(

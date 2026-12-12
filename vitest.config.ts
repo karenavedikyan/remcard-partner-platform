@@ -45,6 +45,8 @@ export default defineConfig({
       "src/lib/prof-i-team-ui.test.ts",
       "src/lib/auth-config.test.ts",
       "src/lib/api-client.errors.test.ts",
+      "src/lib/api-client.blob.test.ts",
+      "src/lib/proxy-content-disposition.test.ts",
       "src/lib/contact-phone-display.test.ts",
       "src/lib/profile-cabinet-access.test.ts",
       "src/lib/profile-section-access.test.ts",

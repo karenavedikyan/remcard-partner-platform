@@ -78,6 +78,7 @@ const stubServer = createServer(async (request, response) => {
   if (url.pathname === "/api/certificate/demo/pdf") {
     response.writeHead(200, {
       "content-type": "application/pdf",
+      "content-disposition": 'attachment; filename="cert.pdf"',
       "set-cookie": "remcard-token=abc; Path=/; HttpOnly",
     });
     response.end(Buffer.from("%PDF-1.4 stub"));
@@ -358,6 +359,39 @@ const stubServer = createServer(async (request, response) => {
         counts: { all: 0, action: 0, active: 0, done: 0 },
       }),
     );
+    return;
+  }
+
+  const repairProjectExport = /^\/api\/pro\/repair-projects\/([^/]+)\/export$/.exec(url.pathname);
+  if (repairProjectExport && request.method === "POST") {
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) {
+      chunks.push(typeof chunk === "string" ? Buffer.from(chunk) : chunk);
+    }
+    let version: string = "customer";
+    let format: string = "pdf";
+    try {
+      const payload = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
+        version?: string;
+        format?: string;
+      };
+      version = payload.version ?? version;
+      format = payload.format ?? format;
+    } catch {
+      // keep defaults
+    }
+    const label = version === "full" ? "полный отчёт" : "отчёт для заказчика";
+    const ext = format === "zip" ? "zip" : "pdf";
+    const filename = `Проект — ${label}.${ext}`;
+    const evil = url.searchParams.get("disposition") === "evil";
+    const disposition = evil
+      ? 'inline; filename="evil.pdf"'
+      : `attachment; filename="fallback.${ext}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
+    response.writeHead(200, {
+      "content-type": format === "zip" ? "application/zip" : "application/pdf",
+      "content-disposition": disposition,
+    });
+    response.end(Buffer.from("%PDF-stub"));
     return;
   }
 
@@ -1475,6 +1509,7 @@ describe("remcard proxy transport checks", () => {
       setCookies: ["unexpected_cookie=value; Path=/; HttpOnly"],
       location: null,
       idempotentReplayed: null,
+      contentDisposition: null,
     });
 
     assert.equal(response.headers.get("set-cookie"), null);
@@ -1514,6 +1549,41 @@ describe("remcard proxy transport checks", () => {
     }
   });
 
+  it("forwards Content-Disposition for repair project export", async () => {
+    const result = await proxyRemcardRequest({
+      method: "POST",
+      pathname: "/api/pro/repair-projects/pr-export/export",
+      search: "",
+      contentType: "application/json",
+      cookieHeader: "remcard-token=abc",
+      origin: "http://localhost:3000",
+      bodyText: JSON.stringify({ version: "customer", format: "pdf" }),
+    });
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.ok(result.contentDisposition);
+    assert.match(result.contentDisposition ?? "", /filename\*=UTF-8''/);
+    const response = buildProxyNextResponse(result);
+    assert.equal(response.headers.get("content-disposition"), result.contentDisposition);
+  });
+
+  it("drops malicious Content-Disposition on repair project export", async () => {
+    const result = await proxyRemcardRequest({
+      method: "POST",
+      pathname: "/api/pro/repair-projects/pr-export/export",
+      search: "?disposition=evil",
+      contentType: "application/json",
+      cookieHeader: "remcard-token=abc",
+      origin: "http://localhost:3000",
+      bodyText: JSON.stringify({ version: "full", format: "pdf" }),
+    });
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.contentDisposition, null);
+    const response = buildProxyNextResponse(result);
+    assert.equal(response.headers.get("content-disposition"), null);
+  });
+
   it("proxies PDF bytes without text corruption", async () => {
     const result = await proxyRemcardRequest({
       method: "GET",
@@ -1530,8 +1600,11 @@ describe("remcard proxy transport checks", () => {
     }
 
     assert.equal(result.contentType, "application/pdf");
+    assert.equal(result.contentDisposition, null);
     assert.equal(Buffer.from(result.body!).toString("utf8"), "%PDF-1.4 stub");
     assert.equal(stubState.lastCookie, "remcard-token=abc");
+    const response = buildProxyNextResponse(result);
+    assert.equal(response.headers.get("content-disposition"), null);
   });
 
   it("forwards analytics consent cookie only for session-visit upstream", async () => {
