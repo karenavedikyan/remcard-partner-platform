@@ -26,7 +26,11 @@ import {
 } from "@/components/work-mode/WorkModePicker";
 import { fetchPartnerTaxonomy } from "@/lib/partner-taxonomy";
 import type { PartnerTaxonomyResponse } from "@/lib/types";
-import { workModeCatalogSummary } from "@/lib/work-mode-picker";
+import {
+  workModeCatalogSummary,
+  workModeDraftFromServiceIds,
+  workModeValidateDraft,
+} from "@/lib/work-mode-picker";
 import type { ProProfileResponse } from "@/lib/types";
 import styles from "../agent/AgentProfileWizard.module.css";
 import stepStyles from "./SpecialistWorkingProfileWizard.module.css";
@@ -162,6 +166,18 @@ export function SpecialistWorkingProfileWizard({
   const [partnerTaxonomy, setPartnerTaxonomy] = useState<PartnerTaxonomyResponse | null>(null);
   const [workModeShowValidation, setWorkModeShowValidation] = useState(false);
   const workModeRef = useRef<WorkModePickerHandle>(null);
+
+  const validateWorkModeForWizard = useCallback(
+    (pickerOnScreen: boolean) => {
+      if (pickerOnScreen && workModeRef.current) {
+        return workModeRef.current.validate();
+      }
+      return workModeValidateDraft(
+        workModeDraftFromServiceIds(draft.serviceSpecializationIds ?? []),
+      );
+    },
+    [draft.serviceSpecializationIds],
+  );
   const phoneRef = useRef<AgentPhoneFieldHandle>(null);
   const profileRef = useRef<ProProfileResponse | null>(null);
   const [partnerLogoUrl, setPartnerLogoUrl] = useState("");
@@ -349,10 +365,7 @@ export function SpecialistWorkingProfileWizard({
       return;
     }
     if (step === 1) {
-      const validation = workModeRef.current?.validate() ?? {
-        valid: false,
-        error: "Выберите хотя бы один вариант.",
-      };
+      const validation = validateWorkModeForWizard(true);
       if (!validation.valid) {
         setWorkModeShowValidation(true);
         setBanner({
@@ -385,10 +398,7 @@ export function SpecialistWorkingProfileWizard({
       return;
     }
     {
-      const validation = workModeRef.current?.validate() ?? {
-        valid: false,
-        error: "Выберите хотя бы один вариант.",
-      };
+      const validation = validateWorkModeForWizard(false);
       if (!validation.valid) {
         setWorkModeShowValidation(true);
         setBanner({
