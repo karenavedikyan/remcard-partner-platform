@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { PartnerTaxonomyResponse } from "@/lib/types";
 import { WorkModePicker } from "./WorkModePicker";
@@ -71,5 +72,20 @@ describe("WorkModePicker", () => {
       />,
     );
     expect(screen.getByTestId("wm-error")).toHaveTextContent("Выберите хотя бы один вариант.");
+  });
+
+  it("keeps kinds section open when parent mirrors onChange ids (registration harness)", async () => {
+    const user = userEvent.setup();
+    function RegistrationLikeParent() {
+      const [ids, setIds] = useState<string[]>([]);
+      return (
+        <WorkModePicker taxonomy={taxonomy} serviceSpecializationIds={ids} onChange={setIds} />
+      );
+    }
+    render(<RegistrationLikeParent />);
+    await user.click(screen.getByTestId("wm-kinds"));
+    expect(screen.getByTestId("wm-kinds")).toBeChecked();
+    expect(screen.getByTestId("wm-kinds-fold")).toHaveAttribute("data-open");
+    expect(screen.getByTestId("wm-list")).toBeVisible();
   });
 });

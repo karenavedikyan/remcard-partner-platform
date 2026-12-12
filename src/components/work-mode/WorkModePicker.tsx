@@ -27,6 +27,7 @@ import {
   workModeKindVisible,
   workModeKindsPrompt,
   workModeKindsSectionOpen,
+  mergeWorkModeDraftFromServiceIds,
   workModeServiceIdsFromDraft,
   type WorkModeDraft,
 } from "@/lib/work-mode-picker";
@@ -89,7 +90,7 @@ export function WorkModePicker({
   );
 
   useEffect(() => {
-    setDraft(workModeDraftFromServiceIds(serviceSpecializationIds));
+    setDraft((prev) => mergeWorkModeDraftFromServiceIds(prev, serviceSpecializationIds));
   }, [serviceSpecializationIds]);
 
   const publish = useCallback(
@@ -152,6 +153,7 @@ export function WorkModePicker({
     publish({
       ...draft,
       kindsOpen: nextOpen,
+      kinds: nextOpen ? draft.kinds : [],
       q: nextOpen ? draft.q : "",
       own: nextOpen ? draft.own : "",
       ownError: nextOpen ? "" : draft.ownError,
@@ -256,7 +258,11 @@ export function WorkModePicker({
               disabled={disabled}
               placeholder="Найти: двери, плитка…"
               aria-label="Найти вид работ"
-              onChange={(e) => publish({ ...draft, q: e.target.value })}
+              onChange={(e) => {
+                const next = { ...draft, q: e.target.value };
+                setDraft(next);
+                onChange(workModeServiceIdsFromDraft(next));
+              }}
             />
           </div>
           <div className={styles.wmChips}>
@@ -293,7 +299,11 @@ export function WorkModePicker({
               disabled={disabled}
               placeholder="Свой вариант: например, монтаж перегородок"
               aria-label="Свой вариант вида работ"
-              onChange={(e) => publish({ ...draft, own: e.target.value, ownError: "" })}
+              onChange={(e) => {
+                const next = { ...draft, own: e.target.value, ownError: "" };
+                setDraft(next);
+                onChange(workModeServiceIdsFromDraft(next));
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();

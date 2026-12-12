@@ -42,6 +42,31 @@ export function workModeServiceIdsFromDraft(draft: WorkModeDraft): string[] {
   });
 }
 
+export function workModeServiceIdsEqual(a: string[], b: string[]): boolean {
+  const left = [...a].sort();
+  const right = [...b].sort();
+  if (left.length !== right.length) return false;
+  return left.every((id, index) => id === right[index]);
+}
+
+/** Слияние ids из пропса с локальным UI-черновиком; не затирает kindsOpen/q/own от собственного onChange. */
+export function mergeWorkModeDraftFromServiceIds(
+  prev: WorkModeDraft,
+  serviceSpecializationIds: string[],
+): WorkModeDraft {
+  if (workModeServiceIdsEqual(workModeServiceIdsFromDraft(prev), serviceSpecializationIds)) {
+    return prev;
+  }
+  const fromProps = workModeDraftFromServiceIds(serviceSpecializationIds);
+  return {
+    ...fromProps,
+    kindsOpen: prev.kindsOpen || fromProps.kindsOpen,
+    q: prev.q,
+    own: prev.own,
+    ownError: prev.ownError,
+  };
+}
+
 export function workModeDraftIsValid(draft: WorkModeDraft): boolean {
   const kindsOn = workModeKindsSectionOpen(draft);
   return (draft.turnkey || kindsOn) && (!kindsOn || draft.kinds.length > 0);

@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { PartnerTaxonomyResponse } from "@/lib/types";
 import {
+  mergeWorkModeDraftFromServiceIds,
   resolveCustomWorkKindId,
   workModeDraftFromServiceIds,
   workModeDraftIsValid,
   workModeDraftValidationError,
   workModeKindsSectionOpen,
   workModeServiceIdsFromDraft,
+  workModeServiceIdsEqual,
 } from "./work-mode-picker";
 
 const taxonomy: PartnerTaxonomyResponse = {
@@ -43,5 +45,36 @@ describe("work-mode-picker validation", () => {
   it("resolves custom label to an existing taxonomy service", () => {
     const res = resolveCustomWorkKindId(taxonomy, "двери");
     expect(res).toEqual({ ok: true, id: "doors" });
+  });
+});
+
+describe("mergeWorkModeDraftFromServiceIds", () => {
+  it("keeps local UI when service ids match draft output", () => {
+    const prev = workModeDraftFromServiceIds([]);
+    prev.kindsOpen = true;
+    prev.q = "двер";
+    prev.own = "тест";
+    const merged = mergeWorkModeDraftFromServiceIds(prev, []);
+    expect(merged).toBe(prev);
+    expect(workModeServiceIdsEqual([], [])).toBe(true);
+  });
+
+  it("preserves kindsOpen when props catch up after opening empty section", () => {
+    const prev = workModeDraftFromServiceIds([]);
+    prev.kindsOpen = true;
+    prev.q = "плит";
+    const merged = mergeWorkModeDraftFromServiceIds(prev, []);
+    expect(merged.kindsOpen).toBe(true);
+    expect(merged.q).toBe("плит");
+    expect(workModeKindsSectionOpen(merged)).toBe(true);
+  });
+
+  it("rebuilds from props when ids differ externally", () => {
+    const prev = workModeDraftFromServiceIds(["doors"]);
+    prev.kindsOpen = true;
+    prev.q = "old";
+    const merged = mergeWorkModeDraftFromServiceIds(prev, ["renovation", "tiles"]);
+    expect(workModeServiceIdsFromDraft(merged).sort()).toEqual(["renovation", "tiles"].sort());
+    expect(merged.kinds).toContain("tiles");
   });
 });
