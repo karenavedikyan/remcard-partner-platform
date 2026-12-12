@@ -41,7 +41,7 @@ import {
   repairProjectPath,
   REPAIR_PROJECTS_HREF,
 } from "@/lib/repair-projects/routes";
-import { probeWizardDraftProject, wizardDraftFromDetail } from "@/lib/repair-projects/wizard-draft-detect";
+import { wizardDraftFromDetail } from "@/lib/repair-projects/wizard-draft-detect";
 import type { RepairCalculatorRef, RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 
 type LoadError =
@@ -93,7 +93,7 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
         calcRef.current = calculator;
         setCalc(calculator);
       }
-      if (wizardDraftFromDetail(detail) || (await probeWizardDraftProject(projectId))) {
+      if (wizardDraftFromDetail(detail)) {
         router.replace(repairProjectNewWizardPath(projectId));
         return;
       }

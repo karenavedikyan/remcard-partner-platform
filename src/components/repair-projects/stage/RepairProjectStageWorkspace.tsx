@@ -17,7 +17,7 @@ import { RepairProjectStageTasksPanel } from "@/components/repair-projects/stage
 import { useRepairProjectMutations } from "@/components/repair-projects/stage/useRepairProjectMutations";
 import { RemcardApiError } from "@/lib/api-client";
 import { repairProjectNewWizardPath } from "@/lib/repair-projects/routes";
-import { probeWizardDraftProject, wizardDraftFromDetail } from "@/lib/repair-projects/wizard-draft-detect";
+import { wizardDraftFromDetail } from "@/lib/repair-projects/wizard-draft-detect";
 import {
   fetchNavigatorRef,
   fetchRepairProjectDetail,
@@ -173,7 +173,7 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
     abortRef.current = ac;
     try {
       const detail = await fetchRepairProjectDetail(projectId, { signal: ac.signal });
-      if (wizardDraftFromDetail(detail) || (await probeWizardDraftProject(projectId))) {
+      if (wizardDraftFromDetail(detail)) {
         router.replace(repairProjectNewWizardPath(projectId));
         return;
       }

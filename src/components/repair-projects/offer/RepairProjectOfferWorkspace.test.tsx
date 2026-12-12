@@ -3,8 +3,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { RepairProjectOfferWorkspace } from "@/components/repair-projects/offer/RepairProjectOfferWorkspace";
 import {
-  BACKEND_GET_DETAIL_WIRE_WITHOUT_FLAGS,
-  BACKEND_GET_OFFER_WIRE,
+  BACKEND_GET_DETAIL_WIRE_DRAFT,
+  BACKEND_GET_OFFER_WIRE_DRAFT,
   BACKEND_WIZARD_DRAFT_ID,
 } from "@/lib/repair-projects/backend-draft-wire.fixtures";
 import { DETAIL_FIXTURE_ACTIVE } from "@/lib/repair-projects/detail-fixtures";
@@ -53,11 +53,18 @@ const fetchRepairProjectOfferProfile = vi.fn();
 const postRepairEstimate = vi.fn();
 const remcardFetch = vi.fn();
 
+const fetchCalculatorRef = vi.fn();
+const fetchNavigatorRef = vi.fn();
+const fetchWizardClients = vi.fn();
+
 vi.mock("@/lib/repair-projects/api", () => ({
   fetchRepairProjectDetail: (...args: unknown[]) => fetchRepairProjectDetail(...args),
   fetchRepairProjectOffer: (...args: unknown[]) => fetchRepairProjectOffer(...args),
   fetchRepairProjectOfferProfile: (...args: unknown[]) => fetchRepairProjectOfferProfile(...args),
   postRepairEstimate: (...args: unknown[]) => postRepairEstimate(...args),
+  fetchCalculatorRef: () => fetchCalculatorRef(),
+  fetchNavigatorRef: (...args: unknown[]) => fetchNavigatorRef(...args),
+  fetchWizardClients: () => fetchWizardClients(),
   patchRepairProjectOffer: vi.fn(),
   patchRepairProjectOfferProfile: vi.fn(),
   postRepairProjectOfferSend: vi.fn(),
@@ -184,6 +191,7 @@ function offerResponse(overrides: Partial<RepairProjectOfferDto> = {}): RepairPr
 
 describe("RepairProjectOfferWorkspace", () => {
   beforeEach(() => {
+    fetchRepairProjectWizardDraft.mockReset();
     fetchRepairProjectWizardDraft.mockRejectedValue(new Error("NOT_FOUND"));
     fetchRepairProjectDetail.mockResolvedValue(DETAIL_FIXTURE_ACTIVE);
     fetchRepairProjectOffer.mockResolvedValue(offerResponse());
@@ -192,6 +200,14 @@ describe("RepairProjectOfferWorkspace", () => {
     remcardFetch.mockResolvedValue({
       user: { displayName: "Lead E2E", publicId: "pub", partnerType: "MASTER" },
     });
+    fetchCalculatorRef.mockResolvedValue({
+      cities: [{ id: "krasnodar", label: "Краснодар" }],
+      kinds: { foreman: { works: [] } },
+      locality: { otherCityId: "other" },
+      reservePercent: 10,
+    });
+    fetchNavigatorRef.mockResolvedValue({ stages: [] });
+    fetchWizardClients.mockResolvedValue([]);
   });
 
   it("shows server eventLog in rt-offer-log", async () => {
@@ -233,12 +249,18 @@ describe("RepairProjectOfferWorkspace", () => {
     expect(back.textContent).toContain(DETAIL_FIXTURE_ACTIVE.r.name);
   });
 
-  it("shows draft panel when backend has no flags but GET drafts/:id succeeds", async () => {
-    fetchRepairProjectDetail.mockResolvedValue(BACKEND_GET_DETAIL_WIRE_WITHOUT_FLAGS);
-    fetchRepairProjectOffer.mockResolvedValue(BACKEND_GET_OFFER_WIRE);
+  it("shows draft panel when backend sets wizardDraft / wizardIncomplete flags", async () => {
+    fetchRepairProjectDetail.mockResolvedValue(BACKEND_GET_DETAIL_WIRE_DRAFT);
+    fetchRepairProjectOffer.mockResolvedValue(BACKEND_GET_OFFER_WIRE_DRAFT);
     fetchRepairProjectWizardDraft.mockResolvedValue({
       projectId: BACKEND_WIZARD_DRAFT_ID,
-      wizard: { step: 2, answers: {} },
+      wizard: {
+        step: 2,
+        answers: {
+          custMode: "later",
+          obj: { objectType: "apartment", scope: "full", city: "krasnodar", area: 64 },
+        },
+      },
     });
     render(<RepairProjectOfferWorkspace projectId={BACKEND_WIZARD_DRAFT_ID} />);
     await waitFor(() => expect(screen.getByTestId("rt-offer-draft-note")).toBeTruthy());
@@ -246,6 +268,13 @@ describe("RepairProjectOfferWorkspace", () => {
     const back = screen.getByTestId("rt-offer-back");
     expect(back.getAttribute("href")).toBe(`/projects/new?draft=${BACKEND_WIZARD_DRAFT_ID}`);
     expect(back.textContent).toContain("Расчёт");
+    await waitFor(() => expect(screen.getByTestId("rt-offer-draft-cust")).toBeTruthy());
+  });
+
+  it("does not GET drafts/:id for a regular project offer page", async () => {
+    render(<RepairProjectOfferWorkspace projectId={DETAIL_FIXTURE_ACTIVE.r.id} />);
+    await waitFor(() => expect(screen.getByTestId("rt-offer")).toBeTruthy());
+    expect(fetchRepairProjectWizardDraft).not.toHaveBeenCalled();
   });
 
   it("hides draft panel for finished project without drafts/:id", async () => {

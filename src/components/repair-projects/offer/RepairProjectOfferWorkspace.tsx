@@ -48,6 +48,7 @@ import type {
   RepairProjectOfferResponse,
 } from "@/lib/repair-projects/offer-types";
 import { RepairProjectOfferDraftPanel } from "@/components/repair-projects/offer/RepairProjectOfferDraftPanel";
+import { RepairProjectOfferDraftCustomer } from "@/components/repair-projects/offer/RepairProjectOfferDraftCustomer";
 import { resolveWizardDraftActive } from "@/lib/repair-projects/wizard-draft-detect";
 import { repairProjectNewWizardPath, repairProjectPath } from "@/lib/repair-projects/routes";
 import type { AuthMeResponse } from "@/lib/types";
@@ -94,7 +95,7 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
     setData(offer);
     setProfile(prof);
     setMe(auth);
-    setWizardDraftActive(await resolveWizardDraftActive(projectId, { detail: d, offer }));
+    setWizardDraftActive(resolveWizardDraftActive({ detail: d, offer }));
     try {
       const est = await postRepairEstimate(buildEstimateRequestFromRoute(d.r));
       setObjectSummary(est.objectSummary);
@@ -280,15 +281,26 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
         ) : (
           <section className="panel stack rt-offer-set" data-testid="rt-offer-set">
             <h3>Что в предложении</h3>
-            <div className="rt-offer-to">
-              <small>Кому</small>
-              <strong>{customerTitle || "Заказчик не добавлен"}</strong>
-              <small>
-                {customerTitle
-                  ? "Заказчик проекта."
-                  : "Добавьте заказчика на вкладке «Команда» — его имя появится в предложении."}
-              </small>
-            </div>
+            {wizardDraftActive ? (
+              <RepairProjectOfferDraftCustomer
+                projectId={projectId}
+                onSaved={async () => {
+                  const d = await fetchRepairProjectDetail(projectId);
+                  setDetail(d);
+                }}
+                onError={setSayMessage}
+              />
+            ) : (
+              <div className="rt-offer-to">
+                <small>Кому</small>
+                <strong>{customerTitle || "Заказчик не добавлен"}</strong>
+                <small>
+                  {customerTitle
+                    ? "Заказчик проекта."
+                    : "Добавьте заказчика на вкладке «Команда» — его имя появится в предложении."}
+                </small>
+              </div>
+            )}
             <label className="field">
               Имя на листе
               <input

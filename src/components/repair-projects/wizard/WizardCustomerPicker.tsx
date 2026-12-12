@@ -25,6 +25,8 @@ export type WizardCustomerPickerProps = {
   onMembers: (members: WizardMember[]) => void;
   onOrg: (org: string) => void;
   hideLaterMode?: boolean;
+  /** Подпись режима «later» (на экране КП черновика — «Без имени»). */
+  laterModeLabel?: string;
   /** Экран КП: не выбирать первого клиента по умолчанию в списке. */
   requireExplicitClient?: boolean;
 };
@@ -42,12 +44,13 @@ export function WizardCustomerPicker({
   onMembers,
   onOrg,
   hideLaterMode,
+  laterModeLabel = "Добавлю позже",
   requireExplicitClient,
 }: WizardCustomerPickerProps) {
   const modes: Array<[WizardCustomerMode, string]> = [
     ["existing", "Из моих клиентов"],
     ["new", "Новый заказчик"],
-    ...(hideLaterMode ? [] : ([["later", "Добавлю позже"]] as Array<[WizardCustomerMode, string]>)),
+    ...(hideLaterMode ? [] : ([["later", laterModeLabel]] as Array<[WizardCustomerMode, string]>)),
   ];
 
   return (

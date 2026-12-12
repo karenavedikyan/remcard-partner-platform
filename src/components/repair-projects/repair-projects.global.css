@@ -772,10 +772,10 @@
 }
 
 /* Список: строка черновика мастера */
-.rt-draft{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--s3);min-width:0;margin-bottom:var(--s4)}
-.rt-draft .rt-ico,.rt-draft svg{width:20px;height:20px;flex-shrink:0;margin-top:2px}
-.rt-draft>span{flex:1;min-width:0;line-height:1.45}
-.rt-draft .row{flex-shrink:0;gap:var(--s2)}
+.rt-draft{display:flex;align-items:center;flex-wrap:wrap;margin-bottom:var(--s3);gap:var(--s3);min-width:0}
+.rt-draft .rt-ico,.rt-draft svg{width:20px;height:20px;flex-shrink:0}
+.rt-draft>span:nth-of-type(1){flex:1 1 260px;min-width:0;line-height:1.45}
+.rt-draft>.row{flex:0 0 auto;gap:var(--s2);flex-wrap:wrap}
 
 /* Мастер: экран «Для какого заказчика КП?» (partner/routes.js offer-who) */
 .rt-offer-who{display:grid;gap:var(--s4);min-width:0}

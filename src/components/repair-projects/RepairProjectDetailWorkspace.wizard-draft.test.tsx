@@ -1,7 +1,11 @@
 import { render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RepairProjectDetailWorkspace } from "@/components/repair-projects/RepairProjectDetailWorkspace";
-import { BACKEND_GET_DETAIL_WIRE_WITHOUT_FLAGS, BACKEND_WIZARD_DRAFT_ID } from "@/lib/repair-projects/backend-draft-wire.fixtures";
+import {
+  BACKEND_GET_DETAIL_WIRE_DRAFT,
+  BACKEND_WIZARD_DRAFT_ID,
+} from "@/lib/repair-projects/backend-draft-wire.fixtures";
+import { DETAIL_FIXTURE_ACTIVE } from "@/lib/repair-projects/detail-fixtures";
 import "@/components/repair-projects/repair-projects.global.css";
 
 const mockReplace = vi.fn();
@@ -30,17 +34,25 @@ vi.mock("@/lib/repair-projects/api", () => ({
 describe("RepairProjectDetailWorkspace wizard draft", () => {
   beforeEach(() => {
     mockReplace.mockReset();
-    fetchRepairProjectWizardDraft.mockRejectedValue(new Error("404"));
-    fetchRepairProjectDetail.mockResolvedValue(BACKEND_GET_DETAIL_WIRE_WITHOUT_FLAGS);
+    fetchRepairProjectWizardDraft.mockReset();
+    fetchRepairProjectDetail.mockResolvedValue(BACKEND_GET_DETAIL_WIRE_DRAFT);
     fetchCalculatorRef.mockResolvedValue({ kinds: { foreman: { works: [] } }, cities: [] });
     fetchNavigatorRef.mockResolvedValue({ stages: [] });
   });
 
-  it("redirects to master when GET drafts/:id succeeds", async () => {
-    fetchRepairProjectWizardDraft.mockResolvedValue({ projectId: BACKEND_WIZARD_DRAFT_ID });
+  it("redirects to master when r.wizardIncomplete is true without GET drafts", async () => {
     render(<RepairProjectDetailWorkspace projectId={BACKEND_WIZARD_DRAFT_ID} />);
     await waitFor(() =>
       expect(mockReplace).toHaveBeenCalledWith(`/projects/new?draft=${BACKEND_WIZARD_DRAFT_ID}`),
     );
+    expect(fetchRepairProjectWizardDraft).not.toHaveBeenCalled();
+  });
+
+  it("does not call GET drafts for a regular project", async () => {
+    fetchRepairProjectDetail.mockResolvedValue(DETAIL_FIXTURE_ACTIVE);
+    render(<RepairProjectDetailWorkspace projectId={DETAIL_FIXTURE_ACTIVE.r.id} />);
+    await waitFor(() => expect(fetchRepairProjectDetail).toHaveBeenCalled());
+    expect(fetchRepairProjectWizardDraft).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 });
