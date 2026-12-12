@@ -224,7 +224,7 @@ describe("RegistrationJoinFlow work mode (real WorkModePicker)", () => {
       .getByTestId("wm-list")
       .querySelector("[data-wm-pending] input") as HTMLInputElement;
     expect(pending).toBeChecked();
-    expect(screen.getByText(/на проверке/i)).toBeInTheDocument();
+    expect(screen.getByTestId("wm-chip-pending-badge")).toHaveTextContent("на проверке");
     expect(loadRegistrationDraft("specialist")?.fields.serviceSpecializationIds).toEqual([]);
     expect(
       loadRegistrationDraft("specialist")?.fields.workModeUiSnapshot?.pendingProposals[0]

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { PartnerTaxonomyResponse } from "@/lib/types";
 import { WorkModePicker } from "./WorkModePicker";
+import styles from "./work-mode.module.css";
 
 const taxonomy: PartnerTaxonomyResponse = {
   products: [],
@@ -87,5 +88,26 @@ describe("WorkModePicker", () => {
     expect(screen.getByTestId("wm-kinds")).toBeChecked();
     expect(screen.getByTestId("wm-kinds-fold")).toHaveAttribute("data-open");
     expect(screen.getByTestId("wm-list")).toBeVisible();
+  });
+
+  it("renders pending badge as separate element with flex gap from title", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <WorkModePicker taxonomy={taxonomy} serviceSpecializationIds={[]} onChange={onChange} />,
+    );
+    await user.click(screen.getByTestId("wm-kinds"));
+    const longName = "А".repeat(80);
+    await user.type(screen.getByRole("textbox", { name: /свой вариант вида работ/i }), longName);
+    await user.click(screen.getByTestId("wm-own-add"));
+    const badge = screen.getByTestId("wm-chip-pending-badge");
+    expect(badge.tagName).toBe("SMALL");
+    expect(badge).toHaveTextContent("на проверке");
+    const title = badge.previousElementSibling;
+    expect(title).toHaveClass(styles.wmChipTitle);
+    expect(title).toHaveTextContent(longName);
+    const labelRow = badge.parentElement;
+    expect(labelRow).toHaveClass(styles.wmChipLabelRow);
+    expect(badge.closest("[data-wm-pending]")).toHaveClass(styles.wmChip);
   });
 });

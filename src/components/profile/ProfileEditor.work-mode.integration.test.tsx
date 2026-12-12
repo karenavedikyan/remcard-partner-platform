@@ -253,7 +253,9 @@ describe("ProfileEditor work mode (real WorkModePicker)", () => {
       "Монтаж перегородок",
     );
     await user.click(screen.getByTestId("profile-wm-own-add"));
-    expect(screen.getAllByText(/на проверке/i).length).toBeGreaterThan(0);
+    expect(screen.getByTestId("profile-wm-chip-pending-badge")).toHaveTextContent(
+      "на проверке",
+    );
     await waitFor(() => expect(submitTaxonomyProposal).toHaveBeenCalled());
   });
 

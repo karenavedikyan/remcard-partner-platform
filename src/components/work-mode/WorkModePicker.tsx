@@ -354,9 +354,14 @@ export const WorkModePicker = forwardRef<WorkModePickerHandle, Props>(function W
                     disabled={disabled}
                     onChange={(e) => toggleKind(proposal.key, e.target.checked)}
                   />
-                  <span>
-                    {proposal.label}{" "}
-                    <small className={styles.wmChipPending}>на проверке</small>
+                  <span className={styles.wmChipLabelRow}>
+                    <span className={styles.wmChipTitle}>{proposal.label}</span>
+                    <small
+                      className={styles.wmChipPending}
+                      data-testid={`${testIdPrefix}-chip-pending-badge`}
+                    >
+                      на проверке
+                    </small>
                   </span>
                 </label>
               );
