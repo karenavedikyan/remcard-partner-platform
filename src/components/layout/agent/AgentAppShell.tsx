@@ -83,7 +83,11 @@ export function AgentAppShell({
 
   return (
     <div className={styles.agentRoot}>
-      <header className={styles.productTopbar} data-testid="agent-product-topbar">
+      <header
+        className={styles.productTopbar}
+        data-testid="agent-product-topbar"
+        data-cabinet-sticky-topbar
+      >
         <div className={styles.topbarBrand}>
           <BrandMark />
         </div>
@@ -97,7 +101,7 @@ export function AgentAppShell({
       </header>
 
       <div className={styles.shell}>
-        <aside className={styles.sidebar} aria-label="Основная навигация">
+        <aside className={styles.sidebar} aria-label="Основная навигация" data-cabinet-sticky-sidebar>
           <div className={styles.workspace}>
             <span className={styles.workspaceEyebrow}>Ваше пространство</span>
             <strong className={styles.workspaceName}>{workspaceTitle}</strong>
@@ -144,7 +148,7 @@ export function AgentAppShell({
         </main>
       </div>
 
-      <nav className={styles.mobileBottom} aria-label="Мобильная навигация">
+      <nav className={styles.mobileBottom} aria-label="Мобильная навигация" data-cabinet-mobile-bottom>
         {primaryKeys.map((key) => {
           const section = agentSectionByKey(key);
           const active = isPathActive(activePathname, section.href);

@@ -199,6 +199,7 @@ export function AppShell({
       <aside
         className={`${styles.sidebar} ${mobileMenuOpen ? styles.sidebarOpen : ""}`}
         aria-label="Основная навигация"
+        data-cabinet-sticky-sidebar
       >
         <div className={styles.brandBlock}>
           <BrandMark />
@@ -244,7 +245,7 @@ export function AppShell({
       </aside>
 
       <div className={styles.main}>
-        <header className={styles.topbar}>
+        <header className={styles.topbar} data-cabinet-sticky-topbar>
           <div className={styles.topbarStart}>
             <button
               type="button"
@@ -280,7 +281,7 @@ export function AppShell({
         </footer>
       </div>
 
-      <nav className={styles.mobileBottom} aria-label="Мобильная навигация">
+      <nav className={styles.mobileBottom} aria-label="Мобильная навигация" data-cabinet-mobile-bottom>
         {mobileBottom.map((item) => {
           const active = isCabinetNavItemActive(item.href, pathname, searchParams);
           const Icon = NAV_ICONS[item.icon];

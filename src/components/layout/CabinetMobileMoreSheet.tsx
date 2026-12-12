@@ -21,7 +21,12 @@ export function CabinetMobileMoreSheet({ open, onClose, items }: Props) {
   return (
     <>
       <button type="button" className={styles.sidebarBackdrop} aria-label="Закрыть" onClick={onClose} />
-      <div className={styles.mobileMoreSheet} role="dialog" aria-label="Дополнительные разделы">
+      <div
+        className={styles.mobileMoreSheet}
+        role="dialog"
+        aria-label="Дополнительные разделы"
+        data-cabinet-mobile-sheet
+      >
         <div className={styles.mobileMoreHeader}>
           <strong>Ещё</strong>
           <button type="button" className={styles.mobileMoreClose} onClick={onClose}>

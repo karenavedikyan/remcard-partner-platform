@@ -1,0 +1,32 @@
+/*
+ * Telegram / MAX in-app WebView: sticky/fixed chrome is anchored to the layout viewport,
+ * which diverges from the visible viewport when the messenger UI overlaps the page.
+ * Applied only when html[data-messenger-in-app="1"] is set (boot script + useMessengerCabinetChrome).
+ */
+
+html[data-messenger-in-app="1"] [data-cabinet-sticky-topbar] {
+  position: relative;
+  top: auto;
+  z-index: auto;
+}
+
+/*
+ * AppShell.module.css: below 901px the sidebar is a fixed overlay (.sidebarOpen),
+ * not sticky-in-flow — do not override position there.
+ */
+@media (min-width: 901px) {
+  html[data-messenger-in-app="1"] [data-cabinet-sticky-sidebar] {
+    position: relative;
+    top: auto;
+    max-height: none;
+    min-height: 0;
+    height: auto;
+  }
+}
+
+html[data-cabinet-vv-sync="1"] [data-cabinet-mobile-bottom],
+html[data-cabinet-vv-sync="1"] [data-cabinet-mobile-sheet],
+html[data-messenger-in-app="1"] [data-cabinet-mobile-bottom],
+html[data-messenger-in-app="1"] [data-cabinet-mobile-sheet] {
+  bottom: var(--cabinet-vv-layout-bottom, 0px);
+}

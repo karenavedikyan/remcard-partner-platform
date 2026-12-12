@@ -14,6 +14,8 @@ import { CabinetPresentationRefreshListener } from "@/components/layout/CabinetP
 import { shouldUseAgentPilotCabinetShell } from "@/lib/agent-nav/root-destination";
 import { agentEmployeeUiPrefs, shouldUseAgentEmployeeShell } from "@/lib/agent-nav/employee-nav";
 import { resolveWorkspaceOrganizationName } from "@/lib/cabinet-presentation/resolve";
+import { CabinetMessengerChrome } from "@/components/layout/CabinetMessengerChrome";
+import "@/components/layout/cabinet-messenger-chrome.css";
 
 type CabinetAppShellClientProps = {
   user: AuthUser;
@@ -39,6 +41,7 @@ export function CabinetAppShellClient({
   const wrapped = (node: React.ReactNode) => (
     <CabinetPresentationProvider value={presentation}>
       <CabinetPresentationRefreshListener />
+      <CabinetMessengerChrome />
       {node}
     </CabinetPresentationProvider>
   );
