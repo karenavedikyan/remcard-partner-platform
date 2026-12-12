@@ -82,7 +82,7 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
   const [busy, setBusy] = useState(false);
   const [wizardDraftActive, setWizardDraftActive] = useState(false);
   const sheetRef = useRef<HTMLElement | null>(null);
-  const patchSeq = useRef(0);
+  const offerApplySeq = useRef(0);
 
   const load = useCallback(async () => {
     const [d, offer, prof, auth] = await Promise.all([
@@ -128,14 +128,14 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
 
   const isCompany = me?.user?.partnerType === "COMPANY";
 
-  const applyOffer = (next: RepairProjectOfferResponse) => {
-    setData(next);
+  const tryApplyOffer = (seq: number, next: RepairProjectOfferResponse) => {
+    if (seq === offerApplySeq.current) setData(next);
   };
 
   const patchOffer = async (body: Parameters<typeof patchRepairProjectOffer>[1]) => {
-    const seq = ++patchSeq.current;
+    const seq = ++offerApplySeq.current;
     const next = await patchRepairProjectOffer(projectId, body);
-    if (seq === patchSeq.current) applyOffer(next);
+    tryApplyOffer(seq, next);
   };
 
   if (!detail || !data || !profile) {
@@ -171,8 +171,9 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
     setBusy(true);
     try {
       await postRepairProjectOfferSend(projectId, { via });
+      const seq = ++offerApplySeq.current;
       const refreshed = await fetchRepairProjectOffer(projectId);
-      applyOffer(refreshed);
+      tryApplyOffer(seq, refreshed);
       const token = refreshed.offer.publicToken;
       const url =
         token && !refreshed.offer.tokenRevokedAt ? offerPublicUrl(token) : null;
@@ -285,8 +286,14 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
               <RepairProjectOfferDraftCustomer
                 projectId={projectId}
                 onSaved={async () => {
-                  const d = await fetchRepairProjectDetail(projectId);
+                  const seq = ++offerApplySeq.current;
+                  const [d, offer] = await Promise.all([
+                    fetchRepairProjectDetail(projectId),
+                    fetchRepairProjectOffer(projectId),
+                  ]);
+                  if (seq !== offerApplySeq.current) return;
                   setDetail(d);
+                  tryApplyOffer(seq, offer);
                 }}
                 onError={setSayMessage}
               />
@@ -844,10 +851,11 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
           disabled={busy}
           onClick={() => {
             setBusy(true);
+            const seq = ++offerApplySeq.current;
             void postRepairProjectOfferRevoke(projectId)
               .then(() => fetchRepairProjectOffer(projectId))
               .then((next) => {
-                applyOffer(next);
+                tryApplyOffer(seq, next);
                 setRevokeOpen(false);
                 setSayMessage("Ссылка на КП отозвана.");
               })

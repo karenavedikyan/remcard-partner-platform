@@ -13,6 +13,10 @@ import {
   proEmployeeByIdPath,
 } from "./remcard-proxy-ids";
 import { CSRF_COOKIE, CSRF_HEADER } from "@/lib/csrf-constants";
+import {
+  proxyPathForwardsContentDisposition,
+  validateProxyContentDisposition,
+} from "@/lib/proxy-content-disposition";
 
 export const UPSTREAM_TIMEOUT_MS = 15_000;
 /** ZIP-импорт проекта до 50 МБ может дольше идти на upstream. */
@@ -1125,6 +1129,7 @@ export type ProxyResponseResult =
       setCookies: string[];
       location: string | null;
       idempotentReplayed: string | null;
+      contentDisposition: string | null;
     }
   | { ok: false; status: number; body: string };
 
@@ -1607,6 +1612,13 @@ export async function proxyRemcardRequest(
 
   const location = validateProxyLocation(upstream.headers.get("location"), backendBaseUrl);
 
+  const rawDisposition = upstream.headers.get("content-disposition");
+  const contentDisposition =
+    proxyPathForwardsContentDisposition(pathname, upperMethod) &&
+    body !== null
+      ? validateProxyContentDisposition(rawDisposition)
+      : null;
+
   return {
     ok: true,
     status: upstream.status,
@@ -1615,6 +1627,7 @@ export async function proxyRemcardRequest(
     setCookies: filterAllowedSetCookiesForProxyPath(pathname, rawSetCookies),
     location,
     idempotentReplayed: upstream.headers.get("Idempotent-Replayed"),
+    contentDisposition,
   };
 }
 
@@ -1644,6 +1657,10 @@ export function buildProxyNextResponse(
 
   if (result.idempotentReplayed) {
     headers.set("Idempotent-Replayed", result.idempotentReplayed);
+  }
+
+  if (result.contentDisposition) {
+    headers.set("content-disposition", result.contentDisposition);
   }
 
   const setCookies = proxyPathname
