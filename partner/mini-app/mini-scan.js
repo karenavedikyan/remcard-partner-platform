@@ -99,16 +99,16 @@
   var STORE_NAME = { store: 'Магазин «Маяк»', company: 'Компания «Формат»', specialist: 'Мария Орлова' };
   var VOLKOV = {
     typeLabel: 'Специалист', displayName: 'Игорь Волков', city: 'Казань',
-    contacts: [{ label: 'Телефон', value: '+7 900 000-00-21', href: 'tel:+79000000021' }]
+    contacts: [{ label: 'Телефон', value: '+7 900 000 00 21', href: 'tel:+79000000021' }]
   };
   var ROMANOV = { typeLabel: 'Агент', displayName: 'Алексей Романов', city: 'Краснодар', contacts: [] };
   /* Кто направил клиента и что известно о клиенте — по демо-кодам. */
   var CLIENTS = {
-    'RC-FIXTURE': { contact: '+7 900 000-00-11', need: 'Двери и напольное покрытие в квартиру', city: 'Казань', referrer: VOLKOV },
-    'RC-4821-KZN': { contact: '+7 900 000-00-12', need: 'Комплектация кухни', city: 'Казань', referrer: VOLKOV },
+    'RC-FIXTURE': { contact: '+7 900 000 00 11', need: 'Двери и напольное покрытие в квартиру', city: 'Казань', referrer: VOLKOV },
+    'RC-4821-KZN': { contact: '+7 900 000 00 12', need: 'Комплектация кухни', city: 'Казань', referrer: VOLKOV },
     'RC-OPEN-77': { contact: 'olga@example.ru', need: 'Ремонт ванной', city: 'Краснодар', referrer: ROMANOV },
-    'RC-4810': { contact: '+7 900 000-00-11', need: 'Освещение в гостиную', city: 'Казань', referrer: ROMANOV },
-    'RC-B2-ONLY': { contact: '+7 900 000-00-14', need: 'Окна на лоджию', city: 'Казань', referrer: VOLKOV }
+    'RC-4810': { contact: '+7 900 000 00 11', need: 'Освещение в гостиную', city: 'Казань', referrer: ROMANOV },
+    'RC-B2-ONLY': { contact: '+7 900 000 00 14', need: 'Окна на лоджию', city: 'Казань', referrer: VOLKOV }
   };
   var CRM_READ_ONLY_NOTICE =
     'Создание обращения в CRM недоступно при текущих правах. Покупку через сканер можно оформить, но новое обращение по сертификату здесь не создаётся — откройте раздел «Клиенты» или обратитесь к администратору.';

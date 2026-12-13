@@ -128,3 +128,5 @@ a.kp-btn{text-decoration:none}
 .kp-in-grand tfoot .is-total td{font-size:var(--lg)}
 @media(max-width:760px){.kp-card{padding:var(--s4)}.kp-fold .kp-sheet{padding:0}}
 @media print{.kp-steps,.kp-card,.kp-past{display:none!important}}
+
+html.framed .kp-tools,html.framed .kp-demo,html.framed .proto-page-badge,html.framed .proto-page-toc-btn,html.framed .proto-page-flow,html.framed .proto-pages-toggle{display:none!important}

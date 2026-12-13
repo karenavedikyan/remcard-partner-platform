@@ -21,6 +21,7 @@ export function setPayoutNoticeChannel(account, channel) {
   if (channel === "" || Object.hasOwn(channels, channel)) inbox(account).channel = channel;
 }
 
+export const noticeChannelLabel = (account) => channels[inbox(account).channel] || "";
 export const payoutNoticeUnread = (account) => inbox(account).events.filter((event) => event.unread).length;
 export const hasPayoutNotices = (account) => inbox(account).events.length > 0;
 
@@ -35,6 +36,7 @@ export function renderPayoutNoticeSettings(account) {
     <div class="production-branch"><label class="field">Мессенджер для выплат
       <select data-payout-notice-channel><option value="" ${channel === "" ? "selected" : ""}>Не подключён</option>${Object.entries(channels).map(([id,label]) => `<option value="${id}" ${id === channel ? "selected" : ""}>${label} · демо</option>`).join("")}</select>
     </label><p class="small">Копии новых уведомлений идут в выбранный мессенджер. В прототипе отправка только имитируется.</p></div>
+    <div class="production-branch" data-testid="own-notice-setting"><strong>Виды работ</strong><p class="small">Решение администратора по вашему варианту (подтверждён, название уточнено, отклонён) приходит в кабинет и в выбранный мессенджер.</p></div>
     <p class="small">Канал не связан с публичными контактами каталога. Настройки других уведомлений не меняются.</p>
   </section>`;
 }

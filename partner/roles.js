@@ -1,13 +1,13 @@
 import { Z as ve, _ as be } from "./chunk-RVN7VNK5.js";
 import "./partner-invitations-preview.js";
-import {payoutNoticeAccount, payoutNoticeUnread, readPayoutNotices, renderPayoutNoticeInbox, renderPayoutNoticeSettings, setPayoutNoticeChannel} from "./payout-notifications.js";
-import {showIncomingPayouts} from "./wallet-payout-register.js";
-import { initCertificatePolicy, openCertificatePolicy, certificatePolicyEntry, certificatePolicyPartnerEntry, certificateRecipientPolicy, certificatePolicySnapshot, receivingPolicySnapshot } from "./certificate-policy.js";
+import {payoutNoticeAccount, payoutNoticeUnread, readPayoutNotices, renderPayoutNoticeInbox, renderPayoutNoticeSettings, setPayoutNoticeChannel, noticeChannelLabel} from "./payout-notifications.js";
+import {showIncomingPayouts} from "./wallet-payout-register.js?v=b5";
+import { initCertificatePolicy, openCertificatePolicy, certificatePolicyEntry, certificatePolicyPartnerEntry, certificateRecipientPolicy, certificatePolicySnapshot, receivingPolicySnapshot, syncOwnRates } from "./certificate-policy.js";
 import { invitationRates, invitationComment, invitationSnapshot, readInvitationRates, validInvitationRates, rateLabel } from "./invitation-fields.js";
 import { initDirectionalPartners, renderDirectionalPartners, directoryDirectionState, directoryCooperationHtml, incomingDirectoryPartners, openDirectionalCertificate, openDirectionalPartner } from "./partnership-directions.js";
 import { currentSiteCooperationHtml, directoryProspectHtml } from "./cooperation-site-view.js?v=wm1";
 import { partnerProfileHtml } from "./partner-profile.js?v=wm1";
-import { initPartnersRedesign, renderPartnersRedesign, markOutgoingFocus, scrollToZone, hubChoose, hubFindShell, showcaseResults, compactPartnerCollection, openPartnerInviteWizard, showPartnerInviteReady, recipientInvitationSummary, partnerInviteIsDirty, showPartnerInviteDiscardConfirm, clearPartnerInviteDraft } from "./partners-redesign.js?v=wm2";
+import { initPartnersRedesign, renderPartnersRedesign, markOutgoingFocus, scrollToZone, hubChoose, hubFindShell, showcaseResults, compactPartnerCollection, openPartnerInviteWizard, showPartnerInviteReady, recipientInvitationSummary, partnerInviteIsDirty, showPartnerInviteDiscardConfirm, clearPartnerInviteDraft } from "./partners-redesign.js?v=wm6";
 import { initAgentPartnersHub, closeAgentPartnersHub } from "./agent-partners-hub.js";
 import { initCooperationControls, cooperationHasUnsavedDraft, requestClose } from "./cooperation-controls.js?v=coop8";
 import {
@@ -21,7 +21,7 @@ import {
   focusProfileWizardActivityStep,
   clearProfileWizardPayCategoriesTrip,
   syncProfileWizardSavedData,
-} from "./profile-wizard.js";
+} from "./profile-wizard.js?v=ph4";
 import {
   ensureCabinetPreviewDrafts,
   enterCabinetPreviewDrafts,
@@ -35,36 +35,32 @@ import {
   waitForCabinetReady,
 } from "./cabinet-standalone-host.js?v=native3";
 import { renderPartnerTypeSettings, hydratePartnerTypeSettings } from "./partner-type.js";
-import { hydrateCatalogWizard } from "./catalog-wizard.js";
+import { hydrateCatalogWizard } from "./catalog-wizard.js?v=cw2";
 import { catalogPendingView } from "./catalog-status.js";
-import { profileCatalogSeed, hasCatalogValue } from "./catalog-prefill.js";
+import { profileCatalogSeed, hasCatalogValue } from "./catalog-prefill.js?v=cp2";
 import {
   normalizeContact,
   validContact,
   contactError,
   formatPhoneForDisplay,
-} from "./contact-validation.js?v=ad03d606643d";
+} from "./contact-validation.js?v=ph1";
 import {
-  navigatorExplanation,
-  addDirection,
-  customDirectionForm,
+  announceOwn,
+  ownRateItems,
+  isOwnPending,
+  OWN_PENDING,
+  ownNoticeUnread,
+  readOwnNotices,
+  renderOwnNoticeInbox,
 } from "./direction-options.js";
-import {
-  stageProposalSection,
-  categoryProposalSection,
-  hydrateStageProposals,
-} from "./stage-proposals.js";
-import {
-  specialistPresetSection,
-  ensureSpecialistPresetDictionary,
-} from "./specialist-presets.js";
+import { directionsPickerHtml, directionSets, directionsRead } from "./work-mode.js?v=wm7";
 import { hydrateMobileNavigation } from "./mobile-navigation.js?v=orders-1";
 import { renderCareSection, careHomeTeaser, hydrateCareServices } from "./care-services.js?v=care2";
 import { renderProcurementSection, procurementHomeTeaser, hydrateProcurement } from "./procurement.js?v=proc5";
 import { renderProductCatalog, hydrateProductCatalog } from "./product-catalog.js?v=sa15";
-import { renderRoutes, hydrateRoutes, routesHomeToday, routesHome, routesHomeHello, routesHomeDay, routesClientBlock, primeRoutesView, renderDoorRates } from "./routes.js?v=rt50";
+import { renderRoutes, hydrateRoutes, routesHomeToday, routesHome, routesHomeHello, routesHomeDay, routesClientBlock, primeRoutesView, renderDoorRates, setRoutesOwnOnly } from "./routes.js?v=rt53";
 const routesRoleOn = () => ["specialist", "company"].includes(i.role);
-import { renderOrders, hydrateOrders, ordersOn, ordersAsking, setOrdersMode, ordersModeIds, ordersProfileCard, ordersTitle, ordersMuted, primeOrdersView, resetOrdersHome, installOn, primeInstall, installHomeTeaser, installProfileCard, installWalletLines, installWalletConfirm, installWalletOrderHref, installOpenOrder, installTermsHtml } from "./orders.js?v=or13";
+import { renderOrders, hydrateOrders, ordersOn, ordersAsking, ordersAtHome, setOrdersMode, ordersModeIds, ordersProfileCard, ordersTitle, ordersMuted, primeOrdersView, primeOrdersPipe, saveQuoteFromCalc, resetOrdersHome, installOn, primeInstall, installHomeTeaser, installProfileCard, installWalletLines, installWalletConfirm, installWalletOrderHref, installOpenOrder, installTermsHtml } from "./orders.js?v=or53";
 import { installLedger } from "./install-ledger.js";
 /* Специалист, который выполняет отдельные виды работ: главная — календарь заказов. */
 const ordersActive = () => i.role === "specialist" && !k() && ordersOn(careConfig().key);
@@ -77,15 +73,61 @@ const syncWorkMode = () => {
   const key = careConfig().key;
   if (i.workMode) { setOrdersMode(key, i.workMode); i.workMode = null; }
   const ids = ordersModeIds(key), cur = ie().services || [];
+  if (ids) { announceOwn(Le, ids); syncOwnRates(ownRateItems(Le, ids)); }
   if (!ids || (ids.length === cur.length && ids.every((id) => cur.includes(id)))) return;
   i.drafts.specialist = { ...ie(), services: ids };
   syncProfileWizardSavedData("specialist", i.drafts.specialist);
 };
+/* «Проекты» мастера по отдельным видам работ показывают только его этапы; у прораба — все этапы. */
+const routesOwnIds = () => {
+  if (i.role !== "specialist" || k()) return null;
+  const key = careConfig().key, ids = ordersModeIds(key) || [];
+  return ordersOn(key) && !ids.includes("renovation") ? ids : null;
+};
+/* Мастер по дверям: его «Проекты» — заказы по цепочке «замер → расчёт → монтаж → оплата» (стр. 209), а не этапы чужих проектов. */
+const doorMaster = () => !!routesOwnIds()?.includes("doors");
+/* Панель макета: «Тип специалиста». Это тот же выбор, что на шаге «Чем вы занимаетесь?» и в профиле,
+   только одним переключателем: удобно смотреть кабинет каждого типа. В адресе хранится в параметре spec. */
+const WM = globalThis.RCWorkMode; /* задаётся в work-mode-core.js, его подключает orders.js */
+const SPEC_TYPE_IDS = [WM.TURNKEY, ...WM.WORKS];
+const specTypeIds = (value) => String(value || "").split(",").filter((id, n, a) => SPEC_TYPE_IDS.includes(id) && a.indexOf(id) === n);
+const specTypeValue = (ids) => SPEC_TYPE_IDS.filter((id) => (ids || []).includes(id)).join(",");
+const specTypeLabel = (id) => Et.find((x) => x.id === id)?.label || id;
+function specTypeControl() {
+  if (i.role !== "specialist" || k() || i.screen !== "cabinet") return "";
+  syncWorkMode(); /* панель рисуется раньше кабинета: формат из ссылки должен быть уже применён */
+  const ids = ordersModeIds(careConfig().key) || [WM.TURNKEY];
+  const cur = specTypeValue(ids), kinds = WM.kinds(ids), turnkey = WM.isTurnkey(ids);
+  const both = specTypeValue([WM.TURNKEY, ...(kinds.length ? kinds : ["doors"])]);
+  const opt = (value, label) => `<option value="${value}" ${value === cur ? "selected" : ""}>${r(label)}</option>`;
+  const demoMulti = specTypeValue(["doors", "tiles", "painting", "plumbing"]);
+  const several = !turnkey && kinds.length > 1 && cur !== demoMulti ? opt(cur, `Мастер · ${kinds.map(specTypeLabel).join(", ")}`) : "";
+  return `<label>Тип специалиста<select data-control="spec-type" data-testid="spec-type" aria-label="Тип специалиста в макете"><optgroup label="Ремонт под ключ">${opt(WM.TURNKEY, "Прораб · под ключ")}${opt(both, "Под ключ и отдельные заказы")}</optgroup><optgroup label="Отдельные виды работ">${opt(demoMulti, "Мастер · несколько направлений")}${several}${WM.WORKS.map((id) => opt(id, `Мастер · ${specTypeLabel(id)}`)).join("")}</optgroup></select></label>`;
+}
+function applySpecType(value) {
+  const ids = specTypeIds(value);
+  if (!ids.length || i.role !== "specialist" || k()) return;
+  const key = careConfig().key;
+  setOrdersMode(key, ids);
+  resetOrdersHome(key);
+  syncRoutesScope();
+  primeRoutesView(key, "list");
+  i.page = "home";
+  i.notice = "";
+  if (cabinetAddress !== null) {
+    const q = new URLSearchParams(location.search);
+    q.set("spec", specTypeValue(ids));
+    history.replaceState(history.state, "", `${location.pathname}?${q}${location.hash}`);
+    cabinetAddress = ""; /* адрес пересоберётся под главную нового типа */
+  }
+  T();
+}
+const syncRoutesScope = () => { if (i.role === "specialist" && !k()) setRoutesOwnOnly(careConfig().key, routesOwnIds()); };
 const saveProfilePatch = (patch) => {
   i.drafts[i.role] = { ...ie(), ...patch };
   if (i.role === "specialist" && !k() && Array.isArray(patch?.services)) setOrdersMode(careConfig().key, patch.services);
 };
-const ordersConfig = () => ({ ...careConfig(), dictionary: Le, page: i.page, empty: emptyStateActive("home"), org: installRole() ? $e() : "", doorRates: () => renderDoorRates({ ...careConfig(), empty: emptyStateActive("routes"), calcHref: `../door-calc/wizard.html?ctx=lk&as=svc${i.role === "company" ? "&org=company" : ""}` }) });
+const ordersConfig = () => ({ ...careConfig(), dictionary: Le, page: i.page, empty: emptyStateActive("home"), org: installRole() ? $e() : "", calcTail: specCalcTail(), dirs: routesOwnIds(), doorRates: () => renderDoorRates({ ...careConfig(), empty: emptyStateActive("routes"), calcHref: i.role === "specialist" ? `../door-calc/wizard.html?ctx=lk&as=inst${specCalcTail()}` : `../door-calc/wizard.html?ctx=lk&as=svc${i.role === "company" ? "&org=company" : ""}` }) });
 /* Служба сервиса: раздел «Установка» у магазина и компании, «Мои заказы» у сотрудника (стр. 203–208). */
 const installRole = () => (["store", "company"].includes(i.role) && !k()) || (k() && J());
 const installActive = () => installRole() && installOn(careConfig().key);
@@ -103,7 +145,7 @@ import { h as renderObserverGuestMain } from "./chunk-KTYMGLZA.js";
 import { d as renderAssignmentGuestSection } from "./chunk-UM77QSQJ.js";
 import { clientPurchaseLedgerRows } from "./client-purchase-ledger.js";
 import { createEmptyStates, renderEmptyState, emptyStateActive, renderDatasetControl, emptyHeaderPill, prepareClientsIntro } from "./empty-states.js?v=clients-intro-default-20261114";
-import { entryState, isEntryScreen, renderEntry, hydrateEntry, initializeEntry } from "./registration-entry.js?v=b9";
+import { entryState, isEntryScreen, renderEntry, hydrateEntry, initializeEntry } from "./registration-entry.js?v=b13";
 import {
   renderAccountMenu,
   renderProfileSessionActions,
@@ -111,7 +153,7 @@ import {
   hydrateAccountSession,
 } from "./account-session.js";
 import { filterDirectory, directionLabel, stageLabel, directoryFacts, directoryFullDirections } from "./partner-directory.js?v=wm1";
-import { openSettlementPartner, settlementPartnerSummary } from "./settlement-demo.js?v=b4";
+import { openSettlementPartner, settlementPartnerSummary } from "./settlement-demo.js?v=b5";
 import {
   certificateIdentity,
   certificateCard as renderCertificateCard,
@@ -138,7 +180,7 @@ import {
   showPartnerInvitations,
   showWalletSection,
   openWalletMasterLedger,
-} from "./cabinet-sections.js?v=b4";
+} from "./cabinet-sections.js?v=b5";
 import "./chunk-5TBO732O.js";
 
 async function buildCertificateGuestEmbedExtras(publicModel) {
@@ -739,7 +781,6 @@ var It = Object.entries({
     "Приёмка",
   ].map((e, t) => ({ id: `L1-${t}`, label: e })),
   Le = { products: It, services: Et, stages: ta };
-ensureSpecialistPresetDictionary(Le);
 function Xe(e, t = !1) {
   return {
     ...e,
@@ -751,10 +792,10 @@ function Xe(e, t = !1) {
 }
 var Ie = (e) => [
   ...It.filter((t) => (e.products || []).includes(t.id)).map(
-    (t) => `Товар: ${t.label}`,
+    (t) => `Товар: ${t.label}${isOwnPending(t) ? ` · ${OWN_PENDING}` : ""}`,
   ),
   ...Et.filter((t) => (e.services || []).includes(t.id)).map(
-    (t) => `Услуга: ${t.label}`,
+    (t) => `Услуга: ${t.label}${isOwnPending(t) ? ` · ${OWN_PENDING}` : ""}`,
   ),
   ...ta
     .filter((t) => (e.stages || []).includes(t.id))
@@ -784,21 +825,6 @@ function Ee(
     s
   );
 }
-function Mt(e, t) {
-  return (
-    ["products", "services", "stages"]
-      .flatMap((a) =>
-        Le[a]
-          .filter((s) => (e[a] || []).includes(s.id))
-          .map((s) => {
-            let n = `${a === "products" ? "Товар" : a === "stages" ? "Этап" : "Услуга"}: ${s.label}`;
-            return `<button type="button" class="direction-chip" data-direction-remove="${a}:${s.id}" aria-label="Убрать ${t(n)}">${t(n)} <span aria-hidden="true">\xD7</span></button>`;
-          }),
-      )
-      .join("") ||
-    '<p class="small">Пока ничего не выбрано. Отметьте направления ниже.</p>'
-  );
-}
 function At(e, t) {
   return (
     '<option value="">Без основного</option>' +
@@ -814,103 +840,32 @@ function At(e, t) {
       .join("")
   );
 }
+/* Товары, услуги и этапы выбираются общим блоком «Путь ремонта». Форма читает значения из скрытых полей:
+   их обновляет обработчик change ниже, этапы берутся с пути. */
+const hiddenDirs = (e, t) =>
+  ["products", "services", "stages"]
+    .flatMap((g) => (e[g] || []).map((id) => `<input type="hidden" name="${g}" value="${t(id)}">`))
+    .join("");
 function Ze(
   e,
   t,
-  { catalog: a = !1, servicesOnly: s = !1, copyAvailable = false } = {},
+  { catalog: a = !1, servicesOnly: s = !1, copyAvailable = false, role = "store" } = {},
 ) {
-  return (
-    (e = Xe(e, s)),
-    `<div class="direction-picker" data-direction-picker data-services-only="${s}">
-    <section class="direction-selection-summary"><div class="direction-selection-heading"><strong>Уже выбрано</strong><button type="button" class="btn direction-edit-link" data-direction-edit>Добавить / изменить</button></div>
-    <div class="direction-chips" data-direction-chips aria-label="Выбранные направления">${Mt(e, t)}</div>
-    <small>Отмеченные варианты показаны первыми в списке. Нажмите ×, чтобы убрать лишнее, или добавьте другие ниже.</small>
-    ${a ? `<button type="button" class="btn direction-edit-link" data-catalog-action="copy-directions" ${copyAvailable ? "" : "disabled"}>Повторно взять из профиля</button>` : ""}</section>
-    <p class="small">${s ? "Выберите работы и услуги, которые выполняете. Можно отметить несколько специализаций." : "Выберите товары, которые продаёте, и работы или услуги, которые выполняете. Можно указать одно направление или оба."}</p>
-    <p class="notice">${navigatorExplanation}</p>
-    <label class="field">Поиск по справочнику<input type="search" data-direction-search placeholder="Например: двери, плитка, электрика" autocomplete="off"></label>
-    ${Object.keys(Le)
-      .filter((n) => !s || n !== "products")
-      .map(
-        (
-          n,
-        ) => `<details class="direction-group" data-direction-group="${n}"><summary>${n === "products" ? "Товары" : n === "services" ? "Работы и услуги" : "На каких этапах вы полезны"} <span class="small" data-direction-count>${(e[n] || []).length} выбрано</span></summary>
-      ${n === "stages" ? `<p class="small">Клиент выбирает партнёров на каждом этапе в навигаторе ремонта. Отметьте, на каких этапах вы выполняете работы или предлагаете товары. ${a ? "Для публикации обязателен хотя бы один этап; можно выбрать несколько." : "Можно несколько; рабочий профиль можно сохранить без этапов."}</p>` : ""}
-      <div class="direction-options">${[...Le[n]]
-        .sort(
-          (first, second) =>
-            Number((e[n] || []).includes(second.id)) -
-            Number((e[n] || []).includes(first.id)),
-        )
-        .map(
-          (l) =>
-            `<label class="direction-option ${(e[n] || []).includes(l.id) ? "is-selected" : ""}" data-direction-option="${t((l.label + " " + l.id).toLocaleLowerCase("ru"))}"><input type="checkbox" name="${n}" value="${l.id}" ${(e[n] || []).includes(l.id) ? "checked" : ""}><span>${t(l.label)}</span></label>`,
-        )
-        .join(
-          "",
-        )}</div><p class="small" data-direction-empty hidden>Нет совпадений. Попробуйте другое название.</p>
-      ${customDirectionForm(n, t)}
-    </details>`,
-      )
-      .join("")}
-    ${a ? "" : `<label class="field" data-direction-primary ${e.products?.length || e.services?.length ? "" : "hidden"}>Основное направление <span class="profile-field-status">Дополнительно</span><select name="primary">${At(e, t)}</select><small>Выберите из отмеченных направлений или оставьте \xABБез основного\xBB.</small></label>`}
-  </div>`
-  );
-}
-function sortDirectionOptions(picker) {
-  const focused = document.activeElement;
-  picker.querySelectorAll(".direction-options").forEach((list) => {
-    const options = [...list.querySelectorAll("[data-direction-option]")];
-    const group = list.closest("[data-direction-group]").dataset.directionGroup;
-    const order = new Map(Le[group].map((item, index) => [item.id, index]));
-    for (const label of options)
-      label.classList.toggle(
-        "is-selected",
-        label.querySelector("input").checked,
-      );
-    options.sort(
-      (a, b) =>
-        Number(b.querySelector("input").checked) -
-          Number(a.querySelector("input").checked) ||
-        (order.get(a.querySelector("input").value) ?? Number.MAX_SAFE_INTEGER) -
-          (order.get(b.querySelector("input").value) ??
-            Number.MAX_SAFE_INTEGER),
-    );
-    list.append(...options);
-  });
-  if (picker.contains(focused) && focused.matches("input[type=checkbox]"))
-    focused.focus({ preventScroll: true });
+  e = Xe(e, s);
+  const dirs = { products: [...e.products], services: [...e.services] };
+  return `<div class="direction-picker" data-direction-picker data-services-only="${s}">
+    <p class="small">${s ? "Отметьте свои специальности. Этапы ремонта загорятся сами." : "Отметьте товары и услуги. Этапы ремонта загорятся сами."}</p>
+    ${directionsPickerHtml({ dirs, dictionary: Le, sets: s ? ["services"] : directionSets(role), esc: t, tid: a ? "cat-dirs" : "prof-dirs" })}
+    <div data-direction-hidden hidden>${hiddenDirs(e, t)}</div>
+    ${a ? `<button type="button" class="btn direction-edit-link" data-catalog-action="copy-directions" ${copyAvailable ? "" : "disabled"}>Взять из профиля</button>` : `<label class="field" data-direction-primary ${e.products.length || e.services.length ? "" : "hidden"}>Основное направление <span class="profile-field-status">Дополнительно</span><select name="primary">${At(e, t)}</select></label>`}
+  </div>`;
 }
 function Ot(e, t) {
   let a = e.target.closest("[data-direction-picker]");
   if (!a) return !1;
-  if (e.target.matches("[data-custom-direction]")) return !0;
-  if (e.target.matches("[data-direction-search]")) {
-    sortDirectionOptions(a);
-    let l = e.target.value.trim().toLocaleLowerCase("ru");
-    return (
-      a.querySelectorAll("[data-direction-group]").forEach((o) => {
-        (o.querySelectorAll("[data-direction-option]").forEach((b) => {
-          b.hidden = !b.dataset.directionOption.includes(l);
-        }),
-          (o.querySelector("[data-direction-empty]").hidden = !!o.querySelector(
-            "[data-direction-option]:not([hidden])",
-          )),
-          l && (o.open = !0));
-      }),
-      !0
-    );
-  }
-  let s = Ee(a.closest("form"));
-  sortDirectionOptions(a);
-  if (e.target.matches("input[type=checkbox]") && e.target.checked)
-    e.target.closest(".direction-options").scrollTop = 0;
-  ((a.querySelector("[data-direction-chips]").innerHTML = Mt(s, t)),
-    a.querySelectorAll("[data-direction-group]").forEach((l) => {
-      l.querySelector("[data-direction-count]").textContent =
-        `${s[l.dataset.directionGroup].length} выбрано`;
-    }));
-  let n = a.querySelector("[data-direction-primary]");
+  if (e.target.closest("rc-role-path")) return !0;
+  let s = Ee(a.closest("form")),
+    n = a.querySelector("[data-direction-primary]");
   return (
     n &&
       ((n.hidden = !(s.products.length || s.services.length)),
@@ -918,81 +873,14 @@ function Ot(e, t) {
     !1
   );
 }
-function Dt(e) {
-  const edit = e.target.closest("[data-direction-edit]");
-  if (edit) {
-    const picker = edit.closest("[data-direction-picker]");
-    const search = picker.querySelector("[data-direction-search]");
-    search.value = "";
-    search.dispatchEvent(new Event("input", { bubbles: true }));
-    picker
-      .querySelectorAll("[data-direction-group]")
-      .forEach((group) => (group.open = true));
-    search.focus({ preventScroll: true });
-    search.scrollIntoView({ block: "center", behavior: "instant" });
-    return !0;
-  }
-  const add = e.target.closest("[data-direction-add]");
-  if (add) {
-    const picker = add.closest("[data-direction-picker]");
-    const group = add.dataset.directionAdd;
-    const input = picker.querySelector(`[data-custom-direction="${group}"]`);
-    const result = addDirection(Le, group, input.value);
-    const status = picker.querySelector(`[data-direction-result="${group}"]`);
-    if (result.error) {
-      status.textContent = result.error;
-      input.focus();
-      return !0;
-    }
-    let checkbox = [...picker.querySelectorAll("input[type=checkbox]")].find(
-      (el) => el.name === group && el.value === result.item.id,
-    );
-    if (!checkbox) {
-      const label = document.createElement("label");
-      label.className = "direction-option";
-      label.dataset.directionOption = (
-        result.item.label +
-        " " +
-        result.item.id
-      ).toLocaleLowerCase("ru");
-      checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      checkbox.name = group;
-      checkbox.value = result.item.id;
-      const span = document.createElement("span");
-      span.textContent = result.item.label;
-      label.append(checkbox, span);
-      picker
-        .querySelector(`[data-direction-group="${group}"] .direction-options`)
-        .append(label);
-    }
-    checkbox.checked = true;
-    checkbox.closest("label").hidden = false;
-    picker.querySelector(
-      `[data-direction-group="${group}"] [data-direction-empty]`,
-    ).hidden = true;
-    checkbox.dispatchEvent(new Event("input", { bubbles: true }));
-    input.value = "";
-    status.textContent = result.created
-      ? `«${result.item.label}» добавлено и выбрано в макете.`
-      : `«${result.item.label}» уже есть в справочнике и выбрано.`;
-    return !0;
-  }
-  let t = e.target.closest("[data-direction-remove]");
-  if (!t) return !1;
-  let [a, s] = t.dataset.directionRemove.split(":"),
-    n = t.closest("[data-direction-picker]"),
-    l = [...n.querySelectorAll("input[type=checkbox]")].find(
-      (o) => o.name === a && o.value === s,
-    );
-  return (
-    l &&
-      ((l.checked = !1),
-      l.dispatchEvent(new Event("input", { bubbles: !0 })),
-      n.querySelector("[data-direction-search]").focus()),
-    !0
-  );
-}
+document.addEventListener("change", (e) => {
+  const picker = e.target.closest?.("[data-direction-picker]");
+  const read = picker && directionsRead(e.target, Le);
+  if (!read) return;
+  const box = picker.querySelector("[data-direction-hidden]");
+  box.innerHTML = hiddenDirs(read, (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`));
+  box.dispatchEvent(new Event("input", { bubbles: true }));
+});
 var et = {
     website: "Нет сайта",
     telegram: "Нет Telegram",
@@ -1227,13 +1115,10 @@ function Rt(e) {
     ${x("description", "Описание для каталога", e.role() === "store" ? "Например: двери и фурнитура, помощь с подбором, доставка." : e.role() === "company" ? "Например: материалы и монтаж для ремонта квартир и домов." : "Например: устанавливаю двери, помогаю с замером и подбором фурнитуры.", !1, "textarea")}
     </section>
     <section class="panel stack" data-catalog-panel="directions"><h2>Категории и этапы для каталога</h2><p class="notice">Для публикации обязательны хотя бы одна категория ${n() ? "работ или услуг" : "товаров или услуг"} и хотя бы один этап ремонта. Незавершённую карточку можно сохранить как черновик.</p>
-    ${n() ? specialistPresetSection($, Le, t) : ""}
-    ${Ze($, t, { catalog: !0, servicesOnly: n(), copyAvailable: Boolean((!n() && e.data().products?.length) || e.data().services?.length) })}
-    ${categoryProposalSection(t, `catalog-${e.role()}`, { servicesOnly: n() })}
-    ${stageProposalSection(t, `catalog-${e.role()}`)}
+    ${Ze($, t, { catalog: !0, servicesOnly: n(), role: e.role(), copyAvailable: Boolean((!n() && e.data().products?.length) || e.data().services?.length) })}
     </section>
     <section class="panel stack" data-catalog-panel="contacts"><h2>Публичные контакты</h2><p class="notice"><strong>Для публикации нужен хотя бы один способ связи.</strong> Проверьте подставленные контакты или добавьте телефон, Telegram, Email либо сайт, по которым клиент может с вами связаться.</p><small>Сохранённые контакты подставляются из вашего профиля. Можно изменить или убрать их только для каталога. После одобрения эти данные будут видны клиентам. Отметки «Нет…» не заменяют способ связи.</small>
-    ${x("website", "Сайт с контактами", "Можно example.ru или https://example.ru — протокол добавим автоматически. На сайте должны быть контакты или форма обращения.", !1, "text")}${x("telegram", "Telegram (публичный)", "Укажите @username или t.me/username, по которому клиент сможет написать.")}${x("publicEmail", "Email для клиентов", "Для запроса, сметы или документов.", !1, "email")}${x("publicPhone", "Телефон для клиентов", "Введите 10 цифр номера или 11 цифр с начальной 8/7. Сохраним в формате +7 (XXX) XXX-XX-XX. Можно оставить пустым, если есть другой контакт.", !1, "tel")}
+    ${x("website", "Сайт с контактами", "Можно example.ru или https://example.ru — протокол добавим автоматически. На сайте должны быть контакты или форма обращения.", !1, "text")}${x("telegram", "Telegram (публичный)", "Укажите @username или t.me/username, по которому клиент сможет написать.")}${x("publicEmail", "Email для клиентов", "Для запроса, сметы или документов.", !1, "email")}${x("publicPhone", "Телефон для клиентов", "Введите 10 цифр номера или 11 цифр с начальной 8/7. Сохраним в формате +7 900 000 00 00. Можно оставить пустым, если есть другой контакт.", !1, "tel")}
     </section>
     <section class="panel stack" data-catalog-panel="review"><h2>Предпросмотр карточки</h2><p class="small">Посмотрите карточку глазами клиента: всё ли понятно и нет ли данных, которые вы не хотите показывать публично.</p>
     <div data-catalog-readiness>${A($)}</div>
@@ -1258,8 +1143,6 @@ function Rt(e) {
       "telegram",
       "publicEmail",
       "publicPhone",
-      "specialistKind",
-      "specialistTitle",
     ])
       $.has(I) && (v.values[I] = normalizeContact(I, $.get(I)));
     ((v.values.showFullName = $.has("showFullName")),
@@ -1278,17 +1161,16 @@ function Rt(e) {
   function K(u) {
     let $ =
       u === "stages"
-        ? document.querySelector('[data-direction-group="stages"] summary')
+        ? document.querySelector("[data-catalog-form] .rm-search")
         : u === "contact"
           ? document.querySelector(
               '[data-catalog-panel="contacts"] input:not(:disabled)',
             )
           : u === "directions"
             ? document.querySelector(
-                "[data-catalog-form] [data-direction-search]",
+                "[data-catalog-form] .rm-search",
               )
             : document.querySelector(`[data-catalog-form] [name="${u}"]`);
-    if (u === "stages" && $) $.closest("details").open = true;
     ($?.focus(), $?.scrollIntoView({ block: "center", behavior: "smooth" }));
   }
   function Q(u) {
@@ -1332,6 +1214,8 @@ function Rt(e) {
       const fieldName =
         u.target.name ||
         (u.target.matches("[data-catalog-image]") ? "image" : "");
+      if (u.target.matches("[data-direction-hidden]"))
+        for (const key of ["products", "services", "stages"]) state.touched[key] = true;
       if (fieldName) {
         state.touched[fieldName] = true;
         if (fieldName.startsWith("no_"))
@@ -1771,7 +1655,7 @@ function xt(e) {
           : p.fields,
       H = `<label class="field">Тип ${o() === "employee" ? "аккаунта" : "партнёра"}<input value="${t(re[o()])}" readonly><small>Показан выбранный сценарий. Один аккаунт может совмещать личную деятельность и работу в команде.</small></label>`;
     return `<section class="panel profile-form-panel stack" data-profile-step="${p.id}"><h2>${t(p.title)}</h2><p class="small">${t(p.why)}</p>${f ? `<span class="pill ${x().length ? "" : "good"}">${x().length ? "Нужно заполнить" : "Готов к работе"}</span>` : ""}${M.map((oe) => (f && oe.key === "organization" ? H : "") + ae(oe, p)).join("")}${f ? `${K() ? "" : H}${F()}` : ""}
-    ${p.directions ? Ze(w, t, { servicesOnly: o() === "specialist" }) : ""}
+    ${p.directions ? Ze(w, t, { servicesOnly: o() === "specialist", role: o() }) : ""}
     ${p.visibilityToggle ? `<label class="direction-option"><input type="checkbox" name="partnerSearchOptIn" ${w.partnerSearchOptIn ? "checked" : ""}><span>Показывать партнёрам в RemCard</span></label>${L ? '<p class="small">Выбор изменён. Сохраните, чтобы применить.</p>' : I()}` : ""}
     <p class="small">${t(p.visibility)}</p></section>`;
   }
@@ -1987,7 +1871,7 @@ function xt(e) {
           !0);
     },
     click(p) {
-      if (Dt(p) || l.click(p)) return !0;
+      if (l.click(p)) return !0;
       let f = p.target.closest("[data-profile-action]");
       if (!f) return !1;
       let w = f.dataset.profileAction,
@@ -2166,7 +2050,6 @@ var z = document.querySelector("#app"),
     wallet: ["Кошелёк", "wallet"],
     home: ["Главная", "house"],
     routes: ["Проекты", "route"],
-    doorcalc: ["Расчёт", "calculator"],
     install: ["Установка", "wrench"],
     partners: ["Партнёры", "handshake"],
     clients: ["Клиенты", "users-round"],
@@ -2616,7 +2499,7 @@ function Te() {
     i.role !== "agent" &&
       (ue() || qe()) &&
       a.splice(a.length - 1, 0, "links");
-    keys = [...new Set([...a, "wallet", ...(ue() ? ["partners"] : []), ...(ordersActive() ? ["doorcalc"] : []), ...(installActive() ? ["install"] : [])])];
+    keys = [...new Set([...a, "wallet", ...(ue() ? ["partners"] : []), ...(installActive() ? ["install"] : [])])];
   } else if (!J()) {
     keys = ["home", "profile"];
   } else {
@@ -2641,9 +2524,29 @@ function Te() {
   }
   return filterNavByRelease(keys);
 }
+/* Кабинет специалиста: одно меню для прораба и для мастера по отдельным видам работ.
+   Сначала то, чем пользуются каждый день (первые четыре пункта — нижняя панель на телефоне), ниже второстепенное.
+   «Расчёт» открывается главной кнопкой на главной, сканер сертификатов — кнопкой в кошельке. */
+const SPEC_NAV_MAIN = ["home", "routes", "partners", "wallet"];
+const SPEC_NAV_MORE = ["clients", "recommendations", "procurement", "care", "profile"];
+const specCabinet = () => i.role === "specialist" && !k();
+/* Хвост ссылки на калькулятор: тип специалиста и раздел, из которого открыт расчёт (туда же калькулятор вернёт). */
+const specCalcTail = () => { const now = i.role === "specialist" && !k() ? specTypeValue(ordersModeIds(careConfig().key) || []) : ""; return `${now ? `&spec=${now}` : ""}${i.page === "routes" ? "&from=routes" : ""}`; };
+/* Главная кнопка на главной специалиста: прораб создаёт проект, мастер по отдельным видам работ открывает расчёт. */
+function specMainAction() {
+  if (!specCabinet() || i.page !== "home" || ordersAsking(careConfig().key) || (ordersActive() && !ordersAtHome(careConfig().key))) return "";
+  const ids = ordersModeIds(careConfig().key) || [], kinds = ordersActive(), turnkey = !kinds || ids.includes("renovation");
+  if (kinds && !turnkey && (routesOwnIds() || []).length > 1) return "";
+  const project = `<button type="button" class="btn primary" data-rt-action="home-new" data-testid="spec-main-project">${D("plus")}<span>Создать проект</span></button>`;
+  const calc = `<a class="btn ${turnkey ? "" : "primary"}" href="../door-calc/wizard.html?ctx=lk&as=inst${specCalcTail()}" data-testid="spec-main-calc">${D("calculator")}<span>${turnkey ? "Расчёт услуги" : "Расчёт"}</span></a>`;
+  return `<div class="spec-main" data-testid="spec-main" data-rt-scope>${turnkey ? project : ""}${kinds ? calc : ""}</div>`;
+}
 function pa(e) {
-  const items = (ordersActive()
-    ? ["home", "doorcalc", "clients", "wallet", "partners", "recommendations", "routes", "scanner", "procurement", "care", "profile"]
+  const spec = specCabinet();
+  const items = (spec
+    ? [...SPEC_NAV_MAIN, ...SPEC_NAV_MORE]
+    : ordersActive()
+    ? ["home", "clients", "wallet", "partners", "recommendations", "routes", "scanner", "procurement", "care", "profile"]
     : [
     "home",
     "install",
@@ -2666,13 +2569,17 @@ function pa(e) {
         i.page === key ||
         (key === "wallet" &&
           ["bonus", "settlements"].includes(i.page)) ||
-        (key === "partners" && i.page === "links" && !qe());
+        (key === "partners" && i.page === "links" && !qe()) ||
+        (spec && key === "wallet" && i.page === "scanner");
+      /* Раздел открыт не из меню (сканер): подсвечен родительский пункт, а настоящий раздел записан для нумерации страниц. */
+      const real = current && spec && i.page === "scanner" ? ` data-nav-real="${i.page}"` : "";
+      const second = spec && key === items.find((x) => SPEC_NAV_MORE.includes(x));
       const label = key === "home" && i.role === "agent" ? "Сертификаты" : key === "install" && k() ? "Мои заказы" : key === "links" ? "Приглашения сотрудников" : key === "history" && k() ? "Мои операции" : rt(key);
       const r2Mark =
         prototypeRelease() === 2 && R2_NAV_KEYS.has(key)
           ? ' <span class="pill" style="font-size:10px;padding:2px 6px;margin-left:4px">R2</span>'
           : "";
-      return `<button class="nav-btn" data-action="nav:${key}" data-testid="nav-${key}" ${current ? 'aria-current="page"' : ""}>${D(Be[key][1])}${label}${r2Mark}</button>`;
+      return `<button class="nav-btn${second ? " nav-btn--second" : ""}" data-action="nav:${key}" data-testid="nav-${key}"${real} ${current ? 'aria-current="page"' : ""}>${D(Be[key][1])}${label}${r2Mark}</button>`;
     })
     .join("");
 }
@@ -4062,11 +3969,16 @@ function it(e, t = !1) {
 function currentPayoutNoticeAccount() {
   return payoutNoticeAccount(i.role, employeeEmployerRole() || (k() && J() ? Y : null));
 }
+/* Уведомления о своих вариантах видов работ — у специалиста в его кабинете. */
+function ownNoticesAllowed() {
+  return i.screen === "cabinet" && i.role === "specialist" && !k();
+}
 function payoutNoticesAllowed() {
   return i.screen === "cabinet" && (!k() || O("transfer"));
 }
 function va() {
-  const payoutUnread = payoutNoticesAllowed() ? payoutNoticeUnread(currentPayoutNoticeAccount()) : 0;
+  syncWorkMode(); /* счётчик колокольчика считается после того, как свой вариант попал в профиль */
+  const payoutUnread = (payoutNoticesAllowed() ? payoutNoticeUnread(currentPayoutNoticeAccount()) : 0) + (ownNoticesAllowed() ? ownNoticeUnread() : 0);
   return `<div class="demo-top"><span>Интерактивный макет \xB7 только демонстрационные данные</span><nav class="demo-top-links" aria-label="Другие части прототипа"><a href="./legacy.html">Прежний прототип</a><a href="../index.html">Вход в прототип</a><a href="../client/index.html">Сайт для клиентов</a><a href="../admin/index.html">Кабинет администратора</a></nav></div>
  <header class="topbar">${da()}<div class="row">${d(D("bell") + (payoutUnread ? `<span class="payout-notice-count" aria-hidden="true">${payoutUnread}</span>` : ""), "notifications", "icon", `aria-label="Уведомления${payoutUnread ? `, новых: ${payoutUnread}` : ""}"`)}${d(D(i.theme === "dark" ? "sun" : "moon"), "theme", "icon", `aria-label="${ca()}"`)}${i.screen === "cabinet" ? renderAccountMenu({ name: ke(), role: ot(), escape: r, icon: D }) : ""}</div></header>
  <div class="review-toolbar" aria-label="Навигация по макету"><span class="eyebrow">Режим просмотра</span><div class="segment">${["registration", "cabinet"].map((e, t) => `<button data-action="view:${e}" data-testid="view-${e}" aria-pressed="${t === 0 ? i.screen !== "cabinet" : i.screen === "cabinet"}">${t === 0 ? "Регистрация" : "Кабинет"}</button>`).join("")}</div><label>Сценарий<select data-control="role" data-testid="scenario-role" aria-label="Сценарий макета">${Object.entries(
@@ -4078,7 +3990,7 @@ function va() {
    )
    .join(
      "",
-   )}</select></label><label>Релиз<select data-control="prototype-release" data-testid="prototype-release" aria-label="Релиз прототипа"><option value="1" ${prototypeRelease() === 1 ? "selected" : ""}>R1 · основной кабинет</option><option value="2" ${prototypeRelease() === 2 ? "selected" : ""}>R2 · закупки и забота</option></select></label>${i.screen === "cabinet" ? renderDatasetControl() : ""}${k() ? `<label>Работодатель \xB7 демосценарий<select data-control="employer" aria-label="Работодатель в демосценарии"><option value="company" ${Y === "company" ? "selected" : ""}>Компания</option><option value="store" ${Y === "store" ? "selected" : ""}>Магазин</option></select></label>` : ""}${d(D("list-checks") + " Поля и логика", "matrix", "ghost")}</div>`;
+   )}</select></label>${specTypeControl()}<label>Релиз<select data-control="prototype-release" data-testid="prototype-release" aria-label="Релиз прототипа"><option value="1" ${prototypeRelease() === 1 ? "selected" : ""}>R1 · основной кабинет</option><option value="2" ${prototypeRelease() === 2 ? "selected" : ""}>R2 · закупки и забота</option></select></label>${i.screen === "cabinet" ? renderDatasetControl() : ""}${k() ? `<label>Работодатель \xB7 демосценарий<select data-control="employer" aria-label="Работодатель в демосценарии"><option value="company" ${Y === "company" ? "selected" : ""}>Компания</option><option value="store" ${Y === "store" ? "selected" : ""}>Магазин</option></select></label>` : ""}${d(D("list-checks") + " Поля и логика", "matrix", "ghost")}</div>`;
 }
 function ba() {
   return `<main id="main" class="registration" tabindex="-1"><div class="intro"><span class="eyebrow">Первый вход \xB7 шаг 1 из 2</span><h1>Как вы будете работать в RemCard?</h1><p class="muted">Настроим кабинет под ваши задачи. Не будем показывать всё сразу.</p></div><div class="role-grid">${Object.entries(
@@ -4373,18 +4285,12 @@ function La() {
     }
     return renderOrders(ordersConfig());
   }
-  if (i.page === "doorcalc") {
-    if (!ordersActive()) {
-      i.page = "home";
-      return legacyLa();
-    }
-    return renderOrders(ordersConfig());
-  }
   if (i.page === "routes") {
     if (!routesRoleOn()) {
       i.page = "home";
       return legacyLa();
     }
+    if (doorMaster()) return renderOrders({ ...ordersConfig(), empty: emptyStateActive("routes") });
     return renderRoutes({ ...careConfig(), empty: emptyStateActive("routes"), install: ordersActive() });
   }
   if (
@@ -4494,7 +4400,10 @@ function La() {
               })),
           )
         : [];
-    return renderWallet({
+    const scanEntry = specCabinet() && receivingScannerEligible()
+      ? `<button type="button" class="wallet-scan" data-action="action:scan" data-testid="wallet-scan"><span class="wallet-scan-ico">${D("scan-line")}</span><span><strong>Принять сертификат</strong><small>Сканируйте код клиента. Запись появится в кошельке.</small></span>${D("chevron-right")}</button>`
+      : "";
+    return scanEntry + renderWallet({
       ...config,
       allowed,
       walletEmpty: emptyStateActive("wallet"),
@@ -4560,9 +4469,10 @@ window.__protoApplyOrdersPage = (page) => {
   if (page?.partnerRole !== "specialist" || i.role !== "specialist" || i.screen !== "cabinet" || k()) return;
   const was = ordersOn(careConfig().key);
   if (!page.ordersView && !was) return;
-  const hub = page.ordersView === "calc";
-  primeOrdersView(careConfig().key, hub ? "home" : page.ordersView || "");
-  if (page.ordersView) i.page = hub ? "doorcalc" : "home";
+  const pipe = page.ordersView === "pipe";
+  primeOrdersView(careConfig().key, pipe ? "home" : page.ordersView || "");
+  if (pipe) { setOrdersMode(careConfig().key, ["doors"]); syncRoutesScope(); primeOrdersPipe(careConfig().key); }
+  if (page.ordersView) i.page = pipe ? "routes" : "home";
   R();
 };
 /* Страницы 203–208: служба сервиса. Остальные страницы магазина, компании и сотрудника возвращают кабинет без раздела «Установка». */
@@ -4681,6 +4591,7 @@ function clientAppealsConfig() {
 }
 function Ia() {
   syncWorkMode();
+  syncRoutesScope();
   let e = Te();
   if (i.page === "links" && qe()) {
     i.page = "profile";
@@ -4695,7 +4606,7 @@ function Ia() {
   }
   return (
     e.includes(i.page) || (i.page === "install" && installRole() && !k()) || (i.page = "home"),
-    `<div class="shell"><aside class="sidebar"><div class="workspace"><span class="eyebrow">${k() ? "Рабочее пространство" : "Ваше пространство"}</span><strong>${k() ? (J() ? r($e()) : "Ожидает приглашения") : ["store", "company"].includes(i.role) ? r($e()) : r(ke())}</strong><small>${k() ? (J() ? Se[i.preset].name : "Сотрудник") : ot()}</small></div><nav aria-label="Рабочие разделы">${pa(e)}</nav><div class="bottom"><small>Основное под рукой.<br>Дополнительные разделы в \xABЕщё\xBB.</small></div></aside><main id="main" class="content" tabindex="-1"><div class="page-header">${["clients", "scanner"].includes(i.page) ? clientAppealsSubpageBack(clientAppealsConfig()) : ""}<div><span class="eyebrow">${k() ? (J() ? r($e()) : "Вход в команду") : ot()}</span><h1>${i.page === "home" ? (k() ? "Ваш рабочий день" : i.role === "agent" ? "Сертификаты" : i.role === "specialist" ? (ordersHome() ? ordersTitle(ordersConfig()) : routesHomeHello(careConfig())) : "Ваш кабинет") : i.page === "doorcalc" || i.page === "install" ? ordersTitle(ordersConfig()) : i.page === "care" ? "Забота RemCard" : i.page === "procurement" ? "Закупки" : ["clients", "scanner"].includes(i.page) ? `${clientAppealsPageTitle(clientAppealsConfig())}${clientAppealsHeaderPill(clientAppealsConfig()) ? `<span class="ca-title-pill">${clientAppealsHeaderPill(clientAppealsConfig())}</span>` : ""}` : rt(i.page)}</h1><p class="muted">${i.page === "install" ? ordersMuted(ordersConfig()) : i.page === "care" ? "Сервисы для клиентов и консалтинг для вас." : i.page === "procurement" ? "Поставщики, свободные ниши и заказы для вашего бизнеса." : i.page === "goods" ? "Ваши товары из 1С на сайте RemCard и заявки клиентов." : i.page === "routes" ? "Ремонт объекта от старта до финиша: этапы, расчёты, команда и деньги." : ["clients", "scanner"].includes(i.page) ? clientAppealsPageMuted(clientAppealsConfig()) : k() ? (J() ? Se[i.preset].name : "Остался один шаг до работы в команде") : i.role === "agent" ? "Рекомендуйте. Делитесь. Получайте бонусы." : ((i.page === "home" && ordersHome()) || (i.page === "doorcalc" && ordersActive())) ? ordersMuted(ordersConfig()) : i.page === "home" && i.role === "specialist" ? routesHomeDay() : "Начните с того, что нужно вам сегодня."}</p></div>${emptyHeaderPill(emptyStates_page()) || '<span class="pill">Демо</span>'}</div>${ka()}${i.notice ? `<p class="notice accent" role="status" style="margin-bottom:24px">${r(i.notice)}</p>` : ""}${La()}</main></div>`
+    `<div class="shell"><aside class="sidebar"><div class="workspace"><span class="eyebrow">${k() ? "Рабочее пространство" : "Ваше пространство"}</span><strong>${k() ? (J() ? r($e()) : "Ожидает приглашения") : ["store", "company"].includes(i.role) ? r($e()) : r(ke())}</strong><small>${k() ? (J() ? Se[i.preset].name : "Сотрудник") : ot()}</small></div><nav aria-label="Рабочие разделы">${pa(e)}</nav><div class="bottom"><small>Основное под рукой.<br>Дополнительные разделы в \xABЕщё\xBB.</small></div></aside><main id="main" class="content" tabindex="-1"><div class="page-header">${["clients", "scanner"].includes(i.page) ? clientAppealsSubpageBack(clientAppealsConfig()) : ""}<div><span class="eyebrow">${k() ? (J() ? r($e()) : "Вход в команду") : ot()}</span><h1>${i.page === "home" ? (k() ? "Ваш рабочий день" : i.role === "agent" ? "Сертификаты" : i.role === "specialist" ? (ordersHome() ? ordersTitle(ordersConfig()) : routesHomeHello(careConfig())) : "Ваш кабинет") : i.page === "doorcalc" || i.page === "install" || (i.page === "routes" && doorMaster()) ? ordersTitle(ordersConfig()) : i.page === "care" ? "Забота RemCard" : i.page === "procurement" ? "Закупки" : ["clients", "scanner"].includes(i.page) ? `${clientAppealsPageTitle(clientAppealsConfig())}${clientAppealsHeaderPill(clientAppealsConfig()) ? `<span class="ca-title-pill">${clientAppealsHeaderPill(clientAppealsConfig())}</span>` : ""}` : rt(i.page)}</h1><p class="muted">${i.page === "install" ? ordersMuted(ordersConfig()) : i.page === "care" ? "Сервисы для клиентов и консалтинг для вас." : i.page === "procurement" ? "Поставщики, свободные ниши и заказы для вашего бизнеса." : i.page === "goods" ? "Ваши товары из 1С на сайте RemCard и заявки клиентов." : i.page === "routes" ? (doorMaster() ? ordersMuted(ordersConfig()) : routesOwnIds() ? "Ваши этапы в проектах: задачи, расчёты и деньги." : "Ремонт объекта от старта до финиша: этапы, расчёты, команда и деньги.") : ["clients", "scanner"].includes(i.page) ? clientAppealsPageMuted(clientAppealsConfig()) : k() ? (J() ? Se[i.preset].name : "Остался один шаг до работы в команде") : i.role === "agent" ? "Рекомендуйте. Делитесь. Получайте бонусы." : ((i.page === "home" && ordersHome()) || (i.page === "doorcalc" && ordersActive())) ? ordersMuted(ordersConfig()) : i.page === "home" && i.role === "specialist" ? routesHomeDay() : "Начните с того, что нужно вам сегодня."}</p></div>${emptyHeaderPill(emptyStates_page()) || '<span class="pill">Демо</span>'}</div>${specMainAction()}${ka()}${i.notice ? `<p class="notice accent" role="status" style="margin-bottom:24px">${r(i.notice)}</p>` : ""}${La()}</main></div>`
   );
 }
 function Ea() {
@@ -5111,11 +5022,11 @@ function R() {
     ma(),
     ce.hydrate(),
     hydrateMobileNavigation({
-      defaults: ordersActive() ? ["home", "doorcalc", "clients", "wallet"] : installActive() ? ["home", "install", "scanner", k() ? "clients" : "wallet", "clients", "partners", "profile"] : null,
+      defaults: specCabinet() ? SPEC_NAV_MAIN : installActive() ? ["home", "install", "scanner", k() ? "clients" : "wallet", "clients", "partners", "profile"] : null,
       openDialog: E,
       closeDialog: _,
       icon: D,
-      contextKey: `${i.role}:${i.role === "employee" ? employeeEmployerRole() || Y : "self"}${ordersActive() ? ":orders" : ""}${installActive() ? ":install" : ""}`,
+      contextKey: `${i.role}:${i.role === "employee" ? employeeEmployerRole() || Y : "self"}${specCabinet() ? ":spec" : ordersActive() ? ":orders" : ""}${installActive() ? ":install" : ""}`,
       refresh: R,
       report: (message) => U(message, "success"),
     }),
@@ -5133,8 +5044,10 @@ function R() {
         i.screen = "cabinet";
         i.notice = "";
       },
+      page: () => i.page,
       openRates: () => {
-        primeRoutesView(careConfig().key, "rates");
+        if (doorMaster()) primeOrdersPipe(careConfig().key, "rates");
+        else primeRoutesView(careConfig().key, "rates");
         i.page = "routes";
         i.screen = "cabinet";
         i.notice = "";
@@ -5198,7 +5111,6 @@ function R() {
     mainEl?.querySelector("[data-pay-profile-return]")?.remove();
     if (payReturnBanner) mainEl?.insertAdjacentHTML("afterbegin", payReturnBanner);
     hydrateProfileWizards();
-    hydrateStageProposals(Le);
     hydrateCatalogWizard(Ge.catalogWizard);
     let a = z.querySelector(".page-header .muted");
     a &&
@@ -5291,24 +5203,32 @@ function R() {
     be({ icons: ve }));
   standaloneHost?.afterCabinetRender?.();
   syncCabinetAddress();
+  syncSpecAddress();
 }
 /* Адрес кабинета следует за открытым разделом. Кабинет открывают по ссылке с параметрами (open, or_view, rt_view и т. д.):
    так возвращает калькулятор дверей и так работает оглавление страниц. Раньше адрес оставался прежним, когда пользователь
    переходил в другой раздел, и обновление страницы возвращало на экран из ссылки (например, «Расчёт» после калькулятора).
    Пока раздел тот же, адрес не меняется; при переходе в другой раздел адрес описывает уже его. */
-const ADDRESS_LINK_PARAMS = ["or_view", "or_id", "or_calc", "in_view", "rt_view", "rt_stage", "rt_calc", "rt_tr_pay", "inst", "w_open", "proto_page", "door_order", "door_sent", "policy_tab"];
+const ADDRESS_LINK_PARAMS = ["or_view", "or_id", "or_calc", "or_host", "in_view", "rt_view", "rt_stage", "rt_calc", "rt_tr_pay", "inst", "w_open", "proto_page", "door_order", "door_sent", "policy_tab", "q_calc", "or_tab"];
 let cabinetAddress = null;
 const cabinetAddressKey = () => `${i.role}|${i.page}`;
+function syncSpecAddress() {
+  if (cabinetAddress === null || i.screen !== "cabinet" || i.role !== "specialist" || k()) return;
+  const q = new URLSearchParams(location.search);
+  if (!q.has("spec") || q.has("proto_standalone") || q.get("cabinet_embed") === "1") return;
+  const now = specTypeValue(ordersModeIds(careConfig().key) || []);
+  if (!now || q.get("spec") === now) return;
+  q.set("spec", now);
+  history.replaceState(history.state, "", `${location.pathname}?${q}${location.hash}`);
+}
 function syncCabinetAddress() {
   if (cabinetAddress === null || i.screen !== "cabinet" || cabinetAddress === cabinetAddressKey()) return;
   const q = new URLSearchParams(location.search);
   if (q.has("proto_standalone") || q.get("cabinet_embed") === "1") return;
   ADDRESS_LINK_PARAMS.forEach((name) => q.delete(name));
   q.set("role", i.role);
-  if (i.page === "doorcalc") {
-    q.set("open", "orders");
-    q.set("or_view", "calc");
-  } else if (i.page === "home" && ordersActive()) {
+  if (i.role !== "specialist" || k()) q.delete("spec");
+  if (i.page === "home" && ordersActive()) {
     q.set("open", "orders");
   } else {
     q.set("open", i.page);
@@ -5587,6 +5507,7 @@ document.addEventListener("change", (e) => {
     yt(),
     (i.invitations = []),
     T()),
+    t === "spec-type" && applySpecType(e.target.value),
     t === "employer" &&
       ((Y = e.target.value === "store" ? "store" : "company"),
       (i.branch = 0),
@@ -6152,9 +6073,11 @@ ${n.targetId ? "Откройте приглашение в своём кабин
     );
     const showPayouts = payoutNoticesAllowed();
     const account = currentPayoutNoticeAccount();
-    const payoutInbox = showPayouts ? renderPayoutNoticeInbox(account, {links:true}) : "";
-    if (showPayouts) {
-      readPayoutNotices(account);
+    const ownInbox = ownNoticesAllowed() ? renderOwnNoticeInbox(r, noticeChannelLabel(account)) : "";
+    const payoutInbox = ownInbox + (showPayouts ? renderPayoutNoticeInbox(account, {links:true}) : "");
+    if (ownInbox) readOwnNotices();
+    if (showPayouts) readPayoutNotices(account);
+    if (showPayouts || ownInbox) {
       t.querySelector(".payout-notice-count")?.remove();
       t.setAttribute("aria-label", "Уведомления");
     }
@@ -6167,7 +6090,7 @@ ${n.targetId ? "Откройте приглашение в своём кабин
                 `<div class="notice"><strong>${r(l.partner)}</strong><p>Получено персональное предложение по категориям.</p>${d("Посмотреть условия", `link-open:${l.id}`)}</div>`,
             )
             .join("")
-        : showPayouts ? "" : '<div class="notice">Новых демонстрационных уведомлений нет.</div><p class="small">Показываются только относящиеся к вам события.</p>'),
+        : showPayouts || ownInbox ? "" : '<div class="notice">Новых демонстрационных уведомлений нет.</div><p class="small">Показываются только относящиеся к вам события.</p>'),
     );
   }
   (a === "ask-invite" &&
@@ -6549,6 +6472,7 @@ if (["store", "company"].includes(i.role)) Y = i.role;
     i.role = role;
     if (["store", "company"].includes(role)) Y = role;
   }
+  if (i.role === "specialist" && specTypeIds(q.get("spec")).length) i.workMode = specTypeIds(q.get("spec"));
   if (q.get("inst") === "1" && ["store", "company", "specialist"].includes(i.role)) {
     if (i.role === "specialist") primeOrdersView(careConfig().key, "home");
     else primeInstall(careConfig().key, "home");
@@ -6598,8 +6522,9 @@ if (["store", "company"].includes(i.role)) Y = i.role;
     i.page = "home";
     enterCabinetPreviewDrafts(i, { employerKey: Y, registering: false });
     syncPreviewProfileWizards(i.role);
-    primeOrdersView(careConfig().key, q.get("or_view") === "calc" ? "home" : q.get("or_view") || "home", { id: q.get("or_id") || "", calc: q.get("or_calc") || "" });
-    if (q.get("or_view") === "calc") i.page = "doorcalc";
+    primeOrdersView(careConfig().key, q.get("or_view") === "pipe" ? "home" : q.get("or_view") || "home", { id: q.get("or_id") || "", calc: q.get("or_calc") || "", host: q.get("or_host") || "" });
+    if (q.get("or_view") === "pipe") { if (!specTypeIds(q.get("spec")).length) i.workMode = ["doors"]; i.page = "routes"; primeOrdersPipe(careConfig().key, q.get("or_tab") || "orders"); if (q.get("q_calc")) saveQuoteFromCalc(careConfig().key, q.get("q_calc")); }
+    if (q.get("or_host") === "routes") i.page = "routes";
     return;
   }
   if (open === "routes") {
@@ -6644,6 +6569,8 @@ if (["store", "company"].includes(i.role)) Y = i.role;
     i.page = open;
     enterCabinetPreviewDrafts(i, { employerKey: Y, registering: false });
     syncPreviewProfileWizards(i.role);
+    /* Сканер по адресу открывается тем же экраном, что и по кнопке «Принять сертификат». */
+    if (open === "scanner" && receivingScannerEligible()) primeClientAppealsScan(clientAppealsConfig());
   }
 })();
 if (i.screen === "cabinet" && new URLSearchParams(location.search).has("open")) cabinetAddress = cabinetAddressKey();

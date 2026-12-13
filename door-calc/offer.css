@@ -49,7 +49,9 @@ tr{break-inside:avoid}
 @media(max-width:900px){.screen{position:static;width:auto}main{margin-left:0;padding:8px;overflow:auto;justify-content:flex-start}}
 @media screen and (max-width:900px){.page{zoom:var(--fit,1)}}
 
-html.framed .edit,html.framed .back,html.framed .demo{display:none}
-html.framed .screen__bar{justify-content:flex-end}
+/* Общий просмотр документов (doc-view.js): панель и кнопки даёт сам просмотр. */
+html.framed .screen{display:none}
+html.framed main{margin-left:0;justify-content:center}
+html.framed .proto-page-badge,html.framed .proto-page-toc-btn,html.framed .proto-page-flow,html.framed .proto-pages-toggle{display:none!important}
 
-@media print{.page[data-doc=sheet],.page[data-doc=kp]{height:auto;overflow:visible}}
+@media print{.page[data-doc=sheet],.page[data-doc=blank],.page[data-doc=kp]{height:auto;overflow:visible}}

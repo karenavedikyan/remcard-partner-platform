@@ -902,7 +902,7 @@ import {
         paidAt: null,
         privateNotes: "",
         sourceKey: "visit",
-        clientContact: "+7 903 000-55-44",
+        clientContact: "+7 903 000 55 44",
         purchaseId: null,
         createdAt: new Date(2026, 10, 12, 9, 0, 0).toISOString(),
         updatedAt: new Date(2026, 10, 12, 9, 0, 0).toISOString(),

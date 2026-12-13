@@ -78,7 +78,7 @@
   </style>
 
   <link rel="stylesheet" href="./prototype-numbering.css?v=190-kp1">
-  <script src="./prototype-numbering.js?v=208-mg1" defer></script>
+  <script src="./prototype-numbering.js?v=210-own2" defer></script>
 </head>
 <body>
   <div class="strip"><span>Интерактивный макет · только демонстрационные данные</span><span>Изменения живут только в этом просмотре</span></div>
@@ -91,28 +91,24 @@
   <main id="main">
     <section class="lead"><p class="eyebrow">Единый вход</p><h1>Три стороны одной платформы</h1><p>Выберите сторону: внутри собраны все макеты на согласование, сгруппированные по темам.</p></section>
     <div class="tabs" role="tablist" aria-label="Стороны платформы"><button type="button" class="tab client" role="tab" id="tab-client" aria-controls="panel-client" aria-selected="false" data-tab="client"><span class="badge client">Клиент</span><b>Сайт для клиентов</b><small>remcard.ru</small></button><button type="button" class="tab partner" role="tab" id="tab-partner" aria-controls="panel-partner" aria-selected="false" data-tab="partner"><span class="badge partner">Партнёр</span><b>Кабинет партнёра</b><small>prof.remcard.ru</small></button><button type="button" class="tab admin" role="tab" id="tab-admin" aria-controls="panel-admin" aria-selected="false" data-tab="admin"><span class="badge admin">Администратор</span><b>Кабинет администратора</b><small>управление проектом</small></button></div>
-    <section class="tab-panel" id="panel-client" role="tabpanel" aria-labelledby="tab-client" hidden><div class="panel-open"><a class="open-main" href="./client/index.html">Открыть сайт для клиентов →</a></div><details class="grp" open><summary><b>Каталог</b><span class="cnt">4</span></summary><div class="grp-body"><a class="proto-launch proto-launch--reward" href="./client/index.html#/catalog?sec=goods" data-testid="launch-common-catalog">
-      <span class="proto-launch__kicker">Сайт клиента · Каталог → Товары · новое · на согласование</span>
-      <span class="proto-launch__title">Общий каталог: один товар, несколько продавцов</span>
-      <span class="proto-launch__sub">Цена «от», «Только в наличии», сортировка «сначала в наличии, затем дешевле», выбор города в шапке, «Показать ещё», блок «Где купить» в карточке товара. Только демонстрационные данные.</span>
-    </a><a class="proto-launch proto-launch--reward" href="./client/index.html#/catalog?sec=goods&f=%D0%9F%D1%80%D0%BE%D0%B4%D0%B0%D0%B2%D0%B5%D1%86~%D0%9E%D0%BF%D1%82%D0%BE%D0%B2%D0%B8%D0%BA" data-testid="launch-common-seller-filters">
-      <span class="proto-launch__kicker">Сайт клиента · Каталог → Товары → Продавец · новое · на согласование</span>
-      <span class="proto-launch__title">Фильтры продавца в общем каталоге</span>
-      <span class="proto-launch__sub">Выбран продавец «Оптовик»: под общими фильтрами показаны его свойства из 1С, затем его собственные фильтры (список, да/нет, диапазон). На телефоне всё в одной шторке «Фильтры».</span>
-    </a><a class="proto-launch proto-launch--reward" href="./client/index.html#/catalog/p/p004" data-testid="launch-client-goods-order">
-      <span class="proto-launch__kicker">Страницы 19, 22, 158 · Сайт для клиентов · на согласование</span>
-      <span class="proto-launch__title">Заявка продавцу из каталога</span>
-      <span class="proto-launch__sub">Клиент выбирает размер и цвет, собирает список покупок, отправляет заявку продавцу и видит её статус в «Моих заявках».</span>
-    </a><a class="proto-launch proto-launch--reward" href="./catalog-reference.html" data-testid="launch-catalog-reference">
-      <span class="proto-launch__kicker">Справочник для реализации · новое</span>
-      <span class="proto-launch__title">Каталог: карточки и сетки</span>
-      <span class="proto-launch__sub">Карточки товара, услуги, мастера, компании и магазина, сетки и размеры на 1280, 768 и 390 px, «Где купить», фильтры и открытые вопросы по дизайну. Справа живые экраны прототипа.</span>
+    <section class="tab-panel" id="panel-client" role="tabpanel" aria-labelledby="tab-client" hidden><div class="panel-open"><a class="open-main" href="./client/index.html">Открыть сайт для клиентов →</a></div><details class="grp" open><summary><b>Специальности и этапы</b><span class="cnt">3</span></summary><div class="grp-body"><a class="proto-launch proto-launch--reward" href="./roles-map.html" data-testid="launch-roles-map">
+      <em class="proto-new" data-added="2026-12-13">Новое</em><span class="proto-launch__kicker">Справочник ролей · на согласование</span>
+      <span class="proto-launch__title">Карта ремонта: этапы и специалисты</span>
+      <span class="proto-launch__sub">Все этапы навигатора с ролями внутри. Фильтр по типу объекта и по приоритету разработки кабинетов, очередь волн и статусы.</span>
+    </a><a class="proto-launch proto-launch--reward" href="./roles-map-new.html" data-testid="launch-roles-map-new">
+      <em class="proto-new" data-added="2026-12-13">Новое</em><span class="proto-launch__kicker">Справочник ролей · вариант 2 · на согласование</span>
+      <span class="proto-launch__title">Карта ремонта: вариант 2 (как в выборе специальности)</span>
+      <span class="proto-launch__sub">Те же приоритеты, фильтры и очередь, но этапы показаны карточками в сетке, как на экране выбора специальности. Прежняя карта осталась рядом.</span>
+    </a><a class="proto-launch proto-launch--reward" href="./role-picker-path.html" data-testid="launch-role-picker-path">
+      <em class="proto-new" data-added="2026-12-13">Новое</em><span class="proto-launch__kicker">Регистрация специалиста · согласовано 13.12.2026</span>
+      <span class="proto-launch__title">Чем вы занимаетесь: «Путь ремонта»</span>
+      <span class="proto-launch__sub">Дорожная карта из 12 этапов всегда на экране, под ней один список специальностей. Выбрали специальность: этапы загораются. Нажали этап: остаются его специальности. Своя специальность сразу в профиле, «на проверке».</span>
     </a></div></details><details class="grp" open><summary><b>Калькуляторы</b><span class="cnt">1</span></summary><div class="grp-body"><a class="proto-launch proto-launch--reward" href="./door-calc/wizard.html?ctx=site" data-testid="launch-door-calc">
       <span class="proto-launch__kicker">Калькулятор дверей · сайт для клиентов · на согласование</span>
       <span class="proto-launch__title">Калькулятор дверей на сайте: раздел «Калькулятор»</span>
       <span class="proto-launch__sub">Одно действие на экран: сколько проёмов, размеры и отметки на большом проёме, модель из каталога или своя, расчёт со скидкой и предложение в PDF. Только демонстрационные данные.</span>
     </a></div></details><details class="grp" open><summary><b>Сертификат</b><span class="cnt">2</span></summary><div class="grp-body"><a class="proto-launch proto-launch--reward" href="./certificate/pdf.html" data-testid="launch-certificate-pdf">
-      <span class="proto-launch__kicker">Сертификат · новый макет на согласование</span>
+      <span class="proto-launch__kicker">Сертификат · макет на согласование</span>
       <span class="proto-launch__title">PDF сертификата</span>
       <span class="proto-launch__sub">Файл, который получает клиент: скидка, код и QR, срок, партнёры с категориями и шаги получения скидки на листе A4.</span>
     </a><a class="cert-demo" id="many-partners-demo" href="./client/index.html?demo=partners#/cert/RC-CITY-M8V2">
@@ -131,7 +127,7 @@
       <span class="proto-launch__title">Срок, число покупок и индивидуальные условия партнёров</span>
       <span class="proto-launch__sub">Настройка Оптовика · условия для Ивана · каталог · выпуск сертификата клиенту</span>
     </a><a class="proto-launch proto-launch--reward" href="./invite/recipient.html" data-testid="launch-invite-recipient">
-      <span class="proto-launch__kicker">Приглашения · новый экран на согласование</span>
+      <span class="proto-launch__kicker">Приглашения · экран на согласование</span>
       <span class="proto-launch__title">Приглашение глазами партнёра</span>
       <span class="proto-launch__sub">Что видит получатель по ссылке из ЛК, MAX или Telegram: механика, условия, три шага и взаимные рекомендации.</span>
     </a></div></details><details class="grp" open><summary><b>Мини-приложение в MAX и Telegram</b><span class="cnt">2</span></summary><div class="grp-body"><a class="proto-launch proto-launch--reward" href="./partner/mini-app/index.html#screen=invite&amp;role=store&amp;host=max&amp;theme=light"><span class="proto-launch__kicker">Мини-приложение · на согласование</span><span class="proto-launch__title">Приглашение партнёра: кто кого рекомендует</span><span class="proto-launch__sub">Выбор направления приглашения в MAX и Telegram.</span></a><a class="proto-launch proto-launch--reward" href="./partner/mini-app/index.html" data-testid="launch-mini-app">
@@ -143,11 +139,11 @@
       <span class="proto-launch__title">Каталог партнёра из 1С: товары, заявки, обмен</span>
       <span class="proto-launch__sub">Кабинет «Оптовика»: товары из 1С на сайте RemCard, заявки клиентов и состояние ежедневного обмена. Только демонстрационные данные.</span>
     </a><a class="proto-launch proto-launch--reward" href="./partner/index.html?role=company&amp;open=goods&amp;dataset=demo&amp;pc_tab=filters" data-testid="launch-partner-own-filters">
-      <span class="proto-launch__kicker">Каталог → Фильтры · новое · на согласование</span>
+      <span class="proto-launch__kicker">Каталог → Фильтры · на согласование</span>
       <span class="proto-launch__title">Кабинет продавца: собственные фильтры каталога</span>
       <span class="proto-launch__sub">Создание фильтра (список, да/нет, диапазон), до 10 фильтров и до 30 значений, порядок, значения у товаров, «Как это видит клиент». Только демонстрационные данные.</span>
     </a><a class="proto-launch proto-launch--reward" href="./partner/index.html?role=company&amp;open=goods&amp;dataset=demo&amp;pc_tab=suppliers" data-testid="launch-partner-suppliers">
-      <span class="proto-launch__kicker">Каталог → Поставщики · новое · на согласование</span>
+      <span class="proto-launch__kicker">Каталог → Поставщики · на согласование</span>
       <span class="proto-launch__title">Поставщик: свой статус, добавление позиций, остаток по позиции</span>
       <span class="proto-launch__sub">Кабинет партнёра: заявка на статус поставщика, каталог Тандора, диалог «Добавить в каталог» с выбором остатка (поставщика или свой), блок «Поставщик» в карточке модели и демо отзыва статуса. Только демонстрационные данные.</span>
     </a><a class="proto-launch proto-launch--reward" href="./door-calc/wizard.html?ctx=lk" data-testid="launch-door-calc-lk">
@@ -183,7 +179,7 @@
   <span class="proto-launch__title">Партнёр: начисление по покупке</span>
   <span class="proto-launch__sub">Экран вознаграждения вместо узкого модального окна</span>
 </a></div></details></section><section class="tab-panel" id="panel-admin" role="tabpanel" aria-labelledby="tab-admin" hidden><div class="panel-open"><a class="open-main" href="./admin/index.html">Открыть кабинет администратора →</a></div><details class="grp" open><summary><b>Поставщики</b><span class="cnt">1</span></summary><div class="grp-body"><a class="proto-launch proto-launch--reward" href="./admin/index.html#suppliers" data-testid="launch-admin-suppliers">
-      <span class="proto-launch__kicker">Кабинет администратора · Поставщики · новое · на согласование</span>
+      <span class="proto-launch__kicker">Кабинет администратора · Поставщики · на согласование</span>
       <span class="proto-launch__title">Администратор: заявки поставщиков и отзыв статуса</span>
       <span class="proto-launch__sub">Решение по категориям, «Отозвать статус» и «Вернуть статус», фильтр «Статус отозван». Только демонстрационные данные.</span>
     </a></div></details><p class="small-note">Остальные разделы администратора открываются внутри кабинета.</p></section>
@@ -272,6 +268,10 @@
     text-transform: uppercase;
     color: var(--brand, #c12b2f);
   }
+  .proto-new { display: inline-block; align-self: flex-start; margin: 0 0 4px; padding: 2px 9px; border-radius: 999px; background: #1f8a4c; color: #fff; font-size: .6875rem; font-style: normal; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+  .proto-new[hidden] { display: none; }
+  .proto-newbar { display: inline-flex; align-items: center; min-height: 40px; margin: 0 0 12px; padding: 0 16px; border: 0; border-radius: 999px; background: #1f8a4c; color: #fff; font: inherit; font-size: .8125rem; font-weight: 800; cursor: pointer; }
+  .proto-newbar[hidden] { display: none; }
   a.proto-launch.proto-launch--reward .proto-launch__title {
     font-size: 1rem;
     color: var(--ink, #252923);
@@ -793,5 +793,29 @@
 })();
 
 
+</script><script>
+/* «Новое» живёт 3 дня от даты добавления, потом исчезает само. Хранилище браузера не используется. */
+(function(){
+  /* «Новое»: живёт 3 дня и пропадает после открытия карточки. Память только на время вкладки (window.name), без хранилища браузера. */
+  var d=Date.now(),seen=[];
+  try{if(/^rcseen:/.test(window.name))seen=JSON.parse(window.name.slice(7))||[];}catch(e){}
+  function save(){try{window.name="rcseen:"+JSON.stringify(seen);}catch(e){}}
+  function key(a){return a.getAttribute("href")||"";}
+  var tags=[].slice.call(document.querySelectorAll(".proto-new[data-added]"));
+  var bar=document.createElement("button");bar.type="button";bar.className="proto-newbar";bar.hidden=true;
+  var main=document.getElementById("main");if(main)main.insertBefore(bar,main.firstChild);
+  function refresh(){
+    var n=0,first=null;
+    tags.forEach(function(e){
+      var a=e.closest("a"),t=Date.parse(e.getAttribute("data-added")+"T00:00:00");
+      var old=!(t&&d-t<4*864e5),gone=old||(a&&seen.indexOf(key(a))>=0);
+      e.hidden=gone;if(!gone){n++;if(!first)first=a;}
+    });
+    bar.hidden=!n;bar.textContent="Новое: "+n+" · показать";bar._first=first;
+  }
+  bar.addEventListener("click",function(){var a=bar._first;if(!a)return;var g=a.closest("details");if(g)g.open=true;var p=a.closest("section");a.scrollIntoView({behavior:"smooth",block:"center"});});
+  tags.forEach(function(e){var a=e.closest("a");if(a)a.addEventListener("click",function(){if(seen.indexOf(key(a))<0){seen.push(key(a));save();}});});
+  window.addEventListener("pageshow",refresh);refresh();
+})();
 </script></body>
 </html>

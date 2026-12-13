@@ -3,7 +3,7 @@ const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;",
 export const rateLabel = row => row.isExcluded ? "Не участвует" : `${row.rate}%`;
 export function invitationRates(rates, prefix) {
   return `<div class="retained-rates">${rates.map((row,index)=>`<div class="retained-category" data-excluded="${!!row.isExcluded}">
-    <div class="retained-category-head"><label for="${prefix}-rate-${index}">${esc(row.name)}</label><label class="retained-exclude"><input type="checkbox" name="excluded-${index}" data-retained-exclude ${row.isExcluded ? "checked" : ""} aria-label="${esc(row.name)}: Исключить"><span>Исключить</span></label></div>
+    <div class="retained-category-head"><label for="${prefix}-rate-${index}">${esc(row.name)}${row.note ? ` <em class="own-rev">${esc(row.note)}</em>` : ""}</label><label class="retained-exclude"><input type="checkbox" name="excluded-${index}" data-retained-exclude ${row.isExcluded ? "checked" : ""} aria-label="${esc(row.name)}: Исключить"><span>Исключить</span></label></div>
     <label class="retained-percent" for="${prefix}-rate-${index}"><span>Процент</span><span class="retained-percent-input"><input id="${prefix}-rate-${index}" data-testid="${prefix}-rate-${index}" name="rate-${index}" type="number" inputmode="decimal" min="0" max="100" step="0.1" required value="${esc(row.rate)}" aria-label="${esc(row.name)}, общий процент" ${row.isExcluded ? "disabled" : ""}><span aria-hidden="true">%</span></span></label>
     <span class="retained-excluded-caption">Категория не участвует</span>
   </div>`).join("")}</div>`;

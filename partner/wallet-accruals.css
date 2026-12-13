@@ -243,6 +243,15 @@
   transform: translateY(-2px);
 }
 
+/* Карта без перехода (вкладка «Выплаты»): тот же вид, но не нажимается. */
+.wallet-rc-card--static {
+  cursor: default;
+}
+
+.wallet-rc-card--static:hover {
+  transform: none;
+}
+
 .wallet-rc-card--black {
   color: #f4f5f7;
   --wallet-rc-pan: #e8ebf0;

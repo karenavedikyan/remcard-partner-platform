@@ -3,7 +3,7 @@
 'use strict';
 const D=structuredClone(window.DEMO);
 const S={view:'overview',period:30,q:'',type:'all',status:'all',visibility:'all',manager:'all',sort:'recent',page:1,selected:new Set(),role:'owner',nav:false,notice:'',analytics:'growth',settings:'types',clientStage:'all',clientFresh:false,taskOpen:false,taskLate:false,cohort:'',eventType:'all',unread:false,results:'rating',resType:'all',resGrade:'all',resSort:'score',release:3};
-const titles={overview:'Обзор проекта',partners:'Партнёры',clients:'Клиенты',team:'Команда',tasks:'Задачи',analytics:'Аналитика',results:'Результативность',notifications:'Уведомления',settings:'Настройки',suppliers:'Поставщики'};
+const titles={overview:'Обзор проекта',partners:'Партнёры',clients:'Клиенты',team:'Команда',tasks:'Задачи',analytics:'Аналитика',results:'Результативность',notifications:'Уведомления',settings:'Настройки',suppliers:'Поставщики',taxonomy:'Справочник'};
 const roleNames={owner:'Владелец',head:'Руководитель',curator:'Куратор направления'};
 const roleLabel=e=>R(2)?roleNames[e.role]:({owner:'Владелец',head:'Администратор',curator:'Оператор'})[e.role];
 const stages={new:'Новый',contact:'На связи',order:'Есть заявка',done:'Сделка завершена'};
@@ -32,7 +32,7 @@ const switchButton=(on,action,id,label,disabled=false)=>`<span class="switch-lab
 const visibility=(p,key)=>`<button class="visibility ${p[key]?'yes':'no'}" data-action="toggle-${key}" data-id="${p.id}" aria-label="${esc((key==='catalog'?'Каталог':'Поиск сотрудничества')+': '+p.name+', '+(p[key]?'виден':'скрыт'))}" ${!canManage()||p.archived?'disabled':''}>${icon(p[key]?'eye':'eye-off')}<span>${p[key]?'Виден':'Скрыт'}</span></button>`;
 function log(action,target){D.audit.unshift({time:'Только что',who:me().name,action,target});}
 function notice(text){S.notice=text;document.getElementById('announcer').textContent=text;}
-const viewRelease={overview:1,suppliers:2,partners:1,clients:1,team:1,tasks:2,analytics:1,results:1,notifications:1,settings:1};
+const viewRelease={overview:1,taxonomy:1,suppliers:2,partners:1,clients:1,team:1,tasks:2,analytics:1,results:1,notifications:1,settings:1};
 function setRelease(n){S.release=+n;if(!R(viewRelease[S.view]))S.view='overview';if(!R(2)){if(S.results==='match')S.results='rating';if(S.analytics==='geography')S.analytics='growth';if(S.manager!=='all')S.manager='all';}S.notice='';history.replaceState(null,'','#'+S.view);render();}
 function go(view,filters={}){
  if(!R(viewRelease[view]||1))view='overview';
@@ -171,7 +171,7 @@ function head(){
  if(S.view==='tasks')actions+=button(icon('plus')+' Задача','add-task','','primary');
  if(S.view==='notifications')actions+=button(icon('sliders-horizontal')+' Настройки','notification-settings','','primary');
  const sc=D.releases.find(x=>x.id===S.release),scopeLine=S.release<3?`<div class="scope-line"><span>${rel(S.release)}</span><p>Кабинет показан в объёме этого релиза: ${esc(sc.note.charAt(0).toLowerCase()+sc.note.slice(1))}.</p>${button('Состав релизов','drill','data-view="settings" data-filters=\'{"settings":"releases"}\'','small ghost')}</div>`:'';
- return `<div class="mobile-demo">Прототип · демонстрационные данные</div>${scopeLine}<div class="page-head"><div><h1>${titles[S.view]}</h1><p>${{overview:'Главное о росте, людях и партнёрской сети',suppliers:'Заявки партнёров на статус поставщика: проверка и показ другим партнёрам',partners:R(2)?'Регистрация, видимость и ответственные':'Регистрация и видимость',clients:'Клиентская база и источники рекомендаций',team:'Люди, направления и доступ',tasks:'Следующее действие по каждому партнёру',analytics:'От показателя к конкретным записям',results:'Сертификаты, сделки, отзывы и каталог по каждому партнёру',notifications:'События проекта в одном месте',settings:'Структура проекта и история изменений'}[S.view]}</p></div><div class="head-actions">${actions}</div></div>`;
+ return `<div class="mobile-demo">Прототип · демонстрационные данные</div>${scopeLine}<div class="page-head"><div><h1>${titles[S.view]}</h1><p>${{overview:'Главное о росте, людях и партнёрской сети',suppliers:'Заявки партнёров на статус поставщика: проверка и показ другим партнёрам',taxonomy:'Свои варианты партнёров: подтвердить, исправить название или отклонить',partners:R(2)?'Регистрация, видимость и ответственные':'Регистрация и видимость',clients:'Клиентская база и источники рекомендаций',team:'Люди, направления и доступ',tasks:'Следующее действие по каждому партнёру',analytics:'От показателя к конкретным записям',results:'Сертификаты, сделки, отзывы и каталог по каждому партнёру',notifications:'События проекта в одном месте',settings:'Структура проекта и история изменений'}[S.view]}</p></div><div class="head-actions">${actions}</div></div>`;
 }
 /* ---------- Поставщики: заявки на статус поставщика ---------- */
 const SA=()=>window.RCSupplierApp;
@@ -194,8 +194,8 @@ function suppliersView(){
  const A=SA(),list=D.supApps.filter(a=>S.supSt==='all'||(S.supSt==='approved'?['approved','partial','paused'].includes(a.st):a.st===S.supSt));
  const cnt=k=>D.supApps.filter(a=>k==='approved'?['approved','partial','paused'].includes(a.st):a.st===k).length;
  const row=a=>`<tr data-testid="sup-row-${a.id}"><td><button class="partner-name" data-action="sup-open" data-id="${a.id}"><span class="avatar">${esc(initials(a.name))}</span><span><strong>${esc(a.name)}</strong><small>${esc(a.id)} · ${esc(typeOf(a.type).one)} · ${esc(a.city)}</small></span></button></td><td>${esc(A.roleOf(a.role).label)}<br><span class="muted">${a.docs.proof?'документ приложен':A.needProof(a.role)?'<b class="red-t">нет документа</b>':'документ не требуется'}</span></td><td>${supCatPills(a)}</td><td>${a.source==='1c'?'1С · ':a.source==='manual'?'прайс · ':''}${a.items?fmt(a.items)+' поз.':'по запросу'}</td><td>${esc(a.when)}</td><td>${supStPill(a)}${['approved','partial'].includes(a.st)?`<br><span class="muted">${a.reqs} запросов · ${a.orders} заказов</span>`:''}</td><td><button class="button small" data-action="sup-open" data-id="${a.id}">${a.st==='moderation'?'Проверить':'Открыть'}</button></td></tr>`;
- return `<div class="kpis">${statTile('На модерации',cnt('moderation'),'Ждут решения администратора')}${statTile('Нужны уточнения',cnt('clarify'),'Вопрос ушёл партнёру')}${statTile('Одобрены',cnt('approved'),'Видны партнёрам по категориям')}${statTile('Отклонены',cnt('rejected'),'С причиной для партнёра')}</div>
- <section class="panel" style="margin-top:var(--s6)"><div class="panel-head"><div><h2>Заявки на статус поставщика</h2><small>Отдельно от модерации профилей и каталога на сайте. Решение принимается по каждой категории.</small></div></div>
+ return `<div class="kpis">${statTile('На модерации',cnt('moderation'),'Ждут решения администратора',{key:'supSt',value:'moderation'})}${statTile('Нужны уточнения',cnt('clarify'),'Вопрос ушёл партнёру',{key:'supSt',value:'clarify'})}${statTile('Одобрены',cnt('approved'),'Видны партнёрам по категориям',{key:'supSt',value:'approved'})}${statTile('Отклонены',cnt('rejected'),'С причиной для партнёра',{key:'supSt',value:'rejected'})}</div>
+ <section class="panel" style="margin-top:var(--s6)" data-tile-list><div class="panel-head"><div><h2>Заявки на статус поставщика</h2><small>Отдельно от модерации профилей и каталога на сайте. Решение принимается по каждой категории.</small></div></div>
  <div class="toolbar"><select class="filter-select" aria-label="Статус заявки" data-change="supSt">${selectOptions([['all','Все заявки'],['moderation','На модерации'],['clarify','Нужны уточнения'],['approved','Одобрены'],['rejected','Отклонены'],['revoked','Статус отозван']],S.supSt)}</select></div>
  ${list.length?`<div class="table-wrap"><table><thead><tr><th>Заявка</th><th>Роль</th><th>Категории</th><th>Ассортимент</th><th>Подана</th><th>Статус</th><th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`:'<p class="panel-pad small">Заявок с таким статусом нет.</p>'}</section>
  <section class="panel" style="margin-top:var(--s6)"><div class="panel-head"><h2>Что происходит после одобрения</h2></div><ol class="panel-pad sup-flow"><li><strong>Список партнёров</strong><span>Поставщик появляется в кабинете партнёров, которые ведут товары или услуги в одобренных категориях: «Каталог → Поставщики».</span></li><li><strong>Добавление позиций</strong><span>Партнёр добавляет позиции поставщика в свой каталог без заявки, ссылкой, а не копией. Фото и описание ведёт поставщик. Остаток партнёр выбирает по каждой позиции: свой (из его 1С или вручную) или остаток поставщика.</span></li><li><strong>Отзыв статуса</strong><span>Если администратор отзывает статус, позиции этого поставщика, которые добавили другие партнёры, скрываются на сайте у всех партнёров, владельцы кабинетов получают уведомление в кабинете и в мессенджере. Собственный каталог поставщика на сайте не меняется: он остаётся магазином или компанией и продаёт сам.</span></li><li><strong>Заказ</strong><span>Партнёр заказывает из заявки своего клиента, поставщик выставляет счёт, получает оплату и отгружает.</span></li><li><strong>Расчёт</strong><span>Деньги идут по счёту поставщика напрямую. RemCard платёж не проводит: кошелёк и взаиморасчёты не затрагиваются.</span></li></ol></section>`;
@@ -233,17 +233,97 @@ function supDecide(id,kind){
  delete S.supDraft[id];closeDialog();render();
 }
 
+/* ---------- Справочник: свои варианты партнёров (решение 13.12.2026, вариант А) ----------
+   Партнёр добавил свой вид работ: он сразу сохранён в его профиле и виден в каталоге, приглашениях и сертификатах.
+   Сюда приходит заявка. Администратор может: подтвердить, исправить название и добавить, заменить на существующий пункт (дубль), отклонить.
+   После решения у партнёра везде показывается итоговое название; партнёр получает уведомление в кабинет и выбранный мессенджер. */
+D.notifications.taxonomy=true;
+const taxWho=D.partners.filter(p=>p.type==='specialist'&&!p.archived&&!p.removed).slice(0,6);
+D.taxExtra=['Реставрация лепнины','Шумоизоляция'];
+D.taxApps=[
+ {id:'TX-031',name:'монтаж перегородок',by:[0],when:'сегодня, 16:29',invites:1,certs:0,st:'pending',final:'',reason:'',stage:5},
+ {id:'TX-030',name:'двери межкомнатные установка',by:[1,2],when:'сегодня, 11:05',invites:2,certs:1,st:'pending',final:'',reason:'',stage:10},
+ {id:'TX-029',name:'Умный дом',by:[3],when:'вчера, 18:40',invites:1,certs:1,st:'pending',final:'',reason:''},
+ {id:'TX-028',name:'шумка',by:[4],when:'11 декабря',invites:1,certs:0,st:'renamed',final:'Шумоизоляция',reason:'',stage:8},
+ {id:'TX-027',name:'Реставрация лепнины',by:[5],when:'10 декабря',invites:0,certs:2,st:'approved',final:'Реставрация лепнины',reason:'',stage:9},
+ {id:'TX-026',name:'ремонт квартир под ключ недорого',by:[2],when:'9 декабря',invites:0,certs:0,st:'merged',final:'Ремонт под ключ',reason:''},
+ {id:'TX-025',name:'продам гараж',by:[1],when:'8 декабря',invites:0,certs:0,st:'rejected',final:'',reason:'Это не вид работ. Выберите подходящий пункт из списка.'},
+].map(a=>({...a,by:a.by.map(i=>taxWho[i%Math.max(1,taxWho.length)]).filter(Boolean)}));
+D.taxApps.filter(a=>a.st==='pending'&&a.by[0]).reverse().forEach((a,i)=>D.events.unshift({id:'EX'+a.id,type:'moderation',partner:a.by[0].id,read:false,time:['вчера','11:05','16:29'][i]||'10:00',text:`Заявка в справочник: «${a.name}»`,tax:a.id}));
+S.taxSt='pending';
+const TAX_ST={pending:['На проверке','warn'],approved:['Подтверждён','good'],renamed:['Название исправлено','good'],merged:['Заменён на существующий','blue'],rejected:['Отклонён','red']};
+const taxOf=id=>D.taxApps.find(a=>a.id===id);
+const taxKey=v=>String(v??'').trim().replace(/\s+/g,' ').toLocaleLowerCase('ru').replace(/ё/g,'е');
+/* Этапы и специальности — из общего справочника «Пути ремонта» (roles-data.js). Свой вариант партнёра при добавлении встаёт на этап. */
+const RS=()=>window.RCRoles;
+const taxStages=()=>[...RS().stages.map(s=>[String(s[0]),`${s[0]} · ${s[1]}`]),['all','На всех этапах']];
+const taxStage=v=>v===''||v==null?'':(taxStages().find(o=>o[0]===String(v))||['',''])[1];
+const taxDict=()=>[...new Set([...Object.values(RS().roles).map(r=>r[0]),...SA().CATS_SERVICES.map(c=>c[1]),...D.taxExtra])];
+const taxTwin=name=>taxDict().find(l=>taxKey(l)===taxKey(name));
+const taxStem=w=>w.length>4?w.slice(0,4):w;
+const taxSimilar=name=>{const ws=taxKey(name).split(/[^a-zа-я0-9]+/).filter(w=>w.length>2).map(taxStem);return taxDict().filter(l=>taxKey(l).split(/[^a-zа-я0-9]+/).some(w=>w.length>2&&ws.includes(taxStem(w)))).slice(0,4);};
+const taxPending=()=>D.taxApps.filter(a=>a.st==='pending').length;
+const taxPill=a=>`<span class="pill ${TAX_ST[a.st][1]}">${TAX_ST[a.st][0]}</span>`;
+const taxBy=a=>a.by.length?`${esc(a.by[0].name)}${a.by.length>1?` и ещё ${a.by.length-1}`:''}`:'—';
+const taxUse=a=>a.st==='rejected'?(a.invites+a.certs?`убран из профиля · выданные действуют: ${a.invites+a.certs}`:'убран из профиля'):`в профиле: ${a.by.length} · приглашений: ${a.invites} · сертификатов: ${a.certs}`;
+function taxonomyView(){
+ const cnt=k=>D.taxApps.filter(a=>k==='added'?['approved','renamed','merged'].includes(a.st):a.st===k).length;
+ const list=D.taxApps.filter(a=>S.taxSt==='all'||(S.taxSt==='added'?['approved','renamed','merged'].includes(a.st):a.st===S.taxSt));
+ const row=a=>`<tr data-testid="tax-row-${a.id}"><td><button class="partner-name" data-action="tax-open" data-id="${a.id}"><span class="avatar">${icon('list-plus')}</span><span><strong>«${esc(a.name)}»</strong><small>${esc(a.id)} · виды работ${taxStage(a.stage)&&a.st!=='rejected'&&a.st!=='merged'?` · этап ${esc(taxStage(a.stage))}`:''}</small></span></button></td><td>${a.final?esc(a.final):a.st==='pending'&&taxSimilar(a.name).length?`<span class="muted">похоже на: ${esc(taxSimilar(a.name).join(', '))}</span>`:'<span class="muted">—</span>'}</td><td>${taxBy(a)}<br><span class="muted">${a.by[0]?esc(a.by[0].city):''}</span></td><td><span class="muted">${taxUse(a)}</span></td><td>${esc(a.when)}</td><td>${taxPill(a)}</td><td><button class="button small" data-action="tax-open" data-id="${a.id}">${a.st==='pending'&&canManage()?'Рассмотреть':'Открыть'}</button></td></tr>`;
+ return `<div class="kpis">${statTile('На проверке',cnt('pending'),'Уже видны в профиле партнёра',{key:'taxSt',value:'pending'})}${statTile('Добавлены',cnt('added'),'Подтверждены, исправлены или заменены',{key:'taxSt',value:'added'})}${statTile('Отклонены',cnt('rejected'),'Убраны из профиля, выданное действует',{key:'taxSt',value:'rejected'})}</div>
+ <section class="panel" style="margin-top:var(--s6)" data-tile-list><div class="panel-head"><div><h2>Заявки на новые пункты</h2><small>Партнёр не нашёл свою специальность на «Пути ремонта» и добавил свою. Одинаковые названия от разных партнёров — одна заявка.</small></div></div>
+ <div class="toolbar"><select class="filter-select" aria-label="Статус заявки" data-change="taxSt" data-testid="tax-filter">${selectOptions([['pending','На проверке'],['added','Добавлены'],['rejected','Отклонены'],['all','Все заявки']],S.taxSt)}</select></div>
+ ${list.length?`<div class="table-wrap"><table class="tax-table"><thead><tr><th>Как написал партнёр</th><th>В справочнике</th><th>Кто добавил</th><th>Где используется</th><th>Подана</th><th>Статус</th><th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`:'<p class="panel-pad small">Заявок с таким статусом нет.</p>'}</section>
+ <section class="panel" style="margin-top:var(--s6)"><div class="panel-head"><h2>Что происходит после решения</h2></div><ol class="panel-pad sup-flow"><li><strong>Подтвердить</strong><span>Название остаётся как у партнёра и появляется в общем списке для всех.</span></li><li><strong>Исправить и добавить</strong><span>У партнёра в профиле, каталоге, приглашениях и сертификатах название меняется на исправленное.</span></li><li><strong>Заменить на существующий</strong><span>Если такой пункт уже есть, новый не создаётся: у партнёра вариант заменяется на пункт из списка.</span></li><li><strong>Отклонить</strong><span>Вариант убирается из профиля и новых приглашений. Уже выданные приглашения и сертификаты действуют на прежних условиях. Партнёр видит причину.</span></li></ol><p class="panel-pad small" style="padding-top:0">Каждое решение — уведомление партнёру в кабинет и в выбранный им мессенджер. Новая заявка — уведомление администратору (настраивается в «Уведомлениях»).</p></section>`;
+}
+function taxSummary(a,name){
+ const n=String(name??'').trim().replace(/\s+/g,' '),twin=taxTwin(n);
+ if(n.length<2)return `<p data-testid="tax-summary">Введите название от 2 до 80 символов.</p>`;
+ if(twin)return `<p data-testid="tax-summary"><strong>Дубль: такой пункт уже есть.</strong> Новый не создаётся. У ${a.by.length>1?a.by.length+' партнёров':'партнёра'} «${esc(a.name)}» заменится на «${esc(twin)}» — в профиле, приглашениях и сертификатах.</p>`;
+ if(n===a.name)return `<p data-testid="tax-summary"><strong>Подтвердить как есть.</strong> «${esc(n)}» появится в общем списке. У партнёра ничего не меняется, метка «на проверке» снимается.</p>`;
+ return `<p data-testid="tax-summary"><strong>Исправить и добавить.</strong> У ${a.by.length>1?a.by.length+' партнёров':'партнёра'} в профиле, каталоге, приглашениях и сертификатах название станет «${esc(n)}». Оно же появится в общем списке.</p>`;
+}
+function taxLive(id){const a=taxOf(id),i=document.getElementById('tax-name'),box=document.getElementById('tax-summary');if(a&&i&&box)box.innerHTML=taxSummary(a,i.value);}
+function openTax(id){
+ const a=taxOf(id);if(!a)return;const open=a.st==='pending'&&canManage(),sim=taxSimilar(a.name);
+ const dl=rows=>`<dl class="sup-dl">${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+ const body=`<div class="sup-card" data-testid="tax-card"><p>${taxPill(a)} <span class="muted">${esc(a.id)} · подана: ${esc(a.when)}</span></p>
+  <h3>Заявка</h3>${dl([['Как написал партнёр',`«${esc(a.name)}»`],['Раздел','Специальности и виды работ'],...(!open&&taxStage(a.stage)&&!['rejected','merged'].includes(a.st)?[['Этап на «Пути ремонта»',esc(taxStage(a.stage))]]:[]),['Кто добавил',a.by.map(p=>`${esc(p.name)} <span class="muted">· ${esc(typeOf(p.type).one)}, ${esc(p.city)}</span>`).join('<br>')||'—'],['Уже используется',taxUse(a)]])}
+  ${open?`<h3>Название в справочнике</h3><label class="sup-f"><span>Можно исправить: опечатки, регистр, лишние слова</span><input id="tax-name" data-id="${a.id}" data-testid="tax-name" type="text" maxlength="80" value="${esc(a.name)}" class="tax-input"></label>
+  ${sim.length?`<div class="tax-sim" data-testid="tax-similar"><span class="muted">Похожие в справочнике:</span>${sim.map(l=>button(esc(l),'tax-pick',`data-id="${a.id}" data-name="${esc(l)}"`,'small')).join('')}</div>`:''}
+  <label class="sup-f"><span>Этап на «Пути ремонта»${a.stage!==''&&a.stage!=null?' — партнёр добавлял на этом этапе':''}</span><select id="tax-stage" class="filter-select tax-input" data-testid="tax-stage">${selectOptions([['','Выберите этап'],...taxStages()],a.stage??'')}</select></label>
+  <div class="sup-sum" id="tax-summary">${taxSummary(a,a.name)}</div>
+  <label class="sup-f"><span>Причина отказа — только если отклоняете. Выданные приглашения и сертификаты остаются</span><textarea id="tax-reason" rows="2" placeholder="Например: это не вид работ" data-testid="tax-reason"></textarea></label>
+  <p class="small">Партнёр получит уведомление: кабинет и выбранный им мессенджер.</p><p class="tax-error" id="tax-error" role="alert" data-testid="tax-error"></p>`:`<div class="sup-sum"><p>${a.st==='rejected'?'Причина отказа: '+esc(a.reason):a.st==='pending'?'Решение принимают владелец проекта и администратор.':a.st==='merged'?`У партнёра вариант заменён на «${esc(a.final)}» из общего списка.`:a.st==='renamed'?`Название исправлено: «${esc(a.final)}». У партнёра оно обновилось везде.`:`«${esc(a.final)}» добавлен в общий список.`}</p></div>`}</div>`;
+ const foot=(open?button('Добавить','tax-decide',`data-id="${a.id}" data-kind="ok" data-testid="tax-ok"`,'primary')+button('Отклонить','tax-decide',`data-id="${a.id}" data-kind="no" data-testid="tax-no"`):'')+button('Закрыть','close-dialog');
+ openDialog(`Заявка в справочник`,body,foot,true);
+}
+const taxError=t=>{const e=document.getElementById('tax-error');if(e)e.textContent=t;};
+function taxDecide(id,kind){
+ const a=taxOf(id);if(!a||!canManage()||a.st!=='pending')return;
+ const who=a.by.length>1?`${a.by.length} партнёра получили`:'Партнёр получил',ev=D.events.find(e=>e.tax===id);
+ if(kind==='no'){const why=(document.getElementById('tax-reason')?.value||'').trim();if(!why){taxError('Укажите причину отказа: партнёр увидит её в уведомлении.');document.getElementById('tax-reason')?.focus();return;}a.st='rejected';a.reason=why;log('Отклонил заявку в справочник',`«${a.name}»`);notice(`«${a.name}» отклонён: убран из профиля и новых приглашений. Уже выданные приглашения и сертификаты действуют на прежних условиях. ${who} уведомление с причиной.`);}
+ else{const n=(document.getElementById('tax-name')?.value||'').trim().replace(/\s+/g,' ');if(n.length<2||n.length>80){taxError('Введите название от 2 до 80 символов.');return;}
+  const twin=taxTwin(n),stg=document.getElementById('tax-stage')?.value??'';
+  if(!twin&&!stg){taxError('Выберите этап: на нём специальность появится на «Пути ремонта».');document.getElementById('tax-stage')?.focus();return;}
+  if(!twin)a.stage=stg==='all'?'all':+stg;
+  if(twin){a.st='merged';a.final=twin;log('Заменил свой вариант на пункт справочника',`«${a.name}» → «${twin}»`);notice(`Дубль: «${a.name}» заменён на «${twin}». У партнёра обновилось везде. ${who} уведомление.`);}
+  else if(n===a.name){a.st='approved';a.final=n;D.taxExtra.push(n);log('Подтвердил заявку в справочник',`«${n}»`);notice(`«${n}» добавлен в общий список, этап: ${taxStage(a.stage)}. ${who} уведомление.`);}
+  else{a.st='renamed';a.final=n;D.taxExtra.push(n);log('Исправил название и добавил в справочник',`«${a.name}» → «${n}»`);notice(`Название исправлено: «${n}», этап: ${taxStage(a.stage)}. У партнёра оно обновилось в профиле, каталоге, приглашениях и сертификатах. ${who} уведомление.`);}}
+ if(ev)ev.read=true;closeDialog();render();
+}
+
 function render(){
  const active=document.activeElement,testid=active?.dataset?.testid,pos=active?.selectionStart;
- const nav=[['overview','layout-dashboard'],['partners','handshake'],['suppliers','factory'],['clients','users-round'],['team','contact-round'],['tasks','check-check'],['analytics','chart-no-axes-combined'],['results','target'],['notifications','bell'],['settings','settings-2']].filter(([id])=>R(viewRelease[id]));
+ const nav=[['overview','layout-dashboard'],['partners','handshake'],['suppliers','factory'],['taxonomy','list-plus'],['clients','users-round'],['team','contact-round'],['tasks','check-check'],['analytics','chart-no-axes-combined'],['results','target'],['notifications','bell'],['settings','settings-2']].filter(([id])=>R(viewRelease[id]));
  if(!R(viewRelease[S.view]))S.view='overview';
  const unread=D.events.filter(e=>!e.read&&allowed(partner(e.partner))).length;
- app.innerHTML=`<div class="shell ${S.nav?'nav-open':''}"><button class="backdrop-nav" aria-label="Закрыть меню" data-action="close-nav"></button><aside class="sidebar"><a class="wordmark" href="#overview">remcard<span>.</span></a><p class="brand-sub">УПРАВЛЕНИЕ ПРОЕКТОМ</p><nav class="nav" aria-label="Основное меню">${nav.filter(([id])=>['overview','partners','suppliers','clients','team','tasks'].includes(id)).map(([id,ic])=>navItem(id,ic)).join('')}<span class="nav-caption">КОНТРОЛЬ И РАЗВИТИЕ</span>${nav.filter(([id])=>!['overview','partners','suppliers','clients','team','tasks'].includes(id)).map(([id,ic])=>navItem(id,ic)).join('')}</nav><div class="side-bottom"><div class="side-release show-m"><span class="small">Объём релиза</span>${releaseSwitch(true)}</div><div class="demo-note"><strong>Интерактивный прототип</strong>Демонстрационные данные.<br>Изменения только в этом просмотре.<br><a class="demo-link" href="../index.html">Вход в прототип</a> · <a class="demo-link" href="../partner/index.html">Кабинет партнёра</a> · <a class="demo-link" href="../client/index.html">Сайт для клиентов</a></div><div class="account"><span class="avatar">ВП</span><span><strong>${esc(me().name)}</strong><br><small>${roleNames[me().role]}</small></span></div></div></aside>
+ app.innerHTML=`<div class="shell ${S.nav?'nav-open':''}"><button class="backdrop-nav" aria-label="Закрыть меню" data-action="close-nav"></button><aside class="sidebar"><a class="wordmark" href="#overview">remcard<span>.</span></a><p class="brand-sub">УПРАВЛЕНИЕ ПРОЕКТОМ</p><nav class="nav" aria-label="Основное меню">${nav.filter(([id])=>['overview','partners','suppliers','taxonomy','clients','team','tasks'].includes(id)).map(([id,ic])=>navItem(id,ic)).join('')}<span class="nav-caption">КОНТРОЛЬ И РАЗВИТИЕ</span>${nav.filter(([id])=>!['overview','partners','suppliers','taxonomy','clients','team','tasks'].includes(id)).map(([id,ic])=>navItem(id,ic)).join('')}</nav><div class="side-bottom"><div class="side-release show-m"><span class="small">Объём релиза</span>${releaseSwitch(true)}</div><div class="demo-note"><strong>Интерактивный прототип</strong>Демонстрационные данные.<br>Изменения только в этом просмотре.<br><a class="demo-link" href="../index.html">Вход в прототип</a> · <a class="demo-link" href="../partner/index.html">Кабинет партнёра</a> · <a class="demo-link" href="../client/index.html">Сайт для клиентов</a></div><div class="account"><span class="avatar">ВП</span><span><strong>${esc(me().name)}</strong><br><small>${roleNames[me().role]}</small></span></div></div></aside>
  <div class="workspace"><header class="topbar"><button class="icon-button mobile-menu" data-action="open-nav" aria-label="Открыть меню">${icon('menu')}</button><span class="mobile-wordmark">remcard<span style="color:#c12b2f">.</span></span><div class="breadcrumb"><span>Кабинет администратора</span>${icon('chevron-right')}<strong>${titles[S.view]}</strong></div><div class="top-actions">${onlyR(2,`<button class="global-search" data-action="global-search" aria-label="Поиск по проекту">${icon('search')}<span>Поиск по проекту</span><kbd>⌘ K</kbd></button>`)}<select class="release-select" aria-label="Объём релиза" title="Показать кабинет в объёме выбранного релиза" data-change="release">${selectOptions(D.releases.map(r=>[r.id,r.name]),S.release)}</select>${onlyR(2,`<select class="role-select" aria-label="Просмотр роли" data-change="role">${selectOptions(D.employees.filter(e=>e.active).map(e=>[e.id,e.role==='owner'?'Режим владельца':e.name+' · '+roleNames[e.role]]),S.role)}</select>`)}<button class="icon-button" data-action="theme" aria-label="Переключить тему" title="День / ночь">${icon(document.documentElement.dataset.theme==='dark'?'sun':'moon')}</button><button class="icon-button" data-action="go" data-view="notifications" aria-label="Уведомления" title="Уведомления">${icon('bell')}${unread?'<span class="notification-dot"></span>':''}</button></div></header>
- <main id="main" tabindex="-1">${S.role!=='owner'?`<div class="role-banner"><span>Просмотр роли: <strong>${esc(me().name)}</strong>. ${canManage()?'Все направления.':'Только назначенные партнёры своего направления.'}</span><button data-action="owner-role">Вернуться к владельцу</button></div>`:''}${head()}${S.notice?`<div class="status-line" role="status">${esc(S.notice)}</div>`:''}${({overview,partners:partnerTable,clients:clientsView,team:teamView,tasks:tasksView,suppliers:suppliersView,analytics:analyticsView,results:resultsView,notifications:notificationsView,settings:settingsView}[S.view])()}</main></div></div>`;
- function navItem(id,ic){const counts={partners:roster().length,clients:scopedClients().length,team:D.employees.filter(e=>e.active&&e.role!=='owner').length,tasks:D.tasks.filter(t=>t.stage!=='done'&&allowed(partner(t.partner))).length,suppliers:supPending(),notifications:unread};return `<button class="${S.view===id?'active':''}" data-action="go" data-view="${id}" aria-current="${S.view===id?'page':'false'}">${icon(ic)}<span>${titles[id].replace(' проекта','')}</span>${counts[id]!==undefined?`<span class="nav-count">${counts[id]}</span>`:''}</button>`;}
+ <main id="main" tabindex="-1">${S.role!=='owner'?`<div class="role-banner"><span>Просмотр роли: <strong>${esc(me().name)}</strong>. ${canManage()?'Все направления.':'Только назначенные партнёры своего направления.'}</span><button data-action="owner-role">Вернуться к владельцу</button></div>`:''}${head()}${S.notice?`<div class="status-line" role="status">${esc(S.notice)}</div>`:''}${({overview,partners:partnerTable,clients:clientsView,team:teamView,tasks:tasksView,suppliers:suppliersView,taxonomy:taxonomyView,analytics:analyticsView,results:resultsView,notifications:notificationsView,settings:settingsView}[S.view])()}</main></div></div>`;
+ function navItem(id,ic){const counts={partners:roster().length,clients:scopedClients().length,team:D.employees.filter(e=>e.active&&e.role!=='owner').length,tasks:D.tasks.filter(t=>t.stage!=='done'&&allowed(partner(t.partner))).length,suppliers:supPending(),taxonomy:taxPending(),notifications:unread};return `<button class="${S.view===id?'active':''}" data-action="go" data-view="${id}" aria-current="${S.view===id?'page':'false'}">${icon(ic)}<span>${titles[id].replace(' проекта','')}</span>${counts[id]!==undefined?`<span class="nav-count">${counts[id]}</span>`:''}</button>`;}
  icons();
- if(testid){const el=app.querySelector(`[data-testid="${testid}"]`);if(el){el.focus();if(pos!==null)el.setSelectionRange(pos,pos);}}
+ if(testid){const el=app.querySelector(`[data-testid="${testid}"]`);if(el){el.focus({preventScroll:true});if(typeof pos==='number'&&el.setSelectionRange)el.setSelectionRange(pos,pos);}}
 }
 function icons(){window.lucide?.createIcons({attrs:{'stroke-width':1.65}});}
 function openDialog(title,body,footer='',drawer=false){
@@ -382,7 +462,7 @@ function taskDialog(id=''){
 }
 function notificationSettings(){
  const n=D.notifications,disabled=!canManage()?'disabled':'';
- openDialog('Уведомления администратора',`<form id="notifications-form"><h3>Куда доставлять</h3><label class="check"><input type="checkbox" name="telegram" ${n.telegram?'checked':''} ${disabled}>Telegram <span class="pill">Демо-подключение</span></label><label class="check"><input type="checkbox" name="max" ${n.max?'checked':''} ${disabled}>MAX <span class="pill">Демо-подключение</span></label><h3 style="margin-top:var(--s5)">О чём сообщать</h3>${[['clients','Новые клиенты'],['partners','Новые партнёры'],['activity','Активность партнёров']].map(([id,label])=>`<label class="check"><input name="${id}" type="checkbox" ${n[id]?'checked':''} ${disabled}>${label}</label>`).join('')}<label class="form-field">Частота<select name="digest" ${disabled}>${selectOptions([['instant','Сразу после события'],['daily','Дайджест раз в день']],n.digest)}</select></label><div class="message-preview"><strong>Админ RemCard · Новый партнёр</strong>Компания «Проект среды»<br>Новая регистрация в направлении «Компании».<br><span style="color:var(--brand)">Открыть карточку в админке →</span></div><p class="help-tip">Предпросмотр текста. Прототип не отправляет сообщения.</p></form>`,button('Отмена','close-dialog')+(canManage()?'<button class="button primary" form="notifications-form" type="submit">Сохранить настройки</button>':''));
+ openDialog('Уведомления администратора',`<form id="notifications-form"><h3>Куда доставлять</h3><label class="check"><input type="checkbox" name="telegram" ${n.telegram?'checked':''} ${disabled}>Telegram <span class="pill">Демо-подключение</span></label><label class="check"><input type="checkbox" name="max" ${n.max?'checked':''} ${disabled}>MAX <span class="pill">Демо-подключение</span></label><h3 style="margin-top:var(--s5)">О чём сообщать</h3>${[['clients','Новые клиенты'],['partners','Новые партнёры'],['activity','Активность партнёров'],['taxonomy','Заявки в справочник']].map(([id,label])=>`<label class="check"><input name="${id}" type="checkbox" ${n[id]?'checked':''} ${disabled}>${label}</label>`).join('')}<label class="form-field">Частота<select name="digest" ${disabled}>${selectOptions([['instant','Сразу после события'],['daily','Дайджест раз в день']],n.digest)}</select></label><div class="message-preview"><strong>Админ RemCard · Новый партнёр</strong>Компания «Проект среды»<br>Новая регистрация в направлении «Компании».<br><span style="color:var(--brand)">Открыть карточку в админке →</span></div><p class="help-tip">Предпросмотр текста. Прототип не отправляет сообщения.</p></form>`,button('Отмена','close-dialog')+(canManage()?'<button class="button primary" form="notifications-form" type="submit">Сохранить настройки</button>':''));
 }
 function addType(){
  if(!canManage())return;
@@ -410,7 +490,8 @@ const releaseSwitch=(compact=false)=>`<div class="release-switch${compact?' comp
 const releaseBar=()=>{const r=D.releases.find(x=>x.id===S.release);return `<div class="release-bar"><div><span class="small">Объём прототипа:</span>${releaseSwitch()}</div><p class="small">${esc(r.scope)}${S.release<3?' Блоки следующих релизов скрыты.':''}</p></div>`;};
 const rel=n=>{const r=D.releases.find(x=>x.id===n);return `<span class="pill release ${r.tone}" title="${esc(r.note)}">${esc(r.name.split(' · ')[0])}</span>`;};
 const inPeriod=x=>(x.days??x.issuedDays)<S.period;
-const statTile=(label,value,foot)=>`<div class="panel kpi static"><span class="kpi-label">${label}</span><strong class="kpi-value">${value}</strong><span class="kpi-bottom"><span>${foot}</span></span></div>`;
+/* Плитка-счётчик. С pick={key,value} плитка — кнопка: показывает ниже список заявок этого статуса (тот же фильтр, что в выпадающем списке). */
+const statTile=(label,value,foot,pick)=>pick?`<button type="button" class="panel kpi static pick" data-action="tile-filter" data-key="${pick.key}" data-value="${pick.value}" aria-pressed="${S[pick.key]===pick.value}" data-testid="tile-${pick.key}-${pick.value}"><span class="kpi-label">${label}${icon('chevron-down')}</span><strong class="kpi-value">${value}</strong><span class="kpi-bottom"><span>${foot}</span></span></button>`:`<div class="panel kpi static"><span class="kpi-label">${label}</span><strong class="kpi-value">${value}</strong><span class="kpi-bottom"><span>${foot}</span></span></div>`;
 const clientName=id=>D.clients.find(c=>c.id===id)?.name||'Клиент';
 const leadLabels={new:'Новая',sent:'Отправлена',accepted:'Принята',in_progress:'В работе',sold:'Сделка',refused:'Отказ',thinking:'Клиент думает'};
 const sourceLabels={catalog:'Каталог',concierge:'Консьерж',partner:'От партнёра'};
@@ -628,6 +709,10 @@ document.addEventListener('click',e=>{
  const a=b.dataset.action,id=b.dataset.id;
  if(a==='results-tab'){S.results=id;render();}
  if(a==='sup-open')openSup(id);
+ if(a==='tile-filter'){S[b.dataset.key]=b.dataset.value;render();const l=document.querySelector('[data-tile-list]');if(l&&l.getBoundingClientRect().top>innerHeight/2)l.scrollIntoView({behavior:'smooth',block:'start'});}
+ if(a==='tax-open')openTax(id);
+ if(a==='tax-decide')taxDecide(id,b.dataset.kind);
+ if(a==='tax-pick'){const i=document.getElementById('tax-name');if(i){i.value=b.dataset.name;taxLive(id);i.focus();}}
  if(a==='sup-decide')supDecide(id,b.dataset.kind);
  if(a==='sup-doc'){const x=supOf(id);if(x&&canManage()){x.proofOk[b.dataset.doc]=!x.proofOk[b.dataset.doc];openSup(id);}}
  if(a==='set-release'){S.nav=false;setRelease(id);}
@@ -635,7 +720,7 @@ document.addEventListener('click',e=>{
  if(a==='suggest-pair'){const p=partner(id),s=partner(b.dataset.store);log(`Предложил сотрудничество с «${s.name}» по категории «${b.dataset.cat}»`,p.name);notice(`Предложение зафиксировано: ${p.name} → ${s.name}.`);render();}
 });
 document.addEventListener('change',e=>{
- const k=e.target.dataset.change;if(['resType','resGrade','resSort','supSt'].includes(k)){S[k]=e.target.value;render();}
+ const k=e.target.dataset.change;if(['resType','resGrade','resSort','supSt','taxSt'].includes(k)){S[k]=e.target.value;render();}
  const sc=e.target.dataset.supcat;if(sc){const [sid,cat]=sc.split(':');(S.supDraft[sid]=S.supDraft[sid]||{})[cat]=e.target.value;const x=supOf(sid),box=document.getElementById('sup-summary');if(x&&box)box.innerHTML=supSummary(x);}
 });
 
@@ -687,13 +772,14 @@ document.addEventListener('click',e=>{
  if(a==='settings-tab'){S.settings=id;render();}
  if(a==='notification-settings')notificationSettings();
  if(a==='read-all'){visibleEvents().forEach(x=>x.read=true);notice('Уведомления отмечены прочитанными.');render();}
- if(a==='open-event'){const x=D.events.find(x=>x.id===id);x.read=true;render();openPartner(x.partner);}
+ if(a==='open-event'){const x=D.events.find(x=>x.id===id);x.read=true;if(x.tax){go('taxonomy');openTax(x.tax);}else{render();openPartner(x.partner);}}
  if(a==='add-type')addType();
  if(a==='toggle-type'){const t=typeOf(id);if(!canManage())return;if(t.enabled&&D.partners.some(p=>p.type===id&&!p.archived)){openDialog('Тип используется',`<p>У направления ${esc(t.name)} есть партнёры. Нельзя скрыть используемый тип. Сначала распределите записи.</p>`,button('Понятно','close-dialog'));return;}t.enabled=!t.enabled;log(t.enabled?'Включил направление':'Выключил направление',t.name);notice('Список направлений обновлён.');render();}
  if(a==='export')exportDialog();
  if(a==='download-csv'){const url=URL.createObjectURL(new Blob([S.csv],{type:'text/csv;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download='remcard-demo.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),10000);const p=dialog.querySelector('.help-tip');if(p)p.textContent='Файл подготовлен. Если браузер блокирует скачивание, скопируйте данные из предпросмотра.';}
 });
 document.addEventListener('input',e=>{
+ if(e.target.id==='tax-name')taxLive(e.target.dataset.id);
  if(e.target.dataset.input){S.q=e.target.value;S.page=1;render();}
  if(e.target.id==='global-query'){
   const q=e.target.value.trim().toLowerCase(),ps=roster().filter(p=>[p.name,p.city].join(' ').toLowerCase().includes(q)).slice(0,5),cs=scopedClients().filter(c=>c.name.toLowerCase().includes(q)).slice(0,3);
@@ -742,7 +828,7 @@ document.addEventListener('submit',e=>{
   log('Создал задачу',p.name);closeDialog();go('tasks');notice('Задача создана в макете.');render();
  }
  if(f.id==='notifications-form'&&canManage()){
-  for(const k of ['telegram','max','clients','partners','activity'])D.notifications[k]=fd.has(k);D.notifications.digest=fd.get('digest');log('Изменил настройки уведомлений','MAX / Telegram');closeDialog();notice('Настройки сохранены в прототипе. Реальные сообщения не отправляются.');render();
+  for(const k of ['telegram','max','clients','partners','activity','taxonomy'])D.notifications[k]=fd.has(k);D.notifications.digest=fd.get('digest');log('Изменил настройки уведомлений','MAX / Telegram');closeDialog();notice('Настройки сохранены в прототипе. Реальные сообщения не отправляются.');render();
  }
 });
 document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.querySelector('[data-action="global-search"]')?.click();}if(e.key==='Escape'&&S.nav){S.nav=false;render();}});

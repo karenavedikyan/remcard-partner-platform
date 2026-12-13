@@ -223,7 +223,7 @@ const offerFields = [
   ["next","Что предложить клиенту сделать","Например: выберите удобное время для замера",200]
 ];
 const phoneForOffer = id=>profilePhones.find(x=>x.id===id);
-const displayOfferPhone = value=>value.replace(/^\+7(\d{3})(\d{3})(\d{2})(\d{2})$/,"+7 ($1) $2-$3-$4");
+const displayOfferPhone = value=>window.rcPhone.format(value);
 function normalizeOfferPhone(value) {
   if(!/^\+?[\d\s().-]+$/.test(value))return "";
   const digits=value.replace(/\D/g,"");
@@ -247,7 +247,7 @@ function showPhoneProfile() {
     <header class="editor-head"><div><div class="queue-kicker">ПРОФИЛЬ ПАРТНЁРА · ДЕМО</div><h2 id="partner-phone-title">Телефоны для КП</h2><p>${esc(offerDemo.partner)} · Только рабочие номера, которые можно показывать клиентам.</p></div><button type="button" class="icon-button" data-act="phone-profile-close" aria-label="Закрыть">${icon("close")}</button></header>
     <div class="editor-body"><div class="profile-phone-list">${profilePhoneDraft.length?profilePhoneDraft.map((x,i)=>editable?
       `<div class="profile-phone-item" data-phone-row="${x.id}"><label><span>Название</span><input name="phone-label-${x.id}" value="${esc(x.label)}" maxlength="28" aria-label="Название номера ${i+1}" required placeholder="Например, Отдел продаж"></label>
-      <label><span>Номер</span><input type="tel" name="phone-number-${x.id}" value="${esc(displayOfferPhone(x.number))}" maxlength="24" aria-label="Телефон ${i+1}" required placeholder="+7 (___) ___-__-__"></label>
+      <label><span>Номер</span><input type="tel" name="phone-number-${x.id}" value="${esc(displayOfferPhone(x.number))}" maxlength="24" aria-label="Телефон ${i+1}" required placeholder="+7 ___ ___ __ __"></label>
       <button type="button" class="icon-button" data-profile-phone-remove="${x.id}" aria-label="Убрать номер ${i+1}">${icon("close")}</button></div>`:
       `<div class="settings-item"><span>${esc(x.label)}</span><strong>${displayOfferPhone(x.number)}</strong></div>`).join(""):'<p class="help">Телефоны для КП пока не добавлены.</p>'}</div>
     ${editable?`<button type="button" class="secondary profile-phone-add" data-act="phone-profile-add" ${profilePhoneDraft.length>=10?"disabled":""}>Добавить номер</button><p class="help">Изменения действуют только в этом просмотре прототипа.</p>`:'<p class="help">Номера добавляет и меняет владелец профиля.</p>'}</div>

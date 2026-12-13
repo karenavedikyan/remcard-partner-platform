@@ -27,6 +27,20 @@ function syncRole() {
   Object.assign(state,roleStates.get(role) || {general:{...copy(defaults),rates},individual:new Map(),pending:new Map(),issued:[],tab:"settings",scope:"general",partner:"ivan",audience:"ivan",draft:null,status:"",dirty:false});
   stateRole=role;
 }
+/* Условия специалиста — по его направлениям из «Как вы работаете»: одна строка с процентом на направление.
+   Свой вариант (решение 13.12.2026, вариант А) — такая же строка: появляется сразу, название обновляется
+   после правки администратора, при отклонении строка убирается. Демо-строки без направления убираются. */
+export function syncOwnRates(list = []) {
+  syncRole();
+  if (api?.getRole() !== "specialist" || !list.length) return;
+  const rows = state.general.rates;
+  for (let k = rows.length - 1; k >= 0; k--) if (!list.some((x) => x.id === rows[k].ownId)) rows.splice(k, 1);
+  for (const x of list) {
+    let row = rows.find((r) => r.ownId === x.id);
+    if (!row) { row = { name: x.label, rate: 10, ownId: x.id }; rows.push(row); }
+    row.name = x.label; row.note = x.pending ? "на проверке" : "";
+  }
+}
 export function ownCertificatePolicy(partnerId = null) {
   syncRole();
   if (api?.getRole()==="agent") return null;

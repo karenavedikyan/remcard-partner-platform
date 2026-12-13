@@ -1,4 +1,4 @@
-import {brandLockup, getCardEdition, workspaceRibbonName} from "./wallet-accruals.js";
+import {renderWalletCard, renderWalletDirectionToggle} from "./wallet-accruals.js?v=b5";
 import {addPayoutNotice, hasPayoutNotices, payoutNoticeAccount, payoutCounterpartyAccount, renderPayoutNoticeInbox} from "./payout-notifications.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -138,21 +138,33 @@ export function renderPayoutRegister(c) {
   const history = all.filter((r) => r.dir === filter)
     .flatMap((r) => r.receipts.map((receipt) => ({partner:r.partner, ...receipt})))
     .sort((a,b) => b.confirmedAt - a.confirmedAt);
-  const direction = filter === "in" ? "К получению" : "К выплате";
   const amount = total(filter);
+  /* Вторая строка карты: суммы, по которым передача начата, но ещё не закрыта кодом. */
+  const inProgress = all.filter((r) => r.dir === filter && ["waiting", "approved"].includes(r.pending?.status))
+    .reduce((sum, r) => sum + r.pending.amount, 0);
+  const num = (kop) => (kop / 100).toLocaleString("ru-RU");
   return `<section class="wallet-payout-register" data-payout-register aria-labelledby="wallet-register-title">
     <header><span class="wallet-payout-demo">Демо · СМС не отправляются</span><h2 id="wallet-register-title">Выплаты</h2>
     ${c.role === "employee" && !canAct(c) ? '<p class="pw-muted">Только просмотр по доступным подразделениям.</p>' : ""}</header>
     <div class="wallet-payout-layout">
-    <div class="wallet-accruals-card-column">
-      <div class="wallet-payout-directions cab-tabs" role="group" aria-label="Направление выплат">
-      ${(c.role === "agent" ? [["in","Мне должны"]] : [["in","Мне должны"],["out","Я должен"]]).map(([dir,label]) =>
-        btn(label, `filter:${dir}`, {attr:`aria-pressed="${filter === dir}"`})).join("")}</div>
-      <div class="wallet-rc-card wallet-rc-card--${getCardEdition()} wallet-payout-card" data-payout-card>
-        <div class="wallet-rc-card__head"><span class="wallet-rc-card__ribbon">${esc(workspaceRibbonName(c))}</span>${brandLockup()}</div>
-        <div class="wallet-rc-card__body"><span class="wallet-rc-card__label">${direction}</span>
-          <div class="wallet-rc-card__hero"><strong class="wallet-rc-card__amount" data-payout-total>${(amount / 100).toLocaleString("ru-RU")}</strong><span class="wallet-rc-card__unit">₽</span></div>
-        </div>
+    <div class="wallet-accruals-cards">
+      ${c.role === "agent" ? "" : renderWalletDirectionToggle({
+        active: filter,
+        ariaLabel: "Направление выплат",
+        attr: (dir) => `data-payout-action="filter:${dir}"`,
+        testid: "payout-direction",
+      })}
+      <div class="wallet-accruals-card-column">
+      ${renderWalletCard({
+        config: c,
+        attrs: `data-payout-card data-testid="payout-card" role="group" aria-label="${filter === "in" ? "Мне должны" : "Я должен"} · ${filter === "in" ? "к получению" : "к выплате"} ${rub(amount)}, на подтверждении ${rub(inProgress)}"`,
+        testPrefix: "payout",
+        label: filter === "in" ? "к получению:" : "к выплате:",
+        amount: num(amount),
+        amountAttrs: "data-payout-total",
+        secondLabel: "на подтверждении:",
+        secondAmount: num(inProgress),
+      })}
       </div>
     </div>
     <div class="wallet-payout-partners">
@@ -181,7 +193,7 @@ export function hydratePayoutRegister(c, root = document.querySelector("[data-pa
     state.notices[c.role] = notice;
     c.refresh();
     const target = document.querySelector(`[data-payout-row="${id}"] h3`) ||
-      document.querySelector('[data-payout-register] [aria-pressed="true"]');
+      document.querySelector('[data-payout-register] .wallet-direction__tab[aria-selected="true"]');
     target?.focus({preventScroll:true});
   };
   const show = (title, copy, content, submit) => {
@@ -221,6 +233,17 @@ export function hydratePayoutRegister(c, root = document.querySelector("[data-pa
         '<label class="wallet-payout-field">Код из 6 цифр<input name="code" type="text" inputmode="numeric" maxlength="6" required></label>', "Подтвердить списание");
     }
   };
+  /* Стрелки переключают направление так же, как во «Взаиморасчётах». */
+  root.addEventListener("keydown", (e) => {
+    const tab = e.target.closest(".wallet-direction__tab");
+    if (!tab || !["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
+    const tabs = [...tab.parentElement.querySelectorAll(".wallet-direction__tab")];
+    const idx = tabs.indexOf(tab);
+    const next = e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1
+      : ["ArrowRight", "ArrowDown"].includes(e.key) ? (idx + 1) % tabs.length : (idx - 1 + tabs.length) % tabs.length;
+    e.preventDefault();
+    if (next !== idx) tabs[next].click();
+  });
   root.addEventListener("click", (e) => {
     const trigger = e.target.closest("[data-payout-action]");
     if (!trigger) return;

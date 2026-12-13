@@ -2813,7 +2813,7 @@
     modal(`${modalHead('Поручить консьержу RemCard', 'Подберём исполнителя, согласуем смету и проконтролируем')}
       <div><label>Что поручаем</label><div class="chips" id="c-scope">${[['task', what.startsWith('весь') ? 'Задачу / подэтап' : what.charAt(0).toUpperCase() + what.slice(1)], ['stage', 'Весь этап'], ['all', 'Весь ремонт']].map(([id, t], k) => `<button class="chip ${k === 0 ? 'is-on' : ''}" data-sc="${id}">${t}</button>`).join('')}</div></div>
       <div style="margin-top:.75rem"><label>Комментарий</label><textarea id="c-text" placeholder="Сроки, пожелания, бюджет"></textarea></div>
-      <div style="margin-top:.75rem"><label>Как с вами связаться</label><div class="grid2"><input id="c-phone" placeholder="+7 ___ ___-__-__"><select id="c-msg"><option>MAX</option><option>Telegram</option><option>WhatsApp</option><option>Звонок</option></select></div></div>
+      <div style="margin-top:.75rem"><label>Как с вами связаться</label><div class="grid2"><input id="c-phone" type="tel" inputmode="tel" placeholder="+7 ___ ___ __ __"><select id="c-msg"><option>MAX</option><option>Telegram</option><option>WhatsApp</option><option>Звонок</option></select></div></div>
       <div class="modal__foot"><button class="btn btn--ghost" data-close>Отмена</button><button class="btn btn--primary" id="c-send">${icon('send')} Отправить запрос</button></div>`, {
       onOpen(mo) { qsa('[data-sc]', mo).forEach((b) => b.onclick = () => qsa('[data-sc]', mo).forEach((x) => x.classList.toggle('is-on', x === b))); qs('#c-send', mo).onclick = () => { p.concierge.push({ id: uid(), what, text: qs('#c-text', mo).value, date: Date.now() }); closeModal(); toast('Запрос отправлен консьержу — ответим в течение часа'); }; },
     });

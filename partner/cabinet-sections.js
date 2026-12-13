@@ -1,13 +1,13 @@
 // Prototype-only navigation and bank details. No API, payments or browser storage.
 import { a as remcardLogo } from "./chunk-PG3I4FMB.js";
-import { renderSettlementDemo, hydrateSettlementDemo, settlementTotals } from "./settlement-demo.js?v=b4";
-import { renderWalletAccruals, hydrateWalletAccruals } from "./wallet-accruals.js?v=b4";
+import { renderSettlementDemo, hydrateSettlementDemo, settlementTotals } from "./settlement-demo.js?v=b5";
+import { renderWalletAccruals, hydrateWalletAccruals } from "./wallet-accruals.js?v=b5";
 import {
   renderAgentReceivablesRegistry,
   hydrateAgentReceivablesRegistry,
 } from "./agent-receivables-registry.js";
 import { bankState, selectedLegal } from "./partner-legal.js";
-import { renderPayoutRegister, hydratePayoutRegister } from "./wallet-payout-register.js";
+import { renderPayoutRegister, hydratePayoutRegister } from "./wallet-payout-register.js?v=b5";
 const views = new Map();
 let nextBankId = 1;
 const esc = (v = "") =>

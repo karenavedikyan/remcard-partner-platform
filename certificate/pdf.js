@@ -25,7 +25,7 @@ const CASES = {
     code: "RC-SMOR6O", id: "SOYDJ0FV", issued: "24 ноября 2026", issuer: "agent",
     term: "до 23 декабря 2026", limit: "1 покупка", where: ["Город", "Краснодар"], noStack: true,
     partners: [P("ОПТОВИК", null, [["Двери", 7], ["Напольные покрытия", 8], ["Фурнитура и замки", 9]], {
-      contacts: [["Телефон", "+7 (861) 200-00-00"], ["Telegram", "@optovik_demo"]],
+      contacts: [["Телефон", "+7 861 200 00 00"], ["Telegram", "@optovik_demo"]],
     })],
   },
   org: {
@@ -33,7 +33,7 @@ const CASES = {
     term: "до 31 декабря 2026", limit: "1 покупка", where: ["Где", "Все филиалы Tandoor"], noStack: true,
     partners: [P("Tandoor", place("s6"), [["Межкомнатные двери", 10], ["Входные двери", 7], ["Фурнитура и ручки", 7], ["Погонаж и наличники", 5], ["Монтаж дверей", 5]], {
       address: "ул. Уральская, 79",
-      contacts: [["Телефон", "+7 (861) 200-00-00"], ["WhatsApp", "+7 (900) 000-00-00"], ["Сайт", "tandoor.example"]],
+      contacts: [["Телефон", "+7 861 200 00 00"], ["WhatsApp", "+7 900 000 00 00"], ["Сайт", "tandoor.example"]],
     })],
   },
   many: {

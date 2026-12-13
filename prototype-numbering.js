@@ -357,15 +357,16 @@ const PAGE_DEFS = [
   { n: 199, id: "door-calc:measure", title: "Калькулятор дверей · шаг «Замер»: вид двери и поля для установки", zone: "standalone", rel: "door-calc/wizard.html", query: "?ctx=lk&as=inst&demo=1&step=2" },
   { n: 200, id: "door-calc:calc", title: "Калькулятор дверей · шаг «Расчёт»: товары, услуги, исполнитель и оплата", zone: "standalone", rel: "door-calc/wizard.html", query: "?ctx=lk&as=inst&mode=both&demo=1&step=4" },
   { n: 201, id: "door-calc:sheet", title: "Калькулятор дверей · лист установщика (документ для исполнителя)", zone: "standalone", rel: "door-calc/sheet.html" },
-  { n: 202, id: "partner:specialist:orders-calc", title: "Кабинет специалиста · Расчёт: замеры, расчёты по заказам, расценки", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "doorcalc", ordersView: "calc" },
   { n: 203, id: "partner:store:install-rates", title: "Кабинет магазина · Установка · расценки на услуги (набор «Установка дверей»)", zone: "partner", r2: false, partnerRole: "store", partnerSection: "install", installView: "rates" },
   { n: 204, id: "partner:store:install-team", title: "Кабинет магазина · Установка · служба сервиса: исполнители и загрузка", zone: "partner", r2: false, partnerRole: "store", partnerSection: "install", installView: "team" },
   { n: 205, id: "partner:store:install-orders", title: "Кабинет магазина · Установка · заказы: календарь и фильтр по исполнителю", zone: "partner", r2: false, partnerRole: "store", partnerSection: "install", installView: "orders" },
   { n: 206, id: "partner:store:install-does", title: "Кабинет магазина · вопрос «Что вы делаете?»", zone: "partner", r2: false, partnerRole: "store", partnerSection: "install", installView: "does" },
   { n: 207, id: "partner:employee:install-assign", title: "Кабинет сотрудника · поручение на установку и своя оплата", zone: "partner", r2: false, partnerRole: "employee", partnerSection: "install", installView: "assign" },
   { n: 208, id: "partner:store:install-order", title: "Кабинет магазина · Установка · карточка заказа: исполнитель и поручение", zone: "partner", r2: false, partnerRole: "store", partnerSection: "install", installView: "order" },
+  { n: 209, id: "partner:specialist:orders-pipe", title: "Кабинет специалиста · Проекты мастера по дверям: заказы от замера до оплаты", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", ordersView: "pipe" },
+  { n: 210, id: "admin:taxonomy", title: "Админ · справочник: заявки на свои варианты", zone: "admin", adminView: "taxonomy" },
 ];
-// TOTAL 208
+// TOTAL 209 (номера 1–210, номер 202 снят: экран «Расчёт» убран 12.12.2026)
 
 /**
  * Статус страницы относительно кода на проде. Обновлять при каждом выпуске.
@@ -464,13 +465,14 @@ const PAGE_STATUS = {
   199: ["todo", CALC_NOTE],
   200: ["todo", CALC_NOTE],
   201: ["todo", CALC_NOTE],
-  202: ["todo", CALC_NOTE],
   203: ["todo", SERVICE_NOTE],
   204: ["todo", SERVICE_NOTE],
   205: ["todo", SERVICE_NOTE],
   206: ["todo", SERVICE_NOTE],
   207: ["todo", SERVICE_NOTE],
   208: ["todo", SERVICE_NOTE],
+  209: ["todo", "Сервис установки: «Проекты» мастера по дверям — его заказы по цепочке «замер → расчёт → монтаж → оплата»; на проде нет. Согласуется в прототипе"],
+  210: ["todo", "Свой вариант вида работ, решение 13.12.2026 (вариант А): сразу в профиле, приглашениях и сертификатах; здесь очередь заявок — подтвердить, исправить название, заменить на существующий пункт, отклонить (вариант убирается из профиля и новых приглашений, уже выданные действуют); уведомления партнёру и администратору. На проде очереди нет. Согласуется в прототипе"],
 };
 for (const p of PAGE_DEFS) {
   const st = PAGE_STATUS[p.n];
@@ -649,6 +651,9 @@ for (const p of PAGE_DEFS) {
       const act = currentNav.getAttribute("data-action") || "";
       const m = act.match(/^nav:(.+)$/);
       if (m) section = m[1];
+      /* Раздел без своего пункта меню (расчёт, сканер в кабинете специалиста): настоящий раздел записан на подсвеченной кнопке. */
+      const real = currentNav.getAttribute("data-nav-real");
+      if (real) section = real;
     }
     if (section === "links") section = "partners";
     if (section === "wallet" || section === "history") {
@@ -722,7 +727,7 @@ for (const p of PAGE_DEFS) {
       const emp = role === "employee";
       return byId.get(`partner:${emp ? "employee" : "store"}:install-${inView.slice(3)}`) || byId.get(emp ? "partner:employee:install-assign" : "partner:store:install-orders");
     }
-    if (section === "home" || section === "doorcalc") {
+    if (section === "home") {
       const view = readOrdersView();
       if (view) return byId.get(`partner:${role}:orders-${view}`) || byId.get(`partner:${role}:orders-home`) || byId.get(`partner:${role}:home`);
     }
@@ -735,6 +740,9 @@ for (const p of PAGE_DEFS) {
       return byId.get(`partner:${role}:${section}-${tpl}`) || byId.get(`partner:${role}:${section}-accruals`);
     }
     if (section === "routes") {
+      /* «Проекты» мастера по дверям (стр. 209) и открытые из них карточка, форма и поручение (стр. 194, 195, 198). */
+      const ov = readOrdersView();
+      if (ov) return byId.get(`partner:${role}:orders-${ov}`) || byId.get(`partner:${role}:orders-pipe`);
       const view = readRoutesView();
       return (view && view !== "list" && byId.get(`partner:${role}:routes-${view}`)) || byId.get(`partner:${role}:routes`) || byId.get(`partner:${role}:home`);
     }

@@ -236,9 +236,16 @@ const seedRates = () => [
 ].map(([name, unit, price, work]) => ({ id: id("q"), name, unit, price, work }));
 
 const stores = new Map();
+/* Мастер по отдельным видам работ видит в «Проектах» только свои этапы: свои проекты и чужие, куда его позвали.
+   Прораб (ремонт под ключ) видит все этапы. Виды работ приходят из формата работы в профиле. */
+const ownKinds = new Map();
+let ownNow = null;
+export function setRoutesOwnOnly(key, kinds) { if (kinds && kinds.length) ownKinds.set(key, [...kinds]); else ownKinds.delete(key); }
+const ownWizardKind = () => (!ownNow ? "foreman" : ownNow.includes("doors") ? "doors" : ownNow.includes("tiles") ? "tiler" : ownNow.includes("electrical") ? "electric" : ownNow.includes("plumbing") ? "plumber" : ownNow.some((x) => ["flooring", "painting", "ceilings", "finishing"].includes(x)) ? "finish" : "other");
 function ws(key, empty) {
-  const k = `${key}:${empty ? "empty" : "demo"}`;
-  if (!stores.has(k)) stores.set(k, { top: "routes", view: "list", filter: "all", routeId: null, tab: "overview", stageId: null, stageTab: "tasks", calcId: null, wizard: null, taskFilter: "mine", hintLib: [], hintLikes: {}, hintForm: null, routes: empty ? [] : seedRoutes(), rates: empty ? [] : seedRates() });
+  ownNow = ownKinds.get(key) || null;
+  const k = `${key}:${empty ? "empty" : "demo"}${ownNow ? ":own" : ""}`;
+  if (!stores.has(k)) stores.set(k, { top: "routes", view: "list", filter: "all", routeId: null, tab: "overview", stageId: null, stageTab: "tasks", calcId: null, wizard: null, taskFilter: "mine", hintLib: [], hintLikes: {}, hintForm: null, routes: empty ? [] : ownNow ? seedRoutes().filter((r) => r.scope === "part") : seedRoutes(), rates: empty ? [] : seedRates() });
   return stores.get(k);
 }
 
@@ -532,8 +539,8 @@ const planCell = (r, st, locked) => { const p = stagePlan(r, st); return !planBy
 
 /* ───────── Коммерческое предложение: один лист и один экран — и в мастере (шаг «Расчёт»), и в проекте ───────── */
 const PARTNERS = {
-  specialist: { name: "Игорь Волков", about: "Специалист по ремонту", city: "Краснодар", phone: "+7 918 222-33-44", email: "specialist.demo@example.remcard", page: "remcard.ru/p/igor-volkov", legal: "", inn: "" },
-  company: { name: "РемСтрой", about: "Ремонт и отделка под ключ", city: "Краснодар", phone: "+7 918 111-22-33", email: "partner.demo@example.remcard", page: "remcard.ru/p/remstroy", legal: "ООО", inn: "2310000000" },
+  specialist: { name: "Игорь Волков", about: "Специалист по ремонту", city: "Краснодар", phone: "+7 918 222 33 44", email: "specialist.demo@example.remcard", page: "remcard.ru/p/igor-volkov", legal: "", inn: "" },
+  company: { name: "РемСтрой", about: "Ремонт и отделка под ключ", city: "Краснодар", phone: "+7 918 111 22 33", email: "partner.demo@example.remcard", page: "remcard.ru/p/remstroy", legal: "ООО", inn: "2310000000" },
 };
 const partnerOf = (key) => PARTNERS[String(key).split(":")[0]] || PARTNERS.specialist;
 /* Статус исполнителя в КП — необязателен: специалист может работать как частное лицо, без ИП и самозанятости. */
@@ -541,8 +548,8 @@ const EXEC_LEGAL = [["", "Не указывать — частное лицо"],
 const execOf = (s, key) => s.exec || (s.exec = { legal: partnerOf(key).legal || "", inn: partnerOf(key).inn || "" });
 /* Контакты для заказчика на листе КП. Список хранится в профиле партнёра: добавил один раз — дальше выбирает галочкой.
    Отвечать заказчику может сам партнёр или сотрудник из профиля. */
-const CONTACT_KIND = { phone: ["Телефон", "phone", "+7 900 000-00-00"], site: ["Сайт", "globe", "site.ru"], chat: ["Мессенджер", "send", "@имя или ссылка"], mail: ["Почта", "mail", "name@mail.ru"], page: ["Страница в RemCard", "badge-check", ""] };
-const STAFF = { specialist: [{ id: "st1", name: "Олег Дёмин", role: "помощник", phone: "+7 918 555-01-02" }], company: [{ id: "st1", name: "Андрей Ковалёв", role: "прораб", phone: "+7 918 333-44-55" }, { id: "st2", name: "Ирина Белова", role: "менеджер по работе с клиентами", phone: "+7 918 333-44-66" }] };
+const CONTACT_KIND = { phone: ["Телефон", "phone", "+7 900 000 00 00"], site: ["Сайт", "globe", "site.ru"], chat: ["Мессенджер", "send", "@имя или ссылка"], mail: ["Почта", "mail", "name@mail.ru"], page: ["Страница в RemCard", "badge-check", ""] };
+const STAFF = { specialist: [{ id: "st1", name: "Олег Дёмин", role: "помощник", phone: "+7 918 555 01 02" }], company: [{ id: "st1", name: "Андрей Ковалёв", role: "прораб", phone: "+7 918 333 44 55" }, { id: "st2", name: "Ирина Белова", role: "менеджер по работе с клиентами", phone: "+7 918 333 44 66" }] };
 const roleKey = (key) => (String(key).split(":")[0] === "company" ? "company" : "specialist");
 const contactsOf = (s, key) => s.contacts || (s.contacts = ((pt) => [{ id: "c-phone", kind: "phone", value: pt.phone, base: true }, { id: "c-mail", kind: "mail", value: pt.email, base: true }, { id: "c-page", kind: "page", value: pt.page, base: true }])(partnerOf(key)));
 const staffOf = (s, key) => s.staff || (s.staff = STAFF[roleKey(key)].map((x) => ({ ...x })));
@@ -835,9 +842,9 @@ function reqSheet(c) {
 /* Ответы продавцов: по каждой позиции — сумма за нужное количество и наличие, плюс срок и доставка. Специалист сравнивает и выбирает одного продавца.
    RemCard деньги не принимает: заказ подтверждается у продавца напрямую. В макете ответы демонстрационные. */
 const REPLY_DEMO = [
-  { k: 0.95, days: 1, delivery: 0, miss: [], sub: {}, note: "Счёт выставим на ИП. Разгрузка до квартиры — бесплатно.", phone: "+7 861 200-00-11" },
-  { k: 1.02, days: 0, delivery: 900, miss: [3], sub: {}, note: "", phone: "+7 861 200-00-22" },
-  { k: 0.91, days: 3, delivery: 1500, miss: [], sub: { 1: "аналог другой марки" }, note: "Цена действует до конца недели.", phone: "+7 918 000-00-33" },
+  { k: 0.95, days: 1, delivery: 0, miss: [], sub: {}, note: "Счёт выставим на ИП. Разгрузка до квартиры — бесплатно.", phone: "+7 861 200 00 11" },
+  { k: 1.02, days: 0, delivery: 900, miss: [3], sub: {}, note: "", phone: "+7 861 200 00 22" },
+  { k: 0.91, days: 3, delivery: 1500, miss: [], sub: { 1: "аналог другой марки" }, note: "Цена действует до конца недели.", phone: "+7 918 000 00 33" },
 ];
 function demoReplies(q, items, sellers) {
   q.rows = items.map((x, i) => ({ key: x.key, name: x.name, qty: reqQty(x), base: x.sum || [4800, 1300, 2600][i % 3] }));
@@ -1166,7 +1173,7 @@ function renderQuestion(w) {
 
 /* ───────── Создание проекта ───────── */
 function newWizard() {
-  return { step: 1, q: 0, obj: freshObj(), name: "", nameTouched: false, address: "", start: "", finish: "", finishTouched: false, scope: "whole", kind: "foreman", works: null, custMode: "existing", custKind: "person", client: DEMO_CLIENTS[0].name, members: [{ name: "", main: true }], org: "", join: true, error: "", plan: { own: {}, items: {} } };
+  return { step: 1, q: 0, obj: freshObj(), name: "", nameTouched: false, address: "", start: "", finish: "", finishTouched: false, scope: ownNow ? "part" : "whole", kind: ownWizardKind(), works: null, custMode: "existing", custKind: "person", client: DEMO_CLIENTS[0].name, members: [{ name: "", main: true }], org: "", join: true, error: "", plan: { own: {}, items: {} } };
 }
 const wizardStages = (w) => { const ids = objStageIds(w.obj); return RT_STAGES.filter((st) => ids.has(st.id)); };
 function presetWorks(w) {
@@ -1249,7 +1256,7 @@ function renderWizard(s, key) {
     <div class="rt-block"><p class="rt-label" id="rt-scope-label">Что вы берёте на себя</p><div class="rt-choice" role="radiogroup" aria-labelledby="rt-scope-label">
       ${[["whole", "Весь ремонт", "Веду проект от старта до финиша и поручаю этапы своей команде."], ["part", "Только свою часть", "Отвечаю за отдельные работы: например, электрику или двери."]].map(([k, t, d]) => `<label class="rt-radio ${w.scope === k ? "is-on" : ""}"><input type="radio" name="rt-scope" value="${k}" data-rt-field="scope" data-rt-rerender data-rt-reset-works ${w.scope === k ? "checked" : ""}><span><strong>${t}</strong><small>${d}</small></span></label>`).join("")}
     </div></div>
-    <div class="rt-form rt-form--one"><label class="field">Специализация<select data-rt-field="kind" data-rt-rerender data-rt-reset-works>${Object.entries(KINDS).map(([k, v]) => `<option value="${k}" ${w.kind === k ? "selected" : ""}>${v.label}${k === "foreman" ? " · из профиля" : ""}</option>`).join("")}</select><small>Подставили этапы по специализации из профиля. Отметьте или снимите работы — список можно менять и после создания.</small></label></div>
+    <div class="rt-form rt-form--one"><label class="field">Специализация<select data-rt-field="kind" data-rt-rerender data-rt-reset-works>${Object.entries(KINDS).map(([k, v]) => `<option value="${k}" ${w.kind === k ? "selected" : ""}>${v.label}${k === ownWizardKind() ? " · из профиля" : ""}</option>`).join("")}</select><small>Подставили этапы по специализации из профиля. Отметьте или снимите работы — список можно менять и после создания.</small></label></div>
     <div class="rt-block"><p class="rt-label">План по этапам — тот же путь, что в навигаторе на сайте</p><div class="rt-stagepick">${stages.map((st) => {
       const on = st.works.filter((x) => picked.has(x.id)).length, sum = sums.get(st.id);
       return `<div class="rt-stagepick-row ${on ? "is-on" : ""}"><div class="rt-stagepick-name"><span class="rt-ico">${ic(st.icon)}</span><div><strong>${st.name}</strong><small>${on ? `Мои работы: ${on} из ${st.works.length}` : "Не моя часть"}</small>${sum ? `<small class="rt-stagepick-plan">${sum.total ? `≈ ${moneyShort(sum.total)} · ` : ""}${daysRu(sum.days)}</small>` : ""}</div></div>
@@ -1613,8 +1620,8 @@ function stageNext(r, st, compact = false) {
    (я сам, мастер из команды, партнёр-установщик) либо заказ монтажника, принятый в проект.
    Вид исполнителя и подписи — те же классы, что в карточке заказа службы сервиса (partner/orders.css). */
 const DJ_PARTNERS = [
-  { id: "pz", name: "Павел Жуков", post: "монтажник", color: "#7a5cc8", phone: "+7 918 400-20-20", pay: { v: 2000, u: "door" } },
-  { id: "dy", name: "Салон «Двери Юга»", post: "служба сервиса", color: "#2f7d6b", phone: "+7 861 200-30-40", pay: { v: 60, u: "pct" } },
+  { id: "pz", name: "Павел Жуков", post: "монтажник", color: "#7a5cc8", phone: "+7 918 400 20 20", pay: { v: 2000, u: "door" } },
+  { id: "dy", name: "Салон «Двери Юга»", post: "служба сервиса", color: "#2f7d6b", phone: "+7 861 200 30 40", pay: { v: 60, u: "pct" } },
 ];
 const DJ_EX = { wait: ["ждёт ответа", ""], ok: ["принял", "ok"], no: ["отклонил", "warn"] };
 const hasDoors = (st) => st.works.includes("doors");
@@ -1628,7 +1635,7 @@ const djCust = (r) => (r.customer?.members?.find((m) => m.main) || r.customer?.m
 let djOrg = "specialist";
 const djCalcHref = (r, st) => `../door-calc/wizard.html?ctx=lk&${djOrg === "company" ? "as=svc&org=company" : "as=inst"}&mode=both&prj=${encodeURIComponent(st.id)}&client=${encodeURIComponent(djCust(r))}&addr=${encodeURIComponent(r.address || "")}`;
 const djPerson = (m, sub) => `<div class="or-person"><span class="or-ava" style="--c:${m.color || "var(--ink)"}">${esc(initials(String(m.name).replace(/[«»"]/g, "")))}</span><span class="or-person-t"><strong>${esc(m.name)}</strong><small>${esc(sub)}</small></span></div>`;
-const transfersOf = (s) => s.transfers || (s.transfers = s.routes.some((r) => r.id === "r1" && leads(r)) ? [{ id: "tr1", from: "Павел Жуков", post: "монтажник", color: "#7a5cc8", phone: "+7 918 400-20-20", no: 41, client: "Семён Рогов", addr: "Краснодар, ул. Зиповская, 12, кв. 84", work: "Установка 4 дверей", n: 4, svc: 24000, when: "пн, 15 февраля, 10:00", status: "Замер сделан", photos: 3, pay: "direct", routeId: "r1" }] : []);
+const transfersOf = (s) => s.transfers || (s.transfers = s.routes.some((r) => r.id === "r1" && leads(r)) ? [{ id: "tr1", from: "Павел Жуков", post: "монтажник", color: "#7a5cc8", phone: "+7 918 400 20 20", no: 41, client: "Семён Рогов", addr: "Краснодар, ул. Зиповская, 12, кв. 84", work: "Установка 4 дверей", n: 4, svc: 24000, when: "пн, 15 февраля, 10:00", status: "Замер сделан", photos: 3, pay: "direct", routeId: "r1" }] : []);
 const djPayNote = (x) => (x.pay === "foreman"
   ? `Оплата через вас: клиент платит вам, после завершения в кошельке появится запись «Оплата работ исполнителю» на ${rub(x.svc)}.`
   : "Оплачивается отдельно: клиент платит монтажнику напрямую. В деньги проекта заказ не входит.");
@@ -1976,7 +1983,7 @@ export function routesHome(config) {
   const s = ws(config.key, !!config.empty), me = partnerOf(config.key), first = me.name.split(" ")[0];
   const nav = (label, action, cls = "", extra = "") => `<button type="button" class="btn ${cls}" data-action="${action}" ${extra}>${label}</button>`;
   const q = (icon, title, attr) => `<button type="button" class="rt-hm-q" ${attr}><span class="rt-ico">${ic(icon)}</span><strong>${title}</strong></button>`;
-  const quick = `<div class="rt-hm-quick" data-testid="rt-home-quick" role="group" aria-label="Быстрые действия">${q("calculator", "Рассчитать ремонт", 'data-rt-action="home-new"')}${q("user-plus", "Добавить клиента", 'data-action="nav:clients"')}${q("ticket-plus", "Создать сертификат", 'data-action="action:recommend" data-testid="rt-home-cert"')}${q("handshake", "Найти партнёра", 'data-action="nav:partners"')}</div>`;
+  const quick = `<div class="rt-hm-quick" data-testid="rt-home-quick" role="group" aria-label="Быстрые действия">${q("ticket-plus", "Создать сертификат", 'data-action="action:recommend" data-testid="rt-home-cert"')}${q("scan-line", "Принять сертификат", 'data-action="action:scan" data-testid="rt-home-scan"')}${q("user-plus", "Добавить клиента", 'data-action="nav:clients"')}${q("handshake", "Найти партнёра", 'data-action="nav:partners"')}</div>`;
   const bonusCell = `<div class="rt-hm-cell" data-testid="rt-home-bonus">${ic("ticket")}<span><small>Бонусы RemCard · отдельная программа</small><strong>Сертификатов: ${config.certs || 0} · начислено 0 ₽</strong></span><button type="button" class="linkbtn" data-action="nav:wallet">Кошелёк</button></div>`;
   if (config.empty || !s.routes.length) return `<div class="rt-home rt-hm" data-testid="rt-home">
     <section class="panel rt-home-start" data-testid="rt-home-start"><div class="stack"><p class="rt-hero-eyebrow">С чего начать</p><h2>${esc(first)}, создайте первый проект</h2><p class="muted">Проект — это ремонт объекта от расчёта до сдачи: план, задачи, заказчик и деньги в одном месте.</p>
@@ -1996,7 +2003,7 @@ export function routesHome(config) {
     return `<button type="button" class="rt-hm-route" data-testid="rt-home-route" data-rt-action="${cur.status === "todo" ? `home-go:${r.id}:tab:overview` : `home-go:${r.id}:stage:${cur.id}:tasks`}"><span class="rt-hm-route-top"><strong>${esc(r.name)}</strong><b>${p}%</b></span><span class="rt-bar rt-bar--thin" role="img" aria-label="Готово ${p}%"><span style="width:${p}%"></span></span><small>Этап ${k} из ${r.stages.length} · ${esc(stageById(cur.id)?.name || cur.id)}${pace ? ` · ${pace.label.replace(/^./, (c) => c.toLowerCase())}` : ""}</small></button>`; };
   return `<div class="rt-home rt-hm" data-testid="rt-home">
     <section class="panel rt-hm-hero" data-testid="rt-home-main"><div class="rt-hm-hero-main">${top
-      ? `<p class="rt-hero-eyebrow">Главное сейчас</p><h2>${short(top.a.text)}</h2><p class="rt-hm-hero-sub">${ic("route")}<span>${esc(top.r.name)}</span></p><div class="row">${btn(`${ic("arrow-right")} ${esc(top.a.cta || "Открыть")}`, go(top), "primary", 'data-testid="rt-home-main-go"')}</div>`
+      ? `<p class="rt-hero-eyebrow">Главное сейчас</p><h2>${short(top.a.text)}</h2><p class="rt-hm-hero-sub">${ic("route")}<span>${esc(top.r.name)}</span></p><div class="row">${btn(`${ic("arrow-right")} ${esc(top.a.cta || "Открыть")}`, go(top), "", 'data-testid="rt-home-main-go"')}</div>`
       : `<p class="rt-hero-eyebrow">Сегодня</p><h2>Срочных дел нет</h2><p class="rt-hm-hero-sub">${ic("check")}<span>Можно сделать расчёт для нового клиента или спланировать следующий объект.</span></p><div class="row">${btn(`${ic("plus")} Создать проект`, "home-new", "primary")}</div>`}</div>
       <div class="rt-hm-stats" data-testid="rt-home-kpis">${stat(mine.length, plural(mine.length, "дело за вами", "дела за вами", "дел за вами"), 'data-rt-scroll="rt-today"')}${stat(wait.length, "ждём заказчика", 'data-rt-scroll="rt-today"')}${stat(HOME_LEADS.length, plural(HOME_LEADS.length, "новое обращение", "новых обращения", "новых обращений"), 'data-action="nav:clients"')}</div></section>
     <div class="rt-hm-cols">

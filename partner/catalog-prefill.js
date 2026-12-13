@@ -19,8 +19,6 @@ export function profileCatalogSeed(
     products: specialist ? [] : [...(profile.products || [])],
     services: [...(profile.services || [])],
     stages: [...(profile.stages || [])],
-    specialistKind: specialist ? text("specialistKind") : "",
-    specialistTitle: specialist ? text("specialistTitle") : "",
     description: text("description"),
     branchAddress: text("branchAddress"),
     publicPhone: missing("publicPhone")

@@ -137,20 +137,30 @@ function renderEditionSelector(edition) {
   </div>`;
 }
 
-function renderDirectionToggle(incomingOnly, activeDirection) {
-  if (incomingOnly) return "";
+/* Общий переключатель «Мне должны / Я должен»: один и тот же во «Взаиморасчётах» и в «Выплатах».
+   attr(dir) — атрибут действия вкладки, свой у каждого раздела. */
+export function renderWalletDirectionToggle({ active, ariaLabel, attr, testid = "wallet-direction" }) {
   const tabs = [
-    ["in", DIRECTION_LABELS.in, "wallet-direction-in"],
-    ["out", DIRECTION_LABELS.out, "wallet-direction-out"],
+    ["in", DIRECTION_LABELS.in],
+    ["out", DIRECTION_LABELS.out],
   ];
-  return `<div class="wallet-direction" role="tablist" aria-label="Направление взаиморасчётов" data-testid="wallet-direction">
+  return `<div class="wallet-direction" role="tablist" aria-label="${esc(ariaLabel)}" data-testid="${testid}">
     ${tabs
-      .map(([dir, label, testid]) => {
-        const selected = activeDirection === dir;
-        return `<button type="button" class="wallet-direction__tab${selected ? " is-active" : ""}" role="tab" aria-selected="${selected ? "true" : "false"}" tabindex="${selected ? "0" : "-1"}" data-accrual-direction="${dir}" data-testid="${testid}">${esc(label)}</button>`;
+      .map(([dir, label]) => {
+        const selected = active === dir;
+        return `<button type="button" class="wallet-direction__tab${selected ? " is-active" : ""}" role="tab" aria-selected="${selected ? "true" : "false"}" tabindex="${selected ? "0" : "-1"}" ${attr(dir)} data-testid="${testid}-${dir}">${esc(label)}</button>`;
       })
       .join("")}
   </div>`;
+}
+
+function renderDirectionToggle(incomingOnly, activeDirection) {
+  if (incomingOnly) return "";
+  return renderWalletDirectionToggle({
+    active: activeDirection,
+    ariaLabel: "Направление взаиморасчётов",
+    attr: (dir) => `data-accrual-direction="${dir}"`,
+  });
 }
 
 const DEMO_PARTNER_CARD_NUMBERS = {
@@ -459,31 +469,47 @@ function renderQuickActions(direction, incomingOnly) {
   </div>`;
 }
 
+/* Общая карта кошелька: один вид во «Взаиморасчётах» и в «Выплатах», меняются только подписи и суммы.
+   tag "button" — карта открывает детали; "div" — карта только показывает суммы. */
+export function renderWalletCard({ config, edition = getCardEdition(), tag = "div", attrs = "", testPrefix, label, amount, amountAttrs = "", secondLabel, secondAmount }) {
+  const open = tag === "button" ? `<button type="button" class="wallet-rc-card wallet-rc-card--${edition}" ${attrs}>` : `<div class="wallet-rc-card wallet-rc-card--${edition} wallet-rc-card--static" ${attrs}>`;
+  return `${open}
+      <div class="wallet-rc-card__head">
+        <span class="wallet-rc-card__ribbon" data-testid="wallet-${testPrefix}-ribbon">${esc(workspaceRibbonName(config))}</span>
+        ${brandLockup()}
+      </div>
+      <div class="wallet-rc-card__body">
+        <p class="wallet-rc-card__label" data-testid="wallet-${testPrefix}-amount-label">${esc(label)}</p>
+        <div class="wallet-rc-card__hero">
+          <strong class="wallet-rc-card__amount" data-testid="wallet-${testPrefix}" ${amountAttrs}>${esc(amount)}</strong>
+          <span class="wallet-rc-card__unit" aria-hidden="true">₽</span>
+        </div>
+        <p class="wallet-rc-card__label wallet-rc-card__label--secondary" data-testid="wallet-${testPrefix}-second-label">${esc(secondLabel)}</p>
+        <div class="wallet-rc-card__waiting-row">
+          <strong class="wallet-rc-card__waiting-amount" data-testid="wallet-${testPrefix}-waiting">${esc(secondAmount)}</strong>
+          <span class="wallet-rc-card__unit wallet-rc-card__unit--waiting" aria-hidden="true">₽</span>
+        </div>
+      </div>
+    </${tag === "button" ? "button" : "div"}>`;
+}
+
 function renderCompactCard(config, direction, title, summary, testPrefix, incomingOnly, edition) {
   if (direction === "out" && incomingOnly) return "";
   const variant = direction === "in" ? "receivable" : "payable";
   const amountLabel = direction === "in" ? "к получению:" : "к оплате:";
-  const ribbonName = workspaceRibbonName(config);
   const ariaDirection = direction === "in" ? "Мне должны" : "Я должен";
   return `<div class="wallet-accruals-card-column" data-testid="wallet-column-${variant}">
-    <button type="button" class="wallet-rc-card wallet-rc-card--${edition}" data-accrual-action="detail:${direction}" data-testid="wallet-rc-${variant}-face" aria-label="${esc(ariaDirection)} · ${amountLabel.replace(":", "")} ${formatRub(summary.confirmedNow)} подтверждено, в ожидании ${formatRub(summary.waiting)}. Открыть детали">
-      <div class="wallet-rc-card__head">
-        <span class="wallet-rc-card__ribbon" data-testid="wallet-${testPrefix}-ribbon">${esc(ribbonName)}</span>
-        ${brandLockup()}
-      </div>
-      <div class="wallet-rc-card__body">
-        <p class="wallet-rc-card__label" data-testid="wallet-${testPrefix}-amount-label">${amountLabel}</p>
-        <div class="wallet-rc-card__hero">
-          <strong class="wallet-rc-card__amount" data-testid="wallet-${testPrefix}">${formatAmountNumber(summary.confirmedNow)}</strong>
-          <span class="wallet-rc-card__unit" aria-hidden="true">₽</span>
-        </div>
-        <p class="wallet-rc-card__label wallet-rc-card__label--secondary">в ожидании:</p>
-        <div class="wallet-rc-card__waiting-row">
-          <strong class="wallet-rc-card__waiting-amount" data-testid="wallet-${testPrefix}-waiting">${formatAmountNumber(summary.waiting)}</strong>
-          <span class="wallet-rc-card__unit wallet-rc-card__unit--waiting" aria-hidden="true">₽</span>
-        </div>
-      </div>
-    </button>
+    ${renderWalletCard({
+      config,
+      edition,
+      tag: "button",
+      attrs: `data-accrual-action="detail:${direction}" data-testid="wallet-rc-${variant}-face" aria-label="${esc(ariaDirection)} · ${amountLabel.replace(":", "")} ${formatRub(summary.confirmedNow)} подтверждено, в ожидании ${formatRub(summary.waiting)}. Открыть детали"`,
+      testPrefix,
+      label: amountLabel,
+      amount: formatAmountNumber(summary.confirmedNow),
+      secondLabel: "в ожидании:",
+      secondAmount: formatAmountNumber(summary.waiting),
+    })}
     ${renderQuickActions(direction, incomingOnly)}
   </div>`;
 }

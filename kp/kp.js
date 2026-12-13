@@ -1,4 +1,6 @@
 const root = document.documentElement;
+const LOC = window.__rcDocParams || location; // во фрейме общего просмотра адрес передан параметрами
+if (/[?&]framed=1(&|$)/.test(LOC.search)) root.classList.add("framed"); // открыт в общем просмотре документов: кнопку PDF даёт просмотр
 const preference = matchMedia("(prefers-color-scheme: dark)");
 const themeButton = document.querySelector("[data-testid=button-theme]");
 let manualTheme = false;
@@ -12,6 +14,8 @@ preference.addEventListener("change", ({ matches }) => { if (!manualTheme) setTh
 themeButton.addEventListener("click", () => { manualTheme = true; setTheme(root.dataset.theme !== "dark"); });
 
 const $ = (s, r = document) => r.querySelector(s);
+// «Скачать PDF» — общий компонент doc-pdf.js: в файл идёт то же, что при печати (только лист расчёта).
+window.rcDocPdf.target = () => { const el = $(".kp-sheet .rt-kp"); if (!el) return null; const no = (el.textContent.match(/№\s*([\wА-Яа-я-]+)/) || [])[1]; return { name: "КП" + (no ? " №" + no : "") }; };
 const view = $("#kp-view");
 const ICON = {
   check: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 9.5"/></svg>',
@@ -19,11 +23,11 @@ const ICON = {
   warn: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4.5M12 17.5v.01"/></svg>',
   down: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>',
 };
-const params = new URLSearchParams(location.search);
+const params = new URLSearchParams(LOC.search);
 const STATES = ["open", "approved", "changes", "old", "expired", "revoked"];
 let state = STATES.includes(params.get("state")) ? params.get("state") : "open";
 let ask = "Хотелось бы уложиться в 1,0 млн ₽ и начать с 15 декабря.";
-let okDate = new URLSearchParams(location.search).get("kind") === "install" ? "10.12.2026" : "08.12.2026";
+let okDate = new URLSearchParams(LOC.search).get("kind") === "install" ? "10.12.2026" : "08.12.2026";
 let err = "";
 let editing = false;
 /* Вариант «Установка дверей»: одна ссылка на весь заказ, стадии переключаются в демо-панели (kp-install.js). */
@@ -54,7 +58,7 @@ function renderInstall() {
   if (stage !== "calc" && state !== "changes") state = "approved";
   if (stage === "calc" && !["open", "approved", "changes"].includes(state)) state = "open";
   $(".kp-demo").innerHTML = IN.demo(stage);
-  history.replaceState(null, "", `?kind=install&stage=${stage}${stage === "calc" ? `&state=${state}` : ""}`);
+  if (!window.__rcDocParams) history.replaceState(null, "", `?kind=install${params.get("dir") ? `&dir=${params.get("dir")}` : ""}&stage=${stage}${stage === "calc" ? `&state=${state}` : ""}`);
   let answer = "";
   if (stage === "calc") {
     if (state === "open") answer = answerOpen("мастер");
@@ -69,18 +73,18 @@ function renderInstall() {
 function render() {
   if (IN) return renderInstall();
   document.querySelectorAll(".kp-demo [data-state]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.state === state)));
-  history.replaceState(null, "", `?state=${state}`);
+  if (!window.__rcDocParams) history.replaceState(null, "", `?state=${state}`);
   const head = `<div class="kp-head"><h1>Коммерческое предложение</h1><p>Вам прислал предложение исполнитель Игорь Волков. Регистрация не нужна: ответить можно прямо здесь.</p></div>`;
   if (state === "revoked") {
     view.innerHTML = `<section class="kp-gone" data-testid="kp-revoked"><h1>Ссылка больше не работает</h1><p>Исполнитель отозвал эту ссылку. Если вы ждали предложение, свяжитесь с ним напрямую и попросите прислать новую ссылку.</p><a class="kp-btn" href="../index.html">На главную RemCard</a></section>`;
     return;
   }
   if (state === "expired") {
-    view.innerHTML = `<section class="kp-gone" data-testid="kp-expired"><h1>Срок действия предложения истёк</h1><p>Предложение действовало до 20.11.2026. Цены и сроки за это время могли измениться. Попросите исполнителя прислать новое.</p><div class="kp-contact"><b>Игорь Волков</b><span>+7 918 222-33-44</span></div></section>`;
+    view.innerHTML = `<section class="kp-gone" data-testid="kp-expired"><h1>Срок действия предложения истёк</h1><p>Предложение действовало до 20.11.2026. Цены и сроки за это время могли измениться. Попросите исполнителя прислать новое.</p><div class="kp-contact"><b>Игорь Волков</b><span>+7 918 222 33 44</span></div></section>`;
     return;
   }
   if (state === "old") {
-    view.innerHTML = `${head}<div class="kp-note" data-testid="kp-old">${ICON.warn}<span><strong>Исполнитель обновил предложение.</strong> Эта версия устарела, ответить на неё нельзя. Откройте ссылку из нового сообщения или попросите исполнителя прислать её ещё раз.<br><small>Исполнитель: Игорь Волков · +7 918 222-33-44</small></span></div><br>${sheet(false, true)}${terms()}`;
+    view.innerHTML = `${head}<div class="kp-note" data-testid="kp-old">${ICON.warn}<span><strong>Исполнитель обновил предложение.</strong> Эта версия устарела, ответить на неё нельзя. Откройте ссылку из нового сообщения или попросите исполнителя прислать её ещё раз.<br><small>Исполнитель: Игорь Волков · +7 918 222 33 44</small></span></div><br>${sheet(false, true)}${terms()}`;
     return;
   }
   let answer = "";
@@ -100,7 +104,7 @@ document.addEventListener("click", (e) => {
   const sg = e.target.closest("[data-stage]"); if (sg) { stage = sg.dataset.stage; if (state === "changes") state = "approved"; err = ""; editing = false; render(); window.scrollTo(0, 0); return; }
   const star = e.target.closest("[data-star]"); if (star) { const keep = $("#kp-review-text")?.value || ""; review.stars = +star.dataset.star; err = ""; render(); $("#kp-review-text").value = keep; return; }
   const st = e.target.closest("[data-state]"); if (st) { state = st.dataset.state; err = ""; editing = false; render(); window.scrollTo(0, 0); return; }
-  if (e.target.closest(".kp-tools [data-act=print]")) { window.print(); return; }
+  const pb = e.target.closest(".kp-tools [data-act=print]"); if (pb) { pb.disabled = true; window.rcDocPdf.run().then(() => { pb.disabled = false; }); return; }
   if (e.target.closest("[data-rt-action=offer-terms]")) { const d = $("#kp-terms"); d.open = true; d.scrollIntoView({ block: "start" }); return; }
   const a = e.target.closest("[data-act]"); if (!a) return;
   if (a.dataset.act === "issue") { issue = true; render(); return; }

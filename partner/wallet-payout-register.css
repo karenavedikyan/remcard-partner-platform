@@ -3,12 +3,6 @@
 .wallet-payout-register p {margin:4px 0 0}
 .wallet-payout-demo {font-size:.78rem;color:var(--pw-muted)}
 .wallet-payout-layout {display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start}
-.wallet-payout-directions.cab-tabs {margin:0}
-.wallet-payout-directions .pw-btn {flex:1 1 0}
-.wallet-payout-card.wallet-rc-card {cursor:default;min-height:154px;max-height:none}
-.wallet-payout-card.wallet-rc-card:hover {transform:none}
-.wallet-payout-card .wallet-rc-card__body {margin-top:1.5rem}
-.wallet-payout-card .wallet-rc-card__label {font-size:.95rem}
 .wallet-payout-register .wallet-payout-list-title {margin:0;font-size:1rem}
 .wallet-payout-partners {display:grid;gap:8px;min-width:0}
 .wallet-payout-list {display:grid;gap:8px}

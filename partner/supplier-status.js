@@ -236,7 +236,7 @@ export function handleSupMeAction(ctx, kind, id, el) {
   if (kind === "sme-back") { SME.page = false; rerender("pc-me-apply"); window.scrollTo({ top: 0 }); return true; }
   if (kind === "sme-example") { const keep = form().consent; SME.form = A.example(); SME.form.consent = keep; rerender("pc-sme-example"); return true; }
   if (kind === "sme-logo") { const f = form(); f.logo = !f.logo; rerender("pc-sme-logo-btn"); return true; }
-  if (kind === "sme-copy-profile") { const f = form(); Object.assign(f, { tName: NAME, tCity: CITY, tPhone: "+7 861 000-00-00", tEmail: "info@example.ru", tAbout: f.tAbout || "" }); config.notify("Скопировано из профиля один раз. Отредактируйте под поставщика: профиль партнёра не изменится."); rerender("pc-sme-copy"); return true; }
+  if (kind === "sme-copy-profile") { const f = form(); Object.assign(f, { tName: NAME, tCity: CITY, tPhone: "+7 861 000 00 00", tEmail: "info@example.ru", tAbout: f.tAbout || "" }); config.notify("Скопировано из профиля один раз. Отредактируйте под поставщика: профиль партнёра не изменится."); rerender("pc-sme-copy"); return true; }
   if (kind === "sme-doc") { const f = form(); f.docs[id] = !f.docs[id]; rerender(`pc-sme-doc-btn-${id}`); return true; }
   if (kind === "sme-draft") { if (!["approved", "partial", "moderation"].includes(SME.st)) SME.st = "draft"; SME.page = false; config.notify("Черновик заявки сохранён."); rerender(); return true; }
   if (kind === "sme-submit") {

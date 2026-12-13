@@ -1024,7 +1024,7 @@
     qsa('[data-ptab]').forEach((b) => b.onclick = () => { ptab.t = b.dataset.ptab; renderApp(); });
     const quote = qs('#sv-quote'); if (quote) quote.onclick = () => toast('Запрос отправлен — мастер ответит в чате');
     const c = qs('#d-contact'); if (c) c.onclick = () => toast('Открываем чат с партнёром (в прототипе — заглушка)');
-    const t = qs('#d-call'); if (t) t.onclick = () => { t.textContent = '+7 (861) 000-00-00'; };
+    const t = qs('#d-call'); if (t) t.onclick = () => { t.textContent = '+7 861 000 00 00'; };
     const ka = qs('#kit-all'); if (ka) ka.onclick = () => {
       const k = C.kits.find((x) => x.id === params.id);
       if (!k || !addKitToCart(k.products, k.services)) return;

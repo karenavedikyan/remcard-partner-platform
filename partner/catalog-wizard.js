@@ -1,5 +1,4 @@
 // Original catalogue form remains authoritative; hidden steps retain their fields.
-import { applySpecialistPreset } from "./specialist-presets.js";
 const steps = [
   ["card", "Карточка"],
   ["directions", "Направления"],
@@ -61,33 +60,7 @@ export function hydrateCatalogWizard(api) {
   actions.className = "row cw-actions";
   actions.innerHTML = `<span class="small">Шаг ${current + 1} из 5</span>${current ? '<button type="button" class="btn" data-cw-move="back">Назад</button>' : ""}${current < 4 ? `<button type="button" class="btn primary" data-cw-move="next">${current === 3 ? "Предпросмотр" : "Далее"}</button>` : ""}`;
   footer.before(actions);
-  form.addEventListener("change", (event) => {
-    if (!event.target.matches("[data-specialist-kind]")) return;
-    api.capture(form);
-    const applied = applySpecialistPreset(state.values, api.dictionary);
-    state.values.specialistNotice = !state.values.specialistKind
-      ? "Категории и этапы можно выбрать вручную."
-      : state.values.specialistKind === "other"
-        ? "Укажите свою специализацию и выберите категории/этапы вручную."
-        : applied
-          ? "Стартовые категории и этапы подставлены. Проверьте и отредактируйте их."
-          : "Текущий выбор сохранён. Чтобы добавить подсказки, откройте стартовый набор.";
-    for (const key of ["specialistKind", "services", "stages"])
-      state.touched[key] = true;
-    api.refresh();
-  });
   form.addEventListener("click", (event) => {
-    if (event.target.closest("[data-specialist-apply]")) {
-      event.preventDefault();
-      event.stopPropagation();
-      api.capture(form);
-      applySpecialistPreset(state.values, api.dictionary, { merge: true });
-      for (const key of ["services", "stages"]) state.touched[key] = true;
-      state.values.specialistNotice =
-        "Стартовый набор добавлен. Уже выбранные категории и этапы сохранены.";
-      api.refresh();
-      return;
-    }
     const button = event.target.closest("[data-cw-step], [data-cw-move]");
     if (!button) return;
     event.preventDefault();

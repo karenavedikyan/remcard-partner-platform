@@ -1,4 +1,5 @@
 // Shared profile/catalogue rules. Normalize harmless formatting, not invalid data.
+import "../phone-format.js?v=1";
 export function normalizeContact(key, value) {
   const text = String(value ?? "").trim();
   if (!text) return "";
@@ -28,9 +29,9 @@ export function normalizeContact(key, value) {
 }
 export function formatPhoneForDisplay(value) {
   const canonical = normalizeContact("contactPhone", value);
-  const match = canonical.match(/^\+7(\d{3})(\d{3})(\d{2})(\d{2})$/);
-  return match
-    ? `+7 (${match[1]}) ${match[2]}-${match[3]}-${match[4]}`
+  // Единый вид номера во всём прототипе: +7 900 000 00 00 (phone-format.js).
+  return /^\+7\d{10}$/.test(canonical)
+    ? window.rcPhone.format(canonical)
     : String(value ?? "");
 }
 export function validContact(key, value) {

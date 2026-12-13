@@ -4,21 +4,9 @@ import {
   validContact,
   contactError,
   formatPhoneForDisplay,
-} from "./contact-validation.js";
-import {
-  navigatorExplanation,
-  addDirection,
-  customDirectionForm,
-} from "./direction-options.js";
-import {
-  stageProposalSection,
-  categoryProposalSection,
-} from "./stage-proposals.js";
-import {
-  specialistPresetSection,
-  applySpecialistPreset,
-  specialistKinds,
-} from "./specialist-presets.js";
+} from "./contact-validation.js?v=ph1";
+import { isOwnPending, OWN_PENDING } from "./direction-options.js";
+import { directionsPickerHtml, directionsChange, directionSets, pathStageIds } from "./work-mode.js?v=wm7";
 const sessions = new Map();
 export function profileHasUnsavedChanges(role) {
   const s = sessions.get(role);
@@ -115,8 +103,6 @@ function session(config) {
       draft,
       step: 0,
       editing: !saved.name,
-      group: role === "specialist" ? "services" : "products",
-      query: "",
       errors: {},
       message: "",
     });
@@ -187,7 +173,7 @@ function selectedChips(s, removable = true) {
       (s.draft[group] || []).map((id) => {
         const item = dict[group].find((x) => x.id === id);
         if (!item) return "";
-        const text = `${group === "products" ? "Товар" : group === "stages" ? "Этап" : "Услуга"}: ${item.label}`;
+        const text = `${group === "products" ? "Товар" : group === "stages" ? "Этап" : "Услуга"}: ${item.label}${isOwnPending(item) ? ` · ${OWN_PENDING}` : ""}`;
         return removable
           ? `<button type="button" class="pw-chip" data-pw-remove="${group}:${id}" aria-label="Убрать ${esc(text)}" data-testid="pw-remove-${group}-${id}">${esc(text)} <span aria-hidden="true">×</span></button>`
           : `<span class="pw-chip pw-static">${esc(text)}</span>`;
@@ -195,68 +181,32 @@ function selectedChips(s, removable = true) {
     )
     .join("");
 }
-function choices(s, group) {
-  const list = s.config.directions[group]
-    .filter((item) =>
-      item.label
-        .toLocaleLowerCase("ru")
-        .includes(s.query.toLocaleLowerCase("ru")),
+/* Товары и услуги выбираются тем же блоком «Путь ремонта», что и при регистрации. Этапы загораются сами. */
+const pathSets = (role) => (role === "specialist" ? ["services"] : directionSets(role));
+function primaryOptions(s) {
+  return `<option value="">Не выделять основное</option>${["products", "services"]
+    .flatMap((g) =>
+      (s.draft[g] || []).map((id) => {
+        const item = s.config.directions[g].find((x) => x.id === id);
+        return item
+          ? `<option value="${g}:${id}" ${s.draft.primary === `${g}:${id}` ? "selected" : ""}>${g === "products" ? "Товар" : "Услуга"}: ${esc(item.label)}</option>`
+          : "";
+      }),
     )
-    .sort(
-      (a, b) =>
-        Number((s.draft[group] || []).includes(b.id)) -
-        Number((s.draft[group] || []).includes(a.id)),
-    );
-  return list.length
-    ? list
-        .map(
-          (item) =>
-            `<label class="pw-choice ${(s.draft[group] || []).includes(item.id) ? "is-selected" : ""}"><input type="checkbox" name="pw-choice" data-pw-group="${group}" value="${esc(item.id)}" ${(s.draft[group] || []).includes(item.id) ? "checked" : ""} data-testid="pw-choice-${group}-${item.id}"><span>${esc(item.label)}</span></label>`,
-        )
-        .join("")
-    : `<p class="pw-empty">Ничего не найдено. Попробуйте другое слово.</p>`;
+    .join("")}`;
 }
 function activity(s) {
-  const groups =
-    s.config.role === "specialist" ? ["services"] : ["products", "services"];
-  if (!groups.includes(s.group)) s.group = groups[0];
-  const picked = selectedChips(s);
-  return `<p class="pw-intro">${s.config.role === "specialist" ? "Выберите работы, которые выполняете. Можно несколько." : "Выберите товары и услуги, которые предлагаете. Можно указать одно направление или оба."}</p>
-    ${s.config.role === "specialist" ? specialistPresetSection(s.draft, s.config.directions, esc) : ""}
-    <section class="direction-selection-summary"><div class="direction-selection-heading"><strong>Уже выбрано</strong>${btn("Добавить / изменить", "edit-directions", "direction-edit-link")}</div>
-    <div class="pw-picked" aria-label="Выбранные направления">${picked || '<span class="pw-muted">Пока ничего не выбрано</span>'}</div>
-    <small>Отмеченные варианты показаны первыми в списке. Нажмите ×, чтобы убрать лишнее, или добавьте другие ниже.</small></section>
-    <p class="pw-muted">${navigatorExplanation}</p>
-    ${s.directionNotice ? `<p class="pw-success" role="status">${esc(s.directionNotice)}</p>` : ""}
-    ${groups.length > 1 ? `<div class="pw-group-tabs" role="group" aria-label="Вид направления">${groups.map((g) => btn(groupNames[g], `group-${g}`, s.group === g ? "active" : "", `aria-pressed="${s.group === g}"`)).join("")}</div>` : ""}
-    <label class="pw-search-label" for="pw-search">Найти направление</label><input type="search" id="pw-search" data-testid="pw-search" value="${esc(s.query)}" placeholder="Например, двери или плитка">
-    <div class="pw-choices" data-pw-choices>${choices(s, s.group)}</div>
-    ${customDirectionForm(s.group, esc, { profile: true })}
-    <details class="pw-optional" ${s.detailsOpen ? "open" : ""}><summary>Этапы ремонта и основное направление <span>необязательно</span></summary>
-      <p class="pw-muted">На каждом этапе ремонта клиент выбирает тех, кто может помочь именно сейчас. Отметьте свои этапы, чтобы появляться среди подходящих партнёров. Можно выбрать несколько и дополнить позже.</p>
-      <div class="pw-stage-list">${s.config.directions.stages.map((item) => `<label class="pw-choice"><input type="checkbox" data-pw-group="stages" value="${esc(item.id)}" ${(s.draft.stages || []).includes(item.id) ? "checked" : ""}><span>${esc(item.label)}</span></label>`).join("")}</div>
-      ${customDirectionForm("stages", esc, { profile: true })}
-      <div class="pw-field"><label for="pw-primary">Основное направление</label><select id="pw-primary" name="primary"><option value="">Не выделять основное</option>${[
-        "products",
-        "services",
-      ]
-        .flatMap((g) =>
-          (s.draft[g] || []).map((id) => {
-            const item = s.config.directions[g].find((x) => x.id === id);
-            return item
-              ? `<option value="${g}:${id}" ${s.draft.primary === `${g}:${id}` ? "selected" : ""}>${g === "products" ? "Товар" : "Услуга"}: ${esc(item.label)}</option>`
-              : "";
-          }),
-        )
-        .join("")}</select></div>
+  const specialist = s.config.role === "specialist";
+  return `<p class="pw-intro">${specialist ? "Отметьте свои специальности. Этапы ремонта загорятся сами." : "Отметьте товары и услуги. Этапы ремонта загорятся сами."}</p>
+    ${directionsPickerHtml({ dirs: s.draft, dictionary: s.config.directions, sets: pathSets(s.config.role), esc, tid: `pw-dirs-${s.config.role}` })}
+    <details class="pw-optional" ${s.draft.primary ? "open" : ""}><summary>Основное направление <span>необязательно</span></summary>
+      <div class="pw-field"><label for="pw-primary">Что показать клиенту первым</label><select id="pw-primary" name="primary">${primaryOptions(s)}</select></div>
     </details>
     <details class="pw-optional pw-deal" ${s.dealOpen || (s.draft.dealServices || []).length ? "open" : ""}><summary>Забота RemCard: предоставляю сервисы <span>необязательно</span></summary>
       <p class="pw-muted">Перевозчики, склады, страховые и банки. Отметьте, что предоставляете, — появитесь в разделе «Забота RemCard» для клиентов и в списке покупок у любого партнёра. Заявки будете получать в разделе «Забота» кабинета.</p>
       <div class="pw-stage-list">${dealServiceOptions.map((item) => `<label class="pw-choice"><input type="checkbox" data-pw-group="dealServices" value="${item.id}" ${(s.draft.dealServices || []).includes(item.id) ? "checked" : ""} data-testid="pw-choice-dealServices-${item.id}"><span>${item.label}</span></label>`).join("")}</div>
       ${(s.draft.dealServices || []).length ? `<div class="pw-field"><label for="pw-deal-terms">Условия коротко</label><input id="pw-deal-terms" name="dealTerms" value="${esc(s.draft.dealTerms || "")}" placeholder="${esc(dealServiceOptions.filter((d) => (s.draft.dealServices || []).includes(d.id)).map((d) => d.hint).join("; "))}"><small>Полные тарифы заполните в кабинете — клиент увидит их в карточке сервиса.</small></div>` : ""}
-    </details>
-    ${categoryProposalSection(esc, `profile-${s.config.role}`, { servicesOnly: s.config.role === "specialist" })}
-    ${stageProposalSection(esc, `profile-${s.config.role}`)}`;
+    </details>`;
 }
 function audience(s) {
   return `<p class="pw-intro">Расскажите, кому вы рекомендуете. Если делитесь лично, канал не нужен.</p>
@@ -265,7 +215,7 @@ function audience(s) {
 }
 function contacts(s) {
   return `<p class="pw-intro">Укажите удобный способ связи. Необязательные поля можно оставить пустыми.</p>
-    <div class="pw-fields pw-two">${field(s, "contactPhone", "Телефон", { type: "tel", placeholder: "+7 (___) ___-__-__", hint: "Можно начать с 8, 7 или ввести 10 цифр. Сохраним через +7. Для связи, не для повторного входа." })}${field(s, "contactEmail", "Email", { type: "email", placeholder: "name@example.ru", hint: "Для письменных предложений." })}</div>
+    <div class="pw-fields pw-two">${field(s, "contactPhone", "Телефон", { type: "tel", placeholder: "+7 ___ ___ __ __", hint: "Можно начать с 8, 7 или ввести 10 цифр. Сохраним как +7 900 000 00 00. Для связи, не для повторного входа." })}${field(s, "contactEmail", "Email", { type: "email", placeholder: "name@example.ru", hint: "Для письменных предложений." })}</div>
     ${
       business(s.config.role)
         ? `<details class="pw-optional" ${s.errors.website || s.errors.telegram ? "open" : ""}><summary>Сайт и Telegram <span>необязательно</span></summary>
@@ -368,7 +318,6 @@ function facts(s, saved = false) {
     ${row(organization(s.config.role) ? "Представитель" : "Имя", d.name)}
     ${s.config.role !== "employee" ? row("Город", d.city) : ""}
     ${row("Телефон", formatPhoneForDisplay(d.contactPhone))}${row("Email", d.contactEmail)}
-    ${s.config.role === "specialist" && d.specialistKind ? row("Роль специалиста", d.specialistKind === "other" ? d.specialistTitle || "Свой вариант" : specialistKinds.find((item) => item.id === d.specialistKind)?.label) : ""}
     ${business(s.config.role) && d.website ? row("Сайт", d.website) : ""}
     ${business(s.config.role) && d.telegram ? row("Telegram", d.telegram) : ""}
     ${s.config.role === "agent" && d.audience ? row("Аудитория", d.audience) : ""}
@@ -507,11 +456,8 @@ export function primeProfileWizardPayCategories(config) {
   s.lastMode = "basics";
   s.payCategoriesTrip = true;
   s.payCategoriesOnly = true;
-  s.group = config.role === "specialist" ? "services" : "products";
-  s.query = "";
   s.errors = {};
   s.message = "";
-  s.detailsOpen = (s.draft.stages || []).length > 0;
   return s;
 }
 
@@ -557,10 +503,6 @@ function capture(s, root) {
           ? normalizeContact(el.name, el.value)
           : el.value;
   });
-  s.detailsOpen =
-    [...root.querySelectorAll(".pw-optional")].find((el) =>
-      el.querySelector(".pw-stage-list") && !el.classList.contains("pw-deal"),
-    )?.open || false;
   s.dealOpen = root.querySelector(".pw-deal")?.open || false;
 }
 function validate(s, step) {
@@ -645,26 +587,9 @@ export function hydrateProfileWizards() {
         const cnt = root.querySelector("[data-pw-count]");
         if (cnt) cnt.textContent = String((s.draft.tagline || "").length);
       }
-      if (event.target.id === "pw-search") {
-        s.query = event.target.value;
-        root.querySelector("[data-pw-choices]").innerHTML = choices(s, s.group);
-      }
     });
     root.addEventListener("change", (event) => {
       const target = event.target;
-      if (target.matches("[data-specialist-kind]")) {
-        capture(s, root);
-        const applied = applySpecialistPreset(s.draft, s.config.directions);
-        s.draft.specialistNotice = !s.draft.specialistKind
-          ? "Категории и этапы можно выбрать вручную."
-          : s.draft.specialistKind === "other"
-            ? "Укажите свою специализацию и выберите категории/этапы вручную."
-            : applied
-              ? "Стартовые категории и этапы подставлены. Проверьте и отредактируйте их."
-              : "Текущий выбор сохранён. Чтобы добавить подсказки, откройте стартовый набор.";
-        paint(s, false);
-        return;
-      }
       if (target.matches("[data-pw-logo-input]")) {
         capture(s, root);
         const f = [...target.files].find((x) => x.type.startsWith("image/"));
@@ -692,6 +617,15 @@ export function hydrateProfileWizards() {
         root.querySelector("[data-pw-preview]").innerHTML = pubPreview(s);
         return;
       }
+      if (target.dataset.wm === "path") {
+        capture(s, root);
+        if (!directionsChange(s.draft, target, s.config.directions)) return;
+        s.draft.stages = pathStageIds(target, s.config.directions);
+        if (s.draft.primary && !["products", "services"].some((g) => (s.draft[g] || []).some((id) => `${g}:${id}` === s.draft.primary))) s.draft.primary = "";
+        const primary = root.querySelector("#pw-primary");
+        if (primary) primary.innerHTML = primaryOptions(s);
+        return;
+      }
       if (!target.dataset.pwGroup) return;
       capture(s, root);
       const group = target.dataset.pwGroup;
@@ -717,56 +651,11 @@ export function hydrateProfileWizards() {
         ?.focus({ preventScroll: true });
     });
     root.addEventListener("click", async (event) => {
-      if (event.target.closest("[data-specialist-apply]")) {
-        event.preventDefault();
-        capture(s, root);
-        applySpecialistPreset(s.draft, s.config.directions, { merge: true });
-        s.draft.specialistNotice =
-          "Стартовый набор добавлен. Уже выбранные категории и этапы сохранены.";
-        paint(s, false);
-        return;
-      }
       const button = event.target.closest("[data-pw-action], [data-pw-remove]");
       if (!button) return;
       event.preventDefault();
       capture(s, root);
       const action = button.dataset.pwAction;
-      if (action === "edit-directions") {
-        s.query = "";
-        const search = root.querySelector("#pw-search");
-        search.value = "";
-        root.querySelector("[data-pw-choices]").innerHTML = choices(s, s.group);
-        if ((s.draft.stages || []).length) {
-          const stages = root
-            .querySelector(".pw-stage-list")
-            ?.closest("details");
-          if (stages) stages.open = s.detailsOpen = true;
-        }
-        search.focus({ preventScroll: true });
-        search.scrollIntoView({ block: "center", behavior: "instant" });
-        return;
-      }
-      if (action === "add-direction") {
-        const group = button.dataset.pwAdd;
-        const input = root.querySelector(`[data-custom-direction="${group}"]`);
-        const result = addDirection(s.config.directions, group, input.value);
-        if (result.error) {
-          root.querySelector(`[data-direction-result="${group}"]`).textContent =
-            result.error;
-          input.focus();
-          return;
-        }
-        s.draft[group] = [
-          ...new Set([...(s.draft[group] || []), result.item.id]),
-        ];
-        s.directionNotice = result.created
-          ? `«${result.item.label}» добавлено и выбрано в макете.`
-          : `«${result.item.label}» уже есть в справочнике и выбрано.`;
-        s.query = "";
-        if (group === "stages") s.detailsOpen = true;
-        paint(s, false);
-        return;
-      }
       if (action === "copy-id") {
         const status = root.querySelector(".pw-copy-status");
         try {
@@ -794,9 +683,6 @@ export function hydrateProfileWizards() {
       } else if (action.startsWith("work-del:")) {
         const id = action.slice(9);
         s.draft.works = (s.draft.works || []).filter((w) => w.id !== id);
-      } else if (action.startsWith("group-")) {
-        s.group = action.slice(6);
-        s.query = "";
       } else if (action === "back") {
         s.step = Math.max(0, s.step - 1);
         s.errors = {};

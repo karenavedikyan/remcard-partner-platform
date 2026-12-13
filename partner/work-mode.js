@@ -1,43 +1,147 @@
-/* Общий выбор «Ремонт под ключ / отдельные виды работ».
-   Один и тот же блок стоит в регистрации специалиста (шаг «Чем вы занимаетесь?») и в профиле («Как вы работаете»). */
+/* Общий выбор «Чем вы занимаетесь?»: «Путь ремонта» (согласовано 13.12.2026).
+   Один и тот же блок стоит в регистрации специалиста (шаг «Чем вы занимаетесь?») и в профиле («Как вы работаете»).
+   Рисует общий компонент role-map.js по справочнику roles-data.js. В профиле хранится прежний формат:
+   услуга «Ремонт под ключ» (специальность «Прораб») и отдельные виды работ. Пункты прежнего списка остаются:
+   если специальность им соответствует (RCRoles.service) — пишется прежний пункт, иначе новый пункт r-NN.
+   Своя специальность = «свой вариант» (direction-options.js): сразу в профиле, «на проверке», заявка администратору. */
 import "../work-mode-core.js";
-import { addDirection } from "./direction-options.js";
+import "../roles-data.js?v=4";
+import "../role-map.js?v=10";
+import { addDirection, isOwnPending, OWN_PENDING, OWN_ADDED_NOTE } from "./direction-options.js";
 export const WM = globalThis.RCWorkMode;
+const R = () => globalThis.RCRoles, MAP = () => globalThis.RCRoleMap;
+const FOREMAN = 7;
 const escDefault = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const label = (dictionary, id) => dictionary.services.find((x) => x.id === id)?.label || "";
-export const emptyWorkMode = () => ({ turnkey: false, kinds: [], kindsOpen: false, q: "", own: "", ownError: "" });
+export const emptyWorkMode = () => ({ turnkey: false, kinds: [], kindsOpen: false });
 export const workModeFrom = (ids) => ({ ...emptyWorkMode(), ...WM.toMode(ids), kindsOpen: WM.kinds(ids).length > 0 });
-export const workModeIds = (m) => WM.fromMode({ turnkey: m.turnkey, kinds: workModeKindsOn(m) ? m.kinds : [] });
-export const workModeKindsOn = (m) => m.kindsOpen ?? m.kinds.length > 0;
-export const workModeValid = (m) => (m.turnkey || workModeKindsOn(m)) && (!workModeKindsOn(m) || m.kinds.length > 0);
-export const workModeError = (m) => (workModeValid(m) ? "" : workModeKindsOn(m) ? "Отметьте хотя бы один вид работ." : "Выберите хотя бы один вариант.");
+export const workModeIds = (m) => WM.fromMode({ turnkey: m.turnkey, kinds: m.kinds });
+export const workModeKindsOn = (m) => m.kinds.length > 0;
+export const workModeValid = (m) => m.turnkey || m.kinds.length > 0;
+export const workModeError = (m) => (workModeValid(m) ? "" : "Выберите хотя бы одну специальность.");
 export function workModeSummary(ids, dictionary, max = 3) { return WM.describe(ids, (id) => label(dictionary, id), max); }
-export function workModeHome(m) { return workModeKindsOn(m) && m.kinds.length ? "календарь заказов" : "проекты и дела на сегодня"; }
-const kindsLabel = (m) => (m.turnkey ? "На какие работы берёте отдельные заказы?" : "Что именно? Можно несколько");
-const kindsList = (dictionary) => dictionary.services.filter((x) => x.id !== WM.TURNKEY);
-const kindShown = (m, x) => { const q = (m.q || "").trim().toLocaleLowerCase("ru"); return !q || x.label.toLocaleLowerCase("ru").includes(q) || m.kinds.includes(x.id); };
-const chipHtml = (m, x, esc) => `<label class="wm-chip" data-wm-chip="${esc(x.id)}" ${kindShown(m, x) ? "" : "hidden"}><input type="checkbox" data-wm="kind" value="${esc(x.id)}" ${m.kinds.includes(x.id) ? "checked" : ""}><span>${esc(x.label)}</span></label>`;
-const resultHtml = (m, dictionary, esc) => { const sum = workModeSummary(workModeIds(m), dictionary, 4); return sum.has ? `<p class="wm-label">Так вас увидят в каталоге клиенты и партнёры</p><strong>${esc(sum.short)}</strong>${sum.extra ? `<span>${esc(sum.extra)}</span>` : ""}<small>Главная в кабинете: ${workModeHome(m)}.</small>` : ""; };
-const fold = (name, open, inner) => `<div class="wm-fold" data-wm-fold="${name}" ${open ? "data-open" : "inert"}><div class="wm-fold-in">${inner}</div></div>`;
-/* Все части блока есть в разметке всегда: при выборе они плавно раскрываются и сворачиваются (workModeSync),
-   экран не перерисовывается и не прыгает. */
+export function workModeHome(m) { return m.kinds.length ? "календарь заказов" : "проекты и дела на сегодня"; }
+
+/* Специальность ↔ пункт профиля. */
+const roleServiceId = (role) => R().service[role] || `r-${role}`;
+const serviceRole = (id) => { const hit = Object.keys(R().service).find((r) => R().service[r] === id); if (hit) return +hit; const m = /^r-(\d+)$/.exec(id); return m && R().roles[+m[1]] ? +m[1] : null; };
+function ensureService(dictionary, role) {
+  const id = roleServiceId(role);
+  if (!dictionary.services.some((x) => x.id === id)) dictionary.services.push({ id, label: R().roles[role][0], role });
+  return id;
+}
+/* Профиль → что отмечено на пути: специальности, свои варианты, пункты прежнего списка без пары на пути. */
+function pathInit(m, dictionary) {
+  const selected = m.turnkey ? [FOREMAN] : [], own = [], extra = [];
+  for (const id of m.kinds) {
+    const role = serviceRole(id), item = dictionary.services.find((x) => x.id === id);
+    if (role != null) selected.push(role);
+    else if (item?.custom) own.push({ name: item.label, stage: item.stage ?? "", pending: isOwnPending(item) });
+    else if (item) extra.push({ id, label: item.label });
+  }
+  return { selected, own, extra };
+}
+/* Путь → профиль. Возвращает true, если свой вариант совпал с пунктом списка и путь нужно пересобрать. */
+function pathApply(m, st, dictionary) {
+  const ids = []; let resync = false;
+  for (const role of st.roles) if (role !== FOREMAN) ids.push(ensureService(dictionary, role));
+  ids.push(...st.extra);
+  for (const o of st.ownItems) {
+    const res = addDirection(dictionary, "services", o.name);
+    if (!res.item) continue;
+    if (res.created && o.stage !== "") res.item.stage = o.stage;
+    if (!res.item.custom) resync = true;
+    ids.push(res.item.id);
+  }
+  m.turnkey = st.roles.includes(FOREMAN); m.kinds = [...new Set(ids)]; m.kindsOpen = m.kinds.length > 0;
+  return resync;
+}
+
+/* Магазин и компания: товары и услуги на том же пути. dirs = { products: [коды], services: [коды] }.
+   Товары — коды справочника товаров (RCRoles.goods), услуги — те же специальности, что у специалиста. */
+function dirsInit(dirs, dictionary) {
+  const selected = [], goods = [], own = [], extra = [];
+  for (const id of dirs.services || []) {
+    const role = serviceRole(id), item = dictionary.services.find((x) => x.id === id);
+    if (role != null) selected.push(role);
+    else if (item?.custom) own.push({ name: item.label, stage: item.stage ?? "", group: "services", pending: isOwnPending(item) });
+    else if (item) extra.push({ id, label: item.label });
+  }
+  for (const id of dirs.products || []) {
+    const item = dictionary.products.find((x) => x.id === id);
+    if (R().goods[id]) goods.push(id);
+    else if (item) own.push({ name: item.label, stage: item.stage ?? "", group: "products", pending: isOwnPending(item) });
+  }
+  return { selected, goods, own, extra };
+}
+function dirsApply(dirs, st, dictionary) {
+  const services = st.roles.map((role) => ensureService(dictionary, role)), products = [...st.goods]; let resync = false;
+  services.push(...st.extra);
+  for (const o of st.ownItems) {
+    const res = addDirection(dictionary, o.group, o.name);
+    if (!res.item) continue;
+    if (res.created && o.stage !== "") res.item.stage = o.stage;
+    if (!res.item.custom) resync = true;
+    (o.group === "products" ? products : services).push(res.item.id);
+  }
+  dirs.products = [...new Set(products)]; dirs.services = [...new Set(services)];
+  return resync;
+}
+/* Магазин начинает с товаров, компания — с услуг. */
+export const directionSets = (role) => (role === "company" ? ["services", "products"] : ["products", "services"]);
+export const DIRECTIONS_ERROR = "Отметьте хотя бы один товар или услугу.";
+
+/* Блок встаёт в разметку строкой, сам себя рисует при появлении на экране. Выбор хранится в mode,
+   поэтому при перерисовке экрана ничего не теряется. */
+const live = new Map();
+class RolePath extends HTMLElement {
+  connectedCallback() {
+    if (this.rcMap) return;
+    const ctx = live.get(this.dataset.tid); if (!ctx) return;
+    this.rcMap = MAP().mount(this, {
+      mode: "pick", exclude: R().business, ...(ctx.dirs ? { sets: ctx.sets, ...dirsInit(ctx.dirs, ctx.dictionary) } : pathInit(ctx.mode, ctx.dictionary)),
+      ownMark: OWN_PENDING, ownNote: OWN_ADDED_NOTE,
+      note: ctx.dirs ? null : (ids) => (ids.includes(FOREMAN) ? "режим: ремонт под ключ" : ""),
+      onChange: () => this.dispatchEvent(new Event("change", { bubbles: true })),
+    });
+  }
+}
+if (!customElements.get("rc-role-path")) customElements.define("rc-role-path", RolePath);
+
 export function workModePickerHtml({ mode: m, dictionary, esc = escDefault, showError = false, tid = "wm" }) {
-  const kindsOn = workModeKindsOn(m);
-  const all = kindsList(dictionary);
-  const works = WM.WORKS.map((id) => label(dictionary, id)).filter(Boolean);
-  const stages = WM.STAGES.map((id) => dictionary.stages.find((x) => x.id === id)?.label).filter(Boolean);
-  const result = resultHtml(m, dictionary, esc);
-  const err = showError ? workModeError(m) : "";
-  return `<div class="wm" data-testid="${tid}-picker">
-    <label class="wm-opt ${m.turnkey ? "is-on" : ""}" data-wm-opt="turnkey"><input type="checkbox" data-wm="turnkey" data-testid="${tid}-turnkey" ${m.turnkey ? "checked" : ""}><span><strong>Ремонт под ключ — от А до Я</strong><small>Веду объект целиком. Все ремонтные работы и этапы отметим за вас.</small></span></label>
-    ${fold("auto", m.turnkey, `<div class="wm-auto" data-testid="${tid}-auto"><p class="wm-label">Отмечено автоматически: ${works.length} работ и ${stages.length} этапов</p><details class="wm-details"><summary>Что входит</summary><div class="wm-tags">${works.map((w) => `<span>${esc(w)}</span>`).join("")}</div><p class="wm-small">Этапы: ${esc(stages.join(", "))}.</p></details><p class="wm-small">Вас найдут по любой из этих работ и на любом этапе. Отмечать их по одной не нужно.</p></div>`)}
-    <label class="wm-opt ${kindsOn ? "is-on" : ""}" data-wm-opt="kinds"><input type="checkbox" data-wm="kindsOn" data-testid="${tid}-kinds" ${kindsOn ? "checked" : ""}><span><strong>Отдельные виды работ</strong><small>Делаю свою часть: например, ставлю двери. Один вид или несколько.</small></span></label>
-    ${fold("kinds", kindsOn, `<div class="wm-kinds" data-testid="${tid}-list"><div class="wm-kinds-head"><p class="wm-label" data-wm-el="kinds-label">${kindsLabel(m)}</p><input type="search" class="wm-search" data-wm="search" value="${esc(m.q || "")}" placeholder="Найти: двери, плитка…" aria-label="Найти вид работ"></div>
-      <div class="wm-chips" data-wm-el="chips">${all.map((x) => chipHtml(m, x, esc)).join("")}</div><p class="wm-small" data-wm-el="none" ${all.some((x) => kindShown(m, x)) ? "hidden" : ""}>Ничего не найдено. Добавьте свой вариант ниже.</p>
-      <div class="wm-own"><input type="text" maxlength="80" data-wm="own" value="${esc(m.own || "")}" placeholder="Свой вариант: например, монтаж перегородок" aria-label="Свой вариант вида работ"><button type="button" class="btn" data-wm="own-add" data-testid="${tid}-own-add">Добавить</button></div><p class="field-error" role="alert" data-wm-el="own-error">${esc(m.ownError || "")}</p></div>`)}
-    ${fold("result", !!result, `<div class="wm-result" data-testid="${tid}-preview" data-wm-el="result" aria-live="polite">${result}</div>`)}
-    <p class="field-error wm-error" role="alert" data-wm-el="error" data-testid="${tid}-error">${esc(err)}</p>
+  live.set(tid, { mode: m, dictionary });
+  return `<div class="wm wm--path" data-testid="${tid}-picker">
+    <rc-role-path data-wm="path" data-tid="${esc(tid)}" data-testid="${tid}-path"></rc-role-path>
+    <p class="field-error wm-error" role="alert" data-wm-el="error" data-testid="${tid}-error">${esc(showError ? workModeError(m) : "")}</p>
   </div>`;
+}
+/* Тот же блок для магазина и компании: вкладки «Товары» и «Услуги». */
+export function directionsPickerHtml({ dirs, dictionary, sets, esc = escDefault, showError = false, tid = "dirs" }) {
+  live.set(tid, { dirs, dictionary, sets });
+  return `<div class="wm wm--path" data-testid="${tid}-picker">
+    <rc-role-path data-wm="path" data-tid="${esc(tid)}" data-testid="${tid}-path"></rc-role-path>
+    <p class="field-error wm-error" role="alert" data-wm-el="error" data-testid="${tid}-error">${esc(showError ? DIRECTIONS_ERROR : "")}</p>
+  </div>`;
+}
+/* Переносит выбор с пути в dirs. Возвращает true, если выбор изменился. */
+export function directionsChange(dirs, el, dictionary) {
+  if (el?.dataset?.wm !== "path" || !el.rcMap) return false;
+  const st = el.rcMap.get(), before = JSON.stringify([dirs.products, dirs.services]);
+  if (dirsApply(dirs, st, dictionary)) { const hit = st.ownItems.map((o) => addDirection(dictionary, o.group, o.name).item).find((x) => x && !x.custom); el.rcMap.update({ ...dirsInit(dirs, dictionary), msg: hit ? `«${hit.label}» уже есть в списке — отметили его.` : "" }); }
+  return before !== JSON.stringify([dirs.products, dirs.services]);
+}
+/* Этапы, которые горят на пути, в кодах справочника этапов. */
+export function pathStageIds(el, dictionary) {
+  const lit = el.rcMap.get().stages.map((n) => `L1-${n}`);
+  return dictionary.stages.map((x) => x.id).filter((id) => lit.includes(id));
+}
+/* Для форм, которые читают значения из полей: переносит выбор с пути и отдаёт товары, услуги и этапы.
+   null - событие пришло не от пути. */
+export function directionsRead(el, dictionary) {
+  const ctx = live.get(el?.dataset?.tid);
+  if (el?.dataset?.wm !== "path" || !el.rcMap || !ctx?.dirs) return null;
+  directionsChange(ctx.dirs, el, dictionary);
+  return { products: [...ctx.dirs.products], services: [...ctx.dirs.services], stages: pathStageIds(el, dictionary) };
 }
 /* Когда часть экрана сворачивается, страница становится короче и браузер сдвигает прокрутку.
    Держим высоту экрана ровно настолько, чтобы элемент под пальцем остался на месте. */
@@ -48,46 +152,17 @@ export function holdPageHeight(el) {
   hold.style.alignContent = "start";
   hold.style.minHeight = `${Math.max(0, hold.getBoundingClientRect().height - slack)}px`;
 }
-/* Обновляет уже нарисованный блок под текущий выбор, не перерисовывая экран: поэтому прокрутка и фокус остаются на месте. */
-export function workModeSync(root, { mode: m, dictionary, esc = escDefault, showError = false }) {
+/* Обновляет подпись об ошибке под блоком. Сам путь не перерисовывается. */
+export function workModeSync(root, { mode: m, showError = false }) {
   const box = root?.matches?.(".wm") ? root : root?.querySelector?.(".wm");
   if (!box) return false;
-  holdPageHeight(box);
-  const el = (name) => box.querySelector(`[data-wm-el="${name}"]`);
-  const setFold = (name, open) => { const f = box.querySelector(`[data-wm-fold="${name}"]`); if (!f) return; f.toggleAttribute("data-open", open); f.toggleAttribute("inert", !open); };
-  const kindsOn = workModeKindsOn(m);
-  const set = (name, checked) => { const o = box.querySelector(`[data-wm-opt="${name}"]`); if (!o) return; o.classList.toggle("is-on", checked); const i = o.querySelector("input"); if (i.checked !== checked) i.checked = checked; };
-  set("turnkey", !!m.turnkey); set("kinds", kindsOn);
-  setFold("auto", !!m.turnkey); setFold("kinds", kindsOn);
-  el("kinds-label").textContent = kindsLabel(m);
-  const chips = el("chips"), all = kindsList(dictionary);
-  for (const x of all) if (!chips.querySelector(`[data-wm-chip="${CSS.escape(x.id)}"]`)) chips.insertAdjacentHTML("beforeend", chipHtml(m, x, esc));
-  let shown = 0;
-  for (const x of all) { const c = chips.querySelector(`[data-wm-chip="${CSS.escape(x.id)}"]`), on = m.kinds.includes(x.id), vis = kindShown(m, x); c.hidden = !vis; if (vis) shown += 1; const i = c.querySelector("input"); if (i.checked !== on) i.checked = on; }
-  el("none").hidden = shown > 0;
-  const search = box.querySelector('[data-wm="search"]'), own = box.querySelector('[data-wm="own"]');
-  if (search.value !== (m.q || "")) search.value = m.q || "";
-  if (own.value !== (m.own || "")) own.value = m.own || "";
-  el("own-error").textContent = m.ownError || "";
-  const result = resultHtml(m, dictionary, esc);
-  if (result) el("result").innerHTML = result;
-  setFold("result", !!result);
-  el("error").textContent = showError ? workModeError(m) : "";
+  box.querySelector('[data-wm-el="error"]').textContent = showError ? workModeError(m) : "";
   return true;
 }
-/* Применяет действие пользователя к черновику выбора. Возвращает true, если экран нужно перерисовать. */
+/* Переносит выбор с пути в черновик. Возвращает true, если выбор изменился. */
 export function workModeChange(m, el, dictionary) {
-  const k = el?.dataset?.wm;
-  if (!k) return false;
-  if (k === "turnkey") { m.turnkey = el.checked; return true; }
-  if (k === "kindsOn") { m.kindsOpen = el.checked; if (!el.checked) { m.q = ""; m.own = ""; m.ownError = ""; } return true; }
-  if (k === "kind") { m.kinds = el.checked ? [...new Set([...m.kinds, el.value])] : m.kinds.filter((x) => x !== el.value); return true; }
-  if (k === "search") { m.q = el.value; return true; }
-  if (k === "own") { m.own = el.value; return false; }
-  if (k === "own-add") {
-    const res = addDirection(dictionary, "services", m.own);
-    if (res.error) { m.ownError = res.error; return true; }
-    m.kinds = [...new Set([...m.kinds, res.item.id])]; m.own = ""; m.ownError = ""; m.q = ""; return true;
-  }
-  return false;
+  if (el?.dataset?.wm !== "path" || !el.rcMap) return false;
+  const st = el.rcMap.get(), before = JSON.stringify([m.turnkey, m.kinds]);
+  if (pathApply(m, st, dictionary)) { const hit = st.ownItems.map((o) => addDirection(dictionary, "services", o.name).item).find((x) => x && !x.custom); el.rcMap.update({ ...pathInit(m, dictionary), msg: hit ? `«${hit.label}» уже есть в списке — отметили его.` : "" }); }
+  return before !== JSON.stringify([m.turnkey, m.kinds]);
 }

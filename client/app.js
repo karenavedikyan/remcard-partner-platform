@@ -183,7 +183,7 @@
   }
   function bindDetail() {
     const c = qs('#d-contact'); if (c) c.onclick = () => toast('Открываем чат с партнёром (в прототипе — заглушка)');
-    const t = qs('#d-call'); if (t) t.onclick = () => { t.textContent = '+7 (861) 000-00-00'; };
+    const t = qs('#d-call'); if (t) t.onclick = () => { t.textContent = '+7 861 000 00 00'; };
     const a = qs('#d-assign'); if (a) a.onclick = () => go('#/navigator');
   }
 
@@ -198,7 +198,7 @@
         <div class="stack"><div><label>Что нужно</label><div class="chips" id="cn-what">${['Весь ремонт под ключ', 'Отдельный этап', 'Проверка сметы', 'Приёмка работ', 'Подбор мастера', ...(window.RC_R(2) ? ['Купить товар за меня'] : [])].map((t, i) => `<button class="chip ${i === 0 ? 'is-on' : ''}" data-what="${t}">${t}</button>`).join('')}</div><p class="xs muted" id="cn-buy" hidden style="margin-top:.5rem">Ремонт не обязателен. Найдём лучшее предложение по цене и качеству, купим и привезём. <a class="link" href="#/care?type=purchase">Подробнее</a></p></div>
           <div class="grid2" id="cn-obj"><div><label>Объект</label><select>${E.objectTypes.map((t) => `<option>${t.full}</option>`).join('')}</select></div><div><label>Площадь, м²</label><input type="number" min="10" placeholder="60"></div></div>
           <div><label id="cn-cl">Комментарий</label><textarea id="cn-comment" placeholder="Сроки, бюджет, пожелания"></textarea></div>
-          <div class="grid2"><div><label>Телефон</label><input placeholder="+7 ___ ___-__-__"></div><div><label>Мессенджер</label><select><option>MAX</option><option>Telegram</option><option>WhatsApp</option><option>Звонок</option></select></div></div>
+          <div class="grid2"><div><label>Телефон</label><input type="tel" inputmode="tel" placeholder="+7 ___ ___ __ __"></div><div><label>Мессенджер</label><select><option>MAX</option><option>Telegram</option><option>WhatsApp</option><option>Звонок</option></select></div></div>
           <button class="btn btn--primary btn--lg" id="cn-send">${icon('send')} Отправить заявку</button><p class="xs">Нажимая кнопку, вы соглашаетесь с обработкой персональных данных.</p></div></div>
     </div></div></section>`;
   }

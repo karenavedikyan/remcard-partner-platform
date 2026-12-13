@@ -1,7 +1,7 @@
 // Synthetic saved profiles for «Кабинет» preview only (in-memory, not real accounts).
 const seededRoles = new Set();
 
-const demoPhone = "+7 918 111-22-33";
+const demoPhone = "+7 918 111 22 33";
 const demoEmail = "partner.demo@example.remcard";
 const demoCity = "Краснодар";
 
@@ -38,7 +38,7 @@ function profileForRole(role) {
       return {
         name: "Игорь Волков · демо",
         city: demoCity,
-        contactPhone: "+7 918 222-33-44",
+        contactPhone: "+7 918 222 33 44",
         contactEmail: "specialist.demo@example.remcard",
         services: ["flooring", "doors", "finishing"],
         stages: ["L1-9", "L1-10"],
@@ -48,7 +48,7 @@ function profileForRole(role) {
       return {
         name: "Мария Козлова · демо",
         city: demoCity,
-        contactPhone: "+7 918 333-44-55",
+        contactPhone: "+7 918 333 44 55",
         contactEmail: "agent.demo@example.remcard",
         channel: "https://t.me/demo_agent_channel",
         products: [],
@@ -59,7 +59,7 @@ function profileForRole(role) {
     case "employee":
       return {
         name: "Алексей Иванов · демо",
-        contactPhone: "+7 918 444-55-66",
+        contactPhone: "+7 918 444 55 66",
         contactEmail: "employee.demo@example.remcard",
       };
     default:

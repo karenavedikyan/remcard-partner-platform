@@ -40,7 +40,7 @@ export function seedMaterialRequests() {
     ["Полы и плинтус", "Плинтус МДФ 80 мм, белый", 46, "м"],
   ].map(([group, name, qty, unit]) => ({ group, name, qty, unit }));
   const o = {
-    id: "zm031", num: "ЗМ-031", kind: "mr", date: "сегодня, 10:20", from: "Игорь Волков", about: "Специалист по ремонту", phone: "+7 918 222-33-44",
+    id: "zm031", num: "ЗМ-031", kind: "mr", date: "сегодня, 10:20", from: "Игорь Волков", about: "Специалист по ремонту", phone: "+7 918 222 33 44",
     object: "Квартира 64 м²", stage: "Чистовая отделка", need: "12.12.2026", get: "delivery", address: "Краснодар, ул. Красная, 176",
     comment: "Нужен счёт на ИП. Подъём на 8 этаж, лифт есть.", rows, items: [], sum: 0, chat: [], unread: 0, edit: false, miss: false,
     history: [["сегодня, 10:20", "Специалист отправил заявку из раздела «Проекты»"]],

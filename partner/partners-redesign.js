@@ -2,10 +2,10 @@
 // Только дизайн: действия, фильтры и данные те же, что в прежней версии макета.
 import { partnerDirections, directionLabel, stageLabel, filterDirectory, partnerWorkMode, workModeFilterLabel, coveredByTurnkey } from "./partner-directory.js?v=wm1";
 import { openAgentPartnersHub, agentPartnersLeadHtml } from "./agent-partners-hub.js";
-import { certificatePolicySnapshot } from "./certificate-policy.js";
+import { certificatePolicySnapshot, ownCertificatePolicy } from "./certificate-policy.js";
 import { directoryDirectionState, directoryCooperationHtml } from "./partnership-directions.js";
 import { cardMeta, trustLineHtml, partnerLogo, profileIcon } from "./partner-profile.js?v=wm1";
-import { invitationSnapshot } from "./invitation-fields.js";
+import { invitationSnapshot, invitationRates, rateLabel } from "./invitation-fields.js";
 
 let api = null; // { E, d, D, r, se, paint }
 let focusOutgoing = false;
@@ -84,12 +84,40 @@ function agentInviteProposal() {
 }
 
 function resetInviteTerms() {
-  Object.assign(inviteDraft, { termsMode: "published", selectedTerms: [], termPercents: {}, partnerAction: "", partnerBenefit: "", ownTerms: "", terms: "" });
+  Object.assign(inviteDraft, { termsMode: "published", selectedTerms: [], termPercents: {}, partnerAction: "", partnerBenefit: "", ownTerms: "", terms: "", rateEdits: {} });
+}
+
+/* Приглашение по ссылке, «Нас рекомендуют»: условия — направления из профиля с процентами.
+   Тот же список и тот же компонент, что в приглашении с витрины; свой вариант идёт с меткой «на проверке». */
+const inviteByRates = () => !isAgentInvite() && inviteDraft.direction !== "out";
+const inviteRateKey = (row) => row.ownId || row.name;
+function inviteRates() {
+  const edits = inviteDraft.rateEdits || {};
+  return (ownCertificatePolicy()?.rates || []).map((row) => ({ ...row, ...(edits[inviteRateKey(row)] || {}) }));
+}
+function readInviteRates(box) {
+  const edits = { ...(inviteDraft.rateEdits || {}) };
+  inviteRates().forEach((row, index) => {
+    const off = !!box.querySelector(`[name="excluded-${index}"]`)?.checked;
+    const value = parseFloat(box.querySelector(`[name="rate-${index}"]`)?.value);
+    edits[inviteRateKey(row)] = { isExcluded: off, rate: off || !Number.isFinite(value) ? row.rate : Math.min(100, Math.max(0, value)) };
+  });
+  inviteDraft.rateEdits = edits;
 }
 
 function updateInviteTerms() {
   const draft = inviteDraft;
   const agent = isAgentInvite();
+  if (inviteByRates()) {
+    const rates = inviteRates();
+    draft.terms = [
+      "Предлагаю рекомендовать товары и услуги друг друга и привлекать новых клиентов, чтобы увеличивать продажи.",
+      rates.length ? `Мои условия за рекомендации:\n${rates.map((row) => `${row.name}: ${row.isExcluded ? "не участвует" : rateLabel(row)}`).join("\n")}\nОбщий процент включает скидку клиенту и бонус партнёру. Это не размер гарантированного вознаграждения.` : "",
+    ].filter(Boolean).join("\n\n");
+    const field = api.se.querySelector('input[name="proposedTerms"]');
+    if (field) field.value = draft.terms;
+    return;
+  }
   let partnerTerms = "";
   if (draft.termsMode === "custom") {
     partnerTerms = [
@@ -117,6 +145,11 @@ function inviteTermsEditor() {
   const partner = invitePartner();
   const terms = invitePublishedTerms();
   const agent = isAgentInvite();
+  if (inviteByRates()) {
+    const rates = inviteRates(), n = rates.length;
+    if (!n) return `<details class="pr-invite-terms" open data-testid="link-invite-terms"><summary>Условия сотрудничества</summary><p class="small" data-testid="link-invite-terms-empty">В профиле не выбраны направления. Выберите, чем вы занимаетесь, — они появятся здесь с процентами.</p></details>`;
+    return `<details class="pr-invite-terms" open data-testid="link-invite-terms"><summary>Условия сотрудничества · ${n} ${plural(n, "направление", "направления", "направлений")}</summary><p class="small">Направления из вашего профиля. Процент — скидка клиенту + бонус партнёру.</p><div data-invite-rates>${invitationRates(rates, "li")}</div><p class="field-error" role="alert" data-invite-rates-error></p></details>`;
+  }
   const custom = draft.termsMode === "custom";
   const selection = terms.length
     ? `<p class="small">Опубликованные демоусловия «${r(partner.name)}». Выберите подходящие категории.</p><div class="pr-published-terms">${terms.map((term, index) => { const on = draft.selectedTerms?.includes(index); const pct = draft.termPercents?.[index] ?? term.limit; return `<div class="pr-term-row"><label><input type="checkbox" data-invite-published="${index}" ${on ? "checked" : ""}><span>${r(term.name)}</span></label>${on ? `<span class="pr-term-percent"><input type="number" min="0" max="100" step="0.5" inputmode="decimal" data-invite-percent="${index}" value="${r(pct)}" aria-label="Процент: ${r(term.name)}">%</span>` : `<span class="small">не участвует</span>`}</div>`; }).join("")}</div><p class="small">Общий процент: скидка клиенту + бонус агенту. Не гарантированный доход.</p>`
@@ -198,6 +231,27 @@ export function initPartnersRedesign(context) {
     }
     if (inviteDraft.step === 3) updateInviteTerms();
     paintPartnerInviteStep();
+  }, true);
+  /* Проценты и «Исключить» в приглашении по ссылке. */
+  const onInviteRates = (event) => {
+    const box = event.target.closest?.("[data-invite-rates]");
+    if (!box) return;
+    readInviteRates(box);
+    const err = box.parentElement.querySelector("[data-invite-rates-error]");
+    if (err) err.textContent = "";
+    updateInviteTerms();
+    markInviteDirty();
+  };
+  document.addEventListener("input", onInviteRates);
+  document.addEventListener("change", onInviteRates);
+  document.addEventListener("submit", (event) => {
+    if (event.target.id !== "link-create-form" || inviteDraft.step !== 3 || !inviteByRates()) return;
+    const rates = inviteRates();
+    if (!rates.length || rates.some((row) => !row.isExcluded)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const err = api.se.querySelector("[data-invite-rates-error]");
+    if (err) { err.textContent = "Оставьте хотя бы одно направление."; err.scrollIntoView({ block: "center" }); }
   }, true);
   document.addEventListener("input", (event) => {
     const termKey = event.target.dataset.inviteTerm;
@@ -421,7 +475,7 @@ export function renderPartnersRedesign(config) {
       ? "Рабочие партнёры организации, не личные партнёры сотрудника. Условия по каждому партнёру открываются в его строке."
       : "Магазины, мастера и компании, с которыми вы обмениваетесь клиентами. Условия по каждому партнёру открываются в его строке.";
   const findCta = isAgentInvite() ? "Найти партнёра" : `${D("user-plus")} Найти партнёра`;
-  const head = `<div class="pr-head" data-testid="${isAgentInvite() ? "agent-partners-hub-shell" : "partners-hub-shell"}"><p class="muted pr-lead">${lead}</p>${config.headActions ?? (canManage ? `<div class="row">${["store","company","specialist"].includes(api.getRole()) ? "" : `<button type="button" class="btn" data-cp-open="${isAgentInvite()?"partner":"settings"}" data-testid="cp-partners-entry">${isAgentInvite()?"Условия партнёров":"Условия сертификатов"}</button>`}${d(findCta, "partner-hub-choose", "primary pr-primary")}</div>` : "")}</div>`;
+  const head = `<div class="pr-head" data-testid="${isAgentInvite() ? "agent-partners-hub-shell" : "partners-hub-shell"}"><p class="muted pr-lead">${lead}</p>${config.headActions ?? (canManage ? `<div class="row">${["store","company","specialist"].includes(api.getRole()) ? "" : `<button type="button" class="btn" data-cp-open="${isAgentInvite()?"partner":"settings"}" data-testid="cp-partners-entry">${isAgentInvite()?"Условия партнёров":"Условия сертификатов"}</button>`}${d(findCta, "partner-hub-choose", "primary pr-primary")}${api.getRole() === "specialist" && !config.employee ? `<button type="button" class="btn pr-send" data-action="action:recommend" data-testid="partners-send-client">${D("ticket-plus")} Создать сертификат</button>` : ""}</div>` : "")}</div>`;
 
   const tile = (count, title, note, target, tone = "") =>
     `<button type="button" class="pr-tile ${tone}" data-action="partner-zone:${target}" aria-label="${r(title.replace(/<[^>]+>/g, ""))}: ${count}"><strong>${count}</strong><span><b>${title}</b><small>${note}</small></span></button>`;
