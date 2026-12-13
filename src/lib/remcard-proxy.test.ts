@@ -912,6 +912,13 @@ describe("remcard proxy transport checks", () => {
     assert.equal(isAllowedProxyRoute("POST", "/api/admin/suppliers/sup-app-1/reject"), true);
     assert.equal(isAllowedProxyRoute("POST", "/api/admin/suppliers/sup-app-1/revoke"), true);
     assert.equal(isAllowedProxyRoute("POST", "/api/admin/suppliers/sup-app-1/restore"), true);
+    assert.equal(isAllowedProxyRoute("GET", "/api/pro/admin/taxonomy-proposals"), true);
+    assert.equal(isAllowedProxyRoute("GET", "/api/pro/admin/taxonomy-proposals/TX-001"), true);
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/admin/taxonomy-proposals/TX-001/decision"),
+      true,
+    );
+    assert.equal(isAllowedProxyRoute("POST", "/api/pro/admin/taxonomy-proposals/TX-001/extra"), false);
     assert.equal(isAllowedProxyRoute("GET", "/api/account/consent"), false);
     assert.equal(isAllowedProxyRoute("GET", "/api/auth/verify-code"), false);
     assert.equal(isAllowedProxyRoute("GET", "/api/auth/logout"), false);

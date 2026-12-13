@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { useProfNotifications } from "@/hooks/useProfNotifications";
+import { profNotificationDisplayText } from "@/lib/prof-notification-display";
 import type { ProfNotificationItem } from "@/lib/prof-notifications";
 import { ProfNotificationRowActions } from "./ProfNotificationRowActions";
 import styles from "./ProfNotifications.module.css";
@@ -44,10 +45,11 @@ function NotificationRow({
   onMarkRead: (id: string) => void;
   onNavigate: () => void;
 }) {
+  const display = profNotificationDisplayText(item);
   return (
     <li className={`${styles.card} ${item.isRead ? "" : styles.cardUnread}`}>
-      <div className={styles.cardTitle}>{item.title}</div>
-      <p className={styles.cardBody}>{item.body}</p>
+      <div className={styles.cardTitle}>{display.title}</div>
+      <p className={styles.cardBody}>{display.body}</p>
       <div className={styles.cardMeta}>{formatWhen(item.createdAt)}</div>
       {item.action.requiresAction && item.action.actionLabel ? (
         <span className={styles.actionTag}>Требует действия · {item.action.actionLabel}</span>

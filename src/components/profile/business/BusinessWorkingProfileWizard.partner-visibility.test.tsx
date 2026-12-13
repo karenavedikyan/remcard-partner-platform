@@ -96,12 +96,14 @@ describe("BusinessWorkingProfileWizard partner visibility", () => {
   beforeEach(() => {
     persist.mockReset();
     persist.mockImplementation(async (profile: ProProfileResponse, draft) => ({
-      ...profile,
-      workingProfile: {
-        ...profile.workingProfile!,
-        partnerSearchOptIn: draft.partnerSearchOptIn,
-        partnerSearchOptInExplicit: true,
-        partnerSearchVisible: draft.partnerSearchOptIn,
+      profile: {
+        ...profile,
+        workingProfile: {
+          ...profile.workingProfile!,
+          partnerSearchOptIn: draft.partnerSearchOptIn,
+          partnerSearchOptInExplicit: true,
+          partnerSearchVisible: draft.partnerSearchOptIn,
+        },
       },
     }));
   });
@@ -121,7 +123,7 @@ describe("BusinessWorkingProfileWizard partner visibility", () => {
       partnerSearchOptIn: false,
       partnerSearchVisible: true,
     });
-    persist.mockResolvedValue(initial);
+    persist.mockResolvedValue({ profile: initial });
     render(
       <BusinessWorkingProfileWizard
         initialProfile={initial} partnerType="STORE" basicsEditable forceEditing forceStep={4}
@@ -156,7 +158,7 @@ describe("BusinessWorkingProfileWizard partner visibility", () => {
         ...initial.workingProfile!, partnerSearchOptInExplicit: true, partnerSearchOptIn: true,
       },
     };
-    persist.mockResolvedValue(refreshed);
+    persist.mockResolvedValue({ profile: refreshed });
     rerender(
       <BusinessWorkingProfileWizard
         initialProfile={refreshed} partnerType="STORE" basicsEditable forceEditing forceStep={4}
@@ -193,7 +195,7 @@ describe("BusinessWorkingProfileWizard partner visibility", () => {
       partnerSearchOptIn: false,
       partnerSearchVisible: false,
     });
-    persist.mockResolvedValue(initial);
+    persist.mockResolvedValue({ profile: initial });
     render(
       <BusinessWorkingProfileWizard
         initialProfile={initial} partnerType="STORE" basicsEditable forceEditing forceStep={4}

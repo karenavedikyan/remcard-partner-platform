@@ -2,8 +2,10 @@
 
 const TRUSTED_PATTERNS: RegExp[] = [
   /^https:\/\/prof\.remcard\.ru\/admin\/moderation\/partners\/[\w-]+$/,
+  /^https:\/\/prof\.remcard\.ru\/admin\/taxonomy(?:\/[\w-]+)?$/,
   /^https:\/\/remcard\.ru\/admin\/users\/[\w-]+$/,
   /^\/admin\/moderation\/partners\/[\w-]+$/,
+  /^\/admin\/taxonomy(?:\/[\w-]+)?$/,
 ];
 
 export function isTrustedAdminNotificationActionUrl(url: string): boolean {

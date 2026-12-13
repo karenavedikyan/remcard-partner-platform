@@ -885,6 +885,15 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
       methods: new Set(["POST"]),
       pattern: /^\/api\/admin\/suppliers\/[\w-]+\/(approve|revise|reject|revoke|restore)$/,
     },
+    { methods: new Set(["GET"]), pattern: /^\/api\/pro\/admin\/taxonomy-proposals$/ },
+    {
+      methods: new Set(["GET"]),
+      pattern: /^\/api\/pro\/admin\/taxonomy-proposals\/[\w-]+$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/admin\/taxonomy-proposals\/[\w-]+\/decision$/,
+    },
     {
       methods: new Set(["GET"]),
       pattern: /^\/api\/catalog\/org\/[\w-]+\/partner-products$/,

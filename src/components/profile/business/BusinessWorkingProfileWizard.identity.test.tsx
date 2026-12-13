@@ -132,8 +132,8 @@ describe("BusinessWorkingProfileWizard identity", () => {
 
   it("ignores stale persist response after identity change", async () => {
     const user = userEvent.setup();
-    let resolvePersist: (value: ProProfileResponse) => void = () => undefined;
-    const persistPromise = new Promise<ProProfileResponse>((resolve) => {
+    let resolvePersist: (value: { profile: ProProfileResponse }) => void = () => undefined;
+    const persistPromise = new Promise<{ profile: ProProfileResponse }>((resolve) => {
       resolvePersist = resolve;
     });
     persist.mockReturnValue(persistPromise);
@@ -163,7 +163,7 @@ describe("BusinessWorkingProfileWizard identity", () => {
       />,
     );
 
-    resolvePersist(first);
+    resolvePersist({ profile: first });
     await waitFor(() => expect(persist).toHaveBeenCalled());
     await waitFor(() => expect(onSaved).not.toHaveBeenCalled());
     expect(screen.getByText(/Second/)).toBeInTheDocument();

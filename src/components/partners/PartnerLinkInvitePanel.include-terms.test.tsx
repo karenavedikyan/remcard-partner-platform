@@ -77,7 +77,7 @@ describe("PartnerLinkInvitePanel include-checkbox terms", () => {
     expect(within(doorsRow).getByLabelText("Процент: Двери")).toBeInTheDocument();
   });
 
-  it("posts isExcluded for a turned-off direction and keeps the review edit links", async () => {
+  it("omits excluded directions from terms and keeps the review edit links", async () => {
     const user = userEvent.setup();
     render(<PartnerLinkInvitePanel meProfile={profile()} wizard />);
     await goToReview();
@@ -90,11 +90,11 @@ describe("PartnerLinkInvitePanel include-checkbox terms", () => {
     await screen.findByTestId("link-invite-created");
 
     const post = fetchMock.mock.calls.find((call) => call[1]?.method === "POST");
-    expect(post?.[1]?.body.terms).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ category: "doors", isExcluded: false }),
-        expect.objectContaining({ category: "flooring", isExcluded: true }),
-      ]),
+    expect(post?.[1]?.body.terms).toEqual([
+      expect.objectContaining({ category: "doors", storePercent: expect.any(Number) }),
+    ]);
+    expect(post?.[1]?.body.terms.some((t: { category: string }) => t.category === "flooring")).toBe(
+      false,
     );
   });
 

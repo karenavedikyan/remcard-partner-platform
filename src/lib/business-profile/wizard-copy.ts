@@ -1,3 +1,7 @@
+import {
+  OWN_DIRECTION_NAVIGATOR_EXPLANATION,
+  OWN_DIRECTION_NAVIGATOR_EXPLANATION_COMPANY,
+} from "@/lib/own-direction-notices";
 import type { BusinessProfilePartnerType } from "./eligibility";
 
 export type BusinessWizardCopy = {
@@ -39,8 +43,7 @@ export function businessWizardCopy(partnerType: BusinessProfilePartnerType): Bus
       directionsStepTitle: "Чем вы занимаетесь?",
       directionsLead:
         "Выберите товары и услуги, которые предлагаете. Можно указать одно направление или оба.",
-      directionsNavigatorNote:
-        "Клиенты в навигаторе ремонта на remcard.ru выбирают партнёров для каждого этапа. Укажите свою специализацию и этапы, на которых вы выполняете работы или предлагаете товары: так клиент сможет найти вас в нужный момент.",
+      directionsNavigatorNote: OWN_DIRECTION_NAVIGATOR_EXPLANATION,
     };
   }
   return {
@@ -62,8 +65,7 @@ export function businessWizardCopy(partnerType: BusinessProfilePartnerType): Bus
     directionsStepTitle: "Чем вы занимаетесь?",
     directionsLead:
       "Выберите товары и услуги, которые предлагаете. Можно указать одно направление или оба.",
-    directionsNavigatorNote:
-      "Клиенты в навигаторе ремонта на remcard.ru выбирают партнёров для каждого этапа. Укажите направления и этапы, на которых вы выполняете работы: так клиент сможет найти вас в нужный момент.",
+    directionsNavigatorNote: OWN_DIRECTION_NAVIGATOR_EXPLANATION_COMPANY,
   };
 }
 

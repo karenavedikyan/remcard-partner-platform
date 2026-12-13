@@ -160,7 +160,7 @@ describe("Navigator PATCH semantics wire contract", () => {
 
   it("permits incremental city-only PATCH without invented marker", async () => {
     const draft = { ...profileDraftFromProfile(current), city: "Сочи" };
-    const result = await persistWorkingProfileDraft(current, draft, {
+    const { profile: result } = await persistWorkingProfileDraft(current, draft, {
       validationIntent: "cabinet",
       validationScope: "basics",
     });

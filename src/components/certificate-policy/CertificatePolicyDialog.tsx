@@ -28,6 +28,8 @@ import { CertificatePolicySettingsForm } from "./CertificatePolicySettingsForm";
 import { CertificatePolicyStats } from "./CertificatePolicyStats";
 import { CertificatePolicyIssuingTerms } from "./CertificatePolicyIssuingTerms";
 import { certificatePolicyIncomingProposalTitle } from "@/lib/certificate-policy/incoming-proposer";
+import { syncOwnRatesIntoTerms } from "@/lib/certificate-policy/sync-own-rates";
+import type { OwnDirection } from "@/lib/types";
 import styles from "./certificate-policy.module.css";
 
 export type CertificatePolicyDialogTab = "settings" | "incoming";
@@ -74,6 +76,7 @@ type Props = {
   onClose: () => void;
   canEditSettings: boolean;
   viewerUserId: string;
+  ownDirections?: OwnDirection[];
   /** Fired after a successful change of effective terms (general save or approved proposal). */
   onEffectiveTermsChanged?: () => void;
 };
@@ -87,6 +90,7 @@ export function CertificatePolicyDialog({
   onClose,
   canEditSettings,
   viewerUserId,
+  ownDirections = [],
   onEffectiveTermsChanged,
 }: Props) {
   const onEffectiveTermsChangedRef = useRef(onEffectiveTermsChanged);
@@ -129,8 +133,18 @@ export function CertificatePolicyDialog({
         setLoadError(res.message);
         return false;
       }
-      setWorkspace(res.workspace);
-      loadedWorkspaceRef.current = res.workspace;
+      const workspace =
+        canEditSettings && ownDirections.length
+          ? {
+              ...res.workspace,
+              general: {
+                ...res.workspace.general,
+                effective: syncOwnRatesIntoTerms(res.workspace.general.effective, ownDirections),
+              },
+            }
+          : res.workspace;
+      setWorkspace(workspace);
+      loadedWorkspaceRef.current = workspace;
       if (opts?.pickDefaultPartner) {
         setPartnerId((prev) => {
           const editable = editableCounterparties(res.workspace);
@@ -140,7 +154,7 @@ export function CertificatePolicyDialog({
       }
       return true;
     },
-    [],
+    [canEditSettings, ownDirections],
   );
 
   const resetSessionState = useCallback(() => {

@@ -2,7 +2,6 @@
  * @vitest-environment jsdom
  */
 import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ProfileEditor } from "./ProfileEditor";
 import { CookieConsentProvider } from "@/contexts/CookieConsentContext";
@@ -55,223 +54,64 @@ vi.mock("@/lib/api-client", () => ({
   },
 }));
 
-vi.mock("./NotificationSettingsPanel", () => ({
-  NotificationSettingsPanel: () => null,
-}));
-vi.mock("./ProfileBranchesSection", () => ({ ProfileBranchesSection: () => null }));
-vi.mock("./ProfileTeamSection", () => ({ ProfileTeamSection: () => null }));
-vi.mock("./specialist/SpecialistProfileSection", () => ({
-  SpecialistProfileSection: () => null,
-}));
-vi.mock("./specialist/SpecialistCatalogSection", () => ({
-  SpecialistCatalogSection: () => null,
-}));
-
-vi.mock("@/lib/specialist-r06/api", () => ({
-  fetchSpecialistR06Status: () =>
-    Promise.resolve({ featureEnabled: false, eligible: false, profileComplete: false }),
-}));
-
-vi.mock("@/lib/agent-profile/api", () => ({
-  fetchAgentProfileStatus: () =>
-    Promise.resolve({ featureEnabled: false, eligible: false, hasAgentActivity: false }),
-}));
-
 vi.mock("./ProfileDirectionsPicker", () => ({
-  ProfileDirectionsPicker: () => <div data-testid="catalog-directions" />,
+  ProfileDirectionsPicker: () => <div data-testid="profile-repair-path-stub" />,
 }));
-
-const qaTaxonomy = {
-  products: [],
-  services: [
-    { kind: "service" as const, id: "renovation", label: "Ремонт под ключ" },
-    { kind: "service" as const, id: "doors", label: "Двери" },
-    { kind: "service" as const, id: "tiles", label: "Плитка" },
-  ],
-  stages: [{ kind: "stage" as const, id: "L1-0", label: "Диагностика" }],
-};
 
 vi.mock("@/lib/partner-taxonomy", () => ({
-  fetchPartnerTaxonomy: vi.fn(async () => qaTaxonomy),
-  fetchPublicPartnerTaxonomy: vi.fn(async () => qaTaxonomy),
-}));
-
-vi.mock("@/lib/taxonomy-proposal-api", () => ({
-  submitTaxonomyProposal: vi.fn().mockResolvedValue({
-    ok: true,
-    created: true,
-    message: "ok",
-    proposal: {
-      id: "p1",
-      kind: "SERVICE",
-      status: "PENDING",
-      originalName: "Монтаж перегородок",
-      createdAt: "2026-01-01T00:00:00Z",
-    },
+  fetchPartnerTaxonomy: vi.fn().mockResolvedValue({
+    products: [],
+    services: [{ kind: "service", id: "doors", label: "Двери" }],
+    stages: [],
+    path: { stages: [], blocks: [] },
   }),
 }));
 
-const cabinetAccess = ownerProfileCabinetAccess();
-
-const masterInitial: ProProfileResponse = {
-  organization: null,
-  programs: [],
-  workingProfile: {
-    productCategoryIds: [],
-    serviceSpecializationIds: [],
-    navigatorStageIds: [],
-    primaryDirection: null,
-    effectiveProductCategoryIds: [],
-    effectiveServiceSpecializationIds: [],
-    effectiveNavigatorStageIds: [],
-    partnerSearchVisible: false,
-    partnerSearchOptIn: false,
-    partnerSearchOptInExplicit: false,
-    workingProductDirectionsTouched: false,
-    workingServiceDirectionsTouched: false,
-    workingNavigatorStagesTouched: false,
-    partnerWorkMode: null,
-    areas: [],
-    partnershipContactName: null,
-    partnershipContactPhone: null,
-    partnershipContactEmail: null,
-  },
-  user: {
-    id: "u1",
-    publicId: "RC1",
-    displayName: "Иван",
-    city: "Москва",
-    specializations: [],
-    role: "PRO",
-    partnerType: "MASTER",
-    description: null,
-    catalogStatus: "PENDING",
-    isPublic: false,
-    rejectionReason: null,
-    badges: [],
-    photoUrl: null,
-    storeCategories: [],
-    areas: [],
-    website: null,
-    telegram: null,
-    whatsapp: null,
-    instagram: null,
-    vk: null,
-    max: null,
-    yandex: null,
-    publicEmail: null,
-    publicPhone: null,
-    showFullName: false,
-  },
-};
-
-function chipInput(listTestId: string, id: string) {
-  const list = screen.getByTestId(listTestId);
-  const chip = list.querySelector(`[data-wm-chip="${id}"] input`);
-  if (!chip) throw new Error(`chip ${id} not found`);
-  return chip as HTMLInputElement;
+function masterProfile(): ProProfileResponse {
+  return {
+    organization: null,
+    programs: [],
+    user: {
+      id: "u1",
+      publicId: "RC1",
+      displayName: "Мастер",
+      city: "Казань",
+      specializations: [],
+      role: "PRO",
+      partnerType: "MASTER",
+      description: null,
+      catalogStatus: "DRAFT",
+      isPublic: false,
+      rejectionReason: null,
+      catalogDraftPending: false,
+      areas: [],
+      partnerActivities: [],
+    },
+    workingProfile: {
+      effectiveServiceSpecializationIds: [],
+      effectiveProductCategoryIds: [],
+      effectiveNavigatorStageIds: [],
+    },
+    catalogPublication: null,
+  } as ProProfileResponse;
 }
 
-async function renderMasterBasics() {
-  render(
-    <CookieConsentProvider>
-      <ProfileEditor cabinetAccess={cabinetAccess} initial={masterInitial} section="basics" />
-    </CookieConsentProvider>,
-  );
-  await waitFor(() => expect(screen.getByTestId("profile-wm-picker")).toBeInTheDocument());
-}
-
-describe("ProfileEditor work mode (real WorkModePicker)", () => {
+describe("ProfileEditor specialist directions", () => {
   beforeEach(() => {
     mockSearchParams = new URLSearchParams("section=basics");
     pushMock.mockReset();
-    vi.spyOn(window, "confirm").mockReturnValue(true);
   });
 
-  it("opens separate works and shows kind list", async () => {
-    const user = userEvent.setup();
-    await renderMasterBasics();
-    await user.click(screen.getByTestId("profile-wm-kinds"));
-    expect(screen.getByTestId("profile-wm-kinds")).toBeChecked();
-    expect(screen.getByTestId("profile-wm-kinds-fold")).toHaveAttribute("data-open");
-    expect(screen.getByTestId("profile-wm-list")).toBeVisible();
-  });
-
-  it("keeps search when selecting a chip", async () => {
-    const user = userEvent.setup();
-    await renderMasterBasics();
-    await user.click(screen.getByTestId("profile-wm-kinds"));
-    const search = screen.getByRole("searchbox", { name: /найти вид работ/i });
-    await user.type(search, "двер");
-    await user.click(chipInput("profile-wm-list", "doors"));
-    expect(chipInput("profile-wm-list", "doors")).toBeChecked();
-    expect(screen.getByTestId("profile-wm-kinds-fold")).toHaveAttribute("data-open");
-    expect(search).toHaveValue("двер");
-  });
-
-  it("combines turnkey with explicit kinds", async () => {
-    const user = userEvent.setup();
-    await renderMasterBasics();
-    await user.click(screen.getByTestId("profile-wm-turnkey"));
-    await user.click(screen.getByTestId("profile-wm-kinds"));
-    await user.click(chipInput("profile-wm-list", "tiles"));
-    expect(screen.getByTestId("profile-wm-turnkey")).toBeChecked();
-    expect(screen.getByTestId("profile-wm-kinds")).toBeChecked();
-    expect(chipInput("profile-wm-list", "tiles")).toBeChecked();
-  });
-
-  it("restores chip selection when reopening collapsed kinds section", async () => {
-    const user = userEvent.setup();
-    await renderMasterBasics();
-    await user.click(screen.getByTestId("profile-wm-turnkey"));
-    await user.click(screen.getByTestId("profile-wm-kinds"));
-    await user.click(chipInput("profile-wm-list", "doors"));
-    await user.click(screen.getByTestId("profile-wm-kinds"));
-    expect(screen.getByTestId("profile-wm-kinds")).not.toBeChecked();
-    await user.click(screen.getByTestId("profile-wm-kinds"));
-    expect(chipInput("profile-wm-list", "doors")).toBeChecked();
-    expect(screen.getByTestId("profile-wm-turnkey")).toBeChecked();
-  });
-
-  it("blocks save with single picker error when kinds section is open and empty", async () => {
-    const user = userEvent.setup();
-    await renderMasterBasics();
-    await user.click(screen.getByTestId("profile-wm-kinds"));
-    await user.click(screen.getByRole("button", { name: /сохранить основные данные/i }));
-    expect(await screen.findByTestId("profile-wm-error")).toHaveTextContent(
-      /отметьте хотя бы один вид работ/i,
+  it("renders repair-path picker stub for MASTER on basics", async () => {
+    render(
+      <CookieConsentProvider>
+        <ProfileEditor
+          initial={masterProfile()}
+          cabinetAccess={ownerProfileCabinetAccess()}
+          initialSpecialistR06Gate={{ featureEnabled: true, eligible: true }}
+        />
+      </CookieConsentProvider>,
     );
-  });
-
-  it("adds unknown custom work as pending chip and submits proposal in profile", async () => {
-    const user = userEvent.setup();
-    const { submitTaxonomyProposal } = await import("@/lib/taxonomy-proposal-api");
-    await renderMasterBasics();
-    await user.click(screen.getByTestId("profile-wm-kinds"));
-    await user.type(
-      screen.getByRole("textbox", { name: /свой вариант вида работ/i }),
-      "Монтаж перегородок",
-    );
-    await user.click(screen.getByTestId("profile-wm-own-add"));
-    expect(screen.getByTestId("profile-wm-chip-pending-badge")).toHaveTextContent(
-      "на проверке",
-    );
-    await waitFor(() => expect(submitTaxonomyProposal).toHaveBeenCalled());
-  });
-
-  it("adds custom label and keeps it after another control click", async () => {
-    const user = userEvent.setup();
-    await renderMasterBasics();
-    await user.click(screen.getByTestId("profile-wm-kinds"));
-    await user.type(
-      screen.getByRole("textbox", { name: /свой вариант вида работ/i }),
-      "двери",
-    );
-    await user.click(screen.getByTestId("profile-wm-own-add"));
-    expect(chipInput("profile-wm-list", "doors")).toBeChecked();
-    await user.click(screen.getByTestId("profile-wm-turnkey"));
-    await user.click(screen.getByTestId("profile-wm-turnkey"));
-    expect(chipInput("profile-wm-list", "doors")).toBeChecked();
-    expect(screen.getByTestId("profile-wm-kinds")).toBeChecked();
+    await waitFor(() => expect(screen.getByTestId("profile-repair-path-stub")).toBeInTheDocument());
   });
 });

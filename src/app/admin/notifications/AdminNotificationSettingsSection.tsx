@@ -356,6 +356,15 @@ export function AdminNotificationSettingsSection({
           />
           <span>Активность партнёров</span>
         </label>
+        <label className={styles.checkRow}>
+          <input
+            type="checkbox"
+            checked={form.taxonomy}
+            onChange={(e) => setForm({ ...form, taxonomy: e.target.checked })}
+            data-testid="admin-notify-taxonomy"
+          />
+          <span>Заявки в справочник</span>
+        </label>
         <p className={styles.hint}>
           «Активность» — первый принятый визит в партнёрский кабинет за календарный день (Europe/Moscow), только при
           согласии на аналитику; не каждая страница и не чаще одного уведомления на партнёра в день.

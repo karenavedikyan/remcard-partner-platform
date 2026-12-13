@@ -20,17 +20,13 @@ import {
   specialistSpecializationSummary,
 } from "@/lib/specialist-r06/display-labels";
 import { AgentPhoneField, type AgentPhoneFieldHandle } from "@/components/profile/agent/AgentPhoneField";
-import {
-  WorkModePicker,
-  type WorkModePickerHandle,
-} from "@/components/work-mode/WorkModePicker";
+import { ProfileDirectionsPicker } from "@/components/profile/ProfileDirectionsPicker";
 import { fetchPartnerTaxonomy } from "@/lib/partner-taxonomy";
-import type { PartnerTaxonomyResponse } from "@/lib/types";
 import {
-  workModeCatalogSummary,
-  workModeDraftFromServiceIds,
-  workModeValidateDraft,
-} from "@/lib/work-mode-picker";
+  repairPathSelectionFromDraft,
+  repairPathSelectionTotal,
+} from "@/lib/repair-path/selection";
+import type { PartnerTaxonomyResponse } from "@/lib/types";
 import type { ProProfileResponse } from "@/lib/types";
 import styles from "../agent/AgentProfileWizard.module.css";
 import stepStyles from "./SpecialistWorkingProfileWizard.module.css";
@@ -164,20 +160,20 @@ export function SpecialistWorkingProfileWizard({
   } | null>(null);
   const [saving, setSaving] = useState(false);
   const [partnerTaxonomy, setPartnerTaxonomy] = useState<PartnerTaxonomyResponse | null>(null);
-  const [workModeShowValidation, setWorkModeShowValidation] = useState(false);
-  const workModeRef = useRef<WorkModePickerHandle>(null);
+  const [directionsShowValidation, setDirectionsShowValidation] = useState(false);
 
-  const validateWorkModeForWizard = useCallback(
-    (pickerOnScreen: boolean) => {
-      if (pickerOnScreen && workModeRef.current) {
-        return workModeRef.current.validate();
-      }
-      return workModeValidateDraft(
-        workModeDraftFromServiceIds(draft.serviceSpecializationIds ?? []),
-      );
-    },
-    [draft.serviceSpecializationIds],
-  );
+  const validateDirectionsForWizard = useCallback(() => {
+    const selection = repairPathSelectionFromDraft({
+      productCategoryIds: [],
+      serviceSpecializationIds: draft.serviceSpecializationIds ?? [],
+      ownDirections: draft.ownDirections ?? [],
+    });
+    const valid = repairPathSelectionTotal(selection) > 0;
+    return {
+      valid,
+      error: valid ? "" : "Выберите хотя бы одну специальность.",
+    };
+  }, [draft.ownDirections, draft.serviceSpecializationIds]);
   const phoneRef = useRef<AgentPhoneFieldHandle>(null);
   const profileRef = useRef<ProProfileResponse | null>(null);
   const [partnerLogoUrl, setPartnerLogoUrl] = useState("");
@@ -365,16 +361,16 @@ export function SpecialistWorkingProfileWizard({
       return;
     }
     if (step === 1) {
-      const validation = validateWorkModeForWizard(true);
+      const validation = validateDirectionsForWizard();
       if (!validation.valid) {
-        setWorkModeShowValidation(true);
+        setDirectionsShowValidation(true);
         setBanner({
           kind: "error",
           text: validation.error,
         });
         return;
       }
-      setWorkModeShowValidation(false);
+      setDirectionsShowValidation(false);
       await persist(2, draft);
       return;
     }
@@ -398,9 +394,9 @@ export function SpecialistWorkingProfileWizard({
       return;
     }
     {
-      const validation = validateWorkModeForWizard(false);
+      const validation = validateDirectionsForWizard();
       if (!validation.valid) {
-        setWorkModeShowValidation(true);
+        setDirectionsShowValidation(true);
         setBanner({
           kind: "error",
           text: validation.error,
@@ -827,26 +823,43 @@ export function SpecialistWorkingProfileWizard({
                     выбрать оба варианта.
                   </p>
                   {partnerTaxonomy ? (
-                    <WorkModePicker
-                      ref={workModeRef}
-                      taxonomy={partnerTaxonomy}
-                      disabled={saving}
-                      showValidation={workModeShowValidation}
-                      testIdPrefix="sp-wm"
-                      holdHeightRootRef={stepCardRef}
-                      proposalSubmitMode="immediate"
-                      onValidityChange={(valid) => {
-                        if (valid) setWorkModeShowValidation(false);
-                      }}
-                      serviceSpecializationIds={draft.serviceSpecializationIds ?? []}
-                      onChange={(ids) =>
-                        setDraft((d) => ({
-                          ...d,
-                          serviceSpecializationIds: ids,
-                          productCategoryIds: [],
-                        }))
-                      }
-                    />
+                    <>
+                      <ProfileDirectionsPicker
+                        disabled={saving}
+                        specialistMode
+                        tileLayout
+                        omitLead
+                        omitNavigatorStagesAndPrimary
+                        partnerType="MASTER"
+                        testIdPrefix="pw-dirs-specialist-path"
+                        loadTaxonomy={async () => partnerTaxonomy}
+                        productCategoryIds={[]}
+                        serviceSpecializationIds={draft.serviceSpecializationIds ?? []}
+                        navigatorStageIds={draft.navigatorStageIds ?? []}
+                        ownDirections={draft.ownDirections ?? []}
+                        primaryDirection={null}
+                        onChangeProducts={() => {}}
+                        onChangeServices={(ids) =>
+                          setDraft((d) => ({
+                            ...d,
+                            serviceSpecializationIds: ids,
+                            productCategoryIds: [],
+                          }))
+                        }
+                        onChangeStages={(ids) =>
+                          setDraft((d) => ({ ...d, navigatorStageIds: ids }))
+                        }
+                        onChangePrimary={() => {}}
+                        onChangeOwnDirections={(ownDirections) =>
+                          setDraft((d) => ({ ...d, ownDirections }))
+                        }
+                      />
+                      {directionsShowValidation ? (
+                        <p className={styles.intro} role="alert">
+                          Выберите хотя бы одну специальность.
+                        </p>
+                      ) : null}
+                    </>
                   ) : (
                     <p className={styles.intro}>Загружаем справочник работ…</p>
                   )}
@@ -1023,15 +1036,7 @@ export function SpecialistWorkingProfileWizard({
                 <div className={stepStyles.reviewDirections}>
                   <strong>Как вы работаете</strong>
                   <div className={stepStyles.reviewChipRow}>
-                    {draft.serviceSpecializationIds?.length && partnerTaxonomy ? (
-                      <span className={stepStyles.reviewChip}>
-                        {workModeCatalogSummary(
-                          draft.serviceSpecializationIds,
-                          partnerTaxonomy,
-                          6,
-                        ).short || specialistIdListDisplay(draft.serviceSpecializationIds)}
-                      </span>
-                    ) : draft.serviceSpecializationIds?.length ? (
+                    {draft.serviceSpecializationIds?.length ? (
                       <span className={stepStyles.reviewChip}>
                         {specialistIdListDisplay(draft.serviceSpecializationIds)}
                       </span>

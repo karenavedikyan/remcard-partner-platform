@@ -1,4 +1,4 @@
-import type { WorkModeUiSnapshot } from "@/lib/work-mode-picker";
+import type { OwnDirection } from "@/lib/types";
 
 /** Registration entry kinds (specialist = MASTER in backend). */
 export type RegistrationKind =
@@ -46,8 +46,9 @@ export type RegistrationDraftFields = {
   productCategoryIds?: string[];
   /** Working-profile service specializations; persisted after join finish. */
   serviceSpecializationIds?: string[];
-  /** Состояние WorkModePicker (kindsOpen, pending proposals) — не выводится из ids. */
-  workModeUiSnapshot?: WorkModeUiSnapshot;
+  /** Derived navigator stages + custom labels from repair-path picker. */
+  navigatorStageIds?: string[];
+  ownDirections?: OwnDirection[];
 };
 
 export type RegistrationDraft = {

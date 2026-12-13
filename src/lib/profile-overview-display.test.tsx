@@ -7,6 +7,7 @@ import {
   savedWorkingProfileTitle,
 } from "./profile-overview-display";
 import { isOrganizationStaffEmployee } from "./profile-staff-cabinet";
+import { QA_REPAIR_PATH_TAXONOMY } from "@/test-data/repair-path/partner-taxonomy-fixture";
 import type { ProProfileResponse } from "@/lib/types";
 
 describe("profile-overview-display", () => {
@@ -84,6 +85,133 @@ describe("profile-overview-display", () => {
       },
     };
     expect(savedWorkingProfileReadyLabel(incomplete).ready).toBe(false);
+  });
+
+  it("returns no overview direction labels for working profile until taxonomy loads", () => {
+    const profile: ProProfileResponse = {
+      organization: null,
+      programs: [],
+      workingProfile: {
+        productCategoryIds: [],
+        serviceSpecializationIds: ["electrical"],
+        navigatorStageIds: [],
+        primaryDirection: null,
+        effectiveProductCategoryIds: [],
+        effectiveServiceSpecializationIds: ["electrical"],
+        effectiveNavigatorStageIds: [],
+        partnerSearchVisible: false,
+        partnerSearchOptIn: false,
+        partnerSearchOptInExplicit: false,
+        workingDirectionsTouched: true,
+        partnerWorkMode: "BOTH",
+        areas: [],
+        partnershipContactName: null,
+        partnershipContactPhone: null,
+        partnershipContactEmail: null,
+      },
+      user: {
+        id: "u-pre",
+        publicId: "RC-P",
+        displayName: "Мастер",
+        city: "Москва",
+        specializations: [],
+        role: "PRO",
+        partnerType: "MASTER",
+        description: null,
+        catalogStatus: "DRAFT",
+        isPublic: false,
+        rejectionReason: null,
+        badges: [],
+        photoUrl: null,
+        storeCategories: [],
+        areas: [],
+        website: null,
+        telegram: null,
+        whatsapp: null,
+        instagram: null,
+        vk: null,
+        max: null,
+        yandex: null,
+        publicEmail: null,
+        publicPhone: null,
+        showFullName: false,
+      },
+    };
+    expect(savedDirectionLabels(profile)).toEqual([]);
+    expect(savedDirectionLabels(profile, null)).toEqual([]);
+  });
+
+  it("uses partner-taxonomy labels and pending own names in overview", () => {
+    const profile: ProProfileResponse = {
+      organization: null,
+      programs: [],
+      ownDirections: [
+        {
+          id: "own-x",
+          kind: "SERVICE",
+          name: "Монтаж купелей",
+          status: "pending",
+          stageId: null,
+        },
+      ],
+      workingProfile: {
+        productCategoryIds: [],
+        serviceSpecializationIds: ["electrical", "own-x", "own-8370afd6-0dfa-403f-87df-23dc40806137"],
+        navigatorStageIds: [],
+        primaryDirection: null,
+        effectiveProductCategoryIds: [],
+        effectiveServiceSpecializationIds: [
+          "electrical",
+          "own-x",
+          "own-8370afd6-0dfa-403f-87df-23dc40806137",
+        ],
+        effectiveNavigatorStageIds: [],
+        partnerSearchVisible: false,
+        partnerSearchOptIn: false,
+        partnerSearchOptInExplicit: false,
+        workingDirectionsTouched: true,
+        partnerWorkMode: "BOTH",
+        areas: [],
+        partnershipContactName: null,
+        partnershipContactPhone: null,
+        partnershipContactEmail: null,
+      },
+      user: {
+        id: "u-tax",
+        publicId: "RC-T",
+        displayName: "Мастер",
+        city: "Москва",
+        specializations: [],
+        role: "PRO",
+        partnerType: "MASTER",
+        description: null,
+        catalogStatus: "DRAFT",
+        isPublic: false,
+        rejectionReason: null,
+        badges: [],
+        photoUrl: null,
+        storeCategories: [],
+        areas: [],
+        website: null,
+        telegram: null,
+        whatsapp: null,
+        instagram: null,
+        vk: null,
+        max: null,
+        yandex: null,
+        publicEmail: null,
+        publicPhone: null,
+        showFullName: false,
+      },
+    };
+    const labels = savedDirectionLabels(profile, QA_REPAIR_PATH_TAXONOMY);
+    expect(labels).toEqual([
+      "Услуга: Электрик",
+      "Услуга: Монтаж бассейнов и купелей",
+      "Услуга: Монтаж купелей · на проверке",
+    ]);
+    expect(labels.join(" ")).not.toMatch(/own-/);
+    expect(labels.join(" ")).not.toContain("Категория");
   });
 
   it("labels MASTER trade and L1 ids in Russian", () => {

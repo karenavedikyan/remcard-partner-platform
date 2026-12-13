@@ -67,9 +67,6 @@ vi.mock("./ProfileSessionActions", () => ({ ProfileSessionActions: () => null })
 vi.mock("./ProfileDirectionsPicker", () => ({
   ProfileDirectionsPicker: () => <div data-testid="profile-directions-picker" />,
 }));
-vi.mock("@/components/work-mode/WorkModePicker", () => ({
-  WorkModePicker: () => <div data-testid="work-mode-picker" />,
-}));
 vi.mock("@/lib/partner-taxonomy", () => ({
   fetchPartnerTaxonomy: vi.fn().mockResolvedValue({ products: [], services: [], stages: [] }),
 }));

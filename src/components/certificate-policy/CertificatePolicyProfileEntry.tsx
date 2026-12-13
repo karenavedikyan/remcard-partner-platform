@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { fetchCertificatePolicyWorkspace } from "@/lib/certificate-policy/api";
+import type { OwnDirection, WorkingProfileDto } from "@/lib/types";
 import { formatValidityDays } from "@/lib/partner-directions/direction";
 import { Panel } from "@/components/ui/Panel";
 import { Button } from "@/components/ui/Button";
@@ -10,6 +11,8 @@ import styles from "./certificate-policy.module.css";
 
 type Props = {
   viewerUserId: string;
+  workingProfile?: WorkingProfileDto | null;
+  ownDirections?: OwnDirection[];
   /** Owner STORE/COMPANY/MASTER — settings tab; AGENT sees incoming-only. */
   canEditSettings: boolean;
   /** employee hides entry entirely */
@@ -21,6 +24,8 @@ type Props = {
 
 export function CertificatePolicyProfileEntry({
   viewerUserId,
+  workingProfile = null,
+  ownDirections = [],
   canEditSettings,
   hidden = false,
   showSummary = false,
@@ -50,6 +55,7 @@ export function CertificatePolicyProfileEntry({
       onClose={() => setOpen(false)}
       canEditSettings={canEditSettings}
       viewerUserId={viewerUserId}
+      ownDirections={ownDirections}
       onEffectiveTermsChanged={onEffectiveTermsChanged}
       initialTab={canEditSettings ? "settings" : "incoming"}
     />

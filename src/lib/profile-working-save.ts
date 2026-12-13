@@ -4,6 +4,12 @@ import { profileDraftFromProfile } from "@/lib/profile-draft-sync";
 import type { ProfileDraft } from "@/lib/profile-save";
 import type { ProProfileResponse } from "@/lib/types";
 import {
+  mergeProfileAfterOwnMatched,
+  ownMatchedSaveNotice,
+  ownDirectionsFromProfile,
+  pickOwnMatchedFromWire,
+} from "@/lib/own-directions";
+import {
   buildWorkingProfilePatchBody,
   type WorkingProfileValidationIntent,
   type WorkingProfileValidationScope,
@@ -18,11 +24,23 @@ export type WorkingProfileValidationContext = {
   validationScope?: WorkingProfileValidationScope;
 };
 
+export type WorkingProfilePersistOutcome = {
+  profile: ProProfileResponse;
+  /** Proto notice when PATCH matched a custom direction to catalog. */
+  notice?: string;
+};
+
+export function profileDraftHasWorkingDirections(draft: ProfileDraft): boolean {
+  return (
+    draft.productCategoryIds.length > 0 ||
+    draft.serviceSpecializationIds.length > 0 ||
+    (draft.ownDirections?.length ?? 0) > 0
+  );
+}
+
 function workingDirectionsRegressed(saved: ProfileDraft, draft: ProfileDraft): boolean {
-  const savedHad =
-    saved.productCategoryIds.length > 0 || saved.serviceSpecializationIds.length > 0;
-  const draftHas =
-    draft.productCategoryIds.length > 0 || draft.serviceSpecializationIds.length > 0;
+  const savedHad = profileDraftHasWorkingDirections(saved);
+  const draftHas = profileDraftHasWorkingDirections(draft);
   return savedHad && !draftHas;
 }
 
@@ -59,8 +77,7 @@ export function validateWorkingProfileDraft(
   ) {
     return "Укажите название организации (минимум 2 символа).";
   }
-  const hasDirections =
-    draft.productCategoryIds.length > 0 || draft.serviceSpecializationIds.length > 0;
+  const hasDirections = profileDraftHasWorkingDirections(draft);
   const intent: WorkingProfileValidationIntent = context?.validationIntent ?? "activation";
   if (
     draft.partnerSearchOptIn &&
@@ -178,11 +195,37 @@ async function persistOrganizationFromDraft(
   }
 }
 
+function hydrateProfileFromPatchWire(
+  base: ProProfileResponse,
+  patchWire: Record<string, unknown>,
+): ProProfileResponse {
+  let next = { ...base };
+  const matched = pickOwnMatchedFromWire(patchWire);
+  if (matched.length) {
+    next = mergeProfileAfterOwnMatched(next, matched);
+  }
+  if (Array.isArray(patchWire.ownDirections)) {
+    next = { ...next, ownDirections: ownDirectionsFromProfile({ ...next, ownDirections: patchWire.ownDirections as ProProfileResponse["ownDirections"] }) };
+  }
+  const wp = patchWire.workingProfile;
+  if (wp && typeof wp === "object") {
+    const w = wp as ProProfileResponse["workingProfile"];
+    next = {
+      ...next,
+      workingProfile: {
+        ...(next.workingProfile ?? (w as NonNullable<typeof w>)),
+        ...w,
+      },
+    };
+  }
+  return next;
+}
+
 export async function persistWorkingProfileDraft(
   profile: ProProfileResponse,
   draft: ProfileDraft,
   options: WorkingSaveOptions = {},
-): Promise<ProProfileResponse> {
+): Promise<WorkingProfilePersistOutcome> {
   const validationError = validateWorkingProfileDraft(draft, {
     profile,
     partnerSearchTouched: options.partnerSearchTouched,
@@ -206,12 +249,18 @@ export async function persistWorkingProfileDraft(
   }
 
   const patchBody = buildWorkingProfilePatchBody(profile, draft, options);
+  let ownMatchedNotice: string | undefined;
 
   if (Object.keys(patchBody).length > 0) {
-    await remcardFetch<{ user: ProProfileResponse["user"] }>("/api/pro/profile", {
+    const patchWire = await remcardFetch<Record<string, unknown>>("/api/pro/profile", {
       method: "PATCH",
       body: patchBody,
     });
+    const matched = pickOwnMatchedFromWire(patchWire);
+    if (matched.length) {
+      ownMatchedNotice = ownMatchedSaveNotice(matched);
+    }
+    profile = hydrateProfileFromPatchWire(profile, patchWire);
   }
 
   if (needsOrg && !orgBeforeProfile) {
@@ -219,9 +268,16 @@ export async function persistWorkingProfileDraft(
   }
 
   let refreshed = await remcardFetch<ProProfileResponse>("/api/pro/profile", { method: "GET" });
+  const matchedOnGet = pickOwnMatchedFromWire(refreshed as unknown as Record<string, unknown>);
+  if (matchedOnGet.length) {
+    refreshed = mergeProfileAfterOwnMatched(refreshed, matchedOnGet);
+    ownMatchedNotice = ownMatchedNotice ?? ownMatchedSaveNotice(matchedOnGet);
+  }
   refreshed = await persistPartnerPublicLogoIfDirty(refreshed, draft.catalogImageUrl);
-  return {
+  const profileOut: ProProfileResponse = {
     ...refreshed,
     user: { ...refreshed.user, displayName: trimmedName },
+    ownDirections: ownDirectionsFromProfile(refreshed),
   };
+  return { profile: profileOut, notice: ownMatchedNotice };
 }

@@ -5,7 +5,8 @@ import { AgentPartnersHub } from "./AgentPartnersHub";
 
 const api = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock("@/lib/api-client", () => ({ remcardFetch: api, RemcardApiError: class extends Error {} }));
 vi.mock("@/lib/config", () => ({ getAppUrl: () => "http://127.0.0.1:4312" }));
@@ -41,8 +42,14 @@ beforeEach(() => {
   );
 });
 async function openLink() {
-  fireEvent.click(screen.getByRole("button", { name: "Найти партнёра", exact: true }));
-  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /Ещё не в RemCard/ }));
+  const findCta =
+    (await screen.findByTestId("partners-overview-cta-find").catch(() => null)) ??
+    (await screen.findByTestId("partners-onboarding-cta-find"));
+  fireEvent.click(findCta);
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: /Ещё не в RemCard Пригласить по ссылке/ }),
+  );
   await screen.findByTestId("agent-discussion-invite-wizard");
 }
 function renderHub() {

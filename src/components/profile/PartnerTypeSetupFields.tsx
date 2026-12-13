@@ -112,10 +112,16 @@ export function PartnerTypeSetupFields({
             navigatorStageIds={[]}
             primaryDirection={null}
             specialistMode={targetKind === "specialist"}
-            businessTabbedPick={showOrg}
             omitLead
             omitNavigatorStagesAndPrimary
-            partnerTypeSetupPick
+            partnerType={
+              targetKind === "specialist"
+                ? "MASTER"
+                : targetKind === "company"
+                  ? "COMPANY"
+                  : "STORE"
+            }
+            testIdPrefix="partner-type-dirs-path"
             disabled={disabled}
             tileLayout={targetKind === "specialist"}
             onChangeProducts={(ids) => onChange({ ...value, productCategoryIds: ids })}

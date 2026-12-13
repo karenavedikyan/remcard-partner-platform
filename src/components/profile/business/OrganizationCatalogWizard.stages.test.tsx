@@ -15,8 +15,16 @@ vi.mock("@/lib/partner-taxonomy", () => ({
     products: [{ kind: "product", id: "doors", label: "Двери" }],
     services: [{ kind: "service", id: "doors", label: "Монтаж дверей" }],
     stages: [{ kind: "stage", id: "L1-7", label: "⚡ Инженерия" }],
+    path: { stages: [], blocks: [] },
   })),
 }));
+
+vi.mock("@/components/repair-path/DirectionsRepairPathField", async () => {
+  const { MockDirectionsRepairPathField } = await import(
+    "@/test-utils/mock-directions-repair-path-field"
+  );
+  return { DirectionsRepairPathField: MockDirectionsRepairPathField };
+});
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
@@ -140,7 +148,7 @@ function WizardHarness(props: { partnerType: "STORE" | "COMPANY" }) {
 }
 
 describe("OrganizationCatalogWizard business catalog stages", () => {
-  it("shows stage checkbox and advances step 2 when product and stage selected", async () => {
+  it("shows repair-path directions and advances when direction selected", async () => {
     const ui = userEvent.setup();
     render(<WizardHarness partnerType="STORE" />);
 

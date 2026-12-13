@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RemcardApiError } from "@/lib/api-client";
+import { workingProfileSaveErrorMessage } from "@/lib/working-profile-save-error";
 import { useScrollMessageIntoView, useScrollToStepTop } from "@/hooks/useScrollToStepTop";
 import {
   buildBusinessDirectionLabelMap,
@@ -22,6 +23,7 @@ import type { ProfileDraft } from "@/lib/profile-save";
 import { formatAreasForTextField, parseAreasFromText } from "@/lib/profile-working-areas";
 import {
   persistWorkingProfileDraft,
+  profileDraftHasWorkingDirections,
   validateWorkingProfileDraft,
   workingProfileCabinetReady,
 } from "@/lib/profile-working-save";
@@ -30,7 +32,7 @@ import type {
   WorkingProfileValidationScope,
   WorkingSaveOptions,
 } from "@/lib/working-profile-patch";
-import type { ProProfileResponse } from "@/lib/types";
+import type { PartnerTaxonomyResponse, ProProfileResponse } from "@/lib/types";
 import { ProfileDirectionsPicker } from "@/components/profile/ProfileDirectionsPicker";
 import { BusinessWorkingProfileFacts } from "./BusinessWorkingProfileFacts";
 import { AgentPhoneField, type AgentPhoneFieldHandle } from "@/components/profile/agent/AgentPhoneField";
@@ -113,6 +115,7 @@ export function BusinessWorkingProfileWizard({
   useScrollToStepTop(stepCardRef, step);
   useScrollMessageIntoView(bannerRef, banner);
   const [saving, setSaving] = useState(false);
+  const [partnerTaxonomy, setPartnerTaxonomy] = useState<PartnerTaxonomyResponse | null>(null);
   const [directionLabelByKey, setDirectionLabelByKey] = useState<Map<string, string>>(
     () => new Map(),
   );
@@ -122,10 +125,14 @@ export function BusinessWorkingProfileWizard({
     void fetchPartnerTaxonomy()
       .then((data) => {
         if (cancelled) return;
+        setPartnerTaxonomy(data);
         setDirectionLabelByKey(buildBusinessDirectionLabelMap(data));
       })
       .catch(() => {
-        if (!cancelled) setDirectionLabelByKey(new Map());
+        if (!cancelled) {
+          setPartnerTaxonomy(null);
+          setDirectionLabelByKey(new Map());
+        }
       });
     return () => {
       cancelled = true;
@@ -215,11 +222,18 @@ export function BusinessWorkingProfileWizard({
     setSaving(true);
     setBanner(null);
     try {
-      const refreshed = await persistWorkingProfileDraft(profileRef.current, nextDraft, saveOptions);
+      const { profile: refreshed, notice } = await persistWorkingProfileDraft(
+        profileRef.current,
+        nextDraft,
+        saveOptions,
+      );
       if (!persistStillCurrent(generationAtStart, requestId)) {
         return false;
       }
       profileRef.current = refreshed;
+      if (notice) {
+        setBanner({ kind: "success", text: notice });
+      }
       const synced = profileDraftFromProfile(refreshed);
       setDraft(synced);
       setSavedSnapshot(synced);
@@ -232,7 +246,7 @@ export function BusinessWorkingProfileWizard({
       }
       setBanner({
         kind: "error",
-        text: e instanceof RemcardApiError ? e.message : "Не удалось сохранить профиль.",
+        text: workingProfileSaveErrorMessage(e, "Не удалось сохранить профиль."),
       });
       return false;
     } finally {
@@ -283,7 +297,7 @@ export function BusinessWorkingProfileWizard({
       return;
     }
     if (step === 1) {
-      if (next.productCategoryIds.length === 0 && next.serviceSpecializationIds.length === 0) {
+      if (!profileDraftHasWorkingDirections(next)) {
         setBanner({
           kind: "error",
           text: "Заполните направления работы в профиле",
@@ -355,6 +369,8 @@ export function BusinessWorkingProfileWizard({
           <BusinessWorkingProfileFacts
             draft={savedSnapshot}
             copy={copy}
+            profile={initialProfile}
+            taxonomy={partnerTaxonomy}
             labelByKey={directionLabelByKey}
             areasText={areasText}
             testId="business-summary-facts"
@@ -557,14 +573,14 @@ export function BusinessWorkingProfileWizard({
                 <p className={stepStyles.specializationLead}>{copy.directionsLead}</p>
                 <ProfileDirectionsPicker
                   tileLayout
-                  businessTabbedPick
                   omitLead
                   afterSelectionNote={copy.directionsNavigatorNote}
-                  collapseAdvancedDirections
-                  presentationVariant="default"
+                  partnerType={partnerType}
+                  testIdPrefix={`pw-dirs-${publicRole}-path`}
                   productCategoryIds={draft.productCategoryIds}
                   serviceSpecializationIds={draft.serviceSpecializationIds}
                   navigatorStageIds={draft.navigatorStageIds}
+                  ownDirections={draft.ownDirections ?? []}
                   primaryDirection={draft.primaryDirection}
                   onChangeProducts={(ids) => setDraft((d) => ({ ...d, productCategoryIds: ids }))}
                   onChangeServices={(ids) =>
@@ -572,6 +588,9 @@ export function BusinessWorkingProfileWizard({
                   }
                   onChangeStages={(ids) => setDraft((d) => ({ ...d, navigatorStageIds: ids }))}
                   onChangePrimary={(dir) => setDraft((d) => ({ ...d, primaryDirection: dir }))}
+                  onChangeOwnDirections={(ownDirections) =>
+                    setDraft((d) => ({ ...d, ownDirections }))
+                  }
                 />
               </div>
             ) : null}
@@ -696,6 +715,8 @@ export function BusinessWorkingProfileWizard({
                 <BusinessWorkingProfileFacts
                   draft={workingDraft}
                   copy={copy}
+                  profile={initialProfile}
+                  taxonomy={partnerTaxonomy}
                   labelByKey={directionLabelByKey}
                   areasText={areasText}
                 />

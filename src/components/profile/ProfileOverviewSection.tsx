@@ -12,7 +12,7 @@ import {
   isTrustedOrgWorkplaceOverview,
   overviewRoleLabel,
   savedCity,
-  savedDirectionLabels,
+  savedDirectionOverviewEntries,
   savedRepresentativeName,
   savedWorkingProfileReadyLabel,
   savedWorkingProfileTitle,
@@ -25,7 +25,8 @@ import {
   staffPositionLabel,
   staffWorkingBranchLine,
 } from "@/lib/profile-staff-cabinet";
-import type { ProProfileResponse } from "@/lib/types";
+import { fetchPartnerTaxonomy } from "@/lib/partner-taxonomy";
+import type { PartnerTaxonomyResponse, ProProfileResponse } from "@/lib/types";
 import { CATALOG_STATUS_LABELS } from "@/lib/partnership-labels";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
@@ -82,6 +83,25 @@ export function ProfileOverviewSection({
   const [overviewForbidden, setOverviewForbidden] = useState(false);
   const [overviewError, setOverviewError] = useState("");
   const [soloEmployees, setSoloEmployees] = useState<SoloEmployeesState>({ status: "idle" });
+  const [taxonomy, setTaxonomy] = useState<PartnerTaxonomyResponse | null>(null);
+  const [taxonomyLoadSettled, setTaxonomyLoadSettled] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchPartnerTaxonomy()
+      .then((data) => {
+        if (!cancelled) setTaxonomy(data);
+      })
+      .catch(() => {
+        if (!cancelled) setTaxonomy(null);
+      })
+      .finally(() => {
+        if (!cancelled) setTaxonomyLoadSettled(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const isStaffEmployee =
     trustedWorkplaceOverview || isOrganizationStaffEmployee(profile, proContext);
@@ -183,7 +203,10 @@ export function ProfileOverviewSection({
 
   const title = savedWorkingProfileTitle(profile, proContext, orgStaffWorkplacePartnerType);
   const ready = savedWorkingProfileReadyLabel(profile, proContext, orgStaffWorkplacePartnerType);
-  const directions = savedDirectionLabels(profile);
+  const directionEntries = useMemo(
+    () => savedDirectionOverviewEntries(profile, taxonomy),
+    [profile, taxonomy],
+  );
   const catalogStatus = effectiveCatalogStatus(profile);
   const catalogLabel = CATALOG_STATUS_LABELS[catalogStatus] ?? catalogStatus;
   const published = isPubliclyVisible(profile);
@@ -353,13 +376,13 @@ export function ProfileOverviewSection({
               <div>
                 <dt>Направления</dt>
                 <dd>
-                  {directions.length ? (
+                  {directionEntries.length ? (
                     <ul className={styles.chips}>
-                      {directions.map((label) => (
-                        <li key={label}>{label}</li>
+                      {directionEntries.map((entry) => (
+                        <li key={entry.id}>{entry.label}</li>
                       ))}
                     </ul>
-                  ) : (
+                  ) : profile.workingProfile && !taxonomyLoadSettled ? null : (
                     "Пока не указаны"
                   )}
                 </dd>

@@ -130,7 +130,7 @@ describe("organization website/telegram working save", () => {
       website: "https://shop.example",
       telegram: "@shop",
     };
-    const refreshed = await persistWorkingProfileDraft(initial, draft);
+    const { profile: refreshed } = await persistWorkingProfileDraft(initial, draft);
     expect(orgWebsite).toBe("https://shop.example");
     expect(orgTelegram).toBe("@shop");
     const hydrated = profileDraftFromProfile(refreshed);
@@ -160,7 +160,7 @@ describe("organization website/telegram working save", () => {
     });
 
     const draft = { ...baseDraft(initial), website: "", telegram: "" };
-    const refreshed = await persistWorkingProfileDraft(initial, draft);
+    const { profile: refreshed } = await persistWorkingProfileDraft(initial, draft);
     expect(profileDraftFromProfile(refreshed).website).toBe("");
     expect(profileDraftFromProfile(refreshed).telegram).toBe("");
   });

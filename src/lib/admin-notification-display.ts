@@ -4,6 +4,8 @@ const KIND_LABELS: Record<string, string> = {
   "admin.new_client": "Новый клиент",
   "admin.new_partner": "Новый партнёр",
   "admin.partner_activity": "Активность партнёра",
+  "admin.taxonomy": "Заявка в справочник",
+  "admin.taxonomy_application": "Заявка в справочник",
 };
 
 const TYPE_LABELS: Record<string, string> = {
@@ -13,6 +15,8 @@ const TYPE_LABELS: Record<string, string> = {
   new_client: "Новый клиент",
   new_partner: "Новый партнёр",
   partner_activity: "Активность партнёра",
+  TAXONOMY_APPLICATION: "Заявка в справочник",
+  taxonomy_application: "Заявка в справочник",
 };
 
 function metaKind(meta: unknown): string | null {

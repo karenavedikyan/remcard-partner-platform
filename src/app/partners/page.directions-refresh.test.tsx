@@ -7,7 +7,11 @@ const upstream = vi.hoisted(() => ({ calls: [] as string[], responses: new Map<s
 const sessionUser = vi.hoisted(() => ({ value: null as unknown }));
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ cookie: "sid=synthetic" }) }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/partners",
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
+}));
 vi.mock("@/lib/session", () => ({ requireProPageUser: async () => sessionUser.value }));
 vi.mock("@/components/layout/CabinetShell", () => ({
   CabinetShell: ({ children }: { children: ReactNode }) => <main>{children}</main>,
@@ -220,7 +224,7 @@ describe("partners list refreshes visible terms after policy consent", () => {
 
     await userEvent.click(screen.getByTestId("partner-direction-tab-incoming"));
     const incomingBlock = (await screen.findAllByTestId("partner-row-terms-preview"))[0]!;
-    expect(incomingBlock.textContent).toBe("Двери 10%");
+    expect(incomingBlock.textContent?.replace(/\s+/g, "").trim()).toBe("Двери10%");
     expect(world.incoming).toEqual({ rate: 10, days: 45, purchases: 3 });
   });
 

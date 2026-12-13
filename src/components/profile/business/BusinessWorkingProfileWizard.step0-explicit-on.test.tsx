@@ -87,7 +87,7 @@ function legacyExplicitOnProfile(partnerType: "STORE" | "COMPANY"): ProProfileRe
 describe("BusinessWorkingProfileWizard step 0 explicit ON legacy", () => {
   beforeEach(() => {
     persist.mockReset();
-    persist.mockImplementation(async (profile: ProProfileResponse) => profile);
+    persist.mockImplementation(async (profile: ProProfileResponse) => ({ profile }));
   });
 
   it.each(["STORE", "COMPANY"] as const)(
@@ -118,7 +118,7 @@ describe("BusinessWorkingProfileWizard step 0 explicit ON legacy", () => {
 
   it("STORE step 3 final save succeeds for untouched legacy explicit ON without categories", async () => {
     const user = userEvent.setup();
-    persist.mockResolvedValue(legacyExplicitOnProfile("STORE"));
+    persist.mockResolvedValue({ profile: legacyExplicitOnProfile("STORE") });
     render(
       <BusinessWorkingProfileWizard
         initialProfile={legacyExplicitOnProfile("STORE")}

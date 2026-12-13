@@ -2,7 +2,7 @@ import { RemcardApiError, remcardFetch } from "@/lib/api-client";
 import type { PartnerPublicTerms } from "@/lib/partner-public-profile/fields";
 import { saveDisplayNameViaAuthMe } from "@/lib/onboarding-save";
 import { catalogEntityForProfile } from "@/lib/profile-catalog-state";
-import type { ProProfileResponse } from "@/lib/types";
+import type { OwnDirection, ProProfileResponse } from "@/lib/types";
 
 export type ProfileDraft = {
   displayName: string;
@@ -27,6 +27,7 @@ export type ProfileDraft = {
   productCategoryIds: string[];
   serviceSpecializationIds: string[];
   navigatorStageIds: string[];
+  ownDirections?: OwnDirection[];
   primaryDirection: { kind: "product" | "service"; id: string } | null;
   partnerSearchOptIn: boolean;
   partnerWorkMode: string;

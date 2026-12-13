@@ -11,6 +11,10 @@ import type { ProProfileResponse } from "@/lib/types";
 import { RemcardApiError, remcardFetch } from "@/lib/api-client";
 import { EMPLOYEES_OVERVIEW_FIXTURE } from "@/lib/employees-overview-types";
 
+vi.mock("@/lib/partner-taxonomy", () => ({
+  fetchPartnerTaxonomy: vi.fn(async () => null),
+}));
+
 vi.mock("@/lib/api-client", () => ({
   remcardFetch: vi.fn(),
   RemcardApiError: class RemcardApiError extends Error {

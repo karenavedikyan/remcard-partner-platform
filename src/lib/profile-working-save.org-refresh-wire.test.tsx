@@ -145,7 +145,7 @@ describe("persistWorkingProfileDraft org-only wire refresh", () => {
       ...profileDraftFromProfile(current),
       organizationName: "Магазин Оптовик",
     };
-    const result = await persistWorkingProfileDraft(current, draft, {
+    const { profile: result } = await persistWorkingProfileDraft(current, draft, {
       validationIntent: "cabinet",
       validationScope: "basics",
     });
@@ -175,7 +175,7 @@ describe("persistWorkingProfileDraft org-only wire refresh", () => {
       displayName: "Алексей",
       city: "Краснодар",
     };
-    const result = await persistWorkingProfileDraft(current, draft, {
+    const { profile: result } = await persistWorkingProfileDraft(current, draft, {
       validationIntent: "cabinet",
       validationScope: "basics",
     });

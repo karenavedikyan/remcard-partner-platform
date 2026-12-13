@@ -9,7 +9,14 @@ import {
 describe("notification-settings-ui", () => {
   it("turning off both channels sets explicit empty list", () => {
     let ui = setChannelEnabled(
-      { leads: true, bonuses: true, moderation: true, channels: [], channelsExplicit: false },
+      {
+        leads: true,
+        bonuses: true,
+        moderation: true,
+        workingDirections: true,
+        channels: [],
+        channelsExplicit: false,
+      },
       "telegram",
       false,
     );
@@ -22,6 +29,7 @@ describe("notification-settings-ui", () => {
       leads: true,
       bonuses: true,
       moderation: true,
+      workingDirections: true,
       channels: [],
       channelsExplicit: true,
     });
@@ -32,6 +40,7 @@ describe("notification-settings-ui", () => {
       leads: true,
       bonuses: true,
       moderation: true,
+      workingDirections: true,
       channels: [] as string[],
       channelsExplicit: false,
     };

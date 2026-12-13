@@ -94,8 +94,8 @@ describe("BusinessWorkingProfileWizard persist lifecycle", () => {
 
   it("clears saving from stale user so second context can edit", async () => {
     const user = userEvent.setup();
-    let resolveFirst: (value: ProProfileResponse) => void = () => undefined;
-    const firstPromise = new Promise<ProProfileResponse>((resolve) => {
+    let resolveFirst: (value: { profile: ProProfileResponse }) => void = () => undefined;
+    const firstPromise = new Promise<{ profile: ProProfileResponse }>((resolve) => {
       resolveFirst = resolve;
     });
     persist.mockReturnValueOnce(firstPromise);
@@ -117,7 +117,7 @@ describe("BusinessWorkingProfileWizard persist lifecycle", () => {
     const editBtn = screen.getByTestId("business-profile-edit-button");
     await waitFor(() => expect(editBtn).not.toBeDisabled());
 
-    resolveFirst(first);
+    resolveFirst({ profile: first });
     await waitFor(() => expect(persist).toHaveBeenCalled());
     expect(editBtn).not.toBeDisabled();
   });
@@ -125,7 +125,7 @@ describe("BusinessWorkingProfileWizard persist lifecycle", () => {
   it("does not show stale error banner on new identity after rejected persist", async () => {
     const user = userEvent.setup();
     let rejectFirst: (reason: unknown) => void = () => undefined;
-    const firstPromise = new Promise<ProProfileResponse>((_, reject) => {
+    const firstPromise = new Promise<{ profile: ProProfileResponse }>((_, reject) => {
       rejectFirst = reject;
     });
     persist.mockReturnValueOnce(firstPromise);
@@ -153,8 +153,8 @@ describe("BusinessWorkingProfileWizard persist lifecycle", () => {
 
   it("does not call onWorkingProfileSaved after unmount when persist completes", async () => {
     const user = userEvent.setup();
-    let resolvePersist: (value: ProProfileResponse) => void = () => undefined;
-    const pending = new Promise<ProProfileResponse>((resolve) => {
+    let resolvePersist: (value: { profile: ProProfileResponse }) => void = () => undefined;
+    const pending = new Promise<{ profile: ProProfileResponse }>((resolve) => {
       resolvePersist = resolve;
     });
     persist.mockReturnValue(pending);
@@ -175,22 +175,22 @@ describe("BusinessWorkingProfileWizard persist lifecycle", () => {
     await user.click(screen.getByRole("button", { name: /Сохранить/i }));
 
     unmount();
-    resolvePersist(profile);
+    resolvePersist({ profile });
     await waitFor(() => expect(persist).toHaveBeenCalled());
     expect(onSaved).not.toHaveBeenCalled();
   });
 
   it("stale persist completion does not interrupt newer save after identity handoff", async () => {
     const user = userEvent.setup();
-    let resolveSlow: (value: ProProfileResponse) => void = () => undefined;
-    const slow = new Promise<ProProfileResponse>((resolve) => {
+    let resolveSlow: (value: { profile: ProProfileResponse }) => void = () => undefined;
+    const slow = new Promise<{ profile: ProProfileResponse }>((resolve) => {
       resolveSlow = resolve;
     });
     const first = companyProfile("user-a", "Actor A", "Краснодар");
     const second = companyProfile("user-b", "Actor B", "Сочи");
     const onSaved = vi.fn();
 
-    persist.mockReturnValueOnce(slow).mockResolvedValueOnce(second);
+    persist.mockReturnValueOnce(slow).mockResolvedValueOnce({ profile: second });
 
     const { rerender } = render(
       <BusinessWorkingProfileWizard
@@ -218,7 +218,7 @@ describe("BusinessWorkingProfileWizard persist lifecycle", () => {
 
     await waitFor(() => expect(persist).toHaveBeenCalledTimes(2));
 
-    resolveSlow(first);
+    resolveSlow({ profile: first });
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
     expect(onSaved).toHaveBeenCalledWith(
       expect.objectContaining({ user: expect.objectContaining({ id: "user-b" }) }),

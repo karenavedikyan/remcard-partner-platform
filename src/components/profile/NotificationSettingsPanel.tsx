@@ -232,6 +232,20 @@ export function NotificationSettingsPanel({
           />
           <span>Покупки и начисления</span>
         </label>
+        <label className={styles.checkRow} data-testid="notify-setting-work-kinds">
+          <input
+            type="checkbox"
+            checked={settings.workingDirections}
+            onChange={(e) =>
+              setSettings((s) => ({ ...s, workingDirections: e.target.checked }))
+            }
+          />
+          <span>Виды работ</span>
+        </label>
+        <p className={styles.hint}>
+          Решение администратора по вашему варианту (подтверждён, название уточнено, отклонён) приходит в кабинет и в
+          выбранный мессенджер.
+        </p>
       </fieldset>
 
       {error ? (

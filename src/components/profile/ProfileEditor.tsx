@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useScrollActiveTabIntoView, useScrollMessageIntoView, useScrollToStepTop } from "@/hooks/useScrollToStepTop";
 import { RemcardApiError } from "@/lib/api-client";
+import { workingProfileSaveErrorMessage } from "@/lib/working-profile-save-error";
 import { CATALOG_STATUS_LABELS } from "@/lib/partnership-labels";
 import {
   effectiveCatalogStatus,
@@ -64,11 +65,11 @@ import {
 import type { ProfileCabinetAccess } from "@/lib/profile-cabinet-access";
 import { ProfileDirectionsPicker } from "./ProfileDirectionsPicker";
 import {
-  WorkModePicker,
-  type WorkModePickerHandle,
-} from "@/components/work-mode/WorkModePicker";
+  repairPathSelectionFromDraft,
+  repairPathSelectionTotal,
+} from "@/lib/repair-path/selection";
 import { fetchPartnerTaxonomy } from "@/lib/partner-taxonomy";
-import type { PartnerTaxonomyResponse } from "@/lib/types";
+import type { OwnDirection, PartnerTaxonomyResponse } from "@/lib/types";
 import { AgentProfileSection } from "./agent/AgentProfileSection";
 import { SpecialistProfileSection } from "./specialist/SpecialistProfileSection";
 import { BusinessProfileSection } from "./business/BusinessProfileSection";
@@ -264,8 +265,10 @@ function ProfileEditorInner({
   );
   const [masterWorkModeTaxonomy, setMasterWorkModeTaxonomy] =
     useState<PartnerTaxonomyResponse | null>(null);
-  const workModeRef = useRef<WorkModePickerHandle>(null);
-  const [workModeShowValidation, setWorkModeShowValidation] = useState(false);
+  const [directionsShowValidation, setDirectionsShowValidation] = useState(false);
+  const [ownDirections, setOwnDirections] = useState<OwnDirection[]>(
+    () => profileDraftFromProfile(initial).ownDirections ?? [],
+  );
   const [specialistR06Gate, setSpecialistR06Gate] = useState<{
     featureEnabled: boolean;
     eligible: boolean;
@@ -502,6 +505,7 @@ function ProfileEditorInner({
       productCategoryIds,
       serviceSpecializationIds,
       navigatorStageIds,
+      ownDirections,
       primaryDirection,
       partnerSearchOptIn,
       partnerWorkMode,
@@ -525,6 +529,7 @@ function ProfileEditorInner({
     description,
     displayName,
     navigatorStageIds,
+    ownDirections,
     organizationName,
     parseAreas,
     partnerSearchOptIn,
@@ -614,6 +619,7 @@ function ProfileEditorInner({
     setProductCategoryIds(effectiveWorkingProductIds(w));
     setServiceSpecializationIds(effectiveWorkingServiceIds(w));
     setNavigatorStageIds(effectiveWorkingStageIds(w));
+    setOwnDirections(catalogForm.ownDirections ?? []);
     setPrimaryDirection(w?.primaryDirection ?? null);
     setPartnerSearchOptIn(partnerSearchCheckboxValue(w));
     partnerSearchTouchedRef.current = false;
@@ -884,31 +890,35 @@ function ProfileEditorInner({
   async function saveProfile(event: FormEvent) {
     event.preventDefault();
     if (!basicsEditable) return;
-    if (partnerType === "MASTER" && masterWorkModeTaxonomy) {
-      const validation = workModeRef.current?.validate() ?? { valid: true, error: "" };
-      if (!validation.valid) {
-        setWorkModeShowValidation(true);
+    if (partnerType === "MASTER") {
+      const selection = repairPathSelectionFromDraft({
+        productCategoryIds: [],
+        serviceSpecializationIds,
+        ownDirections,
+      });
+      if (repairPathSelectionTotal(selection) === 0) {
+        setDirectionsShowValidation(true);
         setError("");
         return;
       }
-      setWorkModeShowValidation(false);
+      setDirectionsShowValidation(false);
     }
     setSaving(true);
     setError("");
     setSuccess("");
 
     try {
-      const next = await persistWorkingProfileDraft(profile, buildDraft(), {
+      const { profile: next, notice } = await persistWorkingProfileDraft(profile, buildDraft(), {
         partnerSearchTouched: partnerSearchTouchedRef.current,
         validationIntent: "activation",
         validationScope: "full",
       });
       partnerSearchTouchedRef.current = false;
       applyProfile(next);
-      setSuccess("Данные сохранены");
+      setSuccess(notice ?? "Данные сохранены");
       router.refresh();
     } catch (caught) {
-      setError(caught instanceof RemcardApiError ? caught.message : "Не удалось сохранить профиль");
+      setError(workingProfileSaveErrorMessage(caught));
     } finally {
       setSaving(false);
     }
@@ -955,6 +965,8 @@ function ProfileEditorInner({
         (activeSection === "overview" || activeSection === "basics") ? (
           <CertificatePolicyProfileEntry
             viewerUserId={profile.user.id}
+            workingProfile={profile.workingProfile}
+            ownDirections={profile.ownDirections ?? ownDirections}
             canEditSettings={certificatePolicyCanEdit}
           />
         ) : null}
@@ -1197,38 +1209,50 @@ function ProfileEditorInner({
           <div data-profile-focus="directions">
             {partnerType === "MASTER" ? (
               masterWorkModeTaxonomy ? (
-                <WorkModePicker
-                  ref={workModeRef}
-                  taxonomy={masterWorkModeTaxonomy}
-                  disabled={!basicsEditable}
-                  serviceSpecializationIds={serviceSpecializationIds}
-                  testIdPrefix="profile-wm"
-                  showValidation={workModeShowValidation}
-                  proposalSubmitMode="immediate"
-                  onValidityChange={(valid) => {
-                    if (valid) setWorkModeShowValidation(false);
-                  }}
-                  onChange={(ids) => {
-                    setServiceSpecializationIds(ids);
-                    setProductCategoryIds([]);
-                    setNavigatorStageIds([]);
-                    setPrimaryDirection(null);
-                  }}
-                />
+                <>
+                  <ProfileDirectionsPicker
+                    disabled={!basicsEditable}
+                    specialistMode
+                    tileLayout
+                    omitLead
+                    omitNavigatorStagesAndPrimary
+                    partnerType="MASTER"
+                    testIdPrefix="profile-wm"
+                    loadTaxonomy={async () => masterWorkModeTaxonomy}
+                    productCategoryIds={[]}
+                    serviceSpecializationIds={serviceSpecializationIds}
+                    navigatorStageIds={navigatorStageIds}
+                    ownDirections={ownDirections}
+                    primaryDirection={null}
+                    onChangeProducts={() => {}}
+                    onChangeServices={setServiceSpecializationIds}
+                    onChangeStages={setNavigatorStageIds}
+                    onChangePrimary={() => {}}
+                    onChangeOwnDirections={setOwnDirections}
+                  />
+                  {directionsShowValidation ? (
+                    <p className={styles.hint} role="alert">
+                      Выберите хотя бы одну специальность.
+                    </p>
+                  ) : null}
+                </>
               ) : (
                 <p className={styles.hint}>Загружаем справочник работ…</p>
               )
             ) : (
               <ProfileDirectionsPicker
                 disabled={!basicsEditable}
+                partnerType={partnerType}
                 productCategoryIds={productCategoryIds}
                 serviceSpecializationIds={serviceSpecializationIds}
                 navigatorStageIds={navigatorStageIds}
+                ownDirections={ownDirections}
                 primaryDirection={primaryDirection}
                 onChangeProducts={setProductCategoryIds}
                 onChangeServices={setServiceSpecializationIds}
                 onChangeStages={setNavigatorStageIds}
                 onChangePrimary={setPrimaryDirection}
+                onChangeOwnDirections={setOwnDirections}
               />
             )}
           </div>

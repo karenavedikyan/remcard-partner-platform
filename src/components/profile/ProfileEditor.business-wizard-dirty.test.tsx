@@ -49,6 +49,10 @@ vi.mock("./ProfileDirectionsPicker", () => ({
   ProfileDirectionsPicker: () => null,
 }));
 
+vi.mock("@/components/consent/ProfAnalyticsConsentUi", () => ({
+  ProfAnalyticsConsentProfileSetting: () => null,
+}));
+
 vi.mock("./ProfileBranchesSection", () => ({
   ProfileBranchesSection: () => null,
 }));
@@ -71,6 +75,15 @@ vi.mock("./ProfileBranchContextSwitcher", () => ({
 
 vi.mock("./ProfileOverviewSection", () => ({
   ProfileOverviewSection: () => null,
+}));
+
+vi.mock("@/lib/partner-taxonomy", () => ({
+  fetchPartnerTaxonomy: vi.fn(async () => ({
+    products: [{ kind: "product", id: "doors", label: "Двери" }],
+    services: [],
+    stages: [{ kind: "stage", id: "L1-1", label: "Этап" }],
+    path: { stages: [], serviceBlocks: [], productBlocks: [] },
+  })),
 }));
 
 function companyProfile(): ProProfileResponse {

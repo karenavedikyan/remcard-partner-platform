@@ -9,6 +9,7 @@ import {
 } from "@/lib/prof-notifications";
 import { Button } from "@/components/ui/Button";
 import { useProfNotifications } from "@/hooks/useProfNotifications";
+import { profNotificationDisplayText } from "@/lib/prof-notification-display";
 import { ProfNotificationRowActions } from "./ProfNotificationRowActions";
 import styles from "./ProfNotifications.module.css";
 
@@ -62,6 +63,7 @@ export function ProfNotificationCenter({ focusId = null }: { focusId?: string | 
   }, [focusId, refreshCount]);
 
   const focusedId = focus.status === "ready" ? focus.item.id : null;
+  const focusedDisplay = focus.status === "ready" ? profNotificationDisplayText(focus.item) : null;
 
   useEffect(() => {
     void notifications.refreshList({ unread: filter === "unread" });
@@ -103,11 +105,11 @@ export function ProfNotificationCenter({ focusId = null }: { focusId?: string | 
               Не удалось открыть уведомление. Обновите страницу.
             </p>
           ) : null}
-          {focus.status === "ready" ? (
+          {focus.status === "ready" && focusedDisplay ? (
             <article className={`${styles.card} ${styles.cardFocused}`}>
-              <div className={styles.cardTitle}>{focus.item.title}</div>
+              <div className={styles.cardTitle}>{focusedDisplay.title}</div>
               <p className={styles.cardBody} data-testid="notification-focus-body">
-                {focus.item.body}
+                {focusedDisplay.body}
               </p>
               <div className={styles.cardMeta}>
                 {new Date(focus.item.createdAt).toLocaleString("ru-RU")}
@@ -133,10 +135,12 @@ export function ProfNotificationCenter({ focusId = null }: { focusId?: string | 
         <ul className={styles.list}>
           {notifications.items
             .filter((item) => item.id !== focusedId)
-            .map((item) => (
+            .map((item) => {
+              const display = profNotificationDisplayText(item);
+              return (
             <li key={item.id} className={`${styles.card} ${item.isRead ? "" : styles.cardUnread}`}>
-              <div className={styles.cardTitle}>{item.title}</div>
-              <p className={styles.cardBody}>{item.body}</p>
+              <div className={styles.cardTitle}>{display.title}</div>
+              <p className={styles.cardBody}>{display.body}</p>
               <div className={styles.cardMeta}>
                 {new Date(item.createdAt).toLocaleString("ru-RU")}
               </div>
@@ -148,7 +152,8 @@ export function ProfNotificationCenter({ focusId = null }: { focusId?: string | 
                 onMarkRead={notifications.markRead}
               />
             </li>
-          ))}
+              );
+            })}
         </ul>
       )}
     </div>

@@ -7,6 +7,7 @@ export type AdminNotificationSettingsForm = {
   newClients: boolean;
   newPartners: boolean;
   partnerActivity: boolean;
+  taxonomy: boolean;
   channels: AdminNotificationMessengerChannel[];
   activityFrequency: "daily";
 };
@@ -24,6 +25,7 @@ export function parseAdminNotificationSettingsForm(raw: unknown): AdminNotificat
       newClients: true,
       newPartners: true,
       partnerActivity: true,
+      taxonomy: true,
       channels: [],
       activityFrequency: "daily",
     };
@@ -33,6 +35,7 @@ export function parseAdminNotificationSettingsForm(raw: unknown): AdminNotificat
     newClients: s.newClients !== false,
     newPartners: s.newPartners !== false,
     partnerActivity: s.partnerActivity !== false,
+    taxonomy: s.taxonomy !== false,
     channels: normalizeChannels(s.channels),
     activityFrequency: s.activityFrequency === "daily" ? "daily" : "daily",
   };
@@ -43,6 +46,7 @@ export function adminNotificationSettingsPatchPayload(form: AdminNotificationSet
     newClients: form.newClients,
     newPartners: form.newPartners,
     partnerActivity: form.partnerActivity,
+    taxonomy: form.taxonomy,
     channels: [...form.channels],
   };
 }

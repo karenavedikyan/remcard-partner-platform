@@ -1,11 +1,7 @@
 import { remcardFetch, RemcardApiError } from "@/lib/api-client";
-import {
-  workModeDraftFromServiceIds,
-  workModeDraftFromUiSnapshot,
-  workModeDraftIsValid,
-  workModeDraftValidationError,
-  type WorkModeUiSnapshot,
-} from "@/lib/work-mode-picker";
+import { repairPathSelectionTotal, repairPathSelectionFromDraft } from "@/lib/repair-path/selection";
+import { serializeOwnDirectionsList } from "@/lib/own-directions";
+import type { OwnDirection } from "@/lib/types";
 import type { RegistrationKind } from "./types";
 
 /** Categories step applies only to company, store, and specialist — not agent or employee. */
@@ -15,31 +11,21 @@ export function registrationKindHasDirectionsStep(
   return kind === "specialist" || kind === "store" || kind === "company";
 }
 
-function specialistWorkModeDraftFromFields(fields: {
-  serviceSpecializationIds?: string[];
-  workModeUiSnapshot?: WorkModeUiSnapshot;
-}) {
-  if (fields.workModeUiSnapshot) {
-    return workModeDraftFromUiSnapshot(fields.workModeUiSnapshot);
-  }
-  return workModeDraftFromServiceIds(fields.serviceSpecializationIds ?? []);
-}
-
 export function registrationDirectionsSelected(
   kind: RegistrationKind | "" | null | undefined,
   fields: {
     productCategoryIds?: string[];
     serviceSpecializationIds?: string[];
-    workModeUiSnapshot?: WorkModeUiSnapshot;
+    ownDirections?: OwnDirection[];
   },
 ): boolean {
-  if (kind === "specialist") {
-    return workModeDraftIsValid(specialistWorkModeDraftFromFields(fields));
-  }
-  return (
-    (fields.productCategoryIds?.length ?? 0) > 0 ||
-    (fields.serviceSpecializationIds?.length ?? 0) > 0
-  );
+  const selection = repairPathSelectionFromDraft({
+    productCategoryIds:
+      kind === "specialist" ? [] : (fields.productCategoryIds ?? []),
+    serviceSpecializationIds: fields.serviceSpecializationIds ?? [],
+    ownDirections: fields.ownDirections ?? [],
+  });
+  return repairPathSelectionTotal(selection) > 0;
 }
 
 export function registrationDirectionsValidationError(
@@ -47,16 +33,14 @@ export function registrationDirectionsValidationError(
   fields: {
     productCategoryIds?: string[];
     serviceSpecializationIds?: string[];
-    workModeUiSnapshot?: WorkModeUiSnapshot;
+    ownDirections?: OwnDirection[];
   },
 ): string {
+  if (registrationDirectionsSelected(kind, fields)) return "";
   if (kind === "specialist") {
-    return workModeDraftValidationError(specialistWorkModeDraftFromFields(fields));
+    return "Выберите хотя бы одну специальность.";
   }
-  if (!registrationDirectionsSelected(kind, fields)) {
-    return REGISTRATION_DIRECTIONS_REQUIRED_MESSAGE;
-  }
-  return "";
+  return REGISTRATION_DIRECTIONS_REQUIRED_MESSAGE;
 }
 
 /**
@@ -66,11 +50,15 @@ export function registrationDirectionsValidationError(
 export async function persistRegistrationWorkingDirections(input: {
   productCategoryIds: string[];
   serviceSpecializationIds: string[];
+  ownDirections?: OwnDirection[];
 }): Promise<void> {
   const body: Record<string, unknown> = {
     productCategoryIds: [...input.productCategoryIds],
     serviceSpecializationIds: [...input.serviceSpecializationIds],
   };
+  if (input.ownDirections?.length) {
+    body.ownDirections = serializeOwnDirectionsList(input.ownDirections);
+  }
   try {
     await remcardFetch("/api/pro/profile", { method: "PATCH", body });
   } catch (caught) {
@@ -84,7 +72,7 @@ export async function persistRegistrationWorkingDirections(input: {
 }
 
 export const REGISTRATION_DIRECTIONS_REQUIRED_MESSAGE =
-  "Выберите хотя бы одно направление, чтобы продолжить.";
+  "Отметьте хотя бы один товар или услугу.";
 
 export const REGISTRATION_DIRECTIONS_SAVE_FAILED_MESSAGE =
   "Регистрация завершена, но направления не сохранились. Укажите их в профиле — без них сертификаты и приглашения недоступны.";

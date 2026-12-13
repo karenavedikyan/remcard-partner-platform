@@ -33,9 +33,6 @@ import type { CatalogPrefillField, CatalogTouchedMap } from "@/lib/specialist-r0
 import { markCatalogFieldTouched } from "@/lib/specialist-r06/catalog-prefill";
 import editorStyles from "../ProfileEditor.module.css";
 import catalogStyles from "./SpecialistCatalogWizard.module.css";
-import { SpecialistPresetSection } from "./SpecialistPresetSection";
-import { applySpecialistPreset } from "@/lib/specialist-r06/presets";
-import type { SpecialistKindId } from "@/lib/specialist-r06/types";
 
 const STEPS = ["Карточка", "Направления", "Контакты", "Оформление", "Предпросмотр"] as const;
 const STEP_PANEL_TITLES = [
@@ -45,24 +42,6 @@ const STEP_PANEL_TITLES = [
   "Фото и описание",
   "Предпросмотр карточки",
 ] as const;
-
-function applyCatalogPresetFromKind(
-  kind: SpecialistKindId | "",
-  merge: boolean,
-  serviceIds: string[],
-  stageIds: string[],
-): { services: string[]; stages: string[] } {
-  const draft = {
-    specialistKind: kind,
-    serviceSpecializationIds: [...serviceIds],
-    navigatorStageIds: [...stageIds],
-  };
-  if (kind) applySpecialistPreset(draft, kind, merge);
-  return {
-    services: draft.serviceSpecializationIds ?? [],
-    stages: draft.navigatorStageIds ?? [],
-  };
-}
 
 export type SpecialistCatalogWizardProps = {
   profile: ProProfileResponse;
@@ -148,8 +127,6 @@ export function SpecialistCatalogWizard(props: SpecialistCatalogWizardProps) {
   const [uploadError, setUploadError] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [catalogKind, setCatalogKind] = useState<SpecialistKindId | "">("");
-  const [catalogPresetNotice, setCatalogPresetNotice] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const publicPhoneRef = useRef<AgentPhoneFieldHandle>(null);
   const submitAlertRef = useRef<HTMLParagraphElement>(null);
@@ -262,21 +239,6 @@ export function SpecialistCatalogWizard(props: SpecialistCatalogWizardProps) {
     }
   }
 
-  const applyCatalogKind = useCallback(
-    (kind: SpecialistKindId | "", merge: boolean) => {
-      const next = applyCatalogPresetFromKind(
-        kind,
-        merge,
-        specializations,
-        catalogStageIds,
-      );
-      touchField(props, "specializations");
-      touchField(props, "navigatorStageIds");
-      onSpecializationsChange(next.services);
-      onCatalogStageIdsChange(next.stages);
-    },
-    [catalogStageIds, onCatalogStageIdsChange, onSpecializationsChange, props, specializations],
-  );
 
   const handleCatalogPhotoFileChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
@@ -424,35 +386,13 @@ export function SpecialistCatalogWizard(props: SpecialistCatalogWizardProps) {
                 Для публикации обязательны хотя бы одна категория работ или услуг и хотя бы один
                 этап ремонта. Незавершённую карточку можно сохранить как черновик.
               </p>
-              <SpecialistPresetSection
-                selectId="sc-specialist-kind"
-                specialistKind={catalogKind}
-                notice={catalogPresetNotice}
-                disabled={!publicationEditable}
-                persistCustomTitle={false}
-                onKindChange={(kind) => {
-                  setCatalogKind(kind);
-                  applyCatalogKind(kind, false);
-                  setCatalogPresetNotice(
-                    !kind
-                      ? "Категории и этапы можно выбрать вручную."
-                      : kind === "other"
-                        ? "Выберите категории и этапы вручную (название роли в каталоге не сохраняется)."
-                        : "Стартовые категории и этапы подставлены. Проверьте и отредактируйте их.",
-                  );
-                }}
-                onApplyMerge={() => {
-                  applyCatalogKind(catalogKind, true);
-                  setCatalogPresetNotice(
-                    "Стартовый набор добавлен. Уже выбранные категории и этапы сохранены.",
-                  );
-                }}
-              />
               <ProfileDirectionsPicker
                 disabled={!publicationEditable}
                 catalogMode
                 specialistMode
                 catalogGroupedDetails
+                partnerType="MASTER"
+                testIdPrefix="cat-dirs-path"
                 copyFromWorkingProfileAvailable={
                   workingServiceIds.length > 0 || workingStageIds.length > 0
                 }
@@ -461,10 +401,10 @@ export function SpecialistCatalogWizard(props: SpecialistCatalogWizardProps) {
                   touchField(props, "specializations");
                   touchField(props, "navigatorStageIds");
                 }}
-                taxonomyProposalScope="catalog-specialist"
                 productCategoryIds={[]}
                 serviceSpecializationIds={specializations}
                 navigatorStageIds={catalogStageIds}
+                ownDirections={draft.ownDirections ?? []}
                 primaryDirection={null}
                 onChangeProducts={() => {}}
                 onChangeServices={(ids) => {
@@ -476,6 +416,7 @@ export function SpecialistCatalogWizard(props: SpecialistCatalogWizardProps) {
                   onCatalogStageIdsChange(ids);
                 }}
                 onChangePrimary={() => {}}
+                onChangeOwnDirections={() => {}}
               />
               <span id="catalog-stages" className={editorStyles.visuallyHidden} />
             </div>

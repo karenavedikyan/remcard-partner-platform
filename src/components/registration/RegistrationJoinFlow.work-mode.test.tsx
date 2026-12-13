@@ -13,6 +13,7 @@ import {
   mergeRegistrationDraftFields,
   saveRegistrationWizardState,
 } from "@/lib/registration/draft";
+import type { RepairPathChange } from "@/lib/repair-path/selection";
 
 const navigation = vi.hoisted(() => ({
   replace: vi.fn(),
@@ -31,10 +32,9 @@ const qaTaxonomy = {
   services: [
     { kind: "service" as const, id: "renovation", label: "Ремонт под ключ" },
     { kind: "service" as const, id: "doors", label: "Двери" },
-    { kind: "service" as const, id: "tiles", label: "Плитка" },
-    { kind: "service" as const, id: "install", label: "Монтаж" },
   ],
   stages: [{ kind: "stage" as const, id: "L1-0", label: "Диагностика" }],
+  path: { stages: [], blocks: [] },
 };
 
 vi.mock("@/lib/registration/capabilities", () => ({
@@ -59,6 +59,32 @@ vi.mock("@/lib/partner-taxonomy", () => ({
 
 vi.mock("@/components/profile/ProfileDirectionsPicker", () => ({
   ProfileDirectionsPicker: () => <div data-testid="mock-directions-picker" />,
+}));
+
+const emitRepairPathChange = vi.fn();
+
+vi.mock("@/components/repair-path/DirectionsRepairPathField", () => ({
+  DirectionsRepairPathField: ({
+    onChange,
+  }: {
+    onChange: (change: RepairPathChange) => void;
+  }) => (
+    <button
+      type="button"
+      data-testid="wm-path-stub-select"
+      onClick={() =>
+        onChange({
+          productCategoryIds: [],
+          serviceSpecializationIds: ["doors"],
+          navigatorStageIds: ["L1-0"],
+          ownDirections: [],
+          extra: [],
+        })
+      }
+    >
+      Выбрать двери
+    </button>
+  ),
 }));
 
 vi.mock("@/lib/auth-session", () => ({
@@ -100,154 +126,35 @@ async function renderDirectionsStep() {
     productCategoryIds: [],
   });
   render(<JoinHarness />);
-  await screen.findByTestId("wm-picker");
-  await waitFor(() => {
-    expect(screen.getByTestId("wm-kinds")).toBeInTheDocument();
-  });
+  await screen.findByTestId("wm-path-stub-select");
 }
 
-describe("RegistrationJoinFlow work mode (real WorkModePicker)", () => {
+describe("RegistrationJoinFlow specialist repair path", () => {
   beforeEach(() => {
     clearAllRegistrationDrafts();
     navigation.joinSearchParams = new URLSearchParams("");
     vi.clearAllMocks();
+    emitRepairPathChange.mockReset();
   });
 
-  it("opens separate works section and keeps checkbox checked", async () => {
+  it("blocks continue with prototype validation when nothing selected", async () => {
     const user = userEvent.setup();
     await renderDirectionsStep();
-    expect(screen.getByTestId("wm-kinds")).not.toBeChecked();
-    await user.click(screen.getByTestId("wm-kinds"));
-    expect(screen.getByTestId("wm-kinds")).toBeChecked();
-    expect(screen.getByTestId("wm-kinds-fold")).toHaveAttribute("data-open");
-    expect(screen.getByTestId("wm-list")).toBeVisible();
-  });
-
-  it("blocks continue with prototype error when kinds section is open but empty", async () => {
-    const user = userEvent.setup();
-    await renderDirectionsStep();
-    await user.click(screen.getByTestId("wm-kinds"));
     await user.click(screen.getByRole("button", { name: /^продолжить$/i }));
-    expect(await screen.findByTestId("wm-error")).toHaveTextContent(
-      /отметьте хотя бы один вид работ/i,
-    );
-    expect(screen.queryByText(/выберите хотя бы один вариант/i)).toBeNull();
-    expect(screen.queryByTestId("auth-flow")).toBeNull();
-    expect(screen.getByTestId("wm-picker")).toBeInTheDocument();
-  });
-
-  it("shows only picker error and clears it after valid selection", async () => {
-    const user = userEvent.setup();
-    await renderDirectionsStep();
-    await user.click(screen.getByTestId("wm-kinds"));
-    await user.click(screen.getByRole("button", { name: /^продолжить$/i }));
-    expect(await screen.findByTestId("wm-error")).toBeInTheDocument();
-  await user.click(
-      screen.getByTestId("wm-list").querySelector('[data-wm-chip="doors"] input') as Element,
-    );
-    expect(screen.queryByTestId("wm-error")).toBeNull();
-  });
-
-  it("blocks turnkey with open empty kinds section", async () => {
-    const user = userEvent.setup();
-    await renderDirectionsStep();
-    await user.click(screen.getByTestId("wm-turnkey"));
-    await user.click(screen.getByTestId("wm-kinds"));
-    await user.click(screen.getByRole("button", { name: /^продолжить$/i }));
-    expect(await screen.findByTestId("wm-error")).toHaveTextContent(
-      /отметьте хотя бы один вид работ/i,
-    );
+    expect(await screen.findByText(/выберите хотя бы одну специальность/i)).toBeInTheDocument();
     expect(screen.queryByTestId("auth-flow")).toBeNull();
   });
 
-  it("keeps search query when selecting a kind chip", async () => {
+  it("persists selection to draft and advances after valid pick", async () => {
     const user = userEvent.setup();
     await renderDirectionsStep();
-    await user.click(screen.getByTestId("wm-kinds"));
-    const search = screen.getByRole("searchbox", { name: /найти вид работ/i });
-    await user.type(search, "двер");
-    const doorsInput = screen
-      .getByTestId("wm-list")
-      .querySelector('[data-wm-chip="doors"] input') as HTMLInputElement;
-    await user.click(doorsInput);
-    expect(doorsInput).toBeChecked();
-    expect(screen.getByTestId("wm-kinds-fold")).toHaveAttribute("data-open");
-    expect(search).toHaveValue("двер");
-    expect(loadRegistrationDraft("specialist")?.fields.serviceSpecializationIds).toEqual(["doors"]);
-  });
-
-  it("supports turnkey and separate kinds together", async () => {
-    const user = userEvent.setup();
-    await renderDirectionsStep();
-    await user.click(screen.getByTestId("wm-turnkey"));
-    await user.click(screen.getByTestId("wm-kinds"));
-    await user.click(
-      screen.getByTestId("wm-list").querySelector('[data-wm-chip="tiles"] input') as Element,
+    await user.click(screen.getByTestId("wm-path-stub-select"));
+    await waitFor(() =>
+      expect(loadRegistrationDraft("specialist")?.fields.serviceSpecializationIds).toEqual([
+        "doors",
+      ]),
     );
-    expect(screen.getByTestId("wm-turnkey")).toBeChecked();
-    expect(screen.getByTestId("wm-kinds")).toBeChecked();
-    expect(loadRegistrationDraft("specialist")?.fields.serviceSpecializationIds.sort()).toEqual(
-      ["renovation", "tiles"].sort(),
-    );
-  });
-
-  it("keeps chip selection when closing and reopening separate works section", async () => {
-    const user = userEvent.setup();
-    await renderDirectionsStep();
-    await user.click(screen.getByTestId("wm-turnkey"));
-    await user.click(screen.getByTestId("wm-kinds"));
-    await user.click(
-      screen.getByTestId("wm-list").querySelector('[data-wm-chip="doors"] input') as Element,
-    );
-    await user.click(screen.getByTestId("wm-kinds"));
-    expect(screen.getByTestId("wm-kinds")).not.toBeChecked();
-    expect(loadRegistrationDraft("specialist")?.fields.serviceSpecializationIds).toEqual([
-      "renovation",
-    ]);
-    await user.click(screen.getByTestId("wm-kinds"));
-    const doorsInput = screen
-      .getByTestId("wm-list")
-      .querySelector('[data-wm-chip="doors"] input') as HTMLInputElement;
-    expect(doorsInput).toBeChecked();
-  });
-
-  it("adds custom work as pending chip without unknown service id", async () => {
-    const user = userEvent.setup();
-    await renderDirectionsStep();
-    await user.click(screen.getByTestId("wm-kinds"));
-    await user.type(
-      screen.getByRole("textbox", { name: /свой вариант вида работ/i }),
-      "Монтаж перегородок",
-    );
-    await user.click(screen.getByTestId("wm-own-add"));
-    const pending = screen
-      .getByTestId("wm-list")
-      .querySelector("[data-wm-pending] input") as HTMLInputElement;
-    expect(pending).toBeChecked();
-    expect(screen.getByTestId("wm-chip-pending-badge")).toHaveTextContent("на проверке");
-    expect(loadRegistrationDraft("specialist")?.fields.serviceSpecializationIds).toEqual([]);
-    expect(
-      loadRegistrationDraft("specialist")?.fields.workModeUiSnapshot?.pendingProposals[0]
-        ?.label,
-    ).toBe("Монтаж перегородок");
-  });
-
-  it("keeps resolved custom label selection after another click", async () => {
-    const user = userEvent.setup();
-    await renderDirectionsStep();
-    await user.click(screen.getByTestId("wm-kinds"));
-    await user.type(
-      screen.getByRole("textbox", { name: /свой вариант вида работ/i }),
-      "двери",
-    );
-    await user.click(screen.getByTestId("wm-own-add"));
-    const doorsInput = screen
-      .getByTestId("wm-list")
-      .querySelector('[data-wm-chip="doors"] input') as HTMLInputElement;
-    expect(doorsInput).toBeChecked();
-    await user.click(screen.getByTestId("wm-turnkey"));
-    await user.click(screen.getByTestId("wm-turnkey"));
-    expect(doorsInput).toBeChecked();
-    expect(screen.getByTestId("wm-kinds")).toBeChecked();
+    await user.click(screen.getByRole("button", { name: /^продолжить$/i }));
+    expect(await screen.findByTestId("registration-auth-summary")).toBeInTheDocument();
   });
 });

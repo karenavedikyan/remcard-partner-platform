@@ -8,6 +8,7 @@ import {
 import type { ProfileDraft } from "@/lib/profile-save";
 import { profileDraftFromProfile } from "@/lib/profile-draft-sync";
 import { organizationWorkingCatalogEntityForDraft } from "@/lib/profile-org-catalog";
+import { ownDirectionsEqual, serializeOwnDirectionsPatch } from "@/lib/own-directions";
 import type { ProProfileResponse } from "@/lib/types";
 
 function arraysEqual(a: string[], b: string[]): boolean {
@@ -68,8 +69,10 @@ export function buildWorkingProfilePatchBody(
   if (!arraysEqual(draft.serviceSpecializationIds, saved.serviceSpecializationIds)) {
     body.serviceSpecializationIds = draft.serviceSpecializationIds;
   }
-  if (!arraysEqual(draft.navigatorStageIds, saved.navigatorStageIds)) {
-    body.navigatorStageIds = draft.navigatorStageIds;
+  const draftOwn = draft.ownDirections ?? [];
+  const savedOwn = saved.ownDirections ?? [];
+  if (!ownDirectionsEqual(draftOwn, savedOwn)) {
+    body.ownDirections = serializeOwnDirectionsPatch(draft);
   }
   if (!primaryEqual(draft.primaryDirection, saved.primaryDirection)) {
     body.primaryDirection = draft.primaryDirection;

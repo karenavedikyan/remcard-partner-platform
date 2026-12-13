@@ -1,0 +1,35 @@
+{
+  "ownDirections": [
+    {
+      "id": "own-8370afd6-0dfa-403f-87df-23dc40806137",
+      "kind": "SERVICE",
+      "name": "Монтаж бассейнов",
+      "status": "pending",
+      "stageId": "L1-7"
+    },
+    {
+      "id": "own-fad0e671-137f-4cc4-b8fb-468db0cfca7a",
+      "kind": "PRODUCT",
+      "name": "Лепнина",
+      "status": "pending",
+      "stageId": "L1-9"
+    }
+  ],
+  "ownMatched": [
+    {
+      "name": "электрик",
+      "kind": "SERVICE",
+      "id": "electrical",
+      "label": "Электрик"
+    }
+  ],
+  "workingProfile": {
+    "serviceSpecializationIds": [
+      "electrical",
+      "own-8370afd6-0dfa-403f-87df-23dc40806137"
+    ],
+    "productCategoryIds": [
+      "own-fad0e671-137f-4cc4-b8fb-468db0cfca7a"
+    ]
+  }
+}

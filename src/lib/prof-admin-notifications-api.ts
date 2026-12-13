@@ -6,6 +6,7 @@ export type AdminNotificationSettings = {
   newClients: boolean;
   newPartners: boolean;
   partnerActivity: boolean;
+  taxonomy: boolean;
   channels: AdminNotificationMessengerChannel[];
   activityFrequency: "daily";
 };
@@ -44,6 +45,7 @@ export async function patchAdminNotificationSettings(body: {
   newClients: boolean;
   newPartners: boolean;
   partnerActivity: boolean;
+  taxonomy: boolean;
   channels: AdminNotificationMessengerChannel[];
 }): Promise<AdminNotificationSettingsResponse> {
   return remcardFetch<AdminNotificationSettingsResponse>("/api/pro/admin/notification-settings", {

@@ -21,6 +21,7 @@ import type {
   AdminSupplierDetailWire,
   AdminSupplierListItemWire,
 } from "@/lib/admin-suppliers/types";
+import { AdminStatTile } from "@/components/admin/AdminStatTile";
 import { Button } from "@/components/ui/Button";
 import styles from "./AdminSuppliers.module.css";
 
@@ -41,16 +42,6 @@ function categoryLabels(categories: AdminSupplierListItemWire["categories"]): st
   return categories
     .map((c) => (typeof c === "string" ? c : c.categoryLabel || c.category))
     .join(", ");
-}
-
-function StatTile({ label, value, note }: { label: string; value: number; note: string }) {
-  return (
-    <div className={styles.statTile}>
-      <span className="small">{label}</span>
-      <strong>{value}</strong>
-      <small>{note}</small>
-    </div>
-  );
 }
 
 export function AdminSuppliersClient() {
@@ -207,10 +198,10 @@ export function AdminSuppliersClient() {
       ) : null}
 
       <div className={styles.kpis}>
-        <StatTile label="На модерации" value={counts.PENDING} note="Ждут решения" />
-        <StatTile label="Нужны уточнения" value={counts.REVISED} note="Вопрос партнёру" />
-        <StatTile label="Одобрены" value={counts.APPROVED} note="Видны в каталоге" />
-        <StatTile label="Отклонены" value={counts.REJECTED} note="С причиной" />
+        <AdminStatTile label="На модерации" value={counts.PENDING} note="Ждут решения" />
+        <AdminStatTile label="Нужны уточнения" value={counts.REVISED} note="Вопрос партнёру" />
+        <AdminStatTile label="Одобрены" value={counts.APPROVED} note="Видны в каталоге" />
+        <AdminStatTile label="Отклонены" value={counts.REJECTED} note="С причиной" />
       </div>
 
       <section className="panel">

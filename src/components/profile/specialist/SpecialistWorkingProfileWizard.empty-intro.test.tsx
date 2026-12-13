@@ -17,9 +17,6 @@ vi.mock("@/lib/partner-taxonomy", () => ({
   fetchPartnerTaxonomy: vi.fn().mockResolvedValue({ products: [], services: [], stages: [] }),
 }));
 
-vi.mock("./SpecialistPresetSection", () => ({
-  SpecialistPresetSection: () => null,
-}));
 
 const fetchDraft = vi.fn();
 const patchDraft = vi.fn();

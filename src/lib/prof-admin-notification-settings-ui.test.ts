@@ -26,6 +26,7 @@ describe("prof-admin-notification-settings-ui", () => {
       newClients: false,
       newPartners: true,
       partnerActivity: false,
+      taxonomy: true,
       channels: ["telegram", "max"],
     });
   });

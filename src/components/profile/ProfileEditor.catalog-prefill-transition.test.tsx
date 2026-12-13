@@ -54,7 +54,19 @@ vi.mock("@/lib/partner-taxonomy", () => ({
     products: [{ kind: "product", id: "doors", label: "Двери" }],
     services: [{ kind: "service", id: "mount", label: "Монтаж" }],
     stages: [{ kind: "stage", id: "L1-7", label: "⚡ Инженерия" }],
+    path: { stages: [], blocks: [] },
   })),
+}));
+
+vi.mock("@/components/repair-path/DirectionsRepairPathField", async () => {
+  const { MockDirectionsRepairPathField } = await import(
+    "@/test-utils/mock-directions-repair-path-field"
+  );
+  return { DirectionsRepairPathField: MockDirectionsRepairPathField };
+});
+
+vi.mock("@/components/consent/ProfAnalyticsConsentUi", () => ({
+  ProfAnalyticsConsentProfileSetting: () => null,
 }));
 
 vi.mock("@/lib/api-client", async (importOriginal) => {

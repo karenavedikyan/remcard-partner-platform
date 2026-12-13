@@ -1,3 +1,4 @@
+import { ownDirectionsEqual, ownDirectionsFromProfile } from "@/lib/own-directions";
 import { normalizePartnerPublicTerms, termsPatchEqual } from "@/lib/partner-public-profile/fields";
 import { partnerPublicFieldsFromProfile } from "@/lib/partner-public-profile/from-profile";
 import type { ProfileDraft } from "@/lib/profile-save";
@@ -66,6 +67,7 @@ export function profileDraftFromProfile(profile: ProProfileResponse): ProfileDra
     productCategoryIds: effectiveWorkingProductIds(w),
     serviceSpecializationIds: effectiveWorkingServiceIds(w),
     navigatorStageIds: effectiveWorkingStageIds(w),
+    ownDirections: ownDirectionsFromProfile(profile),
     primaryDirection: w?.primaryDirection ?? null,
     partnerSearchOptIn: partnerSearchCheckboxValue(w),
     partnerWorkMode: nullableString(w?.partnerWorkMode),
@@ -101,6 +103,7 @@ const DRAFT_KEYS: (keyof ProfileDraft)[] = [
   "productCategoryIds",
   "serviceSpecializationIds",
   "navigatorStageIds",
+  "ownDirections",
   "primaryDirection",
   "partnerSearchOptIn",
   "partnerWorkMode",
@@ -145,6 +148,7 @@ function normalizeDraft(draft: ProfileDraft): ProfileDraft {
     productCategoryIds: [...draft.productCategoryIds].sort(),
     serviceSpecializationIds: [...draft.serviceSpecializationIds].sort(),
     navigatorStageIds: [...draft.navigatorStageIds].sort(),
+    ownDirections: [...(draft.ownDirections ?? [])],
     areas: [...normalizeAreasList(draft.areas)].sort(),
     partnerActivities: [...draft.partnerActivities].sort(),
     tagline: draft.tagline.trim(),
@@ -176,6 +180,10 @@ export function profileDraftsEqual(a: ProfileDraft, b: ProfileDraft): boolean {
     }
     if (key === "partnerPublicTerms") {
       if (!termsPatchEqual(left.partnerPublicTerms, right.partnerPublicTerms)) return false;
+      continue;
+    }
+    if (key === "ownDirections") {
+      if (!ownDirectionsEqual(left.ownDirections ?? [], right.ownDirections ?? [])) return false;
       continue;
     }
     const lv = left[key];

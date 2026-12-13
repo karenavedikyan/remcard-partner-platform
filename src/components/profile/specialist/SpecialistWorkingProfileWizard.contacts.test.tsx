@@ -28,9 +28,6 @@ vi.mock("@/lib/partner-taxonomy", () => ({
   fetchPartnerTaxonomy: vi.fn().mockResolvedValue({ products: [], services: [], stages: [] }),
 }));
 
-vi.mock("./SpecialistPresetSection", () => ({
-  SpecialistPresetSection: () => null,
-}));
 
 const fetchDraft = vi.fn();
 
@@ -80,7 +77,7 @@ describe("SpecialistWorkingProfileWizard contacts step", () => {
     fetchDraft.mockResolvedValue({
       contractVersion: "r06",
       featureEnabled: true,
-      step: 4,
+      step: 3,
       version: 1,
       hasDraft: true,
       profileComplete: false,

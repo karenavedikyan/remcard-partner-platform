@@ -89,7 +89,7 @@ describe("cooperation AUTO default real working-profile HTTP save chain", () => 
   it("saves unrelated city with AUTO true/no directions and omits the visibility flag", async () => {
     const draft = { ...profileDraftFromProfile(current), city: "Сочи" };
     expect(draft.partnerSearchOptIn).toBe(true);
-    const result = await persistWorkingProfileDraft(current, draft);
+    const { profile: result } = await persistWorkingProfileDraft(current, draft);
     expect(calls).toEqual([
       { method: "PATCH", path: "/api/remcard/api/pro/profile", body: { city: "Сочи" } },
       { method: "GET", path: "/api/remcard/api/pro/profile", body: null },
@@ -100,7 +100,7 @@ describe("cooperation AUTO default real working-profile HTTP save chain", () => 
   });
 
   it("saves representative name via real auth PATCH without converting AUTO into explicit ON", async () => {
-    const result = await persistWorkingProfileDraft(current, {
+    const { profile: result } = await persistWorkingProfileDraft(current, {
       ...profileDraftFromProfile(current), displayName: "Пётр",
     }, { partnerSearchTouched: false });
     expect(calls).toEqual([
@@ -121,7 +121,7 @@ describe("cooperation AUTO default real working-profile HTTP save chain", () => 
   });
 
   it("serializes explicit opt-out as false, even with no directions", async () => {
-    const result = await persistWorkingProfileDraft(current, {
+    const { profile: result } = await persistWorkingProfileDraft(current, {
       ...profileDraftFromProfile(current), partnerSearchOptIn: false,
     }, { partnerSearchTouched: true });
     expect(calls[0]).toEqual({
@@ -135,7 +135,7 @@ describe("cooperation AUTO default real working-profile HTTP save chain", () => 
     current = fixture({
       partnerSearchOptIn: false, partnerSearchOptInExplicit: true, partnerSearchVisible: false,
     });
-    const result = await persistWorkingProfileDraft(current, {
+    const { profile: result } = await persistWorkingProfileDraft(current, {
       ...profileDraftFromProfile(current), city: "Сочи",
     });
     expect(calls[0].body).toEqual({ city: "Сочи" });
@@ -160,7 +160,7 @@ describe("cooperation AUTO default real working-profile HTTP save chain", () => 
 
   it("allows activation save for unchanged incomplete explicit ON when only city changes", async () => {
     current = fixture({ partnerSearchOptIn: true, partnerSearchOptInExplicit: true });
-    const result = await persistWorkingProfileDraft(current, {
+    const { profile: result } = await persistWorkingProfileDraft(current, {
       ...profileDraftFromProfile(current), city: "Сочи",
     }, { validationIntent: "activation", validationScope: "full" });
     expect(calls[0]).toEqual({
@@ -184,7 +184,7 @@ describe("cooperation AUTO default real working-profile HTTP save chain", () => 
 
   it("allows wizard cabinet save for explicit ON legacy without directions", async () => {
     current = fixture({ partnerSearchOptIn: true, partnerSearchOptInExplicit: true });
-    const result = await persistWorkingProfileDraft(current, {
+    const { profile: result } = await persistWorkingProfileDraft(current, {
       ...profileDraftFromProfile(current), city: "Сочи",
     }, { validationIntent: "cabinet", validationScope: "basics" });
     expect(calls).toEqual([
@@ -224,7 +224,7 @@ describe("cooperation AUTO default real working-profile HTTP save chain", () => 
       productCategoryIds: ["doors"],
       effectiveProductCategoryIds: ["doors"],
     });
-    const result = await persistWorkingProfileDraft(current, {
+    const { profile: result } = await persistWorkingProfileDraft(current, {
       ...profileDraftFromProfile(current),
       productCategoryIds: [],
     }, { validationIntent: "activation", validationScope: "full", partnerSearchTouched: false });
@@ -241,7 +241,7 @@ describe("cooperation AUTO default real working-profile HTTP save chain", () => 
     current = fixture({
       partnerSearchVisible: false, productCategoryIds: ["doors"], effectiveProductCategoryIds: ["doors"],
     });
-    const result = await persistWorkingProfileDraft(current, {
+    const { profile: result } = await persistWorkingProfileDraft(current, {
       ...profileDraftFromProfile(current), partnerSearchOptIn: true,
     }, { partnerSearchTouched: true });
     expect(calls[0].body).toEqual({ partnerSearchOptIn: true });

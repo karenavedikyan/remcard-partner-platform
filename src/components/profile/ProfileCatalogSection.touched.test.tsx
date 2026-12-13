@@ -8,8 +8,16 @@ vi.mock("@/lib/partner-taxonomy", () => ({
     products: [{ kind: "product", id: "doors", label: "Двери" }],
     services: [{ kind: "service", id: "plumbing", label: "Сантехника" }],
     stages: [],
+    path: { stages: [], blocks: [] },
   })),
 }));
+
+vi.mock("@/components/repair-path/DirectionsRepairPathField", async () => {
+  const { MockDirectionsRepairPathField } = await import(
+    "@/test-utils/mock-directions-repair-path-field"
+  );
+  return { DirectionsRepairPathField: MockDirectionsRepairPathField };
+});
 
 /** Mirrors ProfileEditor onStoreCategoriesChange: update ids + mark manual edit. */
 function storeCategoriesChangeHandler(
@@ -52,9 +60,9 @@ describe("ProfileCatalogSection storeCategories touched wiring", () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: /Убрать Товар: Двери/i })).toBeTruthy(),
+      expect(screen.getByRole("checkbox", { name: /Двери/i })).toBeChecked(),
     );
-    fireEvent.click(screen.getByRole("button", { name: /Убрать Товар: Двери/i }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Двери/i }));
 
     expect(ids).toEqual([]);
     expect(touched).toEqual({ storeCategories: true });

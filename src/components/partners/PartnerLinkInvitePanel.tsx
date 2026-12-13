@@ -18,6 +18,7 @@ import {
 import { buildInviteShareMessage } from "@/lib/invite-presentation";
 import { categoryLabel } from "@/lib/partnership-labels";
 import {
+  inviteRowsToLinkInviteTerms,
   inviteRowsToTerms,
   NO_WORKING_DIRECTIONS_CODE,
   NO_WORKING_DIRECTIONS_MESSAGE,
@@ -46,6 +47,7 @@ import {
 import styles from "./PartnerInviteDialog.module.css";
 import wizardStyles from "./PartnerLinkInviteWizard.module.css";
 import { AgentDiscussionInviteResult } from "./AgentDiscussionInviteResult";
+import { InvitationCategoryRatesEditor } from "./InvitationCategoryRatesEditor";
 import { WorkingDirectionsRequiredNotice } from "./WorkingDirectionsRequiredNotice";
 
 type InviterBusinessSideDto = {
@@ -214,7 +216,12 @@ export function PartnerLinkInvitePanel({
     () =>
       apiInviterSide ??
       inviterSideProp ??
-      profileUserToPartnerSide(meProfile.user, meProfile.organization, meProfile.workingProfile),
+      profileUserToPartnerSide(
+        meProfile.user,
+        meProfile.organization,
+        meProfile.workingProfile,
+        meProfile.ownDirections,
+      ),
     [apiInviterSide, inviterSideProp, meProfile],
   );
   const [intendedType, setIntendedType] = useState<IntendedType>(fixtureSeed?.intendedType ?? "");
@@ -342,7 +349,8 @@ export function PartnerLinkInvitePanel({
       inviterName: inviterShareName(),
       inviterType: meProfile.user.partnerType,
       direction: showDirection ? direction : undefined,
-      terms: inviteRowsToTerms(activeRows).map((term) => ({
+      terms: inviteRowsToLinkInviteTerms(activeRows),
+      termsDisplay: inviteRowsToTerms(activeRows).map((term) => ({
         ...term,
         categoryLabel: categoryLabel(term.category),
       })),
@@ -375,9 +383,11 @@ export function PartnerLinkInvitePanel({
         recipientLabel: submitted.recipientLabel,
         cooperationSubject: submitted.note,
         direction: readyDirection,
-        terms: submitted.terms.map((term) =>
-          `${term.categoryLabel}: ${term.isExcluded ? "не участвует" : `${term.storePercent}%`}`,
-        ).join("\n"),
+        terms: submitted.termsDisplay
+          .map((term) =>
+            `${term.categoryLabel}: ${term.isExcluded ? "не участвует" : `${term.storePercent}%`}`,
+          )
+          .join("\n"),
         shareText: wizard && submitted.note
           ? `${submitted.note}\n\n${url}`
           : buildInviteShareMessage({
@@ -538,64 +548,16 @@ export function PartnerLinkInvitePanel({
           <p className={styles.hint}>Выберите тип партнёра, чтобы указать категории.</p>
         ) : null}
 
-        {!resolved.error && form.rows.length > 0 ? (
-          <div className={styles.categoryRates} data-testid="link-invite-published-terms">
-            {form.rows.map((row, index) => {
-              const label = categoryLabel(row.category);
-              const percentId = `${categoryPercentFieldIdPrefix}-${row.category}`;
-              return (
-                <div
-                  key={row.category}
-                  className={styles.categoryCard}
-                  data-excluded={row.excluded ? "true" : "false"}
-                  data-included={row.excluded ? undefined : "true"}
-                  data-testid={`link-invite-category-${row.category}`}
-                >
-                  <div className={styles.categoryHead}>
-                    <span className={styles.categoryName}>{label}</span>
-                    <label className={styles.excludeToggle}>
-                      <input
-                        type="checkbox"
-                        checked={row.excluded}
-                        aria-label={`${label}: Исключить`}
-                        onChange={(event) =>
-                          dispatch({
-                            type: "set_excluded",
-                            index,
-                            excluded: event.target.checked,
-                          })
-                        }
-                      />
-                      <span>Исключить</span>
-                    </label>
-                  </div>
-                  {!row.excluded ? (
-                    <label className={styles.percentField} htmlFor={percentId}>
-                      <span>Процент</span>
-                      <span className={styles.percentInput}>
-                        <input
-                          id={percentId}
-                          type="number"
-                          inputMode="decimal"
-                          min={0}
-                          max={100}
-                          step={0.1}
-                          value={row.percent}
-                          aria-label={`Процент: ${label}`}
-                          onChange={(event) =>
-                            dispatch({ type: "set_percent", index, percent: event.target.value })
-                          }
-                        />
-                        <span className={styles.percentSuffix} aria-hidden="true">%</span>
-                      </span>
-                    </label>
-                  ) : (
-                    <span className={styles.excludedCaption}>Категория не участвует</span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+        {!resolved.error && form.rows.length > 0 && (!wizard || direction !== "outgoing") ? (
+          <InvitationCategoryRatesEditor
+            rows={form.rows}
+            ownDirections={inviterSide.ownDirections}
+            categoryPercentFieldIdPrefix={categoryPercentFieldIdPrefix}
+            testId="link-invite-published-terms"
+            categoryRowTestIdPrefix="link-invite-category"
+            onSetExcluded={(index, excluded) => dispatch({ type: "set_excluded", index, excluded })}
+            onSetPercent={(index, percent) => dispatch({ type: "set_percent", index, percent })}
+          />
         ) : null}
       </details>
       {!wizard ? (

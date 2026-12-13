@@ -2,6 +2,7 @@ export type NotificationSettingsUi = {
   leads: boolean;
   bonuses: boolean;
   moderation: boolean;
+  workingDirections: boolean;
   channels: string[];
   channelsExplicit: boolean;
 };
@@ -12,15 +13,18 @@ export function parseNotificationSettingsUi(raw: unknown): NotificationSettingsU
       leads: true,
       bonuses: true,
       moderation: true,
+      workingDirections: true,
       channels: [],
       channelsExplicit: false,
     };
   }
   const s = raw as Record<string, unknown>;
+  const workingDirections = s.workingDirections !== false;
   return {
     leads: s.leads !== false,
     bonuses: s.bonuses !== false,
     moderation: s.moderation !== false,
+    workingDirections,
     channels: Array.isArray(s.channels)
       ? s.channels.filter((c): c is string => typeof c === "string")
       : [],
@@ -60,6 +64,7 @@ export function payloadFromUi(settings: NotificationSettingsUi) {
     leads: settings.leads,
     bonuses: settings.bonuses,
     moderation: settings.moderation,
+    workingDirections: settings.workingDirections,
     channels: settings.channels,
     channelsExplicit: settings.channelsExplicit,
   };

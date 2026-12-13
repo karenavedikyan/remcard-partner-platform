@@ -88,11 +88,13 @@ describe("BusinessWorkingProfileWizard partner public step", () => {
   beforeEach(() => {
     persist.mockReset();
     persist.mockImplementation(async (_p, draft) => ({
-      ...baseProfile("STORE"),
-      workingProfile: {
-        ...baseProfile("STORE").workingProfile!,
-        tagline: draft.tagline,
-        about: draft.description,
+      profile: {
+        ...baseProfile("STORE"),
+        workingProfile: {
+          ...baseProfile("STORE").workingProfile!,
+          tagline: draft.tagline,
+          about: draft.description,
+        },
       },
     }));
   });
@@ -167,7 +169,7 @@ describe("BusinessWorkingProfileWizard partner public step", () => {
   });
 
   it("allows skip on partner public step", async () => {
-    persist.mockResolvedValue(baseProfile("STORE"));
+    persist.mockResolvedValue({ profile: baseProfile("STORE") });
     const user = userEvent.setup();
     render(
       <BusinessWorkingProfileWizard
@@ -200,7 +202,7 @@ describe("BusinessWorkingProfileWizard partner public step", () => {
   });
 
   it("sends only changed public fields on save", async () => {
-    persist.mockResolvedValue(baseProfile("STORE"));
+    persist.mockResolvedValue({ profile: baseProfile("STORE") });
     const user = userEvent.setup();
     render(
       <BusinessWorkingProfileWizard

@@ -112,11 +112,6 @@ vi.mock("./ProfileDirectionsPicker", () => ({
   ),
 }));
 
-vi.mock("@/components/work-mode/WorkModePicker", () => ({
-  WorkModePicker: ({ serviceSpecializationIds }: { serviceSpecializationIds: string[] }) => (
-    <div data-testid="work-mode-picker" data-services={serviceSpecializationIds.join(",")} />
-  ),
-}));
 
 vi.mock("@/lib/partner-taxonomy", () => ({
   fetchPartnerTaxonomy: vi.fn().mockResolvedValue({ products: [], services: [], stages: [] }),

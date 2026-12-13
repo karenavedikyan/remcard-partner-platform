@@ -6,6 +6,10 @@ import { ProfileCabinetAccessProvider } from "./ProfileCabinetAccessContext";
 import { deriveProfileCabinetAccess } from "@/lib/profile-cabinet-access";
 import type { ProProfileResponse } from "@/lib/types";
 
+vi.mock("@/lib/partner-taxonomy", () => ({
+  fetchPartnerTaxonomy: vi.fn(async () => null),
+}));
+
 vi.mock("@/lib/api-client", () => ({
   remcardFetch: vi.fn(),
   RemcardApiError: class RemcardApiError extends Error {

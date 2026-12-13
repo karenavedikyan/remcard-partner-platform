@@ -2,7 +2,12 @@ import { resolvePartnerKindUi, PARTNER_KIND_UI_LABELS } from "@/lib/partner-kind
 import { displayCategoryLabel } from "@/lib/category-display";
 import { masterDirectionLabel } from "@/lib/master-direction-label";
 import { profileDraftFromProfile } from "@/lib/profile-draft-sync";
-import type { ProProfileResponse } from "@/lib/types";
+import {
+  type DirectionOverviewEntry,
+  workingDirectionOverviewEntries,
+} from "@/lib/repair-path/direction-overview-labels";
+import { ownDirectionsFromProfile } from "@/lib/own-directions";
+import type { PartnerTaxonomyResponse, ProProfileResponse } from "@/lib/types";
 import type { ProContextSnapshot } from "@/lib/profile-cabinet-access";
 import type { BusinessProfilePartnerType } from "@/lib/business-profile/eligibility";
 import { isOrganizationStaffEmployee, staffAccessScopeLabel } from "@/lib/profile-staff-cabinet";
@@ -109,6 +114,13 @@ function hasEnoughDirectionsForType(profile: ProProfileResponse): boolean {
     partnerActivities: profile.user.partnerActivities,
   });
   if (kind === "agent") return true;
+  const w = profile.workingProfile;
+  if (w) {
+    const hasCatalogIds =
+      (w.effectiveProductCategoryIds?.length ?? 0) > 0 ||
+      (w.effectiveServiceSpecializationIds?.length ?? 0) > 0;
+    return hasCatalogIds || ownDirectionsFromProfile(profile).length > 0;
+  }
   return savedDirectionLabels(profile).length > 0;
 }
 
@@ -132,27 +144,35 @@ export function isWorkingProfileFilled(
   return savedWorkingProfileReadyLabel(profile, proContext).ready;
 }
 
-export function savedDirectionLabels(profile: ProProfileResponse): string[] {
+export function savedDirectionOverviewEntries(
+  profile: ProProfileResponse,
+  taxonomy?: PartnerTaxonomyResponse | null,
+): DirectionOverviewEntry[] {
   const w = profile.workingProfile;
   if (w) {
-    const products = (w.effectiveProductCategoryIds ?? []).map(
-      (id) => `Товар: ${displayCategoryLabel(id, id)}`,
-    );
-    const services = (w.effectiveServiceSpecializationIds ?? []).map(
-      (id) => `Услуга: ${masterDirectionLabel(id)}`,
-    );
-    return [...products, ...services];
+    if (!taxonomy) return [];
+    return workingDirectionOverviewEntries(profile, taxonomy);
   }
   const partnerType = profile.user.partnerType ?? "MASTER";
   const catalogOnOrg = profile.catalogPublication?.catalogEntity === "organization";
   if (partnerType === "MASTER") {
-    return (profile.user.specializations ?? []).map((id) => masterDirectionLabel(id));
+    return (profile.user.specializations ?? []).map((id) => ({
+      id,
+      label: masterDirectionLabel(id),
+    }));
   }
   const ids =
     catalogOnOrg && profile.organization?.storeCategories?.length
       ? profile.organization.storeCategories
       : profile.user.storeCategories;
-  return (ids ?? []).map((id) => displayCategoryLabel(id, id));
+  return (ids ?? []).map((id) => ({ id, label: displayCategoryLabel(id, id) }));
+}
+
+export function savedDirectionLabels(
+  profile: ProProfileResponse,
+  taxonomy?: PartnerTaxonomyResponse | null,
+): string[] {
+  return savedDirectionOverviewEntries(profile, taxonomy).map((e) => e.label);
 }
 
 export function savedPartnerSearchVisibleLabel(profile: ProProfileResponse): string {

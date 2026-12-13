@@ -25,8 +25,8 @@ vi.mock("@/components/profile/ProfileDirectionsPicker", () => ({
   ProfileDirectionsPicker: () => <div data-testid="directions-picker" />,
 }));
 
-vi.mock("@/components/work-mode/WorkModePicker", () => ({
-  WorkModePicker: () => <div data-testid="work-mode-picker-mock" />,
+vi.mock("@/components/profile/ProfileDirectionsPicker", () => ({
+  ProfileDirectionsPicker: () => <div data-testid="directions-picker-stub" />,
 }));
 
 vi.mock("@/lib/partner-taxonomy", () => ({
@@ -46,7 +46,7 @@ describe("SpecialistWorkingProfileWizard work mode finish", () => {
     finishProfile.mockResolvedValue({ ok: true });
   });
 
-  it("finishes profile on last step when WorkModePicker is not mounted but ids are valid", async () => {
+  it("finishes profile on last step when directions picker is not mounted but ids are valid", async () => {
     const user = userEvent.setup();
     fetchDraft.mockResolvedValue({
       version: 2,
@@ -65,7 +65,7 @@ describe("SpecialistWorkingProfileWizard work mode finish", () => {
     await waitFor(() =>
       expect(screen.getByTestId("specialist-profile-wizard")).toBeInTheDocument(),
     );
-    expect(screen.queryByTestId("work-mode-picker-mock")).toBeNull();
+    expect(screen.queryByTestId("directions-picker-stub")).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Сохранить профиль" }));
 

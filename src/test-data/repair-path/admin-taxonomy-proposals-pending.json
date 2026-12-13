@@ -1,0 +1,83 @@
+{
+  "counts": {
+    "pending": 2,
+    "added": 0,
+    "rejected": 0
+  },
+  "items": [
+    {
+      "id": "fad0e671-137f-4cc4-b8fb-468db0cfca7a",
+      "number": "TX-003",
+      "kind": "PRODUCT",
+      "originalName": "Лепнина",
+      "finalName": null,
+      "status": "pending",
+      "stageId": "L1-9",
+      "authors": [
+        {
+          "userId": "cmxmcletz000021o3t3vennzv",
+          "name": "Партнёр A",
+          "partnerType": "MASTER",
+          "city": "Краснодар"
+        }
+      ],
+      "usage": {
+        "profiles": 1,
+        "invites": 0,
+        "certificates": 0
+      },
+      "similar": [],
+      "rejectReason": null,
+      "createdAt": "2026-12-13T21:20:37.559Z",
+      "decidedAt": null
+    },
+    {
+      "id": "8370afd6-0dfa-403f-87df-23dc40806137",
+      "number": "TX-002",
+      "kind": "SERVICE",
+      "originalName": "Монтаж бассейнов",
+      "finalName": null,
+      "status": "pending",
+      "stageId": "L1-7",
+      "authors": [
+        {
+          "userId": "cmxmcletz000021o3t3vennzv",
+          "name": "Партнёр A",
+          "partnerType": "MASTER",
+          "city": "Краснодар"
+        },
+        {
+          "userId": "cmxmcleuw000121o3vcecokz9",
+          "name": "Партнёр B",
+          "partnerType": "MASTER",
+          "city": "Сочи"
+        }
+      ],
+      "usage": {
+        "profiles": 2,
+        "invites": 0,
+        "certificates": 0
+      },
+      "similar": [
+        {
+          "kind": "service",
+          "id": "doors",
+          "label": "Монтажник дверей"
+        },
+        {
+          "kind": "service",
+          "id": "windows",
+          "label": "Монтажник окон, остекление"
+        },
+        {
+          "kind": "service",
+          "id": "demolition",
+          "label": "Разнорабочие, демонтаж"
+        }
+      ],
+      "rejectReason": null,
+      "createdAt": "2026-12-13T21:20:37.517Z",
+      "decidedAt": null
+    }
+  ]
+}

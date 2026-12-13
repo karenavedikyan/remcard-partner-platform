@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { fetchModerationQueue } from "@/lib/prof-admin-moderation-api";
+import { AdminListPlusIcon } from "@/components/admin/AdminListPlusIcon";
 import styles from "./Admin.module.css";
 
 /** Keep in sync with Admin.module.css desktop nav breakpoint. */
@@ -14,6 +16,7 @@ type NavItem = {
   icon: string;
   external?: boolean;
   group: "primary" | "control" | "service";
+  countKey?: "taxonomy";
 };
 
 /** Existing destinations only — no fake counts, no unimplemented R1 pages except settings (A35a). */
@@ -22,6 +25,7 @@ export const ADMIN_NAV_ITEMS: readonly NavItem[] = [
   { href: "/admin/moderation", label: "Модерация", icon: "moderation", group: "primary" },
   { href: "/admin/partners", label: "Партнёры", icon: "partners", group: "primary" },
   { href: "/admin/suppliers", label: "Поставщики", icon: "factory", group: "primary" },
+  { href: "/admin/taxonomy", label: "Справочник", icon: "listPlus", group: "primary", countKey: "taxonomy" },
   { href: "/admin/clients", label: "Клиенты", icon: "clients", group: "primary" },
   { href: "/admin/analytics", label: "Аналитика", icon: "analytics", group: "primary" },
   { href: "/admin/team", label: "Команда", icon: "team", group: "primary" },
@@ -83,6 +87,8 @@ function NavIcon({ name }: { name: string }) {
           />
         </svg>
       );
+    case "listPlus":
+      return <AdminListPlusIcon size={common.width} />;
     case "factory":
       return (
         <svg {...common}>
@@ -225,21 +231,28 @@ function NavLinks({
   linkClass,
   onNavigate,
   items,
+  counts,
 }: {
   pathname: string;
   linkClass: (active: boolean) => string;
   onNavigate?: () => void;
   items: readonly NavItem[];
+  counts: { taxonomy: { pending: number } };
 }) {
   return (
     <>
       {items.map((item) => {
         const active = navActive(pathname, item.href);
         const className = linkClass(active);
+        const badge =
+          item.countKey === "taxonomy" && counts.taxonomy.pending > 0
+            ? counts.taxonomy.pending
+            : null;
         const content = (
           <>
             <NavIcon name={item.icon} />
             <span>{item.label}</span>
+            {badge != null ? <span className={styles.navCount}>{badge}</span> : null}
           </>
         );
         if (item.external) {
@@ -270,21 +283,23 @@ function GroupedNav({
   pathname,
   linkClass,
   onNavigate,
+  counts,
 }: {
   pathname: string;
   linkClass: (active: boolean) => string;
   onNavigate?: () => void;
+  counts: { taxonomy: { pending: number } };
 }) {
   const primary = ADMIN_NAV_ITEMS.filter((i) => i.group === "primary");
   const control = ADMIN_NAV_ITEMS.filter((i) => i.group === "control");
   const service = ADMIN_NAV_ITEMS.filter((i) => i.group === "service");
   return (
     <>
-      <NavLinks pathname={pathname} linkClass={linkClass} onNavigate={onNavigate} items={primary} />
+      <NavLinks pathname={pathname} linkClass={linkClass} onNavigate={onNavigate} items={primary} counts={counts} />
       <span className={styles.navCaption}>Контроль и развитие</span>
-      <NavLinks pathname={pathname} linkClass={linkClass} onNavigate={onNavigate} items={control} />
+      <NavLinks pathname={pathname} linkClass={linkClass} onNavigate={onNavigate} items={control} counts={counts} />
       <div className={styles.navServiceBlock}>
-        <NavLinks pathname={pathname} linkClass={linkClass} onNavigate={onNavigate} items={service} />
+        <NavLinks pathname={pathname} linkClass={linkClass} onNavigate={onNavigate} items={service} counts={counts} />
       </div>
     </>
   );
@@ -301,6 +316,7 @@ function getFocusable(container: HTMLElement): HTMLElement[] {
 export function AdminNav() {
   const pathname = usePathname() ?? "";
   const [menuOpen, setMenuOpen] = useState(false);
+  const [navCounts, setNavCounts] = useState({ taxonomy: { pending: 0 } });
   const dialogRef = useRef<HTMLDialogElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const dialogWasOpenRef = useRef(false);
@@ -309,6 +325,22 @@ export function AdminNav() {
 
   useEffect(() => {
     setMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadNavCounts = () =>
+      fetchModerationQueue({}).then((res) => {
+        if (cancelled) return;
+        setNavCounts({ taxonomy: { pending: res.counts.taxonomy ?? 0 } });
+      });
+    void loadNavCounts();
+    const onChanged = () => void loadNavCounts();
+    window.addEventListener("admin-taxonomy-changed", onChanged);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("admin-taxonomy-changed", onChanged);
+    };
   }, [pathname]);
 
   useEffect(() => {
@@ -372,6 +404,7 @@ export function AdminNav() {
         <GroupedNav
           pathname={pathname}
           linkClass={(active) => (active ? styles.navLinkActive : styles.navLink)}
+          counts={navCounts}
         />
       </nav>
 
@@ -421,6 +454,7 @@ export function AdminNav() {
               pathname={pathname}
               linkClass={(active) => (active ? styles.navDialogLinkActive : styles.navDialogLink)}
               onNavigate={closeMenu}
+              counts={navCounts}
             />
           </nav>
         </div>

@@ -974,6 +974,7 @@ export function PartnersHub({
       meProfile.user,
       meProfile.organization,
       meProfile.workingProfile,
+      meProfile.ownDirections,
     );
   }, [meProfile, organizationReadContext]);
 
@@ -3058,6 +3059,7 @@ export function PartnersHub({
             return (
               <CertificatePolicyProfileEntry
                 viewerUserId={meProfile.user.id}
+                ownDirections={meProfile.ownDirections}
                 canEditSettings={certPolicyGate.canEditSettings}
                 onEffectiveTermsChanged={() => void refreshAfterPolicyTermsChange()}
               />

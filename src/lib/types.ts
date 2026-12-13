@@ -73,6 +73,34 @@ export type PartnerProfilePublicTerms = {
   termWarranty?: string | null;
 };
 
+export type OwnDirectionKind = "SERVICE" | "PRODUCT";
+
+/** Custom direction pending admin taxonomy review (profile `ownDirections`). */
+export type OwnDirection = {
+  /** Server id (`own-…`) when assigned; omitted for new rows until save. */
+  id?: string;
+  kind: OwnDirectionKind;
+  name: string;
+  status: string;
+  stageId: string | null;
+};
+
+/** PATCH `/api/pro/profile` body item for `ownDirections` (full replacement list). */
+export type PatchOwnDirection = {
+  id?: string;
+  kind: OwnDirectionKind;
+  name?: string;
+  stageId?: string | null;
+};
+
+/** Item when save matched a custom label to catalog (`ownMatched` array on PATCH/GET). */
+export type OwnMatchedItem = {
+  name: string;
+  kind: OwnDirectionKind;
+  id: string;
+  label: string;
+};
+
 export type WorkingProfileDto = {
   productCategoryIds: string[];
   serviceSpecializationIds: string[];
@@ -100,20 +128,56 @@ export type WorkingProfileDto = {
   terms?: PartnerProfilePublicTerms | null;
 };
 
+export type PartnerTaxonomyPathBlock = {
+  id: string;
+  label: string;
+  icon: string;
+  itemIds: string[];
+};
+
+export type PartnerTaxonomyPathStage = {
+  id: string;
+  n: number;
+  title: string;
+  hint: string;
+};
+
+export type PartnerTaxonomyPath = {
+  stages: PartnerTaxonomyPathStage[];
+  serviceBlocks: PartnerTaxonomyPathBlock[];
+  productBlocks: PartnerTaxonomyPathBlock[];
+};
+
 export type PartnerTaxonomyItem = {
   kind: "product" | "service" | "stage";
   id: string;
   label: string;
+  /** Navigator stages where this product/service applies (ignored when `allStages`). */
+  stageIds?: string[];
+  /** Item is relevant on every navigator stage (универсальные роли). */
+  allStages?: boolean;
+  /** Legacy wire hint when item is absent from block `itemIds`; not primary layout source. */
+  blockId?: string;
+  /** Extra search tokens (space-separated words in API; plain string here). */
+  keywords?: string;
+  /** Store/company: item can be toggled as offered goods (catalog taxonomy enrichment). */
+  offered?: boolean;
 };
 
 export type PartnerTaxonomyResponse = {
   products: PartnerTaxonomyItem[];
   services: PartnerTaxonomyItem[];
   stages: PartnerTaxonomyItem[];
+  /** Repair-path layout: ordered stages and picker blocks (GET /api/pro/partner-taxonomy). */
+  path?: PartnerTaxonomyPath;
 };
 
 export type ProProfileResponse = {
   workingProfile?: WorkingProfileDto;
+  /** Effective custom directions (GET /api/pro/profile). */
+  ownDirections?: OwnDirection[];
+  /** Set when save matched a pending custom label to catalog (PATCH additive). */
+  ownMatched?: OwnMatchedItem[];
   catalogPublication?: {
     catalogEntity?: "user" | "organization";
     organizationId?: string;

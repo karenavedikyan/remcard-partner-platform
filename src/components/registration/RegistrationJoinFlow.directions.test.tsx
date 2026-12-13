@@ -80,7 +80,40 @@ vi.mock("@/lib/partner-taxonomy", () => ({
       { kind: "service", id: "install", label: "Монтаж" },
     ],
     stages: [{ kind: "stage", id: "L1-0", label: "Диагностика" }],
+    path: { stages: [], blocks: [] },
   })),
+}));
+
+vi.mock("@/components/repair-path/DirectionsRepairPathField", () => ({
+  DirectionsRepairPathField: ({
+    onChange,
+  }: {
+    onChange: (change: {
+      productCategoryIds: string[];
+      serviceSpecializationIds: string[];
+      navigatorStageIds: string[];
+      ownDirections: [];
+      extra: [];
+    }) => void;
+  }) => (
+    <div data-testid="wm-path-stub">
+      <button
+        type="button"
+        data-testid="wm-path-pick-renovation"
+        onClick={() =>
+          onChange({
+            productCategoryIds: [],
+            serviceSpecializationIds: ["renovation"],
+            navigatorStageIds: ["L1-0"],
+            ownDirections: [],
+            extra: [],
+          })
+        }
+      >
+        renovation
+      </button>
+    </div>
+  ),
 }));
 
 vi.mock("@/components/profile/ProfileDirectionsPicker", () => ({
@@ -247,10 +280,10 @@ describe("RegistrationJoinFlow directions step", () => {
     mergeRegistrationDraftFields("company", { displayName: "Анна", city: "Краснодар" });
     renderJoin();
     expect(await screen.findByRole("heading", { name: /чем вы занимаетесь/i })).toBeInTheDocument();
-    expect(screen.getByTestId("mock-directions-picker")).toHaveAttribute("data-business-tabs", "true");
+    expect(screen.getByTestId("mock-directions-picker")).toHaveAttribute("data-business-tabs", "false");
     await user.click(screen.getByRole("button", { name: /^продолжить$/i }));
     expect(
-      await screen.findByText(/выберите хотя бы одно направление, чтобы продолжить/i),
+      await screen.findByText(/отметьте хотя бы один товар или услугу/i),
     ).toBeInTheDocument();
     expect(screen.queryByTestId("registration-pre-auth-consent")).toBeNull();
   });
@@ -274,13 +307,13 @@ describe("RegistrationJoinFlow directions step", () => {
     expect(loadRegistrationDraft("store")?.fields.productCategoryIds).toEqual(["doors"]);
   });
 
-  it("persists specialist work-mode selection across wizard restore", async () => {
+  it("persists specialist repair-path selection across wizard restore", async () => {
     const user = userEvent.setup();
     saveRegistrationWizardState({ step: "directions", kind: "specialist", updatedAt: Date.now() });
     mergeRegistrationDraftFields("specialist", { displayName: "Алексей", city: "Казань" });
     renderJoin();
-    await screen.findByTestId("wm-picker");
-    await user.click(screen.getByTestId("wm-turnkey"));
+    await screen.findByTestId("wm-path-stub");
+    await user.click(screen.getByTestId("wm-path-pick-renovation"));
     expect(loadRegistrationDraft("specialist")?.fields.serviceSpecializationIds).toEqual([
       "renovation",
     ]);
@@ -289,7 +322,7 @@ describe("RegistrationJoinFlow directions step", () => {
     saveRegistrationWizardState({ step: "directions", kind: "specialist", updatedAt: Date.now() });
     mergeRegistrationDraftFields("specialist", { serviceSpecializationIds: ["renovation"] });
     renderJoin();
-    expect(await screen.findByTestId("wm-turnkey")).toBeChecked();
+    expect(await screen.findByTestId("wm-path-stub")).toBeInTheDocument();
   });
 
   it("keeps agent flow without categories step and with four progress stages", async () => {
@@ -342,6 +375,8 @@ describe("RegistrationJoinFlow directions step", () => {
       expect(persistDirectionsMock).toHaveBeenCalledWith({
         productCategoryIds: ["doors"],
         serviceSpecializationIds: ["install"],
+        navigatorStageIds: undefined,
+        ownDirections: [],
       });
     });
   });

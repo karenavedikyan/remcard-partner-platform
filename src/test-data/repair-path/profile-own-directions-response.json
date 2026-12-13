@@ -1,0 +1,42 @@
+{
+  "ownDirections": [
+    {
+      "id": "own-partitions",
+      "kind": "SERVICE",
+      "name": "Монтаж перегородок",
+      "status": "pending",
+      "stageId": "L1-5"
+    }
+  ],
+  "workingProfile": {
+    "productCategoryIds": [
+      "doors"
+    ],
+    "serviceSpecializationIds": [
+      "electrical"
+    ],
+    "navigatorStageIds": [
+      "L1-7"
+    ],
+    "effectiveProductCategoryIds": [
+      "doors"
+    ],
+    "effectiveServiceSpecializationIds": [
+      "electrical"
+    ],
+    "effectiveNavigatorStageIds": [
+      "L1-7",
+      "L1-10"
+    ],
+    "primaryDirection": null,
+    "partnerSearchVisible": false,
+    "partnerSearchOptIn": false,
+    "partnerSearchOptInExplicit": false,
+    "workingDirectionsTouched": true,
+    "partnerWorkMode": null,
+    "areas": [],
+    "partnershipContactName": null,
+    "partnershipContactPhone": null,
+    "partnershipContactEmail": null
+  }
+}

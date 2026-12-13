@@ -2,7 +2,6 @@
  * @vitest-environment jsdom
  */
 import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ProfileDirectionsPicker } from "./ProfileDirectionsPicker";
 
@@ -11,17 +10,24 @@ vi.mock("@/lib/partner-taxonomy", () => ({
     products: [{ kind: "product", id: "doors", label: "Двери" }],
     services: [{ kind: "service", id: "plumbing", label: "Сантехника" }],
     stages: [],
+    path: { stages: [], blocks: [] },
   })),
 }));
 
+vi.mock("@/components/repair-path/DirectionsRepairPathField", () => ({
+  DirectionsRepairPathField: ({ partnerType }: { partnerType: string }) => (
+    <div data-testid="repair-path-field" data-partner-type={partnerType} />
+  ),
+}));
+
 describe("ProfileDirectionsPicker business tabs", () => {
-  it("shows one direction group at a time when businessTabbedPick is set", async () => {
-    const user = userEvent.setup();
+  it("uses repair-path field for store/company (businessTabbedPick is ignored)", async () => {
     render(
       <ProfileDirectionsPicker
         tileLayout
         businessTabbedPick
         omitLead
+        partnerType="STORE"
         productCategoryIds={[]}
         serviceSpecializationIds={[]}
         navigatorStageIds={[]}
@@ -33,20 +39,8 @@ describe("ProfileDirectionsPicker business tabs", () => {
       />,
     );
 
-    await waitFor(() =>
-      expect(screen.getByTestId("business-direction-group-tabs")).toBeTruthy(),
-    );
-    expect(screen.getByRole("checkbox", { name: "Двери" })).toBeTruthy();
-    expect(screen.queryByRole("checkbox", { name: "Сантехника" })).toBeNull();
-
-    await user.click(screen.getByRole("button", { name: "Работы и услуги" }));
-    expect(screen.queryByRole("checkbox", { name: "Двери" })).toBeNull();
-    expect(screen.getByRole("checkbox", { name: "Сантехника" })).toBeTruthy();
-
-    const tabs = screen.getByTestId("business-direction-group-tabs");
-    const search = screen.getByTestId("pw-search");
-    expect(
-      tabs.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId("repair-path-field")).toBeInTheDocument());
+    expect(screen.getByTestId("repair-path-field")).toHaveAttribute("data-partner-type", "STORE");
+    expect(screen.queryByTestId("business-direction-group-tabs")).toBeNull();
   });
 });

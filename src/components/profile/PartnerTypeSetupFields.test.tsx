@@ -7,8 +7,16 @@ vi.mock("@/lib/partner-taxonomy", () => ({
     products: [{ kind: "product", id: "paint", label: "Краски" }],
     services: [{ kind: "service", id: "doors", label: "Двери" }],
     stages: [{ kind: "stage", id: "L1-7", label: "Инженерия" }],
+    path: { stages: [], blocks: [] },
   })),
 }));
+
+vi.mock("@/components/repair-path/DirectionsRepairPathField", async () => {
+  const { MockDirectionsRepairPathField } = await import(
+    "@/test-utils/mock-directions-repair-path-field"
+  );
+  return { DirectionsRepairPathField: MockDirectionsRepairPathField };
+});
 
 const baseValue = {
   publicName: "Иван",

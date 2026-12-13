@@ -25,6 +25,7 @@ export type SpecialistProfileDraftPayload = {
   productCategoryIds?: string[];
   serviceSpecializationIds?: string[];
   navigatorStageIds?: string[];
+  ownDirections?: import("@/lib/types").OwnDirection[];
   partnerWorkMode?: string;
   areas?: string;
   partnershipContactPhone?: string;

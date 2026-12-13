@@ -7,7 +7,11 @@ const upstream = vi.hoisted(() => ({ calls: [] as string[], responses: new Map<s
 const sessionUser = vi.hoisted(() => ({ value: null as unknown }));
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ cookie: "sid=synthetic" }) }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/partners",
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
+}));
 vi.mock("@/lib/session", () => ({ requireProPageUser: async () => sessionUser.value }));
 vi.mock("@/components/layout/CabinetShell", () => ({
   CabinetShell: ({ children }: { children: ReactNode }) => <main>{children}</main>,

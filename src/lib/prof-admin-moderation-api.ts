@@ -23,8 +23,14 @@ export type ModerationQueueResponse = {
     branches: number;
     reviews: number;
     totalPending: number;
+    taxonomy?: number;
   };
 };
+
+export async function fetchModerationAdminCounts() {
+  const res = await fetchModerationQueue({});
+  return res.counts;
+}
 
 export async function fetchModerationQueue(params: Record<string, string>) {
   const q = new URLSearchParams(params);

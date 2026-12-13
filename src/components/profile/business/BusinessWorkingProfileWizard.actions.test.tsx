@@ -73,7 +73,7 @@ describe("BusinessWorkingProfileWizard step actions (M3)", () => {
       ...baseProfile("COMPANY"),
       user: { ...baseProfile("COMPANY").user, displayName: "Иван", city: "Краснодар" },
     };
-    persist.mockResolvedValue(filled);
+    persist.mockResolvedValue({ profile: filled });
     const user = userEvent.setup();
     render(
       <BusinessWorkingProfileWizard

@@ -199,7 +199,12 @@ export function PartnerInviteDialog({
   const router = useRouter();
   const inviterSide =
     inviterSideProp ??
-    profileUserToPartnerSide(meProfile.user, meProfile.organization, meProfile.workingProfile);
+    profileUserToPartnerSide(
+      meProfile.user,
+      meProfile.organization,
+      meProfile.workingProfile,
+      meProfile.ownDirections,
+    );
   const targetSide = searchResultToPartnerSide(target);
   const targetReceivingSide = searchResultReceivingSide(target, targetSide);
   const agentCooperationRequest = isAgentCooperationInviter(inviterSide);

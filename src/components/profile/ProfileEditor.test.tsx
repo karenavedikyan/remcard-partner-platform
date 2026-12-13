@@ -1,9 +1,13 @@
-import { render, screen, waitFor } from "@testing-library/react";
+/**
+ * @vitest-environment jsdom
+ */
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProfileEditor } from "./ProfileEditor";
 import { ownerProfileCabinetAccess } from "@/lib/profile-cabinet-access";
 import type { ProProfileResponse } from "@/lib/types";
+import { fetchPartnerTaxonomy } from "@/lib/partner-taxonomy";
 import { persistWorkingProfileDraft } from "@/lib/profile-working-save";
 import { submitProfileForModerationReview } from "@/lib/profile-save";
 
@@ -57,6 +61,10 @@ vi.mock("./NotificationSettingsPanel", () => ({
   NotificationSettingsPanel: () => <div data-testid="notif-panel" />,
 }));
 
+vi.mock("@/components/consent/ProfAnalyticsConsentUi", () => ({
+  ProfAnalyticsConsentProfileSetting: () => null,
+}));
+
 vi.mock("./ProfileBranchesSection", () => ({
   ProfileBranchesSection: () => <div data-testid="branches-section" />,
 }));
@@ -105,30 +113,53 @@ vi.mock("./ProfileDirectionsPicker", () => ({
   ),
 }));
 
-vi.mock("@/components/work-mode/WorkModePicker", () => ({
-  WorkModePicker: ({ serviceSpecializationIds }: { serviceSpecializationIds: string[] }) => (
-    <div data-testid="work-mode-picker" data-services={serviceSpecializationIds.join(",")} />
-  ),
-}));
-
 vi.mock("@/lib/partner-taxonomy", () => ({
   fetchPartnerTaxonomy: vi.fn().mockResolvedValue({
     products: [],
     services: [],
     stages: [],
+    path: { stages: [], serviceBlocks: [], productBlocks: [] },
   }),
   fetchPublicPartnerTaxonomy: vi.fn().mockResolvedValue({
     products: [],
     services: [],
     stages: [],
+    path: { stages: [], serviceBlocks: [], productBlocks: [] },
   }),
 }));
+
+vi.mock("@/components/repair-path/DirectionsRepairPathField", async () => {
+  const { MockDirectionsRepairPathField } = await import(
+    "@/test-utils/mock-directions-repair-path-field"
+  );
+  return { DirectionsRepairPathField: MockDirectionsRepairPathField };
+});
 
 const cabinetAccess = ownerProfileCabinetAccess();
 
 const initial: ProProfileResponse = {
   organization: null,
   programs: [],
+  workingProfile: {
+    productCategoryIds: ["doors"],
+    serviceSpecializationIds: ["doors"],
+    navigatorStageIds: ["L1-7"],
+    primaryDirection: null,
+    effectiveProductCategoryIds: ["doors"],
+    effectiveServiceSpecializationIds: ["doors"],
+    effectiveNavigatorStageIds: ["L1-7"],
+    partnerSearchVisible: false,
+    partnerSearchOptIn: false,
+    partnerSearchOptInExplicit: false,
+    workingProductDirectionsTouched: false,
+    workingServiceDirectionsTouched: false,
+    workingNavigatorStagesTouched: false,
+    partnerWorkMode: null,
+    areas: [],
+    partnershipContactName: null,
+    partnershipContactPhone: null,
+    partnershipContactEmail: null,
+  },
   user: {
     id: "u1",
     publicId: "RC1",
@@ -161,9 +192,19 @@ const initial: ProProfileResponse = {
 describe("ProfileEditor", () => {
   beforeEach(() => {
     mockSearchParams = new URLSearchParams("");
+    vi.mocked(fetchPartnerTaxonomy).mockResolvedValue({
+      products: [],
+      services: [],
+      stages: [],
+      path: { stages: [], serviceBlocks: [], productBlocks: [] },
+    });
     vi.mocked(persistWorkingProfileDraft).mockReset();
     vi.mocked(submitProfileForModerationReview).mockReset();
     pushMock.mockReset();
+    pushMock.mockImplementation((href: string) => {
+      const qs = href.includes("?") ? href.split("?")[1] : "";
+      mockSearchParams = new URLSearchParams(qs);
+    });
     vi.spyOn(window, "confirm").mockReturnValue(true);
   });
 
@@ -241,15 +282,7 @@ describe("ProfileEditor", () => {
     const ui = userEvent.setup();
     const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
     const legacyOrg: ProProfileResponse = {
-      organization: {
-        id: "org-opt",
-        name: "ОПТОВИК",
-        catalogStatus: "APPROVED",
-        partnerType: "STORE",
-        branchCount: 6,
-        storeCategories: ["doors"],
-        specializations: [],
-      },
+      organization: null,
       programs: [],
       workingProfile: {
         productCategoryIds: [],
@@ -271,9 +304,10 @@ describe("ProfileEditor", () => {
         partnershipContactPhone: null,
         partnershipContactEmail: null,
       },
-      user: { ...initial.user, partnerType: "STORE" },
+      user: { ...initial.user, partnerType: "MASTER" },
     };
-    render(<ProfileEditor cabinetAccess={cabinetAccess} initial={legacyOrg} />);
+    mockSearchParams = new URLSearchParams("section=basics");
+    render(<ProfileEditor cabinetAccess={cabinetAccess} initial={legacyOrg} section="basics" />);
     await ui.click(screen.getByRole("tab", { name: /Основные данные/i }));
     const areas = screen.getByLabelText(/Территории обслуживания/i);
     await ui.clear(areas);
@@ -305,13 +339,13 @@ describe("ProfileEditor", () => {
       organization: null,
       programs: [],
       workingProfile: {
-        productCategoryIds: [],
-        serviceSpecializationIds: [],
-        navigatorStageIds: [],
+        productCategoryIds: ["doors"],
+        serviceSpecializationIds: ["doors"],
+        navigatorStageIds: ["L1-7"],
         primaryDirection: null,
         effectiveProductCategoryIds: ["doors"],
-        effectiveServiceSpecializationIds: [],
-        effectiveNavigatorStageIds: [],
+        effectiveServiceSpecializationIds: ["doors"],
+        effectiveNavigatorStageIds: ["L1-7"],
         partnerSearchVisible: false,
         partnerSearchOptIn: false,
         partnerSearchOptInExplicit: false,
@@ -327,14 +361,16 @@ describe("ProfileEditor", () => {
       user: { ...initial.user, partnerType: "MASTER" },
     };
     vi.mocked(persistWorkingProfileDraft).mockResolvedValue({
-      ...legacyOrg,
-      workingProfile: {
-        ...legacyOrg.workingProfile!,
-        areas: ["Краснодар, Анапа, Новороссийск"],
+      profile: {
+        ...legacyOrg,
+        workingProfile: {
+          ...legacyOrg.workingProfile!,
+          areas: ["Краснодар, Анапа, Новороссийск"],
+        },
       },
     });
-    render(<ProfileEditor cabinetAccess={cabinetAccess} initial={legacyOrg} />);
-    await ui.click(screen.getByRole("tab", { name: /Основные данные/i }));
+    mockSearchParams = new URLSearchParams("section=basics");
+    render(<ProfileEditor cabinetAccess={cabinetAccess} initial={legacyOrg} section="basics" />);
     await ui.click(screen.getByRole("button", { name: /Сохранить основные данные/i }));
     await waitFor(() => expect(persistWorkingProfileDraft).toHaveBeenCalled());
     expect(
@@ -427,10 +463,10 @@ describe("ProfileEditor", () => {
 
   it("does not warn when leaving basics after save", async () => {
     const ui = userEvent.setup();
-    vi.mocked(persistWorkingProfileDraft).mockResolvedValue(initial);
+    vi.mocked(persistWorkingProfileDraft).mockResolvedValue({ profile: initial });
     const confirmSpy = vi.spyOn(window, "confirm");
-    render(<ProfileEditor cabinetAccess={cabinetAccess} initial={initial} />);
-    await ui.click(screen.getByRole("tab", { name: /Основные данные/i }));
+    mockSearchParams = new URLSearchParams("section=basics");
+    render(<ProfileEditor cabinetAccess={cabinetAccess} initial={initial} section="basics" />);
     await ui.clear(screen.getByLabelText(/Имя представителя/i));
     await ui.type(screen.getByLabelText(/Имя представителя/i), "Сохранённое имя");
     await ui.click(screen.getByRole("button", { name: /Сохранить основные данные/i }));

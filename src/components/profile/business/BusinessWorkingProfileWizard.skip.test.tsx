@@ -90,7 +90,7 @@ describe("BusinessWorkingProfileWizard skipStep", () => {
 
   it("stays on directions step when persistence fails", async () => {
     persist
-      .mockResolvedValueOnce(profileAtDirectionsStep())
+      .mockResolvedValueOnce({ profile: profileAtDirectionsStep() })
       .mockRejectedValueOnce(new RemcardApiError(500, "Не удалось сохранить профиль.", null));
     const user = userEvent.setup();
     render(

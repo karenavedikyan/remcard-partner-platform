@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { emptyPartnerPublicDraftSlice } from "./profile-save";
 import { buildWorkingProfilePatchBody } from "./working-profile-patch";
 import type { ProProfileResponse } from "./types";
+
+const publicSlice = emptyPartnerPublicDraftSlice();
 
 const profile: ProProfileResponse = {
   organization: null,
@@ -76,6 +79,7 @@ describe("buildWorkingProfilePatchBody", () => {
       productCategoryIds: ["doors"],
       serviceSpecializationIds: ["tiles"],
       navigatorStageIds: ["L1-7"],
+      ownDirections: [],
       primaryDirection: null,
       partnerSearchOptIn: true,
       partnerWorkMode: "",
@@ -85,6 +89,7 @@ describe("buildWorkingProfilePatchBody", () => {
       partnershipContactEmail: "",
       partnerActivities: [],
       catalogCity: "",
+      ...publicSlice,
     });
     expect(body.productCategoryIds).toBeUndefined();
     expect(body.partnerSearchOptIn).toBeUndefined();
@@ -113,6 +118,7 @@ describe("buildWorkingProfilePatchBody", () => {
         productCategoryIds: ["doors"],
         serviceSpecializationIds: ["tiles"],
         navigatorStageIds: ["L1-7"],
+        ownDirections: [],
         primaryDirection: null,
         partnerSearchOptIn: false,
         partnerWorkMode: "",
@@ -122,10 +128,50 @@ describe("buildWorkingProfilePatchBody", () => {
         partnershipContactEmail: "",
         partnerActivities: [],
         catalogCity: "",
+        ...publicSlice,
       },
       { partnerSearchTouched: true },
     );
     expect(body.partnerSearchOptIn).toBe(false);
+  });
+
+  it("includes ownDirections when custom labels change", () => {
+    const body = buildWorkingProfilePatchBody(profile, {
+      displayName: "Иван",
+      city: "Краснодар",
+      description: "",
+      partnerType: "MASTER",
+      specializations: [],
+      storeCategories: [],
+      organizationName: "",
+      branchAddress: "",
+      website: "",
+      telegram: "",
+      publicEmail: "",
+      publicPhone: "",
+      catalogPublicName: "Иван",
+      showFullName: false,
+      catalogImageUrl: "",
+      productCategoryIds: ["doors"],
+      serviceSpecializationIds: ["tiles"],
+      navigatorStageIds: ["L1-7"],
+      ownDirections: [
+        { name: "Мастер по бассейнам", stageId: "L1-9", kind: "SERVICE", status: "pending" },
+      ],
+      primaryDirection: null,
+      partnerSearchOptIn: true,
+      partnerWorkMode: "",
+      areas: [],
+      partnershipContactName: "",
+      partnershipContactPhone: "",
+      partnershipContactEmail: "",
+      partnerActivities: [],
+      catalogCity: "",
+      ...publicSlice,
+    });
+    expect(body.ownDirections).toEqual([
+      { kind: "SERVICE", name: "Мастер по бассейнам", stageId: "L1-9" },
+    ]);
   });
 
   it("does not emit client-only markers on cabinet incremental PATCH", () => {
@@ -150,6 +196,7 @@ describe("buildWorkingProfilePatchBody", () => {
         productCategoryIds: ["doors"],
         serviceSpecializationIds: ["tiles"],
         navigatorStageIds: ["L1-7"],
+        ownDirections: [],
         primaryDirection: null,
         partnerSearchOptIn: true,
         partnerWorkMode: "",
@@ -159,6 +206,7 @@ describe("buildWorkingProfilePatchBody", () => {
         partnershipContactEmail: "",
         partnerActivities: [],
         catalogCity: "",
+        ...publicSlice,
       },
       { validationIntent: "cabinet" },
     );

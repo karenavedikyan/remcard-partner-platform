@@ -457,8 +457,9 @@ export function OrganizationCatalogWizard(props: OrganizationCatalogWizardProps)
             <ProfileDirectionsPicker
               disabled={!publicationEditable}
               catalogMode
-              businessTabbedPick
               catalogGroupedDetails
+              partnerType="COMPANY"
+              testIdPrefix="cat-dirs-path"
               leadText={catalogDirectionsLead}
               copyFromWorkingProfileAvailable={
                 workingProductIds.length > 0 ||

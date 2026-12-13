@@ -1,0 +1,26 @@
+{
+  "ownMatched": [
+    {
+      "name": "Мастер ГКЛ",
+      "kind": "SERVICE",
+      "id": "r-12",
+      "label": "Мастер ГКЛ"
+    }
+  ],
+  "workingProfile": {
+    "productCategoryIds": [],
+    "serviceSpecializationIds": [
+      "r-12"
+    ],
+    "navigatorStageIds": [
+      "L1-5"
+    ],
+    "effectiveServiceSpecializationIds": [
+      "r-12"
+    ],
+    "effectiveNavigatorStageIds": [
+      "L1-5"
+    ],
+    "workingDirectionsTouched": true
+  }
+}

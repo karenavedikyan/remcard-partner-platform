@@ -1,5 +1,7 @@
+import { ownDirectionCategoryId } from "@/lib/own-directions";
 import type {
   InviteTermInput,
+  OwnDirection,
   PartnerSearchResult,
   Partnership,
   ProProfileUser,
@@ -42,6 +44,8 @@ export type PartnerSideProfile = {
    * Имеют приоритет над storeCategories при сборке строк условий.
    */
   workingProductCategoryIds?: string[];
+  /** Custom repair-path labels pending admin taxonomy review. */
+  ownDirections?: OwnDirection[];
   /**
    * true — владелец организации типа STORE (подтверждено сервером).
    * false — организация подтверждена, но не STORE.
@@ -115,19 +119,32 @@ function filterProfileCategories(values: string[] | undefined | null): string[] 
  * `general` и `all` в новые приглашения не попадают.
  */
 export function tradeSideTermCategories(user: PartnerSideProfile): string[] {
+  const ownIds = (user.ownDirections ?? []).map(ownDirectionCategoryId);
   const working = filterProfileCategories(user.workingProductCategoryIds);
   if (working.length > 0) {
-    return working;
+    return mergeOwnCategoryIds(working, ownIds);
   }
   const stores = filterProfileCategories(user.storeCategories);
   if (stores.length > 0) {
-    return stores;
+    return mergeOwnCategoryIds(stores, ownIds);
   }
   const specs = filterProfileCategories(user.specializations);
   if (specs.length > 0) {
-    return specs;
+    return mergeOwnCategoryIds(specs, ownIds);
   }
-  return [];
+  return [...ownIds];
+}
+
+function mergeOwnCategoryIds(base: string[], ownIds: string[]): string[] {
+  const seen = new Set(base);
+  const out = [...base];
+  for (const id of ownIds) {
+    if (!seen.has(id)) {
+      seen.add(id);
+      out.push(id);
+    }
+  }
+  return out;
 }
 
 function isStoreSide(user: PartnerSideProfile): boolean {
@@ -223,6 +240,18 @@ export function inviteRowsToTerms(rows: InviteTermRow[]): InviteTermInput[] {
     }));
 }
 
+/** POST /api/partnership/link-invite — wire terms (category + storePercent only). */
+export function inviteRowsToLinkInviteTerms(
+  rows: InviteTermRow[],
+): { category: string; storePercent: number }[] {
+  return rows
+    .filter((row) => row.category && !row.excluded)
+    .map((row) => ({
+      category: row.category,
+      storePercent: Math.min(100, Math.max(0, Number(row.percent) || 0)),
+    }));
+}
+
 export function validateInviteRows(rows: InviteTermRow[]): string | null {
   const active = rows.filter((row) => row.category && !row.excluded);
   if (active.length === 0) {
@@ -247,9 +276,11 @@ export function profileUserToPartnerSide(
     effectiveProductCategoryIds?: string[];
     productCategoryIds?: string[];
   } | null,
+  ownDirections?: OwnDirection[] | null,
 ): PartnerSideProfile {
   const fromWorking =
     workingProfile?.effectiveProductCategoryIds ?? workingProfile?.productCategoryIds ?? [];
+  const ownList = ownDirections ?? [];
   return {
     id: user.id,
     partnerType: user.partnerType,
@@ -257,6 +288,7 @@ export function profileUserToPartnerSide(
     storeCategories: user.storeCategories,
     specializations: user.specializations,
     workingProductCategoryIds: [...fromWorking],
+    ownDirections: [...ownList],
     isStoreOwner:
       organization == null
         ? undefined

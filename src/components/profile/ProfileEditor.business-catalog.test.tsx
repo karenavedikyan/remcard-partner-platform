@@ -52,6 +52,17 @@ vi.mock("./NotificationSettingsPanel", () => ({
   NotificationSettingsPanel: () => null,
 }));
 
+vi.mock("@/components/consent/ProfAnalyticsConsentUi", () => ({
+  ProfAnalyticsConsentProfileSetting: () => null,
+}));
+
+vi.mock("@/components/repair-path/DirectionsRepairPathField", async () => {
+  const { MockDirectionsRepairPathField } = await import(
+    "@/test-utils/mock-directions-repair-path-field"
+  );
+  return { DirectionsRepairPathField: MockDirectionsRepairPathField };
+});
+
 vi.mock("./agent/AgentProfileSection", () => ({
   AgentProfileSection: () => null,
 }));

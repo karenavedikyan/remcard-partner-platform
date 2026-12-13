@@ -11,6 +11,24 @@
   line-height: 1.45;
 }
 
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.primaryField {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+  font-size: 0.9375rem;
+}
+
+.primaryField select {
+  max-width: 28rem;
+}
+
 .empty {
   margin: 0;
   font-size: 0.9375rem;

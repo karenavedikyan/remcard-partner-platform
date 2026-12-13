@@ -5,15 +5,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AuthFlow } from "@/components/auth/AuthFlow";
 import { ProfileDirectionsPicker } from "@/components/profile/ProfileDirectionsPicker";
-import {
-  WorkModePicker,
-  type WorkModePickerHandle,
-} from "@/components/work-mode/WorkModePicker";
-import { submitWorkModePendingProposals } from "@/lib/work-mode-pending-proposals";
-import {
-  type WorkModeUiSnapshot,
-  workModeUiSnapshotFromDraft,
-} from "@/lib/work-mode-picker";
+import { DirectionsRepairPathField } from "@/components/repair-path/DirectionsRepairPathField";
+import { repairPathExtraFromProfile, repairPathPersistedIdsFromChange } from "@/lib/repair-path/extra-from-profile";
+import type { RepairPathChange } from "@/lib/repair-path/selection";
+import type { OwnDirection, PartnerTaxonomyResponse } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/FormField";
 import { useScrollToStepTop } from "@/hooks/useScrollToStepTop";
@@ -58,7 +53,6 @@ import {
   waitForRegistrationReady,
 } from "@/lib/registration/join-finish";
 import type { RegistrationCapabilities, RegistrationKind } from "@/lib/registration/types";
-import type { PartnerTaxonomyResponse } from "@/lib/types";
 import { REGISTRATION_KIND_LABELS } from "@/lib/registration/types";
 import {
   clearPreAuthConsentAck,
@@ -128,11 +122,8 @@ export function RegistrationJoinFlow() {
   const [directionLabelById, setDirectionLabelById] = useState<Record<string, string>>({});
   const [registrationTaxonomy, setRegistrationTaxonomy] =
     useState<PartnerTaxonomyResponse | null>(null);
-  const [workModeShowValidation, setWorkModeShowValidation] = useState(false);
-  const [workModeUiSnapshot, setWorkModeUiSnapshot] = useState<WorkModeUiSnapshot | null>(
-    null,
-  );
-  const workModeRef = useRef<WorkModePickerHandle>(null);
+  const [directionsShowValidation, setDirectionsShowValidation] = useState(false);
+  const [ownDirections, setOwnDirections] = useState<OwnDirection[]>([]);
   const [error, setError] = useState("");
   const [directionsSaveError, setDirectionsSaveError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -216,7 +207,7 @@ export function RegistrationJoinFlow() {
     if (draft?.fields.city) setCity(draft.fields.city);
     setProductCategoryIds(draft?.fields.productCategoryIds ?? []);
     setServiceSpecializationIds(draft?.fields.serviceSpecializationIds ?? []);
-    setWorkModeUiSnapshot(draft?.fields.workModeUiSnapshot ?? null);
+    setOwnDirections(draft?.fields.ownDirections ?? []);
   }, [kind]);
 
   const includeDirections = registrationKindHasDirectionsStep(kind);
@@ -278,8 +269,8 @@ export function RegistrationJoinFlow() {
       setCity("");
       setProductCategoryIds([]);
       setServiceSpecializationIds([]);
-      setWorkModeUiSnapshot(null);
-      setWorkModeShowValidation(false);
+      setOwnDirections([]);
+      setDirectionsShowValidation(false);
       setDirectionsSaveError("");
       setPreAuthReady(false);
       const restartKind = isJoinRegistrationKind(kind)
@@ -397,23 +388,22 @@ export function RegistrationJoinFlow() {
     const products = kind === "specialist" ? [] : productCategoryIds;
     const services = serviceSpecializationIds;
     if (kind === "specialist") {
-      const draft = workModeRef.current?.getDraft();
-      const snapshot = draft ? workModeUiSnapshotFromDraft(draft) : workModeUiSnapshot;
       const directionFields = {
         productCategoryIds: products,
         serviceSpecializationIds: services,
-        workModeUiSnapshot: snapshot ?? undefined,
+        ownDirections,
       };
       if (!registrationDirectionsSelected(kind, directionFields)) {
-        setWorkModeShowValidation(true);
+        setDirectionsShowValidation(true);
+        setError(registrationDirectionsValidationError(kind, directionFields));
         return;
       }
-      setWorkModeShowValidation(false);
+      setDirectionsShowValidation(false);
       setError("");
       mergeRegistrationDraftFields(kind, {
         productCategoryIds: products,
         serviceSpecializationIds: services,
-        workModeUiSnapshot: snapshot ?? undefined,
+        ownDirections,
       });
       setStep("auth");
       return;
@@ -526,22 +516,20 @@ export function RegistrationJoinFlow() {
             ? []
             : (draft?.fields.productCategoryIds ?? productCategoryIds);
         const services = draft?.fields.serviceSpecializationIds ?? serviceSpecializationIds;
-        const workModeUiSnapshot = draft?.fields.workModeUiSnapshot;
+        const finishOwnDirections = draft?.fields.ownDirections ?? ownDirections;
         if (
           registrationDirectionsSelected(finishKind, {
             productCategoryIds: products,
             serviceSpecializationIds: services,
-            workModeUiSnapshot,
+            ownDirections: finishOwnDirections,
           })
         ) {
           try {
             await persistRegistrationWorkingDirections({
               productCategoryIds: products,
               serviceSpecializationIds: services,
+              ownDirections: finishOwnDirections,
             });
-            if (workModeUiSnapshot?.pendingProposals.length) {
-              await submitWorkModePendingProposals(workModeUiSnapshot.pendingProposals);
-            }
           } catch {
             directionsPersistFailed = true;
           }
@@ -1001,32 +989,29 @@ export function RegistrationJoinFlow() {
             <div data-testid="registration-directions-picker">
               {kind === "specialist" ? (
                 registrationTaxonomy ? (
-                  <WorkModePicker
-                    ref={workModeRef}
+                  <RegistrationSpecialistRepairPath
                     taxonomy={registrationTaxonomy}
                     serviceSpecializationIds={serviceSpecializationIds}
-                    uiSnapshot={workModeUiSnapshot}
-                    showValidation={workModeShowValidation}
-                    registrationFootnote
-                    testIdPrefix="wm"
-                    holdHeightRootRef={flowRef}
-                    proposalSubmitMode="defer"
-                    onValidityChange={(valid) => {
-                      if (valid) setWorkModeShowValidation(false);
-                    }}
-                    onUiSnapshotChange={(snapshot) => {
-                      setWorkModeUiSnapshot(snapshot);
-                      if (isJoinRegistrationKind(kind)) {
-                        mergeRegistrationDraftFields(kind, { workModeUiSnapshot: snapshot });
-                      }
-                    }}
-                    onChange={(ids) => {
-                      setServiceSpecializationIds(ids);
+                    ownDirections={ownDirections}
+                    onChange={(change) => {
+                      const persisted = repairPathPersistedIdsFromChange(change);
+                      setServiceSpecializationIds(persisted.serviceSpecializationIds);
+                      setOwnDirections(change.ownDirections);
                       if (isJoinRegistrationKind(kind)) {
                         mergeRegistrationDraftFields(kind, {
-                          serviceSpecializationIds: ids,
+                          serviceSpecializationIds: persisted.serviceSpecializationIds,
                           productCategoryIds: [],
+                          ownDirections: change.ownDirections,
+                          navigatorStageIds: change.navigatorStageIds,
                         });
+                      }
+                      if (registrationDirectionsSelected(kind, {
+                        productCategoryIds: [],
+                        serviceSpecializationIds: persisted.serviceSpecializationIds,
+                        ownDirections: change.ownDirections,
+                      })) {
+                        setDirectionsShowValidation(false);
+                        setError("");
                       }
                     }}
                   />
@@ -1039,8 +1024,7 @@ export function RegistrationJoinFlow() {
                   omitLead
                   omitNavigatorStagesAndPrimary
                   tileLayout
-                  businessTabbedPick={kind === "store" || kind === "company"}
-                  compactSpecialistGrid={false}
+                  partnerType={kind === "company" ? "COMPANY" : "STORE"}
                   productCategoryIds={productCategoryIds}
                   serviceSpecializationIds={serviceSpecializationIds}
                   navigatorStageIds={[]}
@@ -1065,9 +1049,7 @@ export function RegistrationJoinFlow() {
                 />
               )}
             </div>
-            {error && !(step === "directions" && kind === "specialist") ? (
-              <p className={styles.error}>{error}</p>
-            ) : null}
+            {error ? <p className={styles.error}>{error}</p> : null}
             <div className={styles.footerActions}>
               <Button type="button" variant="secondary" onClick={() => setStep("city")}>
                 Назад
@@ -1081,5 +1063,41 @@ export function RegistrationJoinFlow() {
       </div>
       ) : null}
     </RegistrationPublicShell>
+  );
+}
+
+function RegistrationSpecialistRepairPath({
+  taxonomy,
+  serviceSpecializationIds,
+  ownDirections,
+  onChange,
+}: {
+  taxonomy: PartnerTaxonomyResponse;
+  serviceSpecializationIds: string[];
+  ownDirections: OwnDirection[];
+  onChange: (change: RepairPathChange) => void;
+}) {
+  const split = useMemo(
+    () =>
+      repairPathExtraFromProfile(taxonomy, {
+        productCategoryIds: [],
+        serviceSpecializationIds,
+      }),
+  [serviceSpecializationIds, taxonomy]);
+
+  return (
+    <>
+      <DirectionsRepairPathField
+        taxonomy={taxonomy}
+        partnerType="MASTER"
+        productCategoryIds={split.productCategoryIds}
+        serviceSpecializationIds={split.serviceSpecializationIds}
+        navigatorStageIds={[]}
+        ownDirections={ownDirections}
+        extra={split.extra}
+        testIdPrefix="wm-path"
+        onChange={onChange}
+      />
+    </>
   );
 }

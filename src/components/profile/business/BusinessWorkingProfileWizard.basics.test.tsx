@@ -82,18 +82,20 @@ describe("BusinessWorkingProfileWizard basics", () => {
 
   it("persists via working profile API on continue", async () => {
     persist.mockResolvedValue({
-      ...baseProfile("COMPANY"),
-      organization: {
-        id: "org1",
-        name: "Юг",
-        catalogStatus: "DRAFT",
-        partnerType: "COMPANY",
-        branchCount: 0,
-      },
-      user: {
-        ...baseProfile("COMPANY").user,
-        displayName: "Иван",
-        city: "Краснодар",
+      profile: {
+        ...baseProfile("COMPANY"),
+        organization: {
+          id: "org1",
+          name: "Юг",
+          catalogStatus: "DRAFT",
+          partnerType: "COMPANY",
+          branchCount: 0,
+        },
+        user: {
+          ...baseProfile("COMPANY").user,
+          displayName: "Иван",
+          city: "Краснодар",
+        },
       },
     });
     const user = userEvent.setup();
