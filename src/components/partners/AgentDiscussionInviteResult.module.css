@@ -202,7 +202,15 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3, 0.75rem);
-  align-items: center;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.shareActions > * {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .shareActions :global(button) {

@@ -1,10 +1,18 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { detectMiniAppHost } from "./host";
 
+function clearHostGlobals(): void {
+  delete (window as { Telegram?: unknown }).Telegram;
+  delete (window as { WebApp?: unknown }).WebApp;
+}
+
 describe("detectMiniAppHost", () => {
+  beforeEach(() => {
+    clearHostGlobals();
+  });
+
   afterEach(() => {
-    delete (window as { Telegram?: unknown }).Telegram;
-    delete (window as { WebApp?: unknown }).WebApp;
+    clearHostGlobals();
   });
 
   it("detects telegram after bridge globals exist", () => {
@@ -26,6 +34,22 @@ describe("detectMiniAppHost", () => {
     const host = detectMiniAppHost("telegram");
     expect(host?.platform).toBe("telegram");
     expect(host?.initData).toContain("query_id");
+  });
+
+  it("uses WebApp.copyText on MAX when the bridge exposes it", async () => {
+    let copied = "";
+    window.WebApp = {
+      initData: "auth_date=1",
+      ready: () => undefined,
+      copyText: (text: string) => {
+        copied = text;
+        return true;
+      },
+    };
+    const host = detectMiniAppHost("max");
+    expect(host?.platform).toBe("max");
+    await expect(host!.copyToClipboard("hello")).resolves.toBe(true);
+    expect(copied).toBe("hello");
   });
 
   it("uses openLink on MAX without throwing when expand is missing", () => {
