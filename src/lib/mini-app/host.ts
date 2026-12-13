@@ -36,6 +36,8 @@ type MaxWebApp = {
   BackButton?: TelegramWebApp["BackButton"];
   openLink?: (url: string) => void;
   openMaxLink?: (url: string) => void;
+  /** Documented as in development on MAX Bridge (WebAppCopyText). */
+  copyText?: (text: string) => Promise<unknown> | unknown;
 };
 
 declare global {
@@ -51,6 +53,30 @@ function safeExpand(fn: (() => void) | undefined): void {
   } catch {
     /* MAX bridge may not implement expand */
   }
+}
+
+async function hostNavigatorClipboardWrite(text: string): Promise<boolean> {
+  try {
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+async function maxBridgeClipboardWrite(max: MaxWebApp, text: string): Promise<boolean> {
+  if (typeof max.copyText === "function") {
+    try {
+      await max.copyText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return hostNavigatorClipboardWrite(text);
 }
 
 export function detectMiniAppHost(forcedPlatform?: MiniAppPlatform | null): MiniAppHostAdapter | null {
@@ -89,14 +115,7 @@ export function detectMiniAppHost(forcedPlatform?: MiniAppPlatform | null): Mini
         }
         window.open(url, "_blank", "noopener,noreferrer");
       },
-      copyToClipboard: async (text) => {
-        try {
-          await navigator.clipboard.writeText(text);
-          return true;
-        } catch {
-          return false;
-        }
-      },
+      copyToClipboard: (text) => hostNavigatorClipboardWrite(text),
     };
   }
   const max = window.WebApp;
@@ -132,14 +151,7 @@ export function detectMiniAppHost(forcedPlatform?: MiniAppPlatform | null): Mini
         }
         window.open(url, "_blank", "noopener,noreferrer");
       },
-      copyToClipboard: async (text) => {
-        try {
-          await navigator.clipboard.writeText(text);
-          return true;
-        } catch {
-          return false;
-        }
-      },
+      copyToClipboard: (text) => maxBridgeClipboardWrite(max, text),
     };
   }
   return null;

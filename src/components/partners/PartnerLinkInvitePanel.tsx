@@ -35,6 +35,7 @@ import type { ProProfileResponse } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { copyToClipboard } from "@/components/ui/copyToClipboard";
+import { detectMiniAppHost } from "@/lib/mini-app/host";
 import { Panel } from "@/components/ui/Panel";
 import { TextAreaField, TextField } from "@/components/ui/FormField";
 import {
@@ -439,7 +440,9 @@ export function PartnerLinkInvitePanel({
         // fallback to copy
       }
     }
-    const result = await copyToClipboard(text);
+    const result = await copyToClipboard(text, {
+      copyFn: detectMiniAppHost()?.copyToClipboard,
+    });
     setShareHint(
       result === "error"
         ? "Скопируйте текст приглашения вручную из поля «Готовый текст»"
@@ -883,6 +886,7 @@ export function PartnerLinkInvitePanel({
                 label="Скопировать ссылку"
                 successMessage="Ссылка скопирована"
                 fallbackTarget={createdUrlFieldRef}
+                copyFn={detectMiniAppHost()?.copyToClipboard}
               />
               <CopyButton
                 variant="secondary"
@@ -890,6 +894,7 @@ export function PartnerLinkInvitePanel({
                 label="Скопировать приглашение"
                 successMessage="Текст приглашения скопирован"
                 fallbackTarget={createdShareTextRef}
+                copyFn={detectMiniAppHost()?.copyToClipboard}
               />
               <Button variant="secondary" onClick={() => void shareUrl(createdUrl)}>
                 Поделиться

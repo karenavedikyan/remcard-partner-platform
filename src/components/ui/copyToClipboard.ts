@@ -10,8 +10,91 @@ export type CopyToClipboardOptions = {
   copyFn?: (text: string) => Promise<boolean>;
 };
 
+async function tryClipboardApi(value: string): Promise<boolean> {
+  try {
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+function execCommandCopyFallback(value: string): boolean {
+  const previousFocus = document.activeElement as HTMLElement | null;
+  const ta = document.createElement("textarea");
+  ta.value = value;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.left = "0";
+  ta.style.top = "0";
+  ta.style.width = "2em";
+  ta.style.height = "2em";
+  ta.style.padding = "0";
+  ta.style.border = "none";
+  ta.style.outline = "none";
+  ta.style.boxShadow = "none";
+  ta.style.background = "transparent";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+
+  ta.removeAttribute("readonly");
+  try {
+    ta.focus({ preventScroll: true });
+  } catch {
+    try {
+      ta.focus();
+    } catch {
+      /* ignore */
+    }
+  }
+  try {
+    ta.select();
+  } catch {
+    /* ignore */
+  }
+  try {
+    ta.setSelectionRange(0, value.length);
+  } catch {
+    /* ignore */
+  }
+
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch {
+    ok = false;
+  }
+
+  document.body.removeChild(ta);
+
+  if (previousFocus && typeof previousFocus.focus === "function") {
+    try {
+      previousFocus.focus({ preventScroll: true });
+    } catch {
+      try {
+        previousFocus.focus();
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+
+  return ok;
+}
+
+function tryExecCommandCopy(value: string): CopyToClipboardResult {
+  try {
+    return execCommandCopyFallback(value) ? "fallback" : "error";
+  } catch {
+    return "error";
+  }
+}
+
 /**
- * Copy `text` via Clipboard API, optional host `copyFn`, then `execCommand("copy")` fallback.
+ * Copy `text` via optional host `copyFn`, Clipboard API, then `execCommand("copy")` fallback.
  * Returns `"ok"` on success, `"fallback"` when the off-DOM execCommand path was used,
  * `"error"` when nothing worked.
  */
@@ -23,37 +106,19 @@ export async function copyToClipboard(
   if (!value) return "error";
 
   if (options.copyFn) {
+    let hostOk = false;
     try {
-      const ok = await options.copyFn(value);
-      return ok ? "ok" : "error";
+      hostOk = await options.copyFn(value);
     } catch {
-      return "error";
+      hostOk = false;
     }
+    if (hostOk) return "ok";
+    if (await tryClipboardApi(value)) return "ok";
+    return tryExecCommandCopy(value);
   }
 
-  try {
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(value);
-      return "ok";
-    }
-  } catch {
-    // fall through to execCommand
-  }
-
-  try {
-    const ta = document.createElement("textarea");
-    ta.value = value;
-    ta.setAttribute("readonly", "");
-    ta.style.position = "fixed";
-    ta.style.left = "-9999px";
-    document.body.appendChild(ta);
-    ta.select();
-    const ok = document.execCommand("copy");
-    document.body.removeChild(ta);
-    return ok ? "fallback" : "error";
-  } catch {
-    return "error";
-  }
+  if (await tryClipboardApi(value)) return "ok";
+  return tryExecCommandCopy(value);
 }
 
 export function focusAndSelectFallback(

@@ -162,6 +162,32 @@ describe("CopyButton", () => {
     );
   });
 
+  it("shows «Скопировано» when host copyFn fails but execCommand succeeds", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    stubClipboard({ writeText: vi.fn().mockRejectedValue(new Error("denied")) });
+    const copyFn = vi.fn().mockResolvedValue(false);
+    vi.spyOn(document, "execCommand").mockReturnValue(true);
+
+    render(
+      <CopyButton
+        value="android-fallback"
+        copyFn={copyFn}
+        successMessage="Скопировано. Можно вставить в сообщение."
+        data-testid="copy-btn"
+        statusTestId="copy-status"
+      />,
+    );
+    await user.click(screen.getByTestId("copy-btn"));
+
+    await waitFor(() => {
+      expect(copyFn).toHaveBeenCalledWith("android-fallback");
+      expect(screen.getByTestId("copy-btn")).toHaveTextContent("Скопировано");
+      expect(screen.getByTestId("copy-status")).toHaveTextContent(
+        "Скопировано. Можно вставить в сообщение.",
+      );
+    });
+  });
+
   it("uses execCommand fallback when Clipboard API is missing", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     stubClipboard(undefined);

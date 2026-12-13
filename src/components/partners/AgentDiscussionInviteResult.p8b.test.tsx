@@ -7,6 +7,7 @@ import {
   AgentDiscussionInviteResult,
   buildDiscussionInviteShareText,
 } from "./AgentDiscussionInviteResult";
+import { detectMiniAppHost } from "@/lib/mini-app/host";
 
 const css = readFileSync(path.join(__dirname, "AgentDiscussionInviteResult.module.css"), "utf8");
 
@@ -26,6 +27,7 @@ const requiredHandlers = {
 describe("AgentDiscussionInviteResult P8b / P12 ready composition", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    delete (window as { WebApp?: unknown }).WebApp;
   });
 
   it("builds share text from snapshot message + actual URL", () => {
@@ -190,6 +192,37 @@ describe("AgentDiscussionInviteResult P8b / P12 ready composition", () => {
       expect(copyFn).toHaveBeenCalledWith(buildDiscussionInviteShareText(snapshot));
     });
     expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it("uses execCommand after MAX host adapter rejects navigator.clipboard (Android WebView)", async () => {
+    window.WebApp = {
+      initData: "auth_date=1",
+      ready: () => undefined,
+    };
+    const hostCopyFn = detectMiniAppHost("max")?.copyToClipboard;
+    expect(hostCopyFn).toBeTypeOf("function");
+
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) },
+    });
+    vi.spyOn(document, "execCommand").mockReturnValue(true);
+
+    render(
+      <AgentDiscussionInviteResult
+        snapshot={snapshot}
+        shareOpen
+        copyFn={hostCopyFn}
+        {...requiredHandlers}
+      />,
+    );
+    await userEvent.click(screen.getByTestId("agent-discussion-invite-copy-message"));
+    await waitFor(() => {
+      expect(screen.getByTestId("agent-discussion-invite-copy-message-status")).toHaveTextContent(
+        "Скопировано. Можно вставить в сообщение.",
+      );
+    });
+    expect(document.execCommand).toHaveBeenCalledWith("copy");
   });
 
   it("shows manual-copy guidance when clipboard and execCommand both fail", async () => {
