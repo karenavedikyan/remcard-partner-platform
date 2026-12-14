@@ -363,9 +363,7 @@
     const countBit = (n) => `<span class="mc-stage__count"> · ${esc(calcCountPhrase(n))}</span>`;
     const strip = `<div class="mc-stages mc-stages--route" aria-label="Этапы ремонта"><a class="mc-stage ${!st ? 'is-on' : ''}" href="${link('')}">${icon('layers')}<span class="mc-stage__label">Все этапы</span>${countBit(allCnt())}</a>${STAGES().map((id) => `<a class="mc-stage ${st === id ? 'is-on' : ''}" href="${link(id)}"><span class="mc-stage__label">${esc(stageTitle(id))}</span>${countBit(cnt(id))}</a>`).join('')}</div>`;
     return `<section class="section--tight"><div class="wrap mc-wrap">
-      ${modeSwitch('one')}
-      ${window.RCProjectCalcs ? window.RCProjectCalcs.libraryLink('calc-library-link') : ''}
-      <h1 class="mc-h1" style="margin-top:1rem">Что считаем?</h1>
+      <div class="calc-top calc-top--index">${modeSwitch('one')}${window.RCProjectCalcs ? window.RCProjectCalcs.libraryLink('calc-library-link') : ''}<h1 class="mc-h1">Что считаем?</h1></div>
       <p class="lead" style="margin:.3rem 0 1rem">Размеры ваши, цены партнёров RemCard.</p>
       <div class="search mc-search">${icon('search')}<input id="mc-q" placeholder="${window.RC_R(2) ? 'Бассейн, навес, плитка, обои…' : 'Плитка, ламинат, обои, краска…'}" value="${esc(params.q || '')}"></div>
       ${strip}
@@ -438,8 +436,11 @@
       ${parentSharedBanner}
       ${wrongTypeBanner}
       ${frozenBanner}
-      ${window.RCProjectCalcs ? window.RCProjectCalcs.libraryLink('calc-library-link') : ''}
-      <div class="crumbs"><a href="#/calc">Калькулятор</a>${icon('chevron-right')}<a href="#/calc/materials">Отдельный расчёт</a>${icon('chevron-right')}<span>${esc(c.title)}</span></div>
+      <div class="calc-top">
+        <a class="btn btn--ghost btn--sm btn--icon calc-top__back" href="#/calc/materials" data-testid="mc-back" aria-label="Назад к списку расчётов" title="Назад к списку расчётов">${icon('arrow-left')}</a>
+        <div class="crumbs calc-top__crumbs"><a href="#/calc">Калькулятор</a>${icon('chevron-right')}<a class="calc-top__parent" href="#/calc/materials">Отдельный расчёт</a>${icon('chevron-right')}<span>${esc(c.title)}</span></div>
+        ${window.RCProjectCalcs ? window.RCProjectCalcs.libraryLink('calc-library-link') : ''}
+      </div>
       <div class="mc-head"><span class="mc-card__ico">${icon(c.icon)}</span><div><h1 class="mc-h1">${esc(c.title)}</h1><p class="muted">${esc(c.lead)}${c.stage ? ` · этап «${esc(stageTitle(c.stage))}»` : ''}</p></div></div>
       ${segStrip}
       <div class="mc-lay">

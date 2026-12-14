@@ -1141,6 +1141,10 @@
 
   function libraryLink(extraClass = '') {
     const n = state.calcRecords.length;
+    // В калькуляторах — компактная кнопка в верхней строке (как «Изменить», «Поделиться» на итоге).
+    if (extraClass === 'calc-library-link') {
+      return `<a class="btn btn--ghost btn--sm calc-lib calc-library-link" href="#/projects/calculations" data-testid="my-projects-calcs-link" aria-label="Мои проекты${n ? `: ${n}` : ''}">${icon('layers')}<span class="calc-lib__t">Мои проекты</span>${n ? `<span class="calc-lib__n">${n}</span>` : ''}</a>`;
+    }
     return `<a class="btn btn--ghost btn--sm btn--block proj-calcs__entry ${extraClass}" href="#/projects/calculations" data-testid="my-projects-calcs-link">${icon('layers')} Мои проекты${n ? ` (${n})` : ''}</a>`;
   }
 

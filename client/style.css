@@ -3814,3 +3814,34 @@ fieldset.calc-wizard__fields:disabled textarea {
 .fmtstrip { margin: 0 0 .75rem; }
 .fmtstrip .chip { flex: none; min-height: 36px; font-size: var(--text-sm); }
 .fmtstrip .chip em { font-style: normal; font-weight: 500; opacity: .7; }
+
+/* Верхняя строка калькуляторов: «назад» и путь слева, «Мои проекты» справа.
+   Те же кнопки, что в мастере «Весь ремонт» и на итоге расчёта. */
+.calc-top { display: flex; align-items: center; gap: .75rem; margin: 0 0 1rem; }
+.calc-top__back { flex: none; }
+.calc-top__crumbs { flex: 1 1 auto; min-width: 0; }
+.calc-top .calc-lib { margin-left: auto; }
+.calc-lib { flex: none; margin-top: 0; white-space: nowrap; }
+.calc-top .calc-lib, .q__top .calc-lib { min-height: 40px; }
+.calc-lib .i { width: 16px; height: 16px; }
+.calc-lib__n { font-size: 11px; padding: 0 .4rem; border-radius: 999px; background: var(--offset); color: var(--muted); line-height: 1.5; }
+.calc-top--index { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "mode lib" "title title"; row-gap: 1.1rem; margin-bottom: 0; }
+.calc-top--index .mc-mode { grid-area: mode; margin: 0; }
+.calc-top--index .calc-lib { grid-area: lib; }
+.calc-top--index .mc-h1 { grid-area: title; }
+@media (max-width: 560px) {
+  .calc-top__crumbs > :not(.calc-top__parent) { display: none; }
+  .calc-top__crumbs .calc-top__parent { color: var(--ink); font-weight: 700; }
+  .calc-top--index { grid-template-areas: "mode mode" "title lib"; }
+  .calc-top--index .mc-mode { width: 100%; }
+  .q__top { gap: .5rem; }
+  .calc-top { gap: .5rem; }
+  .calc-top__crumbs .calc-top__parent { white-space: nowrap; }
+  .calc-top:not(.calc-top--index) .calc-lib__n { display: none; }
+  .q__top .calc-lib { width: 40px; padding: 0; }
+  .q__top .calc-lib .calc-lib__t, .q__top .calc-lib .calc-lib__n,
+  .est-head__acts .calc-lib .calc-lib__t, .est-head__acts .calc-lib .calc-lib__n { display: none; }
+  .est-head { flex-direction: column; align-items: stretch; gap: .75rem; }
+  .est-head__acts .calc-lib { width: 36px; padding: 0; margin-left: auto; }
+}
+.est-head__acts { flex: none; flex-wrap: nowrap; gap: .5rem; }

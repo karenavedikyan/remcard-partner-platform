@@ -334,7 +334,7 @@
       ${estParentUnavailable}
       ${estParentShared}
       ${estWrongType}
-      <div class="q__top"><button class="btn btn--ghost btn--sm btn--icon" data-act="prev" aria-label="Назад" ${k === 0 || lockEst ? 'disabled' : ''}>${icon('arrow-left')}</button><div class="steps__bar" style="margin:0;flex:1"><i style="width:${((k + 1) / (v.length + 1)) * 100}%"></i></div><a class="btn btn--ghost btn--sm btn--icon" href="#/" aria-label="Закрыть">${icon('x')}</a></div>
+      <div class="q__top"><button class="btn btn--ghost btn--sm btn--icon" data-act="prev" aria-label="Назад" ${k === 0 || lockEst ? 'disabled' : ''}>${icon('arrow-left')}</button><div class="steps__bar" style="margin:0;flex:1"><i style="width:${((k + 1) / (v.length + 1)) * 100}%"></i></div>${window.RCProjectCalcs ? window.RCProjectCalcs.libraryLink('calc-library-link') : ''}<a class="btn btn--ghost btn--sm btn--icon" href="#/" aria-label="Закрыть">${icon('x')}</a></div>
       <fieldset class="calc-wizard__fields" ${lockEst ? 'disabled' : ''}>
       <div class="q__body">
         ${k === 0 && window.RCMatCalc ? window.RCMatCalc.modeSwitch('all') : ''}
@@ -350,7 +350,6 @@
           ${!fn(q.auto, i) || last || (optional && q.id === 'style') ? `<button class="btn btn--primary" data-act="next" ${ok && !lockEst ? '' : 'disabled'}>${last ? 'Показать расчёт' : 'Далее'} ${icon('arrow-right')}</button>` : ''}
         </div></div>
       </fieldset>
-      ${window.RCProjectCalcs ? window.RCProjectCalcs.libraryLink('calc-library-link') : ''}
     </div></section>`;
   }
 
@@ -656,10 +655,9 @@
     return `<section class="section"><div class="wrap">
       ${estParentBanner}
       ${frozenBanner}
-      ${window.RCProjectCalcs ? window.RCProjectCalcs.libraryLink('calc-library-link') : ''}
-      <div class="steps"><div><span class="eyebrow eyebrow--red">Калькулятор</span><h2 style="margin-top:.35rem">Ваш расчёт готов</h2>
+      <div class="steps est-head"><div><span class="eyebrow eyebrow--red">Калькулятор</span><h2 style="margin-top:.35rem">Ваш расчёт готов</h2>
         <p class="estimate-about" style="margin-top:.4rem">${about}</p>${caveat}</div>
-        <div class="row"><a class="btn btn--ghost btn--sm" href="${estParentOrphan ? '#/' : '#/calc?step=1'}" data-est-reedit${estParentOrphan ? ' aria-disabled="true" data-locked-parent="1"' : ''}>${icon('pencil')} Изменить</a><button class="btn btn--ghost btn--sm" id="share-est">${icon('share')} Поделиться</button></div></div>
+        <div class="row est-head__acts"><a class="btn btn--ghost btn--sm" href="${estParentOrphan ? '#/' : '#/calc?step=1'}" data-est-reedit${estParentOrphan ? ' aria-disabled="true" data-locked-parent="1"' : ''}>${icon('pencil')} Изменить</a><button class="btn btn--ghost btn--sm" id="share-est">${icon('share')} Поделиться</button>${window.RCProjectCalcs ? window.RCProjectCalcs.libraryLink('calc-library-link') : ''}</div></div>
       <div class="est-grid">
         <div class="stack" style="gap:1rem">
           <div class="kpis">
