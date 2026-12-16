@@ -265,6 +265,163 @@ export function buildExportRows(
   }));
 }
 
+function roundSettlementMoney(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function isCancelledSettlementRow(row: SettlementObligation): boolean {
+  return String(row.status).toUpperCase() === "CANCELLED";
+}
+
+/** Confirmed open debt for registry / 1C «Подтверждено» — same as open-ledger row amount. */
+export function settlementConfirmedDebt(row: SettlementObligation): number {
+  if (isCancelledSettlementRow(row)) return 0;
+  if (String(row.status).toUpperCase() === "PAID") return 0;
+  return roundSettlementMoney(Math.max(0, row.amount));
+}
+
+/** Wallet waiting bucket — not part of confirmed debt; excludes cancelled rows. */
+export function settlementPendingSum(row: SettlementObligation): number {
+  if (isCancelledSettlementRow(row)) return 0;
+  const pending = row.pendingAmount;
+  if (pending == null || !Number.isFinite(pending) || pending <= 0) return 0;
+  return roundSettlementMoney(pending);
+}
+
+export type OneCReconciliationCounterpartyRow = {
+  counterpartyId: string;
+  counterpartyName: string;
+  counterpartyInn: string | null;
+  receivableConfirmed: number;
+  receivablePending: number;
+  payableConfirmed: number;
+  payablePending: number;
+};
+
+export type OneCReconciliationSummary = {
+  rows: OneCReconciliationCounterpartyRow[];
+  totals: {
+    receivableConfirmed: number;
+    receivablePending: number;
+    payableConfirmed: number;
+    payablePending: number;
+  };
+};
+
+function counterpartyInnFromRows(rows: SettlementObligation[]): string | null {
+  for (const row of rows) {
+    const inn = row.counterpartyInn?.trim();
+    if (inn) return inn;
+  }
+  return null;
+}
+
+function openObligationsSnapshot(
+  receivable: SettlementObligation[],
+  payable: SettlementObligation[],
+): { receivable: SettlementObligation[]; payable: SettlementObligation[] } {
+  const filters: SettlementLedgerFilters = { ...defaultLedgerFilters(), status: "open" };
+  return {
+    receivable: filterOpenObligations(receivable, filters),
+    payable: filterOpenObligations(payable, filters),
+  };
+}
+
+/** Counterparty snapshot for 1C reconciliation (screen + Excel «Партнёры»). Not period-filtered. */
+export function oneCReconciliationSummary(
+  receivable: SettlementObligation[],
+  payable: SettlementObligation[],
+): OneCReconciliationSummary {
+  const open = openObligationsSnapshot(receivable, payable);
+  const groups = new Map<
+    string,
+    {
+      counterpartyName: string;
+      counterpartyInn: string | null;
+      receivable: SettlementObligation[];
+      payable: SettlementObligation[];
+    }
+  >();
+
+  const ensure = (row: SettlementObligation) => {
+    const existing = groups.get(row.counterpartyId);
+    if (existing) {
+      if (row.counterpartyName.trim()) {
+        existing.counterpartyName = row.counterpartyName;
+      }
+      return existing;
+    }
+    const created = {
+      counterpartyName: row.counterpartyName,
+      counterpartyInn: null as string | null,
+      receivable: [] as SettlementObligation[],
+      payable: [] as SettlementObligation[],
+    };
+    groups.set(row.counterpartyId, created);
+    return created;
+  };
+
+  for (const row of open.receivable) {
+    const group = ensure(row);
+    group.receivable.push(row);
+  }
+  for (const row of open.payable) {
+    const group = ensure(row);
+    group.payable.push(row);
+  }
+
+  const rows: OneCReconciliationCounterpartyRow[] = [...groups.entries()]
+    .map(([counterpartyId, group]) => {
+      const allRows = [...group.receivable, ...group.payable];
+      const receivableConfirmed = roundSettlementMoney(
+        group.receivable.reduce((sum, row) => sum + settlementConfirmedDebt(row), 0),
+      );
+      const receivablePending = roundSettlementMoney(
+        group.receivable.reduce((sum, row) => sum + settlementPendingSum(row), 0),
+      );
+      const payableConfirmed = roundSettlementMoney(
+        group.payable.reduce((sum, row) => sum + settlementConfirmedDebt(row), 0),
+      );
+      const payablePending = roundSettlementMoney(
+        group.payable.reduce((sum, row) => sum + settlementPendingSum(row), 0),
+      );
+      return {
+        counterpartyId,
+        counterpartyName: group.counterpartyName,
+        counterpartyInn: counterpartyInnFromRows(allRows),
+        receivableConfirmed,
+        receivablePending,
+        payableConfirmed,
+        payablePending,
+      };
+    })
+    .filter(
+      (row) =>
+        row.receivableConfirmed > 0 ||
+        row.receivablePending > 0 ||
+        row.payableConfirmed > 0 ||
+        row.payablePending > 0,
+    )
+    .sort((a, b) => a.counterpartyName.localeCompare(b.counterpartyName, "ru"));
+
+  const totals = rows.reduce(
+    (acc, row) => ({
+      receivableConfirmed: roundSettlementMoney(acc.receivableConfirmed + row.receivableConfirmed),
+      receivablePending: roundSettlementMoney(acc.receivablePending + row.receivablePending),
+      payableConfirmed: roundSettlementMoney(acc.payableConfirmed + row.payableConfirmed),
+      payablePending: roundSettlementMoney(acc.payablePending + row.payablePending),
+    }),
+    {
+      receivableConfirmed: 0,
+      receivablePending: 0,
+      payableConfirmed: 0,
+      payablePending: 0,
+    },
+  );
+
+  return { rows, totals };
+}
+
 export function partnerCompletedHistory(
   completed: SettlementCompleted[],
   direction: SettlementDirection,

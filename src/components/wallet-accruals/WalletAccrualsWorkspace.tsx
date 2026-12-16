@@ -374,6 +374,7 @@ export function WalletAccrualsWorkspace({
         payableSummaryLabel={ledgerOptions?.payableSummaryLabel}
         payableDirectionLabel={ledgerOptions?.payableDirectionLabel}
         payableHint={ledgerOptions?.payableHint}
+        incomingOnly={incomingOnly}
       />
     );
   }

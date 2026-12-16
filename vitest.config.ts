@@ -89,6 +89,8 @@ export default defineConfig({
       "src/lib/cabinet-presentation/**/*.test.ts",
       "src/lib/settlements-page-shell.test.ts",
       "src/lib/wallet-payout/settlements-return-path.test.ts",
+      "src/lib/specialist-settlements/*.vitest.ts",
+      "src/lib/specialist-settlements/*.integration.test.ts",
       "src/lib/settlements-fetch-scope.actor.test.ts",
       "src/lib/history-loader.unauthorized.vitest.ts",
       "src/lib/history-loader.merge.vitest.ts",

@@ -582,3 +582,71 @@
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
+
+.settlement1c {
+  margin: var(--space-5) 0;
+  min-width: 0;
+}
+
+.settlement1cTitle {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+.settlement1cLead,
+.settlement1cFootnote {
+  margin: 0 0 var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+.settlement1cFootnote {
+  margin-bottom: 0;
+}
+
+.settlement1cScroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin-bottom: var(--space-3);
+}
+
+.settlement1cTable {
+  width: 100%;
+  min-width: 280px;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.settlement1cTable th,
+.settlement1cTable td {
+  border: 1px solid var(--line);
+  padding: var(--space-2) var(--space-3);
+  text-align: right;
+  vertical-align: top;
+}
+
+.settlement1cTable thead th {
+  background: color-mix(in srgb, var(--line) 35%, var(--surface));
+  font-weight: 650;
+  text-align: center;
+}
+
+.settlement1cTable th[scope="row"] {
+  text-align: left;
+  font-weight: 600;
+}
+
+.settlement1cInn {
+  display: block;
+  margin-top: var(--space-1);
+  font-weight: 400;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.settlement1cTotalRow th,
+.settlement1cTotalRow td {
+  background: color-mix(in srgb, var(--line) 18%, var(--surface));
+}
