@@ -481,3 +481,14 @@ textarea::placeholder{color:var(--muted);opacity:.75;font-weight:500}
 }
 .srow--own .srow__name{grid-column:1/-1}
 .srow__name+.srow__n small{margin-top:0}
+
+/* Мастер внутри раздела «Калькулятор» кабинета: только сам расчёт, без шапки, меню и кнопки сохранения (сохраняет кабинет). */
+.is-hub .proto,.is-hub .hdr,.is-hub .side,.is-hub .crumbs,.is-hub [data-save]{display:none!important}
+.is-hub.ctx-lk .shell{display:block}
+.is-hub{background:transparent;min-height:0}
+.is-hub .page{padding:0;min-height:0}.is-hub .page__in{max-width:none;padding:0 1px}
+.is-hub .bar,.is-hub.ctx-lk .bar{position:static;left:0;background:none;border:0;padding:16px 0 0;backdrop-filter:none;-webkit-backdrop-filter:none}
+html:not([data-hub-ready]) .is-hub #view,html:not([data-hub-ready]) .is-hub #bar{visibility:hidden}
+
+.is-hub .wz,.is-hub .wz--1{margin:0;max-width:none}.is-hub .bar__in{margin:0}
+.is-hub .proto-page-flow,.is-hub .proto-page-panel{display:none!important}

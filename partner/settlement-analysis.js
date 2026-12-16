@@ -13,6 +13,7 @@ const details = {
   "materials-order3": { createdAt: "2026-10-14T11:45:00+03:00", dueDate: "2026-10-14", creator: "Дом материалов", client: "Клиент №108 · демо" },
 };
 export const ledgerMetadata = (id) => ({ createdAt: "", dueDate: "", creator: "Не указан", client: "Не указан", ...(details[id] || {}) });
+export const pendingSum = (r) => r.status === "pending" ? Math.round(r.total * 100) / 100 : 0;
 export const debt = (r) => ["pending", "cancelled"].includes(r.status) ? 0 : Math.max(0, Math.round((r.total - r.paid) * 100) / 100);
 const day = (value) => value ? Date.parse(`${value.slice(0, 10)}T00:00:00Z`) / 86400000 : NaN;
 export const overdueDays = (r) => debt(r) > 0 && r.dueDate ? Math.max(0, day(DEMO_DATE) - day(r.dueDate)) : 0;

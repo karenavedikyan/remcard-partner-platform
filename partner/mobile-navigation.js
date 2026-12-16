@@ -2,6 +2,9 @@
 const mobile = matchMedia("(max-width: 680px)");
 // Prototype-only preferences, isolated by role/workspace. No browser storage or API.
 const preferences = new Map();
+/* Редактор нижней панели открывается и из общей настройки «Закрепить» на главной. */
+let openEditor = null;
+export const openMobileNavEditor = () => openEditor?.();
 mobile.addEventListener("change", () => {
   const settings = document.querySelector(".mobile-demo-settings");
   if (settings) settings.open = !mobile.matches;
@@ -164,6 +167,7 @@ export function hydrateMobileNavigation({
         }
       });
     }
+    openEditor = configurePanel;
     buttons.forEach((button) => {
       button.classList.add(
         primaryKeys.includes(button.dataset.action.split(":")[1])

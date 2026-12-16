@@ -1,5 +1,5 @@
 // Read-only fictional reconciliation from a typed obligation/payment journal.
-import { DEMO_DATE, formatDate, formatTime } from "./settlement-analysis.js";
+import { DEMO_DATE, debt, pendingSum, formatDate, formatTime } from "./settlement-analysis.js?v=1c1";
 import { legalGroups, legalCaption, renderLegalParties } from "./partner-legal.js";
 const cents = (v) => Math.round(v * 100);
 const eventDay = (at) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Moscow", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(at));
@@ -35,6 +35,18 @@ export function reconcile(records, filter) {
   }
   return result;
 }
+
+function oneC(records, directions, money, esc) {
+  const groups = legalGroups(records);
+  if (!groups.length) return "";
+  const dl = (g, d, f) => g.records.filter((r) => r.direction === d).reduce((n, r) => n + f(r), 0);
+  const total = (d, f) => records.filter((r) => r.direction === d).reduce((n, r) => n + f(r), 0);
+  const head = directions.map(([d, label]) => `<th colspan="2">${label}</th>`).join("");
+  const sub = directions.map(() => "<th>Подтверждено</th><th>В ожидании</th>").join("");
+  const rows = groups.map((g) => `<tr><th scope="row">${esc(g.partner)}<small>${g.partnerLegal?.inn ? `ИНН ${esc(g.partnerLegal.inn)}` : (g.records[0]?.partnerLegal?.inn ? `ИНН ${esc(g.records[0].partnerLegal.inn)}` : "ИНН не указан")}</small></th>${directions.map(([d]) => `<td>${money(dl(g, d, debt))}</td><td>${money(dl(g, d, pendingSum))}</td>`).join("")}</tr>`).join("");
+  const foot = `<tr><th scope="row">Итого</th>${directions.map(([d]) => `<td><strong>${money(total(d, debt))}</strong></td><td><strong>${money(total(d, pendingSum))}</strong></td>`).join("")}</tr>`;
+  return `<section class="settlement-1c" data-testid="settlement-1c"><h4>Сводка для сверки с 1С</h4><p class="pw-muted">По каждому контрагенту: подтверждённый долг и суммы, которые ещё ждут согласования. Эти же колонки идут в файле Excel, лист «Партнёры».</p><div class="settlement-1c-scroll"><table class="settlement-1c-table"><thead><tr><th rowspan="2">Контрагент</th>${head}</tr><tr>${sub}</tr></thead><tbody>${rows}${foot}</tbody></table></div><p class="pw-footnote">«В ожидании» не входит в подтверждённый долг и не считается долгом в сверке. Показано отдельно, чтобы сумма совпадала с остатком в 1С.</p></section>`;
+}
 function groupedEvents(events) {
   const rows = [];
   for (const event of events) {
@@ -66,7 +78,7 @@ export function renderReconciliation(s, { money, esc, button, orderSummary, pagi
     <div class="settlement-reconciliation-totals ${s.incomingOnly ? "incoming-only" : ""}">${directions.map(([direction, label]) => {
       const d = result[direction];
       return `<article class="settlement-reconciliation-total" data-testid="reconciliation-${direction}"><h4>${label}</h4><dl><div><dt>Долг на начало периода</dt><dd data-testid="reconciliation-${direction}-opening">${money(d.opening / 100)}</dd></div><div><dt>Новые обязательства</dt><dd>${money(d.obligations / 100)}</dd></div><div><dt>Подтверждённые выплаты</dt><dd data-testid="reconciliation-${direction}-payments">${money(d.payments / 100)}</dd></div><div><dt>Отменено / возвраты до выплаты</dt><dd>${money(d.cancellations / 100)}</dd></div><div class="settlement-reconciliation-closing"><dt>Долг на конец периода</dt><dd data-testid="reconciliation-${direction}-closing">${money(d.closing / 100)}</dd></div></dl></article>`;
-    }).join("")}</div><p class="pw-footnote">Начальный долг + новые обязательства − подтверждённые выплаты − отменённые обязательства = конечный долг. Скидка клиенту не списывается из долга повторно. Несогласованные обязательства и запросы без подтверждения в расчёт не входят.</p>
+    }).join("")}</div>${oneC(records, directions, money, esc)}<p class="pw-footnote">Начальный долг + новые обязательства − подтверждённые выплаты − отменённые обязательства = конечный долг. Скидка клиенту не списывается из долга повторно. Несогласованные обязательства и запросы без подтверждения в расчёт не входят.</p>
     ${legalGroups(records).length>1 ? `<details class="ledger-document-legal" data-testid="reconciliation-by-legal"><summary>Сверка отдельно по юридическим сторонам</summary>${legalGroups(records).map(g=>{
       const v=reconcile(g.records,f);
       return `<section>${renderLegalParties(g,esc)}${directions.map(([d,label])=>`<p>${label}: начало ${money(v[d].opening/100)} + обязательства ${money(v[d].obligations/100)} − выплаты ${money(v[d].payments/100)} − отмены ${money(v[d].cancellations/100)} = <strong>${money(v[d].closing/100)}</strong></p>`).join("")}</section>`;

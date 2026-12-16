@@ -5,7 +5,12 @@
   const { esc, fmt, qs, qsa, go, icon, state, toast, route, renderApp, activeProject, uid, modal, modalHead, closeModal, plural } = window.RC;
   const pluralRu = plural || ((n, one, few, many) => { const a = Math.abs(n) % 100; const b = a % 10; if (a > 10 && a < 20) return many; if (b > 1 && b < 5) return few; if (b === 1) return one; return many; });
   const calcCountPhrase = (n) => `${n} ${pluralRu(n, 'расчёт', 'расчёта', 'расчётов')}`;
-  const calcMatchesFilter = (c, q, forCat) => (!q || (c.title + ' ' + c.lead).toLowerCase().includes(q)) && (!forCat || c.cat === forCat);
+  /* поиск по словам: «потолок» находит «потолки» — у слов от 5 букв сравниваем без двух последних */
+  const calcMatchesFilter = (c, q, forCat) => {
+    const hay = (c.title + ' ' + c.lead + ' ' + (c.kw || '')).toLowerCase().replace(/ё/g, 'е');
+    const words = (q || '').toLowerCase().replace(/ё/g, 'е').split(/\s+/).filter(Boolean);
+    return words.every((w) => hay.includes(w) || (w.length >= 5 && hay.includes(w.slice(0, -2)))) && (!forCat || c.cat === forCat);
+  };
   const rub = (n) => `${fmt(Math.round(n))} ₽`;
   const C = () => window.RCCatalogData;
   const r1 = (n) => Math.round(n * 10) / 10;
@@ -80,6 +85,7 @@
       compute: (v) => { const m3 = r1(v.type === 'strip' ? v.len * v.wid * v.h * 1.05 : v.len * v.wid * v.h * 1.05); return { lines: [{ k: 'main', n: 'Бетон М300 (В22,5) с доставкой', qty: m3, unit: 'м³', price: 5900, per: `${up(m3 / 7)} миксеров по 7 м³` }, { k: 'rebar', n: 'Арматура А500 ⌀12', qty: up(m3 * (v.type === 'strip' ? 80 : 60)), unit: 'кг', price: 68 }, { k: 'form', n: 'Доска для опалубки 40 × 150', qty: r1((v.type === 'strip' ? v.len * 2 * v.h : (v.len + v.wid) * 2 * v.h) * 0.04 * 1.1), unit: 'м³', price: 14500 }, { k: 'sand', n: 'Песчаная подушка 20 см', qty: r1(v.len * v.wid * 0.2 * 1.3), unit: 'м³', price: 1200 }, { k: 'hydro', n: 'Гидроизоляция рулонная', qty: up((v.type === 'strip' ? v.len * (v.wid + 2 * v.h) : v.len * v.wid) * 1.1), unit: 'м²', price: 180 }], work: { n: 'Фундамент под ключ (работа)', qty: m3, unit: 'м³', price: 4500 }, note: `${m3} м³ бетона` }; } },
   ];
   CALCS.push(...(window.RCObjCalcs || []));
+  if (window.RCCeilingCalc) CALCS.push(window.RCCeilingCalc.entry);
   const calc = (id) => CALCS.find((c) => c.id === id);
   const stageTitle = (id) => { const st = window.NAV && window.NAV.stagesL1.find((x) => x.id === id); return st ? st.title : ''; };
   const STAGES = () => { const order = window.NAV ? window.NAV.stagesL1.map((x) => x.id) : []; return [...new Set(CALCS.map((c) => c.stage))].sort((a, b) => order.indexOf(a) - order.indexOf(b)); };
@@ -87,6 +93,19 @@
   // Цена главной позиции — из каталога партнёров (если есть подходящие товары)
   function catalogOptions(c) { const d = C(); if (!d) return []; return d.products.filter((p) => p.cat === c.cat).slice(0, 8); }
   const ui = { v: {}, prices: {}, product: {}, work: {}, seg: 'comfort' };
+  /* Режим мастера (раздел «Калькулятор» в кабинете партнёра): свои позиции в любой смете. */
+  const HUB = !!(window.RCMaster && window.RCMaster.on);
+  const ms = { extra: {} };
+  function masterize(c, res, pr) {
+    const ex = ms.extra[c.id] || [];
+    const own = (e) => ({ k: e.id, n: e.name, qty: e.qty, unit: e.unit, price: pr[e.id] != null ? pr[e.id] : e.price, extra: true });
+    ex.filter((e) => !e.work).forEach((e) => res.lines.push(own(e)));
+    res.xworks = ex.filter((e) => e.work).map(own);
+    [...res.lines, ...res.xworks].forEach((l) => { l.sum = l.qty * l.price; });
+    res.mat = res.lines.reduce((s, l) => s + l.sum, 0);
+    res.workSum = (res.work && res.workOn ? res.work.sum : 0) + res.xworks.reduce((s, l) => s + l.sum, 0);
+    res.total = res.mat + res.workSum;
+  }
   function values(c) { if (!ui.v[c.id]) ui.v[c.id] = Object.fromEntries(c.fields.map((f) => [f[0], f[2]])); return ui.v[c.id]; }
   function result(c, segId = ui.seg) {
     const seg = SEGS.find((x) => x.id === segId) || SEGS[1];
@@ -96,12 +115,13 @@
     if (res.work) { if (!c.tiered) res.work.price = Math.round(res.work.price * seg.w); if (pr.__work != null) res.work.price = pr.__work; res.work.sum = res.work.qty * res.work.price; }
     res.seg = seg; res.kind = (c.kinds || KIND_DEFAULT)[seg.id];
     res.mat = res.lines.reduce((s, l) => s + l.sum, 0); res.workOn = ui.work[c.id] !== false; res.total = res.mat + (res.work && res.workOn ? res.work.sum : 0);
+    if (HUB) masterize(c, res, pr);
     return res;
   }
 
   function card(c) { return `<a class="mc-card" href="#/calc/materials/${c.id}"><span class="mc-card__ico">${icon(c.icon)}</span><div><b>${esc(c.title)}</b><small>${esc(c.lead)}</small></div>${icon('chevron-right')}</a>`; }
   // Прототип: плитка «Двери» открывает новый калькулятор дверей и проёмов (door-calc/wizard.html); прежний расчёт остаётся по адресу #/calc/materials/doors.
-  function tile(c) { const door = c.id === 'doors'; return `<a class="mc-tile" href="${door ? '../door-calc/wizard.html?ctx=site' : `#/calc/materials/${c.id}`}" title="${esc(c.lead)}"${door ? ' data-testid="calc-doors"' : ''}><span class="mc-card__ico">${icon(c.icon)}</span><b>${esc(door ? 'Двери и проёмы' : c.title)}</b></a>`; }
+  function tile(c) { const door = c.id === 'doors'; return `<a class="mc-tile" href="${door ? (HUB ? '#' : '../door-calc/wizard.html?ctx=site') : `#/calc/materials/${c.id}`}"${door && HUB ? ' data-hub-pick="doors"' : ''} title="${esc(c.lead)}"${door ? ' data-testid="calc-doors"' : ''}><span class="mc-card__ico">${icon(c.icon)}</span><b>${esc(door ? 'Двери и проёмы' : c.title)}</b></a>`; }
   function modeSwitch(mode) { return `<div class="seg mc-mode"><a class="${mode === 'all' ? 'is-on' : ''}" href="#/calc">${icon('home')} Весь ремонт</a><a class="${mode === 'one' ? 'is-on' : ''}" href="#/calc/materials">${icon('calculator')} Отдельный расчёт <span class="mc-mode__n">${CALCS.length}</span></a></div>${mode === 'all' ? `<p class="xs muted mc-mode__hint">Отдельный расчёт — ${window.RC_R(2) ? 'плитка, стяжка, бассейн, навес, обои' : 'плитка, стяжка, ламинат, обои, краска'} и ещё ${CALCS.length - 5} калькуляторов по товарам и услугам</p>` : ''}`; }
   function materialsIndexHref(params, { stage, q: qRaw } = {}) {
     const parts = [];
@@ -368,6 +388,7 @@
       <div class="search mc-search">${icon('search')}<input id="mc-q" placeholder="${window.RC_R(2) ? 'Бассейн, навес, плитка, обои…' : 'Плитка, ламинат, обои, краска…'}" value="${esc(params.q || '')}"></div>
       ${strip}
       ${forCat && !list.length ? `<div class="empty"><h3>Для этой категории калькулятора пока нет</h3><a class="link" href="#/calc/materials">Показать все</a></div>` : ''}
+      ${HUB && !q && !st && !forCat ? `<div class="mc-group"><h3>Ремонт целиком</h3><div class="mc-grid mc-grid--tiles"><a class="mc-tile" href="#/calc" data-testid="hub-all"><span class="mc-card__ico">${icon('home')}</span><b>Весь ремонт</b></a></div></div>` : ''}
       ${GROUPS.map(([g, t]) => { const items = list.filter((c) => c.group === g); return items.length ? `<div class="mc-group"><h3>${t}${g === 'object' ? ' ' + window.RC.rel2() : ''}</h3><div class="mc-grid mc-grid--tiles">${items.map(tile).join('')}</div></div>` : ''; }).join('') || `<div class="empty"><h3>Ничего не нашли</h3><p>Попробуйте другое слово или <a class="link" href="#/concierge">спросите консьержа</a>.</p></div>`}
       <p class="xs muted" style="margin-top:1.5rem">Цены ориентировочные. Точный расчёт подтвердит мастер или магазин-партнёр.</p>
     </div></section>`;
@@ -381,6 +402,7 @@
     } else if (params.record) {
       recordId = params.record;
     }
+    if (HUB) recordId = null;
     if (recordId && window.RCProjectCalcs) {
       window.RCProjectCalcs.reconcileAbandonedNewSession?.(params, `material-${c.id}`);
       const candidate = window.RCProjectCalcs.findRecord(recordId);
@@ -413,7 +435,7 @@
     const line = (l) => {
       const lk = safeMcLineKey(l.k);
       const pdis = lockRecordUi ? ' disabled' : '';
-      return `<div class="mc-line ${lk === 'main' ? 'is-main' : ''}"><div><b>${esc(l.n)}</b><small>${esc(fmt(l.qty))} ${esc(l.unit)}${l.per ? ` · ${esc(l.per)}` : ''}</small></div><div class="mc-price"><input type="number" value="${Math.round(safeFiniteNumber(l.price, 0))}" data-mc-price="${esc(lk)}" aria-label="Цена за ${esc(l.unit)}"${pdis}><em>₽</em></div><b class="mc-sum">${rub(l.sum)}</b></div>`;
+      return `<div class="mc-line ${lk === 'main' ? 'is-main' : ''}"><div><b>${esc(l.n)}</b><small>${l.extra ? `<input class="cl-qty" type="number" value="${esc(l.qty)}" min="0" step="0.1" data-ms-qty="${esc(lk)}" aria-label="Количество"> ${esc(l.unit)} · <a href="#" data-ms-del="${esc(lk)}">убрать</a>` : `${esc(fmt(l.qty))} ${esc(l.unit)}${l.per ? ` · ${esc(l.per)}` : ''}`}</small></div><div class="mc-price"><input type="number" value="${Math.round(safeFiniteNumber(l.price, 0))}" data-mc-price="${esc(lk)}" aria-label="Цена за ${esc(l.unit)}"${pdis}><em>₽</em></div><b class="mc-sum">${rub(l.sum)}</b></div>`;
     };
     const frozenBanner = state.calcViewFrozen && rec && rec.resultSnapshot
       ? `<div class="notice notice--grey" data-testid="calc-frozen-snapshot" style="margin-bottom:1rem">${icon('lock')}<span>Сохранённый снимок расчёта — итог не пересчитывается при смене цен.</span></div>`
@@ -449,10 +471,12 @@
         </div>
         <div class="card mc-res"><div class="mc-res__h"><h4>Понадобится · ${esc(r.seg?.label ?? '')}</h4>${r.note ? `<span class="pill">${esc(r.note)}</span>` : ''}</div>
           <div class="mc-lines">${r.lines.map(line).join('')}</div>
+          ${HUB ? `<button type="button" class="btn btn--ghost btn--sm cl-addbtn" id="ms-add" data-testid="ms-add">${icon('plus')} Добавить позицию</button>` : ''}
           <div class="mc-tot"><span>Материалы</span><b>${rub(r.mat)}</b></div>
           ${r.work ? `<label class="mc-work ${r.workOn ? 'is-on' : ''}"><input type="checkbox" data-mc-work ${r.workOn ? 'checked' : ''}${lockRecordUi ? ' disabled' : ''}><div><b>${esc(r.work.n)}</b><small>${esc(fmt(r.work.qty))} ${esc(r.work.unit)} · уровень «${esc(r.seg.label)}», Краснодар</small></div><div class="mc-price"><input type="number" value="${Math.round(r.work.price)}" data-mc-price="__work" aria-label="Цена работы"${lockRecordUi ? ' disabled' : ''}><em>₽</em></div><b class="mc-sum">${rub(r.work.sum)}</b></label>` : ''}
+          ${HUB && r.xworks && r.xworks.length ? `<div class="mc-lines">${r.xworks.map(line).join('')}</div>` : ''}
           <div class="mc-total"><span>Итого${r.work && r.workOn ? ' с работой' : ''}</span><b>${rub(r.total)}</b></div>
-          ${window.RCExtras ? window.RCExtras.finLine(r.total, c.title, 'fin-line--wide') : ''}
+          ${!HUB && window.RCExtras ? window.RCExtras.finLine(r.total, c.title, 'fin-line--wide') : ''}
           <div class="mc-acts">
             <button type="button" class="btn btn--primary" id="mc-cart"${lockRecordUi ? ' disabled' : ''}>${icon('shopping-bag')} В список покупок</button>
             ${catObj ? `<a class="btn btn--ghost" href="#/catalog?sec=goods&cat=${c.cat}">${icon('store')} Где купить</a>` : ''}
@@ -500,7 +524,7 @@
       product: ui.product[c.id] || '',
     });
     const persistMaterialDraft = () => {
-      if (!window.RCProjectCalcs) return;
+      if (HUB || !window.RCProjectCalcs) return;
       const cur = materialRecordFor(c, params);
       if (cur && window.RCProjectCalcs.recordEditBlocked?.(cur)) return;
       const meta = materialMeta();
@@ -547,6 +571,12 @@
       persistMaterialDraft();
       rerender();
     });
+    if (HUB) {
+      const ex = () => (ms.extra[c.id] = ms.extra[c.id] || []);
+      const add = qs('#ms-add'); if (add) add.onclick = () => window.RCMaster.ownLineModal((e) => { ex().push(e); rerender(); });
+      qsa('[data-ms-qty]').forEach((el) => (el.onchange = () => { const e = ex().find((x) => x.id === el.dataset.msQty); if (e) e.qty = Math.max(0, +el.value || 0); rerender(); }));
+      qsa('[data-ms-del]').forEach((a) => (a.onclick = (ev) => { ev.preventDefault(); ms.extra[c.id] = ex().filter((x) => x.id !== a.dataset.msDel); rerender(); }));
+    }
     qs('#mc-cart').onclick = () => {
       if (!window.RCCat || !window.RCCat.ensureCartWritable()) return;
       const r = result(c); const d = C(); const prodId = ui.product[c.id] || (catalogOptions(c)[0] || {}).id; const main = r.lines.find((l) => l.k === 'main');
@@ -594,6 +624,17 @@
     CALCS, SEGS, modeSwitch, card, calc, values, result, restoreRecord, materialComputeReady, parseMcField,
     materialRecordFor, escMcInputValue, sanitizeMaterialInputs, normalizeSnapshotView, beginNewMaterialSession,
     safeMcLineKey, validateStoredRecord, validateMaterialSnapshotTyped, setSeg: (id) => { ui.seg = id; },
+    /* Режим мастера: состояние и итог расчёта для кабинета партнёра. */
+    hub: {
+      get: (id) => JSON.parse(JSON.stringify({ v: ui.v[id] || null, prices: ui.prices[id] || {}, product: ui.product[id] || '', work: ui.work[id], seg: ui.seg, extra: ms.extra[id] || [] })),
+      set: (id, st) => { if (st.v) ui.v[id] = { ...st.v }; ui.prices[id] = { ...(st.prices || {}) }; ui.product[id] = st.product || ''; if (st.work === false) ui.work[id] = false; else delete ui.work[id]; if (st.seg) ui.seg = st.seg; ms.extra[id] = (st.extra || []).map((e) => ({ ...e })); },
+      summary: (id) => {
+        const c = calc(id); if (!c) return null; const r = result(c), v = values(c), f = c.fields[0];
+        const ln = (l) => ({ k: l.k, n: l.n, qty: l.qty, unit: l.unit, price: l.price, sum: l.sum });
+        const works = [...(r.work && r.workOn ? [{ k: '__work', n: r.work.n, qty: r.work.qty, unit: r.work.unit, price: r.work.price, sum: r.work.sum }] : []), ...(r.xworks || []).map(ln)];
+        return { calcId: id, title: c.title, meta: [f && f[3] && f[3].type !== 'sel' ? `${fmt(v[f[0]])} ${f[3].unit || ''}`.trim() : '', window.RC_R(2) ? r.seg.label : ''].filter(Boolean).join(' · '), total: r.total, mat: r.mat, work: r.workSum || 0, lines: r.lines.map(ln), works };
+      },
+    },
   };
   if (window.RCProjectCalcs?.revalidateRecordTyping) {
     window.RCProjectCalcs.revalidateRecordTyping();

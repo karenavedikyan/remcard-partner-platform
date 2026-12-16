@@ -56,7 +56,7 @@ const PAGE_DEFS = [
   { n: 45, id: "admin:notifications", title: "Админ · уведомления", zone: "admin", adminView: "notifications" },
   { n: 46, id: "admin:settings", title: "Админ · настройки", zone: "admin", adminView: "settings" },
   { n: 47, id: "partner:registration", title: "Партнёр · регистрация и вход", zone: "partner", partnerMode: "registration" },
-  { n: 48, id: "partner:specialist:home", title: "Кабинет специалиста · главная", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "home" },
+  { n: 48, id: "partner:specialist:home", title: "С-1 · Кабинет специалиста · объект под ключ · главная", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "home" },
   { n: 49, id: "partner:specialist:partners", title: "Кабинет специалиста · партнёры", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "partners" },
   { n: 50, id: "partner:specialist:recommendations", title: "Кабинет специалиста · сертификаты", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "recommendations" },
   { n: 51, id: "partner:specialist:procurement", title: "Кабинет специалиста · закупки (R2)", zone: "partner", r2: true, partnerRole: "specialist", partnerSection: "procurement" },
@@ -348,7 +348,7 @@ const PAGE_DEFS = [
   { n: 190, id: "site:kp-public", title: "Сайт · коммерческое предложение по ссылке (для заказчика)", zone: "standalone", rel: "kp/index.html" },
   { n: 191, id: "site:project-public", title: "Сайт · ход ремонта по ссылке (для заказчика): принять этап, доп. работы", zone: "standalone", rel: "project/index.html" },
   { n: 192, id: "site:project-master", title: "Сайт · мои задачи по ссылке (для мастера без регистрации)", zone: "standalone", rel: "project/master.html" },
-  { n: 193, id: "partner:specialist:orders-home", title: "Кабинет специалиста · Заказы · главная монтажника (календарь заказов)", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "home", ordersView: "home" },
+  { n: 193, id: "partner:specialist:orders-home", title: "С-2 · Кабинет специалиста · замер и монтаж изделия · главная (календарь заказов)", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "home", ordersView: "home" },
   { n: 194, id: "partner:specialist:orders-new", title: "Кабинет специалиста · Заказы · новый заказ", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "home", ordersView: "new" },
   { n: 195, id: "partner:specialist:orders-order", title: "Кабинет специалиста · Заказы · карточка заказа", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "home", ordersView: "order" },
   { n: 196, id: "partner:specialist:orders-totals", title: "Кабинет специалиста · Заказы · итоги (получил, отдал, осталось себе)", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "home", ordersView: "totals" },
@@ -365,8 +365,24 @@ const PAGE_DEFS = [
   { n: 208, id: "partner:store:install-order", title: "Кабинет магазина · Установка · карточка заказа: исполнитель и поручение", zone: "partner", r2: false, partnerRole: "store", partnerSection: "install", installView: "order" },
   { n: 209, id: "partner:specialist:orders-pipe", title: "Кабинет специалиста · Проекты мастера по дверям: заказы от замера до оплаты", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", ordersView: "pipe" },
   { n: 210, id: "admin:taxonomy", title: "Админ · справочник: заявки на свои варианты", zone: "admin", adminView: "taxonomy" },
+  { n: 211, id: "client:calc-ceiling", title: "Клиент · калькулятор натяжных потолков", zone: "client", clientDemoHash: "#/calc/materials/ceiling", r2: false },
+  { n: 212, id: "partner:specialist:calc", title: "Кабинет специалиста · Калькулятор", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "calc", calcTab: "calc" },
+  { n: 213, id: "partner:specialist:calc-journal", title: "Кабинет специалиста · Калькулятор · мои расчёты", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "calc", calcTab: "journal" },
+  { n: 214, id: "partner:company:calc", title: "Кабинет компании · Калькулятор", zone: "partner", r2: false, partnerRole: "company", partnerSection: "calc", calcTab: "calc" },
+  { n: 215, id: "partner:store:calc", title: "Кабинет магазина · Калькулятор", zone: "partner", r2: false, partnerRole: "store", partnerSection: "calc", calcTab: "calc" },
+  { n: 216, id: "partner:agent:calc", title: "Кабинет агента · Калькулятор", zone: "partner", r2: false, partnerRole: "agent", partnerSection: "calc", calcTab: "calc", tocOpen: "У агента недоступно: раздела «Калькулятор» на этом этапе нет (решение 15.12.2026)" },
+  { n: 217, id: "partner:employee:calc", title: "Кабинет сотрудника · Калькулятор", zone: "partner", r2: false, partnerRole: "employee", partnerSection: "calc", calcTab: "calc" },
+  /* Кабинеты по специализациям (16.12.2026). Код варианта не меняется: С-1 — стр. 48, С-2 — стр. 193. */
+  { n: 218, id: "partner:specialist:cab-c3", title: "С-3 · Кабинет специалиста · работы на объекте · главная", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "home", cabCode: "c3" },
+  { n: 219, id: "partner:specialist:cab-c4", title: "С-4 · Кабинет специалиста · проект и документы · главная", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "home", cabCode: "c4" },
+  { n: 220, id: "partner:specialist:cab-c5", title: "С-5 · Кабинет специалиста · выезды и разовые услуги · главная", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "home", cabCode: "c5" },
+  /* Кабинеты магазина и компании по специализациям. Нарисованы для дверей; номера 221, 224–226 заняты вариантами, которые ещё не нарисованы. */
+  { n: 222, id: "partner:company:cab-k2", title: "К-2 · Кабинет компании · монтаж и сервис · служба установки дверей", zone: "partner", r2: false, partnerRole: "company", partnerSection: "home", cabCode: "k2" },
+  { n: 223, id: "partner:company:cab-k3", title: "К-3 · Кабинет компании · производство на заказ · производство дверей", zone: "partner", r2: false, partnerRole: "company", partnerSection: "home", cabCode: "k3" },
+  { n: 227, id: "partner:store:cab-m3", title: "М-3 · Кабинет магазина · под размер и под заказ · салон дверей", zone: "partner", r2: false, partnerRole: "store", partnerSection: "home", cabCode: "m3" },
 ];
-// TOTAL 209 (номера 1–210, номер 202 снят: экран «Расчёт» убран 12.12.2026)
+// TOTAL 222 (номера 1–227; номер 202 снят: экран «Расчёт» убран 12.12.2026; 221, 224–226 — варианты кабинетов, которые ещё не нарисованы)
+// 216 — служебная: у агента раздела «Калькулятор» на этом этапе нет (решение 15.12.2026)
 
 /**
  * Статус страницы относительно кода на проде. Обновлять при каждом выпуске.
@@ -394,6 +410,7 @@ const AGENT_NA_NOTE = "У агента раздел недоступен, отд
 const PAGE_STATUS = {
   1: ["na", "Вход в прототип, в продукте такой страницы нет"],
   47: ["change", "Сервис установки, решение 11.12.2026: у специалиста шаг «Чем вы занимаетесь?» — выбор формата «Ремонт под ключ — от А до Я» и/или «Отдельные виды работ». Согласуется в прототипе"],
+  48: ["todo", "Новая главная специалиста: ваш ход, сегодня, деньги по проектам, мои проекты, обращения. На проде прежняя; выпуск вместе с Проектами (М1). Сверка агента RemCard 15.12.2026: в коде кабинета на 58633038 главная прежняя, о проектах в ней ничего нет"],
   49: ["change", "Формат работы в витрине партнёров: метка «Под ключ · от А до Я», фильтр «Формат работы», поиск по работам, входящим в «под ключ», строка «Как работает» в профиле. Согласуется в прототипе"],
   18: ["change", "П. 14 и 15 плана: общий каталог товаров всех продавцов, фильтры «Только в наличии» и «Продавец»; формат работы у мастеров и компаний: переключатель «Все · Под ключ · Отдельные работы», метка в карточке и на странице партнёра (согласуется в прототипе)"],
   19: ["change", "П. 15 плана: «Где купить» по всем продавцам; заявка продавцу (этап 2)"],
@@ -436,26 +453,29 @@ const PAGE_STATUS = {
   167: ["wip", SUPPLIER_NOTE],
   168: ["wip", SUPPLIER_NOTE],
   169: ["wip", SUPPLIER_NOTE],
-  170: ["wip", SUPPLIER_NOTE],
-  171: ["todo", ROUTES_NOTE],
-  172: ["todo", ROUTES_NOTE],
-  173: ["todo", ROUTES_NOTE],
-  174: ["todo", ROUTES_NOTE],
-  175: ["todo", ROUTES_NOTE],
-  176: ["todo", ROUTES_NOTE],
-  177: ["todo", ROUTES_NOTE],
-  178: ["todo", ROUTES_NOTE],
-  179: ["todo", ROUTES_NOTE],
-  180: ["todo", ROUTES_NOTE],
-  181: ["todo", ROUTES_NOTE],
-  182: ["todo", ROUTES_NOTE],
-  183: ["todo", ROUTES_NOTE],
-  184: ["todo", ROUTES_NOTE],
-  185: ["todo", ROUTES_NOTE],
-  186: ["todo", ROUTES_NOTE],
-  187: ["todo", ROUTES_NOTE],
-  188: ["todo", ROUTES_NOTE],
-  189: ["todo", ROUTES_NOTE],
+  170: ["change", "Поставщики: в коде есть /admin/suppliers; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"],
+  171: ["change", "Проекты: в коде есть /projects, список; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"],
+  172: ["change", "Проекты: в коде есть /projects/new; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"],
+  173: ["change", "Проекты: в коде есть /projects/[id], вкладка «Обзор»; полнота не сверена. Известный хвост: PDF «для заказчика», когда участник ведёт только часть этапов. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"],
+  174: ["change", "Проекты: в коде есть /projects/[id], вкладка «Мои этапы»; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"],
+  175: ["change", "Проекты: в коде есть /projects/[id]/stages/[stageL1Id]; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"],
+  176: ["change", "Проекты: в коде есть /projects/[id], вкладка «Расчёты и смета»; не хватает входа «Добавить расчёт» в раздел «Калькулятор» (прототип 15.12.2026). Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"],
+  177: ["change", "Проекты: в коде есть /projects/[id]/calcs/[calcId]; по прототипу 15.12.2026 расчёт открывается через раздел «Калькулятор» с возвратом итога, в коде этого нет. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"],
+  178: ["change", "Проекты: в коде это вкладка «Команда» в /projects/[id], отдельного адреса нет; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"],
+  179: ["change", "Проекты: в коде это вкладка «Деньги» в /projects/[id], отдельного адреса нет; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"],
+  180: ["change", "Проекты: в коде это вкладка «Файлы» в /projects/[id], отдельного адреса нет; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"],
+  181: ["change", "Проекты: в коде есть /projects/tasks; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"],
+  182: ["change", "Проекты: в коде есть /projects/rates; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"],
+  183: ["change", "Проекты: в коде раздел «Проекты» открыт и компании; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"],
+  184: ["change", "Проекты: в коде есть /projects/[id]/offer; в прототипе ушли вперёд поле «Кому» и номер «КП № КП-014». Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"],
+  185: ["change", "Проекты: в коде есть /projects/[id]/stages/[stageL1Id]/request; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"],
+  186: ["change", "Проекты: в коде это вкладка «Покупки» в /projects/[id], отдельного адреса нет; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"],
+  187: ["change", "Проекты: в коде есть /projects/purchases; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"],
+  188: ["change", "Проекты: в коде это вид «ответы» внутри заявки на материалы (кнопка «Сравнить ответы»), отдельного адреса нет; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"],
+  189: ["todo", ROUTES_NOTE + " Сверка агента RemCard 15.12.2026: в кабинете нет; продавец отвечает по ссылке /m/[token]"],
+  190: ["change", "Проекты: публичная страница КП /kp/[token] в коде есть; полнота с прототипом не сверена, в прототипе ушли вперёд поле «Кому» и номер «КП № КП-014». Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038"],
+  191: ["change", "Проекты: страница «Ход ремонта по ссылке» /p/[token] в коде есть; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038"],
+  192: ["change", "Проекты: страница «Мои задачи по ссылке» /w/[token] в коде есть; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038"],
   193: ["todo", INSTALL_NOTE],
   194: ["todo", INSTALL_NOTE],
   195: ["todo", INSTALL_NOTE],
@@ -472,7 +492,20 @@ const PAGE_STATUS = {
   207: ["todo", SERVICE_NOTE],
   208: ["todo", SERVICE_NOTE],
   209: ["todo", "Сервис установки: «Проекты» мастера по дверям — его заказы по цепочке «замер → расчёт → монтаж → оплата»; на проде нет. Согласуется в прототипе"],
-  210: ["todo", "Свой вариант вида работ, решение 13.12.2026 (вариант А): сразу в профиле, приглашениях и сертификатах; здесь очередь заявок — подтвердить, исправить название, заменить на существующий пункт, отклонить (вариант убирается из профиля и новых приглашений, уже выданные действуют); уведомления партнёру и администратору. На проде очереди нет. Согласуется в прототипе"],
+  210: ["change", "Свои варианты видов работ: в коде есть /admin/taxonomy с действиями «подтвердить, исправить, отклонить»; полнота с прототипом не сверена (в прототипе ещё «заменить на существующий пункт» и уведомления). Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"],
+  211: ["todo", "Натяжные потолки, 15.12.2026: новый калькулятор (чертёж комнат, виды сметы, позиции из каталога поставщиков). В коде и на проде нет. Согласуется в прототипе"],
+  212: ["todo", "Раздел «Калькулятор» в кабинете партнёра, 15.12.2026: тот же калькулятор, что на сайте, в режиме мастера; лента «Мои / Все», виды «Клиенту / Закупка / Монтажникам / Прибыль», кнопки «Клиенту», «Коллеге», «В проект», журнал «Мои расчёты». В коде и на проде нет. Согласуется в прототипе"],
+  213: ["todo", "Раздел «Калькулятор» в кабинете партнёра, 15.12.2026: тот же калькулятор, что на сайте, в режиме мастера; лента «Мои / Все», виды «Клиенту / Закупка / Монтажникам / Прибыль», кнопки «Клиенту», «Коллеге», «В проект», журнал «Мои расчёты». В коде и на проде нет. Согласуется в прототипе"],
+  214: ["todo", "Раздел «Калькулятор» в кабинете партнёра, 15.12.2026: тот же калькулятор, что на сайте, в режиме мастера; лента «Мои / Все», виды «Клиенту / Закупка / Монтажникам / Прибыль», кнопки «Клиенту», «Коллеге», «В проект», журнал «Мои расчёты». В коде и на проде нет. Согласуется в прототипе"],
+  215: ["todo", "Раздел «Калькулятор» в кабинете партнёра, 15.12.2026: тот же калькулятор, что на сайте, в режиме мастера; лента «Мои / Все», виды «Клиенту / Закупка / Монтажникам / Прибыль», кнопки «Клиенту», «Коллеге», «В проект», журнал «Мои расчёты». В коде и на проде нет. Согласуется в прототипе"],
+  216: ["na", "У агента раздела «Калькулятор» на этом этапе нет (решение 15.12.2026), отдельной страницы нет"],
+  217: ["todo", "Раздел «Калькулятор» в кабинете партнёра, 15.12.2026: тот же калькулятор, что на сайте, в режиме мастера; лента «Мои / Все», виды «Клиенту / Закупка / Монтажникам / Прибыль», кнопки «Клиенту», «Коллеге», «В проект», журнал «Мои расчёты». В коде и на проде нет. Согласуется в прототипе"],
+  218: ["todo", "Кабинеты по специализациям, 16.12.2026: общий каркас главной («Сегодня», главный список, быстрые действия, деньги), наполнение и меню зависят от варианта. В коде и на проде нет. Согласуется в прототипе по коду варианта"],
+  219: ["todo", "Кабинеты по специализациям, 16.12.2026: общий каркас главной («Сегодня», главный список, быстрые действия, деньги), наполнение и меню зависят от варианта. В коде и на проде нет. Согласуется в прототипе по коду варианта"],
+  220: ["todo", "Кабинеты по специализациям, 16.12.2026: общий каркас главной («Сегодня», главный список, быстрые действия, деньги), наполнение и меню зависят от варианта. В коде и на проде нет. Согласуется в прототипе по коду варианта"],
+  222: ["todo", "Кабинеты по специализациям, 16.12.2026: кабинет магазина и компании на заказах, исполнителях и расценках раздела «Установка». Нарисован для дверей. В коде и на проде нет. Согласуется в прототипе по коду варианта"],
+  223: ["todo", "Кабинеты по специализациям, 16.12.2026: кабинет магазина и компании на заказах, исполнителях и расценках раздела «Установка». Нарисован для дверей. В коде и на проде нет. Согласуется в прототипе по коду варианта"],
+  227: ["todo", "Кабинеты по специализациям, 16.12.2026: кабинет магазина и компании на заказах, исполнителях и расценках раздела «Установка». Нарисован для дверей. В коде и на проде нет. Согласуется в прототипе по коду варианта"],
 };
 for (const p of PAGE_DEFS) {
   const st = PAGE_STATUS[p.n];
@@ -503,6 +536,7 @@ for (const p of PAGE_DEFS) {
     (r) => (/^me\/profile$/.test(r) ? "client:me-profile" : null),
     (r) => (/^me\/privacy$/.test(r) ? "client:me-privacy" : null),
     (r) => (r === "me" ? "client:me" : null),
+    (r) => (r === "calc/materials/ceiling" ? "client:calc-ceiling" : null),
     (r) => (/^calc\/materials\/[^/]+$/.test(r) ? "client:calc-materials-detail" : null),
     (r) => (r === "calc/materials" ? "client:calc-materials" : null),
     (r) => (r === "calc" ? "client:calc" : null),
@@ -721,11 +755,18 @@ for (const p of PAGE_DEFS) {
 
   function resolvePartnerCabinetPage(ctx) {
     const { role, section } = ctx;
+    /* Кабинет по специализации: номер страницы варианта записан на самом экране (главная и список варианта). */
+    const cabPage = Number(document.querySelector(".cv-home[data-cab-page], .cv-section[data-cab-page], .or-install[data-cab-page]")?.getAttribute("data-cab-page"));
+    if (cabPage && (section === "home" || section === "routes" || section === "install") && byN.get(cabPage)) return byN.get(cabPage);
     /* Служба сервиса (стр. 203–208): экран раздела «Установка» читается из data-or-page="in-…"; компания использует страницы магазина. */
     const inView = readOrdersView();
     if (inView && inView.indexOf("in-") === 0) {
       const emp = role === "employee";
       return byId.get(`partner:${emp ? "employee" : "store"}:install-${inView.slice(3)}`) || byId.get(emp ? "partner:employee:install-assign" : "partner:store:install-orders");
+    }
+    if (section === "calc") {
+      const tab = document.querySelector("[data-ch-root]")?.getAttribute("data-ch-tab");
+      return (tab === "journal" && byId.get(`partner:${role}:calc-journal`)) || byId.get(`partner:${role}:calc`) || byId.get("partner:specialist:calc");
     }
     if (section === "home") {
       const view = readOrdersView();
@@ -867,6 +908,16 @@ for (const p of PAGE_DEFS) {
         params.set("in_view", page.installView);
         params.set("dataset", "demo");
         params.set("proto_page", String(page.n));
+      } else if (page.cabCode) {
+        params.set("open", "home");
+        params.set("cab", page.cabCode);
+        params.set("dataset", "demo");
+        params.set("proto_page", String(page.n));
+      } else if (section === "calc") {
+        params.set("open", "calc");
+        params.set("dataset", "demo");
+        if (page.calcTab === "journal") params.set("ch_tab", "journal");
+        params.set("proto_page", String(page.n));
       } else if (page.ordersView) {
         params.set("open", "orders");
         params.set("or_view", page.ordersView);
@@ -932,6 +983,12 @@ for (const p of PAGE_DEFS) {
         window.__protoApplyInstallPage?.(page);
         scheduleRefresh();
       }, 40);
+    }
+    if (page.partnerSection === "calc") {
+      setTimeout(() => {
+        window.__protoApplyCalcPage?.(page);
+        scheduleRefresh();
+      }, 60);
     }
     if (page.routesView) {
       setTimeout(() => {
@@ -1041,6 +1098,11 @@ for (const p of PAGE_DEFS) {
         return;
       }
       if (page.tocOpen) return;
+      /* Кабинет ещё не открыт (страница входа партнёра) или в нём нет нужного раздела: открываем страницу по её адресу. */
+      if (!partnerCabinetReadyForNav(page)) {
+        location.href = pageHref(page);
+        return;
+      }
       applyPartnerCabinetNav(page);
     }
   }

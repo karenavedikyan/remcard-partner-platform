@@ -28,7 +28,7 @@
   function open(href, title, from, noPdf) {
     close();
     if (!document.getElementById("rcDocViewCss")) { var st = document.createElement("style"); st.id = "rcDocViewCss"; st.textContent = CSS; document.head.appendChild(st); }
-    var u = new URL(href, location.href); u.searchParams.set("framed", "1");
+    var u = new URL(href, document.baseURI || location.href); u.searchParams.set("framed", "1");
     var ov = document.createElement("div"); ov.id = "rcDocView"; ov.className = "rc-docv"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", title || "Документ"); ov.setAttribute("data-testid", "doc-view");
     ov.innerHTML = '<div class="rc-docv__bar"><b class="rc-docv__t" data-testid="doc-view-title"></b><button type="button" class="rc-docv__b rc-docv__b--pdf" data-docv="pdf" data-testid="doc-view-pdf">' + DOWN + '<span>Скачать PDF</span></button>' + (CANFILE ? '<button type="button" class="rc-docv__b rc-docv__b--sh" data-docv="share" aria-label="Отправить PDF" title="Отправить PDF" data-testid="doc-view-share">' + SHARE + '</button>' : '') + '<button type="button" class="rc-docv__b rc-docv__b--x" data-docv="close" aria-label="Закрыть документ" data-testid="doc-view-close">' + X + '</button></div><iframe class="rc-docv__f" data-testid="doc-view-frame"></iframe>';
     ov.querySelector(".rc-docv__t").textContent = title || "Документ";

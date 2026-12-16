@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ru" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>RemCard · Кабинеты партнёров: матрица и приоритеты</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Те же параметры, что у «Карты ремонта»: цвета, шрифт, кнопки-фильтры, выбор волны. */
+:root{--bg:#f6f6f5;--surface:#fff;--offset:#f0f1f0;--ink:#222927;--muted:#68716e;--line:rgba(29,46,38,.11);--primary:#cf382f;--good:#2f8f5a}
+[data-theme=dark]{--bg:#131917;--surface:#1c2421;--offset:#25312b;--ink:#eaf0ec;--muted:#a6b5ac;--line:rgba(210,236,220,.14);--primary:#f3786d;--good:#6fcf97}
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:'Manrope',system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;font-size:15px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}.top__in{max-width:1320px;margin:0 auto;padding:.6rem 1.1rem;display:flex;align-items:center;gap:.75rem}
+.back{font-weight:700;font-size:.875rem;text-decoration:none;color:inherit}.th{margin-left:auto;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;min-height:40px;padding:0 .8rem;cursor:pointer;font:inherit}
+main{max-width:1320px;margin:0 auto;padding:1.2rem 1.1rem 3rem}h1{font-size:clamp(1.4rem,1rem+1.6vw,2rem);letter-spacing:-.02em;margin-bottom:.3rem}.lead{color:var(--muted);margin-bottom:1rem;max-width:720px}
+.fl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:.6rem}.fl small{color:var(--muted);font-size:.75rem;min-width:44px}
+.fb{font:inherit;font-weight:600;font-size:.875rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:.5rem .9rem;min-height:40px;cursor:pointer}.fb b{font-weight:700;opacity:.55;margin-left:4px}.fb.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qe{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:.2rem 0 .6rem}.qe small{color:var(--muted);font-size:.75rem;min-width:44px}.qe a{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 .9rem;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;font-size:.875rem;text-decoration:none}.qe a b{font-weight:700;color:var(--primary)}
+.find{font:inherit;font-size:.875rem;min-height:40px;width:min(100%,320px);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:0 1rem;margin:.2rem 0 .4rem}
+.qg{margin:1.2rem 0 .5rem;font-weight:800;font-size:1rem;display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}.qg small{font-weight:500;font-size:.8125rem;color:var(--muted)}
+.mx-head,.mx-row{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,2.1fr) minmax(0,1.6fr) 168px;gap:16px}
+.mx-head{padding:0 14px;font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-top:.6rem}
+.mx-row{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:8px;align-items:start}
+.mx-h{display:none;font-size:.6875rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px}
+.mx-cab{display:flex;gap:10px;align-items:flex-start}.mx-code{flex:none;min-width:44px;height:32px;padding:0 8px;border-radius:10px;background:var(--primary);color:#fff;font-weight:800;font-size:.875rem;display:flex;align-items:center;justify-content:center}[data-theme=dark] .mx-code{color:#131917}
+.mx-cab b{display:block;line-height:1.25}.mx-cab small{display:block;color:var(--muted);font-size:.75rem;margin-top:2px}
+.mx-st{display:inline-flex;align-items:center;gap:5px;font-size:.75rem;font-weight:600;margin-top:6px;color:var(--muted)}.mx-st i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--muted)}.mx-st.ok{color:var(--good)}.mx-st.ok i{background:var(--good);border-color:var(--good)}
+.mx-chips{display:flex;flex-wrap:wrap;gap:5px}.mx-chip{font-size:.8125rem;padding:3px 9px;border-radius:8px;background:var(--offset);border:1px solid transparent}.mx-chip.hit{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 14%,transparent);font-weight:700}
+.mx-more{font:inherit;font-size:.8125rem;font-weight:700;color:var(--primary);background:none;border:0;padding:3px 4px;min-height:28px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.mx-in dl{display:grid;gap:4px;font-size:.875rem}.mx-in dl div{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px}.mx-in dt{color:var(--muted);font-size:.8125rem}.mx-in dd{font-weight:600}
+.mx-act{display:grid;gap:8px}.mx-act select{font:inherit;font-size:.875rem;font-weight:600;min-height:40px;width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:0 .5rem}
+.mx-open{display:flex;align-items:center;justify-content:center;min-height:40px;border-radius:10px;font-weight:700;font-size:.875rem;text-decoration:none;background:var(--primary);color:#fff;padding:0 .6rem;text-align:center}[data-theme=dark] .mx-open{color:#131917}
+.mx-open.alt{background:none;color:var(--ink);border:1px solid var(--line);font-weight:600}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin:1.2rem 0 .5rem}.tools button{font:inherit;font-weight:600;font-size:.8125rem;min-height:40px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:0 .9rem;cursor:pointer}
+.msg{font-size:.8125rem;color:var(--muted);margin-bottom:.4rem;min-height:1.2em}.ta{width:100%;min-height:230px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:.7rem;font:inherit;font-size:.8125rem}
+.empty{color:var(--muted);padding:1.2rem 0}.note{margin-top:1rem;color:var(--muted);font-size:.8125rem}.note a{color:inherit}
+@media(max-width:860px){.mx-head{display:none}.mx-row{grid-template-columns:1fr;gap:12px}.mx-h{display:block}.mx-act{grid-template-columns:1fr 1fr;align-items:end}}
+</style></head><body>
+<div class="top"><div class="top__in"><a class="back" href="./index.html">К общему входу</a><button class="th" id="th" type="button" aria-label="День или ночь">Тема</button></div></div>
+<main><h1>Кабинеты партнёров: кто какой получает</h1><p class="lead">Партнёр выбирает специальность, кабинет собирается сам. Выберите волну, чтобы увидеть, что делаем сначала.</p>
+<div class="fl" id="fw" role="group" aria-label="Волна"></div><div class="fl" id="fr" role="group" aria-label="Роль"></div>
+<nav class="qe" aria-label="Двери: все кабинеты" data-testid="mx-doors"><small>Двери</small><a href="./partner/index.html?role=specialist&open=home&cab=c2&dataset=demo&proto_page=193">Монтажник <b>С-2</b></a><a href="./partner/index.html?role=store&open=home&cab=m3&dataset=demo&proto_page=227">Салон <b>М-3</b></a><a href="./partner/index.html?role=company&open=home&cab=k2&dataset=demo&proto_page=222">Служба установки <b>К-2</b></a><a href="./partner/index.html?role=company&open=home&cab=k3&dataset=demo&proto_page=223">Производство <b>К-3</b></a><a href="./partner/index.html?role=employee&open=install&in_view=home&dataset=demo&proto_page=207">Установщик салона <b>сотрудник</b></a></nav>
+<input class="find" id="find" type="search" placeholder="Найти специальность или товар" autocomplete="off" aria-label="Найти специальность или товар">
+<div class="mx-head" aria-hidden="true"><span>Кабинет</span><span>Кто входит</span><span>Что в кабинете</span><span>Волна</span></div>
+<div id="mx" data-testid="cab-matrix"></div>
+<div class="tools" id="tl"><button type="button" data-a="txt">Список текстом</button><button type="button" data-a="rst">Сбросить к исходному</button></div><div class="msg" id="ms" role="status"></div><textarea class="ta" id="ta" hidden readonly aria-label="Порядок текстом"></textarea>
+<p class="note">Только в прототипе. В коде и на проде привязки специальности к варианту кабинета нет. Полный справочник по этапам: <a href="./roles-map-new.html">Карта ремонта</a>.</p></main>
+<script src="./roles-data.js?v=4"></script>
+<script type="module">
+import { cabMatrix } from "./partner/cab-variants.js?v=cv4";
+
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const $ = (id) => document.getElementById(id);
+const ROWS = cabMatrix(), BY = Object.fromEntries(ROWS.map((r) => [r.id, r]));
+const WAVES = [[1, "Волна 1", "делаем сначала"], [2, "Волна 2", "после первой"], [3, "Волна 3", ""], [0, "Позже", "на старте не делаем"]];
+const ROLES = [["", "Все"], ["specialist", "Специалист"], ["store", "Магазин"], ["company", "Компания"]];
+const SHORT = 9; /* столько специальностей видно сразу, остальные — по кнопке */
+let L = [], wf = -1, rf = "", q = "", open = {};
+
+/* Порядок хранится в ссылке страницы: хранилище браузера не используется. */
+function init() {
+  L = ROWS.map((r) => ({ id: r.id, w: r.wave }));
+  const h = location.hash.indexOf("#w=") === 0 ? location.hash.slice(3) : "";
+  if (!h) return;
+  const seen = {}, out = [];
+  h.split("~").forEach((p) => { const [id, w] = p.split("."), n = parseInt(w, 10); if (BY[id] && !seen[id] && n >= 0 && n <= 3) { seen[id] = 1; out.push({ id, w: n }); } });
+  L.forEach((x) => { if (!seen[x.id]) out.push(x); });
+  L = out;
+}
+function save() { const h = "#w=" + L.map((x) => `${x.id}.${x.w}`).join("~"); try { history.replaceState(null, "", h); } catch (e) { location.hash = h; } }
+const say = (t) => { $("ms").textContent = t; };
+const hit = (name) => q && name.toLowerCase().includes(q);
+const shown = (x) => { const r = BY[x.id]; return (wf < 0 || x.w === wf) && (!rf || r.role === rf) && (!q || r.who.some(hit) || r.format.toLowerCase().includes(q)); };
+
+function filters() {
+  const n = (w) => L.filter((x) => x.w === w && (!rf || BY[x.id].role === rf)).length;
+  $("fw").innerHTML = "<small>Волна</small>" + [[-1, "Все"], ...WAVES].map(([w, t]) => `<button type="button" class="fb${w === wf ? " on" : ""}" data-w="${w}" aria-pressed="${w === wf}">${t}${w >= 0 ? `<b>${n(w)}</b>` : ""}</button>`).join("");
+  $("fr").innerHTML = "<small>Роль</small>" + ROLES.map(([r, t]) => `<button type="button" class="fb${r === rf ? " on" : ""}" data-r="${r}" aria-pressed="${r === rf}">${t}</button>`).join("");
+}
+function row(x) {
+  const r = BY[x.id], all = q || open[r.id] || r.who.length <= SHORT + 1, who = all ? r.who : r.who.slice(0, SHORT);
+  return `<article class="mx-row" data-id="${r.id}" data-testid="mx-${r.id}">
+    <div class="mx-cab"><span class="mx-code">${esc(r.code)}</span><div><b>${esc(r.format)}</b><small>${esc(r.roleName)} · страница ${r.page}</small><span class="mx-st ${r.drawn ? "ok" : ""}"><i></i>${r.drawn ? (r.drawnFor ? `Нарисован: ${esc(r.drawnFor.toLowerCase())}` : "Нарисован") : "Не нарисован"}</span></div></div>
+    <div class="mx-who"><div class="mx-h">Кто входит · ${r.who.length}</div><div class="mx-chips">${who.map((n) => `<span class="mx-chip${hit(n) ? " hit" : ""}">${esc(n)}</span>`).join("")}${all ? "" : `<button type="button" class="mx-more" data-more="${r.id}">Ещё ${r.who.length - SHORT}</button>`}</div></div>
+    <div class="mx-in"><div class="mx-h">Что в кабинете</div><dl><div><dt>Список</dt><dd>${esc(r.list)}</dd></div><div><dt>Кнопка</dt><dd>${esc(r.main)}</dd></div><div><dt>Путь</dt><dd>${r.path.map(esc).join(" → ")}</dd></div></dl></div>
+    <div class="mx-act"><select data-id="${r.id}" aria-label="Волна для ${esc(r.code)}">${WAVES.map(([w, t]) => `<option value="${w}"${w === x.w ? " selected" : ""}>${t}</option>`).join("")}</select>
+      <a class="mx-open${r.drawn ? "" : " alt"}" href="${esc(r.href)}" data-testid="mx-open-${r.id}">${r.drawn ? "Открыть кабинет" : "Кабинет сейчас"}</a></div>
+  </article>`;
+}
+function matrix() {
+  let html = "";
+  WAVES.forEach(([w, t, sub]) => {
+    const list = L.filter((x) => x.w === w && shown(x));
+    if (!list.length) return;
+    html += `<div class="qg" data-testid="mx-wave-${w}">${t}<small>${[sub, list.map((x) => BY[x.id].code).join(", ")].filter(Boolean).join(" · ")}</small></div>` + list.map(row).join("");
+  });
+  $("mx").innerHTML = html || '<p class="empty">Ничего не найдено. Измените фильтр или запрос.</p>';
+}
+function all() { filters(); matrix(); }
+
+$("fw").addEventListener("click", (e) => { const b = e.target.closest("[data-w]"); if (b) { wf = parseInt(b.dataset.w, 10); all(); } });
+$("fr").addEventListener("click", (e) => { const b = e.target.closest("[data-r]"); if (b) { rf = b.dataset.r; all(); } });
+$("find").addEventListener("input", (e) => { q = e.target.value.trim().toLowerCase(); matrix(); });
+$("mx").addEventListener("click", (e) => { const b = e.target.closest("[data-more]"); if (b) { open[b.dataset.more] = 1; matrix(); } });
+$("mx").addEventListener("change", (e) => {
+  const t = e.target; if (t.tagName !== "SELECT") return;
+  const x = L.find((y) => y.id === t.dataset.id), w = parseInt(t.value, 10);
+  if (w === x.w) return;
+  L = L.filter((y) => y !== x); x.w = w; L.push(x); /* в новой волне кабинет встаёт в конец */
+  save(); $("ta").hidden = true; say(`${BY[x.id].code} перенесён: ${WAVES.find((v) => v[0] === w)[1].toLowerCase()}. Чтобы передать порядок, нажмите «Список текстом».`); all();
+});
+$("tl").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const ta = $("ta");
+  if (b.dataset.a === "rst") { L = ROWS.map((r) => ({ id: r.id, w: r.wave })); try { history.replaceState(null, "", location.pathname + location.search); } catch (er) {} ta.hidden = true; say("Порядок сброшен к исходному."); return all(); }
+  let n = 0;
+  ta.value = "Приоритеты кабинетов RemCard\n" + WAVES.map(([w, t]) => { const list = L.filter((x) => x.w === w); return list.length ? `\n${t}\n` + list.map((x) => `${++n}. ${BY[x.id].code} ${BY[x.id].format} (${BY[x.id].roleName.toLowerCase()})`).join("\n") + "\n" : ""; }).join("");
+  ta.hidden = false; ta.select(); say("Скопируйте текст и пришлите мне: внесу порядок в прототип.");
+});
+$("th").addEventListener("click", () => { const h = document.documentElement; h.setAttribute("data-theme", h.getAttribute("data-theme") === "dark" ? "light" : "dark"); });
+init(); all();
+</script></body></html>

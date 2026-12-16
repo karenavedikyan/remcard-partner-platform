@@ -5,8 +5,8 @@
    если специальность им соответствует (RCRoles.service) — пишется прежний пункт, иначе новый пункт r-NN.
    Своя специальность = «свой вариант» (direction-options.js): сразу в профиле, «на проверке», заявка администратору. */
 import "../work-mode-core.js";
-import "../roles-data.js?v=4";
-import "../role-map.js?v=10";
+import "../roles-data.js?v=4m";
+import "../role-map.js?v=10m";
 import { addDirection, isOwnPending, OWN_PENDING, OWN_ADDED_NOTE } from "./direction-options.js";
 export const WM = globalThis.RCWorkMode;
 const R = () => globalThis.RCRoles, MAP = () => globalThis.RCRoleMap;

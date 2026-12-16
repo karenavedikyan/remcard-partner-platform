@@ -1,7 +1,7 @@
 /* Раздел «Заказы» кабинета специалиста-установщика (страницы 193–198 общего прототипа).
    Главная монтажника — календарь заказов. Модуль подключается из roles.js так же, как routes.js. */
 
-import "../doc-view.js?v=7";
+import "../doc-view.js?v=7m";
 import "../share-link.js?v=1";
 import { announceOwn, reviewOwn, ownPendingSelected, ownReviewDemo, OWN_PENDING } from "./direction-options.js";
 import { WM, workModeFrom, workModeIds, workModeValid, workModePickerHtml, workModeChange, workModeSync, workModeSummary } from "./work-mode.js?v=wm7";
@@ -224,7 +224,7 @@ function orderRow(s, o, withDate) {
 }
 
 function nextCard(s) {
-  if (s.kind === "lead") return "";
+  if (s.kind === "lead" && !s.cab) return "";
   const now = new Date(), hm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
   const active = shown(s).filter((o) => o.day != null && o.status !== "done" && o.status !== "paused");
   const o = active.filter((x) => x.day === 0 && (x.time || "23:59") >= hm).sort((a, b) => (a.time || "").localeCompare(b.time || ""))[0]
@@ -234,7 +234,7 @@ function nextCard(s) {
   return `<section class="or-next" data-testid="or-next">
     <p class="or-eyebrow">Ближайший заказ · ${esc(dayLabel(o.day))}</p>
     <h2>${o.time ? `${esc(o.time)} · ` : ""}${esc(o.work)}</h2>
-    <p class="or-next-addr">${esc(o.addr.replace(/^Краснодар, /, ""))} · ${esc(o.client)}</p>
+    <p class="or-next-addr">${esc(o.addr.replace(/^Краснодар, /, ""))} · ${esc(o.client)}${s.kind === "lead" ? ` · ${esc(exLabel(s, o))}` : ""}</p>
     <div class="or-next-actions"><a class="btn primary" href="${telHref(o.phone)}" data-testid="or-next-call">${ic("phone")} Позвонить</a><a class="btn" href="${mapHref(o.addr)}" target="_blank" rel="noopener" data-testid="or-next-route">${ic("navigation")} Маршрут</a>${btn("Открыть", `open:${o.id}`, "", 'data-testid="or-next-open"')}</div>
   </section>`;
 }
@@ -534,8 +534,8 @@ function dirHome(s, config) {
 }
 function renderHome(s, empty, config) {
   const lead = s.kind === "lead", emp = s.kind === "emp";
-  const fab = emp || s.kind === "self" ? "" : `<button type="button" class="btn primary or-fab" data-or-action="create" data-testid="or-create" aria-label="Создать">${ic("plus")}<span>Создать</span></button>`;
-  const foot = lead ? `<p class="or-foot muted">Вы отметили: ${doesRu(s.does).toLowerCase()}. <button type="button" class="linkbtn" data-or-action="does" data-testid="or-does-link">Изменить</button></p>`
+  const fab = emp || s.kind === "self" || s.cab ? "" : `<button type="button" class="btn primary or-fab" data-or-action="create" data-testid="or-create" aria-label="Создать">${ic("plus")}<span>Создать</span></button>`;
+  const foot = lead && s.cab ? "" : lead ? `<p class="or-foot muted">Вы отметили: ${doesRu(s.does).toLowerCase()}. <button type="button" class="linkbtn" data-or-action="does" data-testid="or-does-link">Изменить</button></p>`
     : emp ? `<p class="or-foot muted">Заказы вам поручает ${orgW(s, "n")}. Сумму заказа и цены товара вы не видите.</p>`
     : `<p class="or-foot muted">Вы работаете: ${esc(modeText(s.mode))}. <button type="button" class="linkbtn" data-or-action="mode" data-testid="or-mode-link">Изменить</button></p>`;
   if (lead && (empty || !s.orders.length)) return `<div class="or-home is-empty" data-testid="or-home">
@@ -548,13 +548,13 @@ function renderHome(s, empty, config) {
       <ol class="or-steps"><li class="is-now"><b>Добавьте заказ</b><small>Он появится в календаре, а накануне вы увидите его на главной.</small></li><li><b>Впишите свои цены на установку</b><small>Один раз. Дальше расчёт собирается сам по замеру.</small></li><li><b>Найдите магазины-партнёров</b><small>Они смогут поручать вам заказы, а расчёты с ними будут в кошельке.</small></li></ol>
       <div class="row or-start-actions">${btn(`${ic("plus")} Добавить заказ`, "new", "primary", 'data-testid="or-start-new"')}<button type="button" class="btn" data-or-action="rates" data-testid="or-start-rates">Мои цены</button><button type="button" class="btn" data-action="nav:partners">Найти магазины</button></div></section>${foot}${fab}</div>`;
   const cal = s.cal === "list" ? listView(s) : `<div class="or-cal-body">${weekStrip(s)}${monthGrid(s)}</div>`;
-  return `<div class="or-home ${emp || s.kind === "self" ? "or-home--nofab" : ""}" data-testid="or-home" data-or-cal="${s.cal}">
+  return `<div class="or-home ${emp || s.kind === "self" || s.cab ? "or-home--nofab" : ""}" data-testid="or-home" data-or-cal="${s.cal}">
     <div class="or-col-main">
       ${dirHome(s, config)}${nextCard(s)}${attentionBlock(s)}
       <section class="or-cal" data-testid="or-cal"><div class="or-cal-head"><h2>Календарь</h2><div class="or-seg" role="group" aria-label="Вид календаря">${[["week", "Неделя"], ["month", "Месяц"], ["list", "Список"]].map(([id, label]) => `<button type="button" class="or-seg-b or-seg-${id} ${s.cal === id ? "is-on" : ""}" data-or-action="cal:${id}" aria-pressed="${s.cal === id}" data-testid="or-cal-${id}">${label}</button>`).join("")}</div></div>${lead ? leadFilter(s) : ""}${cal}</section>
     </div>
-    <div class="or-col-side">${s.cal === "list" ? "" : dayList(s)}${lead ? "" : emp ? empMonth(s) : moneyLine(s)}${foot}</div>${fab}
-  </div>`;
+    <div class="or-col-side">${s.cal === "list" ? "" : dayList(s)}${lead ? (s.cab ? leadMoneyLine(s) : "") : emp ? empMonth(s) : moneyLine(s)}${foot}</div>${fab}
+  </div>${config.quick || ""}`;
 }
 
 /* ——— 194. Новый заказ ——— */
@@ -598,7 +598,7 @@ function renderNew(s) {
 function renderOrder(s) {
   const lead = s.kind === "lead", emp = s.kind === "emp";
   const o = orderOf(s), D = { ...DIRS[dirOf(o)], calc: "" }, other = !lead && !emp && dirOf(o) !== "doors", src = srcOf(s, o.src), nx0 = lead ? nextLead(s, o) : emp ? nextEmp(o) : nextStep(s, o), nx = other && nx0.act === "measure" ? { ...nx0, label: D.calc ? `Рассчитать: ${D.calcName}` : "Сделать расчёт", icon: "calculator", hint: D.calc ? `Откроется калькулятор «${D.calcName}». Можно и свой расчёт по вашим расценкам.` : "Для этого направления нет калькулятора: впишите объёмы, цены возьмутся из «Моих расценок»." } : nx0, reward = rewardOf(s, o), paid = paidOf(o), due = dueOf(o);
-  const calcBase = `../door-calc/wizard.html?ctx=lk&as=${lead ? `svc${s.role === "company" ? "&org=company" : ""}&mode=${s.does === "svc" ? "svc" : "both"}` : `inst${calcTail}`}&order=${encodeURIComponent(o.id)}&no=${o.no}&client=${encodeURIComponent(o.client)}`;
+  const calcBase = `../door-calc/wizard.html?ctx=lk&as=${lead ? `svc${s.role === "company" ? "&org=company" : ""}&mode=${s.does === "svc" ? "svc" : "both"}${s.cab ? `&cab=${s.cab}` : ""}` : `inst${calcTail}`}&order=${encodeURIComponent(o.id)}&no=${o.no}&client=${encodeURIComponent(o.client)}`;
   const calcHref = o.measure ? `${calcBase}&demo=1&step=${o.measure.blank ? 4 : 2}` : calcBase;
   const calcParts = o.measure && !o.measure.blank ? [o.measure.goods ? `товары ${rub(o.measure.goods)}` : "", o.measure.goods && o.measure.svc ? `услуги ${rub(o.measure.svc)}` : ""].filter(Boolean).join(", ") : "";
   const nextBlock = `<section class="or-what ${nx.act ? "" : "is-done"}" data-testid="or-what"><p class="or-eyebrow">Что дальше</p>${nx.act ? (nx.act === "measure" ? (other ? `${D.calc ? `<a class="btn primary or-what-btn" href="${D.calc}" data-testid="or-what-btn">${ic(nx.icon)} ${nx.label}</a>` : ""}${btn(`${ic("pencil")} Свой расчёт`, `own-calc:${o.id}:${dirOf(o)}`, D.calc ? "or-what-btn" : "primary or-what-btn", 'data-testid="or-own-calc"')}` : `<a class="btn primary or-what-btn" href="${calcHref}" data-testid="or-what-btn">${ic(nx.icon)} ${nx.label}</a>`) : btn(`${ic(nx.icon)} ${nx.label}`, nx.act, "primary or-what-btn", 'data-testid="or-what-btn"')) : ""}<p class="or-what-hint">${esc(nx.hint)}</p></section>`;
@@ -764,17 +764,89 @@ const shown = (s) => (s.kind === "lead" && s.filter && s.filter !== "all" ? s.or
 const busyOf = (s, id, off, skip) => s.orders.filter((o) => o.id !== skip && o.ex?.id === id && o.ex.state !== "no" && o.day != null && off >= o.day && off < o.day + (o.span || 1)).length;
 const DOES = [["goods", "Продаём товары", "Двери, материалы, оборудование. Установку не делаем."], ["svc", "Оказываем услуги", "Ставим двери и выполняем монтаж. Свой товар не продаём."], ["both", "И то и другое", "Продаём товар и ставим его своей службой сервиса."]];
 const doesRu = (d) => DOES.find((x) => x[0] === d)?.[1] || DOES[0][1];
-const calcLead = (s) => `../door-calc/wizard.html?ctx=lk&as=svc${s.role === "company" ? "&org=company" : ""}${s.does === "svc" ? "&mode=svc" : ""}`;
+const calcLead = (s) => `../door-calc/wizard.html?ctx=lk&as=svc${s.role === "company" ? "&org=company" : ""}${s.does === "svc" ? "&mode=svc" : ""}${s.cab ? `&cab=${s.cab}` : ""}`;
+
+/* ——— Кабинет по специализации у магазина и компании (16.12.2026): двери. М-3 салон, К-2 служба установки, К-3 производство ———
+   Заказы, исполнители и расценки те же, что в «Установке» (стр. 203–208). Вариант добавляет путь заказа по стадиям и шаги поставки товара.
+   sup — что с товаром: need → ordered → stock → done. У заказа без товара шага поставки нет. */
+const LEAD_CAB = {
+  m3: { does: "both", src: "Продажа в салоне", goods: true, muted: "Заказы по шагам: замер, КП, заказ поставщику, доставка и установка.",
+    path: [["measure", "Замер"], ["kp", "КП"], ["supply", "Заказ поставщику"], ["delivery", "Доставка"], ["install", "Установка"]],
+    sup: { need: ["sup:ordered", "Заказать у поставщика", "send", "Клиент согласовал КП. Состав заказа поставщику берётся из расчёта."], ordered: ["sup:stock", "Товар получен", "package-check", "Заказ у поставщика. Отметьте, когда товар придёт на склад."], stock: ["sup:done", "Доставлено клиенту", "truck", "Товар на складе. Отметьте, когда он будет у клиента: дальше установка."] },
+    said: { ordered: "Заказ поставщику отправлен.", stock: "Товар на складе. Дальше доставка клиенту.", done: "Товар у клиента. Дальше установка." }, att: { need: "Заказать у поставщика", stock: "Доставить клиенту" } },
+  k2: { does: "svc", src: "Свой клиент", goods: false, muted: "Заказы по шагам: заказ, исполнитель, монтаж и оплата исполнителю.",
+    path: [["order", "Заказ"], ["exec", "Исполнитель"], ["work", "Монтаж"], ["payex", "Оплата исполнителю"]] },
+  k3: { does: "both", src: "Свой клиент", goods: true, muted: "Заказы по шагам: замер, КП, производство, доставка и монтаж.",
+    path: [["measure", "Замер"], ["kp", "КП"], ["make", "Производство"], ["delivery", "Доставка"], ["install", "Монтаж"]],
+    sup: { need: ["sup:ordered", "Передать в производство", "factory", "Клиент согласовал КП. В производство уходит состав из расчёта."], ordered: ["sup:stock", "Изделие готово", "package-check", "Заказ в производстве. Отметьте, когда изделие будет готово."], stock: ["sup:done", "Доставлено клиенту", "truck", "Изделие готово. Отметьте, когда оно будет у клиента: дальше монтаж."] },
+    said: { ordered: "Заказ передан в производство.", stock: "Изделие готово. Дальше доставка клиенту.", done: "Изделие у клиента. Дальше монтаж." }, att: { need: "Передать в производство", stock: "Доставить клиенту" } },
+};
+const supOf = (o) => (o.measure && o.measure.goods > 0 ? o.sup || "need" : "done");
+/* К-2: расчёт с исполнителем-партнёром ждёт подтверждения в кошельке. Сотруднику платят внутри компании, в кошелёк это не попадает. */
+const exDebt = (s, o) => { const r = o.status === "done" ? wlOf(s, o) : null; return r && ["wait", "hold"].includes(r.state) ? r : null; };
+function leadStage(s, o) {
+  if (s.cab === "k2") {
+    if (o.status === "done") return dueOf(o) > 0 ? "work" : exDebt(s, o) ? "payex" : "closed";
+    if (!o.measure || o.measure.blank || o.kp !== "ok" || o.day == null) return "order";
+    return !o.ex || o.ex.state !== "ok" ? "exec" : "work";
+  }
+  if (o.status === "done") return dueOf(o) > 0 ? "install" : "closed";
+  if (!o.measure || o.measure.blank) return "measure";
+  if (o.kp !== "ok") return "kp";
+  const sup = supOf(o);
+  return sup === "done" ? "install" : sup === "stock" ? "delivery" : LEAD_CAB[s.cab].path[2][0];
+}
+/* Демо-заказы варианта. Салон и производство продают двери вместе с установкой; служба установки своего товара не продаёт. */
+const CAB_GOODS = { l1: ["3 двери с доборами", 0, "done"], l2: ["5 дверей", 140000, "done"], l3: ["Входная дверь", 0, "stock"], l4: ["2 двери", 0, "ordered"], l5: ["4 двери и портал", 0, "need"], l6: ["2 двери", 48000, "done"], l7: ["6 дверей", 168000, "ordered"], l8: ["3 двери", 84000, "done"] };
+function applyLeadCab(s, cab) {
+  const c = LEAD_CAB[cab];
+  s.cab = cab; s.does = c.does; s.sources[0].name = c.src; s.attOpen = true;
+  s.orders.forEach((o) => {
+    if (c.goods) {
+      const [work, goods, sup] = CAB_GOODS[o.id];
+      o.work = work; o.sup = sup;
+      if (goods) { const svc = o.measure.total; o.measure = { ...o.measure, goods, svc, total: goods + svc }; o.sum = goods + svc; o.paid = [{ d: o.status === "done" ? o.day : -12, a: o.status === "done" ? o.sum : goods, t: o.status === "done" ? "оплата" : "оплата дверей" }]; }
+    } else if (o.measure.goods) {
+      const svc = o.measure.svc; o.measure = { ...o.measure, goods: 0, svc, total: svc }; o.sum = svc; o.paid = [];
+    }
+  });
+  if (c.goods) {
+    s.orders.push(LO({ id: "l9", no: 47, work: cab === "k3" ? "Замер: двери в дом" : "Замер: 4 двери", client: "Денис Аксёнов", phone: "+7 918 310 20 30", addr: "Краснодар, ул. Гаражная, 67, кв. 15", day: 0, time: "15:00", src: "site", sum: 0, kp: "none", measure: null, link: false }),
+      LO({ id: "l10", no: 48, work: "7 дверей из массива", client: "Лариса Вершинина", phone: "+7 918 311 30 40", addr: "Краснодар, пос. Северный, ул. Садовая, 7", day: null, time: "", src: "shop", sum: 268000, paid: [{ d: -1, a: 120000, t: "аванс" }], measure: { n: 7, total: 268000, goods: 229500, svc: 38500 }, sup: "need" }));
+    s.seq = 49;
+  } else {
+    /* Завершённый заказ у партнёра: показывает шаг «Оплата исполнителю». */
+    s.orders.push(LO({ id: "l9", no: 38, work: "Установка 4 дверей", client: "Денис Аксёнов", phone: "+7 918 310 20 30", addr: "Краснодар, ул. Гаражная, 67, кв. 15", day: -1, time: "10:00", src: "site", status: "done", sum: 22000, paid: [{ d: -1, a: 22000, t: "оплата" }], measure: { n: 4, total: 22000, goods: 0, svc: 22000 }, photos: 4, warranty: 12, ex: { id: "p1", state: "ok", pay: { v: 2000, u: "door" }, sum: 8000, payer: "shop" } }));
+  }
+}
+/* Вариант кабинета включается и выключается целиком: у каждого варианта свой набор данных, общий кабинет при этом не меняется. */
+const cabStates = new Map();
+export function setInstallCab(key, cab) {
+  const cur = st(key);
+  if (cur.kind !== "lead") return;
+  const now = cur.cab || "", next = LEAD_CAB[cab] ? cab : "";
+  if (now === next) return;
+  cabStates.set(`${key}|${now}`, cur);
+  let state = cabStates.get(`${key}|${next}`);
+  if (!state) { store.delete(key); state = st(key); if (next) applyLeadCab(state, next); }
+  store.set(key, state);
+  state.view = "home"; state.edit = null; state.flash = ""; state.pipeStage = "all"; state.day = 0; state.filter = "all";
+}
+export const installCab = (key) => st(key).cab || "";
 
 function nextLead(s, o) {
-  const m = exOf(s, o);
+  const m = exOf(s, o), c = LEAD_CAB[s.cab];
   if (o.status === "done") {
     if (dueOf(o) > 0) return { act: "pay", label: "Записать оплату", hint: `Осталось получить ${rub(dueOf(o))}.`, icon: "banknote" };
+    const debt = s.cab === "k2" ? exDebt(s, o) : null;
+    if (debt) return { act: `wallet:${debt.id}`, label: "Открыть расчёт в кошельке", hint: debt.dir === "out" ? `Вы должны исполнителю ${rub(debt.sum)}: ${debt.partner}. Подтвердите запись в кошельке, и заказ закроется.` : `Исполнитель должен вам ${rub(debt.sum)}: ${debt.partner}. Ждём его подтверждения в кошельке.`, icon: "wallet" };
     return { act: "", label: "", hint: "Заказ закрыт: работа сдана, оплата получена. Гарантия и кнопка «Оставить отзыв» уже на странице клиента.", icon: "check" };
   }
   if (!o.measure) return { act: "measure", label: "Сделать расчёт", hint: "Расчёт открывает калькулятор: двери, установка и КП клиенту в одном месте.", icon: "calculator" };
   if (o.measure.blank) return { act: "measure", label: "Сделать расчёт", hint: "Бланк замера сохранён. Расчёт по нему станет суммой заказа.", icon: "calculator" };
   if (o.kp === "none") return { act: "send", label: "Отправить КП клиенту", hint: "Клиент получит одну ссылку: сейчас в ней расчёт, после согласия появятся дата и мастер.", icon: "send" };
+  if (c && o.kp === "sent") return { act: "kp-ok", label: "Клиент согласовал КП", hint: "КП у клиента. Он согласует расчёт на своей странице. Если согласовал по телефону, отметьте здесь.", icon: "check" };
+  if (c?.sup && supOf(o) !== "done") { const [act, label, icon, hint] = c.sup[supOf(o)]; return { act, label, hint, icon }; }
   if (o.day == null) return { act: "move", label: "Назначить дату", hint: o.kp === "sent" ? "КП у клиента. Когда он согласует расчёт, назначьте дату и поручите заказ исполнителю." : "Заказ без даты не попадает в календарь и не поручается.", icon: "calendar-plus" };
   if (!o.ex) return { act: "assign", label: "Поручить исполнителю", hint: "Исполнитель увидит адрес, дату, замер и свою оплату. Цены товара и сумму заказа он не видит.", icon: "user-check" };
   if (o.ex.state === "draft") return { act: "assign", label: "Отправить поручение", hint: `Исполнитель выбран в расчёте: ${m?.name || ""}. Проверьте оплату и отправьте.`, icon: "send" };
@@ -795,13 +867,47 @@ function attentionLead(s) {
   live.filter((o) => o.ex?.state === "no").forEach((o) => list.push({ icon: "user-x", title: `Отклонено: ${o.work}`, sub: `${exOf(s, o)?.name} не может взять · ${whenLabel(o)} · поручите другому`, attr: `data-or-action="open:${o.id}"`, test: "or-att-no" }));
   live.filter((o) => o.ex?.state === "date").forEach((o) => list.push({ icon: "calendar-clock", title: `Предложена другая дата: ${o.work}`, sub: `${exOf(s, o)?.name} · ${dayLabel(o.ex.propose.day)}, ${o.ex.propose.time} вместо ${whenLabel(o)}`, attr: `data-or-action="open:${o.id}"`, test: "or-att-date" }));
   live.filter((o) => !o.ex && o.day != null && o.measure && !o.measure.blank && o.kp !== "none").forEach((o) => list.push({ icon: "user-plus", title: `Без исполнителя: ${o.work}`, sub: `${o.client} · ${whenLabel(o)}`, attr: `data-or-action="open:${o.id}"`, test: "or-att-noex" }));
-  live.filter((o) => o.day == null).forEach((o) => list.push({ icon: "calendar-x", title: `Без даты: ${o.work}`, sub: `${o.client} · ${o.note || "назначьте день"}`, attr: `data-or-action="open:${o.id}"`, test: "or-att-nodate" }));
+  const c = LEAD_CAB[s.cab], ready = (o) => o.measure && !o.measure.blank && o.kp === "ok";
+  if (c?.sup) live.filter((o) => ready(o) && c.att[supOf(o)]).forEach((o) => list.push({ icon: supOf(o) === "need" ? "send" : "truck", title: `${c.att[supOf(o)]}: ${o.work}`, sub: `${o.client} · ${rub(o.measure.goods)}`, attr: `data-or-action="open:${o.id}"`, test: `or-att-sup-${supOf(o)}` }));
+  if (s.cab === "k2") s.orders.filter((o) => exDebt(s, o)?.dir === "out").forEach((o) => list.push({ icon: "wallet", title: `Оплата исполнителю: ${rub(exDebt(s, o).sum)}`, sub: `${exDebt(s, o).partner} · заказ №${o.no} · подтвердите в кошельке`, attr: `data-or-action="open:${o.id}"`, test: "or-att-payex" }));
+  /* В кабинете по специализации дата нужна, когда дело дошло до монтажа: до этого заказ ждёт клиента или товар. */
+  live.filter((o) => o.day == null && (!c || (ready(o) && supOf(o) === "done"))).forEach((o) => list.push({ icon: "calendar-x", title: `Без даты: ${o.work}`, sub: `${o.client} · ${o.note || "назначьте день"}`, attr: `data-or-action="open:${o.id}"`, test: "or-att-nodate" }));
   return list;
 }
 
 /* Вкладки раздела «Установка» и фильтр по исполнителю */
 function leadTabs(s) {
-  return `<div class="or-tabs" role="tablist" aria-label="Раздел «Установка»">${[["home", "Заказы"], ["team", "Исполнители"], ["rates", "Расценки"]].map(([id, label]) => `<button type="button" role="tab" class="or-tab ${s.view === id ? "is-on" : ""}" aria-selected="${s.view === id}" data-or-action="tab:${id}" data-testid="or-tab-${id}">${label}</button>`).join("")}</div>`;
+  return `<div class="or-tabs" role="tablist" aria-label="Раздел «${s.cab ? "Заказы" : "Установка"}»">${[["home", "Заказы"], ["team", "Исполнители"], ["rates", "Расценки"]].map(([id, label]) => `<button type="button" role="tab" class="or-tab ${s.view === id ? "is-on" : ""}" aria-selected="${s.view === id}" data-or-action="tab:${id}" data-testid="or-tab-${id}">${label}</button>`).join("")}</div>`;
+}
+/* Раздел «Заказы» варианта: заказы по стадиям пути. Стадию определяют данные заказа, «Дальше» — та же кнопка, что в карточке. */
+function leadPipeCard(s, o) {
+  const c = LEAD_CAB[s.cab], stage = leadStage(s, o), at = stage === "closed" ? c.path.length : c.path.findIndex((x) => x[0] === stage), nx = nextLead(s, o);
+  const waitText = stage === "closed" ? "Закрыт" : o.ex?.state === "wait" ? "Ждём ответа исполнителя" : o.status === "working" ? "Работа идёт" : "Принят исполнителем";
+  return `<button type="button" class="or-pipe-card" data-or-action="open:${o.id}" data-testid="or-lp-${o.id}" data-or-stage="${stage}">
+    <span class="or-pipe-top"><strong>${esc(o.work)}</strong><span class="cv-stage${stage === "closed" ? " is-closed" : ""}">${stage === "closed" ? "Закрыт" : c.path[at][1]}</span></span>
+    <small class="or-pipe-who">${esc(o.client)} · ${esc(o.addr.replace(/^Краснодар, /, ""))} · ${o.sum ? rub(o.sum) : "без расчёта"}</small>
+    <small class="or-pipe-meta"><span>${ic("calendar")} ${esc(whenLabel(o))}</span><span>${dot(dotColor(s, o))}${esc(exLabel(s, o))}</span></small>
+    <ol class="or-pipe-steps or-lp-steps" style="grid-template-columns:repeat(${c.path.length},1fr)" aria-label="Шаг ${Math.min(at + 1, c.path.length)} из ${c.path.length}">${c.path.map((_, n) => `<li class="${n < at ? "is-done" : n === at ? "is-now" : ""}"><i></i></li>`).join("")}</ol>
+    <span class="or-pipe-next ${nx.act ? "" : "is-done"}">${nx.act ? `Дальше: ${esc(nx.label.charAt(0).toLowerCase() + nx.label.slice(1))}` : `${ic(stage === "closed" ? "check" : "clock")} ${waitText}`}${ic("chevron-right")}</span>
+  </button>`;
+}
+function leadPipe(s, empty) {
+  const c = LEAD_CAB[s.cab], all = empty ? [] : s.orders, sortKey = (o) => (o.status === "done" ? 2e4 - (o.day ?? 0) : o.day == null ? 1e4 : o.day * 1e2 + (parseInt(o.time, 10) || 0));
+  const ids = ["all", ...c.path.map((x) => x[0]), "closed"];
+  if (!ids.includes(s.pipeStage)) s.pipeStage = "all";
+  const list = all.filter((o) => s.pipeStage === "all" || leadStage(s, o) === s.pipeStage).sort((a, b) => sortKey(a) - sortKey(b));
+  const count = (id) => all.filter((o) => leadStage(s, o) === id).length;
+  const chip = (id, label, n) => `<button type="button" class="or-chip-b or-fchip ${s.pipeStage === id ? "is-on" : ""}" aria-pressed="${s.pipeStage === id}" data-or-action="pipe-stage:${id}" data-testid="or-lp-stage-${id}">${label}<b>${n}</b></button>`;
+  const add = `<button type="button" class="btn primary or-pipe-new" data-or-action="new:" data-testid="or-lp-new">${ic("plus")}<span>Новый заказ</span></button>`;
+  if (!all.length) return `<div class="or-pipe" data-testid="or-lead-pipe"><section class="panel or-start" data-testid="or-lp-empty"><p class="or-eyebrow">С чего начать</p><h2>Добавьте первый заказ</h2><p class="muted">Каждый шаг подсказывает следующий.</p><ol class="or-steps">${c.path.map(([, label], n) => `<li class="${n ? "" : "is-now"}"><b>${label}</b></li>`).join("")}</ol><div class="row or-start-actions">${add}</div></section></div>`;
+  return `<div class="or-pipe" data-testid="or-lead-pipe">
+    <div class="or-pipe-head"><div class="or-filter" role="group" aria-label="Стадия заказа" data-testid="or-lp-stages">${chip("all", "Все", all.length)}${c.path.map(([id, label]) => chip(id, label, count(id))).join("")}${chip("closed", "Закрыты", count("closed"))}</div>${add}</div>
+    ${list.length ? `<div class="or-pipe-list" data-testid="or-lp-list">${list.map((o) => leadPipeCard(s, o)).join("")}</div>` : `<p class="muted or-empty-day" data-testid="or-lp-none">На этой стадии заказов нет.</p>`}
+  </div>`;
+}
+function leadMoneyLine(s) {
+  const got = s.orders.reduce((a, o) => a + paidOf(o), 0), wait = s.orders.reduce((a, o) => a + dueOf(o), 0);
+  return `<button type="button" class="or-money" data-action="nav:wallet" data-testid="or-lead-money"><span>Получено от клиентов <b>${rub(got)}</b></span><span>осталось получить ${rub(wait)} ${ic("chevron-right")}</span></button>`;
 }
 function leadFilter(s) {
   const noex = s.orders.filter((o) => !o.ex && o.status !== "done").length;
@@ -943,17 +1049,21 @@ function renderInstall(s, config) {
   if (lead && !["home", "team", "rates", "does", "order", "new"].includes(v)) s.view = "home";
   if (!lead && !["home", "order", "assign"].includes(v)) s.view = "home";
   if (lead && s.does === "goods") s.view = "does";
-  const tabs = lead && ["home", "team", "rates"].includes(s.view) ? leadTabs(s) : "";
-  const body = s.view === "team" ? renderTeam(s) : s.view === "rates" ? renderLeadRates(s, config) : s.view === "does" ? renderDoes(s) : s.view === "new" ? renderNew(s) : s.view === "order" ? renderOrder(s) : s.view === "assign" ? renderAssign(s) : renderHome(s, false, config);
+  /* Кабинет по специализации: главная — календарь заказов без вкладок, раздел «Заказы» — список по стадиям. */
+  const cab = lead && s.cab ? config.cab || {} : null, atHome = !!(cab && config.cabHome), empty = !!(cab && config.empty);
+  if (atHome && ["team", "rates", "does"].includes(s.view)) s.view = "home";
+  backHome = cab && !atHome ? "К заказам" : "К календарю";
+  const tabs = lead && !atHome && ["home", "team", "rates"].includes(s.view) ? leadTabs(s) : "";
+  const body = s.view === "team" ? renderTeam(s) : s.view === "rates" ? renderLeadRates(s, config) : s.view === "does" ? renderDoes(s) : s.view === "new" ? renderNew(s) : s.view === "order" ? renderOrder(s) : s.view === "assign" ? renderAssign(s) : cab && !atHome ? leadPipe(s, empty) : renderHome(s, empty, config);
   const page = s.view === "home" || s.view === "new" ? "orders" : s.view;
-  return `<div class="or-section or-install" data-testid="orders-section" data-or-kind="${s.kind}" data-or-page="in-${page}">${tabs}${body}${lead ? '<button type="button" hidden data-action="new-link:employee" data-or-proxy="invite"></button><button type="button" hidden data-action="nav:partners" data-or-proxy="partners"></button>' : ""}</div>`;
+  return `<div class="or-section or-install" data-testid="orders-section" data-or-kind="${s.kind}"${cab ? ` data-cab-code="${cab.code || ""}" data-cab-page="${cab.page || ""}" data-cab-at="${atHome ? "home" : "list"}"` : ""} data-or-page="in-${page}">${tabs}${body}${lead ? '<button type="button" hidden data-action="new-link:employee" data-or-proxy="invite"></button><button type="button" hidden data-action="nav:partners" data-or-proxy="partners"></button>' : ""}</div>`;
 }
 export function installOn(key) { const s = st(key); return s.kind === "lead" ? s.does !== "goods" : s.kind === "emp" ? !!s.empOn || st(`${s.role}:self`).does !== "goods" : false; }
 export function installView(key) { return st(key).view; }
 export function installProfileCard(config) {
   ic = config.icon || ic;
   const s = st(config.key);
-  if (s.kind !== "lead") return "";
+  if (s.kind !== "lead" || s.cab) return "";
   return `<section class="panel or-does-card" data-testid="or-does-card"><div><p class="or-label">Что вы делаете</p><strong>${doesRu(s.does)}</strong><small class="muted">${s.does === "goods" ? "Если вы ещё и устанавливаете, включите раздел «Установка»." : "В кабинете есть раздел «Установка»: заказы, исполнители, расценки."}</small></div><button type="button" class="btn" data-or-action="does" data-testid="or-does-open">Изменить</button></section>`;
 }
 export function installHomeTeaser(config) {
@@ -967,7 +1077,7 @@ export function primeInstall(key, view, extra = {}) {
   const s = st(key);
   s.flash = ""; s.edit = null; s.doesDraft = null; s.q = ""; s.cal = "auto"; s.day = 0; s.filter = "all"; s.teamDay = 0;
   if (s.kind === "lead") {
-    if (!view) { s.does = "goods"; s.view = "home"; return; }
+    if (!view) { if (!s.cab) s.does = "goods"; s.view = "home"; return; }
     if (view !== "does" && s.does === "goods") s.does = "both";
     s.view = ["home", "team", "rates", "does", "order", "new"].includes(view) ? view : "home";
     if (view === "new") s.edit = { day: 0, src: s.sources[0].id };
@@ -1198,7 +1308,7 @@ export function ordersTitle(config) {
   if (config.page === "install") {
     if (s.view === "order") return `Заказ №${orderOf(s).no}`;
     if (s.kind === "emp") return s.view === "assign" ? "Поручение" : "Мои заказы";
-    return s.view === "new" ? (s.edit?.id ? "Изменить заказ" : "Новый заказ") : s.view === "does" || s.does === "goods" ? "Что вы делаете?" : "Установка";
+    return s.view === "new" ? (s.edit?.id ? "Изменить заказ" : "Новый заказ") : s.view === "does" || s.does === "goods" ? "Что вы делаете?" : s.cab ? (config.cabHome ? `Сегодня, ${dm(base())}` : "Заказы") : "Установка";
   }
   if (config.page === "routes" && !pipeDetail(s)) return "Проекты";
   if (s.view === "new") return s.edit?.id ? "Изменить заказ" : "Новый заказ";
@@ -1217,6 +1327,7 @@ export function ordersMuted(config) {
     if (s.view === "does" || s.does === "goods") return "Настроим кабинет под вашу работу.";
     if (s.view === "team") return "Кто выполняет заказы и как загружен.";
     if (s.view === "rates") return "Ваши цены на установку для клиента.";
+    if (s.cab && !config.cabHome) return LEAD_CAB[s.cab].muted;
     const att = attentionLead(s).length, k = s.orders.filter((o) => o.day != null && o.status !== "done" && 0 >= o.day && 0 < o.day + (o.span || 1)).length;
     return `Заказов сегодня: ${k}${att ? ` · требуют внимания: ${att}` : ""}`;
   }
@@ -1283,7 +1394,8 @@ export function hydrateOrders(config) {
   const cur = () => st(config.key());
   const say = (m) => config.notify(m);
   const rerender = (top) => { config.refresh(); if (top) window.scrollTo(0, 0); };
-  const goHome = () => { const s = cur(); config.go(s.kind === "self" ? (s.host === "routes" ? "routes" : "home") : "install"); };
+  /* Вариант кабинета магазина и компании: карточка и форма открываются там, откуда их вызвали — на главной или в «Заказах». */
+  const goHome = () => { const s = cur(); if (s.cab) { const p = config.page(); if (p === "home" || p === "install") s.host = p; return config.go(s.host === "home" ? "home" : "install"); } config.go(s.kind === "self" ? (s.host === "routes" ? "routes" : "home") : "install"); };
   const dlg = (title, html) => config.openDialog(title, `<div class="stack or-dialog">${html}</div>`);
 
   /* «Главная» в меню всегда возвращает к календарю. */
@@ -1403,7 +1515,9 @@ export function hydrateOrders(config) {
         <button type="button" class="or-create-item is-main" data-or-action="new:" data-testid="or-create-order"><span class="or-ico">${ic("plus")}</span><span><strong>Заказ на установку</strong><small>Клиент, адрес, дата. Расчёт и исполнитель потом</small></span></button>
         <a class="or-create-item" href="${calcLead(s)}" data-testid="or-create-calc"><span class="or-ico">${ic("ruler")}</span><span><strong>Замер и расчёт дверей</strong><small>${s.does === "svc" ? "Проёмы, услуги, КП. Заказ создастся из расчёта" : "Двери и установка в одном КП. Заказ создастся из расчёта"}</small></span></a></div>`);
     }
-    if (act === "tab") { if (inDialog) config.closeDialog(); s.view = ["home", "team", "rates"].includes(arg) ? arg : "home"; s.edit = null; goHome(); return rerender(true); }
+    if (act === "tab") { if (inDialog) config.closeDialog(); s.view = ["home", "team", "rates"].includes(arg) ? arg : "home"; s.edit = null; if (s.cab) { s.host = "install"; config.go("install"); } else goHome(); return rerender(true); }
+    if (act === "kp-ok" && s.cab) { o.kp = "ok"; say(LEAD_CAB[s.cab].sup && supOf(o) !== "done" ? `КП согласовано. Дальше: ${LEAD_CAB[s.cab].sup.need[1].toLowerCase()}.` : "КП согласовано. Назначьте дату и поручите заказ исполнителю."); return rerender(); }
+    if (act === "sup" && s.cab && LEAD_CAB[s.cab].said?.[arg]) { o.sup = arg; say(LEAD_CAB[s.cab].said[arg]); return rerender(); }
     if (act === "filter") { s.filter = arg; return rerender(); }
     if (act === "does") { s.doesDraft = null; s.doesFrom = el.closest('[data-testid="or-does-card"]') ? "profile" : "install"; s.view = "does"; config.go("install"); return rerender(true); }
     if (act === "does-cancel") { s.doesDraft = null; s.view = "home"; config.go(s.doesFrom === "profile" || s.does === "goods" ? "profile" : "install"); return rerender(true); }

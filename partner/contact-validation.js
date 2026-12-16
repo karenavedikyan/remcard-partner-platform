@@ -1,5 +1,5 @@
 // Shared profile/catalogue rules. Normalize harmless formatting, not invalid data.
-import "../phone-format.js?v=1";
+import "../phone-format.js?v=1m"; /* адрес отличается от обычного подключения на сайте клиента: иначе на хостинге кабинет не открывается после сайта */
 export function normalizeContact(key, value) {
   const text = String(value ?? "").trim();
   if (!text) return "";

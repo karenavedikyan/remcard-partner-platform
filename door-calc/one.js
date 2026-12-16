@@ -193,6 +193,7 @@
     var pl = { obj: S.obj, model: { name: m ? m.name : "Модель не выбрана", maker: m ? m.maker : "" }, disc: t.dp,
       per: res.per.map(function (inf) { var o = inf.o; return { n: inf.i + 1, room: o.room, type: o.type === "entry" ? "Входная" : o.type === "arch" ? "Без двери (облагораживание)" : "Межкомнатная", size: (o.w || "?") + " × " + (o.h || "?") + (o.depth ? ", стена " + o.depth : ""), lines: inf.lines }; }),
       rows: res.rows.map(function (r) { var p = priceOf(r); return [r.name, r.q, p]; }) };
+    if (!/ctx=lk/.test(location.search)) pl.cx = "site";
     return "./offer.html#" + btoa(unescape(encodeURIComponent(JSON.stringify(pl))));
   }
   function opById(id) { return S.ops.filter(function (o) { return o.id == id; })[0]; }

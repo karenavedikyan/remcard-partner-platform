@@ -1,5 +1,7 @@
 (function () {
   "use strict";
+  /* Кабинет встраивает калькулятор готовым документом (srcdoc): параметры приходят в window.__RC_HUB_BOOT__, а не в адресе. */
+  var LS = (window.__RC_HUB_BOOT__ && String(window.__RC_HUB_BOOT__.search || "")) || location.search;
   var BOX = 65;
   var CATALOG = [
     { id: "m1", name: "Скандинавия 01", maker: "Фабрика «Север»", color: "#e9e4da", price: 9800, blades: [{ w: 600, from: 720, to: 790 }, { w: 700, from: 791, to: 850 }, { w: 800, from: 851, to: 940 }, { w: 900, from: 941, to: 1040 }] },
@@ -13,7 +15,7 @@
   var DEF = { box: .16, d100: .12, d150: .17, d200: .22, planka: .08, nal: .06, hinge: .045, handle: .12, lock: .08, zav: .06, sill: .1 };
   var uid = 0;
   function newOp(room) { return { id: ++uid, room: room || "", type: "inter", w: "", h: "", depth: "", side: "left", nalF: true, nalB: true, dobor: null, zav: false, hinge: true, handle: true, lock: true, sill: false, blade: "", note: "", kind: "swing", rev: false, push: "pull", w1: "", w2: "", main: "left", quarter: false, floor: "fin", jobs: {}, photos: 0, inh: false }; }
-  var S = { obj: { client: (/[?&]ctx=lk/.test(location.search) && new URLSearchParams(location.search).get("client")) || "", phone: "", address: "" }, ops: [newOp("")], step: 1, cur: 0, modelId: null, manual: { on: false, name: "", maker: "" }, prices: {}, pricesFor: null, disc: "", share: true, vars: [], vi: 0, adding: false, prevVi: 0, cmpOpen: window.innerWidth > 860 };
+  var S = { obj: { client: (/[?&]ctx=lk/.test(LS) && new URLSearchParams(LS).get("client")) || "", phone: "", address: "" }, ops: [newOp("")], step: 1, cur: 0, modelId: null, manual: { on: false, name: "", maker: "" }, prices: {}, pricesFor: null, disc: "", share: true, vars: [], vi: 0, adding: false, prevVi: 0, cmpOpen: window.innerWidth > 860 };
   var MAXV = 4;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -114,6 +116,7 @@
     var pl = { obj: S.obj, model: { name: m ? m.name : "Модель не выбрана", maker: m ? m.maker : "" }, disc: t.dp,
       per: res.per.map(function (inf) { var o = inf.o; return { n: inf.i + 1, room: o.room, type: o.type === "entry" ? "Входная" : o.type === "arch" ? "Без двери (облагораживание)" : lk && o.kind && o.kind !== "swing" ? "Межкомнатная, " + SV.kindName(o).toLowerCase() : "Межкомнатная", size: (o.w || "?") + " × " + (o.h || "?") + (o.depth ? ", стена " + o.depth : ""), lines: perLines(inf), inst: lk ? SV.instLines(o) : null, note: o.note, photos: o.photos }; }),
       rows: res.rows.map(function (r) { var p = priceOf(r); return [r.name, r.q, p]; }) };
+    if (!lk) pl.cx = "site";
     if (lk) { pl.doc = doc || "kp"; pl.goods = goodsOn(); pl.svc = svcOn() ? SV.docData() : null; pl.order = QP.get("no") || ORDER; if (WHO === "inst") pl.by = "inst"; }
     return (doc === "sheet" || doc === "blank" ? "./sheet.html#" : "./offer.html#") + btoa(unescape(encodeURIComponent(JSON.stringify(pl))));
   }
@@ -137,13 +140,16 @@
   }
   function opById(id) { return S.ops.filter(function (o) { return o.id == id; })[0]; }
   /* ---------- оформление: сайт remcard.ru и кабинет партнёра ---------- */
-  var CTX = /[?&]ctx=lk/.test(location.search) ? "lk" : "site";
-  var QP = new URLSearchParams(location.search), PREV = QP.get("sent") || "", ORDER = CTX === "lk" ? (QP.get("order") || "") : "";
+  var CTX = /[?&]ctx=lk/.test(LS) ? "lk" : "site";
+  var QP = new URLSearchParams(LS), PREV = QP.get("sent") || "", ORDER = CTX === "lk" ? (QP.get("order") || "") : "";
+  /* Мастер открыт внутри раздела «Калькулятор» кабинета (calc_hub=1): без собственной шапки и меню, итог передаётся в кабинет. */
+  var HUBM = CTX === "lk" && QP.get("calc_hub") === "1";
+  if (HUBM && /^(dark|light)$/.test(QP.get("hub_theme") || "")) document.documentElement.setAttribute("data-theme", QP.get("hub_theme"));
   var WHO = CTX === "lk" && QP.get("as") === "inst" ? "inst" : "shop", SPEC = (QP.get("spec") || "").replace(/[^a-z,_-]/gi, ""), INST_L = "../partner/index.html?role=specialist&dataset=demo" + (SPEC ? "&spec=" + SPEC : "");
   /* Откуда открыт расчёт в кабинете специалиста: с главной или из раздела «Проекты» (from=routes). Туда же ведёт выход. */
   var FROM = WHO === "inst" && QP.get("from") === "routes" ? "routes" : "home";
   /* Служба сервиса магазина или компании: расчёт сохраняется в заказ раздела «Установка» (as=svc). */
-  var SVC = CTX === "lk" && QP.get("as") === "svc", ORG = QP.get("org") === "company" ? "company" : "store", SVC_L = "../partner/index.html?role=" + ORG + "&dataset=demo", SVC_Q = "?ctx=lk&as=svc" + (ORG === "company" ? "&org=company" : "");
+  var SVC = CTX === "lk" && QP.get("as") === "svc", ORG = QP.get("org") === "company" ? "company" : "store", LCAB = /^(m3|k2|k3)$/.test(QP.get("cab") || "") ? QP.get("cab") : "", SVC_L = "../partner/index.html?role=" + ORG + "&dataset=demo" + (LCAB ? "&cab=" + LCAB : ""), SVC_Q = "?ctx=lk&as=svc" + (ORG === "company" ? "&org=company" : "") + (LCAB ? "&cab=" + LCAB : "");
   /* Расчёт из этапа проекта (prj=<id этапа>): клиент и адрес приходят из проекта, расчёт возвращается в этап и в смету. Специалист (as=inst) или компания (as=svc&org=company). */
   var PRJ = WHO === "inst" || SVC ? (QP.get("prj") || "") : "", PRJ_BACK = (SVC ? SVC_L : INST_L) + "&open=routes&rt_view=stage&rt_stage=" + encodeURIComponent(PRJ);
   if (PRJ && QP.get("addr")) S.obj.address = QP.get("addr");
@@ -227,11 +233,11 @@
       ? '<header class="hdr"><div class="wrap hdr__in">' + brand + '<nav class="nav" id="nav" aria-label="Разделы"><a class="is-active" href="' + C + 'calc/start">Калькулятор</a><a href="' + C + 'navigator">Навигатор</a><a href="' + C + 'catalog">Каталог</a><a href="' + C + 'concierge">Консьерж</a></nav><div class="hdr__right"><a class="btn btn--ghost btn--sm hdr__login" href="' + C + '">' + ic("user") + ' Войти</a>' + themeBtn + '<button class="iconbtn hdr__burger" data-act="menu" aria-label="Разделы сайта" aria-expanded="false">' + ic("menu") + '</button></div></div></header>'
       : '<header class="hdr"><div class="hdr__in hdr__in--lk">' + brand + '<div class="hdr__right">' + themeBtn + '<span class="who"><span class="who__av">' + (inst ? "ИВ" : SVC && ORG === "store" ? "ДМ" : "ОП") + '</span><span class="who__t"><b>' + (inst ? "Игорь Волков · демо" : SVC ? orgName : "«Оптовик» · демо") + '</b><small>' + (PRJ ? (SVC ? orgKind : "Специалист") + " · проекты" : inst ? "Специалист · установка дверей" : SVC ? orgKind + " · служба сервиса" : "Компания · категория «Двери»") + '</small></span></span></div></div></header>';
     var nav = [["home", "Главная", L], ["users", "Клиенты", L], ["ticket", "Сертификаты", L], ["scan", "Сканер", L], ["box", "Каталог", ORDER ? null : L + "&open=goods"], ["users", "Партнёры", L], ["wallet", "Кошелёк", L], ["user", "Профиль", L]];
-    if (SVC) nav = [["home", "Главная", SVC_L], ["calc", "Установка", null], ["users", "Клиенты", SVC_L], ["ticket", "Сертификаты", SVC_L], ["scan", "Сканер", SVC_L], ["wallet", "Кошелёк", SVC_L], ["user", "Профиль", SVC_L]];
+    if (SVC) nav = [["home", "Главная", SVC_L], ["calc", LCAB ? "Заказы" : "Установка", null], ["users", "Клиенты", SVC_L], ["ticket", "Сертификаты", SVC_L], ["scan", "Сканер", SVC_L], ["wallet", "Кошелёк", SVC_L], ["user", "Профиль", SVC_L]];
     if (inst) nav = [["home", "Главная", INST_L + "&open=orders", FROM !== "routes"], ["route", "Проекты", INST_L + "&open=routes&inst=1", FROM === "routes"], ["shake", "Партнёры", INST_L + "&open=partners&inst=1"], ["wallet", "Кошелёк", INST_L + "&open=wallet&inst=1"], ["users", "Клиенты", INST_L + "&open=clients&inst=1"], ["ticket", "Сертификаты", INST_L + "&open=recommendations&inst=1"], ["user", "Профиль", INST_L + "&open=profile&inst=1"]];
     var side = site ? "" : '<aside class="side"><div class="ws"><span class="eyebrow">Ваше пространство</span><strong>' + (inst ? "Игорь Волков" : SVC ? orgName : "«Оптовик» · демо") + '</strong><small>' + (inst ? "Специалист" : SVC ? orgKind : "Компания") + '</small></div><nav aria-label="Разделы кабинета">' + nav.map(function (n) { return n[2] ? '<a class="navbtn' + (n[3] ? " on" : "") + '" href="' + n[2] + '"' + (n[3] ? ' aria-current="page"' : "") + '>' + ic(n[0]) + n[1] + '</a>' : '<span class="navbtn on" aria-current="page">' + ic(n[0]) + n[1] + '</span>'; }).join("") + '</nav><p class="side__n">' + (PRJ ? "Расчёт попадёт в смету проекта: товары в материалы, услуги в работы." : inst || SVC ? "Замер и расчёт сохраняются в заказе." : "Раздел виден партнёрам, у которых выбрана категория «Двери».") + '</p></aside>';
     var crumbs = site ? '<div class="crumbs"><a href="' + C + 'calc/start">Калькулятор</a>' + ic("chev") + '<a href="' + C + 'calc/materials">Отдельный расчёт</a>' + ic("chev") + '<span>Двери и проёмы</span></div>' : SVC && !PRJ ? '<div class="crumbs"><a href="' + L + '">Установка</a>' + ic("chev") + (ORDER ? '<a href="' + backHref() + '">Заказ</a>' + ic("chev") : "") + '<span>Замер и расчёт дверей</span></div>' : PRJ ? '<div class="crumbs"><a href="' + L + '">Проект: этап</a>' + ic("chev") + '<span>Замер и расчёт дверей</span></div>' : inst ? "" : ORDER ? '<div class="crumbs"><a href="' + backHref() + '">Заявки с каталога</a>' + ic("chev") + '<a href="' + backHref() + '">Заявка № ' + esc(ORDER) + '</a>' + ic("chev") + '<span>Расчёт по дверям</span></div>' : '<div class="crumbs"><a href="' + L + '&open=goods">Каталог</a>' + ic("chev") + '<span>Калькулятор дверей</span></div>';
-    document.body.className = "ctx-" + CTX;
+    document.body.className = "ctx-" + CTX + (HUBM ? " is-hub" : "");
     document.body.innerHTML = strip + head + '<div class="shell">' + side + '<main class="page"><div class="page__in">' + crumbs + '<div id="view"></div></div></main></div><div id="bar"></div>';
   }
 
@@ -300,7 +306,7 @@
       '<label class="hin hin--d"><span>Глубина стены, мм</span><input data-k="depth" type="number" inputmode="numeric" value="' + esc(o.depth) + '" placeholder="250"></label></div></div>';
   }
   function fit() {
-    var compact = window.innerWidth > 860 && window.innerHeight < 861 && S.step === 2 && !svcOn();
+    var compact = !HUBM && window.innerWidth > 860 && window.innerHeight < 861 && S.step === 2 && !svcOn();
     document.body.classList.toggle("is-compact2", compact);
     document.querySelectorAll(".stagebox").forEach(function (b) {
       var g = b.closest(".s2__grid");
@@ -335,8 +341,8 @@
   function top() {
     var sn = stepNo(), seg = STEPS.slice(0, stepN()).map(function (n, i) { return '<i class="' + (i + 1 < sn ? "done" : i + 1 === sn ? "on" : "") + '"></i>'; }).join("");
     var exit = CTX === "site" ? "../client/index.html#/calc/materials" : WHO === "inst" || SVC ? backHref() : "../partner/index.html?role=company&dataset=demo";
-    var backBtn = S.step === 1 ? '<a class="backbtn" href="' + exit + '" data-testid="wz-exit">' + ic("left") + '<span>' + exitLabel() + '</span></a>' : '<button class="backbtn" data-act="back" data-testid="wz-back">' + ic("left") + '<span>Назад</span></button>';
-    return '<div class="wtop">' + backBtn + '<div class="wprog" role="progressbar" aria-valuemin="1" aria-valuemax="' + stepN() + '" aria-valuenow="' + stepNo() + '" aria-label="Шаг ' + stepNo() + ' из ' + stepN() + '">' + seg + '</div>' + (S.step === 1 ? "" : '<a class="iconbtn" href="' + exit + '" aria-label="Закрыть калькулятор">' + ic("x") + '</a>') + '</div>';
+    var backBtn = S.step === 1 ? HUBM ? "" : '<a class="backbtn" href="' + exit + '" data-testid="wz-exit">' + ic("left") + '<span>' + exitLabel() + '</span></a>' : '<button class="backbtn" data-act="back" data-testid="wz-back">' + ic("left") + '<span>Назад</span></button>';
+    return '<div class="wtop">' + backBtn + '<div class="wprog" role="progressbar" aria-valuemin="1" aria-valuemax="' + stepN() + '" aria-valuenow="' + stepNo() + '" aria-label="Шаг ' + stepNo() + ' из ' + stepN() + '">' + seg + '</div>' + (S.step === 1 || HUBM ? "" : '<a class="iconbtn" href="' + exit + '" aria-label="Закрыть калькулятор">' + ic("x") + '</a>') + '</div>';
   }
   function eyebrow(extra) { return '<span class="eyebrow">Шаг ' + stepNo() + ' из ' + stepN() + ' · ' + stepName() + (extra || "") + '</span>'; }
   function barHtml(nextHtml, hint) {
@@ -465,6 +471,42 @@
     var v = S.step === 1 ? s1() : S.step === 2 ? s2() : S.step === 3 ? s3() : s4(), key = S.step + ":" + (S.step === 2 ? S.cur : 0), y = keep ? window.scrollY : 0;
     $("#view").innerHTML = top() + '<div class="wz wz--' + S.step + (key !== lastKey ? " enter" : "") + '">' + v.html + '</div>'; $("#bar").innerHTML = v.bar; lastKey = key;
     fit(); window.scrollTo(0, y);
+    if (HUBM) hubPost(key !== hubKey); hubKey = key;
+  }
+  /* ---------- связь с разделом «Калькулятор» кабинета ---------- */
+  var hubKey = null, hubReady = false;
+  function hubSummary() {
+    if (S.step !== 4) return null;
+    var res = calc(), t = totals(res), st = svcOn() ? SV.totals() : null, lines = [], works = [], n = S.ops.length, m = curModel();
+    if (goodsOn()) res.rows.forEach(function (r) { var p = priceOf(r); if (p != null) lines.push({ k: "g_" + r.k, n: r.name, qty: r.q, unit: "шт", price: p * (1 - t.dp / 100), sum: p * r.q * (1 - t.dp / 100) }); });
+    if (st) { var k = st.sum ? st.total / st.sum : 1; SV.rows().forEach(function (r) { var sm = SV.rowSum(r); if (sm != null) works.push({ k: "s_" + r.k, n: r.name || "Своя строка", qty: r.auto ? 1 : r.q, unit: r.auto ? "" : r.unit, price: (r.auto ? sm : sm / (r.q || 1)) * k, sum: sm * k }); }); }
+    var mat = lines.reduce(function (a, l) { return a + l.sum; }, 0), work = works.reduce(function (a, l) { return a + l.sum; }, 0);
+    if (!(mat + work)) return null;
+    return { calcId: "doors", title: "Двери и проёмы", meta: n + " " + plural(n, "проём", "проёма", "проёмов") + (goodsOn() && m ? " · " + m.name : ""), total: mat + work, mat: mat, work: work, lines: lines, works: works, client: S.obj.client || "", n: n };
+  }
+  function hubPost(nav) {
+    if (!hubReady) return;
+    var st = null; try { st = JSON.parse(JSON.stringify(S)); } catch (e) {}
+    try { window.parent.postMessage({ rcHub: 1, type: "render", nav: !!nav, calcId: "doors", summary: hubSummary(), state: st }, "*"); } catch (e) {}
+    hubSize();
+  }
+  function hubSize() { try { window.parent.postMessage({ rcHub: 1, type: "size", h: Math.ceil(document.body.getBoundingClientRect().height) }, "*"); } catch (e) {} }
+  if (HUBM) {
+    window.addEventListener("message", function (e) {
+      var d = e.data; if (!d || d.rcHubCmd == null) return;
+      if (d.rcHubCmd === "offer") { try { window.parent.postMessage({ rcHub: 1, type: "offer", href: offerHref("kp") }, "*"); } catch (e) {} return; }
+      if (d.rcHubCmd === "theme") { document.documentElement.setAttribute("data-theme", d.theme); return; }
+      if (d.rcHubCmd !== "open") return;
+      if (d.state && d.state.ops && d.state.ops.length) { try { Object.assign(S, JSON.parse(JSON.stringify(d.state))); S.ops.forEach(function (o) { if (o.id > uid) uid = o.id; }); } catch (err) {} }
+      hubReady = true; document.documentElement.setAttribute("data-hub-ready", "1"); render(false);
+    });
+    document.addEventListener("input", function () { setTimeout(function () { hubPost(false); }, 0); });
+    document.addEventListener("change", function () { setTimeout(function () { hubPost(false); }, 0); });
+    document.addEventListener("click", function () { setTimeout(hubSize, 60); });
+    window.addEventListener("load", function () {
+      if (window.ResizeObserver) new ResizeObserver(hubSize).observe(document.body);
+      try { window.parent.postMessage({ rcHub: 1, type: "ready", app: "doors" }, "*"); } catch (e) {}
+    });
   }
   function go(step) { S.step = step; render(false); }
   function refresh() {
@@ -516,7 +558,7 @@
     else if (a === "setn") { var n = +v2; while (S.ops.length < n) S.ops.push(newOp()); while (S.ops.length > n) S.ops.pop(); }
     else if (a === "mode") { S.mode = v2; }
     else if (a === "docs") { openDocs(); return; }
-    else if (a === "blank") { if (WHO === "inst" || SVC) location.href = backHref(orderData(true)); else openOffer(offerHref("sheet"), DOCS.sheet[0]); return; }
+    else if (a === "blank") { if (HUBM) openOffer(offerHref("sheet"), DOCS.sheet[0]); else if (WHO === "inst" || SVC) location.href = backHref(orderData(true)); else openOffer(offerHref("sheet"), DOCS.sheet[0]); return; }
     else if (a === "goop2") { S.cur = +v2; go(2); return; }
     else if (a === "next") {
       if (S.step === 2 && S.cur < S.ops.length - 1) { var nx = S.ops[S.cur + 1]; if (CTX === "lk" && !nx.inh && !nx.w && !nx.h) { nx.type = o.type; nx.kind = o.kind; nx.floor = o.floor; nx.nalF = o.nalF; nx.nalB = o.nalB; if (o.kind === "hidden" && o.type === "inter") nx.dobor = false; nx.inh = true; } S.cur++; render(false); return; }

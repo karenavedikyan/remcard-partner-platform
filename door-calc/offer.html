@@ -5,28 +5,40 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Коммерческое предложение · макет PDF · RemCard</title>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./offer.css?v=8">
+<link rel="stylesheet" href="./offer.css?v=13">
 </head>
 <body>
 <div class="screen">
   <div class="screen__bar"><a href="./one.html" class="back">← К калькулятору</a><span class="demo">Макет PDF · демо-данные</span><button class="btn pri" id="print">Сохранить как PDF</button></div>
   <aside class="edit">
-    <h2>Профиль партнёра</h2>
-    <p class="note">Заполняется один раз в кабинете и подставляется во все предложения. Здесь можно изменить перед выгрузкой.</p>
-    <label>Логотип<input type="file" id="logo" accept="image/*"></label>
-    <label>Название компании<input data-p="company"></label>
-    <label>Менеджер<input data-p="manager"></label>
-    <label>Телефон<input data-p="phone"></label>
-    <label>Мессенджер<input data-p="messenger"></label>
-    <label>E-mail<input data-p="email"></label>
-    <label>Сайт<input data-p="site"></label>
-    <label>Адрес<input data-p="address"></label>
-    <label>Примечание в конце<textarea data-p="note" rows="3"></textarea></label>
+    <details class="eg" data-eg="client">
+      <summary><span class="eg__t">Заказчик</span><span class="eg__v" data-sum="client"></span><svg class="eg__c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <div class="eg__b">
+        <label>Имя<input data-o="client" autocomplete="off"></label>
+        <label>Телефон<input data-o="phone" inputmode="tel" autocomplete="off"></label>
+        <label>Адрес объекта<input data-o="address" autocomplete="off"></label>
+      </div>
+    </details>
+    <details class="eg" data-eg="me">
+      <summary><span class="eg__t">Ваши данные</span><span class="eg__v" data-sum="me"></span><svg class="eg__c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <div class="eg__b">
+        <p class="note">Берутся из профиля. Здесь можно изменить для этого предложения.</p>
+        <div class="lg"><span class="lg__p" id="logoPrev" aria-hidden="true"></span><label class="lg__b"><input type="file" id="logo" accept="image/*">Загрузить логотип</label><button type="button" class="lg__x" id="logoDel" hidden>Убрать</button></div>
+        <label>Название компании<input data-p="company"></label>
+        <label>Менеджер<input data-p="manager"></label>
+        <label>Телефон<input data-p="phone" inputmode="tel"></label>
+        <label>Мессенджер<input data-p="messenger"></label>
+        <label>E-mail<input data-p="email" inputmode="email"></label>
+        <label>Сайт<input data-p="site"></label>
+        <label>Адрес<input data-p="address"></label>
+        <label class="wide">Примечание в конце<textarea data-p="note" rows="2"></textarea></label>
+      </div>
+    </details>
   </aside>
 </div>
 <main><article class="page" id="page"></article></main>
 <script src="../doc-pdf.js?v=4"></script>
-<script src="./offer.js?v=17"></script>
+<script src="./offer.js?v=25"></script>
 <script data-pplx-inline-edit>
 (function () {
   if (window === window.top) return;
