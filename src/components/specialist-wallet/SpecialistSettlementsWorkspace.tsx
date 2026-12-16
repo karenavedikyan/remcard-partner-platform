@@ -351,7 +351,9 @@ export function SpecialistSettlementsWorkspace({
     if (!previewData) {
       void load();
     }
-  }, [scopeKey, load, previewData, skipOverview]);
+    // previewData and load intentionally omitted: preview refresh and load() identity must not reset drill-down.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- scope wallet reset only
+  }, [scopeKey, skipOverview]);
 
   const updateFilters = useCallback((patch: Partial<SettlementLedgerFilters>) => {
     setFilters((f) => ({ ...f, ...patch }));
@@ -377,6 +379,40 @@ export function SpecialistSettlementsWorkspace({
       filters,
     );
   }, [data, direction, filters, periodError]);
+
+  useEffect(() => {
+    if (!data || !selectedPartner) return;
+    if (screen !== "orders" && screen !== "partnerHistory") return;
+
+    const counterpartyId = selectedPartner.counterpartyId;
+    const source = direction === "receivable" ? data.receivable : data.payable;
+    const hasOpen = source.some((row) => row.counterpartyId === counterpartyId);
+    const hasCompleted = data.completed.some(
+      (row) => row.counterpartyId === counterpartyId && row.direction === direction,
+    );
+    if (!hasOpen && !hasCompleted) {
+      setSelectedPartner(null);
+      setScreen("partners");
+      setPage(1);
+      return;
+    }
+
+    const refreshed = partnerGroups.find((g) => g.counterpartyId === counterpartyId);
+    if (refreshed) {
+      setSelectedPartner((prev) => {
+        if (!prev || prev.counterpartyId !== refreshed.counterpartyId) return prev;
+        if (
+          prev.totalAmount === refreshed.totalAmount &&
+          prev.counterpartyName === refreshed.counterpartyName &&
+          prev.completedOnly === refreshed.completedOnly &&
+          prev.items.length === refreshed.items.length
+        ) {
+          return prev;
+        }
+        return refreshed;
+      });
+    }
+  }, [data, direction, partnerGroups, screen, selectedPartner]);
 
   const allOrderRows = useMemo(() => {
     if (!selectedPartner || !data || periodError) return [] as SettlementObligation[];
