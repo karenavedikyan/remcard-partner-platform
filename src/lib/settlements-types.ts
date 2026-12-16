@@ -18,6 +18,8 @@ export type SettlementObligation = {
   accrualType: SettlementAccrualType;
   counterpartyId: string;
   counterpartyName: string;
+  /** Snapshot INN for 1C reconciliation; optional from API. */
+  counterpartyInn?: string | null;
   amount: number;
   basis: string;
   status: string;

@@ -220,4 +220,65 @@ describe("SpecialistSettlementsWorkspace", () => {
     expect(screen.queryByText(/paidAt/i)).toBeNull();
     expect(screen.queryByText(/legacy PAID/i)).toBeNull();
   });
+
+  it("shows 1C reconciliation block on сверка за период with INN when provided", async () => {
+    vi.mocked(fetchSettlements).mockResolvedValue({
+      coverageNote: "",
+      receivable: [
+        {
+          id: "b1",
+          orderId: "o1",
+          accrualType: "bonus",
+          counterpartyId: "store-1",
+          counterpartyName: "Alpha Shop",
+          amount: 100,
+          pendingAmount: 25,
+          basis: "Сертификат RC-1",
+          status: "CONFIRMED",
+          createdAt: "2026-10-01T10:00:00.000Z",
+          counterpartyInn: "7707083893",
+        },
+      ],
+      payable: [],
+      completed: [],
+    });
+    const user = userEvent.setup();
+    render(<SpecialistSettlementsWorkspace />);
+    await screen.findByTestId("specialist-settlements-workspace");
+    await user.click(screen.getByRole("button", { name: /сверка за период/i }));
+    const block = await screen.findByTestId("settlement-1c");
+    expect(block).toHaveTextContent("Сводка для сверки с 1С");
+    expect(block).toHaveTextContent("ИНН 7707083893");
+    expect(block).toHaveTextContent("В ожидании");
+    expect(block).toHaveTextContent("Итого");
+  });
+
+  it("does not show INN line in 1C block when counterparty has no INN", async () => {
+    vi.mocked(fetchSettlements).mockResolvedValue({
+      coverageNote: "",
+      receivable: [
+        {
+          id: "b1",
+          orderId: "o1",
+          accrualType: "bonus",
+          counterpartyId: "store-2",
+          counterpartyName: "Beta Shop",
+          amount: 50,
+          basis: "Сертификат RC-2",
+          status: "CONFIRMED",
+          createdAt: "2026-10-01T10:00:00.000Z",
+        },
+      ],
+      payable: [],
+      completed: [],
+    });
+    const user = userEvent.setup();
+    render(<SpecialistSettlementsWorkspace />);
+    await screen.findByTestId("specialist-settlements-workspace");
+    await user.click(screen.getByRole("button", { name: /сверка за период/i }));
+    const block = await screen.findByTestId("settlement-1c");
+    expect(block).toHaveTextContent("Beta Shop");
+    expect(block).not.toHaveTextContent(/ИНН/);
+    expect(block).not.toHaveTextContent(/не указан/i);
+  });
 });

@@ -11,8 +11,10 @@ import {
   paginateRows,
   partnerCompletedHistory,
   partnerGroupsForDirection,
+  oneCReconciliationSummary,
   reconciliationSummary,
   resolveExportScope,
+  settlementPendingSum,
   validateLedgerPeriod,
 } from "./ledger";
 import { instantInMskCalendarRange } from "./mskCalendar";
@@ -222,6 +224,23 @@ describe("specialist-settlements ledger", () => {
       sort: "date-desc",
     });
     assert.equal(reconDesc.rows[0]?.id, "h1");
+  });
+
+  it("oneC summary pending excludes cancelled obligations", () => {
+    const receivable = [
+      row({ id: "ok", counterpartyId: "A", amount: 100, pendingAmount: 25 }),
+      row({
+        id: "cancel",
+        counterpartyId: "A",
+        amount: 50,
+        status: "CANCELLED",
+        pendingAmount: 99,
+      }),
+    ];
+    const summary = oneCReconciliationSummary(receivable, []);
+    assert.equal(summary.totals.receivableConfirmed, 100);
+    assert.equal(summary.totals.receivablePending, 25);
+    assert.equal(settlementPendingSum(receivable[1]!), 0);
   });
 
   it("validates invalid period range", () => {

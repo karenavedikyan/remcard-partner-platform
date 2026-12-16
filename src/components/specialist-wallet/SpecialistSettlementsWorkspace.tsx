@@ -21,6 +21,7 @@ import {
   paginateRows,
   partnerCompletedHistory,
   partnerGroupsForDirection,
+  oneCReconciliationSummary,
   reconciliationSummary,
   resolveExportScope,
   specialistCompletedRowCaption,
@@ -30,6 +31,7 @@ import {
   type SettlementViewMode,
 } from "@/lib/specialist-settlements/ledger";
 import { downloadMasterSettlementsXlsx } from "@/lib/specialist-settlements/export-xlsx";
+import { SettlementOneCSummary } from "@/components/specialist-wallet/SettlementOneCSummary";
 import {
   PayoutRecordModal,
   type PayoutRecordTarget,
@@ -71,6 +73,8 @@ type Props = {
   walletLedgerBranchIds?: string[] | null;
   /** Staff merged ledger: export API has no per-branch aggregate scope. */
   disableLedgerExport?: boolean;
+  /** Agent / incoming-only wallet: hide payable columns in 1C summary. */
+  incomingOnly?: boolean;
 };
 
 const DEFAULT_PAYABLE_SUMMARY = "Я должен";
@@ -265,6 +269,7 @@ export function SpecialistSettlementsWorkspace({
   onDataRefresh,
   walletLedgerBranchIds = null,
   disableLedgerExport = false,
+  incomingOnly = false,
 }: Props) {
   const [screen, setScreen] = useState<Screen>(skipOverview ? "partners" : "overview");
   const [direction, setDirection] = useState<SettlementDirection>("receivable");
@@ -395,6 +400,11 @@ export function SpecialistSettlementsWorkspace({
     if (!data || periodError) return null;
     return reconciliationSummary(data.completed, filters);
   }, [data, filters, periodError]);
+
+  const oneCSummary = useMemo(() => {
+    if (!data) return null;
+    return oneCReconciliationSummary(data.receivable, data.payable);
+  }, [data]);
 
   const listForPagination = useMemo(() => {
     if (screen === "partners") return partnerGroups;
@@ -840,11 +850,14 @@ export function SpecialistSettlementsWorkspace({
           >
             ← {skipOverview ? "К реестру" : "Обзор"}
           </Button>
-          <h2 className={hubStyles.groupTitle}>Сверка (ограниченная)</h2>
+          <h2 className={hubStyles.groupTitle}>Сверка за период</h2>
           <p className={hubStyles.meta}>
             Завершено «мне должны»: {formatMoneyRub(recon.receivableTotal)} · «я должен»:{" "}
             {formatMoneyRub(recon.payableTotal)}
           </p>
+          {oneCSummary ? (
+            <SettlementOneCSummary summary={oneCSummary} incomingOnly={incomingOnly} />
+          ) : null}
           <ul className={hubStyles.note}>
             {recon.gaps.map((gap) => (
               <li key={gap}>{gap}</li>
