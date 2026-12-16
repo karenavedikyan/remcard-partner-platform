@@ -1,6 +1,6 @@
 // Prototype-only navigation and bank details. No API, payments or browser storage.
 import { a as remcardLogo } from "./chunk-PG3I4FMB.js";
-import { renderSettlementDemo, hydrateSettlementDemo, settlementTotals } from "./settlement-demo.js?v=1c1";
+import { renderSettlementDemo, hydrateSettlementDemo, settlementTotals } from "./settlement-demo.js?v=1c2";
 import { renderWalletAccruals, hydrateWalletAccruals } from "./wallet-accruals.js?v=b5";
 import {
   renderAgentReceivablesRegistry,

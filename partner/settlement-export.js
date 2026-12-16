@@ -1,7 +1,7 @@
 // Accounting export from the permitted in-memory demo scope. No API or secret codes.
 import { DEMO_DATE, debt, pendingSum, filterLedger, formatTime } from "./settlement-analysis.js?v=1c1";
 import { orderLines, orderTotals } from "./settlement-order-detail.js";
-import { reconcile } from "./settlement-reconciliation.js?v=1c1";
+import { reconcile } from "./settlement-reconciliation.js?v=1c2";
 import { legalGroups, legalKey, legalTypes } from "./partner-legal.js";
 const legalFields=(r)=>({legalType:legalTypes[r.partnerLegal?.type] || "",legalName:r.partnerLegal?.name || "Реквизиты не указаны",inn:r.partnerLegal?.inn || "",kpp:r.partnerLegal?.kpp || "",requisiteId:r.partnerLegal?.recordId || "",ourLegalName:r.ourLegal?.name || "Сторона не указана",ourInn:r.ourLegal?.inn || "",ourKpp:r.ourLegal?.kpp || ""});
 const round = (v) => Math.round(v * 100) / 100;

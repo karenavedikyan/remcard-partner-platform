@@ -201,7 +201,7 @@ import {
   hydrateAccountSession,
 } from "./account-session.js";
 import { filterDirectory, directionLabel, stageLabel, directoryFacts, directoryFullDirections } from "./partner-directory.js?v=wm1";
-import { openSettlementPartner, settlementPartnerSummary } from "./settlement-demo.js?v=1c1";
+import { openSettlementPartner, settlementPartnerSummary } from "./settlement-demo.js?v=1c2";
 import {
   certificateIdentity,
   certificateCard as renderCertificateCard,
@@ -228,7 +228,7 @@ import {
   showPartnerInvitations,
   showWalletSection,
   openWalletMasterLedger,
-} from "./cabinet-sections.js?v=b5";
+} from "./cabinet-sections.js?v=b6";
 import "./chunk-5TBO732O.js";
 
 async function buildCertificateGuestEmbedExtras(publicModel) {

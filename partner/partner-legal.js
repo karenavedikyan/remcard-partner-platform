@@ -8,7 +8,7 @@ const fixture = {
   materials:{type:"company",recipient:'ООО «Дом материалов Юг» · демо',inn:"0000000101",kpp:"000000001"},
   interior:{type:"company",recipient:'ООО «Мастерская интерьера» · демо',inn:"0000000102",kpp:"000000002"},
   light:{type:"company",recipient:'ООО «Студия света» · демо',inn:"0000000103",kpp:"000000003"},
-  tile:{type:"ip",recipient:"ИП Учебный Партнёр · демо",inn:"000000000104",kpp:""},
+  tile:{type:"ip",recipient:"ИП Учебный Партнёр · демо",inn:"",kpp:""},
   master:{type:"ip",recipient:"ИП Учебный Мастер · демо",inn:"000000000105",kpp:""},
 };
 const owners={materials:"store",interior:"company",master:"specialist"};

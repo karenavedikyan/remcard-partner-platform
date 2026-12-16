@@ -1,5 +1,5 @@
 // Demo XLSX for agent receivables registry — whole current filter (all pages).
-import { loadExcelLibrary } from "./settlement-export.js?v=1c1";
+import { loadExcelLibrary } from "./settlement-export.js?v=1c2";
 import { PARTNERS, filterOrders, filterPartners } from "./agent-receivables-registry-data.js";
 
 function buildExportModel(s) {
