@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
+import { RtLoadBar } from "@/components/repair-projects/RtLoadBar";
 import { RtPill } from "@/components/repair-projects/RtPill";
 import { RepairProjectAddMemberDialog } from "@/components/repair-projects/team/RepairProjectAddMemberDialog";
 import { RepairProjectAssignDialog } from "@/components/repair-projects/team/RepairProjectAssignDialog";
@@ -38,6 +39,15 @@ import {
   teamKnowLeadNote,
   teamKnowModeLabel,
 } from "@/lib/repair-projects/team-know-logic";
+import {
+  loadOf,
+  memberStageItems,
+  type MemberStageItem,
+  stageExecStatusLabel,
+  stageLoadBusy,
+} from "@/lib/repair-projects/load-logic";
+import { navigatorStageIcon } from "@/lib/repair-projects/project-route-logic";
+import { repairProjectStagePath } from "@/lib/repair-projects/routes";
 
 type Props = {
   projectId: string;
@@ -47,6 +57,50 @@ type Props = {
   onSay: (message: string | null) => void;
   onMoneyRefresh?: () => void;
 };
+
+function TeamMemberLoadBlock({
+  projectId,
+  project,
+  viewer,
+  memberId,
+  navigator,
+}: {
+  projectId: string;
+  project: RepairProjectDetailResponse["r"];
+  viewer: RepairProjectDetailResponse["viewer"];
+  memberId: string;
+  navigator: RepairNavigatorRef;
+}) {
+  const leadMemberId =
+    project.team?.members?.find((m) => m.role === "lead")?.id ??
+    project.members.find((m) => m.role === "lead")?.id ??
+    null;
+  const items = memberStageItems(project, memberId, leadMemberId);
+  if (!items.length) return null;
+  const load = loadOf(items);
+  return (
+    <div className="rt-exec-load" data-testid="rt-exec-load">
+      <RtLoadBar load={load} />
+      <div className="rt-exec-stages">
+        {items.map((item: MemberStageItem) => {
+          const chipClass = stageLoadBusy(item.stage.status) ? "active" : item.stage.status;
+          return (
+            <Link
+              key={item.stage.id}
+              href={repairProjectStagePath(projectId, item.stage.stageL1Id)}
+              className={`rt-exec-stage is-${chipClass}`}
+              data-testid="rt-exec-stage"
+            >
+              <RtIconByName name={navigatorStageIcon(navigator, item.stage.stageL1Id)} />
+              <span>{item.stage.name}</span>
+              <small>{stageExecStatusLabel(item.stage, viewer, project)}</small>
+            </Link>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 export function RepairProjectDetailTeamTab({
   projectId,
@@ -252,46 +306,58 @@ export function RepairProjectDetailTeamTab({
             </div>
           ) : null}
         </div>
-        {rows.map((row) => (
-          <div key={row.key} className="rt-row">
-            <div className="rt-row-main">
-              <strong>{row.name}</strong>
-              <small>
-                {row.roleLine}
-                {row.roleLine ? " · " : ""}
-                {row.partLine}
-              </small>
+        {rows.map((row) => {
+          const showLoad = (viewer.isLead || row.isViewer) && row.memberId;
+          return (
+            <div key={row.key} className="rt-row rt-exec" data-testid="rt-exec">
+              <div className="rt-row-main">
+                <strong>{row.name}</strong>
+                <small>
+                  {row.roleLine}
+                  {row.roleLine ? " · " : ""}
+                  {row.partLine}
+                </small>
+              </div>
+              <RtPill tone={accessPillTone(row.access)}>{row.accessLabel}</RtPill>
+              {row.workerLink?.readyAt ? (
+                <RtPill tone="good" data-testid="rt-worker-ready">
+                  Готово к проверке
+                </RtPill>
+              ) : null}
+              {canManage && row.access === "by_link" && row.memberId ? (
+                <RtButton
+                  variant="ghost"
+                  className="rt-btn-sm"
+                  data-testid="rt-worker-link"
+                  onClick={() => workerLinkUi.openForMember(row.memberId!)}
+                >
+                  <RtIconByName name="link" />
+                  Ссылка мастеру
+                </RtButton>
+              ) : null}
+              {canManage && row.canReassign && row.memberId ? (
+                <RtButton
+                  className="rt-btn-sm"
+                  onClick={() => {
+                    setAssignMemberId(row.memberId);
+                    setAssignOpen(true);
+                  }}
+                >
+                  Сменить
+                </RtButton>
+              ) : null}
+              {showLoad ? (
+                <TeamMemberLoadBlock
+                  projectId={projectId}
+                  project={r}
+                  viewer={viewer}
+                  memberId={row.memberId!}
+                  navigator={navigator}
+                />
+              ) : null}
             </div>
-            <RtPill tone={accessPillTone(row.access)}>{row.accessLabel}</RtPill>
-            {row.workerLink?.readyAt ? (
-              <RtPill tone="good" data-testid="rt-worker-ready">
-                Готово к проверке
-              </RtPill>
-            ) : null}
-            {canManage && row.access === "by_link" && row.memberId ? (
-              <RtButton
-                variant="ghost"
-                className="rt-btn-sm"
-                data-testid="rt-worker-link"
-                onClick={() => workerLinkUi.openForMember(row.memberId!)}
-              >
-                <RtIconByName name="link" />
-                Ссылка мастеру
-              </RtButton>
-            ) : null}
-            {canManage && row.canReassign && row.memberId ? (
-              <RtButton
-                className="rt-btn-sm"
-                onClick={() => {
-                  setAssignMemberId(row.memberId);
-                  setAssignOpen(true);
-                }}
-              >
-                Сменить
-              </RtButton>
-            ) : null}
-          </div>
-        ))}
+          );
+        })}
         {canManage ? (
           <RtButton
             variant="ghost"
