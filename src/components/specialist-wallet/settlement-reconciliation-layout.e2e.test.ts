@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Playwright: сверка за период — таблица движения и 1С @ 390 / 1386, light/dark.
+ * Playwright: сверка за период — вид по реальным CSS-модулям @ 390 / 1386, light/dark.
  */
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -16,6 +16,26 @@ import { settlementPeriodAcceptanceFixture } from "@/lib/specialist-settlements/
 import type { SettlementsResponse } from "@/lib/settlements-types";
 import walletCss from "@/components/specialist-wallet/specialist-wallet.module.css";
 import hubCss from "@/components/settlements/settlements.module.css";
+
+function localClassNamesFromModuleCss(source: string): string[] {
+  const names = new Set<string>();
+  for (const match of source.matchAll(/\.([A-Za-z][\w]*)/g)) {
+    names.add(match[1]!);
+  }
+  return [...names];
+}
+
+function resolveCssModuleClassMap(
+  source: string,
+  mod: Record<string, string>,
+): Record<string, string> {
+  const map: Record<string, string> = {};
+  for (const local of localClassNamesFromModuleCss(source)) {
+    const hashed = mod[local];
+    if (typeof hashed === "string") map[local] = hashed;
+  }
+  return map;
+}
 
 const WALLET_MODULE_CSS_PATH = path.join(
   process.cwd(),
@@ -37,14 +57,16 @@ function moduleCssWithHashes(fileCss: string, classMap: Record<string, string>):
   return out;
 }
 
-const SCOPE_CSS = moduleCssWithHashes(
-  readFileSync(WALLET_MODULE_CSS_PATH, "utf8"),
+const walletCssSource = readFileSync(WALLET_MODULE_CSS_PATH, "utf8");
+const hubCssSource = readFileSync(HUB_MODULE_CSS_PATH, "utf8");
+const WALLET_CLASS_MAP = resolveCssModuleClassMap(
+  walletCssSource,
   walletCss as Record<string, string>,
 );
-const HUB_SCOPE_CSS = moduleCssWithHashes(
-  readFileSync(HUB_MODULE_CSS_PATH, "utf8"),
-  hubCss as Record<string, string>,
-);
+const HUB_CLASS_MAP = resolveCssModuleClassMap(hubCssSource, hubCss as Record<string, string>);
+
+const SCOPE_CSS = moduleCssWithHashes(walletCssSource, WALLET_CLASS_MAP);
+const HUB_SCOPE_CSS = moduleCssWithHashes(hubCssSource, HUB_CLASS_MAP);
 
 const VIEWPORTS = [
   { width: 390, label: "390" },
@@ -52,93 +74,6 @@ const VIEWPORTS = [
 ] as const;
 
 const GLOBALS_CSS = readFileSync(path.join(process.cwd(), "src/app/globals.css"), "utf8");
-
-/** Layout guards scoped by data-testid — mirrors prototype breakpoints for Playwright snapshots. */
-const TESTID_LAYOUT_CSS = `
-[data-testid="settlement-1c-net"] {
-  font-weight: 600;
-}
-[data-testid="reconciliation-formula"] {
-  margin: 0 0 var(--space-3);
-  padding: var(--space-3);
-  border-radius: 7px;
-  background: var(--soft);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-@media (max-width: 640px) {
-  [data-testid="reconciliation-balance"] table thead { display: none !important; }
-  [data-testid="reconciliation-balance"] tbody,
-  [data-testid="reconciliation-balance"] tfoot { display: block !important; width: 100% !important; }
-  [data-testid="reconciliation-balance"] tbody tr {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 20px;
-    padding: 12px 16px;
-    box-sizing: border-box;
-    width: 100% !important;
-  }
-  [data-testid="reconciliation-balance"] tbody th { grid-column: 1 / -1; text-align: left; }
-  [data-testid="reconciliation-balance"] td {
-    display: flex !important;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-    white-space: normal !important;
-    padding: 4px 0 !important;
-    border: 0 !important;
-  }
-  [data-testid="reconciliation-balance"] td::before {
-    content: attr(data-label);
-    font-size: var(--text-xs);
-    color: var(--muted);
-  }
-  [data-testid="reconciliation-balance"] td:has([data-testid$="-closing"]) {
-    grid-column: 1 / -1;
-    margin-top: 8px;
-    padding-top: 8px !important;
-    border-top: 1px solid var(--line) !important;
-  }
-}
-@media (max-width: 640px) {
-  [data-testid="settlement-1c"] table {
-    display: grid !important;
-    gap: 12px;
-    width: 100% !important;
-    max-width: 100% !important;
-  }
-  [data-testid="settlement-1c"] thead { display: none !important; }
-  [data-testid="settlement-1c"] tr {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 16px;
-    width: 100% !important;
-    box-sizing: border-box;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 0 12px 12px;
-  }
-  [data-testid="settlement-1c"] tbody th {
-    grid-column: 1 / -1;
-    margin: 0 -12px 0;
-    padding: 12px;
-    background: var(--soft);
-    border-bottom: 1px solid var(--line);
-  }
-  [data-testid="settlement-1c"] td {
-    display: flex !important;
-    justify-content: space-between;
-    gap: 8px;
-    border: 0 !important;
-    white-space: nowrap;
-  }
-  [data-testid="settlement-1c"] td::before {
-    content: attr(data-label);
-    font-size: var(--text-xs);
-    color: var(--muted);
-  }
-}
-`;
 
 const WALLET_DATA: Pick<SettlementsResponse, "receivable" | "payable"> = {
   receivable: [
@@ -174,8 +109,8 @@ function buildHtml(body: string, theme: "light" | "dark"): string {
   const themeAttr = theme === "dark" ? ' data-theme="dark"' : "";
   return `<!DOCTYPE html><html lang="ru"${themeAttr} style="overflow-x:hidden;max-width:100vw"><head><meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<style>${GLOBALS_CSS}</style><style>${HUB_SCOPE_CSS}</style><style>${SCOPE_CSS}</style><style>${TESTID_LAYOUT_CSS}</style></head>
-<body style="padding:16px;background:var(--bg);color:var(--text);max-width:100vw;overflow-x:hidden;box-sizing:border-box">${body}</body></html>`;
+<style>${GLOBALS_CSS}</style><style>${HUB_SCOPE_CSS}</style><style>${SCOPE_CSS}</style></head>
+<body style="padding:16px;background:var(--bg);color:var(--ink);max-width:100vw;overflow-x:hidden;box-sizing:border-box">${body}</body></html>`;
 }
 
 function writeFixture(name: string, html: string): string {
@@ -183,6 +118,17 @@ function writeFixture(name: string, html: string): string {
   const file = path.join(dir, `${name}.html`);
   writeFileSync(file, html, "utf8");
   return file;
+}
+
+async function cssToken(page: import("playwright").Page, variable: "--offset" | "--soft") {
+  return page.evaluate((token) => {
+    const probe = document.createElement("span");
+    document.body.appendChild(probe);
+    probe.style.background = `var(${token})`;
+    const color = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return color;
+  }, variable);
 }
 
 async function assertNoOverflow(page: import("playwright").Page) {
@@ -195,7 +141,7 @@ async function assertNoOverflow(page: import("playwright").Page) {
 
 describe("settlement reconciliation layout", () => {
   let browser: Browser;
-  expect(SCOPE_CSS.length).toBeGreaterThan(500);
+  expect(walletCss.settlementReconciliationEvents).toBeTruthy();
   const periodData = settlementPeriodAcceptanceFixture();
   const oneC = oneCReconciliationSummary(WALLET_DATA.receivable, WALLET_DATA.payable);
   const obligationsIndex = new Map(
@@ -205,7 +151,7 @@ describe("settlement reconciliation layout", () => {
   const body = renderToStaticMarkup(
     createElement(
       "div",
-      { className: `${walletCss.scope}` },
+      { className: walletCss.scope },
       createElement(SettlementPeriodReconciliation, {
         period: { from: periodData.from, to: periodData.to },
         onPeriodChange: () => {},
@@ -217,6 +163,11 @@ describe("settlement reconciliation layout", () => {
           summary: oneC,
           onPartnerClick: () => {},
         }),
+        afterEvents: createElement(
+          "div",
+          { "data-testid": "reconciliation-pagination" },
+          "Страница 1 из 1",
+        ),
       }),
     ),
   );
@@ -231,7 +182,7 @@ describe("settlement reconciliation layout", () => {
 
   for (const theme of ["light", "dark"] as const) {
     for (const vp of VIEWPORTS) {
-      it(`reconciliation blocks ${vp.label}px ${theme}`, async () => {
+      it(`reconciliation visual rules ${vp.label}px ${theme}`, async () => {
         const file = writeFixture(`rec-${vp.label}-${theme}`, buildHtml(body, theme));
         const page = await browser.newPage({ viewport: { width: vp.width, height: 1200 } });
         await page.goto(`file://${file}`);
@@ -240,33 +191,123 @@ describe("settlement reconciliation layout", () => {
           .evaluate((el) => {
             (el as HTMLDetailsElement).open = true;
           });
-        await assertNoOverflow(page);
 
-        const balanceBorder = await page
-          .locator('[data-testid="reconciliation-balance"]')
-          .evaluate((el) => getComputedStyle(el).borderTopColor);
-        const soft = await page.evaluate(() => {
-          const probe = document.createElement("span");
-          document.body.appendChild(probe);
-          probe.style.background = "var(--soft)";
-          const color = getComputedStyle(probe).backgroundColor;
-          probe.remove();
-          return color;
+        const offsetBg = await cssToken(page, "--offset");
+        const softBg = await cssToken(page, "--soft");
+
+        const eventsList = page.locator('[data-testid="reconciliation-events"]');
+        const eventsBox = await eventsList.evaluate((el) => {
+          const style = getComputedStyle(el);
+          return {
+            display: style.display,
+            gap: style.gap,
+            rowGap: style.rowGap,
+            borderTopWidth: style.borderTopWidth,
+            borderRadius: style.borderRadius,
+            backgroundColor: style.backgroundColor,
+            className: el.className,
+          };
         });
+        expect(eventsBox.className).toContain(walletCss.settlementReconciliationEvents);
+        expect(eventsBox.display).toBe("grid");
+        expect(eventsBox.rowGap).toBe("0px");
+        expect(eventsBox.borderTopWidth).toBe("1px");
+        expect(Number.parseFloat(eventsBox.borderRadius)).toBeGreaterThan(0);
+        const articleBorder = await eventsList
+          .locator("article")
+          .first()
+          .evaluate((el) => getComputedStyle(el).borderTopWidth);
+        expect(articleBorder).toBe("0px");
+
+        const recOpMain = page.locator(`.${walletCss.recOpMain}`).first();
+        const opMain = await recOpMain.evaluate((el) => {
+          const style = getComputedStyle(el);
+          const strong = el.querySelector("strong");
+          const firstSmall = el.querySelector("small");
+          return {
+            display: style.display,
+            gap: style.gap,
+            strongDisplay: strong ? getComputedStyle(strong).display : "",
+            strongWeight: strong ? Number(getComputedStyle(strong).fontWeight) : 0,
+            smallDisplay: firstSmall ? getComputedStyle(firstSmall).display : "",
+          };
+        });
+        expect(opMain.display).toBe("grid");
+        expect(opMain.gap).toBe("8px");
+        expect(opMain.strongDisplay).toBe("block");
+        expect(opMain.smallDisplay).toBe("block");
+        expect(opMain.strongWeight).toBeGreaterThanOrEqual(800);
+
+        const how = page.locator('[data-testid="reconciliation-how"]');
+        const howSummaryWeight = Number(
+          await how.locator("summary").evaluate((el) => getComputedStyle(el).fontWeight),
+        );
+        expect(howSummaryWeight).toBeGreaterThanOrEqual(700);
+        const recMoreBorder = await page
+          .locator(`.${walletCss.recMore}`)
+          .evaluate((el) => getComputedStyle(el).borderBottomWidth);
+        expect(recMoreBorder).toBe("1px");
+
+        const leadNoteBg = await how
+          .locator(`.${walletCss.recHowNote}`)
+          .first()
+          .evaluate((el) => getComputedStyle(el).backgroundColor);
+        expect(leadNoteBg).toBe(offsetBg);
+        const leadNoteWeight = Number(
+          await how
+            .locator(`.${walletCss.recHowNote}`)
+            .first()
+            .evaluate((el) => getComputedStyle(el).fontWeight),
+        );
+        expect(leadNoteWeight).toBeGreaterThanOrEqual(600);
         const formulaBg = await page
           .locator('[data-testid="reconciliation-formula"]')
           .evaluate((el) => getComputedStyle(el).backgroundColor);
+        expect(formulaBg).toBe(offsetBg);
 
-        expect(balanceBorder).not.toBe("");
-        expect(soft).toBeTruthy();
-        expect(formulaBg).toBe(soft);
+        const netRowBg = await page
+          .locator('[data-testid="reconciliation-net"] th, [data-testid="reconciliation-net"] td')
+          .first()
+          .evaluate((el) => getComputedStyle(el).backgroundColor);
+        expect(netRowBg).toBe(offsetBg);
+        expect(netRowBg).not.toBe(softBg);
 
-        const netCell = page.locator('[data-testid="settlement-1c-net"]').first();
-        expect(await netCell.count()).toBeGreaterThan(0);
-        expect(Number(await netCell.evaluate((el) => getComputedStyle(el).fontWeight))).toBeGreaterThanOrEqual(
-          600,
+        const eventsNode = await page.locator('[data-testid="reconciliation-events"]').evaluate(
+          (events) => {
+            const pagination = document.querySelector('[data-testid="reconciliation-pagination"]');
+            const howBlock = document.querySelector('[data-testid="reconciliation-how"]');
+            if (!pagination || !howBlock) return { eventsBeforePagination: false, paginationBeforeHow: false };
+            const eventsBeforePagination =
+              (events.compareDocumentPosition(pagination) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+            const paginationBeforeHow =
+              (pagination.compareDocumentPosition(howBlock) & Node.DOCUMENT_POSITION_FOLLOWING) !==
+              0;
+            return { eventsBeforePagination, paginationBeforeHow };
+          },
         );
+        expect(eventsNode.eventsBeforePagination).toBe(true);
+        expect(eventsNode.paginationBeforeHow).toBe(true);
 
+        if (vp.width === 390) {
+          const presetsWrap = page.locator(`.${walletCss.recPresets}`);
+          expect(await presetsWrap.evaluate((el) => getComputedStyle(el).flexWrap)).toBe("wrap");
+          expect(await presetsWrap.evaluate((el) => getComputedStyle(el).display)).toBe("flex");
+
+          const netCell = page.locator('[data-testid="settlement-1c-net"]').first();
+          const netMobile = await netCell.evaluate((el) => {
+            const style = getComputedStyle(el);
+            return {
+              marginTop: style.marginTop,
+              paddingTop: style.paddingTop,
+              borderTopWidth: style.borderTopWidth,
+            };
+          });
+          expect(Number.parseFloat(netMobile.marginTop)).toBeGreaterThanOrEqual(8);
+          expect(Number.parseFloat(netMobile.paddingTop)).toBeGreaterThanOrEqual(8);
+          expect(netMobile.borderTopWidth).toBe("1px");
+        }
+
+        await assertNoOverflow(page);
         await page.close();
       });
     }
