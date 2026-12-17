@@ -390,9 +390,10 @@ function selBar(s, shown) {
   const sel = (s.sel || []).filter((i) => shown.some((r) => r.id === i)), n = sel.length, arch = s.filter === "archive", bin = s.filter === "trash", all = shown.length && n === shown.length, dis = n ? "" : "disabled", del = btn(`${ic("trash-2")} Удалить`, "bulk-delete-ask", "danger", n ? 'data-testid="rt-bulk-delete"' : "disabled");
   return `<div class="rt-selbar" data-testid="rt-selbar"><label class="rt-selall"><input type="checkbox" ${all ? "checked" : ""} data-rt-action="sel-all"><span>Выбрано: <b>${n}</b> из ${shown.length}</span></label><div class="row">${bin ? btn("Восстановить", "bulk-undelete", "", n ? 'data-testid="rt-bulk-undelete"' : "disabled") + btn(`${ic("trash-2")} Удалить сейчас`, "bulk-purge-ask", "danger", n ? 'data-testid="rt-bulk-purge"' : "disabled") : arch ? btn("Вернуть из архива", "bulk-restore", "", dis) + del : btn(`${ic("archive")} Архивировать`, "bulk-archive", "", n ? 'data-testid="rt-bulk-archive"' : "disabled") + del}</div></div>`;
 }
+const draftLinks = (w) => (w.ext || []).filter((n) => wizHas(w, n)).length;
 function draftRow(w) {
-  const name = (w.nameTouched && w.name.trim()) || objName(w.obj), o = w.offer;
-  return `<div class="notice rt-note rt-draft" data-testid="rt-draft-row">${ic("file-pen-line")}<span><b>Черновик: ${esc(name)}</b> · не завершён${o ? ` · КП № ${esc(o.num)}, ${esc(OFFER_STATUS[o.status][0].toLowerCase())}` : ""}. Продолжите с шага «${esc(["Объект", "Расчёт", "Мои этапы", "Заказчик"][Math.max(0, Math.min(3, w.step - 1))])}».</span><span class="row">${btn("Продолжить", "draft-resume", "primary rt-btn-sm", 'data-testid="rt-draft-resume"')}${btn("Удалить черновик", "draft-del", "rt-btn-sm ghost", 'data-testid="rt-draft-del"')}</span></div>`;
+  const name = (w.nameTouched && w.name.trim()) || objName(w.obj), o = w.offer, ln = draftLinks(w);
+  return `<div class="notice rt-note rt-draft" data-testid="rt-draft-row">${ic("file-pen-line")}<span><b>Черновик: ${esc(name)}</b> · не завершён${o ? ` · КП № ${esc(o.num)}, ${esc(OFFER_STATUS[o.status][0].toLowerCase())}` : ""}${ln ? ` · ссылки мастерам: ${ln}` : ""}. Продолжите с шага «${esc(["Объект", "Расчёт", "Мои этапы", "Заказчик"][Math.max(0, Math.min(3, w.step - 1))])}».</span><span class="row">${btn("Продолжить", "draft-resume", "primary rt-btn-sm", 'data-testid="rt-draft-resume"')}${btn("Удалить черновик", "draft-del", "rt-btn-sm ghost", 'data-testid="rt-draft-del"')}</span></div>`;
 }
 function renderList(s) {
   if (!s.routes.length) return s.emp ? `<section class="panel stack" data-testid="rt-emp-empty"><h3>Поручений пока нет</h3><p class="muted">Когда ведущий поручит вам этап или работу, проект появится здесь.</p></section>` : `${s.draft ? draftRow(s.draft) : ""}${renderOnboarding()}`;
@@ -2465,7 +2466,7 @@ export function hydrateRoutes(config) {
     const parts = wizParts(w, name);
     config.openDialog(`Ссылка для мастера: ${name}`, `<div class="stack rt-dialog" data-testid="rt-wiz-link-dialog"><div class="notice rt-note">${ic("circle-check")}<span><b>${fresh ? "Поручено" : "Поручение"}:</b> ${esc(parts.join("; "))}.</span></div>
       ${linkShare(workerUrl({ id: wizPid(w) }, name), "rt-share-url", "share-copy", "demo:Ссылка уйдёт мастеру через Telegram или MAX.")}
-      <small>Мастер откроет ссылку без регистрации и увидит только свои задачи. Задачи появятся у него, когда вы создадите проект.</small>
+      <small>Мастер откроет ссылку без регистрации и увидит только свои задачи. Задачи появятся у него, когда вы создадите проект. Черновик сохранён в «Проектах».</small>
       <div class="rt-dialog-foot"><span></span><button type="button" class="btn primary" data-action="close-dialog" data-testid="rt-wiz-link-done">Готово</button></div></div>`);
   }
   /* После создания проекта: кому что поручено и ссылки для внешних мастеров — тот же блок копирования, что у ссылки для заказчика. */
@@ -2706,7 +2707,9 @@ export function hydrateRoutes(config) {
         const made = createRoute(s, config.key()); rerender(true); if (made.team.length) return handoutDialog(made); return say(`Проект «${made.name}» создан. ${made.customer ? "Отправьте заказчику ссылку. " : ""}План взят из расчёта, факт вносите в этапах по ходу работ.`); }
       case "offer-continue": { const w = s.wizard; s.draft = w; w.sub = null; w.step = 3; w.error = ""; return rerender(true); }
       case "draft-resume": { if (!s.draft) return null; s.top = "routes"; s.wizard = s.draft; s.view = "new"; return rerender(true); }
-      case "draft-del": { s.draft = null; return rerender(); }
+      case "draft-del": { const ln = s.draft ? draftLinks(s.draft) : 0; if (!ln) { s.draft = null; return rerender(); }
+        return config.openDialog("Удалить черновик?", `<div class="stack rt-dialog" data-testid="rt-draft-del-dialog"><p class="small">Ссылки мастерам (${ln}) перестанут открываться.</p><div class="rt-dialog-foot"><button type="button" class="btn" data-action="close-dialog">Нет, оставить</button>${btn(`${ic("trash-2")} Да, удалить`, "draft-del-yes", "danger", 'data-testid="rt-draft-del-yes"')}</div></div>`); }
+      case "draft-del-yes": { s.draft = null; config.closeDialog(); return rerender(); }
       case "offer-who-close": { s.wizard.sub = null; s.wizard.error = ""; return rerender("back"); }
       case "offer-who-go": { const w = s.wizard; w.error = "";
         if (w.custMode === "new" && !w.members.some((m) => m.name.trim()) && !(w.custKind === "org" && w.org.trim())) { w.error = "Укажите имя заказчика или выберите «Добавлю позже»."; return rerender(); }
@@ -3088,7 +3091,7 @@ export function hydrateRoutes(config) {
       f.querySelectorAll('input[name="wk"], input[name="wk2"]').forEach((x) => { if (x.checked) { if (who === ME) delete w.who[x.value]; else w.who[x.value] = who; } else if (x.name === "wk" && who !== ME && w.who[x.value] === who) delete w.who[x.value]; });
       w.ext = (w.ext || []).filter((x) => Object.values(w.who).includes(x));
       const parts = wizParts(w, who);
-      if (parts.length && (w.ext || []).includes(who)) { rerender(); wizLinkDialog(w, who, true); return null; }
+      if (parts.length && (w.ext || []).includes(who)) { s.draft = w; rerender(); wizLinkDialog(w, who, true); return null; }
       config.closeDialog(); rerender();
       return say(who === ME ? "Работы остаются за вами." : parts.length ? `${who}: ${parts.join("; ")}.` : `${who}: поручений нет.`);
     }
