@@ -482,3 +482,175 @@ export const DETAIL_FIXTURE_APP_B: RepairProjectDetailResponse = {
     ],
   },
 };
+
+const LEAD_MEMBER_ID = "cmxdibkpf0003215rx8uyizh3";
+const PAVEL_MEMBER_ID = "cmember-pavel-nesterov";
+const SEVER_MEMBER_ID = "cmember-sever-brigade";
+
+/** Навигатор для карты проекта (несколько L1). */
+export const NAVIGATOR_FIXTURE_ROUTE_MAP: RepairNavigatorRef = {
+  objectType: "apartment-new",
+  roomType: null,
+  stages: [
+    { id: "L1-0", title: "Диагностика", icon: "search", works: [] },
+    { id: "L1-7", title: "Инженерия", icon: "zap", works: [] },
+    { id: "L1-8", title: "Черновая отделка", icon: "paint-roller", works: [] },
+  ],
+};
+
+/** Проект с этапами me / mix / team для знаков «кто делает». */
+export const DETAIL_FIXTURE_OWN_SHARED: RepairProjectDetailResponse = {
+  viewer: DETAIL_FIXTURE_ACTIVE.viewer,
+  r: {
+    ...DETAIL_FIXTURE_ACTIVE.r,
+    id: "pr-own-shared",
+    state: "active",
+    stages: [
+      {
+        id: "st-own-me",
+        stageL1Id: "L1-0",
+        name: "Диагностика",
+        status: "done",
+        workIds: ["survey"],
+        sortOrder: 0,
+        startDate: "2026-11-01",
+        finishDate: "2026-11-10",
+        progress: 100,
+        tasks: [
+          taskBase({
+            id: "om1",
+            title: "Обмеры",
+            done: true,
+            skipped: false,
+            responsibleMemberId: LEAD_MEMBER_ID,
+            dueDate: null,
+            workId: "survey",
+          }),
+        ],
+      },
+      {
+        id: "st-own-mix",
+        stageL1Id: "L1-7",
+        name: "Инженерия",
+        status: "active",
+        workIds: ["electric"],
+        sortOrder: 1,
+        startDate: "2026-12-01",
+        finishDate: "2026-12-20",
+        progress: 40,
+        tasks: [
+          taskBase({
+            id: "om2",
+            title: "Розетки",
+            done: false,
+            skipped: false,
+            responsibleMemberId: LEAD_MEMBER_ID,
+            dueDate: null,
+            workId: "electric",
+          }),
+          taskBase({
+            id: "om3",
+            title: "Щит",
+            done: false,
+            skipped: false,
+            responsibleMemberId: PAVEL_MEMBER_ID,
+            dueDate: null,
+            workId: "electric",
+          }),
+        ],
+      },
+      {
+        id: "st-own-team",
+        stageL1Id: "L1-8",
+        name: "Черновая отделка",
+        status: "todo",
+        workIds: ["plaster"],
+        sortOrder: 2,
+        startDate: "2027-01-01",
+        finishDate: "2027-01-15",
+        progress: 0,
+        tasks: [
+          taskBase({
+            id: "om4",
+            title: "Штукатурка",
+            done: false,
+            skipped: false,
+            responsibleMemberId: SEVER_MEMBER_ID,
+            dueDate: null,
+            workId: "plaster",
+          }),
+          taskBase({
+            id: "om5",
+            title: "Стяжка",
+            done: false,
+            skipped: false,
+            responsibleMemberId: SEVER_MEMBER_ID,
+            dueDate: null,
+            workId: "plaster",
+          }),
+        ],
+      },
+    ],
+    members: [
+      {
+        id: LEAD_MEMBER_ID,
+        userId: "srvfixed",
+        role: "lead",
+        status: "active",
+        displayName: "Игорь Волков",
+      },
+      {
+        id: PAVEL_MEMBER_ID,
+        userId: "u-pavel",
+        role: "executor",
+        status: "active",
+        displayName: "Павел Нестеров",
+      },
+      {
+        id: SEVER_MEMBER_ID,
+        userId: null,
+        role: "executor",
+        status: "active",
+        displayName: "Андрей Ковалёв",
+      },
+    ],
+  },
+};
+
+/** Исполнитель в чужом проекте — без группы «Делают другие». */
+export const DETAIL_FIXTURE_OWN_EXECUTOR: RepairProjectDetailResponse = {
+  viewer: {
+    userId: "u-pavel",
+    memberId: PAVEL_MEMBER_ID,
+    role: "executor",
+    isLead: false,
+  },
+  r: {
+    ...DETAIL_FIXTURE_OWN_SHARED.r,
+    id: "pr-own-exec",
+    stages: [
+      {
+        id: "st-exec",
+        stageL1Id: "L1-7",
+        name: "Инженерия",
+        status: "active",
+        workIds: ["electric"],
+        sortOrder: 0,
+        startDate: "2026-12-01",
+        finishDate: "2026-12-20",
+        progress: 20,
+        tasks: [
+          taskBase({
+            id: "ex1",
+            title: "Щит",
+            done: false,
+            skipped: false,
+            responsibleMemberId: PAVEL_MEMBER_ID,
+            dueDate: null,
+            workId: "electric",
+          }),
+        ],
+      },
+    ],
+  },
+};

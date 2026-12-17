@@ -15,6 +15,7 @@ import { repairProjectStageProgressPercent } from "@/lib/repair-projects/repair-
 import { repairProjectStagePath } from "@/lib/repair-projects/routes";
 import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 import type { RepairProjectViewer } from "@/lib/repair-projects/detail-types";
+import { stageDelegatedWhoLine, stageForeign } from "@/lib/repair-projects/ownership";
 
 type Props = {
   r: RepairProjectRoute;
@@ -26,6 +27,8 @@ export function RepairProjectRouteNow({ r, viewer, navigator }: Props) {
   if (!r.stages.length || r.state === "done") return null;
   const cur = currentProjectStage(r.stages);
   if (!cur) return null;
+  const leadMemberId = r.members.find((m) => m.role === "lead")?.id ?? viewer.memberId;
+  const foreign = stageForeign(viewer, cur, leadMemberId ?? null);
   const idx = r.stages.indexOf(cur);
   const icon = navigatorStageIcon(navigator, cur.stageL1Id);
   const path = stagePathSteps(cur);
@@ -43,14 +46,25 @@ export function RepairProjectRouteNow({ r, viewer, navigator }: Props) {
         : null;
 
   return (
-    <section className="panel rt-now" data-testid="rt-now">
+    <section className={`panel rt-now${foreign ? " is-team" : ""}`} data-testid="rt-now">
       <span className="rt-now-ico">
         <RtIconByName name={icon} />
       </span>
       <div className="rt-now-main">
         <p className="rt-eyebrow">{routeNowEyebrow(cur, idx, r.stages.length)}</p>
         <h3>{cur.name}</h3>
-        {dateLine ? <small>{dateLine}</small> : null}
+        {foreign || dateLine ? (
+          <small>
+            {foreign ? (
+              <b data-testid="rt-now-who">
+                делает{" "}
+                {stageDelegatedWhoLine(cur, r.members, viewer.memberId, leadMemberId ?? null)}
+              </b>
+            ) : null}
+            {foreign && dateLine ? " · " : null}
+            {dateLine}
+          </small>
+        ) : null}
         <RepairProjectStagePath at={path.at} fillPercent={path.fillPercent} steps={path.steps} />
         <NowNext line={next} />
         {also.length ? (

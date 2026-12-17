@@ -2410,3 +2410,40 @@
 }
 .rt-rights-r .pill{justify-self:start}
 @media(max-width:700px){.rt-rr:has(.rt-selbox){padding-left:calc(var(--s4) + 24px + var(--s3))}.rt-selbox input{right:auto;left:var(--s4)}}
+
+/* Кто делает этап: я, я и другие, только другие
+   Мой цвет — основной цвет кабинета. Цвет других — отдельный синий (--team): им отмечено всё, что делаю не я.
+   В чужой области основной цвет заменяется на синий одним правилом, поэтому кнопки, полосы и значки менять по одному не нужно. */
+.rt-section,.rt-dialog{--team:#2558b0;--team-tint:#e6eefb;--on-team:#fff;--me:var(--accent);--me-tint:var(--tint)}
+[data-theme=dark] .rt-section,[data-theme=dark] .rt-dialog{--team:#8db6ff;--team-tint:#1e2b45;--on-team:#0e1c36}
+.rt-track li.is-own-team,.rt-stage.is-own-team,.rt-head.is-own-team,.rt-now.is-team,.rt-ownscope,.rt-viewonly{--accent:var(--team);--tint:var(--team-tint);--onaccent:var(--on-team)}
+.rt-ownscope{display:contents}
+.rt-own{display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px;max-width:100%;font-size:11px;font-weight:800;line-height:1.3}
+.rt-own b,.rt-own i{display:inline-flex;align-items:center;gap:4px;min-width:0;padding:2px 8px;border-radius:999px;font-style:normal;font-weight:800;overflow-wrap:anywhere}
+.rt-own svg{width:12px;height:12px;flex:none;color:inherit}
+.rt-own b{background:var(--me-tint);color:var(--me)}
+.rt-own i{background:var(--team-tint);color:var(--team);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--team) 35%,transparent)}
+.rt-own.is-mix b{border-radius:999px 4px 4px 999px}
+.rt-own.is-mix i{border-radius:4px 999px 999px 4px}
+.rt-own--swatch b,.rt-own--swatch i{padding:3px 6px}
+.rt-own-legend{list-style:none;display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5);margin:0;padding:0;font-size:var(--text-xs);color:var(--muted)}
+.rt-own-legend li{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.rt-own-legend b{color:var(--ink);font-weight:800}
+.rt-track .rt-own{justify-self:center;margin-top:4px}
+.rt-track li.is-own-team .rt-track-dot{border-style:dashed;border-color:color-mix(in srgb,var(--team) 60%,var(--line));color:var(--team)}
+.rt-track li.is-own-team.is-done .rt-track-dot{border-color:var(--good);color:var(--good)}
+.rt-track li.is-own-team.is-active .rt-track-dot,.rt-track li.is-own-team.is-review .rt-track-dot{border-style:solid;border-color:var(--team);color:var(--on-team)}
+.rt-track li.is-own-mix .rt-track-dot{box-shadow:0 0 0 3px var(--surface),0 0 0 5px color-mix(in srgb,var(--team) 70%,transparent)}
+.rt-track li.is-own-mix.is-active .rt-track-dot,.rt-track li.is-own-mix.is-review .rt-track-dot{animation:none}
+@media (max-width:760px){.rt-track .rt-own{justify-self:start;justify-content:flex-start}}
+.rt-list-h{display:flex;align-items:center;gap:var(--s2)}
+.rt-split .is-me{background:var(--me-tint);color:var(--me)}
+.rt-split .is-team{background:var(--team-tint);color:var(--team);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--team) 35%,transparent)}
+.rt-stage.is-own-team{border-color:color-mix(in srgb,var(--team) 55%,var(--line))}
+.rt-stage-meta .rt-own,.rt-head-meta .rt-own{justify-content:flex-start}
+.rt-head-meta [data-testid="rt-stage-who"]{flex-wrap:wrap}
+.rt-head.is-own-team{border-color:color-mix(in srgb,var(--team) 60%,var(--line))}
+.rt-ownscope>.panel,.rt-viewonly>.panel{border-color:color-mix(in srgb,var(--team) 40%,var(--line))}
+.rt-track .rt-own.is-mix{flex-direction:column;gap:2px}
+.rt-track .rt-own.is-mix b,.rt-track .rt-own.is-mix i{border-radius:999px}
+@media (max-width:760px){.rt-track .rt-own.is-mix{flex-direction:row;flex-wrap:wrap}}
