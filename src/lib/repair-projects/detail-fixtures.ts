@@ -505,6 +505,7 @@ export const DETAIL_FIXTURE_OWN_SHARED: RepairProjectDetailResponse = {
     ...DETAIL_FIXTURE_ACTIVE.r,
     id: "pr-own-shared",
     state: "active",
+    teamRights: { view: true, edit: false },
     stages: [
       {
         id: "st-own-me",
@@ -615,6 +616,48 @@ export const DETAIL_FIXTURE_OWN_SHARED: RepairProjectDetailResponse = {
       },
     ],
   },
+};
+
+/** Чужой этап L1-8 у ведущего: режим «только просмотр». */
+const FOREIGN_TEAM_STAGE = {
+  ...DETAIL_FIXTURE_OWN_SHARED.r.stages.find((s) => s.stageL1Id === "L1-8")!,
+  status: "active" as const,
+};
+
+export const DETAIL_FIXTURE_FOREIGN_VIEW: RepairProjectDetailResponse = {
+  viewer: DETAIL_FIXTURE_OWN_SHARED.viewer,
+  r: {
+    ...DETAIL_FIXTURE_OWN_SHARED.r,
+    id: "pr-foreign-view",
+    teamRights: { view: true, edit: false },
+    stages: [FOREIGN_TEAM_STAGE],
+  },
+};
+
+/** Чужой этап: изменения включены. */
+export const DETAIL_FIXTURE_FOREIGN_EDIT: RepairProjectDetailResponse = {
+  ...DETAIL_FIXTURE_FOREIGN_VIEW,
+  r: {
+    ...DETAIL_FIXTURE_FOREIGN_VIEW.r,
+    id: "pr-foreign-edit",
+    teamRights: { view: true, edit: true },
+  },
+};
+
+/** Чужой этап: просмотр отключён. */
+export const DETAIL_FIXTURE_FOREIGN_HIDDEN: RepairProjectDetailResponse = {
+  ...DETAIL_FIXTURE_FOREIGN_VIEW,
+  r: {
+    ...DETAIL_FIXTURE_FOREIGN_VIEW.r,
+    id: "pr-foreign-hidden",
+    teamRights: { view: false, edit: false },
+  },
+};
+
+export const NAVIGATOR_FIXTURE_FOREIGN_STAGE: RepairNavigatorRef = {
+  objectType: "apartment-new",
+  roomType: null,
+  stages: [{ id: "L1-8", title: "Черновая отделка", icon: "paint-roller", works: [] }],
 };
 
 /** Исполнитель в чужом проекте — без группы «Делают другие». */

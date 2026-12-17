@@ -11,6 +11,7 @@ import "@/components/repair-projects/repair-projects.global.css";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("@/lib/repair-projects/api", async (importOriginal) => {

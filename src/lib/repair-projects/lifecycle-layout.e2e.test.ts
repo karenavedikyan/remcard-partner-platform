@@ -201,7 +201,10 @@ describe("repair projects lifecycle layout", () => {
           renderToStaticMarkup(
             createElement(RepairProjectLifecycleRightsPanel, {
               downloadForWorkers: true,
+              teamRights: { view: true, edit: false },
               onToggleDownload: () => {},
+              onToggleTeamView: () => {},
+              onToggleTeamEdit: () => {},
             }),
           ) +
           `<section class="panel stack" data-testid="rt-journal"><h3>Журнал действий</h3>

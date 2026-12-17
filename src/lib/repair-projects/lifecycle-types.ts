@@ -28,7 +28,9 @@ export type PostRepairProjectExportBody = {
 };
 
 export type PatchRepairProjectRightsBody = {
-  downloadForWorkers: boolean;
+  downloadForWorkers?: boolean;
+  leadSeesTeamWork?: boolean;
+  leadEditsTeamWork?: boolean;
 };
 
 export type RepairProjectEventDto = {

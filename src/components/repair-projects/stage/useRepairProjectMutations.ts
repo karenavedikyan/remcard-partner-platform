@@ -57,12 +57,17 @@ function patchStageInData(
   };
 }
 
+type MutationOptions = {
+  onSuccessfulMutation?: () => void;
+};
+
 export function useRepairProjectMutations(
   projectId: string,
   stageRowId: string,
   data: RepairProjectDetailResponse | null,
   setData: (next: RepairProjectDetailResponse) => void,
   say: RepairProjectSay,
+  options?: MutationOptions,
 ) {
   const queueRef = useRef(Promise.resolve(true));
   const epochRef = useRef(0);
@@ -87,6 +92,7 @@ export function useRepairProjectMutations(
           if (epochRef.current === epoch) {
             setData(response);
             dataRef.current = response;
+            options?.onSuccessfulMutation?.();
           }
           return true;
         } catch (caught) {
@@ -105,7 +111,7 @@ export function useRepairProjectMutations(
       queueRef.current = work;
       return work;
     },
-    [say, setData],
+    [options, say, setData],
   );
 
   const patchTask = useCallback(

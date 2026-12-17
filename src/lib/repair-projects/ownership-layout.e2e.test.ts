@@ -165,13 +165,27 @@ describe("repair project ownership layout", () => {
             };
           });
 
-          const siblingGaps: number[] = [];
+          const stagelistAfter = (h: Element) => {
+            let sib: Element | null = h.nextElementSibling;
+            if (sib?.classList.contains("rt-list-sub")) sib = sib.nextElementSibling;
+            return sib?.classList.contains("rt-stagelist") ? sib : null;
+          };
+
+          const headingToListGaps: number[] = [];
+          let teamSubGaps: { headToSub: number; subToList: number } | null = null;
           for (const h of headings) {
-            const list = h.nextElementSibling;
-            if (!list?.classList.contains("rt-stagelist")) continue;
-            const hr = h.getBoundingClientRect();
-            const lr = list.getBoundingClientRect();
-            siblingGaps.push(lr.top - hr.bottom);
+            const next = h.nextElementSibling;
+            if (next?.classList.contains("rt-list-sub")) {
+              const list = next.nextElementSibling;
+              if (list?.classList.contains("rt-stagelist")) {
+                teamSubGaps = {
+                  headToSub: next.getBoundingClientRect().top - h.getBoundingClientRect().bottom,
+                  subToList: list.getBoundingClientRect().top - next.getBoundingClientRect().bottom,
+                };
+              }
+            } else if (next?.classList.contains("rt-stagelist")) {
+              headingToListGaps.push(next.getBoundingClientRect().top - h.getBoundingClientRect().bottom);
+            }
           }
 
           const teamStage = tabbody.querySelector(".rt-stage.is-team");
@@ -183,10 +197,15 @@ describe("repair project ownership layout", () => {
             : null;
 
           const parentChecks = headings.map((h) => {
-            const list = h.nextElementSibling;
+            const list = stagelistAfter(h);
+            const sub = h.nextElementSibling;
+            const teamSubOk =
+              h.getAttribute("data-testid") !== "rt-stages-team" ||
+              (sub?.classList.contains("rt-list-sub") && sub.parentElement === tabbody);
             return (
               h.parentElement === tabbody &&
-              list?.classList.contains("rt-stagelist") &&
+              teamSubOk &&
+              list != null &&
               list.parentElement === tabbody
             );
           });
@@ -197,7 +216,8 @@ describe("repair project ownership layout", () => {
             textSmPx,
             s3Px,
             s4Px,
-            siblingGaps,
+            headingToListGaps,
+            teamSubGaps,
             parentChecks,
             teamStageStyle,
           };
@@ -213,10 +233,13 @@ describe("repair project ownership layout", () => {
           expect(h.marginTop).toBe(metrics!.s3Px);
         }
 
-        expect(metrics!.siblingGaps).toHaveLength(3);
-        for (const gap of metrics!.siblingGaps) {
-          expect(Math.round(gap)).toBe(Math.round(parseFloat(metrics!.s4Px)));
+        expect(metrics!.headingToListGaps).toHaveLength(2);
+        expect(metrics!.teamSubGaps).not.toBeNull();
+        const gapS4 = Math.round(parseFloat(metrics!.s4Px));
+        for (const gap of metrics!.headingToListGaps) {
+          expect(Math.round(gap)).toBe(gapS4);
         }
+        expect(Math.round(metrics!.teamSubGaps!.subToList)).toBe(gapS4);
 
         expect(metrics!.teamStageStyle?.borderTopStyle).toBe("dashed");
         expect(metrics!.teamStageStyle?.backgroundColor).toBe("rgba(0, 0, 0, 0)");
