@@ -37,10 +37,31 @@ describe("wizard-assignment-logic", () => {
     expect(rows).toHaveLength(2);
     expect(rows).toEqual(
       expect.arrayContaining([
-        { workIds: ["w1", "w2"], partnerPublicId: "pp-1" },
-        { workIds: ["w3"], linkMaster: { displayName: "Сергей" } },
+        {
+          workIds: ["w1", "w2"],
+          partnerPublicId: "pp-1",
+          sees: { customer: true, amount: true },
+        },
+        {
+          workIds: ["w3"],
+          linkMaster: { displayName: "Сергей" },
+          sees: { customer: false, amount: false },
+        },
       ]),
     );
+  });
+
+  it("uses saved assigneeSees in create rows", () => {
+    const partner = {
+      kind: "partner" as const,
+      partnerPublicId: "pp-1",
+      name: "A",
+    };
+    const key = personKeyFromAssignee(partner);
+    const rows = buildWizardCreateAssignments(["w1"], { w1: partner }, {
+      [key]: { customer: false, amount: true },
+    });
+    expect(rows[0]?.sees).toEqual({ customer: false, amount: true });
   });
 
   it("stage who labels cover three cases from prototype", () => {

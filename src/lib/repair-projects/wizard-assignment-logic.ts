@@ -1,4 +1,6 @@
+import { seesDefault } from "@/lib/repair-projects/sees-logic";
 import { memberInitials } from "@/lib/repair-projects/team-logic";
+import type { RepairProjectMemberSees } from "@/lib/repair-projects/team-types";
 import { pluralRu } from "@/lib/repair-projects/format";
 import { workerLinkPublicUrl } from "@/lib/repair-projects/worker-link-flow";
 import type { RepairProjectWorkerLink } from "@/lib/repair-projects/worker-types";
@@ -75,6 +77,18 @@ export function pruneWorkAssignees(
   const next: Record<string, WizardWorkAssignee> = {};
   for (const [workId, value] of Object.entries(assignees)) {
     if (works.has(workId)) next[workId] = value;
+  }
+  return next;
+}
+
+export function pruneAssigneeSees(
+  assigneeSees: Record<string, RepairProjectMemberSees>,
+  assignees: Record<string, WizardWorkAssignee>,
+): Record<string, RepairProjectMemberSees> {
+  const keysInUse = new Set(Object.values(assignees).map((a) => personKeyFromAssignee(a)));
+  const next: Record<string, RepairProjectMemberSees> = {};
+  for (const [key, value] of Object.entries(assigneeSees)) {
+    if (keysInUse.has(key)) next[key] = value;
   }
   return next;
 }
@@ -162,6 +176,7 @@ export function wizDelegatedStageCount(
 export function buildWizardCreateAssignments(
   works: Iterable<string>,
   assignees: Record<string, WizardWorkAssignee>,
+  assigneeSees: Record<string, RepairProjectMemberSees> = {},
 ): CreateRepairProjectAssignment[] {
   const grouped = new Map<string, CreateRepairProjectAssignment>();
   for (const workId of works) {
@@ -170,10 +185,15 @@ export function buildWizardCreateAssignments(
     const key = personKeyFromAssignee(a);
     let row = grouped.get(key);
     if (!row) {
+      const sees = assigneeSees[key] ?? seesDefault(a.kind === "link");
       row =
         a.kind === "partner"
-          ? { workIds: [], partnerPublicId: a.partnerPublicId }
-          : { workIds: [], linkMaster: { displayName: a.displayName.trim() } };
+          ? { workIds: [], partnerPublicId: a.partnerPublicId, sees }
+          : {
+              workIds: [],
+              linkMaster: { displayName: a.displayName.trim() },
+              sees,
+            };
       grouped.set(key, row);
     }
     row.workIds.push(workId);

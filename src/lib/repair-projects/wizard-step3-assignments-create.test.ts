@@ -80,6 +80,10 @@ describe("wizard create with assignments", () => {
       electric: { kind: "partner", partnerPublicId: "pp-9", name: "Партнёр" },
       paint: { kind: "link", displayName: "Сергей" },
     };
+    state.assigneeSees = {
+      "p:pp-9": { customer: true, amount: true },
+      "l:сергей": { customer: false, amount: false },
+    };
     const result = await runWizardCreateFlow(
       state,
       calc,
@@ -97,8 +101,16 @@ describe("wizard create with assignments", () => {
       workIds: ["electric", "paint"],
       customer: expect.objectContaining({ mode: "existing" }),
       assignments: [
-        { workIds: ["electric"], partnerPublicId: "pp-9" },
-        { workIds: ["paint"], linkMaster: { displayName: "Сергей" } },
+        {
+          workIds: ["electric"],
+          partnerPublicId: "pp-9",
+          sees: { customer: true, amount: true },
+        },
+        {
+          workIds: ["paint"],
+          linkMaster: { displayName: "Сергей" },
+          sees: { customer: false, amount: false },
+        },
       ],
     });
     if (!result.ok) return;

@@ -111,24 +111,39 @@ describe("RepairProjectAssignDialog", () => {
 
   it("defaults sees from member row when switching who before manual edit", async () => {
     const user = userEvent.setup();
-    const inRem = { ...linkExecutor, id: "mem-in", access: "in_remcard" as const, name: "Пётр", sees: { customer: true, amount: false } };
+    const petr = {
+      ...linkExecutor,
+      id: "mem-in",
+      access: "in_remcard" as const,
+      name: "Пётр",
+      sees: { customer: true, amount: false },
+    };
+    const anna = {
+      ...linkExecutor,
+      id: "mem-anna",
+      access: "in_remcard" as const,
+      name: "Анна",
+      sees: { customer: false, amount: true },
+    };
     render(
       <RepairProjectAssignDialog
         {...baseProps}
-        executors={[inRem, linkExecutor]}
+        executors={[petr, anna]}
       />,
     );
     await user.click(screen.getByText("Пётр"));
-    const boxes = screen.getAllByRole("checkbox", { name: /Заказчик|Сумма/ });
+    let boxes = screen.getAllByRole("checkbox", { name: /Заказчик|Сумма/ });
     expect(boxes[0]).toBeChecked();
     expect(boxes[1]).not.toBeChecked();
-    await user.click(screen.getByText("Кристина"));
+    await user.click(screen.getByText("Анна"));
+    boxes = screen.getAllByRole("checkbox", { name: /Заказчик|Сумма/ });
     expect(boxes[0]).not.toBeChecked();
-    expect(boxes[1]).not.toBeChecked();
+    expect(boxes[1]).toBeChecked();
     await user.click(boxes[0]!);
     await user.click(screen.getByText("Пётр"));
+    boxes = screen.getAllByRole("checkbox", { name: /Заказчик|Сумма/ });
     expect(boxes[0]).toBeChecked();
-    expect(boxes[1]).not.toBeChecked();
+    expect(boxes[1]).toBeChecked();
   });
 
   it("sends sees in assign body for link master", async () => {

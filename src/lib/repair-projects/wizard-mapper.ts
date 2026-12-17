@@ -142,6 +142,7 @@ export function freshWizardState(): RepairWizardState {
     condDraft: { label: "", value: "", kind: "add-rub", err: "" },
     exclDraft: { text: "", err: "" },
     workAssignees: {},
+    assigneeSees: {},
   };
 }
 
@@ -678,7 +679,11 @@ export function buildCreatePayload(
   if (customer) body.customer = customer;
 
   if (hasWizardAssignments(state.workAssignees)) {
-    body.assignments = buildWizardCreateAssignments(works, state.workAssignees);
+    body.assignments = buildWizardCreateAssignments(
+      works,
+      state.workAssignees,
+      state.assigneeSees,
+    );
   }
 
   return body;

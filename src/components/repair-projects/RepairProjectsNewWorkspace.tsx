@@ -21,6 +21,7 @@ import { WizardHandoutDialog } from "@/components/repair-projects/wizard/WizardH
 import { WizardTeamLinkPreviewDialog } from "@/components/repair-projects/wizard/WizardTeamLinkPreviewDialog";
 import type { WizardTeamPerson } from "@/lib/repair-projects/wizard-assignment-logic";
 import {
+  pruneAssigneeSees,
   pruneWorkAssignees,
   wizPartsForPerson,
 } from "@/lib/repair-projects/wizard-assignment-logic";
@@ -562,11 +563,13 @@ export function RepairProjectsNewWorkspace(_props: Props) {
               onScopeChange={(scope) =>
                 setState((s) => {
                   const works = presetWorks({ ...s, scope }, navigator!, calc);
+                  const workAssignees = pruneWorkAssignees(s.workAssignees, works);
                   return {
                     ...s,
                     scope,
                     works,
-                    workAssignees: pruneWorkAssignees(s.workAssignees, works),
+                    workAssignees,
+                    assigneeSees: pruneAssigneeSees(s.assigneeSees, workAssignees),
                     error: "",
                   };
                 })
@@ -574,11 +577,13 @@ export function RepairProjectsNewWorkspace(_props: Props) {
               onKindChange={(kind) =>
                 setState((s) => {
                   const works = presetWorks({ ...s, kind }, navigator!, calc);
+                  const workAssignees = pruneWorkAssignees(s.workAssignees, works);
                   return {
                     ...s,
                     kind,
                     works,
-                    workAssignees: pruneWorkAssignees(s.workAssignees, works),
+                    workAssignees,
+                    assigneeSees: pruneAssigneeSees(s.assigneeSees, workAssignees),
                     error: "",
                   };
                 })
@@ -591,7 +596,13 @@ export function RepairProjectsNewWorkspace(_props: Props) {
                     base.delete(workId);
                     delete workAssignees[workId];
                   } else base.add(workId);
-                  return { ...s, works: base, workAssignees, error: "" };
+                  return {
+                    ...s,
+                    works: base,
+                    workAssignees,
+                    assigneeSees: pruneAssigneeSees(s.assigneeSees, workAssignees),
+                    error: "",
+                  };
                 })
               }
               onOpenWhoForStage={(stageId) =>
@@ -703,9 +714,15 @@ export function RepairProjectsNewWorkspace(_props: Props) {
           stages={stages}
           works={works}
           assignees={state.workAssignees}
+          assigneeSees={state.assigneeSees}
           onClose={() => setWhoDialogTarget(null)}
-          onSave={(workAssignees, opts) => {
-            setState((s) => ({ ...s, workAssignees, error: "" }));
+          onSave={(workAssignees, assigneeSees, opts) => {
+            setState((s) => ({
+              ...s,
+              workAssignees,
+              assigneeSees: pruneAssigneeSees(assigneeSees, workAssignees),
+              error: "",
+            }));
             if (!opts) return;
             if ("openLinkPreview" in opts) {
               setTeamLinkPreview({

@@ -6,6 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium, type Browser } from "playwright";
+import { RepairProjectSeesFieldset } from "@/components/repair-projects/team/RepairProjectSeesFieldset";
 import { WizardStepStages } from "@/components/repair-projects/wizard/WizardStepStages";
 import { freshWizardState } from "@/lib/repair-projects/wizard-mapper";
 import type {
@@ -151,6 +152,46 @@ describe("wizard step 3 assignment layout", () => {
           expect(layout!.whoTop).toBeGreaterThanOrEqual(layout!.worksBottom - 4);
         }
 
+        await page.close();
+      });
+    }
+  }
+
+  const wizWhoFormBody = renderToStaticMarkup(
+    createElement(
+      "form",
+      {
+        className: "stack rt-dialog rt-assign rt-wwho",
+        "data-testid": "rt-wiz-who-form",
+      },
+      createElement("fieldset", { className: "rt-assign-block" }, createElement("legend", null, "Кому")),
+      createElement("fieldset", { className: "rt-assign-block" }, createElement("legend", null, "Что поручаете")),
+      createElement(RepairProjectSeesFieldset, {
+        value: { customer: true, amount: false },
+        onChange: () => {},
+      }),
+      createElement("p", { className: "rt-assign-note" }, "Примечание"),
+    ),
+  );
+
+  for (const theme of ["light", "dark"] as const) {
+    for (const vp of VIEWPORTS) {
+      it(`wiz who dialog sees block ${vp.label}px ${theme}`, async () => {
+        const dir = mkdtempSync(path.join(tmpdir(), "rt-wiz-who-"));
+        const file = path.join(dir, `wiz-who-${vp.label}-${theme}.html`);
+        writeFileSync(file, buildHtml(wizWhoFormBody, theme), "utf8");
+        const page = await browser.newPage({ viewport: { width: vp.width, height: 900 } });
+        await page.goto(`file://${file}`);
+        expect(await page.getByTestId("rt-wiz-who-form").count()).toBe(1);
+        expect(await page.getByTestId("rt-sees").count()).toBe(1);
+        const metrics = await page.evaluate(() => ({
+          doc: document.documentElement.scrollWidth,
+          inner: window.innerWidth,
+        }));
+        expect(metrics.doc).toBeLessThanOrEqual(metrics.inner + 2);
+        const box = await page.getByTestId("rt-sees").boundingBox();
+        expect(box).toBeTruthy();
+        expect((box!.width ?? 0) + (box!.x ?? 0)).toBeLessThanOrEqual(vp.width + 2);
         await page.close();
       });
     }

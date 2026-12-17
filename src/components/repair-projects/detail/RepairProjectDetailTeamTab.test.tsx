@@ -323,6 +323,39 @@ describe("RepairProjectDetailTeamTab load", () => {
     expect(screen.queryByTestId("rt-exec-all")).toBeNull();
   });
 
+  it("hides sees line and access when executor row has no sees", () => {
+    const detail = teamLoadDetail(DETAIL_FIXTURE_ACTIVE.viewer);
+    const stripSees = <T extends { sees?: unknown }>(row: T) => {
+      const { sees: _s, ...rest } = row;
+      return rest;
+    };
+    const withoutSees: RepairProjectDetailResponse = {
+      ...detail,
+      r: {
+        ...detail.r,
+        team: {
+          ...detail.r.team!,
+          executors: detail.r.team!.executors.map(stripSees),
+          members: detail.r.team!.members.map((m) =>
+            m.id === execId ? stripSees(m) : m,
+          ),
+        },
+      },
+    };
+    render(
+      <RepairProjectDetailTeamTab
+        projectId="pr-team"
+        detail={withoutSees}
+        navigator={NAVIGATOR_FIXTURE_APP_B}
+        onDetailChange={() => {}}
+        onSay={() => {}}
+      />,
+    );
+    const execRow = screen.getAllByTestId("rt-exec")[1]!;
+    expect(within(execRow).queryByTestId("rt-exec-sees")).toBeNull();
+    expect(within(execRow).queryByTestId("rt-exec-sees-btn")).toBeNull();
+  });
+
   it("shows sees line and opens access dialog for lead", async () => {
     const user = userEvent.setup();
     const onDetailChange = vi.fn();

@@ -1,14 +1,16 @@
+import type { RepairProjectWhoRecipientChoice } from "@/components/repair-projects/team/RepairProjectWhoRecipientFieldset";
 import type {
   RepairProjectMemberSees,
   RepairProjectTeamMemberRow,
 } from "@/lib/repair-projects/team-types";
 
-export type SeesAssignRecipientChoice =
-  | { kind: "member"; memberId: string }
-  | { kind: "link" }
-  | { kind: "find" }
-  | { kind: "self" }
-  | { kind: "person"; personKey: string };
+export type SeesAssignRecipientChoice = RepairProjectWhoRecipientChoice;
+
+export type SeesRecipientContext = {
+  executors?: RepairProjectTeamMemberRow[];
+  savedByPersonKey?: Record<string, RepairProjectMemberSees>;
+  personIsExternalLink?: (personKey: string) => boolean;
+};
 
 const SEES_LABELS: Array<{ key: keyof RepairProjectMemberSees; text: string; textRu: string }> =
   [
@@ -20,9 +22,10 @@ export function seesDefault(byLink: boolean): RepairProjectMemberSees {
   return { customer: !byLink, amount: !byLink };
 }
 
-export function seesOfMember(member: Pick<RepairProjectTeamMemberRow, "sees" | "access">): RepairProjectMemberSees {
-  if (member.sees) return member.sees;
-  return seesDefault(member.access === "by_link");
+export function seesOfMember(
+  member: Pick<RepairProjectTeamMemberRow, "sees">,
+): RepairProjectMemberSees | undefined {
+  return member.sees ?? undefined;
 }
 
 export function seesText(sees: RepairProjectMemberSees): string {
@@ -38,18 +41,31 @@ export function seesFieldLabels(): Array<{ key: keyof RepairProjectMemberSees; l
   return SEES_LABELS.map(({ key, text }) => ({ key, label: text }));
 }
 
-export function seesForAssignRecipient(
+export function seesForRecipientChoice(
   who: SeesAssignRecipientChoice,
-  executors: RepairProjectTeamMemberRow[],
+  ctx: SeesRecipientContext = {},
 ): RepairProjectMemberSees | null {
   if (who.kind === "self") return null;
   if (who.kind === "link") return seesDefault(true);
   if (who.kind === "find") return seesDefault(false);
   if (who.kind === "member") {
-    const m = executors.find((x) => x.id === who.memberId);
-    return m ? seesOfMember(m) : seesDefault(false);
+    const m = ctx.executors?.find((x) => x.id === who.memberId);
+    return m?.sees ?? null;
+  }
+  if (who.kind === "person") {
+    const saved = ctx.savedByPersonKey?.[who.personKey];
+    if (saved) return saved;
+    return seesDefault(ctx.personIsExternalLink?.(who.personKey) ?? false);
   }
   return seesDefault(false);
+}
+
+/** @deprecated use seesForRecipientChoice */
+export function seesForAssignRecipient(
+  who: SeesAssignRecipientChoice,
+  executors: RepairProjectTeamMemberRow[],
+): RepairProjectMemberSees | null {
+  return seesForRecipientChoice(who, { executors });
 }
 
 export function viewerSeesCustomer(
