@@ -6,10 +6,10 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Мои задачи по ссылке · RemCard</title>
   <link rel="stylesheet" href="../kp/kp.css?v=1">
-  <link rel="stylesheet" href="project.css?v=1">
+  <link rel="stylesheet" href="project.css?v=2">
   <link rel="stylesheet" href="../prototype-numbering.css?v=192-pm1">
-  <script src="../prototype-numbering.js?v=228-team1" defer></script>
-  <script defer src="master.js?v=1"></script>
+  <script src="../prototype-numbering.js?v=229-emp1" defer></script>
+  <script defer src="master.js?v=3"></script>
 </head>
 <body>
   <header class="top wrap">
@@ -24,9 +24,11 @@
   </header>
   <main class="wrap" data-testid="pj-public">
     <div class="kp-demo" data-testid="pj-demo"><b>Демо: состояние ссылки</b>
-      <button type="button" data-state="work">Задачи в работе</button><button type="button" data-state="sent">Сдано ведущему</button><button type="button" data-state="revoked">Ссылка отозвана</button></div>
+      <button type="button" data-state="wait">До создания проекта</button><button type="button" data-state="work">Задачи в работе</button><button type="button" data-state="cab">Открыл с кабинетом</button><button type="button" data-state="sent">Сдано ведущему</button><button type="button" data-state="revoked">Ссылка отозвана</button></div>
+    <div class="kp-demo" data-testid="pj-demo-sees"><b>Демо: что открыл ведущий</b>
+      <button type="button" data-see="cust" aria-pressed="false">Заказчик и контакты</button><button type="button" data-see="sum" aria-pressed="false">Сумма за работу</button></div>
     <div id="pj-view"></div>
   </main>
-  <footer class="wrap kp-foot">Страница открыта по личной ссылке и скрыта от поиска. Вы видите только свои задачи в этом проекте. Суммы, фонд оплаты и данные заказчика вам не показываются. RemCard — сервис для учёта хода ремонта, не исполнитель и не сторона договора.</footer>
+  <footer class="wrap kp-foot">Страница открыта по личной ссылке и скрыта от поиска. Вы видите свои задачи в этом проекте и то, что открыл ведущий. RemCard — сервис для учёта хода ремонта, не исполнитель и не сторона договора.</footer>
 </body>
 </html>

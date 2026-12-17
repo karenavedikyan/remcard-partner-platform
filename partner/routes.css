@@ -1459,6 +1459,8 @@
 .rt-who-link{display:none}
 .rt-assign-block:has(input[value="__link"]:checked) .rt-who-link{display:flex;align-items:center;gap:var(--s2)}
 .rt-who-link svg{color:var(--accent)}
+/* «Что видит исполнитель» не нужен, когда работа остаётся за ведущим. */
+.rt-assign:has(input[name="who"][value="Я"]:checked) .rt-sees{display:none}
 .rt-assign .rt-who-link input{flex:1 1 auto;min-height:44px;border-color:var(--accent)}
 #role-dialog:has(.rt-assign){max-height:calc(100dvh - 32px)}
 .rt-assign-terms{gap:var(--s3);padding-top:var(--s3);border-top:1px solid var(--line)}

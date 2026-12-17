@@ -182,7 +182,7 @@ function seedRoutes() {
     id: "r2", name: "Дом 140 м² · пос. Северный", type: "house", area: 140, address: "Краснодар, пос. Северный, ул. Ягодная, 7", start: "01.12.2026", finish: "30.04.2027",
     lead: "Андрей Ковалёв", leadRole: "прораб", scope: "part", role: "Моя часть: Электрика", state: "active", consent: true, know: "remcard", incoming: { from: "Андрей Ковалёв" },
     customer: { kind: "org", title: "ООО «Светлый интерьер»", members: [{ name: "ООО «Светлый интерьер»", main: true, access: "В RemCard" }] },
-    received: 0, myPay: { sum: 58000, paid: 0 },
+    received: 0, myPay: { sum: 58000, paid: 0 }, mySees: { cust: true, sum: true },
     stages: [mkStage("L1-7", { status: "active", start: "08.12", finish: "25.12", works: ["electric"], hints: [{ id: "h4", step: "", text: "Кабель завозим через задние ворота: парадный въезд заказчик закрыл до конца отделки фасада.", to: "", by: "Андрей Ковалёв" }, { id: "h5", step: "", text: "Игорь, схему присылай мне до 11 декабря — согласую с заказчиком до закупки кабеля.", to: ME, by: "Андрей Ковалёв" }], tasks: [task("Сделать расчёт по электрике", ME, 0, "завтра"), task("Согласовать схему с прорабом", ME, 0, "11.12"), task("Завезти кабель", ME, 0, "14.12")] })],
     calcs: [mkCalc({ calc: "electrical", inputs: { area: 140, rooms: 6, level: "std" } })],
     team: [], files: [{ name: "Схема электрики, черновик.pdf", kind: "Проект", date: "06.12", show: false }],
@@ -242,10 +242,13 @@ const ownKinds = new Map();
 let ownNow = null;
 export function setRoutesOwnOnly(key, kinds) { if (kinds && kinds.length) ownKinds.set(key, [...kinds]); else ownKinds.delete(key); }
 const ownWizardKind = () => (!ownNow ? "foreman" : ownNow.includes("doors") ? "doors" : ownNow.includes("tiles") ? "tiler" : ownNow.includes("electrical") ? "electric" : ownNow.includes("plumbing") ? "plumber" : ownNow.some((x) => ["flooring", "painting", "ceilings", "finishing"].includes(x)) ? "finish" : "other");
+/* Сотрудник специалиста или компании: в «Проектах» только то, что ему поручил ведущий. Экран тот же, что у исполнителя с кабинетом;
+   своих проектов он не создаёт, расценок не ведёт. Что ему открыто в проекте, решает ведущий («Что видит исполнитель»). */
+const isEmp = (key) => String(key).split(":")[0] === "employee";
 function ws(key, empty) {
   ownNow = ownKinds.get(key) || null;
-  const k = `${key}:${empty ? "empty" : "demo"}${ownNow ? ":own" : ""}`;
-  if (!stores.has(k)) stores.set(k, { top: "routes", view: "list", filter: "all", routeId: null, tab: "overview", stageId: null, stageTab: "tasks", calcId: null, wizard: null, taskFilter: "mine", hintLib: [], hintLikes: {}, hintForm: null, routes: empty ? [] : ownNow ? seedRoutes().filter((r) => r.scope === "part") : seedRoutes(), rates: empty ? [] : seedRates() });
+  const k = `${key}:${empty ? "empty" : "demo"}${ownNow ? ":own" : ""}`, emp = isEmp(key);
+  if (!stores.has(k)) stores.set(k, { emp, top: "routes", view: "list", filter: "all", routeId: null, tab: "overview", stageId: null, stageTab: "tasks", calcId: null, wizard: null, taskFilter: "mine", hintLib: [], hintLikes: {}, hintForm: null, routes: empty ? [] : emp ? seedRoutes().filter((r) => r.lead !== ME).map((r) => ({ ...r, incoming: null })) : ownNow ? seedRoutes().filter((r) => r.scope === "part") : seedRoutes(), rates: empty || emp ? [] : seedRates() });
   return stores.get(k);
 }
 
@@ -337,7 +340,7 @@ const stat = (label, value, note = "") => `<div class="rt-stat"><small>${label}<
 const note = (text, icon = "info") => `<p class="notice rt-note">${ic(icon)}<span>${text}</span></p>`;
 function topTabs(s) {
   const tasks = allTasks(s).filter((t) => !t.done && t.who === ME).length, buys = buyGroups(s.routes.filter((r) => r.state !== "done" && !r.archived && !r.deleted)).reduce((a, g) => a + g.todo.length, 0);
-  return `<div class="tabs proc-tabs rt-top" role="tablist" data-testid="rt-top">${[["routes", "Проекты"], ...(s.routes.some((r) => r.lead === ME && !r.archived && !r.deleted) ? [["people", "Команда"]] : []), ["tasks", `Мои задачи${tasks ? ` · ${tasks}` : ""}`], ["buys", `Покупки${buys ? ` · ${buys}` : ""}`], ["rates", "Мои расценки"]].map(([k, l]) => `<button type="button" role="tab" aria-selected="${s.top === k}" class="${s.top === k ? "selected" : ""}" data-rt-action="top:${k}" data-testid="rt-top-${k}">${l}</button>`).join("")}</div>`;
+  return `<div class="tabs proc-tabs rt-top" role="tablist" data-testid="rt-top">${[["routes", "Проекты"], ...(s.routes.some((r) => r.lead === ME && !r.archived && !r.deleted) ? [["people", "Команда"]] : []), ["tasks", `Мои задачи${tasks ? ` · ${tasks}` : ""}`], ["buys", `Покупки${buys ? ` · ${buys}` : ""}`], ...(s.emp ? [] : [["rates", "Мои расценки"]])].map(([k, l]) => `<button type="button" role="tab" aria-selected="${s.top === k}" class="${s.top === k ? "selected" : ""}" data-rt-action="top:${k}" data-testid="rt-top-${k}">${l}</button>`).join("")}</div>`;
 }
 const allTasks = (s) => s.routes.filter((r) => r.state !== "done" && !r.archived && !r.deleted).flatMap((r) => r.stages.flatMap((st) => st.tasks.filter((t) => !t.nav || st.status !== "todo" || t.date).map((t) => ({ ...t, ref: t, route: r, stage: st }))));
 
@@ -392,19 +395,19 @@ function draftRow(w) {
   return `<div class="notice rt-note rt-draft" data-testid="rt-draft-row">${ic("file-pen-line")}<span><b>Черновик: ${esc(name)}</b> · не завершён${o ? ` · КП № ${esc(o.num)}, ${esc(OFFER_STATUS[o.status][0].toLowerCase())}` : ""}. Продолжите с шага «${esc(["Объект", "Расчёт", "Мои этапы", "Заказчик"][Math.max(0, Math.min(3, w.step - 1))])}».</span><span class="row">${btn("Продолжить", "draft-resume", "primary rt-btn-sm", 'data-testid="rt-draft-resume"')}${btn("Удалить черновик", "draft-del", "rt-btn-sm ghost", 'data-testid="rt-draft-del"')}</span></div>`;
 }
 function renderList(s) {
-  if (!s.routes.length) return `${s.draft ? draftRow(s.draft) : ""}${renderOnboarding()}`;
+  if (!s.routes.length) return s.emp ? `<section class="panel stack" data-testid="rt-emp-empty"><h3>Поручений пока нет</h3><p class="muted">Когда ведущий поручит вам этап или работу, проект появится здесь.</p></section>` : `${s.draft ? draftRow(s.draft) : ""}${renderOnboarding()}`;
   const myMove = (r) => r.state !== "done" && routeActions(r).some((x) => !x.wait);
   const live = s.routes.filter((r) => !r.archived && !r.deleted), arch = s.routes.filter((r) => r.archived && !r.deleted), bin = s.routes.filter((r) => r.deleted);
   const counts = { all: live.length, action: live.filter(myMove).length, active: live.filter((r) => r.state !== "done").length, done: live.filter((r) => r.state === "done").length, archive: arch.length, trash: bin.length };
   const shown = s.filter === "trash" ? bin : s.filter === "archive" ? arch : live.filter((r) => s.filter === "all" || (s.filter === "active" && r.state !== "done") || (s.filter === "action" && myMove(r)) || (s.filter === "done" && r.state === "done"));
-  return `${s.selMode || s.filter === "trash" || s.filter === "archive" ? "" : transferCards(s)}<div class="rt-toolbar rt-listbar"><div class="rt-chips" role="group" aria-label="Фильтр проектов">${[["all", "Все"], ["action", "Ваш ход"], ["active", "В работе"], ["done", "Сданы"], ["archive", "Архив"], ["trash", "Корзина"]].map(([k, l]) => `<button type="button" class="rt-chip" aria-pressed="${s.filter === k}" data-rt-action="filter:${k}">${l} <b>${counts[k]}</b></button>`).join("")}</div>
-    <div class="row">${s.filter === "trash" ? "" : btn(s.selMode ? `${ic("check")} Готово` : ic("pencil"), "sel-mode", s.selMode ? "rt-selmode is-on" : "icon", `data-testid="rt-sel-mode" aria-pressed="${!!s.selMode}" title="Выбрать проекты" aria-label="Выбрать проекты"`)}${s.filter === "trash" ? "" : btn(ic("upload"), "import-ask", "icon", 'data-testid="rt-import" title="Загрузить проект из файла" aria-label="Загрузить проект из файла"')}${btn(`${ic("plus")} Создать проект`, "new", "primary", 'data-testid="rt-new"')}</div></div>
+  return `${s.selMode || s.filter === "trash" || s.filter === "archive" ? "" : transferCards(s)}<div class="rt-toolbar rt-listbar"><div class="rt-chips" role="group" aria-label="Фильтр проектов">${[["all", "Все"], ["action", "Ваш ход"], ["active", "В работе"], ["done", "Сданы"], ...(s.emp ? [] : [["archive", "Архив"], ["trash", "Корзина"]])].map(([k, l]) => `<button type="button" class="rt-chip" aria-pressed="${s.filter === k}" data-rt-action="filter:${k}">${l} <b>${counts[k]}</b></button>`).join("")}</div>
+    ${s.emp ? "" : `<div class="row">${s.filter === "trash" ? "" : btn(s.selMode ? `${ic("check")} Готово` : ic("pencil"), "sel-mode", s.selMode ? "rt-selmode is-on" : "icon", `data-testid="rt-sel-mode" aria-pressed="${!!s.selMode}" title="Выбрать проекты" aria-label="Выбрать проекты"`)}${s.filter === "trash" ? "" : btn(ic("upload"), "import-ask", "icon", 'data-testid="rt-import" title="Загрузить проект из файла" aria-label="Загрузить проект из файла"')}${btn(`${ic("plus")} Создать проект`, "new", "primary", 'data-testid="rt-new"')}</div>`}</div>
   ${s.draft && !s.selMode && s.filter !== "trash" && s.filter !== "archive" ? draftRow(s.draft) : ""}
   ${s.selMode || s.filter === "trash" || s.filter === "archive" ? "" : live.filter((r) => r.incoming).map((r) => `<div class="notice rt-note rt-incoming" data-testid="rt-incoming-${r.id}">${ic("send")}<span><b>${esc(r.incoming.from)} передаёт вам проект «${esc(r.name)}».</b> Вы станете ведущим, когда примете его.</span>${btn("Посмотреть", `xfer-in:${r.id}`, "rt-btn-sm", 'data-testid="rt-incoming-open"')}</div>`).join("")}
   ${s.selMode || s.filter === "trash" ? selBar(s, shown) : ""}
   <div class="rt-list rt-list--rows" data-testid="rt-list">${(() => { const card = (r) => routeCard(r, s.selMode || s.filter === "trash" ? new Set(s.sel || []) : null), given = shown.filter(allGiven), mine = shown.filter((r) => !allGiven(r));
     return given.length ? `${mine.length ? `<h3 class="rt-list-h" data-testid="rt-list-mine">Делаю я · ${mine.length}</h3>${mine.map(card).join("")}` : ""}<h3 class="rt-list-h" data-testid="rt-list-team">Делают другие · ${given.length}</h3><p class="rt-list-sub">Вы создали проект и всё поручили. Здесь вы смотрите за ходом работ.</p>${given.map(card).join("")}` : shown.map(card).join(""); })() || '<p class="muted">${s.filter === "trash" ? "Корзина пуста. Удалённые проекты лежат здесь 7 дней, затем удаляются безвозвратно." : s.filter === "archive" ? "В архиве пока пусто. Архивные проекты не показываются в списках, задачах и покупках; их можно вернуть." : "В этом фильтре проектов нет."}</p>'}</div>
-  <p class="rt-listnote">В чужом проекте вы видите только свою часть.</p>`;
+  <p class="rt-listnote" data-testid="rt-listnote">${s.emp ? "Здесь проекты, в которых вам поручили этап или работу. Что вам открыто в проекте, решает ведущий." : "В чужом проекте вы видите только свою часть."}</p>`;
 }
 
 /* ───────── Расчёт «Весь ремонт» ─────────
@@ -605,7 +608,17 @@ const offerContacts = (s, key, o) => { const all = contactsOf(s, key); o.contact
 const contactCheck = (kind, v) => !v ? "Впишите контакт." : kind === "phone" && v.replace(/\D/g, "").length < 10 ? "В номере должно быть не меньше 10 цифр." : kind === "site" && !/^[^\s@]+\.[^\s@]{2,}$/.test(v.replace(/^https?:\/\//, "")) ? "Адрес сайта — например, site.ru." : kind === "mail" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? "Проверьте адрес почты." : "";
 /* «Кому поручить» — один список людей для мастера нового проекта и для «Поручить» в проекте. */
 const whoRow = (value, name, sub, o = {}) => `<label class="rt-who${o.alt ? " rt-who--alt" : ""}${o.cur ? " is-cur" : ""}" ${o.attrs || ""}><input type="radio" name="who" value="${esc(value)}" ${o.on ? "checked" : ""}${o.testid ? ` data-testid="${o.testid}"` : ""}><span class="rt-ava">${o.icon ? ic(o.icon) : esc(initials(name.replace(/[«»"]/g, "")))}</span><span class="rt-who-main"><strong>${esc(name)}</strong><small>${sub}</small></span></label>`;
-const whoLink = (on = false) => whoRow("__link", "Внешний мастер", "По ссылке, без регистрации", { alt: true, icon: "link", testid: "rt-who-link", on });
+/* Что видит исполнитель, решает тот, кто поручает. Один блок для «Поручить» в проекте, «Кто делает» в мастере и «Доступ» в «Команде».
+   Свои задачи и адрес объекта исполнитель видит всегда. По умолчанию человеку с кабинетом открыты заказчик и сумма, мастеру по ссылке — нет. */
+const SEES = [["cust", "Заказчик и контакты", "заказчика"], ["sum", "Сумма за работу", "сумму"]];
+const seesDefault = (link) => ({ cust: !link, sum: !link });
+const seesOf = (m) => m.sees || seesDefault(/ссылк/i.test(m.access || "") || !!m.ext);
+const seesAttr = (v) => `data-sees="${SEES.filter(([k]) => v[k]).map(([k]) => k).join(" ")}"`;
+const seesBlock = (v) => `<fieldset class="rt-assign-block rt-sees" data-testid="rt-sees"><legend>Что видит, кроме своих задач и адреса</legend><div class="rt-works">${SEES.map(([k, t]) => `<label class="rt-work"><input type="checkbox" name="see" value="${k}" ${v[k] ? "checked" : ""}><span>${t}</span></label>`).join("")}</div></fieldset>`;
+const seesRead = (f) => { const on = new Set(new FormData(f).getAll("see")); return Object.fromEntries(SEES.map(([k]) => [k, on.has(k)])); };
+const mySees = (r) => r.mySees || seesDefault(false);
+const seesText = (v) => { const a = SEES.filter(([k]) => v[k]).map((x) => x[2]); return a.length ? `Видит ${a.join(" и ")}` : "Видит только свои задачи и адрес"; };
+const whoLink = (on = false) => whoRow("__link", "Внешний мастер", "По ссылке, без регистрации", { alt: true, icon: "link", testid: "rt-who-link", on, attrs: seesAttr(seesDefault(true)) });
 const whoLinkName = () => `<label class="rt-who-link">${ic("link")}<input name="linkname" placeholder="Имя мастера — например, Сергей, плиточник" aria-label="Имя мастера" autocomplete="off"></label>`;
 const workerUrl = (r, name) => `https://remcard.ru/w/${r.id.toUpperCase()}-${(name || "M").replace(/[^A-Za-zА-Яа-я0-9]/g, "").toUpperCase().slice(0, 8)}-DEMO`;
 /* Команда нового проекта: w.who — работа → имя исполнителя; без записи работу делает сам ведущий. w.ext — внешние мастера (по ссылке). */
@@ -1384,7 +1397,7 @@ function createRoute(s, key) {
     address: addr ? `${city}, ${addr}` : `${city} · адрес не указан`,
     start: dt(w.start) || "не задано", finish: dt(w.finish) || `по расчёту ${durationRange(est.dmin, est.dmax)}`, lead: ME, scope: w.scope, role: w.scope === "whole" ? "Веду весь проект" : `Моя часть: ${kind.label === "Свой вариант" ? "выбранные работы" : stages.flatMap((x) => x.works.map((id2) => workById(id2).name)).slice(0, 2).join(", ")}`,
     state: "draft", know: knowOf(w), customer, received: 0, stages: stages.map((x) => mkStage(x.st.id, { works: x.works, resp: Object.fromEntries(x.works.filter((wk) => wizWho(w, wk) !== ME).map((wk) => [wk, wizWho(w, wk)])), tasks: navTasks(w.obj.objectType, x.st.id, x.works, (n) => wizWho(w, stepWork(n.id))) })), calcs: [],
-    team: wizPeople(s, key, w).map((m) => ({ m, parts: wizParts(w, m.name) })).filter((x) => x.parts.length).map(({ m, parts }) => ({ name: m.name, role: m.role[0].toUpperCase() + m.role.slice(1), part: parts.join("; "), access: m.staff ? "В RemCard" : "По ссылке, без регистрации", ...(m.staff ? { staff: true } : {}) })), files: [],
+    team: wizPeople(s, key, w).map((m) => ({ m, parts: wizParts(w, m.name) })).filter((x) => x.parts.length).map(({ m, parts }) => ({ name: m.name, role: m.role[0].toUpperCase() + m.role.slice(1), part: parts.join("; "), access: m.staff ? "В RemCard" : "По ссылке, без регистрации", sees: (w.sees && w.sees[m.name]) || seesDefault(!m.staff), ...(m.staff ? { staff: true } : {}) })), files: [],
   };
   r.stages.forEach((st) => { const steps = new Set(st.tasks.map((t) => t.step)); (s.hintLib || []).filter((h) => steps.has(h.step)).forEach((h) => st.hints.push({ id: id("h"), step: h.step, text: h.text, to: "", by: ME, saved: true, shared: h.shared })); });
   recoFor(w.obj, knowOf(w)).filter((x) => (w.reco || []).includes(x.id)).forEach((x) => { const st = r.stages.find((y) => y.tasks.some((t) => t.step === x.step)); if (!st) return;
@@ -1619,12 +1632,12 @@ function tabTeam(s, r) {
     : [{ name: `${r.lead}`, role: r.leadRole || "", part: "Ведёт проект, поручил вам часть", access: "В RemCard" }, { name: "Игорь Волков (вы)", role: "Электрик", part: r.role.replace("Моя часть: ", ""), access: "В RemCard", me: true }];
   const extra = leads(r) ? `<section class="panel stack" data-testid="rt-rights"><div class="row between"><h3>Права на проект</h3></div><div class="rt-rights"><div class="rt-rights-h"><span></span><b>Ведущий</b><b>Исполнитель</b><b>Заказчик</b></div>${rights.map(([n, a, b, c]) => `<div class="rt-rights-r"><span>${n}</span>${can(a)}${can(b)}${can(c)}</div>`).join("")}</div><div class="rt-row" data-testid="rt-dl-allow"><div class="rt-row-main"><strong>Исполнителям можно скачивать проект</strong><small>${r.allowDl ? "Разрешено: версия «Для заказчика» по их части. Отключить можно в любой момент." : "Запрещено: кнопка «Скачать проект» у исполнителей скрыта."}</small></div>${pill(r.allowDl ? "Разрешено" : "Запрещено", r.allowDl ? "good" : "")}${btn(r.allowDl ? "Запретить" : "Разрешить", `dl-allow:${r.id}`, "rt-btn-sm")}</div><div class="rt-row" data-testid="rt-team-view"><div class="rt-row-main"><strong>Вы видите работу исполнителей</strong><small>${r.hideTeam ? "Отключено: в порученных этапах видно только, кто делает и сколько выполнено." : "Включено: вы создали проект и открываете этапы тех, кого добавили, — задачи, фото, покупки и расходы."}</small></div>${pill(r.hideTeam ? "Отключено" : "Включено", r.hideTeam ? "" : "good")}${btn(r.hideTeam ? "Включить" : "Отключить", `team-view:${r.id}`, "rt-btn-sm", 'data-testid="rt-team-view-toggle"')}</div>${r.hideTeam ? "" : `<div class="rt-row" data-testid="rt-team-edit"><div class="rt-row-main"><strong>Вы можете менять этапы исполнителей</strong><small>${r.editTeam ? "Включено: вы меняете порученные этапы. О каждом изменении исполнитель получает уведомление." : "Выключено: порученные этапы открываются только для просмотра, случайно ничего не изменить."}</small></div>${pill(r.editTeam ? "Включено" : "Выключено", r.editTeam ? "good" : "")}${btn(r.editTeam ? "Выключить" : "Включить", `team-edit:${r.id}`, "rt-btn-sm", 'data-testid="rt-team-edit-toggle"')}</div>`}${note("Архивирует, удаляет и выгружает полную версию только ведущий проекта. Скачивание версии «Для заказчика» исполнителям разрешает и отзывает он же.")}</section>
   <section class="panel stack" data-testid="rt-journal"><div class="row between"><h3>Журнал действий</h3>${pill(`Записей: ${journal.length}`)}</div>${journal.map((j) => `<div class="rt-row"><div class="rt-row-main"><strong>${esc(j.text)}</strong><small>${esc(j.who)}</small></div><small>${j.at}</small></div>`).join("")}${note("Журнал хранится вместе с проектом и не редактируется. Видит только ведущий.")}</section>` : "";
-  return `<section class="panel stack"><div class="row between"><h3>Заказчик</h3>${c ? pill(custKind(c)) : ""}</div>${cust}
-    ${c && c.kind !== "person" ? note("Сторона заказчика одна. Доступ к проекту есть у всех её участников: они видят смету, ход работ и то, что отмечено «Показать заказчику».") : ""}</section>
+  return `${!leads(r) && !mySees(r).cust ? `<section class="panel stack" data-testid="rt-cust-closed"><h3>Заказчик</h3><p class="muted">Данные заказчика ведущий вам не открыл.</p></section>` : `<section class="panel stack"><div class="row between"><h3>Заказчик</h3>${c ? pill(custKind(c)) : ""}</div>${cust}
+    ${c && c.kind !== "person" ? note("Сторона заказчика одна. Доступ к проекту есть у всех её участников: они видят смету, ход работ и то, что отмечено «Показать заказчику».") : ""}</section>`}
   <section class="panel stack"><div class="row between"><h3>Исполнители и нагрузка</h3>${leads(r) && r.state !== "done" ? btn(`${ic("user-plus")} Поручить этап`, "assign", "primary rt-btn-sm", 'data-testid="rt-assign"') : ""}</div>
     ${execs.map((m, n) => { const items = m.me ? itemsOf([r], ME) : leads(r) ? itemsOf([r], m.name) : [];
-      return `<div class="rt-row rt-exec" data-testid="rt-exec"><div class="rt-row-main"><strong>${esc(m.name)}</strong><small>${esc(m.role)}${m.role ? " · " : ""}${esc(m.part)}</small></div>${pill(m.access, /В RemCard|Ведёт/.test(m.access) ? "good" : "")}${leads(r) && !m.me && /ссылк/i.test(m.access) ? `<button type="button" class="btn rt-btn-sm" data-rt-action="worker-link:${n - 1}" data-testid="rt-worker-link">${ic("link")} Ссылка мастеру</button>` : ""}${leads(r) && !m.me ? `<button type="button" class="btn rt-btn-sm" data-rt-action="reassign:${n - 1}">Сменить</button>` : ""}${items.length ? `<div class="rt-exec-load" data-testid="rt-exec-load">${loadBar(loadOf(items))}<div class="rt-exec-stages">${items.map(({ st }) => `<button type="button" class="rt-exec-stage is-${busy(st) ? "active" : st.status}" data-rt-action="goto:${r.id}:${st.id}">${ic(stageById(st.id).icon)}<span>${stageById(st.id).name}</span><small>${esc(stageStatus(r, st)[0])}</small></button>`).join("")}${leads(r) && !m.me ? `<button type="button" class="linkbtn rt-exec-all" data-rt-action="person:${esc(m.name)}" data-testid="rt-exec-all">Во всех проектах</button>` : ""}</div></div>` : ""}</div>`; }).join("")}
-    ${note(leads(r) ? "Каждый исполнитель видит только свою часть проекта и адрес объекта. Если сменить ответственного, этап увидит новый исполнитель, а прежний перестанет его видеть. Уже сделанное и начисленное в фонде оплаты остаётся в учёте." : "Вы видите заказчика, адрес и свою часть. Другие исполнители и их суммы вам не показываются.", "lock")}</section>
+      return `<div class="rt-row rt-exec" data-testid="rt-exec"><div class="rt-row-main"><strong>${esc(m.name)}</strong><small>${esc(m.role)}${m.role ? " · " : ""}${esc(m.part)}</small>${leads(r) && !m.me ? `<small data-testid="rt-exec-sees">${seesText(seesOf(m))}</small>` : ""}</div>${pill(m.access, /В RemCard|Ведёт/.test(m.access) ? "good" : "")}${leads(r) && !m.me && /ссылк/i.test(m.access) ? `<button type="button" class="btn rt-btn-sm" data-rt-action="worker-link:${n - 1}" data-testid="rt-worker-link">${ic("link")} Ссылка мастеру</button>` : ""}${leads(r) && !m.me ? `<button type="button" class="btn rt-btn-sm" data-rt-action="reassign:${n - 1}">Сменить</button><button type="button" class="btn rt-btn-sm" data-rt-action="sees:${n - 1}" data-testid="rt-exec-sees-btn">Доступ</button>` : ""}${items.length ? `<div class="rt-exec-load" data-testid="rt-exec-load">${loadBar(loadOf(items))}<div class="rt-exec-stages">${items.map(({ st }) => `<button type="button" class="rt-exec-stage is-${busy(st) ? "active" : st.status}" data-rt-action="goto:${r.id}:${st.id}">${ic(stageById(st.id).icon)}<span>${stageById(st.id).name}</span><small>${esc(stageStatus(r, st)[0])}</small></button>`).join("")}${leads(r) && !m.me ? `<button type="button" class="linkbtn rt-exec-all" data-rt-action="person:${esc(m.name)}" data-testid="rt-exec-all">Во всех проектах</button>` : ""}</div></div>` : ""}</div>`; }).join("")}
+    ${note(leads(r) ? "Каждый исполнитель видит свою часть проекта и адрес объекта. Что ещё ему открыть, решаете вы — кнопка «Доступ». Если сменить ответственного, этап увидит новый исполнитель, а прежний перестанет его видеть. Уже сделанное и начисленное в фонде оплаты остаётся в учёте." : `Что вам открыто в проекте, решает ведущий — ${esc(r.lead)}. Другие исполнители и их суммы вам не показываются.`, "lock")}</section>
   ${extra}
   <section class="panel stack" data-testid="rt-know-panel"><div class="row between"><h3>Подсказки и рекомендации</h3>${pill(knowRu(knowOf(r)))}</div>
     ${leads(r) ? `${knowPicker(knowOf(r), "team")}${note("Вы создали проект и решаете, что видит команда в подэтапах этапов. Ваши подсказки исполнителям показываются всегда. Выбор действует только в этом проекте.", "message-square-text")}` : note(`Источники выбрал ведущий проекта — ${esc(r.lead)}. В подэтапах этапа вы видите его указания${knowHas(knowOf(r), "peers") ? ", «Опыт специалистов»" : ""}${knowHas(knowOf(r), "remcard") ? " и подсказки RemCard" : ""}.`, "message-square-text")}</section>`;
@@ -1634,9 +1647,10 @@ function tabMoney(s, r) {
   const ops = r.stages.flatMap((st) => st.expenses.map((e) => ({ ...e, st })));
   const funds = r.stages.flatMap((st) => st.fund.map((f) => ({ f, st })));
   const lead = leads(r) && r.scope === "whole";
-  if (!leads(r)) { const mp = r.myPay || { sum: 0, paid: 0 }; return `<div class="rt-stats">${stat("Мой расчёт", total ? rub(total) : "—", "по моей части")}${stat("Назначено мне", mp.sum ? rub(mp.sum) : "—", mp.sum ? `внёс ${esc(r.lead)}` : "сумму вносит ведущий")}${stat("Получено мной", rub(mp.paid), mp.sum ? `осталось ${rub(Math.max(0, mp.sum - mp.paid))}` : "")}${stat("Мои расходы", rub(spent))}</div>
-  <section class="panel stack"><h3>Моя оплата</h3><div class="rt-row"><div class="rt-row-main"><strong>${stageById(r.stages[0].id).name} · ${esc(workNames(r.stages[0]).join(", "))}</strong><small>Сумму назначил ${esc(r.lead)}${r.leadRole ? `, ${esc(r.leadRole)}` : ""}</small></div><strong class="rt-sum">${mp.sum ? rub(mp.sum) : "—"}</strong>${pill(mp.paid >= mp.sum && mp.sum ? "Выплачено" : mp.paid ? "Выплачено частично" : "Не выплачено", mp.paid ? "good" : "")}</div>
-    <small>Вы видите только свою строку фонда оплаты. Суммы других исполнителей, общая смета и оплаты заказчика вам не показываются.</small></section>
+  if (!leads(r)) { const mp = r.myPay || { sum: 0, paid: 0 }; const open = mySees(r).sum;
+    return `<div class="rt-stats">${stat("Мой расчёт", total ? rub(total) : "—", "по моей части")}${open ? `${stat("Назначено мне", mp.sum ? rub(mp.sum) : "—", mp.sum ? `внёс ${esc(r.lead)}` : "сумму вносит ведущий")}${stat("Получено мной", rub(mp.paid), mp.sum ? `осталось ${rub(Math.max(0, mp.sum - mp.paid))}` : "")}` : ""}${stat("Мои расходы", rub(spent))}</div>
+  ${!open ? `<section class="panel stack" data-testid="rt-pay-closed"><h3>Моя оплата</h3><p class="muted">Сумму за работу ведущий вам не открыл.</p></section>` : `<section class="panel stack"><h3>Моя оплата</h3><div class="rt-row"><div class="rt-row-main"><strong>${stageById(r.stages[0].id).name} · ${esc(workNames(r.stages[0]).join(", "))}</strong><small>Сумму назначил ${esc(r.lead)}${r.leadRole ? `, ${esc(r.leadRole)}` : ""}</small></div><strong class="rt-sum">${mp.sum ? rub(mp.sum) : "—"}</strong>${pill(mp.paid >= mp.sum && mp.sum ? "Выплачено" : mp.paid ? "Выплачено частично" : "Не выплачено", mp.paid ? "good" : "")}</div>
+    <small>Вы видите только свою строку фонда оплаты. Суммы других исполнителей, общая смета и оплаты заказчика вам не показываются.</small></section>`}
   <section class="panel stack"><h3>Мои расходы</h3>${ops.length ? ops.map((e) => `<div class="rt-row"><div class="rt-row-main"><strong>${esc(e.title)}</strong><small>${stageById(e.st.id).name} · ${esc(e.date)}${e.bill ? " · чек приложен" : ""}</small></div><strong class="rt-sum">${rub(e.sum)}</strong></div>`).join("") : '<p class="muted">Расходы вносятся внутри этапа.</p>'}<small>Ваши расходы видит ${esc(r.lead)}. Что показать заказчику, решает он.</small></section>
   ${note("RemCard не принимает и не переводит деньги. Здесь только учёт: что назначено, что выплачено и что потрачено.")}`; }
   return `<div class="rt-stats">${stat(planName(r), routePlan(r) ? rub(routePlan(r)) : "—")}${stat("Получено от заказчика", rub(r.received), routePlan(r) ? `осталось ${rub(Math.max(0, routePlan(r) - r.received))}` : "")}${stat("Расходы", rub(spent))}${lead ? stat("Фонд оплаты мастерам", rub(fund), `выплачено ${rub(paid)}`) : ""}</div>
@@ -2351,7 +2365,7 @@ export function hydrateRoutes(config) {
     const tasksOf = (k) => (k === "*" ? st.tasks : st.tasks.filter((t) => t.step === k));
     const curFor = (k) => { const a = whoSet(tasksOf(k)); return a.length === 1 && a[0] !== ME ? a[0] : ""; };
     const keys = [...steps.map((g) => g.id), "*"], cur0 = curFor(sel);
-    const person = (m) => whoRow(m.name, m.name, `${m.staff ? whoSub(m) : `${esc(m.role)}${/ссылк/i.test(m.access) ? " · по ссылке" : /отправлено/i.test(m.access) ? " · приглашён" : ""}`}<i class="rt-who-cur"> · отвечает сейчас</i>`, { on: m.name === cur0, cur: cur0 === m.name, attrs: `data-rt-who-works="${esc(keys.filter((k) => curFor(k) === m.name).join(" "))}"` });
+    const person = (m) => whoRow(m.name, m.name, `${m.staff ? whoSub(m) : `${esc(m.role)}${/ссылк/i.test(m.access) ? " · по ссылке" : /отправлено/i.test(m.access) ? " · приглашён" : ""}`}<i class="rt-who-cur"> · отвечает сейчас</i>`, { on: m.name === cur0, cur: cur0 === m.name, attrs: `data-rt-who-works="${esc(keys.filter((k) => curFor(k) === m.name).join(" "))}" ${seesAttr(seesOf(m))}` });
     const staff = staffOf(s, config.key()).filter((m) => !r.team.some((x) => x.name === m.name)).map((m) => ({ name: m.name, role: m.role, staff: true }));
     config.openDialog(`Поручить: ${meta.name}`, `<form class="stack rt-dialog rt-assign" data-rt-form="assign:${st.id}" data-testid="rt-assign-form">
       ${steps.length ? `<fieldset class="rt-assign-block"><legend>Что поручаете</legend><div class="rt-works">${[...steps.map((g, k) => [g.id, `${k + 1}. ${g.l2.title}`]), ["*", "Весь этап"]].map(([k, t]) => `<label class="rt-work"><input type="radio" name="work" value="${k}" data-rt-assign-work ${k === sel ? "checked data-coop-autofocus" : ""}><span>${esc(t)}</span></label>`).join("")}</div></fieldset>
@@ -2359,12 +2373,13 @@ export function hydrateRoutes(config) {
       <fieldset class="rt-assign-block"><legend>Кому</legend><div class="rt-who-list" data-rt-who-list data-work="${sel}">
         ${[...r.team, ...staff].map(person).join("")}
         ${whoLink()}
-        ${whoRow("__find", "Найти партнёра", "Поиск по партнёрам RemCard", { alt: true, icon: "search", testid: "rt-who-find" })}
+        ${whoRow("__find", "Найти партнёра", "Поиск по партнёрам RemCard", { alt: true, icon: "search", testid: "rt-who-find", attrs: seesAttr(seesDefault(false)) })}
       </div>
       ${whoLinkName()}</fieldset>
       <div class="rt-form rt-assign-terms"><label class="field">Срок<input type="date" name="due"></label>
       ${leads(r) && r.scope === "whole" ? `<label class="field">Сумма в фонд оплаты, ₽<input name="sum" inputmode="numeric" placeholder="Можно внести позже"></label>` : ""}</div>
-      <p class="rt-assign-note">${ic("lock")}<span>Исполнитель увидит только свои задачи, адрес объекта и заказчика. Задачи без галочки останутся у прежнего ответственного.</span></p>
+      ${seesBlock(seesOf(r.team.find((m) => m.name === cur0) || {}))}
+      <p class="rt-assign-note">${ic("lock")}<span>Задачи без галочки останутся у прежнего ответственного. Что видит исполнитель, можно изменить позже: «Команда» → «Доступ».</span></p>
       <div class="rt-dialog-foot"><button type="button" class="btn" data-action="close-dialog">Отмена</button><button type="submit" class="btn primary" data-testid="rt-assign-save">${ic("user-check")} Поручить</button></div>
     </form>`);
   }
@@ -2416,9 +2431,16 @@ export function hydrateRoutes(config) {
   }
   function workerLinkDialog(r, name, fresh = false) {
     const url = workerUrl(r, name);
-    config.openDialog(`Ссылка для мастера: ${name}`, `<div class="stack rt-dialog" data-testid="rt-worker-link-dialog">${fresh ? `<div class="notice rt-note">${ic("circle-check")}<span><b>Задачи поручены.</b> Отправьте ссылку мастеру — без неё он не попадёт в проект.</span></div>` : ""}<p class="small">Мастер откроет ссылку без регистрации: увидит только свои задачи, сможет отмечать выполнение, прикладывать фото и сообщить вам о готовности.</p>
+    config.openDialog(`Ссылка для мастера: ${name}`, `<div class="stack rt-dialog" data-testid="rt-worker-link-dialog">${fresh ? `<div class="notice rt-note">${ic("circle-check")}<span><b>Задачи поручены.</b> Отправьте ссылку мастеру — без неё он не попадёт в проект.</span></div>` : ""}<p class="small">Мастер откроет ссылку без регистрации: увидит свои задачи и то, что вы открыли, сможет отмечать выполнение, прикладывать фото и сообщить вам о готовности.</p>
       ${linkShare(url, "rt-share-url", "share-copy", "demo:Ссылка уйдёт мастеру через Telegram или MAX.", "demo:Откроется письмо со ссылкой для мастера.")}
       <small>Ссылку всегда можно найти в проекте: «Команда» → «Ссылка мастеру». Тот же блок копирования и мессенджеров, что у ссылки для заказчика.</small></div>`);
+  }
+  /* «Команда» → «Доступ»: тот же блок «Что видит исполнитель», что в окне «Поручить». */
+  function seesDialog(r, k) {
+    const m = r.team[k]; if (!m) return null;
+    return config.openDialog(`Доступ: ${m.name}`, `<form class="stack rt-dialog rt-assign" data-rt-form="sees:${k}" data-testid="rt-sees-form">${seesBlock(seesOf(m))}
+      <p class="rt-assign-note">${ic("lock")}<span>Действует только в этом проекте${/ссылк/i.test(m.access) ? ", в том числе на странице по ссылке" : ""}.</span></p>
+      <div class="rt-dialog-foot"><button type="button" class="btn" data-action="close-dialog">Отмена</button><button type="submit" class="btn primary" data-testid="rt-sees-save">Сохранить</button></div></form>`);
   }
   /* Распределение в мастере нового проекта. Открывается от этапа («Кто делает») или от человека («Команда проекта»). */
   function wizWhoDialog(s, w, stId, who) {
@@ -2429,10 +2451,11 @@ export function hydrateRoutes(config) {
     config.openDialog(here ? `Кто делает: ${here.st.name}` : sel === "__link" ? "Внешний мастер" : `Что поручить: ${sel}`, `<form class="stack rt-dialog rt-assign rt-wwho" data-rt-form="wiz-who:${here ? here.st.id : ""}" data-testid="rt-wiz-who-form">
       <fieldset class="rt-assign-block"><legend>Кому</legend><div class="rt-who-list" data-rt-who-list>
         ${here ? whoRow(ME, "Я сам", "Работа остаётся за вами", { on: sel === ME, icon: "user", testid: "rt-who-me" }) : ""}
-        ${people.map((m) => whoRow(m.name, m.name, whoSub(m), { on: m.name === sel, attrs: m.ext ? "data-ext" : "" })).join("")}
+        ${people.map((m) => whoRow(m.name, m.name, whoSub(m), { on: m.name === sel, attrs: `${m.ext ? "data-ext " : ""}${seesAttr((w.sees && w.sees[m.name]) || seesDefault(!!m.ext))}` })).join("")}
         ${whoLink(sel === "__link")}
       </div>${whoLinkName()}</fieldset>
       <fieldset class="rt-assign-block"><legend>Что поручаете</legend>${here ? `${group(here, "wk", () => true)}${rest.length ? `<details class="rt-wwho-more" data-testid="rt-wwho-more"><summary>${ic("plus")} Ещё этапы этому же исполнителю</summary>${rest.map((g) => group(g, "wk2", () => false)).join("")}</details>` : ""}` : stages.map((g) => group(g, "wk", (x) => sel !== "__link" && wizWho(w, x.id) === sel)).join("")}</fieldset>
+      ${seesBlock(sel === "__link" ? seesDefault(true) : (w.sees && w.sees[sel]) || seesDefault((w.ext || []).includes(sel)))}
       <p class="rt-assign-note">${ic("send")}<span>Сотруднику поручение придёт в кабинет. Для внешнего мастера сразу появится ссылка — её можно скопировать или отправить.</span></p>
       <div class="rt-dialog-foot"><button type="button" class="btn" data-action="close-dialog">Отмена</button><button type="submit" class="btn primary" data-testid="rt-wiz-who-save">${ic("user-check")} <span class="rt-wwho-go">Поручить</span><span class="rt-wwho-golink">Поручить и получить ссылку</span></button></div>
     </form>`);
@@ -2450,7 +2473,7 @@ export function hydrateRoutes(config) {
     const ext = (m) => /ссылк/i.test(m.access), links = r.team.filter(ext).length;
     config.openDialog(links ? "Проект создан. Отправьте ссылки мастерам" : "Проект создан. Поручения отправлены", `<div class="stack rt-dialog rt-handout" data-testid="rt-handout">
       ${r.team.map((m, k) => `<div class="rt-handout-row" data-testid="rt-handout-row"><div class="rt-wteam-row is-on"><span class="rt-ava">${esc(initials(m.name))}</span><div class="rt-row-main"><strong>${esc(m.name)}</strong><small class="rt-wteam-parts">${esc(m.part)}</small></div>${ext(m) ? "" : pill("Поручение в кабинете", "good")}</div>${ext(m) ? linkShare(workerUrl(r, m.name), `rt-wl-${k}`, `share-copy:rt-wl-${k}`, "demo:Ссылка уйдёт мастеру через Telegram или MAX.") : ""}</div>`).join("")}
-      <small>${links ? "По ссылке мастер увидит только свои задачи — без регистрации. " : ""}Поручения и ссылки всегда есть в проекте: вкладка «Команда».</small>
+      <small>${links ? "По ссылке мастер увидит свои задачи и то, что вы открыли, — без регистрации. " : ""}Поручения и ссылки всегда есть в проекте: вкладка «Команда».</small>
       <div class="rt-dialog-foot"><span></span><button type="button" class="btn primary" data-action="close-dialog" data-testid="rt-handout-done">Готово</button></div></div>`);
   }
   function workAddDialog(r, st, parent = "") {
@@ -2769,6 +2792,7 @@ export function hydrateRoutes(config) {
       case "assign": return assignDialog(s, r, a || s.stageId, b, c);
       case "assign-all": { const box = el.closest(".rt-atasks"), list = [...box.querySelectorAll('input[name="t"]')], on = list.some((x) => !x.checked); list.forEach((x) => { x.checked = on; }); el.textContent = on ? "Снять все" : "Выбрать все"; return null; }
       case "work-add": return workAddDialog(r, r.stages.find((x) => x.id === a), b || "");
+      case "sees": return seesDialog(r, +a);
       case "reassign": { const m = r.team[+a]; const st = currentStage(r); return m ? assignDialog(s, r, st.id) : null; }
       case "stage-start": { const st = stageOf(s, r); st.status = "active"; if (r.state !== "active") r.state = "active"; rerender(); return say("Этап начат. Заказчик видит, что работы идут."); }
       case "stage-submit": return submitDialog(r, stageOf(s, r));
@@ -2832,7 +2856,8 @@ export function hydrateRoutes(config) {
     if (!active() || !t.closest?.('[data-testid="routes-section"], [data-rt-scope], .rt-dialog')) return;
     if ("rtImportFile" in (t.dataset || {})) { const f = t.files?.[0], d = t.closest(".rt-dialog"); const n = d?.querySelector("[data-rt-import-name]"); if (n) n.textContent = f ? `${f.name} · ${Math.max(1, Math.round(f.size / 1024))} КБ` : "Версия «Полная», до 50 МБ"; const b = d?.querySelector('[data-testid="rt-import-yes"]'); if (b) b.disabled = !f; return; }
     if ("rtAssignWork" in (t.dataset || {})) { t.form?.querySelectorAll("[data-rt-who-works]").forEach((x) => x.classList.toggle("is-cur", x.dataset.rtWhoWorks.split(" ").includes(t.value))); t.form?.querySelectorAll("[data-rt-assign-tasks] [data-step]").forEach((x) => { x.hidden = x.dataset.step !== t.value; }); return; }
-    if (t.name === "who" && t.closest(".rt-assign")) { t.closest("[data-rt-who-list]")?.classList.remove("is-err"); if (t.value === "__link") t.form.querySelector('[name="linkname"]')?.focus({ preventScroll: true }); return; }
+    if (t.name === "see" && t.closest(".rt-sees")) { t.form.dataset.seesTouched = "1"; return; }
+    if (t.name === "who" && t.closest(".rt-assign")) { t.closest("[data-rt-who-list]")?.classList.remove("is-err"); if (!t.form.dataset.seesTouched) { const on = (t.closest("label")?.dataset.sees || "").split(" "); t.form.querySelectorAll('input[name="see"]').forEach((x) => { x.checked = on.includes(x.value); }); } if (t.value === "__link") t.form.querySelector('[name="linkname"]')?.focus({ preventScroll: true }); return; }
     const s = cur(), r = routeOf(s), w = s.wizard;
     if (t.dataset.rtTf) { s[t.dataset.rtTf] = t.value; return rerender(); }
     if (t.dataset.rtField && w) {
@@ -3058,6 +3083,7 @@ export function hydrateRoutes(config) {
       if (d.who === "__link" && wizPeople(s, config.key(), w).some((m) => m.name.toLowerCase() === nm.toLowerCase())) { f.querySelector('[name="linkname"]')?.focus(); return say("Такой человек уже есть в списке. Выберите его выше или назовите иначе."); }
       if (!on.size && (stId || d.who === "__link")) return say("Отметьте, что поручаете.");
       const who = d.who === "__link" ? nm : d.who; w.who = w.who || {};
+      if (who !== ME) (w.sees = w.sees || {})[who] = seesRead(f);
       if (d.who === "__link") (w.ext = w.ext || []).push(nm);
       f.querySelectorAll('input[name="wk"], input[name="wk2"]').forEach((x) => { if (x.checked) { if (who === ME) delete w.who[x.value]; else w.who[x.value] = who; } else if (x.name === "wk" && who !== ME && w.who[x.value] === who) delete w.who[x.value]; });
       w.ext = (w.ext || []).filter((x) => Object.values(w.who).includes(x));
@@ -3066,6 +3092,7 @@ export function hydrateRoutes(config) {
       config.closeDialog(); rerender();
       return say(who === ME ? "Работы остаются за вами." : parts.length ? `${who}: ${parts.join("; ")}.` : `${who}: поручений нет.`);
     }
+    if (kind.startsWith("sees:")) { const m = r.team[+kind.split(":")[1]]; if (!m) return config.closeDialog(); m.sees = seesRead(f); config.closeDialog(); rerender(); return say(`${m.name}: ${seesText(m.sees).toLowerCase()}.`); }
     if (kind.startsWith("assign:")) {
       const target = r.stages.find((x) => x.id === kind.split(":")[1]);
       if (!d.who) { f.querySelector("[data-rt-who-list]")?.classList.add("is-err"); f.querySelector('input[name="who"]')?.focus(); return say("Выберите, кому поручаете."); }
@@ -3081,11 +3108,12 @@ export function hydrateRoutes(config) {
       target.works.forEach((wk) => { const a = whoSet(workTasks(target, wk)); if (whole || a.length === 1) target.resp[wk] = whole ? who : a[0]; });
       const part = `${stageById(target.id).name} · ${what}${partly ? ", часть задач" : ""}`;
       const m = r.team.find((x) => x.name === who);
-      if (m) { if (!m.part.includes(part)) m.part = `${m.part}; ${part}`; } else { const sm = d.to === "link" ? null : staffOf(s, config.key()).find((x) => x.name === who); r.team.push({ name: who, role: sm ? sm.role[0].toUpperCase() + sm.role.slice(1) : "Мастер", part, access: sm ? "В RemCard" : d.to === "link" ? "По ссылке, без регистрации" : "Приглашение отправлено", ...(sm ? { staff: true } : {}) }); }
+      const sees = seesRead(f);
+      if (m) { if (!m.part.includes(part)) m.part = `${m.part}; ${part}`; m.sees = sees; } else { const sm = d.to === "link" ? null : staffOf(s, config.key()).find((x) => x.name === who); r.team.push({ name: who, role: sm ? sm.role[0].toUpperCase() + sm.role.slice(1) : "Мастер", part, access: sm ? "В RemCard" : d.to === "link" ? "По ссылке, без регистрации" : "Приглашение отправлено", sees, ...(sm ? { staff: true } : {}) }); }
       if (n(d.sum)) target.fund.push({ id: id("f"), work: whole ? stageById(target.id).name : what, who, sum: n(d.sum), paid: 0 });
       config.closeDialog(); rerender();
       if (d.to === "link") { workerLinkDialog(r, who, true); return null; }
-      return say(`Поручено: ${who} — ${whole ? "весь этап" : `подэтап «${what}»`}, ${picked.length} ${plural(picked.length, "задача", "задачи", "задач")}${partly ? ` из ${openIn.length}` : ""}. Исполнитель видит только свои задачи.`);
+      return say(`Поручено: ${who} — ${whole ? "весь этап" : `подэтап «${what}»`}, ${picked.length} ${plural(picked.length, "задача", "задачи", "задач")}${partly ? ` из ${openIn.length}` : ""}. ${seesText(sees)}.`);
     }
   });
 }

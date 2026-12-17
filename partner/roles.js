@@ -59,9 +59,11 @@ import { cabSpecOf, cabSetSpec, cabParamId, cabInfo, cabNav, cabSpecControl, cab
 import { renderCareSection, careHomeTeaser, hydrateCareServices } from "./care-services.js?v=care2";
 import { renderProcurementSection, procurementHomeTeaser, hydrateProcurement } from "./procurement.js?v=proc5";
 import { renderProductCatalog, hydrateProductCatalog } from "./product-catalog.js?v=sa15";
-import { renderRoutes, hydrateRoutes, routesHomeToday, routesHome, routesHomeHello, routesHomeDay, routesClientBlock, primeRoutesView, renderDoorRates, setRoutesOwnOnly, routesHubTargets, routesHubStage, routesHubAdd, routesHubStageInfo, routesHubWizard, routesHubWizardNew, routesHubWizardOpen } from "./routes.js?v=rt71";
+import { renderRoutes, hydrateRoutes, routesHomeToday, routesHome, routesHomeHello, routesHomeDay, routesClientBlock, primeRoutesView, renderDoorRates, setRoutesOwnOnly, routesHubTargets, routesHubStage, routesHubAdd, routesHubStageInfo, routesHubWizard, routesHubWizardNew, routesHubWizardOpen } from "./routes.js?v=rt72";
 import { renderCalcHub, hydrateCalcHub, primeCalcHub } from "./calc-hub.js?v=ch23";
 const routesRoleOn = () => ["specialist", "company"].includes(i.role);
+/* Сотрудник специалиста или ремонтной компании видит в «Проектах» то, что ему поручил ведущий (стр. 229). Своих проектов не создаёт. */
+const routesEmpOn = () => i.role === "employee" && i.invite === "valid" && ["specialist", "company"].includes(employeeEmployerRole() || Y);
 import { renderOrders, hydrateOrders, ordersOn, ordersAsking, ordersAtHome, setOrdersMode, ordersModeIds, ordersProfileCard, ordersTitle, ordersMuted, primeOrdersView, primeOrdersPipe, saveQuoteFromCalc, resetOrdersHome, installOn, primeInstall, installHomeTeaser, installProfileCard, installWalletLines, installWalletConfirm, installWalletOrderHref, installOpenOrder, installTermsHtml, setInstallCab } from "./orders.js?v=or55";
 import { installLedger } from "./install-ledger.js";
 /* Специалист, который выполняет отдельные виды работ: главная — календарь заказов. */
@@ -2572,6 +2574,7 @@ function Te() {
       t.push("profile"),
       t.includes("settlements") && t.push("wallet"),
       installActive() && t.splice(1, 0, "install"),
+      routesEmpOn() && t.splice(1, 0, "routes"),
       (keys = t));
   }
   return filterNavByRelease(keys);
@@ -4345,7 +4348,7 @@ function La() {
   if (i.page === "calc" && i.role === "agent" && !k()) i.page = "home";
   if (i.page === "calc") return renderCalcHub();
   if (i.page === "routes") {
-    if (!routesRoleOn()) {
+    if (!routesRoleOn() && !routesEmpOn()) {
       i.page = "home";
       return legacyLa();
     }
@@ -4563,7 +4566,7 @@ window.__protoApplyCalcPage = (page) => {
 };
 window.__protoApplyRoutesPage = (page) => {
   if (page?.partnerSection !== "routes" || !page.routesView) return;
-  if (i.role !== page.partnerRole || i.screen !== "cabinet" || !routesRoleOn()) return;
+  if (i.role !== page.partnerRole || i.screen !== "cabinet" || !(routesRoleOn() || routesEmpOn())) return;
   { const q = new URLSearchParams(location.search); primeRoutesView(careConfig().key, page.routesView, { stage: q.get("rt_stage") || "", calc: q.get("rt_calc") || "", trPay: q.get("rt_tr_pay") || "" }); }
   i.page = "routes";
   R();
@@ -6686,8 +6689,9 @@ if (["store", "company"].includes(i.role)) Y = i.role;
     return;
   }
   if (open === "routes") {
-    if (!role || !["specialist", "company"].includes(role)) i.role = "specialist";
+    if (!role || !["specialist", "company", "employee"].includes(role)) i.role = "specialist";
     if (i.role === "company") Y = "company";
+    if (i.role === "employee") { i.invite = "valid"; Y = "company"; }
     i.screen = "cabinet";
     i.page = "routes";
     enterCabinetPreviewDrafts(i, { employerKey: Y, registering: false });

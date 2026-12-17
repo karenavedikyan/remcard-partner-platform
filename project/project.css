@@ -29,6 +29,7 @@
 .pj-sum{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pj-actions{display:flex;flex-wrap:wrap;gap:var(--s3)}
 .pj-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:46px;padding:0 var(--s5);border-radius:12px;border:1px solid var(--line);background:var(--paper);font-weight:800}
+a.pj-btn{text-decoration:none}
 .pj-btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .pj-btn.sm{min-height:40px;padding:0 var(--s4);font-size:var(--sm)}
 .pj-field{display:grid;gap:var(--s2);font-size:var(--sm);font-weight:700}
