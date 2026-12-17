@@ -32,6 +32,7 @@ import {
   RepairProjectDeleteDialog,
   RepairProjectPurgeDialog,
 } from "@/components/repair-projects/lifecycle/RepairProjectLifecycleDialogs";
+import { RepairProjectDraftDeleteDialog } from "@/components/repair-projects/lifecycle/RepairProjectDraftDeleteDialog";
 import { RepairProjectListSelectionBar } from "@/components/repair-projects/lifecycle/RepairProjectListSelectionBar";
 import {
   RepairProjectListImportButton,
@@ -87,6 +88,7 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [purgeOpen, setPurgeOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [draftDelete, setDraftDelete] = useState<{ id: string; linkCount: number } | null>(null);
 
   const load = useCallback(async (scope: RepairProjectListScope) => {
     setLoadState("loading");
@@ -230,7 +232,16 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
       setSayMessage("Не удалось удалить черновик. Повторите.");
     } finally {
       setBusy(false);
+      setDraftDelete(null);
     }
+  };
+
+  const onDeleteDraftClick = (draftId: string, workerLinks?: number) => {
+    if (workerLinks && workerLinks > 0) {
+      setDraftDelete({ id: draftId, linkCount: workerLinks });
+      return;
+    }
+    void deleteDraft(draftId);
   };
 
   return (
@@ -262,7 +273,12 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
               draft={draft}
               busy={busy}
               onResume={(id) => router.push(repairProjectNewWizardPath(id))}
-              onDelete={(id) => void deleteDraft(id)}
+              onDelete={(id) =>
+                onDeleteDraftClick(
+                  id,
+                  drafts.find((d) => d.id === id)?.workerLinks,
+                )
+              }
             />
           ))
         : null}
@@ -362,7 +378,12 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
                   draft={draft}
                   busy={busy}
                   onResume={(id) => router.push(repairProjectNewWizardPath(id))}
-                  onDelete={(id) => void deleteDraft(id)}
+                  onDelete={(id) =>
+                    onDeleteDraftClick(
+                      id,
+                      drafts.find((d) => d.id === id)?.workerLinks,
+                    )
+                  }
                 />
               ))
             : null}
@@ -399,6 +420,13 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
         busy={busy}
         onClose={() => setPurgeOpen(false)}
         onConfirm={() => void runBulk("purge", selectedShown)}
+      />
+      <RepairProjectDraftDeleteDialog
+        open={draftDelete !== null}
+        linkCount={draftDelete?.linkCount ?? 0}
+        busy={busy}
+        onClose={() => setDraftDelete(null)}
+        onConfirm={() => draftDelete && void deleteDraft(draftDelete.id)}
       />
     </RepairProjectsPageChrome>
   );

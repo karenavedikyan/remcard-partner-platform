@@ -165,6 +165,7 @@ describe("repair-projects draft UI flow", () => {
     mockSearchParams = new URLSearchParams("draft=dr-flow&continue=stages");
     fetchRepairProjectWizardDraft.mockResolvedValue({
       projectId: "dr-flow",
+      wizardDraft: true,
       offer: {
         id: "off-flow",
         number: "КП-010",
@@ -172,6 +173,7 @@ describe("repair-projects draft UI flow", () => {
         status: "draft",
         offerRepair: 900_000,
       },
+      workerLinks: [],
       wizard: snapshot,
     });
 
@@ -261,5 +263,40 @@ describe("repair-projects draft UI flow", () => {
     await user.click(screen.getByTestId("rt-draft-del"));
     await waitFor(() => expect(deleteRepairProjectWizardDraft).toHaveBeenCalledWith("dr-list"));
     await waitFor(() => expect(screen.queryByTestId("rt-draft-row")).toBeNull());
+  });
+
+  it("delete draft with worker links asks confirmation", async () => {
+    const user = userEvent.setup();
+    fetchRepairProjects.mockResolvedValueOnce({
+      counts: { all: 0, action: 0, active: 0, done: 0, archive: 0, trash: 0 },
+      projects: [],
+      drafts: [
+        {
+          id: "dr-links",
+          title: "Со ссылками",
+          offerId: null,
+          wizard: { step: 3 },
+          updatedAt: "2026-12-11T12:00:00.000Z",
+          workerLinks: 2,
+        },
+      ],
+    });
+    render(
+      <Suspense fallback={null}>
+        <RepairProjectsListWorkspace pageEyebrow="Специалист" />
+      </Suspense>,
+    );
+    await screen.findByTestId("rt-draft-row");
+    await user.click(screen.getByTestId("rt-draft-del"));
+    expect(screen.getByTestId("rt-draft-del-dialog")).toBeTruthy();
+    expect(screen.getByText(/Ссылки мастерам \(2\) перестанут открываться/)).toBeTruthy();
+    deleteRepairProjectWizardDraft.mockResolvedValue({ ok: true });
+    fetchRepairProjects.mockResolvedValueOnce({
+      counts: { all: 0, action: 0, active: 0, done: 0, archive: 0, trash: 0 },
+      projects: [],
+      drafts: [],
+    });
+    await user.click(screen.getByTestId("rt-draft-del-yes"));
+    await waitFor(() => expect(deleteRepairProjectWizardDraft).toHaveBeenCalledWith("dr-links"));
   });
 });

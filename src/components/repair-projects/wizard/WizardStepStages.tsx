@@ -17,6 +17,7 @@ import {
   WIZARD_LEAD_KEY,
   type WizardTeamPerson,
 } from "@/lib/repair-projects/wizard-assignment-logic";
+import { personKeyFromLinkDisplayName } from "@/lib/repair-projects/wizard-worker-link-logic";
 import { sumPickedStageTotals } from "@/lib/repair-projects/wizard-mapper";
 import { daysRu, durationRange, moneyShort } from "@/lib/repair-projects/format";
 import type {
@@ -45,6 +46,7 @@ type Props = {
   onOpenWhoForStage: (stageId: string) => void;
   onOpenWhoForPerson: (person: WizardTeamPerson | "new-link") => void;
   onOpenTeamLink: (name: string, partsLine: string) => void;
+  workerLinkLoadingKey?: string | null;
 };
 
 export function WizardStepStages({
@@ -64,6 +66,7 @@ export function WizardStepStages({
   onOpenWhoForStage,
   onOpenWhoForPerson,
   onOpenTeamLink,
+  workerLinkLoadingKey = null,
 }: Props) {
   const planBars = estimate.planBars ?? [];
   const barById = new Map(planBars.map((b) => [b.id, b]));
@@ -272,6 +275,7 @@ export function WizardStepStages({
                     variant="primary"
                     className="rt-btn-sm"
                     data-testid="rt-wiz-team-link"
+                    disabled={workerLinkLoadingKey === personKeyFromLinkDisplayName(m.name)}
                     onClick={() => onOpenTeamLink(m.name, parts.join("; "))}
                   >
                     <RtIconByName name="link" />

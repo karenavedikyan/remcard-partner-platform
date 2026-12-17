@@ -2,10 +2,8 @@
 
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
-import { offerStatusListPhrase } from "@/lib/repair-projects/offer-ui";
+import { draftRowBodyText } from "@/lib/repair-projects/draft-row-logic";
 import type { RepairProjectDraftListItem } from "@/lib/repair-projects/types";
-
-const STEP_LABELS = ["Объект", "Расчёт", "Мои этапы", "Заказчик"];
 
 type Props = {
   draft: RepairProjectDraftListItem;
@@ -13,18 +11,6 @@ type Props = {
   onResume: (draftId: string) => void;
   onDelete: (draftId: string) => void;
 };
-
-function draftStepLabel(step: number): string {
-  const idx = Math.max(0, Math.min(3, step - 1));
-  return STEP_LABELS[idx] ?? STEP_LABELS[0]!;
-}
-
-function offerSuffix(draft: RepairProjectDraftListItem): string {
-  if (!draft.offerNumber) return "";
-  const phrase = offerStatusListPhrase(draft.offerStatus);
-  if (phrase) return ` · КП № ${draft.offerNumber}, ${phrase}`;
-  return ` · КП № ${draft.offerNumber}`;
-}
 
 export function RepairProjectDraftRow({ draft, busy, onResume, onDelete }: Props) {
   return (
@@ -34,8 +20,7 @@ export function RepairProjectDraftRow({ draft, busy, onResume, onDelete }: Props
         <b>
           Черновик: {draft.title}
         </b>{" "}
-        · не завершён{offerSuffix(draft)}. Продолжите с шага «{draftStepLabel(draft.wizard.step)}
-        ».
+        · {draftRowBodyText(draft)}
       </span>
       <span className="row">
         <RtButton

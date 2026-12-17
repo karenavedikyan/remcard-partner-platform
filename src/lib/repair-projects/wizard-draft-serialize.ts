@@ -4,6 +4,17 @@ import type {
   WizardDraftSnapshotWire,
 } from "@/lib/repair-projects/draft-types";
 import { freshWizardState } from "@/lib/repair-projects/wizard-mapper";
+import {
+  linkMembersFromWorkerLinksForRestore,
+  parseAssigneeSeesFromDraft,
+  parseLinkMembersFromDraft,
+  parseWorkAssigneesFromDraft,
+  serializeWorkAssigneesForDraft,
+} from "@/lib/repair-projects/wizard-worker-link-logic";
+import type {
+  WizardDraftWorkerLinkWire,
+  WizardLinkMemberRecord,
+} from "@/lib/repair-projects/wizard-worker-link-logic";
 import type {
   CalculatorObjectAnswers,
   RepairPlanEdits,
@@ -29,6 +40,13 @@ export function wizardStateToAnswers(state: RepairWizardState): RepairProjectWiz
     clientAppealId: state.clientAppealId,
     members: state.members.map((m) => ({ ...m })),
     org: state.org,
+    workAssignees: serializeWorkAssigneesForDraft(state.workAssignees),
+    assigneeSees: Object.fromEntries(
+      Object.entries(state.assigneeSees).map(([k, v]) => [k, { ...v }]),
+    ),
+    linkMembers: Object.fromEntries(
+      Object.entries(state.linkMembers).map(([k, v]) => [k, { ...v }]),
+    ),
   };
 }
 
@@ -157,12 +175,25 @@ function mergeWizardAnswers(
 export function restoreWizardStateFromSnapshot(
   snapshot: RepairProjectWizardSnapshot,
   draftProjectId: string,
+  options?: { workerLinks?: WizardDraftWorkerLinkWire[] },
 ): RepairWizardState {
   const base = freshWizardState();
-  const mergedAnswers = mergeWizardAnswers(
-    wizardStateToAnswers(base),
-    snapshot.answers as Partial<RepairProjectWizardAnswers>,
-  );
+  const partial = snapshot.answers as Partial<RepairProjectWizardAnswers> &
+    Record<string, unknown>;
+  const mergedAnswers = mergeWizardAnswers(wizardStateToAnswers(base), partial);
+  const workAssignees = parseWorkAssigneesFromDraft(partial.workAssignees);
+  const assigneeSees = parseAssigneeSeesFromDraft(partial.assigneeSees);
+  const snapshotLinkMembers = parseLinkMembersFromDraft(partial.linkMembers);
+  let linkMembers: Record<string, WizardLinkMemberRecord>;
+  if (options && "workerLinks" in options) {
+    linkMembers = linkMembersFromWorkerLinksForRestore(
+      workAssignees,
+      snapshotLinkMembers,
+      options.workerLinks ?? [],
+    );
+  } else {
+    linkMembers = snapshotLinkMembers;
+  }
   return {
     ...base,
     draftProjectId,
@@ -183,6 +214,9 @@ export function restoreWizardStateFromSnapshot(
     clientAppealId: mergedAnswers.clientAppealId,
     members: mergedAnswers.members,
     org: mergedAnswers.org,
+    workAssignees,
+    assigneeSees,
+    linkMembers,
     error: "",
   };
 }

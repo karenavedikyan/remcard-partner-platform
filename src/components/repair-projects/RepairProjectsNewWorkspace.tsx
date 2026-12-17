@@ -32,12 +32,23 @@ import {
   fetchWizardClients,
   postRepairEstimate,
 } from "@/lib/repair-projects/api";
-import { fetchRepairProjectWizardDraft } from "@/lib/repair-projects/draft-api";
+import {
+  fetchRepairProjectWizardDraft,
+  postWizardWorkerLinkFromMaster,
+} from "@/lib/repair-projects/draft-api";
+import { seesDefault } from "@/lib/repair-projects/sees-logic";
 import {
   restoreWizardStateFromSnapshot,
+  wizardSnapshotFromState,
   wizardStateAfterOfferContinue,
 } from "@/lib/repair-projects/wizard-draft-serialize";
 import {
+  mergeWizardLinkMembers,
+  personKeyFromLinkDisplayName,
+  wizardLinkMasterPublicUrl,
+} from "@/lib/repair-projects/wizard-worker-link-logic";
+import {
+  buildCreatePayload,
   buildEstimateDepsKey,
   buildEstimateRequestByMode,
   defaultSpecializationKind,
@@ -67,6 +78,7 @@ import { RemcardApiError } from "@/lib/api-client";
 
 const STEP_LABELS = ["Объект", "Расчёт", "Мои этапы", "Заказчик"];
 const LOAD_ERROR = "Не удалось загрузить данные мастера. Повторите позже.";
+const WIZARD_WORKER_LINK_FAIL = "Не удалось получить ссылку. Повторите.";
 
 type Props = {
   pageEyebrow?: string;
@@ -123,7 +135,9 @@ export function RepairProjectsNewWorkspace(_props: Props) {
     name: string;
     partsLine: string;
     justAssigned: boolean;
+    publicUrl: string;
   } | null>(null);
+  const [workerLinkLoadingKey, setWorkerLinkLoadingKey] = useState<string | null>(null);
   const [handoutState, setHandoutState] = useState<{
     rows: RepairProjectCreateHandoutRow[];
     href: string;
@@ -140,6 +154,71 @@ export function RepairProjectsNewWorkspace(_props: Props) {
   const setWizardError = useCallback((message: string) => {
     setState((s) => ({ ...s, error: message }));
   }, []);
+
+  const requestMasterLink = useCallback(
+    async (
+      name: string,
+      partsLine: string,
+      justAssigned: boolean,
+      snapshot?: Partial<
+        Pick<RepairWizardState, "workAssignees" | "assigneeSees" | "linkMembers" | "draftProjectId">
+      >,
+    ) => {
+      const key = personKeyFromLinkDisplayName(name);
+      const base = stateRef.current;
+      const st: RepairWizardState = snapshot ? { ...base, ...snapshot } : base;
+      const existing = st.linkMembers[key];
+      if (existing?.workerUrl) {
+        setTeamLinkPreview({
+          name,
+          partsLine,
+          justAssigned,
+          publicUrl: wizardLinkMasterPublicUrl(existing.workerUrl),
+        });
+        return;
+      }
+      if (!calc || !navigator) {
+        setWizardError(LOAD_ERROR);
+        return;
+      }
+      setWorkerLinkLoadingKey(key);
+      const clientLabel =
+        clients.find((c) => c.appealId === st.clientAppealId)?.label ?? "";
+      const payload = buildCreatePayload(st, calc, navigator, clientLabel);
+      const wizard = wizardSnapshotFromState(st);
+      const sees = st.assigneeSees[key] ?? seesDefault(true);
+      try {
+        const res = await postWizardWorkerLinkFromMaster({
+          draftProjectId: st.draftProjectId ?? undefined,
+          create: payload,
+          wizard,
+          linkMaster: { displayName: name },
+          sees,
+        });
+        setState((s) => ({
+          ...s,
+          draftProjectId: res.projectId,
+          linkMembers: mergeWizardLinkMembers(s.linkMembers, name, res),
+          error: "",
+        }));
+        setTeamLinkPreview({
+          name,
+          partsLine,
+          justAssigned,
+          publicUrl: wizardLinkMasterPublicUrl(res.workerUrl),
+        });
+      } catch (caught) {
+        const message =
+          caught instanceof RemcardApiError && caught.status === 400
+            ? caught.message
+            : WIZARD_WORKER_LINK_FAIL;
+        setState((s) => ({ ...s, error: message }));
+      } finally {
+        setWorkerLinkLoadingKey(null);
+      }
+    },
+    [calc, clients, navigator, setWizardError],
+  );
 
   const router = useRouter();
   const { creating, createProject } = useRepairProjectWizardCreate({
@@ -195,7 +274,9 @@ export function RepairProjectsNewWorkspace(_props: Props) {
     void fetchRepairProjectWizardDraft(resumeDraftId)
       .then((wire) => {
         if (seq !== draftResumeSeq.current) return;
-        let next = restoreWizardStateFromSnapshot(wire.wizard, wire.projectId);
+        let next = restoreWizardStateFromSnapshot(wire.wizard, wire.projectId, {
+          workerLinks: wire.workerLinks,
+        });
         if (continueStages) next = wizardStateAfterOfferContinue(next);
         setOfferWhoOpen(false);
         setState(next);
@@ -614,8 +695,9 @@ export function RepairProjectsNewWorkspace(_props: Props) {
                   person,
                 })
               }
+              workerLinkLoadingKey={workerLinkLoadingKey}
               onOpenTeamLink={(name, partsLine) =>
-                setTeamLinkPreview({ name, partsLine, justAssigned: false })
+                void requestMasterLink(name, partsLine, false)
               }
             />
           ) : null}
@@ -725,10 +807,15 @@ export function RepairProjectsNewWorkspace(_props: Props) {
             }));
             if (!opts) return;
             if ("openLinkPreview" in opts) {
-              setTeamLinkPreview({
-                ...opts.openLinkPreview,
-                justAssigned: true,
-              });
+              void requestMasterLink(
+                opts.openLinkPreview.name,
+                opts.openLinkPreview.partsLine,
+                true,
+                {
+                  workAssignees,
+                  assigneeSees: pruneAssigneeSees(assigneeSees, workAssignees),
+                },
+              );
             } else {
               setSayMessage(opts.say);
             }
@@ -740,6 +827,7 @@ export function RepairProjectsNewWorkspace(_props: Props) {
         open={teamLinkPreview !== null}
         name={teamLinkPreview?.name ?? ""}
         partsLine={teamLinkPreview?.partsLine ?? ""}
+        publicUrl={teamLinkPreview?.publicUrl ?? ""}
         justAssigned={teamLinkPreview?.justAssigned}
         onClose={() => setTeamLinkPreview(null)}
       />

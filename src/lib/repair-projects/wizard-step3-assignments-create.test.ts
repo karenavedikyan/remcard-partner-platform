@@ -117,6 +117,38 @@ describe("wizard create with assignments", () => {
     expect(result.handout).toHaveLength(1);
   });
 
+  it("sends memberId instead of linkMaster when link was issued in draft", async () => {
+    createRepairProject.mockResolvedValue({ id: "pr-1", name: "Тест", handout: [] });
+    const state = freshWizardState();
+    state.clientAppealId = "a1";
+    state.works = new Set(["paint"]);
+    const sergeyKey = "l:сергей";
+    state.workAssignees = {
+      paint: { kind: "link", displayName: "Сергей" },
+    };
+    state.linkMembers = {
+      [sergeyKey]: {
+        memberId: "mem-pre",
+        workerUrl: "/api/public/repair-projects/worker/tok",
+      },
+    };
+    const result = await runWizardCreateFlow(
+      state,
+      calc,
+      navigator,
+      [{ appealId: "a1", label: "Клиент" }],
+      "project",
+    );
+    expect(result.ok).toBe(true);
+    expect(createRepairProject.mock.calls[0]?.[0].assignments).toEqual([
+      {
+        workIds: ["paint"],
+        memberId: "mem-pre",
+        sees: { customer: false, amount: false },
+      },
+    ]);
+  });
+
   it("surfaces API 400 for assignments with focus step 3", async () => {
     createRepairProject.mockRejectedValue(new RemcardApiError(400, "Некорректные workIds"));
     const state = freshWizardState();

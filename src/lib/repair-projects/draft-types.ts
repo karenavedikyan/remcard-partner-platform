@@ -1,3 +1,5 @@
+import type { RepairProjectMemberSees } from "@/lib/repair-projects/team-types";
+import type { WizardDraftWorkerLinkWire } from "@/lib/repair-projects/wizard-worker-link-logic";
 import type { RepairPlanEdits } from "@/lib/repair-projects/wizard-types";
 import type {
   CalculatorObjectAnswers,
@@ -5,6 +7,7 @@ import type {
   WizardCustomerKind,
   WizardCustomerMode,
   WizardMember,
+  WizardWorkAssignee,
 } from "@/lib/repair-projects/wizard-types";
 
 /** Хранение мастера на черновике (контракт с navigator). */
@@ -30,18 +33,22 @@ export type RepairProjectWizardAnswers = {
   clientAppealId: string;
   members: WizardMember[];
   org: string;
+  workAssignees?: Record<string, WizardWorkAssignee>;
+  assigneeSees?: Record<string, RepairProjectMemberSees>;
+  linkMembers?: Record<string, { memberId: string; workerUrl: string }>;
 };
 
 export type RepairProjectDraftListItem = {
   id: string;
   title: string;
-  offerId: string;
+  offerId: string | null;
   wizard: { step: number };
   updatedAt: string;
   /** КП-номер (бэкенд drafts[]). */
   offerNumber?: string | null;
   /** draft | sent | approved | changes */
   offerStatus?: string | null;
+  workerLinks?: number;
 };
 
 /** Ответ POST wizard/offer и GET drafts/:id (поле `offer` как в GET :id/offer). */
@@ -72,4 +79,10 @@ export type PostWizardOfferResponse = {
   wizard: WizardDraftSnapshotWire;
 };
 
-export type GetWizardDraftResponse = PostWizardOfferResponse;
+export type GetWizardDraftResponse = {
+  projectId: string;
+  wizardDraft: boolean;
+  offer: WizardDraftOfferWire | null;
+  wizard: WizardDraftSnapshotWire;
+  workerLinks: WizardDraftWorkerLinkWire[];
+};
