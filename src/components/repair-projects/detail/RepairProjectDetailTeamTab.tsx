@@ -395,8 +395,9 @@ export function RepairProjectDetailTeamTab({
                 </small>
                 {canManage && row.canReassign && row.memberId ? (() => {
                   const tm = teamMembers.find((m) => m.id === row.memberId);
-                  return tm ? (
-                    <small data-testid="rt-exec-sees">{seesText(seesOfMember(tm))}</small>
+                  const memberSees = tm ? seesOfMember(tm) : undefined;
+                  return memberSees ? (
+                    <small data-testid="rt-exec-sees">{seesText(memberSees)}</small>
                   ) : null;
                 })() : null}
               </div>
@@ -428,13 +429,15 @@ export function RepairProjectDetailTeamTab({
                   >
                     Сменить
                   </RtButton>
-                  <RtButton
-                    className="rt-btn-sm"
-                    data-testid="rt-exec-sees-btn"
-                    onClick={() => setSeesMemberId(row.memberId)}
-                  >
-                    Доступ
-                  </RtButton>
+                  {teamMembers.find((m) => m.id === row.memberId)?.sees ? (
+                    <RtButton
+                      className="rt-btn-sm"
+                      data-testid="rt-exec-sees-btn"
+                      onClick={() => setSeesMemberId(row.memberId)}
+                    >
+                      Доступ
+                    </RtButton>
+                  ) : null}
                 </>
               ) : null}
               {showLoad ? (

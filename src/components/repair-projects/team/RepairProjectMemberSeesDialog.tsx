@@ -5,7 +5,6 @@ import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtDialog } from "@/components/repair-projects/RtDialog";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RepairProjectSeesFieldset } from "@/components/repair-projects/team/RepairProjectSeesFieldset";
-import { seesOfMember } from "@/lib/repair-projects/sees-logic";
 import type { RepairProjectMemberSees, RepairProjectTeamMemberRow } from "@/lib/repair-projects/team-types";
 
 export type RepairProjectMemberSeesDialogProps = {
@@ -26,8 +25,8 @@ export function RepairProjectMemberSeesDialog({
   const [sees, setSees] = useState<RepairProjectMemberSees>({ customer: true, amount: true });
 
   useEffect(() => {
-    if (!open || !member) return;
-    setSees(seesOfMember(member));
+    if (!open || !member?.sees) return;
+    setSees(member.sees);
   }, [open, member]);
 
   if (!member) return null;

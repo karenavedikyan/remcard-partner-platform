@@ -30,11 +30,8 @@ describe("sees-logic", () => {
     expect(seesDefault(true)).toEqual({ customer: false, amount: false });
   });
 
-  it("seesOfMember uses row or infers from by_link", () => {
-    expect(seesOfMember(member({ id: "1", access: "by_link" }))).toEqual({
-      customer: false,
-      amount: false,
-    });
+  it("seesOfMember returns only explicit row.sees", () => {
+    expect(seesOfMember(member({ id: "1", access: "by_link" }))).toBeUndefined();
     expect(
       seesOfMember(
         member({
@@ -52,6 +49,11 @@ describe("sees-logic", () => {
     expect(seesText({ customer: false, amount: false })).toBe(
       "Видит только свои задачи и адрес",
     );
+  });
+
+  it("seesForRecipientChoice: member without sees is null", () => {
+    const exec = member({ id: "e1", access: "by_link" });
+    expect(seesForAssignRecipient({ kind: "member", memberId: "e1" }, [exec])).toBeNull();
   });
 
   it("seesForAssignRecipient", () => {

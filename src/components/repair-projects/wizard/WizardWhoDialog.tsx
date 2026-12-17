@@ -4,14 +4,19 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtDialog } from "@/components/repair-projects/RtDialog";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
+import { RepairProjectSeesFieldset } from "@/components/repair-projects/team/RepairProjectSeesFieldset";
 import {
   RepairProjectWhoRecipientFieldset,
   type RepairProjectWhoRecipientChoice,
 } from "@/components/repair-projects/team/RepairProjectWhoRecipientFieldset";
+import { seesForRecipientChoice } from "@/lib/repair-projects/sees-logic";
+import { useRecipientSeesState } from "@/lib/repair-projects/use-recipient-sees-state";
+import type { RepairProjectMemberSees } from "@/lib/repair-projects/team-types";
 import { usePartnerSearch } from "@/lib/repair-projects/usePartnerSearch";
 import type { PartnerSearchResult } from "@/lib/types";
 import {
   applyWizardWhoSave,
+  personKeyFromAssignee,
   WIZARD_LEAD_KEY,
   WIZARD_WHO_LINK_NAME_REQUIRED,
   WIZARD_WHO_SELECT_RECIPIENT,
@@ -35,10 +40,12 @@ export type WizardWhoDialogProps = {
   stages: RepairNavigatorStage[];
   works: Set<string>;
   assignees: Record<string, WizardWorkAssignee>;
+  assigneeSees: Record<string, RepairProjectMemberSees>;
   target: WizardWhoDialogTarget | null;
   onClose: () => void;
   onSave: (
     next: Record<string, WizardWorkAssignee>,
+    nextSees: Record<string, RepairProjectMemberSees>,
     opts?: WizardWhoSaveFeedback,
   ) => void;
 };
@@ -81,6 +88,7 @@ export function WizardWhoDialog({
   stages,
   works,
   assignees,
+  assigneeSees,
   target,
   onClose,
   onSave,
@@ -102,6 +110,35 @@ export function WizardWhoDialog({
   const partnerHits = usePartnerSearch(recipient.kind === "find", partnerQuery);
 
   const people = useMemo(() => wizPeopleFromAssignees(assignees), [assignees]);
+
+  const personIsExternalLink = useMemo(() => {
+    const linkKeys = new Set(people.filter((p) => p.kind === "link").map((p) => p.key));
+    return (personKey: string) => linkKeys.has(personKey);
+  }, [people]);
+
+  const resolvedSees = useMemo(
+    () =>
+      seesForRecipientChoice(recipient, {
+        savedByPersonKey: assigneeSees,
+        personIsExternalLink,
+      }),
+    [recipient, assigneeSees, personIsExternalLink],
+  );
+
+  const dialogResetKey =
+    target?.mode === "stage"
+      ? `stage:${target.stageId}`
+      : target?.mode === "person"
+        ? target.person === "new-link"
+          ? "person:new-link"
+          : `person:${target.person.key}`
+        : "";
+
+  const { sees, setSees, showSeesBlock, onUserEditSees } = useRecipientSeesState(
+    open,
+    resolvedSees,
+    dialogResetKey,
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -220,8 +257,13 @@ export function WizardWhoDialog({
       primaryWorkIds,
     });
 
+    let nextSees = { ...assigneeSees };
+    if (assignee !== WIZARD_LEAD_KEY && showSeesBlock) {
+      nextSees = { ...nextSees, [personKeyFromAssignee(assignee)]: sees };
+    }
+
     setWhoErr(false);
-    onSave(next, wizardWhoSaveFeedback(assignee, stages, works, next));
+    onSave(next, nextSees, wizardWhoSaveFeedback(assignee, stages, works, next));
     onClose();
   };
 
@@ -281,6 +323,14 @@ export function WizardWhoDialog({
             ))
           )}
         </fieldset>
+
+        {showSeesBlock ? (
+          <RepairProjectSeesFieldset
+            value={sees}
+            onChange={setSees}
+            onUserEdit={onUserEditSees}
+          />
+        ) : null}
 
         <p className="rt-assign-note">
           <RtIconByName name="send" />

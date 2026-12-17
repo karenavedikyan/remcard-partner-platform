@@ -1,3 +1,5 @@
+import type { RepairProjectMemberSees } from "@/lib/repair-projects/team-types";
+
 /** Calculator answers — same shape as «Весь ремонт» on remcard.ru (see prototype routes.js freshObj). */
 export type CalculatorCustomLine = {
   id: string;
@@ -265,6 +267,8 @@ export type RepairWizardState = {
   exclDraft: { text: string; err: string };
   /** workId → исполнитель; без записи работу делает ведущий. Не сохраняется в черновике мастера. */
   workAssignees: Record<string, WizardWorkAssignee>;
+  /** personKey → доступ исполнителя; не сохраняется в черновике мастера. */
+  assigneeSees: Record<string, RepairProjectMemberSees>;
 };
 
 export type WizardWorkAssignee =
@@ -275,6 +279,7 @@ export type CreateRepairProjectAssignment = {
   workIds: string[];
   partnerPublicId?: string;
   linkMaster?: { displayName: string; roleLabel?: string };
+  sees: RepairProjectMemberSees;
 };
 
 export type RepairProjectCreateHandoutRow = {
