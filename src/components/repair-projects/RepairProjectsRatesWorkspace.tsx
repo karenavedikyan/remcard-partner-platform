@@ -33,6 +33,7 @@ import type {
   RepairProjectRatesResponse,
   RepairRatesIntegrationProgram,
 } from "@/lib/repair-projects/rates-types";
+import { repairProjectsShowPeopleTab } from "@/lib/repair-projects/people-logic";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
 
 type Props = {
@@ -254,6 +255,7 @@ export function RepairProjectsRatesWorkspace({ pageEyebrow }: Props) {
     <RepairProjectsPageChrome
       pageEyebrow={pageEyebrow}
       activeTopTab="rates"
+      showPeopleTab={repairProjectsShowPeopleTab(listMeta?.projects ?? [])}
       purchasesTodoCount={listMeta?.purchasesTodoCount}
       tasksTodoCount={listMeta?.myTasksTodoCount}
       view="rates"

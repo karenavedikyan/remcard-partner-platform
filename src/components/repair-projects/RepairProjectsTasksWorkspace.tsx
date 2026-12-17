@@ -35,6 +35,7 @@ import type {
   TasksDueFilter,
 } from "@/lib/repair-projects/team-types";
 import type { TasksBoardMemberHint } from "@/lib/repair-projects/worker-types";
+import { repairProjectsShowPeopleTab } from "@/lib/repair-projects/people-logic";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
 import { repairProjectPath, repairProjectStagePath } from "@/lib/repair-projects/routes";
 
@@ -316,6 +317,7 @@ export function RepairProjectsTasksWorkspace({ pageEyebrow }: Props) {
     <RepairProjectsPageChrome
       pageEyebrow={pageEyebrow}
       activeTopTab="tasks"
+      showPeopleTab={repairProjectsShowPeopleTab(listMeta?.projects ?? [])}
       purchasesTodoCount={listMeta?.purchasesTodoCount}
       tasksTodoCount={listMeta?.myTasksTodoCount ?? mineChipCount}
       view="tasks"

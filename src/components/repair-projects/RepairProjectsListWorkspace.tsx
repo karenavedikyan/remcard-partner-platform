@@ -40,6 +40,7 @@ import {
 import { RepairProjectSay } from "@/components/repair-projects/RepairProjectSay";
 import { Panel } from "@/components/ui/Panel";
 import { REPAIR_PROJECTS_ONBOARDING_DEMO_LIST } from "@/lib/repair-projects/fixtures/onboarding-demo-list";
+import { repairProjectsShowPeopleTab } from "@/lib/repair-projects/people-logic";
 
 const FILTER_LABELS: Array<{ key: RepairProjectListFilter; label: string }> = [
   { key: "all", label: "Все" },
@@ -217,6 +218,8 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
     .map((id) => projects.find((p) => p.id === id)?.name)
     .filter(Boolean) as string[];
 
+  const showPeopleTab = repairProjectsShowPeopleTab(data?.projects ?? []);
+
   const deleteDraft = async (draftId: string) => {
     setBusy(true);
     try {
@@ -234,6 +237,7 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
     <RepairProjectsPageChrome
       pageEyebrow={pageEyebrow}
       activeTopTab="routes"
+      showPeopleTab={showPeopleTab}
       purchasesTodoCount={data?.purchasesTodoCount}
       tasksTodoCount={data?.myTasksTodoCount}
       view="list"

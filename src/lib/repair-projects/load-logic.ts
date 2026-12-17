@@ -5,6 +5,7 @@ import type {
   RepairProjectStageStatus,
   RepairProjectViewer,
 } from "@/lib/repair-projects/detail-types";
+import { taskExecutorMemberId } from "@/lib/repair-projects/ownership";
 import { activeTasks, trackStationSubtitle } from "@/lib/repair-projects/project-route-logic";
 
 export type MemberStageItem = {
@@ -21,13 +22,6 @@ export type LoadQuantities = {
   left: number;
 };
 
-function taskResponsibleMemberId(
-  task: RepairProjectRouteTask,
-  leadMemberId: string | null,
-): string | null {
-  return task.responsibleMemberId ?? leadMemberId;
-}
-
 export function memberStageItems(
   project: RepairProjectRoute,
   memberId: string | null,
@@ -37,7 +31,7 @@ export function memberStageItems(
   const out: MemberStageItem[] = [];
   for (const stage of project.stages) {
     const tasks = activeTasks(stage).filter(
-      (t) => taskResponsibleMemberId(t, leadMemberId) === memberId,
+      (t) => taskExecutorMemberId(t, leadMemberId) === memberId,
     );
     if (!tasks.length) continue;
     out.push({ stage, tasks });

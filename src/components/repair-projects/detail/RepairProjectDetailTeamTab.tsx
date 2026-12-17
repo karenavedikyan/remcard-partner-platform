@@ -47,7 +47,7 @@ import {
   stageLoadBusy,
 } from "@/lib/repair-projects/load-logic";
 import { navigatorStageIcon } from "@/lib/repair-projects/project-route-logic";
-import { repairProjectStagePath } from "@/lib/repair-projects/routes";
+import { repairProjectPersonPath, repairProjectStagePath } from "@/lib/repair-projects/routes";
 
 type Props = {
   projectId: string;
@@ -97,6 +97,15 @@ function TeamMemberLoadBlock({
             </Link>
           );
         })}
+        {viewer.isLead && memberId !== viewer.memberId ? (
+          <Link
+            href={repairProjectPersonPath(memberId)}
+            className="linkbtn rt-exec-all"
+            data-testid="rt-exec-all"
+          >
+            Во всех проектах
+          </Link>
+        ) : null}
       </div>
     </div>
   );

@@ -29,6 +29,14 @@ function memberLabel(
   return m?.displayName?.trim() ?? "";
 }
 
+/** Исполнитель задачи: явный ответственный или ведущий. */
+export function taskExecutorMemberId(
+  task: { responsibleMemberId: string | null },
+  leadMemberId: string | null,
+): string | null {
+  return task.responsibleMemberId ?? leadMemberId;
+}
+
 /** Участники-исполнители этапа (id), без пропущенных задач; пустой этап — ведущий. */
 export function stageExecutorMemberIds(
   stage: RepairProjectRouteStage,
@@ -40,7 +48,9 @@ export function stageExecutorMemberIds(
   }
   const ids = [
     ...new Set(
-      tasks.map((t) => t.responsibleMemberId ?? leadMemberId).filter((id): id is string => !!id),
+      tasks
+        .map((t) => taskExecutorMemberId(t, leadMemberId))
+        .filter((id): id is string => !!id),
     ),
   ];
   return ids;

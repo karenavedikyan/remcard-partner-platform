@@ -6,6 +6,7 @@ import { RepairProjectPurchasesBoard } from "@/components/repair-projects/purcha
 import { RepairProjectsPageChrome } from "@/components/repair-projects/RepairProjectsPageChrome";
 import { RepairProjectSay } from "@/components/repair-projects/RepairProjectSay";
 import { fetchRepairProjects } from "@/lib/repair-projects/api";
+import { repairProjectsShowPeopleTab } from "@/lib/repair-projects/people-logic";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
 
 type Props = {
@@ -47,6 +48,7 @@ export function RepairProjectsPurchasesWorkspace({ pageEyebrow }: Props) {
       <RepairProjectsPageChrome
         pageEyebrow={pageEyebrow}
         activeTopTab="buys"
+        showPeopleTab={repairProjectsShowPeopleTab(data?.projects ?? [])}
         purchasesTodoCount={data?.purchasesTodoCount}
         tasksTodoCount={data?.myTasksTodoCount}
         view="buys"

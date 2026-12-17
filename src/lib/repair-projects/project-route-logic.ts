@@ -451,3 +451,10 @@ export function navigatorStageIcon(
 ): string {
   return navigator.stages.find((s) => s.id === stageL1Id)?.icon ?? "circle";
 }
+
+export function navigatorStageTitle(
+  navigator: RepairNavigatorRef,
+  stageL1Id: string,
+): string {
+  return navigator.stages.find((s) => s.id === stageL1Id)?.title ?? stageL1Id;
+}

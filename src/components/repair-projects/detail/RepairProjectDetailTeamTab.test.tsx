@@ -181,6 +181,10 @@ describe("RepairProjectDetailTeamTab load", () => {
     const stageLinks = screen.getAllByTestId("rt-exec-stage");
     expect(stageLinks.length).toBeGreaterThanOrEqual(2);
     expect(stageLinks[1]).toHaveAttribute("href", "/projects/pr-team/stages/L1-7");
+    expect(screen.getByTestId("rt-exec-all")).toHaveAttribute(
+      "href",
+      `/projects/people/${execId}`,
+    );
   });
 
   it("shows load only on own row for executor in foreign project", () => {

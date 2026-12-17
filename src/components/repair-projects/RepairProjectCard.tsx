@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { RtProgressBar } from "@/components/repair-projects/RtProgressBar";
 import { RtPill } from "@/components/repair-projects/RtPill";
-import { RtIconChevronRight } from "@/components/repair-projects/RepairProjectIcons";
+import { RtIconByName, RtIconChevronRight } from "@/components/repair-projects/RepairProjectIcons";
+import {
+  repairProjectCardGivenParts,
+  stagesRu,
+} from "@/lib/repair-projects/people-logic";
 import {
   repairProjectCardLifecyclePill,
   repairProjectPlanFactLine,
@@ -33,6 +37,7 @@ export function RepairProjectCard({
   const statePill = lifecyclePill ?? repairProjectStatePill(project);
   const href = `/projects/${encodeURIComponent(project.id)}`;
   const planFactLine = repairProjectPlanFactLine(project);
+  const given = repairProjectCardGivenParts(project.ownStages);
 
   return (
     <article
@@ -54,6 +59,20 @@ export function RepairProjectCard({
       <div className="rt-rr-main">
         <h3>{project.name}</h3>
         <small>{repairProjectRoleLine(project)}</small>
+        {given ? (
+          <span className="rt-split" data-testid="rt-card-given">
+            {given.mineN ? (
+              <i className="is-me">
+                <RtIconByName name="user-round" />
+                Я · {stagesRu(given.mineN)}
+              </i>
+            ) : null}
+            <i className="is-team">
+              <RtIconByName name="users-round" />
+              {given.mineN ? "Другие" : "Всё делают другие"} · {stagesRu(given.team)}
+            </i>
+          </span>
+        ) : null}
       </div>
       <div className="rt-card-progress">
         <div>
