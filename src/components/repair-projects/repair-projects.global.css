@@ -2479,11 +2479,12 @@
 /* Чужой этап: полоса, режим просмотра, подпись списка (эталон partner/routes.css) */
 .rt-list-sub{margin:calc(var(--s2) * -1) 0 0;max-width:none;font-size:var(--text-xs);color:var(--muted)}
 .rt-viewonly{display:contents}
-.rt-viewonly [data-testid^="rt-stage-tab-"]{pointer-events:auto}
-.rt-viewonly form,.rt-viewonly .rt-bulk,.rt-viewonly .rt-task-acts,.rt-viewonly .rt-add{display:none}
-.rt-viewonly .rt-task-main,.rt-viewonly input,.rt-viewonly select,.rt-viewonly label{pointer-events:none}
-.rt-viewonly input[type="checkbox"]{opacity:.55}
-.rt-viewonly .rt-edit-hint{display:none}
+:is(.rt-viewonly,.rt-ownscope.is-viewonly) [data-testid^="rt-stage-tab-"]{pointer-events:auto}
+:is(.rt-viewonly,.rt-ownscope.is-viewonly) form,:is(.rt-viewonly,.rt-ownscope.is-viewonly) .rt-bulk,:is(.rt-viewonly,.rt-ownscope.is-viewonly) .rt-task-acts,:is(.rt-viewonly,.rt-ownscope.is-viewonly) .rt-add,:is(.rt-viewonly,.rt-ownscope.is-viewonly) .rt-step-photo-add{display:none}
+:is(.rt-viewonly,.rt-ownscope.is-viewonly) .btn.rt-buy-memo-add,:is(.rt-viewonly,.rt-ownscope.is-viewonly) .btn.rt-buy-catalog{display:none!important}
+:is(.rt-viewonly,.rt-ownscope.is-viewonly) .rt-task-main,:is(.rt-viewonly,.rt-ownscope.is-viewonly) input,:is(.rt-viewonly,.rt-ownscope.is-viewonly) select,:is(.rt-viewonly,.rt-ownscope.is-viewonly) label{pointer-events:none}
+:is(.rt-viewonly,.rt-ownscope.is-viewonly) input[type="checkbox"]{opacity:.55}
+:is(.rt-viewonly,.rt-ownscope.is-viewonly) .rt-edit-hint{display:none}
 .rt-ownband{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);border-radius:12px;background:var(--team);color:var(--on-team)}
 .rt-ownband.is-view,.rt-ownband.is-hidden{background:var(--team-tint);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--team)}
 .rt-ownband-ico{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--team);color:var(--on-team);flex:none}

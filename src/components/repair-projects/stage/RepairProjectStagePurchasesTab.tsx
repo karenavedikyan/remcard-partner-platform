@@ -35,6 +35,8 @@ type Props = {
   viewer: RepairProjectViewer;
   onSay: (message: string | null) => void;
   onOpenRequest: (view?: "replies") => void;
+  /** Чужой этап в режиме только просмотр — без кнопок добавления. */
+  hideActions?: boolean;
 };
 
 export function RepairProjectStagePurchasesTab({
@@ -43,6 +45,7 @@ export function RepairProjectStagePurchasesTab({
   viewer,
   onSay,
   onOpenRequest,
+  hideActions = false,
 }: Props) {
   const [purchases, setPurchases] = useState<StagePurchasesPayload | null>(null);
   const [materialRequest, setMaterialRequest] = useState<MaterialRequestDto | null>(null);
@@ -50,7 +53,7 @@ export function RepairProjectStagePurchasesTab({
   const [loading, setLoading] = useState(true);
 
   const locked = stage.status === "done" || purchases?.locked === true;
-  const canMutate = canMutatePurchasesOnStage(viewer, stage);
+  const canMutate = canMutatePurchasesOnStage(viewer, stage) && !hideActions;
   const canReq = canEditMaterialRequest(viewer);
 
   const load = useCallback(async () => {
@@ -258,12 +261,11 @@ export function RepairProjectStagePurchasesTab({
                       <span className="rt-buy-in">
                         <RtIconByName name="check" /> В списке
                       </span>
-                    ) : locked ? null : (
+                    ) : locked || !canMutate ? null : (
                       <RtButton
                         type="button"
-                        className="rt-btn-sm"
+                        className="rt-btn-sm rt-buy-memo-add"
                         data-testid="rt-buy-memo-add"
-                        disabled={!canMutate}
                         onClick={() => void onMemoAdd(m.id)}
                       >
                         <RtIconPlus /> В список
@@ -282,6 +284,7 @@ export function RepairProjectStagePurchasesTab({
           <RtButton
             type="button"
             variant="ghost"
+            className="rt-buy-catalog"
             data-testid="rt-buy-catalog"
             onClick={() => {
               window.open("https://remcard.ru", "_blank", "noopener,noreferrer");

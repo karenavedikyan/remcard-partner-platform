@@ -523,7 +523,7 @@ function StepGroupBlock({
   const navIds = collectStepNavTaskIds(group);
   const stepTimers = (stage.timers ?? []).filter((tm) => navIds.has(tm.taskId));
   const stepPhotosList = photosForStep(stage, isOwnBlock ? null : group.id, null);
-  const canPhoto = canMutateStageExtras(viewer, stage);
+  const canPhoto = canMutateStageExtras(viewer, stage) && !readOnly;
 
   const stepBody = (
     <div className="rt-step-body">
