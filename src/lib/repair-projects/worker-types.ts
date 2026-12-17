@@ -26,20 +26,28 @@ export type PublicWorkerSheetTask = {
   skipped: boolean;
 };
 
+export type PublicWorkerSheetOpened = {
+  customer: { title: string; phone: string | null } | null;
+  amount: { assigned: number; by: string } | null;
+};
+
 export type PublicWorkerSheet = {
+  /** `wait` — ссылка выдана до создания проекта; `work` — рабочий лист */
+  state: "wait" | "work";
   worker: {
     name: string;
     roleLabel: string | null;
     title: string;
   };
   lead: { name: string };
+  opened: PublicWorkerSheetOpened;
   project: {
     title: string;
     name: string;
     area: number;
     /** 0..100, единый % готовности проекта (бэкенд, parity по задачам) */
     progress: number;
-  };
+  } | null;
   stage: {
     id: string;
     name: string | null;

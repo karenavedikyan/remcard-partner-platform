@@ -12,9 +12,44 @@ export function assertPublicWorkerSheet(body: unknown): asserts body is PublicWo
   if (!isRecord(body)) throw new Error("worker sheet: not object");
   assertRequiredKeys(
     body,
-    ["worker", "lead", "project", "stage", "tasks", "photos", "comment", "sent", "progress"],
+    [
+      "state",
+      "worker",
+      "lead",
+      "opened",
+      "project",
+      "stage",
+      "tasks",
+      "photos",
+      "comment",
+      "sent",
+      "progress",
+    ],
     "worker sheet",
   );
+
+  if (body.state !== "wait" && body.state !== "work") {
+    throw new Error("worker sheet: state");
+  }
+
+  if (!isRecord(body.opened)) throw new Error("worker sheet: opened");
+  if (!("customer" in body.opened) || !("amount" in body.opened)) {
+    throw new Error("worker sheet: opened keys");
+  }
+  if (body.opened.customer !== null) {
+    if (!isRecord(body.opened.customer)) throw new Error("worker sheet: opened.customer");
+    assertRequiredKeys(body.opened.customer, ["title", "phone"], "worker sheet.opened.customer");
+    assertStringField(body.opened.customer, "title", "worker sheet.opened.customer");
+    if (body.opened.customer.phone !== null && typeof body.opened.customer.phone !== "string") {
+      throw new Error("worker sheet: opened.customer.phone");
+    }
+  }
+  if (body.opened.amount !== null) {
+    if (!isRecord(body.opened.amount)) throw new Error("worker sheet: opened.amount");
+    assertRequiredKeys(body.opened.amount, ["assigned", "by"], "worker sheet.opened.amount");
+    assertNumberField(body.opened.amount, "assigned", "worker sheet.opened.amount");
+    assertStringField(body.opened.amount, "by", "worker sheet.opened.amount");
+  }
 
   if (!isRecord(body.worker)) throw new Error("worker sheet: worker");
   assertRequiredKeys(body.worker, ["name", "roleLabel", "title"], "worker sheet.worker");
@@ -28,12 +63,14 @@ export function assertPublicWorkerSheet(body: unknown): asserts body is PublicWo
   assertRequiredKeys(body.lead, ["name"], "worker sheet.lead");
   assertStringField(body.lead, "name", "worker sheet.lead");
 
-  if (!isRecord(body.project)) throw new Error("worker sheet: project");
-  assertRequiredKeys(body.project, ["title", "name", "area", "progress"], "worker sheet.project");
-  assertStringField(body.project, "title", "worker sheet.project");
-  assertStringField(body.project, "name", "worker sheet.project");
-  assertNumberField(body.project, "area", "worker sheet.project");
-  assertNumberField(body.project, "progress", "worker sheet.project");
+  if (body.project !== null) {
+    if (!isRecord(body.project)) throw new Error("worker sheet: project");
+    assertRequiredKeys(body.project, ["title", "name", "area", "progress"], "worker sheet.project");
+    assertStringField(body.project, "title", "worker sheet.project");
+    assertStringField(body.project, "name", "worker sheet.project");
+    assertNumberField(body.project, "area", "worker sheet.project");
+    assertNumberField(body.project, "progress", "worker sheet.project");
+  }
 
   if (body.stage !== null) {
     if (!isRecord(body.stage)) throw new Error("worker sheet: stage");

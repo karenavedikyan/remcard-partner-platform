@@ -1,5 +1,10 @@
 {
   "sheet": {
+    "state": "work",
+    "opened": {
+      "customer": null,
+      "amount": null
+    },
     "worker": {
       "name": "Сергей Дёмин",
       "roleLabel": "электрик",
