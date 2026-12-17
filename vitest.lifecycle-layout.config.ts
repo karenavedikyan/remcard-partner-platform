@@ -12,6 +12,7 @@ export default defineConfig({
   test: {
     include: [
       "src/lib/repair-projects/lifecycle-layout.e2e.test.ts",
+      "src/lib/repair-projects/ownership-layout.e2e.test.ts",
       "src/lib/repair-projects/wizard-offer-who.e2e.test.ts",
       "src/components/layout/messenger-cabinet-chrome.e2e.test.ts",
       "src/components/repair-projects/offer/offer-draft-cust-sheet-snap.e2e.test.ts",

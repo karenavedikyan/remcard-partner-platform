@@ -1,7 +1,17 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
-import type { RepairProjectRoute } from "@/lib/repair-projects/detail-types";
+import { RtOwnTag } from "@/components/repair-projects/RtOwnTag";
+import type { RepairProjectRoute, RepairProjectViewer } from "@/lib/repair-projects/detail-types";
+import {
+  countStagesByOwn,
+  OWN_RU,
+  projectShared,
+  stageOwn,
+  stageOwnExecutorNames,
+  stageOwnOthersLabel,
+  type StageOwnKind,
+} from "@/lib/repair-projects/ownership";
 import {
   countStagesDone,
   currentProjectStage,
@@ -17,10 +27,13 @@ import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 
 type Props = {
   r: RepairProjectRoute;
+  viewer: RepairProjectViewer;
   navigator: RepairNavigatorRef;
 };
 
-export function RepairProjectRouteMap({ r, navigator }: Props) {
+export function RepairProjectRouteMap({ r, viewer, navigator }: Props) {
+  const leadMemberId = r.members.find((m) => m.role === "lead")?.id ?? viewer.memberId;
+  const shared = projectShared(r, viewer.memberId, leadMemberId ?? null);
   const mine = stageMapByL1(r.stages);
   const here = r.state !== "done" && r.stages.length ? currentProjectStage(r.stages) : null;
   const all = navigator.stages;
@@ -45,9 +58,11 @@ export function RepairProjectRouteMap({ r, navigator }: Props) {
             const prev = k ? mine.get(all[k - 1]!.id) : undefined;
             const fill = trackStationFill(m, prev);
             const isHere = !!(m && here && m.id === here.id);
+            const ownKind = m && shared ? stageOwn(m, viewer.memberId, leadMemberId ?? null) : null;
             const cls = [
               m ? `is-mine is-${m.status}` : "is-other",
               isHere ? "is-here" : "",
+              ownKind ? `is-own-${ownKind}` : "",
             ]
               .filter(Boolean)
               .join(" ");
@@ -80,6 +95,23 @@ export function RepairProjectRouteMap({ r, navigator }: Props) {
                         ? "Не моя часть"
                         : "Нет в проекте"}
                   </small>
+                  {m && shared && ownKind ? (
+                    <RtOwnTag
+                      kind={ownKind}
+                      testId="rt-track-who"
+                      othersLabel={
+                        ownKind === "me"
+                          ? ""
+                          : stageOwnOthersLabel(m, r.members, viewer.memberId, leadMemberId ?? null)
+                      }
+                      title={stageOwnExecutorNames(
+                        m,
+                        r.members,
+                        viewer.memberId,
+                        leadMemberId ?? null,
+                      )}
+                    />
+                  ) : null}
                 </span>
               </>
             );
@@ -104,6 +136,11 @@ export function RepairProjectRouteMap({ r, navigator }: Props) {
           })}
         </ol>
       </div>
+      {shared ? (
+        <OwnLegend
+          counts={countStagesByOwn(r.stages, viewer.memberId, leadMemberId ?? null)}
+        />
+      ) : null}
       <details className="rt-legend" data-testid="rt-legend">
         <summary>
           <RtIconByName name="circle-help" />
@@ -198,6 +235,26 @@ function LegendStep({
         <small>{text}</small>
       </span>
     </li>
+  );
+}
+
+function OwnLegend({ counts }: { counts: Record<StageOwnKind, number> }) {
+  const kinds: StageOwnKind[] = ["me", "mix", "team"];
+  return (
+    <ul className="rt-own-legend" data-testid="rt-own-legend">
+      {kinds
+        .filter((k) => counts[k] > 0)
+        .map((k) => (
+          <li key={k} data-own={k}>
+            <RtOwnTag kind={k} swatch teamIcon="eye" />
+            <span>
+              <b>
+                {OWN_RU[k]} · {counts[k]}
+              </b>
+            </span>
+          </li>
+        ))}
+    </ul>
   );
 }
 

@@ -281,7 +281,7 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
           {tab === "overview" ? (
             <div className="stack rt-tabbody" data-testid="rt-tab-body-overview">
               <RepairProjectRouteNow r={data.r} viewer={data.viewer} navigator={navigator} />
-              <RepairProjectRouteMap r={data.r} navigator={navigator} />
+              <RepairProjectRouteMap r={data.r} viewer={data.viewer} navigator={navigator} />
               <RepairProjectRouteActions r={data.r} />
               <RepairProjectRoutePlanFact
                 projectId={projectId}
