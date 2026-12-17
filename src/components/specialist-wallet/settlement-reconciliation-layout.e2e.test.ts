@@ -120,12 +120,23 @@ function writeFixture(name: string, html: string): string {
   return file;
 }
 
-async function cssToken(page: import("playwright").Page, variable: "--offset" | "--soft") {
+async function cssBgToken(page: import("playwright").Page, variable: "--offset" | "--soft") {
   return page.evaluate((token) => {
     const probe = document.createElement("span");
     document.body.appendChild(probe);
     probe.style.background = `var(${token})`;
     const color = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return color;
+  }, variable);
+}
+
+async function cssColorToken(page: import("playwright").Page, variable: "--muted") {
+  return page.evaluate((token) => {
+    const probe = document.createElement("span");
+    document.body.appendChild(probe);
+    probe.style.color = `var(${token})`;
+    const color = getComputedStyle(probe).color;
     probe.remove();
     return color;
   }, variable);
@@ -192,8 +203,9 @@ describe("settlement reconciliation layout", () => {
             (el as HTMLDetailsElement).open = true;
           });
 
-        const offsetBg = await cssToken(page, "--offset");
-        const softBg = await cssToken(page, "--soft");
+        const offsetBg = await cssBgToken(page, "--offset");
+        const softBg = await cssBgToken(page, "--soft");
+        const mutedColor = await cssColorToken(page, "--muted");
 
         const eventsList = page.locator('[data-testid="reconciliation-events"]');
         const eventsBox = await eventsList.evaluate((el) => {
@@ -248,22 +260,39 @@ describe("settlement reconciliation layout", () => {
           .evaluate((el) => getComputedStyle(el).borderBottomWidth);
         expect(recMoreBorder).toBe("1px");
 
-        const leadNoteBg = await how
-          .locator(`.${walletCss.recHowNote}`)
-          .first()
-          .evaluate((el) => getComputedStyle(el).backgroundColor);
-        expect(leadNoteBg).toBe(offsetBg);
-        const leadNoteWeight = Number(
-          await how
-            .locator(`.${walletCss.recHowNote}`)
-            .first()
-            .evaluate((el) => getComputedStyle(el).fontWeight),
-        );
-        expect(leadNoteWeight).toBeGreaterThanOrEqual(600);
         const formulaBg = await page
           .locator('[data-testid="reconciliation-formula"]')
           .evaluate((el) => getComputedStyle(el).backgroundColor);
         expect(formulaBg).toBe(offsetBg);
+        const formulaWeight = Number(
+          await page
+            .locator('[data-testid="reconciliation-formula"]')
+            .evaluate((el) => getComputedStyle(el).fontWeight),
+        );
+        expect(formulaWeight).toBeGreaterThanOrEqual(600);
+
+        const howNote = how.locator(`.${walletCss.recHowNote}`).first();
+        const noteStyle = await howNote.evaluate((el) => {
+          const style = getComputedStyle(el);
+          return {
+            backgroundColor: style.backgroundColor,
+            color: style.color,
+            fontWeight: Number(style.fontWeight),
+            fontSize: style.fontSize,
+            paddingTop: style.paddingTop,
+            paddingBottom: style.paddingBottom,
+            marginBottom: style.marginBottom,
+            marginTop: style.marginTop,
+            borderRadius: style.borderRadius,
+          };
+        });
+        expect(noteStyle.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+        expect(noteStyle.color).toBe(mutedColor);
+        expect(noteStyle.fontWeight).toBe(400);
+        expect(Number.parseFloat(noteStyle.marginTop)).toBeGreaterThanOrEqual(16);
+        expect(Number.parseFloat(noteStyle.marginBottom)).toBe(0);
+        expect(Number.parseFloat(noteStyle.paddingTop)).toBe(0);
+        expect(Number.parseFloat(noteStyle.borderRadius)).toBe(0);
 
         const netRowBg = await page
           .locator('[data-testid="reconciliation-net"] th, [data-testid="reconciliation-net"] td')
@@ -305,6 +334,13 @@ describe("settlement reconciliation layout", () => {
           expect(Number.parseFloat(netMobile.marginTop)).toBeGreaterThanOrEqual(8);
           expect(Number.parseFloat(netMobile.paddingTop)).toBeGreaterThanOrEqual(8);
           expect(netMobile.borderTopWidth).toBe("1px");
+
+          const partnerHeadBg = await page
+            .locator('[data-testid="settlement-1c"] tbody th')
+            .first()
+            .evaluate((el) => getComputedStyle(el).backgroundColor);
+          expect(partnerHeadBg).toBe(offsetBg);
+          expect(partnerHeadBg).not.toBe(softBg);
         }
 
         await assertNoOverflow(page);
