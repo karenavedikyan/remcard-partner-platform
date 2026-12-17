@@ -1,0 +1,109 @@
+// @vitest-environment node
+import { describe, expect, it } from "vitest";
+import {
+  applyWizardWhoSave,
+  buildWizardCreateAssignments,
+  personKeyFromAssignee,
+  stageWhoButtonMeta,
+  WIZARD_LEAD_KEY,
+  wizardWhoSaveFeedback,
+  wizWhoKeyForWork,
+} from "@/lib/repair-projects/wizard-assignment-logic";
+import type { RepairNavigatorStage } from "@/lib/repair-projects/wizard-types";
+
+const stages: RepairNavigatorStage[] = [
+  {
+    id: "L1-7",
+    title: "Инженерия",
+    icon: "zap",
+    works: [
+      { id: "w1", name: "Электрика", calc: [] },
+      { id: "w2", name: "Сантехника", calc: [] },
+    ],
+  },
+];
+const works = new Set(["w1", "w2"]);
+
+describe("wizard-assignment-logic", () => {
+  it("builds two assignment groups for partner and link master", () => {
+    const assignees = {
+      w1: { kind: "partner" as const, partnerPublicId: "pp-1", name: "Партнёр" },
+      w2: { kind: "partner" as const, partnerPublicId: "pp-1", name: "Партнёр" },
+      w3: { kind: "link" as const, displayName: "Сергей" },
+    };
+    const rows = buildWizardCreateAssignments(["w1", "w2", "w3", "w4"], assignees);
+    expect(rows).toHaveLength(2);
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        { workIds: ["w1", "w2"], partnerPublicId: "pp-1" },
+        { workIds: ["w3"], linkMaster: { displayName: "Сергей" } },
+      ]),
+    );
+  });
+
+  it("stage who labels cover three cases from prototype", () => {
+    expect(stageWhoButtonMeta(["a"], {}).label).toBe("Я сам");
+    const mix = stageWhoButtonMeta(["a", "b"], {
+      a: { kind: "link", displayName: "Сергей" },
+    });
+    expect(mix.label).toBe("Сергей и я");
+    expect(mix.avatarKind).toBe("count");
+    expect(mix.avatarText).toBe("2");
+    expect(
+      stageWhoButtonMeta(
+        ["a", "b", "c"],
+        {
+          a: { kind: "link", displayName: "A" },
+          b: { kind: "link", displayName: "B" },
+        },
+      ).label,
+    ).toBe("3 исполнителя");
+  });
+
+  it("treats unassigned work as lead", () => {
+    expect(wizWhoKeyForWork("x", {})).toBe(WIZARD_LEAD_KEY);
+  });
+
+  it("unchecking one of two works for same person returns it to lead", () => {
+    const sergey = { kind: "link" as const, displayName: "Сергей" };
+    const key = personKeyFromAssignee(sergey);
+    const before = { w1: sergey, w2: sergey };
+    const next = applyWizardWhoSave(before, {
+      assignee: sergey,
+      checked: new Set(["w1"]),
+      primaryWorkIds: new Set(["w1", "w2"]),
+    });
+    expect(wizWhoKeyForWork("w1", next)).toBe(key);
+    expect(wizWhoKeyForWork("w2", next)).toBe(WIZARD_LEAD_KEY);
+  });
+
+  it("link master with parts after save opens link preview only, not say", () => {
+    const sergey = { kind: "link" as const, displayName: "Сергей" };
+    const next = { w1: sergey };
+    const fb = wizardWhoSaveFeedback(sergey, stages, works, next);
+    expect(fb).toEqual({
+      openLinkPreview: { name: "Сергей", partsLine: "Инженерия · Электрика" },
+    });
+    expect(fb).not.toHaveProperty("say");
+  });
+
+  it("link master with no parts after save shows say only", () => {
+    const sergey = { kind: "link" as const, displayName: "Сергей" };
+    const fb = wizardWhoSaveFeedback(sergey, stages, works, {});
+    expect(fb).toEqual({ say: "Сергей: поручений нет." });
+    expect(fb).not.toHaveProperty("openLinkPreview");
+  });
+
+  it("unlinking all works from link master yields say, not link window", () => {
+    const sergey = { kind: "link" as const, displayName: "Сергей" };
+    const before = { w1: sergey, w2: sergey };
+    const next = applyWizardWhoSave(before, {
+      assignee: sergey,
+      checked: new Set<string>(),
+      primaryWorkIds: new Set(["w1", "w2"]),
+    });
+    expect(Object.keys(next)).toHaveLength(0);
+    const fb = wizardWhoSaveFeedback(sergey, stages, works, next);
+    expect(fb).toEqual({ say: "Сергей: поручений нет." });
+  });
+});

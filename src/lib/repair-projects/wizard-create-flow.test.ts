@@ -85,7 +85,11 @@ describe("wizard-create-flow", () => {
       [{ appealId: "a1", label: "Клиент" }],
       "project",
     );
-    expect(result).toEqual({ ok: false, message: "Некорректные workIds" });
+    expect(result).toEqual({
+      ok: false,
+      message: "Некорректные workIds",
+      focusStep3: false,
+    });
   });
 
   it("requires navigator for validation", () => {
