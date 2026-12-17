@@ -3,6 +3,7 @@ import {
   buildWorkerTaskRemindMessage,
   workerHeroTitle,
   publicWorkerSubmitError,
+  workerOpenedSectionVisible,
   workerProgressPercent,
   workerTaskDueLabel,
 } from "@/lib/repair-projects/worker-public-logic";
@@ -16,6 +17,8 @@ function sheet(
   const done = partial.done ?? total - open;
   const percent = partial.projectProgress ?? 40;
   return {
+    state: "work",
+    opened: { customer: null, amount: null },
     worker: { name: "Сергей", roleLabel: null, title: "Сергей" },
     lead: { name: "Игорь" },
     project: { title: "Квартира", name: "Квартира", area: 64, progress: percent },
@@ -67,6 +70,27 @@ describe("worker-public-logic", () => {
         },
       }),
     ).toBe("Сергей, электрик");
+  });
+
+  it("hides opened section in wait and when empty", () => {
+    expect(
+      workerOpenedSectionVisible({
+        ...sheet({}),
+        state: "wait",
+        opened: { customer: { title: "A", phone: null }, amount: null },
+      }),
+    ).toBe(false);
+    expect(workerOpenedSectionVisible(sheet({}))).toBe(false);
+    expect(
+      workerOpenedSectionVisible({
+        ...sheet({}),
+        opened: { customer: { title: "A", phone: null }, amount: null },
+      }),
+    ).toBe(true);
+  });
+
+  it("uses zero percent when project is null", () => {
+    expect(workerProgressPercent({ ...sheet({}), project: null })).toBe(0);
   });
 
   it("builds remind clipboard text like prototype", () => {

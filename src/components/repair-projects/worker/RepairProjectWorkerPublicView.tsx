@@ -8,15 +8,18 @@ import {
   isRepairProjectUnavailableError,
   repairProjectUnavailablePublicMessage,
 } from "@/lib/repair-projects/lifecycle-logic";
-import { formatIsoDateRu } from "@/lib/repair-projects/format";
+import { formatPhoneForDisplay } from "@/lib/contact-phone-display";
+import { formatIsoDateRu, formatRub } from "@/lib/repair-projects/format";
 import {
   publicWorkerSubmitError,
   workerHeroTitle,
   workerIntroText,
+  workerOpenedSectionVisible,
   workerProgressPercent,
   workerProjectStageLine,
   workerTaskDueLabel,
 } from "@/lib/repair-projects/worker-public-logic";
+import type { PublicWorkerSheet, PublicWorkerSheetOpened } from "@/lib/repair-projects/worker-types";
 import {
   fetchPublicWorkerRepairProject,
   patchPublicWorkerRepairProjectTask,
@@ -24,7 +27,6 @@ import {
   postPublicWorkerRepairProjectPhoto,
   postPublicWorkerRepairProjectReady,
 } from "@/lib/repair-projects/worker-public-api";
-import type { PublicWorkerSheet } from "@/lib/repair-projects/worker-types";
 import "@/components/repair-projects/repair-projects.global.css";
 
 type Props = { token: string };
@@ -41,8 +43,50 @@ type ViewState =
   | { kind: "error"; message: string }
   | { kind: "ready"; sheet: PublicWorkerSheet };
 
-const FOOT =
-  "Страница открыта по личной ссылке и скрыта от поиска. Вы видите только свои задачи в этом проекте. Суммы, фонд оплаты и данные заказчика вам не показываются. RemCard — сервис для учёта хода ремонта, не исполнитель и не сторона договора.";
+export const WORKER_PUBLIC_FOOT =
+  "Страница открыта по личной ссылке и скрыта от поиска. Вы видите свои задачи в этом проекте и то, что открыл ведущий. RemCard — сервис для учёта хода ремонта, не исполнитель и не сторона договора.";
+
+export function WorkerWaitCard({ leadName }: { leadName: string }) {
+  return (
+    <section className="pj-card" data-testid="mw-wait">
+      <div className="pj-note">
+        <RtIconByName name="clock" />
+        <span>
+          <strong>{leadName} готовит проект и поручит вам работы.</strong> Задачи появятся на этой
+          странице, когда проект будет создан. Сохраните ссылку — она не изменится.
+        </span>
+      </div>
+    </section>
+  );
+}
+
+export function WorkerOpenedCard({ opened }: { opened: PublicWorkerSheetOpened }) {
+  return (
+    <section className="pj-card" data-testid="mw-open">
+      <h2>Открыл ведущий</h2>
+      <div className="pj-list">
+        {opened.customer ? (
+          <div className="pj-row" data-testid="mw-cust">
+            <div>
+              <b>Заказчик: {opened.customer.title}</b>
+              {opened.customer.phone ? (
+                <small>{formatPhoneForDisplay(opened.customer.phone)}</small>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+        {opened.amount ? (
+          <div className="pj-row" data-testid="mw-sum">
+            <div>
+              <b>Вам за работу: {formatRub(opened.amount.assigned)}</b>
+              <small>Сумму назначил {opened.amount.by}</small>
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
 
 function isWorkerRevoked(err: unknown): boolean {
   return (
@@ -105,7 +149,7 @@ export function RepairProjectWorkerPublicView({ token }: Props) {
 
   if (view.kind === "loading") {
     return (
-      <RepairProjectPublicChrome foot={FOOT}>
+      <RepairProjectPublicChrome foot={WORKER_PUBLIC_FOOT}>
         <p className="muted" data-testid="mw-loading">
           Загрузка…
         </p>
@@ -115,7 +159,7 @@ export function RepairProjectWorkerPublicView({ token }: Props) {
 
   if (view.kind === "revoked") {
     return (
-      <RepairProjectPublicChrome foot={FOOT}>
+      <RepairProjectPublicChrome foot={WORKER_PUBLIC_FOOT}>
         <section className="kp-gone" data-testid="mw-revoked">
           <h1>Ссылка больше не работает</h1>
           <p className="muted">
@@ -129,7 +173,7 @@ export function RepairProjectWorkerPublicView({ token }: Props) {
 
   if (view.kind === "error") {
     return (
-      <RepairProjectPublicChrome foot={FOOT}>
+      <RepairProjectPublicChrome foot={WORKER_PUBLIC_FOOT}>
         <p className="notice" role="alert" data-testid="mw-error">
           {view.message}
         </p>
@@ -139,9 +183,20 @@ export function RepairProjectWorkerPublicView({ token }: Props) {
 
   const sheet = view.sheet;
 
+  if (sheet.state === "wait") {
+    return (
+      <RepairProjectPublicChrome foot={WORKER_PUBLIC_FOOT}>
+        <div className="pj-head">
+          <h1>Мои задачи</h1>
+        </div>
+        <WorkerWaitCard leadName={sheet.lead.name} />
+      </RepairProjectPublicChrome>
+    );
+  }
+
   if (sheet.sent) {
     return (
-      <RepairProjectPublicChrome foot={FOOT}>
+      <RepairProjectPublicChrome foot={WORKER_PUBLIC_FOOT}>
         <div className="pj-head">
           <h1>Мои задачи</h1>
         </div>
@@ -184,7 +239,7 @@ export function RepairProjectWorkerPublicView({ token }: Props) {
   const photoCount = sheet.photos.count;
 
   return (
-    <RepairProjectPublicChrome foot={FOOT}>
+    <RepairProjectPublicChrome foot={WORKER_PUBLIC_FOOT}>
       <div className="pj-head">
         <h1>Мои задачи</h1>
         <p>{workerIntroText(sheet)}</p>
@@ -222,6 +277,8 @@ export function RepairProjectWorkerPublicView({ token }: Props) {
           </div>
         </div>
       </section>
+
+      {workerOpenedSectionVisible(sheet) ? <WorkerOpenedCard opened={sheet.opened} /> : null}
 
       <section className="pj-card" data-testid="mw-tasks">
         <h2>Задачи</h2>

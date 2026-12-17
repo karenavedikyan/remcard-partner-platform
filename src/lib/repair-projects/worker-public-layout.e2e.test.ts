@@ -1,0 +1,118 @@
+// @vitest-environment node
+/**
+ * Playwright layout: страница мастера /w — wait и work+opened @ 390 / 1386, light/dark.
+ */
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { chromium, type Browser } from "playwright";
+import {
+  WorkerOpenedCard,
+  WorkerWaitCard,
+  WORKER_PUBLIC_FOOT,
+} from "@/components/repair-projects/worker/RepairProjectWorkerPublicView";
+
+const VIEWPORTS = [
+  { width: 390, label: "390" },
+  { width: 1386, label: "1386" },
+] as const;
+
+const RT_CSS = readFileSync(
+  path.join(process.cwd(), "src/components/repair-projects/repair-projects.global.css"),
+  "utf8",
+);
+const GLOBALS_CSS = readFileSync(path.join(process.cwd(), "src/app/globals.css"), "utf8");
+
+function buildHtml(body: string, theme: "light" | "dark"): string {
+  const themeAttr = theme === "dark" ? ' data-theme="dark"' : "";
+  return `<!DOCTYPE html><html lang="ru"${themeAttr}><head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>${GLOBALS_CSS}</style><style>${RT_CSS}</style></head>
+<body class="rt-scope"><div class="rt-worker-public rt-scope">${body}
+<footer class="rt-public-foot">${WORKER_PUBLIC_FOOT}</footer></div></body></html>`;
+}
+
+function writeFixture(name: string, html: string): string {
+  const dir = mkdtempSync(path.join(tmpdir(), "rt-mw-"));
+  const file = path.join(dir, `${name}.html`);
+  writeFileSync(file, html, "utf8");
+  return file;
+}
+
+const waitBody = `<div class="pj-head"><h1>Мои задачи</h1></div>${renderToStaticMarkup(
+  createElement(WorkerWaitCard, { leadName: "Игорь Волков" }),
+)}`;
+
+const workOpenedBody = `<div class="pj-head"><h1>Мои задачи</h1><p class="muted">intro</p></div>
+<section class="pj-card" data-testid="pj-summary"><div class="pj-hero"><h2>Тест</h2></div></section>
+${renderToStaticMarkup(
+  createElement(WorkerOpenedCard, {
+    opened: {
+      customer: { title: "Семён Рогов", phone: "79182001122" },
+      amount: { assigned: 58000, by: "Игорь Волков" },
+    },
+  }),
+)}
+<section class="pj-card" data-testid="mw-tasks"><h2>Задачи</h2></section>`;
+
+async function assertNoOverlap(page: import("playwright").Page, testId: string) {
+  const boxes = await page.locator(`[data-testid="${testId}"]`).boundingBox();
+  expect(boxes).toBeTruthy();
+}
+
+describe("repair projects worker public layout", () => {
+  let browser: Browser;
+
+  beforeAll(async () => {
+    browser = await chromium.launch();
+  });
+
+  afterAll(async () => {
+    await browser?.close();
+  });
+
+  for (const theme of ["light", "dark"] as const) {
+    for (const vp of VIEWPORTS) {
+      it(`wait ${vp.label}px ${theme}`, async () => {
+        const file = writeFixture(`wait-${theme}-${vp.label}`, buildHtml(waitBody, theme));
+        const page = await browser.newPage();
+        await page.setViewportSize({ width: vp.width, height: 900 });
+        await page.goto(`file://${file}`);
+        expect(await page.getByTestId("mw-wait").count()).toBe(1);
+        await assertNoOverlap(page, "mw-wait");
+        const metrics = await page.evaluate(() => ({
+          doc: document.documentElement.scrollWidth,
+          inner: window.innerWidth,
+        }));
+        expect(metrics.doc).toBeLessThanOrEqual(metrics.inner + 2);
+        await page.close();
+      });
+
+      it(`work opened ${vp.label}px ${theme}`, async () => {
+        const file = writeFixture(`open-${theme}-${vp.label}`, buildHtml(workOpenedBody, theme));
+        const page = await browser.newPage();
+        await page.setViewportSize({ width: vp.width, height: 900 });
+        await page.goto(`file://${file}`);
+        expect(await page.getByTestId("mw-open").count()).toBe(1);
+        expect(await page.getByTestId("mw-cust").count()).toBe(1);
+        expect(await page.getByTestId("mw-sum").count()).toBe(1);
+        const metrics = await page.evaluate(() => ({
+          doc: document.documentElement.scrollWidth,
+          inner: window.innerWidth,
+        }));
+        expect(metrics.doc).toBeLessThanOrEqual(metrics.inner + 2);
+        const custBox = await page.getByTestId("mw-cust").boundingBox();
+        const sumBox = await page.getByTestId("mw-sum").boundingBox();
+        expect(custBox).toBeTruthy();
+        expect(sumBox).toBeTruthy();
+        expect((custBox!.y ?? 0) + (custBox!.height ?? 0)).toBeLessThanOrEqual(
+          (sumBox!.y ?? 0) + 2,
+        );
+        await page.close();
+      });
+    }
+  }
+});

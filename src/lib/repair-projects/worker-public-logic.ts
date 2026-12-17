@@ -25,8 +25,8 @@ export function workerStageDueLabel(deadline: string | null): string {
 
 /** Кольцо на /w: процент из бэкенда (`project.progress`). */
 export function workerProgressPercent(sheet: PublicWorkerSheet): number {
-  const raw = sheet.project.progress;
-  if (!Number.isFinite(raw)) return 0;
+  const raw = sheet.project?.progress;
+  if (raw == null || !Number.isFinite(raw)) return 0;
   return Math.max(0, Math.min(100, Math.round(raw)));
 }
 
@@ -38,6 +38,7 @@ export function workerIntroText(sheet: PublicWorkerSheet): string {
 }
 
 export function workerProjectStageLine(sheet: PublicWorkerSheet): string {
+  if (!sheet.project) return "";
   const parts = [sheet.project.name || sheet.project.title];
   if (sheet.stage?.name) parts.push(`этап «${sheet.stage.name}»`);
   const due = workerStageDueLabel(sheet.stage?.deadline ?? null);
@@ -103,6 +104,11 @@ export function workerHeroTitle(sheet: PublicWorkerSheet): string {
   }
 
   return out.join(", ") || sheet.worker.title;
+}
+
+export function workerOpenedSectionVisible(sheet: PublicWorkerSheet): boolean {
+  if (sheet.state !== "work") return false;
+  return Boolean(sheet.opened.customer || sheet.opened.amount);
 }
 
 export function buildWorkerTaskRemindMessage(name: string, workerPageUrl: string): string {

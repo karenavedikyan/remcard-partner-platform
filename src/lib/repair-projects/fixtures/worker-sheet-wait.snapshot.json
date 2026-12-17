@@ -1,0 +1,22 @@
+{
+  "sheet": {
+    "state": "wait",
+    "opened": {
+      "customer": null,
+      "amount": null
+    },
+    "worker": {
+      "name": "Сергей Дёмин",
+      "roleLabel": "электрик",
+      "title": "Сергей Дёмин, электрик"
+    },
+    "lead": { "name": "Игорь Волков" },
+    "project": null,
+    "stage": null,
+    "tasks": [],
+    "photos": { "count": 0 },
+    "comment": null,
+    "sent": false,
+    "progress": { "total": 0, "done": 0, "open": 0, "percent": 0 }
+  }
+}

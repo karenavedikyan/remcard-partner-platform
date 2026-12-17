@@ -17,6 +17,12 @@ describe("worker-contract", () => {
     expect(() => assertPublicWorkerGetResponse(fixture)).not.toThrow();
   });
 
+  it("accepts wait-state sheet with null project", () => {
+    const waitPath = path.join(import.meta.dirname, "fixtures/worker-sheet-wait.snapshot.json");
+    const fixture = JSON.parse(readFileSync(waitPath, "utf8"));
+    expect(() => assertPublicWorkerGetResponse(fixture)).not.toThrow();
+  });
+
   it("rejects incomplete sheet and legacy photos array", () => {
     expect(() => assertPublicWorkerGetResponse({ sheet: { phase: "work" } })).toThrow();
     const fixture = JSON.parse(readFileSync(snapshotPath, "utf8")) as {
