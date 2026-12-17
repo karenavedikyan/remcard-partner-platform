@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import type { TeamMode } from "@/lib/repair-projects/team-rights-logic";
 import { teamModeIcon } from "@/lib/repair-projects/team-rights-logic";
@@ -5,22 +6,10 @@ import { teamModeIcon } from "@/lib/repair-projects/team-rights-logic";
 type Props = {
   mode: TeamMode;
   whoLine: string;
-  onOpenRights?: () => void;
-  onEnableView?: () => void;
-  busy?: boolean;
-  settingsButton?: React.ReactNode;
-  enableViewButton?: React.ReactNode;
+  actionButton: ReactNode;
 };
 
-export function RtStageForeignBandMarkup({
-  mode,
-  whoLine,
-  busy,
-  onOpenRights,
-  onEnableView,
-  settingsButton,
-  enableViewButton,
-}: Props) {
+export function RtStageForeignBandMarkup({ mode, whoLine, actionButton }: Props) {
   const icon = teamModeIcon(mode);
   const many = whoLine.split(",").filter(Boolean).length > 1;
   const bandClass =
@@ -41,31 +30,7 @@ export function RtStageForeignBandMarkup({
               : `Изменения включены. ${many ? "Исполнители получат" : "Исполнитель получит"} уведомление о каждом.`}
         </small>
       </span>
-      {mode === "hidden"
-        ? (enableViewButton ?? (
-            <button
-              type="button"
-              className="btn rt-btn-sm"
-              data-testid="rt-team-view-on"
-              disabled={busy}
-              onClick={onEnableView}
-            >
-              <RtIconByName name="eye" />
-              Включить просмотр
-            </button>
-          ))
-        : (settingsButton ?? (
-            <button
-              type="button"
-              className="btn rt-btn-sm"
-              data-testid="rt-stage-rights"
-              disabled={busy}
-              onClick={onOpenRights}
-            >
-              <RtIconByName name="sliders-horizontal" />
-              Настройки
-            </button>
-          ))}
+      {actionButton}
     </div>
   );
 }

@@ -182,7 +182,7 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
       stage,
       data.r.members.find((m) => m.role === "lead")?.id ?? null,
     ) &&
-    (resolvedTeamRights(data.r, data.viewer.isLead)?.edit ?? false);
+    !!resolvedTeamRights(data.r, data.viewer.isLead)?.edit;
 
   const mutations = useRepairProjectMutations(
     projectId,

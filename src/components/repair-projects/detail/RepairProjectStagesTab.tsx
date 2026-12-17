@@ -34,9 +34,10 @@ import {
   projectTeamMode,
   resolvedTeamRights,
   stageTeamMode,
-  teamModeIcon,
+  teamOwnTagIcon,
   teamStagesListSub,
 } from "@/lib/repair-projects/team-rights-logic";
+import type { TeamRights } from "@/lib/repair-projects/detail-types";
 import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 
 type Props = {
@@ -62,7 +63,7 @@ export function RepairProjectStagesTab({ r, viewer, navigator, onEditMyStages }:
   const grouped = shared && (other.length > 0 || mix.length > 0);
   const teamRights = resolvedTeamRights(r, viewer.isLead);
   const projectMode = projectTeamMode(teamRights, viewer.isLead);
-  const teamListSub = teamStagesListSub(teamRights, viewer.isLead);
+  const teamListSub = teamRights ? teamStagesListSub(teamRights) : null;
 
   const groups: { kind: StageOwnKind; stages: RepairProjectRouteStage[]; testId: string }[] =
     grouped
@@ -107,8 +108,8 @@ export function RepairProjectStagesTab({ r, viewer, navigator, onEditMyStages }:
                 kind={group.kind}
                 swatch
                 teamIcon={
-                  group.kind === "team" && projectMode
-                    ? teamModeIcon(projectMode)
+                  group.kind === "team"
+                    ? teamOwnTagIcon(null, projectMode)
                     : "eye"
                 }
               />
@@ -130,6 +131,7 @@ export function RepairProjectStagesTab({ r, viewer, navigator, onEditMyStages }:
               leadId={leadId ?? null}
               shared={shared}
               teamRights={teamRights}
+              projectMode={projectMode}
             />
           ))}
         </div>
@@ -147,6 +149,7 @@ function StageCard({
   leadId,
   shared,
   teamRights,
+  projectMode,
 }: {
   st: RepairProjectRouteStage;
   r: RepairProjectRoute;
@@ -154,7 +157,8 @@ function StageCard({
   navigator: RepairNavigatorRef;
   leadId: string | null;
   shared: boolean;
-  teamRights: ReturnType<typeof resolvedTeamRights>;
+  teamRights: TeamRights | null;
+  projectMode: ReturnType<typeof projectTeamMode>;
 }) {
   const icon = navigatorStageIcon(navigator, st.stageL1Id);
   const status = STAGE_STATUS_LABELS[st.status];
@@ -204,9 +208,7 @@ function StageCard({
             testId="rt-stage-own"
             teamIcon={
               ownKind === "team"
-                ? teamModeIcon(
-                    stageTeamMode(viewer, st, leadId, teamRights) ?? "view",
-                  )
+                ? teamOwnTagIcon(stageTeamMode(viewer, st, leadId, teamRights), projectMode)
                 : "eye"
             }
             othersLabel={

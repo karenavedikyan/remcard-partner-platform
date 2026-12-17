@@ -49,5 +49,14 @@ describe("repair project event labels M9", () => {
         meta: null,
       }),
     ).toBe("Вернул этапам исполнителей режим «только просмотр»");
+    expect(
+      repairProjectEventLabel({
+        id: "6",
+        at: "",
+        actorName: "A",
+        kind: "team_stage_changed",
+        meta: { stageName: "Инженерия", memberNames: ["Павел Н.", "Олег Д."] },
+      }),
+    ).toBe("Изменил этап «Инженерия» · уведомление: Павел Н., Олег Д.");
   });
 });

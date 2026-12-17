@@ -186,6 +186,11 @@ export type RepairProjectMember = {
   workerLink?: RepairProjectWorkerLink | null;
 };
 
+export type TeamRights = {
+  view: boolean;
+  edit: boolean;
+};
+
 export type RepairProjectRoute = {
   id: string;
   name: string;
@@ -223,11 +228,6 @@ export type RepairProjectRoute = {
   /** Только у ведущего: просмотр и правка этапов исполнителей. */
   teamRights?: TeamRights | null;
   pendingTransfer?: RepairProjectPendingTransfer | null;
-};
-
-export type TeamRights = {
-  view: boolean;
-  edit: boolean;
 };
 
 export type RepairProjectViewer = {

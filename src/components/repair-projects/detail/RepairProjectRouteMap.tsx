@@ -18,6 +18,7 @@ import {
   stageTeamMode,
   TEAM_MODE,
   teamModeIcon,
+  teamOwnTagIcon,
 } from "@/lib/repair-projects/team-rights-logic";
 import {
   countStagesDone,
@@ -112,13 +113,9 @@ export function RepairProjectRouteMap({ r, viewer, navigator }: Props) {
                       testId="rt-track-who"
                       teamIcon={
                         ownKind === "team"
-                          ? teamModeIcon(
-                              stageTeamMode(
-                                viewer,
-                                m,
-                                leadMemberId ?? null,
-                                teamRights,
-                              ) ?? projectMode ?? "view",
+                          ? teamOwnTagIcon(
+                              stageTeamMode(viewer, m, leadMemberId ?? null, teamRights),
+                              projectMode,
                             )
                           : "eye"
                       }

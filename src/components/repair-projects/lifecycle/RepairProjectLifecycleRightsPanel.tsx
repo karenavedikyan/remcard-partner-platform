@@ -6,7 +6,7 @@ import type { TeamRights } from "@/lib/repair-projects/detail-types";
 
 type Props = {
   downloadForWorkers: boolean;
-  teamRights: TeamRights | null;
+  teamRights: TeamRights;
   busy?: boolean;
   onToggleDownload: () => void;
   onToggleTeamView: () => void;
@@ -26,8 +26,7 @@ export function RepairProjectLifecycleRightsPanel({
   onToggleTeamEdit,
 }: Props) {
   const executorDownload = downloadForWorkers;
-  const view = teamRights?.view ?? true;
-  const edit = teamRights?.edit ?? false;
+  const { view, edit } = teamRights;
 
   const RIGHTS_ROWS: Array<[label: string, lead: boolean, executor: boolean, customer: boolean]> =
     [

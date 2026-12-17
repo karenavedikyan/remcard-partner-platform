@@ -39,12 +39,9 @@ export function repairProjectEventLabel(event: RepairProjectEventDto): string {
     case "team_edit_off":
       return "Вернул этапам исполнителей режим «только просмотр»";
     case "team_stage_changed": {
-      const stageName = typeof meta.stageName === "string" ? meta.stageName : "этап";
-      const members =
-        Array.isArray(meta.memberIds) && meta.memberIds.length
-          ? `${meta.memberIds.length} исполнител${meta.memberIds.length > 1 ? "ям" : "ю"}`
-          : "исполнителям";
-      return `Изменил этап «${stageName}» · уведомление: ${members}`;
+      const stageName = meta.stageName as string;
+      const memberNames = meta.memberNames as string[];
+      return `Изменил этап «${stageName}» · уведомление: ${memberNames.join(", ")}`;
     }
     case "transfer_offered": {
       const toName = typeof meta.toName === "string" ? meta.toName : "получатель";

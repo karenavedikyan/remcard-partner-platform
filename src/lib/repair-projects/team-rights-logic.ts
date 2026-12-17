@@ -2,11 +2,12 @@ import type {
   RepairProjectRoute,
   RepairProjectRouteStage,
   RepairProjectViewer,
+  TeamRights,
 } from "@/lib/repair-projects/detail-types";
 import { activeTasks } from "@/lib/repair-projects/project-route-logic";
 import { stageForeign, stageOwnExecutorNames } from "@/lib/repair-projects/ownership";
 
-export type TeamRights = { view: boolean; edit: boolean };
+export type { TeamRights };
 
 export type TeamMode = "hidden" | "edit" | "view";
 
@@ -26,7 +27,7 @@ export function resolvedTeamRights(
   isLead: boolean,
 ): TeamRights | null {
   if (!isLead) return null;
-  return r.teamRights ?? { view: true, edit: false };
+  return r.teamRights ?? null;
 }
 
 export function projectTeamMode(
@@ -56,7 +57,8 @@ export function stageViewOnly(
   rights: TeamRights | null,
 ): boolean {
   if (!stageForeign(viewer, stage, leadMemberId)) return false;
-  return !rights?.edit;
+  if (!rights) return false;
+  return !rights.edit;
 }
 
 export function stageTeamMode(
@@ -66,8 +68,9 @@ export function stageTeamMode(
   rights: TeamRights | null,
 ): TeamMode | null {
   if (!stageForeign(viewer, stage, leadMemberId)) return null;
+  if (!rights) return null;
   if (stageTeamHidden(viewer, stage, leadMemberId, rights)) return "hidden";
-  if (rights?.edit) return "edit";
+  if (rights.edit) return "edit";
   return "view";
 }
 
@@ -78,16 +81,24 @@ export function teamModeIcon(mode: TeamMode): "eye" | "pencil" | "lock" {
   return "eye";
 }
 
-export function teamStagesListSub(rights: TeamRights | null, isLead: boolean): string | null {
-  const mode = projectTeamMode(rights, isLead);
-  if (!mode) return null;
-  if (mode === "hidden") {
-    return "Просмотр работы исполнителей отключён: в карточке этапа видно только, кто делает и сколько выполнено.";
-  }
-  if (mode === "edit") {
-    return "Вы можете менять порученные этапы. О каждом изменении исполнители получат уведомление.";
-  }
-  return "Порученные этапы открываются только для просмотра. Менять их можно в настройках проекта.";
+/** Значок режима для «Делают другие»: этап, иначе проект. */
+export function teamOwnTagIcon(
+  stageMode: TeamMode | null,
+  projectMode: TeamMode | null,
+): "eye" | "pencil" | "lock" {
+  if (stageMode) return teamModeIcon(stageMode);
+  if (projectMode) return teamModeIcon(projectMode);
+  return "eye";
+}
+
+const TEAM_STAGES_SUB_VIEW =
+  "Эти этапы вы поручили. Они открываются только для просмотра.";
+const TEAM_STAGES_SUB_EDIT =
+  "Эти этапы вы поручили. Вы можете их менять; о каждом изменении исполнитель получит уведомление.";
+
+export function teamStagesListSub(rights: TeamRights): string | null {
+  if (!rights.view) return null;
+  return rights.edit ? TEAM_STAGES_SUB_EDIT : TEAM_STAGES_SUB_VIEW;
 }
 
 export function stageDoneMetaLine(stage: RepairProjectRouteStage): string | null {
@@ -144,22 +155,13 @@ export function taskBoardViewOnly(
   return stageViewOnly(detail.viewer, stage, leadId, rights);
 }
 
-/** Блокировка правок содержимого этапа (исполнитель или ведущий в режиме просмотра). */
+/** Блокировка правок на чужом этапе ведущего (режим только просмотра). */
 export function isStageContentReadOnly(
   viewer: RepairProjectViewer,
   stage: RepairProjectRouteStage,
   r: Pick<RepairProjectRoute, "members" | "teamRights">,
 ): boolean {
-  if (!viewer.isLead) return true;
   const leadId = r.members.find((m) => m.role === "lead")?.id ?? null;
   const rights = resolvedTeamRights(r, viewer.isLead);
   return stageViewOnly(viewer, stage, leadId, rights);
-}
-
-export function repairStageTeamViewOnlyMessage(err: unknown): string | null {
-  if (typeof err !== "object" || err === null) return null;
-  const body = "body" in err ? (err as { body?: { errorCode?: string; code?: string } }).body : null;
-  const code = body?.errorCode ?? body?.code;
-  if (code === REPAIR_STAGE_TEAM_VIEW_ONLY_CODE) return STAGE_VIEW_ONLY_MESSAGE;
-  return null;
 }

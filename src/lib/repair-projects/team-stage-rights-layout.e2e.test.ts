@@ -78,7 +78,7 @@ describe("team stage view rights layout", () => {
         const rights = renderToStaticMarkup(
           createElement(RepairProjectLifecycleRightsPanel, {
             downloadForWorkers: false,
-            teamRights: detail.r.teamRights ?? null,
+            teamRights: detail.r.teamRights!,
             onToggleDownload: () => undefined,
             onToggleTeamView: () => undefined,
             onToggleTeamEdit: () => undefined,

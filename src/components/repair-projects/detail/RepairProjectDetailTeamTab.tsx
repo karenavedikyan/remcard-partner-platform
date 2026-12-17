@@ -390,7 +390,7 @@ export function RepairProjectDetailTeamTab({
         </small>
       </section>
 
-      {viewer.isLead ? (
+      {viewer.isLead && teamRights ? (
         <>
           <RepairProjectLifecycleRightsPanel
             downloadForWorkers={r.downloadForWorkers ?? false}
@@ -420,7 +420,7 @@ export function RepairProjectDetailTeamTab({
               void (async () => {
                 setBusy(true);
                 try {
-                  const nextView = !(teamRights?.view ?? true);
+                  const nextView = !teamRights.view;
                   const next = await patchRepairProjectRights(projectId, {
                     leadSeesTeamWork: nextView,
                     ...(nextView ? {} : { leadEditsTeamWork: false }),
@@ -442,7 +442,7 @@ export function RepairProjectDetailTeamTab({
               void (async () => {
                 setBusy(true);
                 try {
-                  const nextEdit = !(teamRights?.edit ?? false);
+                  const nextEdit = !teamRights.edit;
                   const next = await patchRepairProjectRights(projectId, {
                     leadEditsTeamWork: nextEdit,
                   });

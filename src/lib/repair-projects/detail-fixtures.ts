@@ -505,6 +505,7 @@ export const DETAIL_FIXTURE_OWN_SHARED: RepairProjectDetailResponse = {
     ...DETAIL_FIXTURE_ACTIVE.r,
     id: "pr-own-shared",
     state: "active",
+    teamRights: { view: true, edit: false },
     stages: [
       {
         id: "st-own-me",

@@ -76,37 +76,30 @@ export function RtStageForeignBand({
     })();
   };
 
-  return (
-    <RtStageForeignBandMarkup
-      mode={mode}
-      whoLine={whoLine}
-      busy={busy}
-      onOpenRights={openRights}
-      onEnableView={enableView}
-      enableViewButton={
-        <RtButton
-          type="button"
-          className="rt-btn-sm"
-          data-testid="rt-team-view-on"
-          disabled={busy}
-          onClick={enableView}
-        >
-          <RtIconByName name="eye" />
-          Включить просмотр
-        </RtButton>
-      }
-      settingsButton={
-        <RtButton
-          type="button"
-          className="rt-btn-sm"
-          data-testid="rt-stage-rights"
-          disabled={busy}
-          onClick={openRights}
-        >
-          <RtIconByName name="sliders-horizontal" />
-          Настройки
-        </RtButton>
-      }
-    />
-  );
+  const actionButton =
+    mode === "hidden" ? (
+      <RtButton
+        type="button"
+        className="rt-btn-sm"
+        data-testid="rt-team-view-on"
+        disabled={busy}
+        onClick={enableView}
+      >
+        <RtIconByName name="eye" />
+        Включить просмотр
+      </RtButton>
+    ) : (
+      <RtButton
+        type="button"
+        className="rt-btn-sm"
+        data-testid="rt-stage-rights"
+        disabled={busy}
+        onClick={openRights}
+      >
+        <RtIconByName name="sliders-horizontal" />
+        Настройки
+      </RtButton>
+    );
+
+  return <RtStageForeignBandMarkup mode={mode} whoLine={whoLine} actionButton={actionButton} />;
 }
