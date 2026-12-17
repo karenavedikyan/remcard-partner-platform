@@ -6,9 +6,11 @@ import {
   personKeyFromAssignee,
   stageWhoButtonMeta,
   WIZARD_LEAD_KEY,
+  mapHandoutWorkerPublicUrls,
   wizardWhoSaveFeedback,
   wizWhoKeyForWork,
 } from "@/lib/repair-projects/wizard-assignment-logic";
+import { repairProjectWorkerPublicUrl } from "@/lib/repair-projects/worker-public-ui";
 import type { RepairNavigatorStage } from "@/lib/repair-projects/wizard-types";
 
 const stages: RepairNavigatorStage[] = [
@@ -105,5 +107,70 @@ describe("wizard-assignment-logic", () => {
     expect(Object.keys(next)).toHaveLength(0);
     const fb = wizardWhoSaveFeedback(sergey, stages, works, next);
     expect(fb).toEqual({ say: "Сергей: поручений нет." });
+  });
+
+  it("maps handout link row to cabinet /w/ URL from member workerLink", () => {
+    const mapped = mapHandoutWorkerPublicUrls(
+      [
+        {
+          memberId: "m-link",
+          name: "Сергей",
+          kind: "link",
+          parts: [],
+          workerUrl: "/api/public/repair-projects/worker/backend-token",
+        },
+      ],
+      {
+        team: {
+          members: [
+            {
+              id: "m-link",
+              workerLink: {
+                publicToken: "cabinet-public-tok",
+                publicUrl: "/api/public/repair-projects/worker/backend-token",
+                tokenRevokedAt: null,
+                workerLinkSentAt: null,
+                readyAt: null,
+                comment: null,
+              },
+            },
+          ],
+        },
+      },
+    );
+    expect(mapped?.[0]?.workerUrl).toBe(repairProjectWorkerPublicUrl("cabinet-public-tok"));
+    expect(mapped?.[0]?.workerUrl).not.toContain("/api/public/");
+  });
+
+  it("clears handout workerUrl when link master has no active token", () => {
+    const mapped = mapHandoutWorkerPublicUrls(
+      [
+        {
+          memberId: "m-link",
+          name: "Сергей",
+          kind: "link",
+          parts: [],
+          workerUrl: "/api/public/repair-projects/worker/x",
+        },
+      ],
+      {
+        team: {
+          members: [
+            {
+              id: "m-link",
+              workerLink: {
+                publicToken: "revoked",
+                publicUrl: "/api/public/repair-projects/worker/x",
+                tokenRevokedAt: "2026-12-01T00:00:00.000Z",
+                workerLinkSentAt: null,
+                readyAt: null,
+                comment: null,
+              },
+            },
+          ],
+        },
+      },
+    );
+    expect(mapped?.[0]?.workerUrl).toBeNull();
   });
 });

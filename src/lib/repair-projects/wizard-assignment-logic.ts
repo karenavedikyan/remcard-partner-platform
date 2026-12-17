@@ -1,5 +1,7 @@
 import { memberInitials } from "@/lib/repair-projects/team-logic";
 import { pluralRu } from "@/lib/repair-projects/format";
+import { workerLinkPublicUrl } from "@/lib/repair-projects/worker-link-flow";
+import type { RepairProjectWorkerLink } from "@/lib/repair-projects/worker-types";
 import type {
   CreateRepairProjectAssignment,
   RepairProjectCreateHandoutRow,
@@ -276,6 +278,34 @@ export function formatHandoutPartsLine(
       return `${title}${suffix}`;
     })
     .join("; ");
+}
+
+export type CreateProjectRouteWire = {
+  team?: { members?: Array<{ id: string; workerLink?: RepairProjectWorkerLink | null }> };
+  members?: Array<{ id: string; workerLink?: RepairProjectWorkerLink | null }>;
+};
+
+function workerLinkForCreateMember(
+  r: CreateProjectRouteWire,
+  memberId: string,
+): RepairProjectWorkerLink | null | undefined {
+  return (
+    r.team?.members?.find((m) => m.id === memberId)?.workerLink ??
+    r.members?.find((m) => m.id === memberId)?.workerLink
+  );
+}
+
+/** Страница мастера `/w/:token` из `workerLink` участника, не `handout[].workerUrl` бэкенда. */
+export function mapHandoutWorkerPublicUrls(
+  handout: RepairProjectCreateHandoutRow[] | undefined,
+  r: CreateProjectRouteWire,
+): RepairProjectCreateHandoutRow[] | undefined {
+  if (!handout?.length) return handout;
+  return handout.map((row) => {
+    if (row.kind !== "link") return row;
+    const publicUrl = workerLinkPublicUrl(workerLinkForCreateMember(r, row.memberId));
+    return { ...row, workerUrl: publicUrl || null };
+  });
 }
 
 export function handoutDialogTitle(handout: RepairProjectCreateHandoutRow[]): string {
