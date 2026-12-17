@@ -19,14 +19,12 @@ export function SettlementOneCSummary({
 
   const showPayable = !incomingOnly;
   const showNet = showPayable;
-
-  const groupAttrs = (row: OneCReconciliationSummary["rows"][number]) =>
-    showPayable
-      ? {
-          "data-g1": "Партнёр должен вам",
-          "data-g2": "Вы должны партнёру",
-        }
-      : { "data-g1": "Партнёр должен вам" };
+  const counterpartyGroupAttrs = showPayable
+    ? ({
+        "data-g1": "Партнёр должен вам",
+        "data-g2": "Вы должны партнёру",
+      } as const)
+    : ({ "data-g1": "Партнёр должен вам" } as const);
 
   function confirmedCell(label: string, value: number, pending = false, strong = false) {
     const className = [
@@ -52,7 +50,9 @@ export function SettlementOneCSummary({
     const net = settlementPeriodNetBalance(receivableConfirmed, payableConfirmed);
     return (
       <td
-        className={`${recStyles.settlement1cNet} ${recStyles[`recNetTone_${net.tone}`] ?? ""}`}
+        className={`${recStyles.settlement1cNet} ${
+          net.tone === "zero" ? recStyles.settlement1cNetZero : ""
+        }`}
         data-label="Итого"
         data-testid="settlement-1c-net"
       >
@@ -62,7 +62,6 @@ export function SettlementOneCSummary({
   }
 
   function partnerNameCell(row: OneCReconciliationSummary["rows"][number]) {
-    const inn = row.counterpartyInn?.trim();
     if (onPartnerClick) {
       return (
         <button
@@ -85,9 +84,7 @@ export function SettlementOneCSummary({
       <div className={recStyles.recSectionHead}>
         <h4 className={hubStyles.settlement1cTitle}>Сводка для сверки с 1С</h4>
         <span className={recStyles.recHint}>
-          {onPartnerClick
-            ? "Нажмите на партнёра — откроется сверка с ним и акт сверки. "
-            : ""}
+          {onPartnerClick ? "Нажмите на партнёра — откроется сверка с ним. " : ""}
           Те же колонки — в Excel, лист «Партнёры»
         </span>
       </div>
@@ -125,7 +122,7 @@ export function SettlementOneCSummary({
           </thead>
           <tbody>
             {summary.rows.map((row) => (
-              <tr key={row.counterpartyId} {...groupAttrs(row)}>
+              <tr key={row.counterpartyId} {...counterpartyGroupAttrs}>
                 <th scope="row">
                   {partnerNameCell(row)}
                   {row.counterpartyInn?.trim() ? (
@@ -144,7 +141,7 @@ export function SettlementOneCSummary({
               </tr>
             ))}
             {summary.rows.length > 1 ? (
-              <tr className={recStyles.settlement1cTotal} {...groupAttrs(summary.rows[0]!)}>
+              <tr className={recStyles.settlement1cTotal} {...counterpartyGroupAttrs}>
                 <th scope="row">Итого</th>
                 {confirmedCell("Партнёр должен вам", summary.totals.receivableConfirmed, false, true)}
                 {confirmedCell(

@@ -100,7 +100,7 @@ const TESTID_LAYOUT_CSS = `
     border-top: 1px solid var(--line) !important;
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   [data-testid="settlement-1c"] table {
     display: grid !important;
     gap: 12px;

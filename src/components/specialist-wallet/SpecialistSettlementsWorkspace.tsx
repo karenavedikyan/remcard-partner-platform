@@ -467,40 +467,21 @@ export function SpecialistSettlementsWorkspace({
     if (!data) return null;
     const summary = oneCReconciliationSummary(data.receivable, data.payable);
     if (!reconciliationPartner) return summary;
-    const rows = summary.rows.filter(
-      (row) => row.counterpartyId === reconciliationPartner.counterpartyId,
-    );
-    if (!rows.length) {
-      return {
-        rows: [],
-        totals: {
-          receivableConfirmed: 0,
-          receivablePending: 0,
-          payableConfirmed: 0,
-          payablePending: 0,
-        },
-      };
-    }
-    const totals = rows.reduce(
-      (acc, row) => ({
-        receivableConfirmed: acc.receivableConfirmed + row.receivableConfirmed,
-        receivablePending: acc.receivablePending + row.receivablePending,
-        payableConfirmed: acc.payableConfirmed + row.payableConfirmed,
-        payablePending: acc.payablePending + row.payablePending,
-      }),
-      {
-        receivableConfirmed: 0,
-        receivablePending: 0,
-        payableConfirmed: 0,
-        payablePending: 0,
-      },
-    );
-    return { rows, totals };
+    return {
+      ...summary,
+      rows: summary.rows.filter(
+        (row) => row.counterpartyId === reconciliationPartner.counterpartyId,
+      ),
+    };
   }, [data, reconciliationPartner]);
 
   const obligationsIndex = useMemo(() => {
-    const map = new Map<string, SettlementObligation>();
-    for (const row of [...(data?.receivable ?? []), ...(data?.payable ?? [])]) {
+    const map = new Map<string, SettlementObligation | SettlementCompleted>();
+    for (const row of [
+      ...(data?.receivable ?? []),
+      ...(data?.payable ?? []),
+      ...(data?.completed ?? []),
+    ]) {
       map.set(row.id, row);
     }
     return map;
@@ -530,11 +511,11 @@ export function SpecialistSettlementsWorkspace({
     const generation = ++periodLoadGenerationRef.current;
     setPeriodLoading(true);
     setPeriodLoadError("");
-    const branchId =
-      walletLedgerBranchIds?.length === 1 ? walletLedgerBranchIds[0]! : null;
-    void fetchSettlementPeriod(reconciliationPeriod.from, reconciliationPeriod.to, {
-      branchId,
-    })
+    void fetchSettlementPeriod(
+      reconciliationPeriod.from,
+      reconciliationPeriod.to,
+      walletLedgerBranchIds?.length ? { walletLedgerBranchIds } : undefined,
+    )
       .then((result) => {
         if (generation !== periodLoadGenerationRef.current) return;
         setPeriodData(result);

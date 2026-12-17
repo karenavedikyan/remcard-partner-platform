@@ -2,7 +2,7 @@ import Link from "next/link";
 import { useMemo, type ReactNode } from "react";
 import { formatMoneyRub } from "@/lib/history-format";
 import { settlementAccrualHref, settlementPurchaseHref } from "@/lib/settlements-links";
-import type { SettlementObligation } from "@/lib/settlements-types";
+import type { SettlementCompleted, SettlementObligation } from "@/lib/settlements-types";
 import {
   formatReconciliationCalendarDate,
   formatReconciliationEventTime,
@@ -11,7 +11,6 @@ import {
   settlementPeriodNetBalance,
   validateReconciliationPeriod,
   type ReconciliationPeriod,
-  type ReconciliationPresetId,
   type SettlementPeriodFlow,
   type SettlementPeriodEvent,
   type SettlementPeriodResponse,
@@ -27,11 +26,21 @@ const FLOW_COLUMNS = [
   ["cancellations", "Отменено", "Отмены и возвраты", "minus"],
 ] as const;
 
+const EMPTY_FLOW: SettlementPeriodFlow = {
+  opening: 0,
+  obligations: 0,
+  payments: 0,
+  cancellations: 0,
+  closing: 0,
+};
+
 type DirectionRow = {
   id: "receivable" | "payable";
   label: string;
   flow: SettlementPeriodFlow;
 };
+
+type LedgerRowRef = SettlementObligation | SettlementCompleted;
 
 type Props = {
   incomingOnly?: boolean;
@@ -43,9 +52,23 @@ type Props = {
   eventsTotal: number;
   loading?: boolean;
   loadError?: string;
-  obligationsIndex: Map<string, SettlementObligation>;
+  obligationsIndex: Map<string, LedgerRowRef>;
   afterBalance?: ReactNode;
 };
+
+function buildDirectionRows(
+  receivable: SettlementPeriodFlow,
+  payable: SettlementPeriodFlow,
+  showPayable: boolean,
+): DirectionRow[] {
+  const rows: DirectionRow[] = [
+    { id: "receivable", label: "Партнёр должен вам", flow: receivable },
+  ];
+  if (showPayable) {
+    rows.push({ id: "payable", label: "Вы должны партнёру", flow: payable });
+  }
+  return rows;
+}
 
 function flowCellClass(
   amount: number,
@@ -82,47 +105,18 @@ export function SettlementPeriodReconciliation({
 
   const directions = useMemo((): DirectionRow[] => {
     if (!data) {
-      const empty: SettlementPeriodFlow = {
-        opening: 0,
-        obligations: 0,
-        payments: 0,
-        cancellations: 0,
-        closing: 0,
-      };
-      return showPayable
-        ? [
-            { id: "receivable", label: "Партнёр должен вам", flow: empty },
-            { id: "payable", label: "Вы должны партнёру", flow: empty },
-          ]
-        : [{ id: "receivable", label: "Партнёр должен вам", flow: empty }];
+      return buildDirectionRows(EMPTY_FLOW, EMPTY_FLOW, showPayable);
     }
-
     if (partner) {
       const row = data.byCounterparty.find((r) => r.counterpartyId === partner.counterpartyId);
-      const empty: SettlementPeriodFlow = {
-        opening: 0,
-        obligations: 0,
-        payments: 0,
-        cancellations: 0,
-        closing: 0,
-      };
-      const receivable = row?.receivable ?? empty;
-      const payable = row?.payable ?? empty;
-      return showPayable
-        ? [
-            { id: "receivable", label: "Партнёр должен вам", flow: receivable },
-            { id: "payable", label: "Вы должны партнёру", flow: payable },
-          ]
-        : [{ id: "receivable", label: "Партнёр должен вам", flow: receivable }];
+      return buildDirectionRows(
+        row?.receivable ?? EMPTY_FLOW,
+        row?.payable ?? EMPTY_FLOW,
+        showPayable,
+      );
     }
-
-    return showPayable
-      ? [
-          { id: "receivable", label: "Партнёр должен вам", flow: data.receivable },
-          { id: "payable", label: "Вы должны партнёру", flow: data.payable },
-        ]
-      : [{ id: "receivable", label: "Партнёр должен вам", flow: data.receivable }];
-  }, [data, incomingOnly, partner, showPayable]);
+    return buildDirectionRows(data.receivable, data.payable, showPayable);
+  }, [data, partner, showPayable]);
 
   const net = useMemo(() => {
     if (!showPayable || directions.length < 2) return null;
@@ -134,8 +128,8 @@ export function SettlementPeriodReconciliation({
   const title = partner ? `Сверка с партнёром ${partner.counterpartyName}` : "Сверка за период";
 
   const lead = partner
-    ? `${incomingOnly ? "Только ваши расчёты к получению." : "Оба направления отдельно."} По всем расчётам этого партнёра, независимо от поиска и фильтров вкладки «Обязательства». Это сводка. Документ для подписи — кнопка «Акт сверки».`
-    : "Сводка по всем учебным расчётам кабинета за выбранный период. Демо, без юридической силы.";
+    ? `${incomingOnly ? "Только ваши расчёты к получению." : "Оба направления отдельно."} По всем расчётам этого партнёра, независимо от поиска и фильтров вкладки «Обязательства». Это сводка.`
+    : "Сводка по всем расчётам кабинета за выбранный период.";
 
   const presets = reconciliationPresets();
 
@@ -252,10 +246,7 @@ export function SettlementPeriodReconciliation({
               </tbody>
               {net ? (
                 <tfoot>
-                  <tr
-                    className={`${recStyles.recNetLine} ${recStyles[`recNetTone_${net.tone}`] ?? ""}`}
-                    data-testid="reconciliation-net"
-                  >
+                  <tr className={recStyles.recNetLine} data-testid="reconciliation-net">
                     <th scope="row" colSpan={2}>
                       <span>Итого на конец периода</span>
                     </th>
@@ -295,7 +286,7 @@ export function SettlementPeriodReconciliation({
                   ]
                     .filter(Boolean)
                     .join(" · ");
-                  const obligation = obligationsIndex.get(event.obligationId);
+                  const ledgerRow = obligationsIndex.get(event.obligationId);
                   return (
                     <article
                       key={eventKey(event)}
@@ -320,16 +311,16 @@ export function SettlementPeriodReconciliation({
                           </strong>
                         </summary>
                         <div className={hubStyles.recordDetail}>
-                          {obligation ? (
+                          {ledgerRow ? (
                             <div className={hubStyles.actions}>
                               <Link
-                                href={settlementAccrualHref(obligation)}
+                                href={settlementAccrualHref(ledgerRow)}
                                 className={hubStyles.linkButton}
                               >
                                 Начисление
                               </Link>
                               <Link
-                                href={settlementPurchaseHref(obligation)}
+                                href={settlementPurchaseHref(ledgerRow)}
                                 className={hubStyles.linkButton}
                               >
                                 Покупка
@@ -363,8 +354,7 @@ export function SettlementPeriodReconciliation({
               <p className={hubStyles.note}>
                 Период: {formatReconciliationCalendarDate(period.from)} —{" "}
                 {formatReconciliationCalendarDate(period.to)}. Отбор по датам событий: обязательств,
-                фактически подтверждённых выплат и отмен. Все даты в МСК; учебный снимок на
-                14.10.2026.
+                фактически подтверждённых выплат и отмен. Все даты в МСК.
               </p>
               <p className={hubStyles.note}>
                 Начальный долг + новые обязательства − подтверждённые выплаты − отменённые
@@ -378,13 +368,10 @@ export function SettlementPeriodReconciliation({
             </>
           ) : null}
           <p className={hubStyles.note}>
-            Сверка ничего не оплачивает и не подтверждает за партнёра. Данные вымышленные;
-            реального согласования акта и выгрузки пока нет.
+            Сверка ничего не оплачивает и не подтверждает за партнёра.
           </p>
         </details>
       </div>
     </section>
   );
 }
-
-export type { ReconciliationPresetId, ReconciliationPeriod };

@@ -392,4 +392,53 @@ describe("SpecialistSettlementsWorkspace", () => {
     expect(screen.queryByTestId("reconciliation-net")).toBeNull();
     expect(screen.queryByTestId("settlement-1c-net")).toBeNull();
   });
+
+  it("shows accrual and purchase links when period event matches completed obligation", async () => {
+    vi.mocked(fetchSettlements).mockResolvedValue({
+      coverageNote: "",
+      receivable: [],
+      payable: [],
+      completed: [
+        {
+          id: "c-done",
+          orderId: "order-paid",
+          accrualType: "bonus",
+          counterpartyId: "store-1",
+          counterpartyName: "Alpha Shop",
+          amount: 25,
+          basis: "Сертификат RC-D",
+          status: "PAID",
+          createdAt: "2026-09-01T10:00:00.000Z",
+          paidAt: "2026-10-06T10:00:00.000Z",
+          direction: "receivable",
+        },
+      ],
+    });
+    vi.mocked(fetchSettlementPeriod).mockResolvedValue({
+      ...settlementPeriodAcceptanceFixture(),
+      events: [
+        {
+          obligationId: "c-done",
+          orderId: "order-paid",
+          counterpartyId: "store-1",
+          counterpartyName: "Alpha Shop",
+          direction: "receivable",
+          type: "payment",
+          at: "2026-10-06T10:00:00.000Z",
+          amount: 25,
+        },
+      ],
+    });
+    const user = userEvent.setup();
+    render(<SpecialistSettlementsWorkspace />);
+    await screen.findByTestId("specialist-settlements-workspace");
+    await user.click(screen.getByRole("button", { name: /сверка за период/i }));
+    await user.click(await screen.findByText(/получение подтверждено/i));
+    const accrual = await screen.findByRole("link", { name: /начисление/i });
+    expect(accrual).toHaveAttribute("href", expect.stringContaining("c-done"));
+    expect(screen.getByRole("link", { name: /покупка/i })).toHaveAttribute(
+      "href",
+      "/history/purchases/order-paid",
+    );
+  });
 });

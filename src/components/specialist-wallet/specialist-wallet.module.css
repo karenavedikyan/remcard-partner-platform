@@ -460,7 +460,7 @@
   font-weight: 600;
 }
 
-.settlement1cNet:global(.is-zero) {
+.settlement1cNetZero {
   font-weight: 500;
 }
 
@@ -606,7 +606,7 @@
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .settlement1cScroll {
     overflow: visible;
     border: 0;
