@@ -13,12 +13,10 @@ const STAGE_STATUSES = new Set(["todo", "active", "review", "done"]);
 
 function assertLoad(raw: unknown, ctx: string): RepairProjectPersonLoad {
   if (!isRecord(raw)) throw new Error(`${ctx}: load`);
-  const tasksLeft =
-    typeof raw.tasksLeft === "number"
-      ? raw.tasksLeft
-      : typeof raw.left === "number"
-        ? raw.left
-        : NaN;
+  if (typeof raw.tasksLeft !== "number") {
+    throw new Error(`${ctx}.load.tasksLeft`);
+  }
+  const tasksLeft = raw.tasksLeft;
   const out: RepairProjectPersonLoad = {
     projects: Number(raw.projects),
     stages: Number(raw.stages),
@@ -40,6 +38,8 @@ function assertItem(raw: unknown, ctx: string): RepairProjectPersonStageItem {
   if (typeof status !== "string" || !STAGE_STATUSES.has(status)) {
     throw new Error(`${ctx}.status`);
   }
+  if (typeof raw.stageName !== "string") throw new Error(`${ctx}.stageName`);
+  if (typeof raw.stageIcon !== "string") throw new Error(`${ctx}.stageIcon`);
   return {
     projectId: String(raw.projectId),
     projectName: String(raw.projectName),
@@ -50,7 +50,8 @@ function assertItem(raw: unknown, ctx: string): RepairProjectPersonStageItem {
     projectStagesTotal: Number(raw.projectStagesTotal),
     stageId: String(raw.stageId),
     stageL1Id: String(raw.stageL1Id),
-    stageName: typeof raw.stageName === "string" ? raw.stageName : undefined,
+    stageName: raw.stageName,
+    stageIcon: raw.stageIcon,
     status: status as RepairProjectPersonStageItem["status"],
     startDate:
       raw.startDate === null || raw.startDate === undefined ? null : String(raw.startDate),

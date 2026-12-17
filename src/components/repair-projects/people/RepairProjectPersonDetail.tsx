@@ -10,8 +10,8 @@ import { RtPill } from "@/components/repair-projects/RtPill";
 import { memberInitials } from "@/lib/repair-projects/team-logic";
 import {
   groupPersonItemsByProject,
+  personListSubtitle,
   personLoadBarQuantities,
-  personPageSubtitle,
   personStageMetaLine,
   stagesRu,
 } from "@/lib/repair-projects/people-logic";
@@ -23,17 +23,13 @@ import {
 } from "@/lib/repair-projects/routes";
 import { STAGE_STATUS_LABELS } from "@/lib/repair-projects/project-route-logic";
 import { formatIsoDateRu, pluralRu } from "@/lib/repair-projects/format";
-import { navigatorStageIcon } from "@/lib/repair-projects/project-route-logic";
-import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 import { stageLoadBusy } from "@/lib/repair-projects/load-logic";
 
 type Props = {
   person: RepairProjectPersonRow;
-  navigator: RepairNavigatorRef;
-  stageTitle: (stageL1Id: string) => string;
 };
 
-export function RepairProjectPersonDetail({ person, navigator, stageTitle }: Props) {
+export function RepairProjectPersonDetail({ person }: Props) {
   const load = personLoadBarQuantities(person.load);
   const groups = groupPersonItemsByProject(person.items);
   const projectsLabel = `${person.load.projects} ${pluralRu(
@@ -55,7 +51,7 @@ export function RepairProjectPersonDetail({ person, navigator, stageTitle }: Pro
           <span className="rt-ava">{memberInitials(person.name)}</span>
           <div>
             <h2>{person.name}</h2>
-            <small>{personPageSubtitle(person)}</small>
+            <small>{personListSubtitle(person)}</small>
           </div>
         </div>
         <div className="rt-head-meta">
@@ -109,7 +105,6 @@ export function RepairProjectPersonDetail({ person, navigator, stageTitle }: Pro
             </div>
             {group.stages.map((item) => {
               const pill = STAGE_STATUS_LABELS[item.status];
-              const name = stageTitle(item.stageL1Id);
               return (
                 <Link
                   key={item.stageId}
@@ -118,10 +113,10 @@ export function RepairProjectPersonDetail({ person, navigator, stageTitle }: Pro
                   data-testid="rt-person-stage"
                 >
                   <span className="rt-ico">
-                    <RtIconByName name={navigatorStageIcon(navigator, item.stageL1Id)} />
+                    <RtIconByName name={item.stageIcon} />
                   </span>
                   <span className="rt-pp-main">
-                    <strong>{name}</strong>
+                    <strong>{item.stageName}</strong>
                     <small>{personStageMetaLine(item)}</small>
                   </span>
                   <RtPill tone={pill.tone}>{pill.label}</RtPill>

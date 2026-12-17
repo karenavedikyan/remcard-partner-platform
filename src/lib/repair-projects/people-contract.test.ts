@@ -28,6 +28,8 @@ describe("mapRepairProjectPeopleResponse", () => {
               projectStagesTotal: 8,
               stageId: "st1",
               stageL1Id: "L1-7",
+              stageName: "Инженерия",
+              stageIcon: "plug",
               status: "active",
               startDate: "2026-12-01",
               finishDate: "2026-12-20",

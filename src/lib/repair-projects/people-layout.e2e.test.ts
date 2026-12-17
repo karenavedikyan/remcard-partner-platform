@@ -11,7 +11,6 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { chromium, type Browser } from "playwright";
 import { RepairProjectPersonDetail } from "@/components/repair-projects/people/RepairProjectPersonDetail";
 import { RepairProjectPersonRowCard } from "@/components/repair-projects/people/RepairProjectPersonRow";
-import { NAVIGATOR_FIXTURE_APP_B } from "@/lib/repair-projects/detail-fixtures";
 import type { RepairProjectPersonRow } from "@/lib/repair-projects/people-types";
 
 vi.mock("next/link", () => ({
@@ -63,6 +62,7 @@ const PERSON: RepairProjectPersonRow = {
       stageId: "st-a",
       stageL1Id: "L1-8",
       stageName: "Чистовая отделка",
+      stageIcon: "paintbrush",
       status: "active",
       startDate: "2026-11-01",
       finishDate: "2026-12-30",
@@ -77,6 +77,7 @@ const PERSON: RepairProjectPersonRow = {
       stageId: "st-b",
       stageL1Id: "L1-7",
       stageName: "Инженерия",
+      stageIcon: "plug",
       status: "todo",
       startDate: null,
       finishDate: null,
@@ -121,19 +122,11 @@ describe("repair projects people layout", () => {
   });
 
   const listBody = `<p class="rt-list-sub rt-pp-lead">Кто чем занят</p><div class="rt-pp-list" data-testid="rt-people">${renderToStaticMarkup(
-    createElement(RepairProjectPersonRowCard, {
-      person: PERSON,
-      navigator: NAVIGATOR_FIXTURE_APP_B,
-    }),
+    createElement(RepairProjectPersonRowCard, { person: PERSON }),
   )}</div>`;
 
   const detailBody = renderToStaticMarkup(
-    createElement(RepairProjectPersonDetail, {
-      person: PERSON,
-      navigator: NAVIGATOR_FIXTURE_APP_B,
-      stageTitle: (id) =>
-        NAVIGATOR_FIXTURE_APP_B.stages.find((s) => s.id === id)?.title ?? id,
-    }),
+    createElement(RepairProjectPersonDetail, { person: PERSON }),
   );
 
   for (const theme of ["light", "dark"] as const) {
@@ -143,26 +136,23 @@ describe("repair projects people layout", () => {
         const page = await browser.newPage({ viewport: { width: vp.width, height: 1200 } });
         await page.goto(`file://${file}`);
         await assertNoOverflow(page);
-        const teamChip = page.locator(".rt-split .is-team").first();
-        if ((await teamChip.count()) === 0) {
-          const accentBar = page.locator(".rt-load-bar i.is-active").first();
-          const accentRgb = await page.evaluate(() => {
-            const section = document.querySelector(".rt-section");
-            const probe = document.createElement("i");
-            probe.className = "is-active";
-            probe.style.display = "none";
-            section?.appendChild(probe);
-            const bar = document.createElement("div");
-            bar.className = "rt-load-bar";
-            bar.appendChild(probe);
-            section?.appendChild(bar);
-            const rgb = getComputedStyle(probe).backgroundColor;
-            bar.remove();
-            return rgb;
-          });
-          const barColor = await accentBar.evaluate((el) => getComputedStyle(el).backgroundColor);
-          expect(barColor).toBe(accentRgb);
-        }
+        const accentBar = page.locator(".rt-load-bar i.is-active").first();
+        const accentRgb = await page.evaluate(() => {
+          const section = document.querySelector(".rt-section");
+          const probe = document.createElement("i");
+          probe.className = "is-active";
+          probe.style.display = "none";
+          section?.appendChild(probe);
+          const bar = document.createElement("div");
+          bar.className = "rt-load-bar";
+          bar.appendChild(probe);
+          section?.appendChild(bar);
+          const rgb = getComputedStyle(probe).backgroundColor;
+          bar.remove();
+          return rgb;
+        });
+        const barColor = await accentBar.evaluate((el) => getComputedStyle(el).backgroundColor);
+        expect(barColor).toBe(accentRgb);
         await page.close();
       });
 

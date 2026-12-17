@@ -35,6 +35,7 @@ export function repairProjectXferMateCandidates(
               ? "in_remcard"
               : "invited",
         accessLabel: m.accessLabel ?? "",
+        personKey: m.id,
       }));
   return rows.filter(
     (m) =>

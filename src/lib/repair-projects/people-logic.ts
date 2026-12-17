@@ -38,15 +38,6 @@ export function personListSubtitle(person: RepairProjectPersonRow): string {
   return `${role} · ${access}`;
 }
 
-export function personPageSubtitle(person: RepairProjectPersonRow): string {
-  if (person.isMe) return personListSubtitle(person);
-  const role = person.roleLabel?.trim()
-    ? person.roleLabel.trim()[0]!.toUpperCase() + person.roleLabel.trim().slice(1)
-    : "Исполнитель";
-  const access = person.hasAccount ? "в RemCard" : "по ссылке";
-  return `${role} · ${access}`;
-}
-
 export function personStatePill(load: RepairProjectPersonLoad): {
   label: string;
   tone: "" | "accent" | "good";

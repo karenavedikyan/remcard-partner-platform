@@ -17,7 +17,8 @@ export type RepairProjectPersonStageItem = {
   projectStagesTotal: number;
   stageId: string;
   stageL1Id: string;
-  stageName?: string;
+  stageName: string;
+  stageIcon: string;
   status: RepairProjectStageStatus;
   startDate: string | null;
   finishDate: string | null;

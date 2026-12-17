@@ -20,6 +20,8 @@ export type RepairProjectTeamMemberRow = {
   scopeStageL1Ids: string[];
   access: TeamMemberAccess;
   accessLabel: string;
+  /** Ключ человека в разделе «Команда» (/projects/people/<key>). */
+  personKey: string;
   workerLink?: RepairProjectWorkerLink | null;
 };
 

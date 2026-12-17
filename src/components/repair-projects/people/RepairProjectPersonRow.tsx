@@ -2,6 +2,7 @@ import Link from "next/link";
 import { RtIconByName, RtIconChevronRight } from "@/components/repair-projects/RepairProjectIcons";
 import { RtLoadBar } from "@/components/repair-projects/RtLoadBar";
 import { RtPill } from "@/components/repair-projects/RtPill";
+import { pluralRu } from "@/lib/repair-projects/format";
 import { memberInitials } from "@/lib/repair-projects/team-logic";
 import {
   personActiveNowItems,
@@ -13,16 +14,12 @@ import {
 } from "@/lib/repair-projects/people-logic";
 import type { RepairProjectPersonRow } from "@/lib/repair-projects/people-types";
 import { repairProjectPersonPath } from "@/lib/repair-projects/routes";
-import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
-import { navigatorStageIcon } from "@/lib/repair-projects/project-route-logic";
 
 type Props = {
   person: RepairProjectPersonRow;
-  navigator: RepairNavigatorRef | null;
-  stageTitle?: (item: RepairProjectPersonRow["items"][number]) => string;
 };
 
-export function RepairProjectPersonRowCard({ person, navigator, stageTitle }: Props) {
+export function RepairProjectPersonRowCard({ person }: Props) {
   const free = !person.load.stages;
   const load = personLoadBarQuantities(person.load);
   const now = personActiveNowItems(person.items);
@@ -52,7 +49,7 @@ export function RepairProjectPersonRowCard({ person, navigator, stageTitle }: Pr
         ) : (
           <strong>
             {person.load.projects}{" "}
-            {pluralProjects(person.load.projects)}
+            {pluralRu(person.load.projects, "проект", "проекта", "проектов")}
             {" · "}
             {stagesRu(person.load.stages)}
           </strong>
@@ -68,25 +65,16 @@ export function RepairProjectPersonRowCard({ person, navigator, stageTitle }: Pr
             <RtLoadBar load={load} />
             {now.length ? (
               <ul className="rt-pp-now" data-testid="rt-person-now">
-                {now.slice(0, 3).map((item) => {
-                  const title =
-                    stageTitle?.(item) ??
-                    item.stageName ??
-                    item.stageL1Id;
-                  const icon = navigator
-                    ? navigatorStageIcon(navigator, item.stageL1Id)
-                    : "layers";
-                  return (
-                    <li key={`${item.projectId}-${item.stageId}`}>
-                      <RtIconByName name={icon} />
-                      <span>
-                        <b>{title}</b>
-                        {" · "}
-                        {personNowStageLine(item)}
-                      </span>
-                    </li>
-                  );
-                })}
+                {now.slice(0, 3).map((item) => (
+                  <li key={`${item.projectId}-${item.stageId}`}>
+                    <RtIconByName name={item.stageIcon} />
+                    <span>
+                      <b>{item.stageName}</b>
+                      {" · "}
+                      {personNowStageLine(item)}
+                    </span>
+                  </li>
+                ))}
                 {now.length > 3 ? (
                   <li className="is-more">и ещё {now.length - 3}</li>
                 ) : null}
@@ -97,13 +85,4 @@ export function RepairProjectPersonRowCard({ person, navigator, stageTitle }: Pr
       )}
     </article>
   );
-}
-
-function pluralProjects(n: number): string {
-  const a = Math.abs(n) % 100;
-  const b = a % 10;
-  if (a > 10 && a < 20) return "проектов";
-  if (b === 1) return "проект";
-  if (b > 1 && b < 5) return "проекта";
-  return "проектов";
 }

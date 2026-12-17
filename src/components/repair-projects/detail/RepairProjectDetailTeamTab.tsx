@@ -63,12 +63,14 @@ function TeamMemberLoadBlock({
   project,
   viewer,
   memberId,
+  personKey,
   navigator,
 }: {
   projectId: string;
   project: RepairProjectDetailResponse["r"];
   viewer: RepairProjectDetailResponse["viewer"];
   memberId: string;
+  personKey: string | null;
   navigator: RepairNavigatorRef;
 }) {
   const leadMemberId =
@@ -97,9 +99,9 @@ function TeamMemberLoadBlock({
             </Link>
           );
         })}
-        {viewer.isLead && memberId !== viewer.memberId ? (
+        {viewer.isLead && memberId !== viewer.memberId && personKey ? (
           <Link
-            href={repairProjectPersonPath(memberId)}
+            href={repairProjectPersonPath(personKey)}
             className="linkbtn rt-exec-all"
             data-testid="rt-exec-all"
           >
@@ -361,6 +363,7 @@ export function RepairProjectDetailTeamTab({
                   project={r}
                   viewer={viewer}
                   memberId={row.memberId!}
+                  personKey={row.personKey}
                   navigator={navigator}
                 />
               ) : null}

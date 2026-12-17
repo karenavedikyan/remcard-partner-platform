@@ -1,7 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { RepairProjectPersonDetail } from "@/components/repair-projects/people/RepairProjectPersonDetail";
-import { NAVIGATOR_FIXTURE_APP_B } from "@/lib/repair-projects/detail-fixtures";
 import type { RepairProjectPersonRow } from "@/lib/repair-projects/people-types";
 import "@/components/repair-projects/repair-projects.global.css";
 
@@ -45,6 +44,7 @@ const person: RepairProjectPersonRow = {
       stageId: "st",
       stageL1Id: "L1-7",
       stageName: "Инженерия",
+      stageIcon: "plug",
       status: "active",
       startDate: "2026-12-01",
       finishDate: "2026-12-15",
@@ -56,13 +56,7 @@ const person: RepairProjectPersonRow = {
 
 describe("RepairProjectPersonDetail", () => {
   it("groups project routes and links to stage", () => {
-    render(
-      <RepairProjectPersonDetail
-        person={person}
-        navigator={NAVIGATOR_FIXTURE_APP_B}
-        stageTitle={(id) => id}
-      />,
-    );
+    render(<RepairProjectPersonDetail person={person} />);
     expect(screen.getByTestId("rt-person-page")).toBeTruthy();
     expect(screen.getAllByTestId("rt-person-route")).toHaveLength(1);
     const stage = screen.getByTestId("rt-person-stage");

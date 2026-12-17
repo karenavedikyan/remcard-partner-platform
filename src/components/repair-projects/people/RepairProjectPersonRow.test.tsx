@@ -28,6 +28,7 @@ const person: RepairProjectPersonRow = {
       stageId: "st1",
       stageL1Id: "L1-7",
       stageName: "Инженерия",
+      stageIcon: "plug",
       status: "active",
       startDate: null,
       finishDate: null,
@@ -42,6 +43,7 @@ const person: RepairProjectPersonRow = {
       stageId: "st2",
       stageL1Id: "L1-8",
       stageName: "Отделка",
+      stageIcon: "paintbrush",
       status: "todo",
       startDate: null,
       finishDate: null,
@@ -53,7 +55,7 @@ const person: RepairProjectPersonRow = {
 
 describe("RepairProjectPersonRowCard", () => {
   it("renders load and at most three now lines", () => {
-    render(<RepairProjectPersonRowCard person={person} navigator={null} />);
+    render(<RepairProjectPersonRowCard person={person} />);
     expect(screen.getByTestId("rt-person")).toBeTruthy();
     expect(screen.getByTestId("rt-load")).toBeTruthy();
     const now = screen.getByTestId("rt-person-now");
