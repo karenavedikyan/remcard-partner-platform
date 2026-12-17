@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Playwright: знаки «кто делает этап» на карте @ 390 / 1386, light/dark.
+ * Playwright: знаки «кто делает этап» — карта, вкладка «Этапы», блок «Сейчас» @ 390 / 1386, light/dark.
  */
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -10,6 +10,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium, type Browser } from "playwright";
 import { RepairProjectRouteMap } from "@/components/repair-projects/detail/RepairProjectRouteMap";
+import { RepairProjectRouteNow } from "@/components/repair-projects/detail/RepairProjectRouteNow";
+import { RepairProjectStagesTab } from "@/components/repair-projects/detail/RepairProjectStagesTab";
+import type { RepairProjectRoute } from "@/lib/repair-projects/detail-types";
 import {
   DETAIL_FIXTURE_OWN_SHARED,
   NAVIGATOR_FIXTURE_ROUTE_MAP,
@@ -34,6 +37,10 @@ function buildHtml(body: string, theme: "light" | "dark"): string {
 <body class="rt-scope"><div class="rt-section" style="padding:16px">${body}</div></body></html>`;
 }
 
+function wrapTabBody(inner: string): string {
+  return `<div class="stack rt-tabbody">${inner}</div>`;
+}
+
 function writeFixture(name: string, html: string): string {
   const dir = mkdtempSync(path.join(tmpdir(), "rt-own-"));
   const file = path.join(dir, `${name}.html`);
@@ -49,6 +56,15 @@ async function assertNoOverflow(page: import("playwright").Page) {
   expect(metrics.doc).toBeLessThanOrEqual(metrics.inner + 2);
 }
 
+const ROUTE_FOR_FOREIGN_NOW: RepairProjectRoute = {
+  ...DETAIL_FIXTURE_OWN_SHARED.r,
+  stages: DETAIL_FIXTURE_OWN_SHARED.r.stages.map((st) => {
+    if (st.stageL1Id === "L1-7") return { ...st, status: "done" as const };
+    if (st.stageL1Id === "L1-8") return { ...st, status: "active" as const };
+    return st;
+  }),
+};
+
 describe("repair project ownership layout", () => {
   let browser: Browser;
 
@@ -60,7 +76,7 @@ describe("repair project ownership layout", () => {
     await browser?.close();
   });
 
-  const body = renderToStaticMarkup(
+  const mapBody = renderToStaticMarkup(
     createElement(RepairProjectRouteMap, {
       r: DETAIL_FIXTURE_OWN_SHARED.r,
       viewer: DETAIL_FIXTURE_OWN_SHARED.viewer,
@@ -68,10 +84,30 @@ describe("repair project ownership layout", () => {
     }),
   );
 
+  const stagesBody = wrapTabBody(
+    renderToStaticMarkup(
+      createElement(RepairProjectStagesTab, {
+        r: DETAIL_FIXTURE_OWN_SHARED.r,
+        viewer: DETAIL_FIXTURE_OWN_SHARED.viewer,
+        navigator: NAVIGATOR_FIXTURE_ROUTE_MAP,
+      }),
+    ),
+  );
+
+  const nowBody = wrapTabBody(
+    renderToStaticMarkup(
+      createElement(RepairProjectRouteNow, {
+        r: ROUTE_FOR_FOREIGN_NOW,
+        viewer: DETAIL_FIXTURE_OWN_SHARED.viewer,
+        navigator: NAVIGATOR_FIXTURE_ROUTE_MAP,
+      }),
+    ),
+  );
+
   for (const theme of ["light", "dark"] as const) {
     for (const vp of VIEWPORTS) {
       it(`route map own tags ${vp.label}px ${theme}`, async () => {
-        const file = writeFixture(`own-${vp.label}-${theme}`, buildHtml(body, theme));
+        const file = writeFixture(`own-map-${vp.label}-${theme}`, buildHtml(mapBody, theme));
         const page = await browser.newPage({ viewport: { width: vp.width, height: 900 } });
         await page.goto(`file://${file}`);
         await assertNoOverflow(page);
@@ -89,6 +125,120 @@ describe("repair project ownership layout", () => {
           return rgb;
         });
         expect(color).toBe(teamRgb);
+        await page.close();
+      });
+
+      it(`stages tab layout ${vp.label}px ${theme}`, async () => {
+        const file = writeFixture(`own-stages-${vp.label}-${theme}`, buildHtml(stagesBody, theme));
+        const page = await browser.newPage({ viewport: { width: vp.width, height: 1400 } });
+        await page.goto(`file://${file}`);
+        await assertNoOverflow(page);
+
+        const metrics = await page.evaluate(() => {
+          const tabbody = document.querySelector(".rt-tabbody");
+          if (!tabbody) return null;
+          const section = document.querySelector(".rt-section");
+          let textSmPx = "";
+          let s3Px = "";
+          let s4Px = "";
+          if (section) {
+            const probe = document.createElement("span");
+            probe.style.fontSize = "var(--text-sm)";
+            probe.style.marginTop = "var(--s3)";
+            section.appendChild(probe);
+            const pcs = getComputedStyle(probe);
+            textSmPx = pcs.fontSize;
+            s3Px = pcs.marginTop;
+            probe.style.marginTop = "";
+            probe.style.padding = "var(--s4) 0 0";
+            s4Px = getComputedStyle(probe).paddingTop;
+            probe.remove();
+          }
+
+          const headings = [...tabbody.querySelectorAll(".rt-list-h")];
+          const headingInfo = headings.map((h) => {
+            const cs = getComputedStyle(h);
+            return {
+              fontSize: cs.fontSize,
+              fontWeight: cs.fontWeight,
+              marginTop: cs.marginTop,
+            };
+          });
+
+          const siblingGaps: number[] = [];
+          for (const h of headings) {
+            const list = h.nextElementSibling;
+            if (!list?.classList.contains("rt-stagelist")) continue;
+            const hr = h.getBoundingClientRect();
+            const lr = list.getBoundingClientRect();
+            siblingGaps.push(lr.top - hr.bottom);
+          }
+
+          const teamStage = tabbody.querySelector(".rt-stage.is-team");
+          const teamStageStyle = teamStage
+            ? {
+                borderTopStyle: getComputedStyle(teamStage).borderTopStyle,
+                backgroundColor: getComputedStyle(teamStage).backgroundColor,
+              }
+            : null;
+
+          const parentChecks = headings.map((h) => {
+            const list = h.nextElementSibling;
+            return (
+              h.parentElement === tabbody &&
+              list?.classList.contains("rt-stagelist") &&
+              list.parentElement === tabbody
+            );
+          });
+
+          return {
+            headingCount: headings.length,
+            headingInfo,
+            textSmPx,
+            s3Px,
+            s4Px,
+            siblingGaps,
+            parentChecks,
+            teamStageStyle,
+          };
+        });
+
+        expect(metrics).not.toBeNull();
+        expect(metrics!.headingCount).toBe(3);
+        expect(metrics!.parentChecks.every(Boolean)).toBe(true);
+
+        for (const h of metrics!.headingInfo) {
+          expect(h.fontSize).toBe(metrics!.textSmPx);
+          expect(h.fontWeight).toBe("800");
+          expect(h.marginTop).toBe(metrics!.s3Px);
+        }
+
+        expect(metrics!.siblingGaps).toHaveLength(3);
+        for (const gap of metrics!.siblingGaps) {
+          expect(Math.round(gap)).toBe(Math.round(parseFloat(metrics!.s4Px)));
+        }
+
+        expect(metrics!.teamStageStyle?.borderTopStyle).toBe("dashed");
+        expect(metrics!.teamStageStyle?.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+
+        await page.close();
+      });
+
+      it(`route now foreign stage ${vp.label}px ${theme}`, async () => {
+        const file = writeFixture(`own-now-${vp.label}-${theme}`, buildHtml(nowBody, theme));
+        const page = await browser.newPage({ viewport: { width: vp.width, height: 900 } });
+        await page.goto(`file://${file}`);
+        await assertNoOverflow(page);
+
+        const nowStyle = await page.locator(".rt-now.is-team").evaluate((el) => ({
+          borderTopStyle: getComputedStyle(el).borderTopStyle,
+          who: el.querySelector('[data-testid="rt-now-who"]')?.textContent ?? "",
+        }));
+
+        expect(nowStyle.borderTopStyle).toBe("dashed");
+        expect(nowStyle.who).toContain("делает");
+        expect(nowStyle.who).toContain("Андрей К.");
+
         await page.close();
       });
     }

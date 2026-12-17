@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RtOwnTag } from "@/components/repair-projects/RtOwnTag";
@@ -69,48 +70,48 @@ export function RepairProjectStagesTab({ r, viewer, navigator, onEditMyStages }:
       : [{ kind: "me" as const, stages: r.stages, testId: "" }];
 
   return (
-    <div>
-      <div className="rt-toolbar">
-        <p className="muted">
-          Мои этапы — часть проекта, за которую отвечаете вы. Внутри этапа видно, кто делает каждую
-          работу.
-        </p>
-        {r.state !== "done" && viewer.isLead && onEditMyStages ? (
-          <RtButton
-            type="button"
-            className="rt-btn-sm"
-            data-testid="rt-stages-edit-mine"
-            onClick={onEditMyStages}
-          >
-            <RtIconByName name="pencil" />
-            Изменить мои этапы
-          </RtButton>
-        ) : null}
-      </div>
-      {groups.map((group) => (
-        <div key={group.testId || "flat"}>
-          {group.testId ? (
-            <h3 className="rt-list-h" data-testid={group.testId}>
-              <RtOwnTag kind={group.kind} swatch teamIcon="eye" />
-              {OWN_RU[group.kind]} · {group.stages.length}
-            </h3>
-          ) : null}
-          <div className="rt-stagelist">
-            {group.stages.map((st) => (
-              <StageCard
-                key={st.id}
-                st={st}
-                r={r}
-                viewer={viewer}
-                navigator={navigator}
-                leadId={leadId ?? null}
-                shared={shared}
-              />
-            ))}
-          </div>
-        </div>
-      ))}
+  <>
+    <div className="rt-toolbar">
+      <p className="muted">
+        Мои этапы — часть проекта, за которую отвечаете вы. Внутри этапа видно, кто делает каждую
+        работу.
+      </p>
+      {r.state !== "done" && viewer.isLead && onEditMyStages ? (
+        <RtButton
+          type="button"
+          className="rt-btn-sm"
+          data-testid="rt-stages-edit-mine"
+          onClick={onEditMyStages}
+        >
+          <RtIconByName name="pencil" />
+          Изменить мои этапы
+        </RtButton>
+      ) : null}
     </div>
+    {groups.map((group) => (
+      <Fragment key={group.testId || "flat"}>
+        {group.testId ? (
+          <h3 className="rt-list-h" data-testid={group.testId}>
+            <RtOwnTag kind={group.kind} swatch teamIcon="eye" />
+            {OWN_RU[group.kind]} · {group.stages.length}
+          </h3>
+        ) : null}
+        <div className="rt-stagelist">
+          {group.stages.map((st) => (
+            <StageCard
+              key={st.id}
+              st={st}
+              r={r}
+              viewer={viewer}
+              navigator={navigator}
+              leadId={leadId ?? null}
+              shared={shared}
+            />
+          ))}
+        </div>
+      </Fragment>
+    ))}
+  </>
   );
 }
 

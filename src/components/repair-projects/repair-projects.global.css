@@ -2436,6 +2436,10 @@
 .rt-track li.is-own-mix .rt-track-dot{box-shadow:0 0 0 3px var(--surface),0 0 0 5px color-mix(in srgb,var(--team) 70%,transparent)}
 .rt-track li.is-own-mix.is-active .rt-track-dot,.rt-track li.is-own-mix.is-review .rt-track-dot{animation:none}
 @media (max-width:760px){.rt-track .rt-own{justify-self:start;justify-content:flex-start}}
+.rt-list-h{margin:var(--s3) 0 0;font-size:var(--text-sm);font-weight:800;letter-spacing:.02em}
+.rt-list-h:first-child{margin-top:0}
+.rt-rr.is-team,.rt-stage.is-team{border-style:dashed;background:transparent}
+.rt-now.is-team{border-style:dashed}
 .rt-list-h{display:flex;align-items:center;gap:var(--s2)}
 .rt-split .is-me{background:var(--me-tint);color:var(--me)}
 .rt-split .is-team{background:var(--team-tint);color:var(--team);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--team) 35%,transparent)}
