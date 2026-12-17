@@ -202,6 +202,21 @@ async function assertNoOverflow(page: import("playwright").Page) {
   expect(metrics.doc).toBeLessThanOrEqual(metrics.inner + 2);
 }
 
+async function assertExecStageNoUnderline(page: import("playwright").Page) {
+  const decorations = await page.evaluate(() => {
+    const stage = document.querySelector(".rt-exec-stage");
+    if (!stage) throw new Error("rt-exec-stage not found");
+    const span = stage.querySelector("span");
+    const small = stage.querySelector("small");
+    if (!span || !small) throw new Error("rt-exec-stage parts missing");
+    const line = (el: Element) => getComputedStyle(el).textDecorationLine;
+    return { stage: line(stage), span: line(span), small: line(small) };
+  });
+  expect(decorations.stage).toBe("none");
+  expect(decorations.span).toBe("none");
+  expect(decorations.small).toBe("none");
+}
+
 describe("repair project team tab load layout", () => {
   let browser: Browser;
   const dirs: string[] = [];
@@ -240,6 +255,7 @@ describe("repair project team tab load layout", () => {
         expect(await page.getByTestId("rt-exec-load").count()).toBe(2);
         expect(await page.getByTestId("rt-load").count()).toBe(2);
         await assertNoOverflow(page);
+        await assertExecStageNoUnderline(page);
         await page.close();
       });
     }

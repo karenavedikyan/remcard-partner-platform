@@ -2434,3 +2434,4 @@
 .rt-exec-stage.is-active{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:var(--tint)}
 .rt-exec-stage.is-active svg,.rt-exec-stage.is-active small{color:var(--accent)}
 .rt-exec-stage.is-done svg,.rt-exec-stage.is-done small{color:var(--good)}
+.rt-exec-stage{text-decoration:none}
