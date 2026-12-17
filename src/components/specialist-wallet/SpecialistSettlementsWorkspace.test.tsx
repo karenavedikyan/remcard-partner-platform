@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SpecialistSettlementsWorkspace } from "./SpecialistSettlementsWorkspace";
@@ -11,11 +11,22 @@ vi.mock("@/lib/settlements-loader", () => ({
   ),
 }));
 
+vi.mock("@/lib/specialist-settlements/period", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/specialist-settlements/period")>();
+  return {
+    ...actual,
+    fetchSettlementPeriod: vi.fn(),
+  };
+});
+
 import { fetchSettlements } from "@/lib/settlements-loader";
+import { fetchSettlementPeriod } from "@/lib/specialist-settlements/period";
+import { settlementPeriodAcceptanceFixture } from "@/lib/specialist-settlements/period.fixture";
 
 describe("SpecialistSettlementsWorkspace", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(fetchSettlementPeriod).mockResolvedValue(settlementPeriodAcceptanceFixture());
   });
 
   it("shows error with retry instead of zero balances", async () => {
@@ -280,5 +291,105 @@ describe("SpecialistSettlementsWorkspace", () => {
     expect(block).toHaveTextContent("Beta Shop");
     expect(block).not.toHaveTextContent(/ИНН/);
     expect(block).not.toHaveTextContent(/не указан/i);
+  });
+
+  it("shows period balance from server and net closing delta", async () => {
+    vi.mocked(fetchSettlements).mockResolvedValue({
+      coverageNote: "",
+      receivable: [],
+      payable: [],
+      completed: [],
+    });
+    const user = userEvent.setup();
+    render(<SpecialistSettlementsWorkspace />);
+    await screen.findByTestId("specialist-settlements-workspace");
+    await user.click(screen.getByRole("button", { name: /сверка за период/i }));
+    expect(await screen.findByTestId("reconciliation-receivable-opening")).toHaveTextContent(
+      /50/,
+    );
+    expect(screen.getByTestId("reconciliation-receivable-closing")).toHaveTextContent(/110/);
+    expect(screen.getByTestId("reconciliation-payable-closing")).toHaveTextContent(/40/);
+    expect(screen.getByTestId("reconciliation-net")).toHaveTextContent(/Партнёры должны вам.*70/i);
+    expect(fetchSettlementPeriod).toHaveBeenCalled();
+  });
+
+  it("does not request period data when reconciliation dates are invalid", async () => {
+    vi.mocked(fetchSettlements).mockResolvedValue({
+      coverageNote: "",
+      receivable: [],
+      payable: [],
+      completed: [],
+    });
+    const user = userEvent.setup();
+    render(<SpecialistSettlementsWorkspace />);
+    await screen.findByTestId("specialist-settlements-workspace");
+    await user.click(screen.getByRole("button", { name: /сверка за период/i }));
+    await screen.findByTestId("reconciliation-from");
+    vi.mocked(fetchSettlementPeriod).mockClear();
+    await user.clear(screen.getByTestId("reconciliation-to"));
+    await user.type(screen.getByTestId("reconciliation-to"), "2026-10-01");
+    await user.clear(screen.getByTestId("reconciliation-from"));
+    await user.type(screen.getByTestId("reconciliation-from"), "2026-10-20");
+    expect(await screen.findByTestId("reconciliation-error")).toHaveTextContent(/обе даты/i);
+    expect(fetchSettlementPeriod).not.toHaveBeenCalled();
+  });
+
+  it("opens partner reconciliation from 1C summary and returns to general view", async () => {
+    vi.mocked(fetchSettlements).mockResolvedValue({
+      coverageNote: "",
+      receivable: [
+        {
+          id: "b1",
+          orderId: "o1",
+          accrualType: "bonus",
+          counterpartyId: "store-1",
+          counterpartyName: "Alpha Shop",
+          amount: 100,
+          basis: "Сертификат RC-1",
+          status: "CONFIRMED",
+          createdAt: "2026-10-01T10:00:00.000Z",
+        },
+      ],
+      payable: [
+        {
+          id: "b2",
+          orderId: "o2",
+          accrualType: "bonus",
+          counterpartyId: "pro-1",
+          counterpartyName: "Beta Pro",
+          amount: 40,
+          basis: "Сертификат RC-2",
+          status: "CONFIRMED",
+          createdAt: "2026-10-02T10:00:00.000Z",
+        },
+      ],
+      completed: [],
+    });
+    const user = userEvent.setup();
+    render(<SpecialistSettlementsWorkspace />);
+    await screen.findByTestId("specialist-settlements-workspace");
+    await user.click(screen.getByRole("button", { name: /сверка за период/i }));
+    const block = await screen.findByTestId("settlement-1c");
+    await user.click(within(block).getByRole("button", { name: /Alpha Shop/i }));
+    expect(await screen.findByText(/Сверка с партнёром Alpha Shop/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /к общей сверке/i }));
+    expect(await screen.findByText(/^Сверка за период$/i)).toBeInTheDocument();
+  });
+
+  it("hides payable row and net footer for incoming-only reconciliation", async () => {
+    vi.mocked(fetchSettlements).mockResolvedValue({
+      coverageNote: "",
+      receivable: [],
+      payable: [],
+      completed: [],
+    });
+    const user = userEvent.setup();
+    render(<SpecialistSettlementsWorkspace incomingOnly />);
+    await screen.findByTestId("specialist-settlements-workspace");
+    await user.click(screen.getByRole("button", { name: /сверка за период/i }));
+    await screen.findByTestId("reconciliation-receivable");
+    expect(screen.queryByTestId("reconciliation-payable")).toBeNull();
+    expect(screen.queryByTestId("reconciliation-net")).toBeNull();
+    expect(screen.queryByTestId("settlement-1c-net")).toBeNull();
   });
 });
