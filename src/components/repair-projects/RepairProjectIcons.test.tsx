@@ -21,4 +21,10 @@ describe("RepairProjectIcons lucide draft contours", () => {
   it("save uses exact lucide paths", () => {
     expect(renderedPathDs("save")).toEqual([...LUCIDE_ICON_PATHS.save]);
   });
+
+  it.each(["user", "user-check"] as const)("renders svg for %s, not rt-icon-missing", (name) => {
+    const { container } = render(<RtIconByName name={name} />);
+    expect(container.querySelector("svg")).toBeTruthy();
+    expect(container.querySelector(".rt-icon-missing")).toBeFalsy();
+  });
 });
