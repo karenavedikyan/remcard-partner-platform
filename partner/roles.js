@@ -59,7 +59,7 @@ import { cabSpecOf, cabSetSpec, cabParamId, cabInfo, cabNav, cabSpecControl, cab
 import { renderCareSection, careHomeTeaser, hydrateCareServices } from "./care-services.js?v=care2";
 import { renderProcurementSection, procurementHomeTeaser, hydrateProcurement } from "./procurement.js?v=proc5";
 import { renderProductCatalog, hydrateProductCatalog } from "./product-catalog.js?v=sa15";
-import { renderRoutes, hydrateRoutes, routesHomeToday, routesHome, routesHomeHello, routesHomeDay, routesClientBlock, primeRoutesView, renderDoorRates, setRoutesOwnOnly, routesHubTargets, routesHubStage, routesHubAdd, routesHubStageInfo, routesHubWizard, routesHubWizardNew, routesHubWizardOpen } from "./routes.js?v=rt61";
+import { renderRoutes, hydrateRoutes, routesHomeToday, routesHome, routesHomeHello, routesHomeDay, routesClientBlock, primeRoutesView, renderDoorRates, setRoutesOwnOnly, routesHubTargets, routesHubStage, routesHubAdd, routesHubStageInfo, routesHubWizard, routesHubWizardNew, routesHubWizardOpen } from "./routes.js?v=rt71";
 import { renderCalcHub, hydrateCalcHub, primeCalcHub } from "./calc-hub.js?v=ch23";
 const routesRoleOn = () => ["specialist", "company"].includes(i.role);
 import { renderOrders, hydrateOrders, ordersOn, ordersAsking, ordersAtHome, setOrdersMode, ordersModeIds, ordersProfileCard, ordersTitle, ordersMuted, primeOrdersView, primeOrdersPipe, saveQuoteFromCalc, resetOrdersHome, installOn, primeInstall, installHomeTeaser, installProfileCard, installWalletLines, installWalletConfirm, installWalletOrderHref, installOpenOrder, installTermsHtml, setInstallCab } from "./orders.js?v=or55";
@@ -201,7 +201,7 @@ import {
   hydrateAccountSession,
 } from "./account-session.js";
 import { filterDirectory, directionLabel, stageLabel, directoryFacts, directoryFullDirections } from "./partner-directory.js?v=wm1";
-import { openSettlementPartner, settlementPartnerSummary } from "./settlement-demo.js?v=1c2";
+import { openSettlementPartner, settlementPartnerSummary } from "./settlement-demo.js?v=rec6";
 import {
   certificateIdentity,
   certificateCard as renderCertificateCard,
@@ -228,7 +228,7 @@ import {
   showPartnerInvitations,
   showWalletSection,
   openWalletMasterLedger,
-} from "./cabinet-sections.js?v=b6";
+} from "./cabinet-sections.js?v=b10";
 import "./chunk-5TBO732O.js";
 
 async function buildCertificateGuestEmbedExtras(publicModel) {

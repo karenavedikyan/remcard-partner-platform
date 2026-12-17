@@ -2,9 +2,11 @@
 import { batchCandidates, selectedBatchRecords, createBatchPayment, paymentTargets, allocationList, renderBatchDraft, renderBatchHistory } from "./settlement-batch.js";
 import { DEMO_DATE, analysisDefaults, ledgerMetadata, filterLedger, sortLedger, renderLedgerFilters, renderLedgerStats, renderPartnerLedgerList, renderRecordMeta, formatTime } from "./settlement-analysis.js?v=1c1";
 import { orderLines, renderOrderSummary, renderOrderBreakdown } from "./settlement-order-detail.js";
-import { reconciliationDefaults, renderReconciliation } from "./settlement-reconciliation.js?v=1c2";
+import { reconciliationDefaults, reconciliationPresets, renderReconciliation } from "./settlement-reconciliation.js?v=rec6";
 import { ledgerViews, renderLedgerView, ledgerPaginator } from "./settlement-layout.js";
-import { downloadSettlementExport } from "./settlement-export.js?v=1c2";
+import { downloadSettlementExport } from "./settlement-export.js?v=rec6";
+import { buildActs, actHref } from "./settlement-act.js?v=rec6";
+import "../doc-view.js?v=7m";
 import { partnerLegal, selectedLegal, legalCaption, legalBlock, legalKey } from "./partner-legal.js";
 import { hydrateWalletAccruals } from "./wallet-accruals.js?v=b5";
 const states = new Map();
@@ -138,7 +140,7 @@ export function renderSettlementDemo(config) {
         ${s.incomingOnly ? "" : button(`К выплате партнёрам · ${money(payableTotal)}`, "direction:out", s.direction === "out" && s.screen !== "reconciliation" ? 'aria-pressed="true"' : "")}
         ${button("Сверка за период", "filter:reconciliation", s.filter === "reconciliation" ? 'aria-pressed="true"' : "")}
       </div>
-      <details class="settlement-search-drawer" open><summary>Поиск и фильтры</summary>${renderLedgerFilters(s, { money, esc, button })}</details>
+      ${s.filter === "reconciliation" ? "" : `<details class="settlement-search-drawer" open><summary>Поиск и фильтры</summary>${renderLedgerFilters(s, { money, esc, button })}</details>`}
       </div>`.replace("<motion-replace/>", "")
     : "";
   if (!s.partner && s.screen === "overview") {
@@ -147,12 +149,12 @@ export function renderSettlementDemo(config) {
     const filtered = sortLedger(filterLedger(scope, s.direction, s.analysis), s.analysis.sort);
     const body =
       s.filter === "reconciliation"
-        ? renderReconciliation(s, { ...batchTools, orderSummary: renderOrderSummary })
+        ? renderReconciliation(s, { ...batchTools, orderSummary: renderOrderSummary, viewControl: renderLedgerView(s) })
         : renderPartnerLedgerList(filtered, s, batchTools);
     return `<section class="settlement-demo settlement-overview ${masterLedger ? "is-master-ledger" : ""}" data-ledger-view="${s.density}" data-settlement-demo data-testid="settlement-demo">
     ${masterChrome}
     ${masterLedger ? "" : `<p class="pw-muted settlement-overview-lead">Реестр обязательств с партнёрами, сверка и выгрузка Excel.</p>`}
-    ${presentation}
+    ${s.filter === "reconciliation" ? "" : presentation}
     ${body}
     ${demoFooter}</section>`;
   }
@@ -193,11 +195,11 @@ export function renderSettlementDemo(config) {
     <div class="settlement-focus-header"><div><span class="pw-muted">${s.direction === "in" ? "Мне должны" : "Я должен"}</span><h2>${s.partner ? esc(s.partnerName) : "Партнёры"}</h2></div><strong data-testid="${s.direction === "in" ? "settlement-incoming" : "settlement-outgoing"}">${money(s.direction === "in" ? incoming : outgoing)}</strong></div>
     ${s.partner ? `<details class="ledger-current-legal" data-testid="partner-current-legal"><summary>Текущие реквизиты партнёра</summary>${legalBlock(partnerLegal(s.partner),esc)}<small class="pw-muted">Это данные профиля для новых заказов. Сторона каждого существующего заказа указана в его деталях.</small></details>` : ""}
     ${s.partner ? `<div class="cab-tabs settlement-filters" role="group" aria-label="Представление расчётов">${[["all", "Заказы"], ["history", "История"], ["reconciliation", "Сверка"]].map(([id, label]) => button(label, `filter:${id}`, `aria-pressed="${s.filter === id}"`)).join("")}</div>` : ""}
-    ${!s.reference && !recipientRecord && !s.batchDraft && !activeBatch ? presentation : ""}
+    ${!s.reference && !recipientRecord && !s.batchDraft && !activeBatch && s.filter !== "reconciliation" ? presentation : ""}
     ${s.filter === "reconciliation" || s.reference || recipientRecord || activeBatch || s.batchDraft ? "" : `<details class="settlement-search-drawer" ${s.analysisOpen || s.analysis.q || s.analysis.status !== (s.filter === "history" ? "all" : "open") || s.analysis.from || s.analysis.to ? "open" : ""}><summary>Поиск и фильтры</summary>${renderLedgerFilters(s, batchTools)}${s.partner ? `<details class="settlement-analysis-drawer"><summary>Анализ задолженности</summary>${renderLedgerStats(filtered, batchTools)}</details>` : ""}</details>`}
     ${s.message ? `<p role="status" class="pw-muted" data-testid="settlement-message">${esc(s.message)}</p>` : ""}
     ${!s.batchDraft && !activeBatch && !recipientRecord && !s.reference && s.direction === "out" && s.filter === "all" ? batchStart : ""}
-    ${s.reference ? referencePanel(s) : recipientRecord ? receiverScreen(s, recipientRecord) : s.batchDraft ? renderBatchDraft(s, methods(config), batchTools) : activeBatch ? paymentPanel(config, s, activeBatch, true) : !s.partner ? renderPartnerLedgerList(filtered, s, batchTools) : s.filter === "reconciliation" ? renderReconciliation(s, { ...batchTools, orderSummary: renderOrderSummary }) : s.filter === "history" ? history : `<div class="settlement-records ledger-data-grid">${cards || `<div class="settlement-ledger-empty"><h3>Расчётов по этому отбору нет</h3><p>Проверьте период и состояние.</p>${button("Сбросить фильтры", "analysis-reset")}</div>`}</div>${orderPage.controls}`}
+    ${s.reference ? referencePanel(s) : recipientRecord ? receiverScreen(s, recipientRecord) : s.batchDraft ? renderBatchDraft(s, methods(config), batchTools) : activeBatch ? paymentPanel(config, s, activeBatch, true) : !s.partner ? renderPartnerLedgerList(filtered, s, batchTools) : s.filter === "reconciliation" ? renderReconciliation(s, { ...batchTools, orderSummary: renderOrderSummary, viewControl: renderLedgerView(s) }) : s.filter === "history" ? history : `<div class="settlement-records ledger-data-grid">${cards || `<div class="settlement-ledger-empty"><h3>Расчётов по этому отбору нет</h3><p>Проверьте период и состояние.</p>${button("Сбросить фильтры", "analysis-reset")}</div>`}</div>${orderPage.controls}`}
     ${demoFooter}
     </section>`;
 }
@@ -245,7 +247,7 @@ export function hydrateSettlementDemo(config) {
     if (!input) return;
     e.stopPropagation();
     const s = state(config), field = input.dataset.reconciliationFilter;
-    if (!["from", "to"].includes(field) || s.filter !== "reconciliation" || !s.partner) return;
+    if (!["from", "to"].includes(field) || s.filter !== "reconciliation") return;
     s.reconciliation[field] = input.value;
     s.pages = {};
     refresh();
@@ -289,6 +291,12 @@ export function hydrateSettlementDemo(config) {
     e.stopPropagation();
     const [action, id] = target.dataset.settlementAction.split(":");
     const s = state(config);
+    if(action === "act") {
+      // Акт открывается общим просмотром документов поверх экрана; закрытие возвращает на «Сверку с партнёром».
+      if(!s.partner) return;
+      window.rcDocView.open(actHref(buildActs(s)), `Акт сверки: ${s.partnerName}`, target);
+      return;
+    }
     if(action === "export") {
       if(s.exportBusy || !config.allowed?.includes("settlements")) return;
       s.exportBusy = true; s.exportMessage = ""; refresh();
@@ -299,8 +307,8 @@ export function hydrateSettlementDemo(config) {
       finally { s.exportBusy = false; refresh(); }
       return;
     }
-    if(["filter","direction","analysis-reset","reconciliation-reset","partner","partners-back","overview","seed-ledger"].includes(action)) s.exportMessage = "";
-    if (["filter","direction","analysis-reset","reconciliation-reset","partner","partners-back","overview"].includes(action)) s.pages = {};
+    if(["filter","direction","analysis-reset","reconciliation-reset","reconciliation-preset","partner","partners-back","overview","seed-ledger"].includes(action)) s.exportMessage = "";
+    if (["filter","direction","analysis-reset","reconciliation-reset","reconciliation-preset","partner","partners-back","overview"].includes(action)) s.pages = {};
     if (action === "page" && ["prev","next"].includes(id)) {
       s.pages[s.pageKey] = Math.max(1,Math.min(s.pageCount,(s.pages[s.pageKey] || 1) + (id === "next" ? 1 : -1)));
     }
@@ -336,6 +344,10 @@ export function hydrateSettlementDemo(config) {
       s.batchView = "";
     }
     if (action === "reconciliation-reset") s.reconciliation = reconciliationDefaults();
+    if (action === "reconciliation-preset") {
+      const preset = reconciliationPresets().find(([key]) => key === id);
+      if (preset) s.reconciliation = { ...preset[2] };
+    }
     if (action === "direction" && ["in", "out"].includes(id) && (!s.incomingOnly || id === "in")) {
       if (config.walletMasterLedger) {
         s.screen = "overview";
@@ -360,6 +372,7 @@ export function hydrateSettlementDemo(config) {
     if (action === "overview") { s.screen = "overview"; s.partner = ""; s.partnerName = ""; s.analysis = analysisDefaults(); s.message = ""; }
     if (action === "analysis-reset") { s.analysis = analysisDefaults(); s.analysisOpen = false; s.filter = "all"; s.batchDraft = ""; s.batchSelected = []; }
     if (action === "partner") openSettlementPartner(config, id);
+    if (action === "partner-rec") { openSettlementPartner(config, id); s.filter = "reconciliation"; }
     if (action === "partners-back") { s.screen = "partners"; s.partner = ""; s.partnerName = ""; s.filter = "all"; s.analysis = analysisDefaults(); s.analysisOpen = false; s.message = ""; s.receiver = ""; s.draft = ""; s.reference = null; s.batchDraft = ""; s.batchSelected = []; s.batchView = ""; }
     if (action === "batch-start" && methods(config).length && batchCandidates(s).length >= 2) { s.batchDraft = "select"; s.batchSelected = []; s.batchView = ""; s.draft = ""; s.receiver = ""; s.reference = null; s.error = ""; s.message="Одна выплата — одни юридические стороны. Первый выбранный заказ определит подходящие заказы для объединения."; }
     if (action === "batch-all" && s.batchDraft === "select" && methods(config).length) {
@@ -410,6 +423,7 @@ export function hydrateSettlementDemo(config) {
     if (action === "reset") states.delete(key(config));
     refresh(["start", "receive", "receiver", "payer", "issue", "reject", "withdraw", "order", "certificate", "batch-start", "batch-review", "batch-edit", "batch-open"].includes(action) ? "[data-testid=settlement-batch-draft], [data-testid=settlement-reference], [data-testid=settlement-receiver], [data-settlement-form], [data-settlement-receive-form], [data-testid=settlement-awaiting]" : "");
     if (action === "page") document.querySelector(".ledger-data-grid")?.scrollIntoView({block:"start",behavior:"auto"});
+    if (action === "partner-rec") document.querySelector(".settlement-breadcrumb")?.scrollIntoView({block:"start",behavior:"auto"});
   });
   root.addEventListener("submit", (e) => {
     const request = e.target.closest("[data-settlement-form]");
