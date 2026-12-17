@@ -21,7 +21,7 @@ export async function fetchSettlements(
   return remcardFetch<SettlementsResponse>("/api/pro/wallet/settlements");
 }
 
-function normalizeBranchIds(ids?: string[] | null): string[] {
+export function normalizeBranchIds(ids?: string[] | null): string[] {
   if (!ids?.length) return [];
   return [...new Set(ids.map((id) => id.trim()).filter(Boolean))].sort();
 }

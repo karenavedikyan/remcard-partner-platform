@@ -1036,6 +1036,10 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
     },
     {
       methods: new Set(["GET"]),
+      pattern: /^\/api\/pro\/wallet\/settlements\/period$/,
+    },
+    {
+      methods: new Set(["GET"]),
       pattern: /^\/api\/pro\/wallet\/payout-register$/,
     },
     {
