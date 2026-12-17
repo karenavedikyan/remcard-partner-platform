@@ -111,7 +111,7 @@ describe("settlement period reconciliation helpers", () => {
     expect(merged.receivable.closing).toBe(10.5);
     expect(merged.payable.closing).toBe(3.23);
     expect(merged.byCounterparty).toHaveLength(2);
-    expect(merged.events.map((e) => e.obligationId)).toEqual(["b2", "b1", "b3"]);
+    expect(merged.events.map((e) => e.obligationId)).toEqual(["b3", "b1", "b2"]);
   });
 
   it("builds month presets for fixed demo day", () => {

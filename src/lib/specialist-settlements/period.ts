@@ -1,4 +1,5 @@
 import { RemcardApiError, remcardFetch } from "@/lib/api-client";
+import { normalizeBranchIds } from "@/lib/settlements-loader";
 import { formatMoneyRub } from "@/lib/history-format";
 import { isIsoCalendarDate, mskCalendarDateFromInstant, MSK_TIME_ZONE } from "./mskCalendar";
 
@@ -76,15 +77,6 @@ function sumFlow(a: SettlementPeriodFlow, b: SettlementPeriodFlow): SettlementPe
   };
 }
 
-function eventSortKey(at: string): number {
-  const parsed = Date.parse(at);
-  return Number.isFinite(parsed) ? parsed : 0;
-}
-
-function sortEventsNewestFirst(events: SettlementPeriodEvent[]): SettlementPeriodEvent[] {
-  return [...events].sort((a, b) => eventSortKey(b.at) - eventSortKey(a.at));
-}
-
 /** Складывает ответы period API по филиалам (суммы — в копейках). */
 export function mergeSettlementPeriodResponses(
   responses: SettlementPeriodResponse[],
@@ -152,7 +144,7 @@ export function mergeSettlementPeriodResponses(
     byCounterparty: [...byCounterparty.values()].sort((a, b) =>
       a.counterpartyName.localeCompare(b.counterpartyName, "ru"),
     ),
-    events: sortEventsNewestFirst(events),
+    events: [...events].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)),
     excluded: {
       count: excludedCount,
       reasons: [...excludedReasons.entries()].map(([reason, count]) => ({ reason, count })),
@@ -229,11 +221,6 @@ export function settlementPeriodNetBalance(
     text: `${money(0)} · в расчёте`,
     short: money(0),
   };
-}
-
-function normalizeBranchIds(ids?: string[] | null): string[] {
-  if (!ids?.length) return [];
-  return [...new Set(ids.map((id) => id.trim()).filter(Boolean))].sort();
 }
 
 export type FetchSettlementPeriodOptions = {
