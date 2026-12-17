@@ -1,11 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
+import { personKeyFromAssignee } from "@/lib/repair-projects/wizard-assignment-logic";
 import { buildWizardOfferWireBody } from "@/lib/repair-projects/draft-api";
 import { wizardSnapshotFromState } from "@/lib/repair-projects/wizard-draft-serialize";
 import { freshWizardState } from "@/lib/repair-projects/wizard-mapper";
 import {
   buildWizardWorkerLinkWireBody,
   linkMembersFromDraftWorkerLinks,
+  linkMembersFromWorkerLinksForRestore,
   personKeyFromLinkDisplayName,
   publicTokenFromWorkerApiUrl,
   wizardLinkMasterPublicUrl,
@@ -47,6 +49,29 @@ describe("wizard-worker-link-logic", () => {
       ...offerOnly,
       linkMaster: { displayName: "Сергей" },
       sees: { customer: false, amount: true },
+    });
+  });
+
+  it("restore prefers memberId from snapshot then falls back to name", () => {
+    const workAssignees = {
+      w1: { kind: "link" as const, displayName: "Сергей" },
+      w2: { kind: "link" as const, displayName: "Борис" },
+    };
+    const keyA = personKeyFromAssignee(workAssignees.w1);
+    const links = linkMembersFromWorkerLinksForRestore(
+      workAssignees,
+      {
+        [keyA]: { memberId: "mem-a", workerUrl: "/api/public/repair-projects/worker/old" },
+      },
+      [
+        { memberId: "mem-a", name: "Сергей", workerUrl: "/api/public/repair-projects/worker/t-a" },
+        { memberId: "mem-b", name: "Борис", workerUrl: "/api/public/repair-projects/worker/t-b" },
+      ],
+    );
+    expect(links[keyA]?.workerUrl).toBe("/api/public/repair-projects/worker/t-a");
+    expect(links[personKeyFromAssignee(workAssignees.w2)]).toEqual({
+      memberId: "mem-b",
+      workerUrl: "/api/public/repair-projects/worker/t-b",
     });
   });
 

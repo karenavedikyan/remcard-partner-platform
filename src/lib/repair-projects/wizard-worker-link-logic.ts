@@ -91,6 +91,33 @@ export function linkMembersFromDraftWorkerLinks(
   return out;
 }
 
+/** Восстановление linkMembers из ответа GET drafts/:id (источник истины — workerLinks). */
+export function linkMembersFromWorkerLinksForRestore(
+  workAssignees: Record<string, WizardWorkAssignee>,
+  snapshotLinkMembers: Record<string, WizardLinkMemberRecord>,
+  workerLinks: WizardDraftWorkerLinkWire[],
+): Record<string, WizardLinkMemberRecord> {
+  const byMemberId = new Map(workerLinks.map((l) => [l.memberId, l]));
+  const byName = new Map(workerLinks.map((l) => [l.name.trim().toLowerCase(), l]));
+  const out: Record<string, WizardLinkMemberRecord> = {};
+  const seenKeys = new Set<string>();
+  for (const a of Object.values(workAssignees)) {
+    if (a.kind !== "link") continue;
+    const key = personKeyFromAssignee(a);
+    if (seenKeys.has(key)) continue;
+    seenKeys.add(key);
+    const snap = snapshotLinkMembers[key];
+    let wire =
+      snap?.memberId && byMemberId.has(snap.memberId) ? byMemberId.get(snap.memberId)! : undefined;
+    if (!wire) {
+      wire = byName.get(a.displayName.trim().toLowerCase());
+    }
+    if (!wire) continue;
+    out[key] = { memberId: wire.memberId, workerUrl: wire.workerUrl };
+  }
+  return out;
+}
+
 export function wizardLinkRecordForPerson(
   linkMembers: Record<string, WizardLinkMemberRecord>,
   person: WizardTeamPerson | { kind: "link"; name: string },

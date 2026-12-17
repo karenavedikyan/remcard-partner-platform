@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { RepairProjectsNewWorkspace } from "./RepairProjectsNewWorkspace";
@@ -102,6 +102,19 @@ const navigatorRef: RepairNavigatorRef = {
       title: "Инженерия",
       icon: "zap",
       works: [{ id: "electric", name: "Электрика", calc: ["electrical"] }],
+    },
+  ],
+};
+
+const navigatorTwoWorks: RepairNavigatorRef = {
+  ...navigatorRef,
+  stages: [
+    navigatorRef.stages[0]!,
+    {
+      id: "L1-8",
+      title: "Отделка",
+      icon: "paint",
+      works: [{ id: "paint", name: "Покраска", calc: ["paint"] }],
     },
   ],
 };
@@ -491,12 +504,36 @@ describe("RepairProjectsNewWorkspace", () => {
     await waitFor(() => expect(screen.getByTestId("rt-wiz-team")).toBeTruthy());
   }
 
-  async function assignLinkMasterOnStep3(user: ReturnType<typeof userEvent.setup>) {
+  async function assignLinkMasterOnStep3(
+    user: ReturnType<typeof userEvent.setup>,
+    opts?: { name?: string; whoIndex?: number; navigator?: RepairNavigatorRef },
+  ) {
+    if (opts?.navigator) {
+      fetchNavigatorRef.mockResolvedValue(opts.navigator);
+    }
     await reachStep3(user);
-    await user.click(screen.getAllByTestId("rt-wiz-who")[0]!);
+    await user.click(screen.getAllByTestId("rt-wiz-who")[opts?.whoIndex ?? 0]!);
     await user.click(screen.getByTestId("rt-who-link"));
-    await user.type(screen.getByLabelText("Имя мастера"), "Сергей");
+    await user.type(screen.getByLabelText("Имя мастера"), opts?.name ?? "Сергей");
     await user.click(screen.getByTestId("rt-wiz-who-save"));
+  }
+
+  async function assignSecondLinkOnStage(
+    user: ReturnType<typeof userEvent.setup>,
+    name: string,
+    whoIndex: number,
+  ) {
+    await user.click(screen.getByTestId("rt-wiz-link-done"));
+    await user.click(screen.getAllByTestId("rt-wiz-who")[whoIndex]!);
+    await user.click(screen.getByTestId("rt-who-link"));
+    await user.type(screen.getByLabelText("Имя мастера"), name);
+    await user.click(screen.getByTestId("rt-wiz-who-save"));
+  }
+
+  function teamLinkButtonForMaster(masterName: string) {
+    const row = screen.getAllByTestId("rt-wiz-team-row").find((r) => r.textContent?.includes(masterName));
+    if (!row) throw new Error(`team row not found: ${masterName}`);
+    return within(row).getByTestId("rt-wiz-team-link");
   }
 
   it("link master from who dialog calls wizard/worker-link and shows /w/ url", async () => {
@@ -573,5 +610,169 @@ describe("RepairProjectsNewWorkspace", () => {
       repairProjectWorkerPublicUrl("t-resume"),
     );
     expect(postWizardWorkerLinkFromMaster).not.toHaveBeenCalled();
+  });
+
+  it("second external master POST includes draftProjectId from first link", async () => {
+    fetchNavigatorRef.mockResolvedValue(navigatorTwoWorks);
+    postWizardWorkerLinkFromMaster
+      .mockResolvedValueOnce({
+        projectId: "dr-shared",
+        memberId: "mem-a",
+        name: "Сергей",
+        workerUrl: "/api/public/repair-projects/worker/t-a",
+      })
+      .mockResolvedValueOnce({
+        projectId: "dr-shared",
+        memberId: "mem-b",
+        name: "Борис",
+        workerUrl: "/api/public/repair-projects/worker/t-b",
+      });
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup();
+    await screen.findByTestId("rt-wizard");
+    await assignLinkMasterOnStep3(user, { navigator: navigatorTwoWorks });
+    await waitFor(() => expect(postWizardWorkerLinkFromMaster).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-link-dialog")).toBeTruthy());
+    await assignSecondLinkOnStage(user, "Борис", 1);
+    await waitFor(() => expect(postWizardWorkerLinkFromMaster).toHaveBeenCalledTimes(2));
+    expect(postWizardWorkerLinkFromMaster.mock.calls[1]?.[0]).toMatchObject({
+      draftProjectId: "dr-shared",
+      linkMaster: { displayName: "Борис" },
+    });
+  });
+
+  it("offer after worker link sends same draftProjectId", async () => {
+    postWizardWorkerLinkFromMaster.mockResolvedValue({
+      projectId: "dr-offer-link",
+      memberId: "mem-a",
+      name: "Сергей",
+      workerUrl: "/api/public/repair-projects/worker/t-a",
+    });
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup();
+    await screen.findByTestId("rt-wizard");
+    await assignLinkMasterOnStep3(user);
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-link-dialog")).toBeTruthy());
+    await user.click(screen.getByTestId("rt-wiz-link-done"));
+    await user.click(screen.getByRole("button", { name: "Назад" }));
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-plan")).toBeTruthy());
+    await user.click(screen.getByTestId("rt-offer-open"));
+    await user.selectOptions(screen.getByTestId("rt-cust-existing"), "a1");
+    await user.click(screen.getByTestId("rt-offer-who-go"));
+    await waitFor(() => expect(postWizardOfferFromMaster).toHaveBeenCalledTimes(1));
+    expect(postWizardOfferFromMaster.mock.calls[0]?.[0]).toMatchObject({
+      draftProjectId: "dr-offer-link",
+    });
+  });
+
+  it("create project after link uses memberId and draftProjectId without resume", async () => {
+    postWizardWorkerLinkFromMaster.mockResolvedValue({
+      projectId: "dr-create-link",
+      memberId: "mem-link",
+      name: "Сергей",
+      workerUrl: "/api/public/repair-projects/worker/w-tok",
+    });
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup();
+    await screen.findByTestId("rt-wizard");
+    await assignLinkMasterOnStep3(user);
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-link-dialog")).toBeTruthy());
+    await user.click(screen.getByTestId("rt-wiz-link-done"));
+    await user.click(screen.getByTestId("rt-wiz-next"));
+    await waitFor(() => expect(screen.getByTestId("rt-finish-field")).toBeTruthy());
+    await user.selectOptions(screen.getByTestId("rt-cust-existing"), "a1");
+    await user.click(screen.getByTestId("rt-wiz-create"));
+    await waitFor(() => expect(createRepairProject).toHaveBeenCalledTimes(1));
+    const body = createRepairProject.mock.calls[0]?.[0] as {
+      draftProjectId?: string;
+      assignments?: Array<{ memberId?: string; linkMaster?: unknown }>;
+    };
+    expect(body.draftProjectId).toBe("dr-create-link");
+    expect(body.assignments).toEqual([
+      {
+        workIds: ["electric"],
+        memberId: "mem-link",
+        sees: { customer: false, amount: false },
+      },
+    ]);
+    expect(body.assignments?.[0]).not.toHaveProperty("linkMaster");
+  });
+
+  it("resume two link masters restores B from workerLinks and create uses memberIds", async () => {
+    const masterA = { kind: "link" as const, displayName: "Сергей" };
+    const masterB = { kind: "link" as const, displayName: "Борис" };
+    const keyA = personKeyFromAssignee(masterA);
+    const keyB = personKeyFromAssignee(masterB);
+    const saved = freshWizardState();
+    saved.step = 3;
+    saved.obj.objectType = "apartment-new";
+    saved.obj.segment = "comfort";
+    saved.obj.stage = "bare";
+    saved.works = new Set(["electric", "paint"]);
+    saved.workAssignees = { electric: masterA, paint: masterB };
+    saved.assigneeSees = {
+      [keyA]: { customer: false, amount: false },
+      [keyB]: { customer: true, amount: true },
+    };
+    saved.linkMembers = {
+      [keyA]: {
+        memberId: "mem-a",
+        workerUrl: "/api/public/repair-projects/worker/tok-a",
+      },
+    };
+    const snap = wizardSnapshotFromState(saved);
+    fetchNavigatorRef.mockResolvedValue(navigatorTwoWorks);
+    mockSearchParams = new URLSearchParams("draft=dr-two");
+    fetchRepairProjectWizardDraft.mockResolvedValue({
+      projectId: "dr-two",
+      wizardDraft: true,
+      offer: null,
+      workerLinks: [
+        {
+          memberId: "mem-a",
+          name: "Сергей",
+          workerUrl: "/api/public/repair-projects/worker/tok-a",
+        },
+        {
+          memberId: "mem-b",
+          name: "Борис",
+          workerUrl: "/api/public/repair-projects/worker/tok-b",
+        },
+      ],
+      wizard: snap,
+    });
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    await waitFor(() => expect(fetchRepairProjectWizardDraft).toHaveBeenCalledWith("dr-two"));
+    const user = userEvent.setup();
+    await screen.findAllByTestId("rt-wiz-team-link");
+    await user.click(teamLinkButtonForMaster("Борис"));
+    expect(screen.getByTestId("rt-share-url")).toHaveValue(
+      repairProjectWorkerPublicUrl("tok-b"),
+    );
+    expect(postWizardWorkerLinkFromMaster).not.toHaveBeenCalled();
+    await user.click(screen.getByTestId("rt-wiz-link-done"));
+    await user.click(screen.getByTestId("rt-wiz-next"));
+    await waitFor(() => expect(screen.getByTestId("rt-finish-field")).toBeTruthy());
+    await user.selectOptions(screen.getByTestId("rt-cust-existing"), "a1");
+    await user.click(screen.getByTestId("rt-wiz-create"));
+    await waitFor(() => expect(createRepairProject).toHaveBeenCalledTimes(1));
+    const body = createRepairProject.mock.calls[0]?.[0] as {
+      assignments?: Array<{ workIds: string[]; memberId?: string; linkMaster?: unknown }>;
+    };
+    expect(body.assignments).toEqual(
+      expect.arrayContaining([
+        {
+          workIds: ["electric"],
+          memberId: "mem-a",
+          sees: { customer: false, amount: false },
+        },
+        {
+          workIds: ["paint"],
+          memberId: "mem-b",
+          sees: { customer: true, amount: true },
+        },
+      ]),
+    );
+    expect(body.assignments?.every((a) => !("linkMaster" in (a ?? {})))).toBe(true);
   });
 });

@@ -44,7 +44,10 @@ describe("restoreWizardStateFromSnapshot", () => {
     };
     const snap = wizardSnapshotFromState(state);
     const restored = restoreWizardStateFromSnapshot(snap, "dr-1");
-    expect(restored.workAssignees).toEqual(state.workAssignees);
+    expect(restored.workAssignees).toEqual({
+      w1: sergey,
+      w2: { ...partner, city: null },
+    });
     expect(restored.assigneeSees).toEqual(state.assigneeSees);
     expect(restored.linkMembers).toEqual(state.linkMembers);
   });

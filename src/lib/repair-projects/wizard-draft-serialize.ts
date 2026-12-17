@@ -5,13 +5,16 @@ import type {
 } from "@/lib/repair-projects/draft-types";
 import { freshWizardState } from "@/lib/repair-projects/wizard-mapper";
 import {
-  linkMembersFromDraftWorkerLinks,
+  linkMembersFromWorkerLinksForRestore,
   parseAssigneeSeesFromDraft,
   parseLinkMembersFromDraft,
   parseWorkAssigneesFromDraft,
   serializeWorkAssigneesForDraft,
 } from "@/lib/repair-projects/wizard-worker-link-logic";
-import type { WizardDraftWorkerLinkWire } from "@/lib/repair-projects/wizard-worker-link-logic";
+import type {
+  WizardDraftWorkerLinkWire,
+  WizardLinkMemberRecord,
+} from "@/lib/repair-projects/wizard-worker-link-logic";
 import type {
   CalculatorObjectAnswers,
   RepairPlanEdits,
@@ -166,15 +169,6 @@ function mergeWizardAnswers(
     clientAppealId: p.clientAppealId ?? base.clientAppealId,
     members,
     org: p.org ?? base.org,
-    workAssignees: p.workAssignees ? serializeWorkAssigneesForDraft(p.workAssignees) : base.workAssignees,
-    assigneeSees: p.assigneeSees
-      ? Object.fromEntries(
-          Object.entries(p.assigneeSees).map(([k, v]) => [k, { ...v }]),
-        )
-      : base.assigneeSees,
-    linkMembers: p.linkMembers
-      ? Object.fromEntries(Object.entries(p.linkMembers).map(([k, v]) => [k, { ...v }]))
-      : base.linkMembers,
   };
 }
 
@@ -187,16 +181,18 @@ export function restoreWizardStateFromSnapshot(
   const partial = snapshot.answers as Partial<RepairProjectWizardAnswers> &
     Record<string, unknown>;
   const mergedAnswers = mergeWizardAnswers(wizardStateToAnswers(base), partial);
-  const workAssignees =
-    mergedAnswers.workAssignees ??
-    parseWorkAssigneesFromDraft(partial.workAssignees);
-  const assigneeSees =
-    mergedAnswers.assigneeSees ??
-    parseAssigneeSeesFromDraft(partial.assigneeSees);
-  let linkMembers =
-    mergedAnswers.linkMembers ?? parseLinkMembersFromDraft(partial.linkMembers);
-  if (!Object.keys(linkMembers).length && options?.workerLinks?.length) {
-    linkMembers = linkMembersFromDraftWorkerLinks(options.workerLinks, workAssignees);
+  const workAssignees = parseWorkAssigneesFromDraft(partial.workAssignees);
+  const assigneeSees = parseAssigneeSeesFromDraft(partial.assigneeSees);
+  const snapshotLinkMembers = parseLinkMembersFromDraft(partial.linkMembers);
+  let linkMembers: Record<string, WizardLinkMemberRecord>;
+  if (options && "workerLinks" in options) {
+    linkMembers = linkMembersFromWorkerLinksForRestore(
+      workAssignees,
+      snapshotLinkMembers,
+      options.workerLinks ?? [],
+    );
+  } else {
+    linkMembers = snapshotLinkMembers;
   }
   return {
     ...base,
