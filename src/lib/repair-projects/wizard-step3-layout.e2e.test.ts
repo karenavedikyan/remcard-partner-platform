@@ -72,26 +72,38 @@ describe("wizard step 3 assignment layout", () => {
     await browser?.close();
   });
 
+  const step3Props = {
+    calc,
+    navigator,
+    obj: freshWizardState().obj,
+    estimate,
+    scope: "whole" as const,
+    kind: "foreman",
+    stages: navigator.stages,
+    onEditAnswers: () => {},
+    onScopeChange: () => {},
+    onKindChange: () => {},
+    onToggleWork: () => {},
+    onOpenWhoForStage: () => {},
+    onOpenWhoForPerson: () => {},
+    onOpenTeamLink: () => {},
+  };
+
   const body = renderToStaticMarkup(
     createElement(WizardStepStages, {
-      calc,
-      navigator,
-      obj: freshWizardState().obj,
-      estimate,
-      scope: "whole",
-      kind: "foreman",
+      ...step3Props,
       works: new Set(["electric"]),
       workAssignees: {
         electric: { kind: "link", displayName: "Сергей" },
       },
-      stages: navigator.stages,
-      onEditAnswers: () => {},
-      onScopeChange: () => {},
-      onKindChange: () => {},
-      onToggleWork: () => {},
-      onOpenWhoForStage: () => {},
-      onOpenWhoForPerson: () => {},
-      onOpenTeamLink: () => {},
+    }),
+  );
+
+  const bodyNoAssignments = renderToStaticMarkup(
+    createElement(WizardStepStages, {
+      ...step3Props,
+      works: new Set(["electric"]),
+      workAssignees: {},
     }),
   );
 
@@ -143,4 +155,20 @@ describe("wizard step 3 assignment layout", () => {
       });
     }
   }
+
+  it("1386 light: default stagewho uses user icon, no missing glyphs", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "rt-wiz3-"));
+    const file = path.join(dir, "wiz3-default-1386-light.html");
+    writeFileSync(file, buildHtml(bodyNoAssignments, "light"), "utf8");
+    const page = await browser.newPage({ viewport: { width: 1386, height: 900 } });
+    await page.goto(`file://${file}`);
+    expect(await page.locator(".rt-icon-missing").count()).toBe(0);
+    const ava = await page.locator(".rt-stagewho .rt-ava svg").first().evaluate((svg) => {
+      const r = svg.getBoundingClientRect();
+      return { width: r.width, height: r.height };
+    });
+    expect(ava.width).toBeGreaterThan(0);
+    expect(ava.height).toBeGreaterThan(0);
+    await page.close();
+  });
 });
