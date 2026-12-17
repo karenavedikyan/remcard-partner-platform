@@ -100,6 +100,52 @@ describe("RepairProjectAssignDialog", () => {
     expect(onWorkerLink).toHaveBeenCalledWith("mem-link");
   });
 
+  it("defaults sees unchecked for external link master", async () => {
+    const user = userEvent.setup();
+    render(<RepairProjectAssignDialog {...baseProps} executors={[]} />);
+    await user.click(screen.getByTestId("rt-who-link"));
+    const boxes = screen.getAllByRole("checkbox", { name: /Заказчик|Сумма/ });
+    expect(boxes[0]).not.toBeChecked();
+    expect(boxes[1]).not.toBeChecked();
+  });
+
+  it("defaults sees from member row when switching who before manual edit", async () => {
+    const user = userEvent.setup();
+    const inRem = { ...linkExecutor, id: "mem-in", access: "in_remcard" as const, name: "Пётр", sees: { customer: true, amount: false } };
+    render(
+      <RepairProjectAssignDialog
+        {...baseProps}
+        executors={[inRem, linkExecutor]}
+      />,
+    );
+    await user.click(screen.getByText("Пётр"));
+    const boxes = screen.getAllByRole("checkbox", { name: /Заказчик|Сумма/ });
+    expect(boxes[0]).toBeChecked();
+    expect(boxes[1]).not.toBeChecked();
+    await user.click(screen.getByText("Кристина"));
+    expect(boxes[0]).not.toBeChecked();
+    expect(boxes[1]).not.toBeChecked();
+    await user.click(boxes[0]!);
+    await user.click(screen.getByText("Пётр"));
+    expect(boxes[0]).toBeChecked();
+    expect(boxes[1]).not.toBeChecked();
+  });
+
+  it("sends sees in assign body for link master", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue({ ok: true as const, sayMessage: "ok" });
+    render(<RepairProjectAssignDialog {...baseProps} executors={[]} onSubmit={onSubmit} />);
+    await user.click(screen.getByTestId("rt-who-link"));
+    await user.type(screen.getByLabelText("Имя мастера"), "Новый");
+    await user.click(screen.getByTestId("rt-assign-save"));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sees: { customer: false, amount: false },
+        linkMaster: { displayName: "Новый" },
+      }),
+    );
+  });
+
   it("accepts due date from keyboard input event", () => {
     render(<RepairProjectAssignDialog {...baseProps} />);
     const due = screen.getByLabelText("Срок") as HTMLInputElement;

@@ -9,6 +9,11 @@ export type TeamMemberAccess = "in_remcard" | "invited" | "by_link" | "leads";
 export type TeamMemberRole = "lead" | "executor" | "observer";
 export type TeamMemberStatus = "active" | "invited" | "removed";
 
+export type RepairProjectMemberSees = {
+  customer: boolean;
+  amount: boolean;
+};
+
 export type RepairProjectTeamMemberRow = {
   id: string;
   userId: string | null;
@@ -23,6 +28,7 @@ export type RepairProjectTeamMemberRow = {
   /** Ключ человека в разделе «Команда» (/projects/people/<key>). */
   personKey: string;
   workerLink?: RepairProjectWorkerLink | null;
+  sees?: RepairProjectMemberSees | null;
 };
 
 export type RepairProjectTeamBlock = {
@@ -57,6 +63,11 @@ export type PostRepairProjectAssignBody = {
   dueDate?: string;
   /** Сумма в фонд оплаты, ₽ (опционально) — POST assign, M4.2 */
   fundSum?: number;
+  sees?: RepairProjectMemberSees;
+};
+
+export type PatchRepairProjectMemberSeesBody = {
+  sees: Partial<RepairProjectMemberSees>;
 };
 
 export type TasksBoardScope = "mine" | "given";

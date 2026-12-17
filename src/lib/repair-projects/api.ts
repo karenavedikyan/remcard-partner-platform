@@ -116,6 +116,7 @@ import type {
   RepairProjectTransferLinkInfo,
 } from "@/lib/repair-projects/transfer-types";
 import type {
+  PatchRepairProjectMemberSeesBody,
   PostRepairProjectAssignBody,
   PostRepairProjectMemberBody,
   RepairProjectTasksBoardResponse,
@@ -1197,6 +1198,17 @@ export async function postRepairProjectAssign(
   return remcardFetch<RepairProjectDetailResponse>(
     `/api/pro/repair-projects/${encodeURIComponent(projectId)}/assign`,
     { method: "POST", body },
+  );
+}
+
+export async function patchRepairProjectMemberSees(
+  projectId: string,
+  memberId: string,
+  body: PatchRepairProjectMemberSeesBody,
+): Promise<RepairProjectDetailResponse> {
+  return remcardFetch<RepairProjectDetailResponse>(
+    `/api/pro/repair-projects/${encodeURIComponent(projectId)}/members/${encodeURIComponent(memberId)}`,
+    { method: "PATCH", body },
   );
 }
 

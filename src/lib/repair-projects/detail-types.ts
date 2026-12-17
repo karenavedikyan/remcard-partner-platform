@@ -3,7 +3,10 @@ import type {
   RepairStageExtraWork,
 } from "@/lib/repair-projects/customer-types";
 import type { RepairProjectPendingTransfer } from "@/lib/repair-projects/transfer-types";
-import type { RepairProjectTeamBlock } from "@/lib/repair-projects/team-types";
+import type {
+  RepairProjectMemberSees,
+  RepairProjectTeamBlock,
+} from "@/lib/repair-projects/team-types";
 import type { RepairProjectWorkerLink } from "@/lib/repair-projects/worker-types";
 
 /** GET /api/pro/repair-projects/:id — contract M1.3 */
@@ -184,6 +187,7 @@ export type RepairProjectMember = {
   access?: string;
   accessLabel?: string;
   workerLink?: RepairProjectWorkerLink | null;
+  sees?: RepairProjectMemberSees | null;
 };
 
 export type TeamRights = {
@@ -235,6 +239,7 @@ export type RepairProjectViewer = {
   memberId: string | null;
   role: "lead" | "executor" | "observer" | null;
   isLead: boolean;
+  sees?: RepairProjectMemberSees | null;
 };
 
 export type RepairProjectDetailResponse = {

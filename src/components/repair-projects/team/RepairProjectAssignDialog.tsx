@@ -1,6 +1,12 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { RepairProjectSeesFieldset } from "@/components/repair-projects/team/RepairProjectSeesFieldset";
+import {
+  seesDefault,
+  seesForAssignRecipient,
+} from "@/lib/repair-projects/sees-logic";
+import type { RepairProjectMemberSees } from "@/lib/repair-projects/team-types";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtDialog } from "@/components/repair-projects/RtDialog";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
@@ -112,9 +118,12 @@ export function RepairProjectAssignDialog({
   const partnerHits = usePartnerSearch(who.kind === "find", partnerQuery);
   const [whoErr, setWhoErr] = useState(false);
   const [linkDupErr, setLinkDupErr] = useState(false);
+  const [sees, setSees] = useState<RepairProjectMemberSees>(seesDefault(false));
+  const seesTouchedRef = useRef(false);
 
   useEffect(() => {
     if (!open) return;
+    seesTouchedRef.current = false;
     setWorkKey(defaultWork);
     const openInScope = openTasksInAssignScope(stage, defaultWork);
     setChecked(new Set(openInScope.map((t) => t.id)));
@@ -132,12 +141,27 @@ export function RepairProjectAssignDialog({
     setPartnerPick(null);
     setWhoErr(false);
     setLinkDupErr(false);
+    const initialWho = preselectMemberId
+      ? ({ kind: "member" as const, memberId: preselectMemberId })
+      : executors[0]
+        ? { kind: "member" as const, memberId: executors[0].id }
+        : { kind: "link" as const };
+    const initialSees = seesForAssignRecipient(initialWho, executors);
+    setSees(initialSees ?? seesDefault(false));
   }, [open, defaultWork, stage, preselectMemberId, executors]);
+
+  useEffect(() => {
+    if (seesTouchedRef.current) return;
+    const next = seesForAssignRecipient(who, executors);
+    if (next) setSees(next);
+  }, [who, executors]);
 
   useEffect(() => {
     const openInScope = openTasksInAssignScope(stage, workKey);
     setChecked(new Set(openInScope.map((t) => t.id)));
   }, [workKey, stage]);
+
+  const showSeesBlock = who.kind !== "self";
 
   const openInScope = openTasksInAssignScope(stage, workKey);
   const stepGroupsWithTasks = groups.filter((g) => g.id !== "__own__");
@@ -182,6 +206,7 @@ export function RepairProjectAssignDialog({
       target,
       dueDate,
       fundSum: showFundSum ? fundSum : undefined,
+      sees: showSeesBlock ? sees : null,
     });
     const result = await onSubmit(body);
     if (!result.ok) {
@@ -381,11 +406,22 @@ export function RepairProjectAssignDialog({
             </label>
           ) : null}
         </div>
+
+        {showSeesBlock ? (
+          <RepairProjectSeesFieldset
+            value={sees}
+            onChange={setSees}
+            onUserEdit={() => {
+              seesTouchedRef.current = true;
+            }}
+          />
+        ) : null}
+
         <p className="rt-assign-note">
           <RtIconByName name="lock" />
           <span>
-            Исполнитель увидит только свои задачи, адрес объекта и заказчика. Задачи без галочки
-            останутся у прежнего ответственного.
+            Задачи без галочки останутся у прежнего ответственного. Что видит исполнитель, можно
+            изменить позже: «Команда» → «Доступ».
           </span>
         </p>
         <div className="rt-dialog-foot">
