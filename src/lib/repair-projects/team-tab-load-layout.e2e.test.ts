@@ -85,6 +85,7 @@ function leadTeamDetail(): RepairProjectDetailResponse {
           scopeStageL1Ids: [],
           access: "leads",
           accessLabel: "Ведёт проект",
+          personKey: "pk-lead",
         },
         executors: [
           {
@@ -98,6 +99,7 @@ function leadTeamDetail(): RepairProjectDetailResponse {
             scopeStageL1Ids: ["L1-7"],
             access: "in_remcard",
             accessLabel: "В RemCard",
+            personKey: "pk-exec",
           },
         ],
         customer: { title: null, know: "peers" },
@@ -113,6 +115,7 @@ function leadTeamDetail(): RepairProjectDetailResponse {
             scopeStageL1Ids: [],
             access: "leads",
             accessLabel: "Ведёт проект",
+            personKey: "pk-lead",
           },
           {
             id: execId,
@@ -125,6 +128,7 @@ function leadTeamDetail(): RepairProjectDetailResponse {
             scopeStageL1Ids: ["L1-7"],
             access: "in_remcard",
             accessLabel: "В RemCard",
+            personKey: "pk-exec",
           },
         ],
       },

@@ -48,7 +48,7 @@ import {
   stageLoadBusy,
 } from "@/lib/repair-projects/load-logic";
 import { navigatorStageIcon } from "@/lib/repair-projects/project-route-logic";
-import { repairProjectStagePath } from "@/lib/repair-projects/routes";
+import { repairProjectPersonPath, repairProjectStagePath } from "@/lib/repair-projects/routes";
 import { resolvedTeamRights } from "@/lib/repair-projects/team-rights-logic";
 
 type Props = {
@@ -65,12 +65,14 @@ function TeamMemberLoadBlock({
   project,
   viewer,
   memberId,
+  personKey,
   navigator,
 }: {
   projectId: string;
   project: RepairProjectDetailResponse["r"];
   viewer: RepairProjectDetailResponse["viewer"];
   memberId: string;
+  personKey: string | null;
   navigator: RepairNavigatorRef;
 }) {
   const leadMemberId =
@@ -99,6 +101,15 @@ function TeamMemberLoadBlock({
             </Link>
           );
         })}
+        {viewer.isLead && memberId !== viewer.memberId && personKey ? (
+          <Link
+            href={repairProjectPersonPath(personKey)}
+            className="linkbtn rt-exec-all"
+            data-testid="rt-exec-all"
+          >
+            Во всех проектах
+          </Link>
+        ) : null}
       </div>
     </div>
   );
@@ -366,6 +377,7 @@ export function RepairProjectDetailTeamTab({
                   project={r}
                   viewer={viewer}
                   memberId={row.memberId!}
+                  personKey={row.personKey}
                   navigator={navigator}
                 />
               ) : null}

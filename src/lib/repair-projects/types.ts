@@ -2,6 +2,12 @@ export type RepairProjectState = "draft" | "waiting" | "active" | "done";
 export type RepairProjectScope = "whole" | "part";
 export type RepairProjectViewerRole = "lead" | "executor" | "observer";
 
+export type RepairProjectCardOwnStages = {
+  me: number;
+  mix: number;
+  team: number;
+};
+
 export type RepairProjectCard = {
   id: string;
   name: string;
@@ -29,6 +35,7 @@ export type RepairProjectCard = {
   canManage?: boolean;
   downloadForWorkers?: boolean;
   pendingTransfer?: import("@/lib/repair-projects/transfer-types").RepairProjectPendingTransfer | null;
+  ownStages?: RepairProjectCardOwnStages | null;
 };
 
 export type RepairProjectDraftListItem = {

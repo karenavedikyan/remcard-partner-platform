@@ -34,6 +34,7 @@ vi.mock("@/components/repair-projects/worker/useRepairProjectWorkerLinkDialog", 
 
 const leadId = DETAIL_FIXTURE_ACTIVE.viewer.memberId!;
 const execId = "mem-exec-load";
+const execPersonKey = "pk-mem-exec-load";
 
 function teamLoadDetail(
   viewer: RepairProjectDetailResponse["viewer"],
@@ -54,6 +55,7 @@ function teamLoadDetail(
           scopeStageL1Ids: [],
           access: "leads",
           accessLabel: "Ведёт проект",
+          personKey: "pk-lead",
         },
         executors: [
           {
@@ -67,6 +69,7 @@ function teamLoadDetail(
             scopeStageL1Ids: ["L1-7"],
             access: "in_remcard",
             accessLabel: "В RemCard",
+            personKey: execPersonKey,
           },
         ],
         customer: { title: null, know: "peers" },
@@ -82,6 +85,7 @@ function teamLoadDetail(
             scopeStageL1Ids: [],
             access: "leads",
             accessLabel: "Ведёт проект",
+            personKey: "pk-lead",
           },
           {
             id: execId,
@@ -94,6 +98,7 @@ function teamLoadDetail(
             scopeStageL1Ids: ["L1-7"],
             access: "in_remcard",
             accessLabel: "В RemCard",
+            personKey: execPersonKey,
           },
         ],
       },
@@ -182,6 +187,10 @@ describe("RepairProjectDetailTeamTab load", () => {
     const stageLinks = screen.getAllByTestId("rt-exec-stage");
     expect(stageLinks.length).toBeGreaterThanOrEqual(2);
     expect(stageLinks[1]).toHaveAttribute("href", "/projects/pr-team/stages/L1-7");
+    expect(screen.getByTestId("rt-exec-all")).toHaveAttribute(
+      "href",
+      `/projects/people/${execPersonKey}`,
+    );
   });
 
   it("shows load only on own row for executor in foreign project", () => {

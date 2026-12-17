@@ -17,8 +17,13 @@ export function repairProjectNewWizardPath(
 export type RepairProjectStageTab = "tasks" | "photos" | "expenses" | "extras" | "buy";
 
 export const REPAIR_PROJECTS_PURCHASES_HREF = `${REPAIR_PROJECTS_HREF}/purchases`;
+export const REPAIR_PROJECTS_PEOPLE_HREF = `${REPAIR_PROJECTS_HREF}/people`;
 export const REPAIR_PROJECTS_TASKS_HREF = `${REPAIR_PROJECTS_HREF}/tasks`;
 export const REPAIR_PROJECTS_RATES_HREF = `${REPAIR_PROJECTS_HREF}/rates`;
+
+export function repairProjectPersonPath(personKey: string): string {
+  return `${REPAIR_PROJECTS_PEOPLE_HREF}/${encodeURIComponent(personKey)}`;
+}
 
 export function repairProjectPath(
   projectId: string,

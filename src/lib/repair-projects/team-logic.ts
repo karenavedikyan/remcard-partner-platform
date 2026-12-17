@@ -51,6 +51,7 @@ export type TeamExecutorRow = {
   accessLabel: string;
   access: RepairProjectTeamMemberRow["access"];
   memberId: string | null;
+  personKey: string | null;
   isViewer: boolean;
   canReassign: boolean;
   workerLink: RepairProjectTeamMemberRow["workerLink"];
@@ -78,6 +79,7 @@ export function teamExecutorRows(
       accessLabel: "Ведёт проект",
       access: "leads",
       memberId: viewer.memberId,
+      personKey: viewerRow?.personKey ?? null,
       isViewer: true,
       canReassign: false,
       workerLink: null,
@@ -91,6 +93,7 @@ export function teamExecutorRows(
         accessLabel: m.accessLabel,
         access: m.access,
         memberId: m.id,
+        personKey: m.personKey,
         isViewer: m.id === viewer.memberId,
         canReassign: true,
         workerLink: m.workerLink ?? null,
@@ -108,6 +111,7 @@ export function teamExecutorRows(
       accessLabel: lead?.accessLabel ?? "В RemCard",
       access: lead?.access ?? "in_remcard",
       memberId: lead?.id ?? null,
+      personKey: lead?.personKey ?? null,
       isViewer: false,
       canReassign: false,
       workerLink: null,
@@ -120,6 +124,7 @@ export function teamExecutorRows(
       accessLabel: viewerRow?.accessLabel ?? "В RemCard",
       access: viewerRow?.access ?? "in_remcard",
       memberId: viewer.memberId,
+      personKey: viewerRow?.personKey ?? null,
       isViewer: true,
       canReassign: false,
       workerLink: viewerRow?.workerLink ?? null,
