@@ -54,6 +54,7 @@ type Props = {
   loadError?: string;
   obligationsIndex: Map<string, LedgerRowRef>;
   afterBalance?: ReactNode;
+  afterEvents?: ReactNode;
 };
 
 function buildDirectionRows(
@@ -99,6 +100,7 @@ export function SettlementPeriodReconciliation({
   loadError = "",
   obligationsIndex,
   afterBalance = null,
+  afterEvents = null,
 }: Props) {
   const periodError = validateReconciliationPeriod(period.from, period.to);
   const showPayable = !incomingOnly;
@@ -266,11 +268,11 @@ export function SettlementPeriodReconciliation({
               <h4>Операции за период · {eventsTotal}</h4>
             </div>
             <div
-              className={`${recStyles.settlementReconciliationEvents} ${hubStyles.list}`}
+              className={recStyles.settlementReconciliationEvents}
               data-testid="reconciliation-events"
             >
               {events.length === 0 ? (
-                <div className={hubStyles.empty}>
+                <div className={`${hubStyles.empty} ${recStyles.settlementReconciliationEventsEmpty}`}>
                   <h4>За этот период операций нет</h4>
                   <p>
                     Начальный и конечный долг могут быть ненулевыми, если обязательства возникли
@@ -310,7 +312,7 @@ export function SettlementPeriodReconciliation({
                             {formatMoneyRub(event.amount)}
                           </strong>
                         </summary>
-                        <div className={hubStyles.recordDetail}>
+                        <div className={recStyles.recEventDetail}>
                           {ledgerRow ? (
                             <div className={hubStyles.actions}>
                               <Link
@@ -339,6 +341,8 @@ export function SettlementPeriodReconciliation({
               )}
             </div>
           </section>
+
+          {afterEvents}
         </>
       )}
 
@@ -348,26 +352,26 @@ export function SettlementPeriodReconciliation({
           <p className={recStyles.recFormula} data-testid="reconciliation-formula">
             Долг на начало + новые обязательства − подтверждённые выплаты − отмены = долг на конец
           </p>
-          <p className={hubStyles.note}>{lead}</p>
+          <p className={recStyles.recHowNote}>{lead}</p>
           {!periodError ? (
             <>
-              <p className={hubStyles.note}>
+              <p className={recStyles.recHowNote}>
                 Период: {formatReconciliationCalendarDate(period.from)} —{" "}
                 {formatReconciliationCalendarDate(period.to)}. Отбор по датам событий: обязательств,
                 фактически подтверждённых выплат и отмен. Все даты в МСК.
               </p>
-              <p className={hubStyles.note}>
+              <p className={recStyles.recHowNote}>
                 Начальный долг + новые обязательства − подтверждённые выплаты − отменённые
                 обязательства = конечный долг. Скидка клиенту не списывается из долга повторно.
                 Несогласованные обязательства и запросы без подтверждения в расчёт не входят.
               </p>
-              <p className={hubStyles.note}>
+              <p className={recStyles.recHowNote}>
                 «В ожидании» не входит в подтверждённый долг и не считается долгом в сверке. Показано
                 отдельно, чтобы сумма совпадала с остатком в 1С.
               </p>
             </>
           ) : null}
-          <p className={hubStyles.note}>
+          <p className={recStyles.recHowNote}>
             Сверка ничего не оплачивает и не подтверждает за партнёра.
           </p>
         </details>

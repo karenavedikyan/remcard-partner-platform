@@ -578,6 +578,35 @@ export function SpecialistSettlementsWorkspace({
 
   const totalPages = pageCount(listForPagination, PAGE_SIZE);
 
+  function renderLedgerPagination(paginationTestId?: string) {
+    return (
+      <div
+        className={hubStyles.ledgerPagination}
+        {...(paginationTestId ? { "data-testid": paginationTestId } : {})}
+      >
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={safePage <= 1}
+          onClick={() => setPage((p) => Math.max(1, p - 1))}
+        >
+          Назад
+        </Button>
+        <span className={hubStyles.meta}>
+          Страница {safePage} из {totalPages}
+        </span>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={safePage >= totalPages}
+          onClick={() => setPage((p) => p + 1)}
+        >
+          Вперёд
+        </Button>
+      </div>
+    );
+  }
+
   function openDirection(next: SettlementDirection) {
     setDirection(next);
     setSelectedPartner(null);
@@ -1050,33 +1079,14 @@ export function SpecialistSettlementsWorkspace({
                 />
               ) : null
             }
+            afterEvents={renderLedgerPagination("reconciliation-pagination")}
           />
         </>
       ) : null}
 
-      {screen !== "overview" ? (
-        <div className={hubStyles.ledgerPagination}>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={safePage <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            Назад
-          </Button>
-          <span className={hubStyles.meta}>
-            Страница {safePage} из {totalPages}
-          </span>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={safePage >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Вперёд
-          </Button>
-        </div>
-      ) : null}
+      {screen !== "overview" && screen !== "reconciliation"
+        ? renderLedgerPagination()
+        : null}
 
       {payoutTarget ? (
         <PayoutRecordModal

@@ -118,6 +118,10 @@
   margin: 0;
 }
 
+.settlementReconciliation h3 {
+  margin-bottom: var(--space-2);
+}
+
 .settlementReconciliation h4 {
   font-size: var(--text-base);
 }
@@ -131,7 +135,7 @@
 }
 
 .recRange {
-  margin: var(--space-1) 0 0;
+  margin: 0;
   color: var(--muted);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
@@ -156,12 +160,12 @@
 .recDate input {
   min-width: 0;
   min-height: 44px;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-3);
   border: 1px solid var(--line);
   border-radius: 7px;
   background: var(--surface);
   color: var(--text);
-  font: 600 var(--text-sm) Manrope, sans-serif;
+  font: 400 var(--text-base) Manrope, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
@@ -203,13 +207,25 @@
 
 .settlementReconciliationEvents {
   display: grid;
-  gap: var(--space-3);
-}
-
-.settlementReconciliationEvent {
+  gap: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface);
+  overflow: hidden;
+}
+
+.settlementReconciliationEventsEmpty {
+  padding: var(--space-4);
+}
+
+.settlementReconciliationEvent {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.settlementReconciliationEvent + .settlementReconciliationEvent {
+  border-top: 1px solid var(--line);
 }
 
 .settlementReconciliationEvent > details > summary.settlementReconciliationEventTop {
@@ -221,6 +237,7 @@
   padding: var(--space-3) var(--space-4);
   cursor: pointer;
   list-style: none;
+  font-weight: 700;
 }
 
 .settlementReconciliationEventTop small {
@@ -236,12 +253,21 @@
   font-variant-numeric: tabular-nums;
 }
 
-.recOpMain strong {
-  font-size: var(--text-sm);
+.recOpMain {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
+.recOpMain strong,
 .recOpMain small {
+  display: block;
   overflow-wrap: anywhere;
+}
+
+.recOpMain strong {
+  font-size: var(--text-sm);
+  font-weight: 900;
 }
 
 .recOpSum {
@@ -258,11 +284,13 @@
 .recMore {
   display: grid;
   border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 
 .recHow > summary {
-  color: var(--muted);
+  color: var(--text);
   font-size: var(--text-sm);
+  font-weight: 700;
   cursor: pointer;
   min-height: 44px;
   padding: var(--space-3) 0;
@@ -272,9 +300,32 @@
   margin: 0 0 var(--space-3);
   padding: var(--space-3);
   border-radius: 7px;
-  background: var(--soft);
+  background: var(--offset);
+  color: var(--text);
   font-size: var(--text-sm);
   font-weight: 600;
+}
+
+.recHowNote {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: 7px;
+  background: var(--offset);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.recHowNote + .recHowNote {
+  margin-top: var(--space-5);
+}
+
+.recEventDetail {
+  display: block;
+  margin-top: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
 }
 
 .recBalance {
@@ -340,7 +391,7 @@
 .recBalanceTable tfoot th,
 .recBalanceTable tfoot td {
   border-top: 1px solid var(--line);
-  background: var(--soft);
+  background: var(--offset);
 }
 
 .recBalanceTable tfoot th {
@@ -360,7 +411,7 @@
 .recNetLine th,
 .recNetLine td {
   border-top: 1px solid var(--line);
-  background: var(--soft);
+  background: var(--offset);
 }
 
 .recPartnerLink {
@@ -480,7 +531,7 @@
 
 .settlement1cTotal th,
 .settlement1cTotal td {
-  background: var(--soft);
+  background: var(--offset);
   border-bottom: 0;
 }
 
@@ -548,7 +599,7 @@
     gap: var(--space-1) var(--space-3);
     padding: var(--space-3) var(--space-4);
     border-top: 1px solid var(--line);
-    background: var(--soft);
+    background: var(--offset);
   }
 
   .recBalanceTable tfoot th,
@@ -557,6 +608,12 @@
     border: 0;
     background: none;
     white-space: normal;
+  }
+
+  .recBalanceTable tfoot tr.recNetLine,
+  .recBalanceTable tfoot tr.recNetLine th,
+  .recBalanceTable tfoot tr.recNetLine td {
+    background: var(--offset);
   }
 }
 
@@ -574,8 +631,8 @@
   .recPresets {
     grid-column: 1 / -1;
     margin-left: 0;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
   }
 
   .recPresets button {
@@ -586,10 +643,6 @@
 }
 
 @media (max-width: 560px) {
-  .recPresets {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .settlementReconciliationEvent > details > summary.settlementReconciliationEventTop {
     grid-template-columns: minmax(0, 1fr) auto auto;
     gap: var(--space-1) var(--space-2);
@@ -676,11 +729,12 @@
     order: 4;
   }
 
-  .settlement1cNet {
+  .settlement1cTable td.settlement1cNet {
     grid-column: 1 / -1;
     order: 5;
     margin-top: var(--space-2);
     padding-top: var(--space-2);
+    border: 0 !important;
     border-top: 1px solid var(--line) !important;
   }
 
