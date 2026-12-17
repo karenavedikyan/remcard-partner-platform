@@ -1,0 +1,291 @@
+import { memberInitials } from "@/lib/repair-projects/team-logic";
+import { pluralRu } from "@/lib/repair-projects/format";
+import type {
+  CreateRepairProjectAssignment,
+  RepairProjectCreateHandoutRow,
+  RepairNavigatorRef,
+  RepairNavigatorStage,
+  WizardWorkAssignee,
+} from "@/lib/repair-projects/wizard-types";
+
+export const WIZARD_LEAD_KEY = "__self__";
+
+export const WIZARD_WHO_SELECT_RECIPIENT = "Выберите, кому поручаете.";
+export const WIZARD_WHO_LINK_NAME_REQUIRED =
+  "Укажите имя мастера — так он будет подписан в проекте.";
+
+export type WizardTeamPerson =
+  | {
+      key: string;
+      kind: "partner";
+      partnerPublicId: string;
+      name: string;
+      city?: string | null;
+    }
+  | { key: string; kind: "link"; name: string; ext: true };
+
+export function personKeyFromAssignee(a: WizardWorkAssignee): string {
+  return a.kind === "partner"
+    ? `p:${a.partnerPublicId}`
+    : `l:${a.displayName.trim().toLowerCase()}`;
+}
+
+export function assigneeDisplayName(a: WizardWorkAssignee): string {
+  return a.kind === "partner" ? a.name : a.displayName;
+}
+
+export function wizWhoKeyForWork(
+  workId: string,
+  assignees: Record<string, WizardWorkAssignee>,
+): string {
+  const a = assignees[workId];
+  if (!a) return WIZARD_LEAD_KEY;
+  return personKeyFromAssignee(a);
+}
+
+export function wizPeopleFromAssignees(
+  assignees: Record<string, WizardWorkAssignee>,
+): WizardTeamPerson[] {
+  const byKey = new Map<string, WizardTeamPerson>();
+  for (const a of Object.values(assignees)) {
+    const key = personKeyFromAssignee(a);
+    if (!byKey.has(key)) {
+      if (a.kind === "partner") {
+        byKey.set(key, {
+          key,
+          kind: "partner",
+          partnerPublicId: a.partnerPublicId,
+          name: a.name,
+          city: a.city,
+        });
+      } else {
+        byKey.set(key, { key, kind: "link", name: a.displayName, ext: true });
+      }
+    }
+  }
+  return [...byKey.values()].sort((x, y) => x.name.localeCompare(y.name, "ru"));
+}
+
+export function pruneWorkAssignees(
+  assignees: Record<string, WizardWorkAssignee>,
+  works: Set<string>,
+): Record<string, WizardWorkAssignee> {
+  const next: Record<string, WizardWorkAssignee> = {};
+  for (const [workId, value] of Object.entries(assignees)) {
+    if (works.has(workId)) next[workId] = value;
+  }
+  return next;
+}
+
+export type StageWhoButtonMeta = {
+  label: string;
+  isSet: boolean;
+  avatarKind: "user" | "count" | "initials";
+  avatarText: string;
+  titleNames: string[];
+};
+
+function assigneeDisplayNameForWhoKey(
+  key: string,
+  pickedIds: string[],
+  assignees: Record<string, WizardWorkAssignee>,
+): string {
+  if (key === WIZARD_LEAD_KEY) return "Я";
+  for (const id of pickedIds) {
+    const a = assignees[id];
+    if (a && personKeyFromAssignee(a) === key) return assigneeDisplayName(a);
+  }
+  throw new Error(`assignee missing for wizard who key ${key}`);
+}
+
+export function stageWhoButtonMeta(
+  pickedIds: string[],
+  assignees: Record<string, WizardWorkAssignee>,
+): StageWhoButtonMeta {
+  const whoKeys = [...new Set(pickedIds.map((id) => wizWhoKeyForWork(id, assignees)))];
+  const others = whoKeys.filter((x) => x !== WIZARD_LEAD_KEY);
+  const displayNameForKey = (key: string) =>
+    assigneeDisplayNameForWhoKey(key, pickedIds, assignees);
+  let label: string;
+  if (!others.length) label = "Я сам";
+  else if (whoKeys.length > 2) {
+    label = `${whoKeys.length} ${pluralRu(whoKeys.length, "исполнитель", "исполнителя", "исполнителей")}`;
+  } else {
+    label = `${displayNameForKey(others[0]!)}${whoKeys.length > 1 ? " и я" : ""}`;
+  }
+  const titleNames = whoKeys.map(displayNameForKey);
+  let avatarKind: StageWhoButtonMeta["avatarKind"] = "user";
+  let avatarText = "";
+  if (others.length) {
+    if (whoKeys.length > 1) {
+      avatarKind = "count";
+      avatarText = String(whoKeys.length);
+    } else {
+      avatarKind = "initials";
+      avatarText = memberInitials(displayNameForKey(others[0]!));
+    }
+  }
+  return { label, isSet: others.length > 0, avatarKind, avatarText, titleNames };
+}
+
+export function wizPartsForPerson(
+  stages: RepairNavigatorStage[],
+  works: Set<string>,
+  assignees: Record<string, WizardWorkAssignee>,
+  personKey: string,
+): string[] {
+  const match = (workId: string) => wizWhoKeyForWork(workId, assignees) === personKey;
+  return stages
+    .map((st) => {
+      const all = st.works.filter((w) => works.has(w.id));
+      const his = all.filter((w) => match(w.id));
+      if (!his.length) return "";
+      const suffix =
+        his.length === all.length ? "" : ` · ${his.map((w) => w.name).join(", ")}`;
+      return `${st.title}${suffix}`;
+    })
+    .filter(Boolean);
+}
+
+export function wizDelegatedStageCount(
+  stages: RepairNavigatorStage[],
+  works: Set<string>,
+  assignees: Record<string, WizardWorkAssignee>,
+): number {
+  return stages.filter((st) =>
+    st.works.some((w) => works.has(w.id) && wizWhoKeyForWork(w.id, assignees) !== WIZARD_LEAD_KEY),
+  ).length;
+}
+
+export function buildWizardCreateAssignments(
+  works: Iterable<string>,
+  assignees: Record<string, WizardWorkAssignee>,
+): CreateRepairProjectAssignment[] {
+  const grouped = new Map<string, CreateRepairProjectAssignment>();
+  for (const workId of works) {
+    const a = assignees[workId];
+    if (!a) continue;
+    const key = personKeyFromAssignee(a);
+    let row = grouped.get(key);
+    if (!row) {
+      row =
+        a.kind === "partner"
+          ? { workIds: [], partnerPublicId: a.partnerPublicId }
+          : { workIds: [], linkMaster: { displayName: a.displayName.trim() } };
+      grouped.set(key, row);
+    }
+    row.workIds.push(workId);
+  }
+  return [...grouped.values()];
+}
+
+export function hasWizardAssignments(assignees: Record<string, WizardWorkAssignee>): boolean {
+  return Object.keys(assignees).length > 0;
+}
+
+export function applyWizardWhoSave(
+  assignees: Record<string, WizardWorkAssignee>,
+  input: {
+    assignee: WizardWorkAssignee | typeof WIZARD_LEAD_KEY;
+    checked: Set<string>;
+    primaryWorkIds: Set<string>;
+  },
+): Record<string, WizardWorkAssignee> {
+  const next = { ...assignees };
+  const assigneeKey =
+    input.assignee === WIZARD_LEAD_KEY
+      ? WIZARD_LEAD_KEY
+      : personKeyFromAssignee(input.assignee);
+
+  for (const workId of input.checked) {
+    if (assigneeKey === WIZARD_LEAD_KEY) delete next[workId];
+    else if (input.assignee !== WIZARD_LEAD_KEY) next[workId] = input.assignee;
+  }
+
+  if (assigneeKey !== WIZARD_LEAD_KEY) {
+    for (const workId of input.primaryWorkIds) {
+      if (input.checked.has(workId)) continue;
+      const cur = assignees[workId];
+      if (cur && personKeyFromAssignee(cur) === assigneeKey) delete next[workId];
+    }
+  }
+
+  return next;
+}
+
+export function wizardWhoSaveSayMessage(
+  assignee: WizardWorkAssignee | typeof WIZARD_LEAD_KEY,
+  stages: RepairNavigatorStage[],
+  works: Set<string>,
+  assignees: Record<string, WizardWorkAssignee>,
+): string {
+  if (assignee === WIZARD_LEAD_KEY) return "Работы остаются за вами.";
+  const key = personKeyFromAssignee(assignee);
+  const name = assigneeDisplayName(assignee);
+  const parts = wizPartsForPerson(stages, works, assignees, key);
+  if (parts.length) return `${name}: ${parts.join("; ")}.`;
+  return `${name}: поручений нет.`;
+}
+
+export type WizardWhoSaveFeedback =
+  | { say: string }
+  | { openLinkPreview: { name: string; partsLine: string } };
+
+/** Эталон wiz-who save: для link-мастера с поручениями — только окно ссылки, иначе say. */
+export function wizardWhoSaveFeedback(
+  assignee: WizardWorkAssignee | typeof WIZARD_LEAD_KEY,
+  stages: RepairNavigatorStage[],
+  works: Set<string>,
+  assignees: Record<string, WizardWorkAssignee>,
+): WizardWhoSaveFeedback {
+  if (assignee !== WIZARD_LEAD_KEY && assignee.kind === "link") {
+    const parts = wizPartsForPerson(
+      stages,
+      works,
+      assignees,
+      personKeyFromAssignee(assignee),
+    );
+    if (parts.length) {
+      return {
+        openLinkPreview: {
+          name: assignee.displayName,
+          partsLine: parts.join("; "),
+        },
+      };
+    }
+  }
+  return { say: wizardWhoSaveSayMessage(assignee, stages, works, assignees) };
+}
+
+export function formatHandoutPartsLine(
+  parts: RepairProjectCreateHandoutRow["parts"],
+  navigator: RepairNavigatorRef,
+): string {
+  const stageByL1 = new Map(navigator.stages.map((s) => [s.id, s]));
+  const workName = (stage: RepairNavigatorStage | undefined, workId: string) =>
+    stage?.works.find((w) => w.id === workId)?.name ?? workId;
+  return parts
+    .map((p) => {
+      const st = stageByL1.get(p.stageL1Id);
+      const title = st?.title ?? p.stageL1Id;
+      const allIds = st?.works.map((w) => w.id) ?? p.workIds;
+      const suffix =
+        p.workIds.length > 0 && p.workIds.length < allIds.length
+          ? ` · ${p.workIds.map((id) => workName(st, id)).join(", ")}`
+          : "";
+      return `${title}${suffix}`;
+    })
+    .join("; ");
+}
+
+export function handoutDialogTitle(handout: RepairProjectCreateHandoutRow[]): string {
+  const links = handout.some((m) => m.kind === "link" && m.workerUrl);
+  return links
+    ? "Проект создан. Отправьте ссылки мастерам"
+    : "Проект создан. Поручения отправлены";
+}
+
+export function whoSubLabel(person: WizardTeamPerson): string {
+  if (person.kind === "link") return "внешний мастер · по ссылке";
+  return person.city ? `${person.city} · партнёр RemCard` : "партнёр RemCard";
+}

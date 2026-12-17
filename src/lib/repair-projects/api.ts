@@ -104,6 +104,8 @@ import type {
   RepairProjectLifecycleOkResponse,
   RepairProjectListScope,
 } from "@/lib/repair-projects/lifecycle-types";
+import { mapRepairProjectPeopleResponse } from "@/lib/repair-projects/people-contract";
+import type { RepairProjectPeopleResponse } from "@/lib/repair-projects/people-types";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
 import type {
   PostRepairProjectTransferBody,
@@ -150,6 +152,11 @@ export async function fetchRepairProjects(
 ): Promise<RepairProjectListResponse> {
   const qs = scope === "active" ? "" : `?scope=${encodeURIComponent(scope)}`;
   return remcardFetch<RepairProjectListResponse>(`/api/pro/repair-projects${qs}`);
+}
+
+export async function fetchRepairProjectsPeople(): Promise<RepairProjectPeopleResponse> {
+  const wire = await remcardFetch<unknown>("/api/pro/repair-projects/people");
+  return mapRepairProjectPeopleResponse(wire);
 }
 
 function repairProjectIdPath(projectId: string): string {
@@ -677,13 +684,17 @@ export async function postRepairEstimate(
 export async function createRepairProject(
   body: CreateRepairProjectBody,
 ): Promise<CreateRepairProjectResponse> {
-  const wire = await remcardFetch<{ r: { id: string; name?: string } }>("/api/pro/repair-projects", {
+  const wire = await remcardFetch<{
+    r: { id: string; name?: string };
+    handout?: CreateRepairProjectResponse["handout"];
+  }>("/api/pro/repair-projects", {
     method: "POST",
     body,
   });
   return {
     id: wire.r.id,
     name: wire.r.name ?? body.name ?? "Проект",
+    handout: wire.handout,
   };
 }
 

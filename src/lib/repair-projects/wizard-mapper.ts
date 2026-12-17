@@ -3,6 +3,10 @@ import {
   toApiPlan,
 } from "@/lib/repair-projects/wizard-api";
 import type { RepairProjectRoute } from "@/lib/repair-projects/detail-types";
+import {
+  buildWizardCreateAssignments,
+  hasWizardAssignments,
+} from "@/lib/repair-projects/wizard-assignment-logic";
 import type {
   CalculatorObjectAnswers,
   CreateRepairProjectBody,
@@ -137,6 +141,7 @@ export function freshWizardState(): RepairWizardState {
     exclOpen: false,
     condDraft: { label: "", value: "", kind: "add-rub", err: "" },
     exclDraft: { text: "", err: "" },
+    workAssignees: {},
   };
 }
 
@@ -671,6 +676,10 @@ export function buildCreatePayload(
 
   const customer = buildCustomerPayload(state, clientLabel);
   if (customer) body.customer = customer;
+
+  if (hasWizardAssignments(state.workAssignees)) {
+    body.assignments = buildWizardCreateAssignments(works, state.workAssignees);
+  }
 
   return body;
 }

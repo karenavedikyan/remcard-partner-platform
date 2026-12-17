@@ -13,6 +13,17 @@ vi.mock("@/lib/specialist-settlements/export-xlsx", () => ({
   downloadMasterSettlementsXlsx: vi.fn().mockResolvedValue(undefined),
 }));
 
+vi.mock("@/lib/specialist-settlements/period", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/specialist-settlements/period")>();
+  return {
+    ...actual,
+    fetchSettlementPeriod: vi.fn(),
+  };
+});
+
+import { fetchSettlementPeriod } from "@/lib/specialist-settlements/period";
+import { settlementPeriodAcceptanceFixture } from "@/lib/specialist-settlements/period.fixture";
+
 function previewFixture(payableOpenAmount: number, completedPayableAmount = 55): SettlementsResponse {
   return {
     coverageNote: "",
@@ -66,6 +77,7 @@ const SCOPE = "wallet:preview-refresh";
 describe("SpecialistSettlementsWorkspace previewData refresh", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(fetchSettlementPeriod).mockResolvedValue(settlementPeriodAcceptanceFixture());
   });
 
   it("keeps сверка за период open when previewData identity changes", async () => {
@@ -76,7 +88,7 @@ describe("SpecialistSettlementsWorkspace previewData refresh", () => {
     await screen.findByTestId("specialist-settlements-workspace");
     await user.click(screen.getByRole("button", { name: /сверка за период/i }));
     expect(screen.getByRole("heading", { name: /сверка за период/i })).toBeInTheDocument();
-    expect(screen.getByText(/«я должен»:\s*55/)).toBeInTheDocument();
+    expect(await screen.findByTestId("reconciliation-balance")).toBeInTheDocument();
 
     rerender(
       <SpecialistSettlementsWorkspace
@@ -85,7 +97,7 @@ describe("SpecialistSettlementsWorkspace previewData refresh", () => {
       />,
     );
 
-    await waitFor(() => expect(screen.getByText(/«я должен»:\s*199/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId("reconciliation-balance")).toBeInTheDocument());
     expect(screen.getByRole("heading", { name: /сверка за период/i })).toBeInTheDocument();
     expect(screen.queryByText(/^Партнёры$/)).toBeNull();
   });

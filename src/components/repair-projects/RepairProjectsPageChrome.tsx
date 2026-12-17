@@ -12,6 +12,7 @@ import { useRepairProjectsSectionScroll } from "@/lib/repair-projects/useRepairP
 type Props = {
   pageEyebrow: string;
   activeTopTab: RtTopTabKey;
+  showPeopleTab?: boolean;
   purchasesTodoCount?: number;
   tasksTodoCount?: number;
   view?: string;
@@ -22,6 +23,7 @@ type Props = {
 export function RepairProjectsPageChrome({
   pageEyebrow,
   activeTopTab,
+  showPeopleTab,
   purchasesTodoCount,
   tasksTodoCount,
   view,
@@ -45,6 +47,7 @@ export function RepairProjectsPageChrome({
         ) : null}
         <RtTopTabs
           active={activeTopTab}
+          showPeopleTab={showPeopleTab}
           purchasesTodoCount={purchasesTodoCount}
           tasksTodoCount={tasksTodoCount}
         />

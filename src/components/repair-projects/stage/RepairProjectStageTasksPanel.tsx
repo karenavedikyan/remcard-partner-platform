@@ -63,6 +63,7 @@ type Props = {
   busy?: boolean;
   onPhotoAdd?: (stepId: string | null) => void;
   onAssign?: (workKey: string) => void;
+  interactionReadOnly?: boolean;
 };
 
 type SelState = { nodeKey: string; stepId: string | null; taskIds: string[] } | null;
@@ -84,8 +85,9 @@ export function RepairProjectStageTasksPanel({
   busy,
   onPhotoAdd,
   onAssign,
+  interactionReadOnly,
 }: Props) {
-  const readOnly = isReadOnlyStage(viewer);
+  const readOnly = interactionReadOnly ?? isReadOnlyStage(viewer);
   const showAssign = viewer.isLead && !readOnly && stage.status !== "done";
   const groups = useMemo(
     () => stepGroups(stage, navigator, stage.stageL1Id),

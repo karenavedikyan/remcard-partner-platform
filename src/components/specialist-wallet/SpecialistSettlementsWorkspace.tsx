@@ -31,7 +31,15 @@ import {
   type SettlementViewMode,
 } from "@/lib/specialist-settlements/ledger";
 import { downloadMasterSettlementsXlsx } from "@/lib/specialist-settlements/export-xlsx";
+import {
+  fetchSettlementPeriod,
+  reconciliationDefaults,
+  validateReconciliationPeriod,
+  type ReconciliationPeriod,
+  type SettlementPeriodResponse,
+} from "@/lib/specialist-settlements/period";
 import { SettlementOneCSummary } from "@/components/specialist-wallet/SettlementOneCSummary";
+import { SettlementPeriodReconciliation } from "@/components/specialist-wallet/SettlementPeriodReconciliation";
 import {
   PayoutRecordModal,
   type PayoutRecordTarget,
@@ -284,7 +292,17 @@ export function SpecialistSettlementsWorkspace({
   const [data, setData] = useState<SettlementsResponse | null>(previewData ?? null);
   const [payoutTarget, setPayoutTarget] = useState<PayoutRecordTarget | null>(null);
   const [refreshNotice, setRefreshNotice] = useState("");
+  const [reconciliationPeriod, setReconciliationPeriod] =
+    useState<ReconciliationPeriod>(reconciliationDefaults);
+  const [reconciliationPartner, setReconciliationPartner] = useState<{
+    counterpartyId: string;
+    counterpartyName: string;
+  } | null>(null);
+  const [periodData, setPeriodData] = useState<SettlementPeriodResponse | null>(null);
+  const [periodLoading, setPeriodLoading] = useState(false);
+  const [periodLoadError, setPeriodLoadError] = useState("");
   const loadGenerationRef = useRef(0);
+  const periodLoadGenerationRef = useRef(0);
 
   const openPayoutModal = useCallback((row: SettlementObligation) => {
     if (!row.payoutActions) return;
@@ -348,6 +366,10 @@ export function SpecialistSettlementsWorkspace({
     setSelectedPartner(null);
     setPage(1);
     setExportError("");
+    setReconciliationPartner(null);
+    setReconciliationPeriod(reconciliationDefaults());
+    setPeriodData(null);
+    setPeriodLoadError("");
     if (!previewData) {
       void load();
     }
@@ -432,23 +454,101 @@ export function SpecialistSettlementsWorkspace({
     );
   }, [data, direction, filters, selectedPartner]);
 
-  const recon = useMemo(() => {
-    if (!data || periodError) return null;
-    return reconciliationSummary(data.completed, filters);
-  }, [data, filters, periodError]);
+  const reconciliationGaps = useMemo(() => {
+    if (!data) return [] as string[];
+    return reconciliationSummary(data.completed, {
+      ...filters,
+      from: reconciliationPeriod.from,
+      to: reconciliationPeriod.to,
+    }).gaps;
+  }, [data, filters, reconciliationPeriod.from, reconciliationPeriod.to]);
 
   const oneCSummary = useMemo(() => {
     if (!data) return null;
-    return oneCReconciliationSummary(data.receivable, data.payable);
+    const summary = oneCReconciliationSummary(data.receivable, data.payable);
+    if (!reconciliationPartner) return summary;
+    return {
+      ...summary,
+      rows: summary.rows.filter(
+        (row) => row.counterpartyId === reconciliationPartner.counterpartyId,
+      ),
+    };
+  }, [data, reconciliationPartner]);
+
+  const obligationsIndex = useMemo(() => {
+    const map = new Map<string, SettlementObligation | SettlementCompleted>();
+    for (const row of [
+      ...(data?.receivable ?? []),
+      ...(data?.payable ?? []),
+      ...(data?.completed ?? []),
+    ]) {
+      map.set(row.id, row);
+    }
+    return map;
   }, [data]);
+
+  const reconciliationEvents = useMemo(() => {
+    if (!periodData) return [];
+    if (!reconciliationPartner) return periodData.events;
+    return periodData.events.filter(
+      (event) => event.counterpartyId === reconciliationPartner.counterpartyId,
+    );
+  }, [periodData, reconciliationPartner]);
+
+  useEffect(() => {
+    if (screen !== "reconciliation") return;
+    const reconciliationPeriodError = validateReconciliationPeriod(
+      reconciliationPeriod.from,
+      reconciliationPeriod.to,
+    );
+    if (reconciliationPeriodError) {
+      setPeriodData(null);
+      setPeriodLoadError("");
+      setPeriodLoading(false);
+      return;
+    }
+
+    const generation = ++periodLoadGenerationRef.current;
+    setPeriodLoading(true);
+    setPeriodLoadError("");
+    void fetchSettlementPeriod(
+      reconciliationPeriod.from,
+      reconciliationPeriod.to,
+      walletLedgerBranchIds?.length ? { walletLedgerBranchIds } : undefined,
+    )
+      .then((result) => {
+        if (generation !== periodLoadGenerationRef.current) return;
+        setPeriodData(result);
+      })
+      .catch((caught) => {
+        if (generation !== periodLoadGenerationRef.current) return;
+        setPeriodData(null);
+        setPeriodLoadError(
+          caught instanceof RemcardApiError
+            ? caught.message
+            : "Не удалось загрузить сверку за период",
+        );
+      })
+      .finally(() => {
+        if (generation === periodLoadGenerationRef.current) {
+          setPeriodLoading(false);
+        }
+      });
+  }, [
+    reconciliationPeriod.from,
+    reconciliationPeriod.to,
+    screen,
+    walletLedgerBranchIds,
+    scopeKey,
+  ]);
 
   const listForPagination = useMemo(() => {
     if (screen === "partners") return partnerGroups;
     if (screen === "orders") return allOrderRows;
     if (screen === "partnerHistory") return partnerHistory?.inPeriod ?? [];
-    if (screen === "reconciliation") return recon?.rows ?? [];
+    if (screen === "reconciliation") return reconciliationEvents;
     return [];
-  }, [allOrderRows, partnerGroups, partnerHistory, recon, screen]);
+  }, [allOrderRows, partnerGroups, partnerHistory, reconciliationEvents, screen]);
 
   const safePage = useMemo(
     () => clampPage(page, listForPagination, PAGE_SIZE),
@@ -467,9 +567,9 @@ export function SpecialistSettlementsWorkspace({
     () => paginateRows(allOrderRows, safePage, PAGE_SIZE),
     [allOrderRows, safePage],
   );
-  const pagedReconRows = useMemo(
-    () => paginateRows(recon?.rows ?? [], safePage, PAGE_SIZE),
-    [recon, safePage],
+  const pagedReconciliationEvents = useMemo(
+    () => paginateRows(reconciliationEvents, safePage, PAGE_SIZE),
+    [reconciliationEvents, safePage],
   );
   const pagedHistoryRows = useMemo(
     () => paginateRows(partnerHistory?.inPeriod ?? [], safePage, PAGE_SIZE),
@@ -477,6 +577,35 @@ export function SpecialistSettlementsWorkspace({
   );
 
   const totalPages = pageCount(listForPagination, PAGE_SIZE);
+
+  function renderLedgerPagination(paginationTestId?: string) {
+    return (
+      <div
+        className={hubStyles.ledgerPagination}
+        {...(paginationTestId ? { "data-testid": paginationTestId } : {})}
+      >
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={safePage <= 1}
+          onClick={() => setPage((p) => Math.max(1, p - 1))}
+        >
+          Назад
+        </Button>
+        <span className={hubStyles.meta}>
+          Страница {safePage} из {totalPages}
+        </span>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={safePage >= totalPages}
+          onClick={() => setPage((p) => p + 1)}
+        >
+          Вперёд
+        </Button>
+      </div>
+    );
+  }
 
   function openDirection(next: SettlementDirection) {
     setDirection(next);
@@ -707,7 +836,15 @@ export function SpecialistSettlementsWorkspace({
             </button>
           </div>
           <div className={hubStyles.actions}>
-            <Button type="button" onClick={() => setScreen("reconciliation")}>
+            <Button
+              type="button"
+              onClick={() => {
+                setReconciliationPartner(null);
+                setReconciliationPeriod(reconciliationDefaults());
+                setPage(1);
+                setScreen("reconciliation");
+              }}
+            >
               Сверка за период
             </Button>
           </div>
@@ -730,7 +867,16 @@ export function SpecialistSettlementsWorkspace({
           >
             {payableDirectionLabel}
           </Button>
-          <Button type="button" variant="secondary" onClick={() => setScreen("reconciliation")}>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              setReconciliationPartner(null);
+              setReconciliationPeriod(reconciliationDefaults());
+              setPage(1);
+              setScreen("reconciliation");
+            }}
+          >
             Сверка за период
           </Button>
         </div>
@@ -877,59 +1023,70 @@ export function SpecialistSettlementsWorkspace({
         </>
       ) : null}
 
-      {screen === "reconciliation" && recon ? (
+      {screen === "reconciliation" ? (
         <>
           <Button
             type="button"
             variant="secondary"
-            onClick={() => setScreen(skipOverview ? "partners" : "overview")}
+            onClick={() => {
+              if (reconciliationPartner) {
+                setReconciliationPartner(null);
+                setPage(1);
+                return;
+              }
+              setScreen(skipOverview ? "partners" : "overview");
+            }}
           >
-            ← {skipOverview ? "К реестру" : "Обзор"}
+            ←{" "}
+            {reconciliationPartner
+              ? "К общей сверке"
+              : skipOverview
+                ? "К реестру"
+                : "Обзор"}
           </Button>
-          <h2 className={hubStyles.groupTitle}>Сверка за период</h2>
-          <p className={hubStyles.meta}>
-            Завершено «мне должны»: {formatMoneyRub(recon.receivableTotal)} · «я должен»:{" "}
-            {formatMoneyRub(recon.payableTotal)}
-          </p>
-          {oneCSummary ? (
-            <SettlementOneCSummary summary={oneCSummary} incomingOnly={incomingOnly} />
-          ) : null}
           <ul className={hubStyles.note}>
-            {recon.gaps.map((gap) => (
+            {reconciliationGaps.map((gap) => (
               <li key={gap}>{gap}</li>
             ))}
           </ul>
-          {pagedReconRows.length === 0 ? (
-            <div className={hubStyles.empty}>Нет завершённых записей в выбранном периоде.</div>
-          ) : (
-            pagedReconRows.map((row) => <CompletedRow key={`${row.id}-recon`} row={row} />)
-          )}
+          <SettlementPeriodReconciliation
+            incomingOnly={incomingOnly}
+            partner={reconciliationPartner}
+            period={reconciliationPeriod}
+            onPeriodChange={(patch) => {
+              setReconciliationPeriod((current) => ({ ...current, ...patch }));
+              setPage(1);
+            }}
+            data={periodData}
+            events={pagedReconciliationEvents}
+            eventsTotal={reconciliationEvents.length}
+            loading={periodLoading}
+            loadError={periodLoadError}
+            obligationsIndex={obligationsIndex}
+            afterBalance={
+              oneCSummary ? (
+                <SettlementOneCSummary
+                  summary={oneCSummary}
+                  incomingOnly={incomingOnly}
+                  onPartnerClick={
+                    reconciliationPartner
+                      ? undefined
+                      : (counterpartyId, counterpartyName) => {
+                          setReconciliationPartner({ counterpartyId, counterpartyName });
+                          setPage(1);
+                        }
+                  }
+                />
+              ) : null
+            }
+            afterEvents={renderLedgerPagination("reconciliation-pagination")}
+          />
         </>
       ) : null}
 
-      {screen !== "overview" ? (
-        <div className={hubStyles.ledgerPagination}>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={safePage <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            Назад
-          </Button>
-          <span className={hubStyles.meta}>
-            Страница {safePage} из {totalPages}
-          </span>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={safePage >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Вперёд
-          </Button>
-        </div>
-      ) : null}
+      {screen !== "overview" && screen !== "reconciliation"
+        ? renderLedgerPagination()
+        : null}
 
       {payoutTarget ? (
         <PayoutRecordModal

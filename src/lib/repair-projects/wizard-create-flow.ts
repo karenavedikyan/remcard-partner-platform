@@ -23,8 +23,14 @@ export const WIZARD_GENERIC_CREATE_ERROR =
 export type WizardCreateDestination = "project" | "offer";
 
 export type WizardCreateFlowResult =
-  | { ok: true; projectId: string; projectName: string; href: string }
-  | { ok: false; message: string };
+  | {
+      ok: true;
+      projectId: string;
+      projectName: string;
+      href: string;
+      handout?: import("@/lib/repair-projects/wizard-types").RepairProjectCreateHandoutRow[];
+    }
+  | { ok: false; message: string; focusStep3?: boolean };
 
 export function wizardCreateHref(projectId: string, destination: WizardCreateDestination, name: string) {
   if (destination === "offer") return repairProjectOfferPath(projectId);
@@ -103,6 +109,7 @@ export async function runWizardCreateFlow(
         projectId: created.id,
         projectName: name,
         href: wizardCreateHref(created.id, "project", name),
+        handout: created.handout,
       };
     }
 
@@ -113,12 +120,17 @@ export async function runWizardCreateFlow(
       projectId: created.id,
       projectName: name,
       href: wizardCreateHref(created.id, destination, name),
+      handout: created.handout,
     };
   } catch (caught) {
     const message =
       caught instanceof RemcardApiError && caught.status === 400
         ? caught.message || WIZARD_GENERIC_CREATE_ERROR
         : WIZARD_GENERIC_CREATE_ERROR;
-    return { ok: false, message };
+    const focusStep3 =
+      caught instanceof RemcardApiError &&
+      caught.status === 400 &&
+      Boolean(payload.assignments?.length);
+    return { ok: false, message, focusStep3 };
   }
 }

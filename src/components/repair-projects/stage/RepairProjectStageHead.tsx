@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RepairProjectStagePath } from "@/components/repair-projects/detail/RepairProjectStagePath";
@@ -14,6 +15,8 @@ import { repairProjectPath } from "@/lib/repair-projects/routes";
 import { pauseMetaLines } from "@/lib/repair-projects/stage-extras-logic";
 import { isReadOnlyStage, stageTasksPathHint } from "@/lib/repair-projects/stage-tasks-logic";
 import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
+import type { StageOwnKind } from "@/lib/repair-projects/ownership";
+
 type Props = {
   projectId: string;
   projectName: string;
@@ -29,6 +32,11 @@ type Props = {
   submitStageLabel?: string;
   customerRemarks?: string | null;
   hideHeadCta?: boolean;
+  foreignBand?: ReactNode;
+  ownHeadKind?: StageOwnKind | null;
+  pathHint?: string | null;
+  doneMeta?: string | null;
+  hiddenBody?: boolean;
 };
 
 export function RepairProjectStageHead({
@@ -46,15 +54,20 @@ export function RepairProjectStageHead({
   submitStageLabel = "заказчику",
   customerRemarks,
   hideHeadCta,
+  foreignBand,
+  ownHeadKind,
+  pathHint: pathHintOverride,
+  doneMeta,
+  hiddenBody,
 }: Props) {
   const navStage = navigator.stages.find((s) => s.id === stage.stageL1Id);
   const icon = navStage?.icon ?? "circle";
   const status = STAGE_STATUS_LABELS[stage.status];
   const path = stagePathSteps(stage);
-  const hint = stageTasksPathHint(stage);
+  const hint = pathHintOverride !== undefined ? pathHintOverride : stageTasksPathHint(stage);
   const works = workNamesForStage(navigator, stage.workIds).join(" · ");
   const readOnly = isReadOnlyStage(viewer);
-  const showStart = stage.status === "todo" && !readOnly && onStartStage;
+  const showStart = stage.status === "todo" && !readOnly && onStartStage && !hiddenBody;
   const dateLine =
     stage.startDate && stage.finishDate
       ? `${formatDateShortRu(stage.startDate) ?? ""} — ${formatDateShortRu(stage.finishDate) ?? ""}`
@@ -62,7 +75,8 @@ export function RepairProjectStageHead({
         ? (formatDateShortRu(stage.startDate) ?? "")
         : null;
   const pauses = pauseMetaLines(stage);
-  const showMeta = stage.startDate || pauses.length > 0;
+  const showMeta = doneMeta || stage.startDate || pauses.length > 0;
+  const headCls = `panel rt-head${ownHeadKind === "team" ? " is-own-team" : ""}`;
 
   return (
     <>
@@ -74,7 +88,8 @@ export function RepairProjectStageHead({
         <RtIconByName name="arrow-left" />
         <span>{projectName}</span>
       </Link>
-      <section className="panel rt-head" data-testid="rt-stage-page">
+      <section className={headCls} data-testid="rt-stage-page">
+        {foreignBand}
         <div className="rt-head-top">
           <div className="rt-stage-title">
             <span className="rt-ico">
@@ -91,6 +106,13 @@ export function RepairProjectStageHead({
         </div>
         {showMeta ? (
           <div className="rt-head-meta">
+            {doneMeta ? (
+              <span data-testid="rt-stage-done">
+                <RtIconByName name="list-checks" />
+                {doneMeta.charAt(0).toUpperCase()}
+                {doneMeta.slice(1)}
+              </span>
+            ) : null}
             {dateLine ? (
               <span>
                 <RtIconByName name="calendar" />
@@ -105,21 +127,29 @@ export function RepairProjectStageHead({
             ))}
           </div>
         ) : null}
-        <RepairProjectStagePath at={path.at} fillPercent={path.fillPercent} steps={path.steps} />
-        {hint ? (
-          <p className="rt-now-next" data-testid="rt-path-hint">
-            <RtIconByName name="corner-down-right" />
-            <span>
-              <b>Сейчас:</b> {hint}
-            </span>
-          </p>
+        {!hiddenBody ? (
+          <>
+            <RepairProjectStagePath
+              at={path.at}
+              fillPercent={path.fillPercent}
+              steps={path.steps}
+            />
+            {hint ? (
+              <p className="rt-now-next" data-testid="rt-path-hint">
+                <RtIconByName name="corner-down-right" />
+                <span>
+                  <b>Сейчас:</b> {hint}
+                </span>
+              </p>
+            ) : null}
+          </>
         ) : null}
-        {customerRemarks?.trim() && stage.status === "active" ? (
+        {customerRemarks?.trim() && stage.status === "active" && !hiddenBody ? (
           <p className="notice" data-testid="rt-customer-remarks">
             <strong>Замечания заказчика:</strong> {customerRemarks}
           </p>
         ) : null}
-        {!hideHeadCta && (showStart || showAssign || showSubmitStage) ? (
+        {!hideHeadCta && !hiddenBody && (showStart || showAssign || showSubmitStage) ? (
           <div className="row rt-head-cta">
             {showStart ? (
               <RtButton

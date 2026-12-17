@@ -263,6 +263,26 @@ export type RepairWizardState = {
   exclOpen: boolean;
   condDraft: { label: string; value: string; kind: string; err: string };
   exclDraft: { text: string; err: string };
+  /** workId → исполнитель; без записи работу делает ведущий. Не сохраняется в черновике мастера. */
+  workAssignees: Record<string, WizardWorkAssignee>;
+};
+
+export type WizardWorkAssignee =
+  | { kind: "partner"; partnerPublicId: string; name: string; city?: string | null }
+  | { kind: "link"; displayName: string };
+
+export type CreateRepairProjectAssignment = {
+  workIds: string[];
+  partnerPublicId?: string;
+  linkMaster?: { displayName: string; roleLabel?: string };
+};
+
+export type RepairProjectCreateHandoutRow = {
+  memberId: string;
+  name: string;
+  kind: "partner" | "link";
+  parts: Array<{ stageL1Id: string; workIds: string[] }>;
+  workerUrl: string | null;
 };
 
 export type RepairProjectCustomerPayload = {
@@ -285,6 +305,7 @@ export type CreateRepairProjectBody = {
   customer?: RepairProjectCustomerPayload;
   /** Завершение черновика мастера — тот же проект, ответ 200. */
   draftProjectId?: string;
+  assignments?: CreateRepairProjectAssignment[];
 };
 
 /** PATCH /api/pro/repair-projects/:id — заказчик, адрес и сроки (nav-m1). */
@@ -298,4 +319,5 @@ export type PatchRepairProjectBody = {
 export type CreateRepairProjectResponse = {
   id: string;
   name: string;
+  handout?: RepairProjectCreateHandoutRow[];
 };

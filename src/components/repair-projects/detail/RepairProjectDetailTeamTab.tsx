@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
+import { RtLoadBar } from "@/components/repair-projects/RtLoadBar";
 import { RtPill } from "@/components/repair-projects/RtPill";
 import { RepairProjectAddMemberDialog } from "@/components/repair-projects/team/RepairProjectAddMemberDialog";
 import { RepairProjectAssignDialog } from "@/components/repair-projects/team/RepairProjectAssignDialog";
@@ -38,6 +40,16 @@ import {
   teamKnowLeadNote,
   teamKnowModeLabel,
 } from "@/lib/repair-projects/team-know-logic";
+import {
+  loadOf,
+  memberStageItems,
+  type MemberStageItem,
+  stageExecStatusLabel,
+  stageLoadBusy,
+} from "@/lib/repair-projects/load-logic";
+import { navigatorStageIcon } from "@/lib/repair-projects/project-route-logic";
+import { repairProjectPersonPath, repairProjectStagePath } from "@/lib/repair-projects/routes";
+import { resolvedTeamRights } from "@/lib/repair-projects/team-rights-logic";
 
 type Props = {
   projectId: string;
@@ -48,6 +60,61 @@ type Props = {
   onMoneyRefresh?: () => void;
 };
 
+function TeamMemberLoadBlock({
+  projectId,
+  project,
+  viewer,
+  memberId,
+  personKey,
+  navigator,
+}: {
+  projectId: string;
+  project: RepairProjectDetailResponse["r"];
+  viewer: RepairProjectDetailResponse["viewer"];
+  memberId: string;
+  personKey: string | null;
+  navigator: RepairNavigatorRef;
+}) {
+  const leadMemberId =
+    project.team?.members?.find((m) => m.role === "lead")?.id ??
+    project.members.find((m) => m.role === "lead")?.id ??
+    null;
+  const items = memberStageItems(project, memberId, leadMemberId);
+  if (!items.length) return null;
+  const load = loadOf(items);
+  return (
+    <div className="rt-exec-load" data-testid="rt-exec-load">
+      <RtLoadBar load={load} />
+      <div className="rt-exec-stages">
+        {items.map((item: MemberStageItem) => {
+          const chipClass = stageLoadBusy(item.stage.status) ? "active" : item.stage.status;
+          return (
+            <Link
+              key={item.stage.id}
+              href={repairProjectStagePath(projectId, item.stage.stageL1Id)}
+              className={`rt-exec-stage is-${chipClass}`}
+              data-testid="rt-exec-stage"
+            >
+              <RtIconByName name={navigatorStageIcon(navigator, item.stage.stageL1Id)} />
+              <span>{item.stage.name}</span>
+              <small>{stageExecStatusLabel(item.stage, viewer, project)}</small>
+            </Link>
+          );
+        })}
+        {viewer.isLead && memberId !== viewer.memberId && personKey ? (
+          <Link
+            href={repairProjectPersonPath(personKey)}
+            className="linkbtn rt-exec-all"
+            data-testid="rt-exec-all"
+          >
+            Во всех проектах
+          </Link>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 export function RepairProjectDetailTeamTab({
   projectId,
   detail,
@@ -56,7 +123,19 @@ export function RepairProjectDetailTeamTab({
   onSay,
   onMoneyRefresh,
 }: Props) {
+  const searchParams = useSearchParams();
+  const scrolledRightsRef = useRef(false);
   const { r, viewer } = detail;
+  const teamRights = resolvedTeamRights(r, viewer.isLead);
+
+  useEffect(() => {
+    if (scrolledRightsRef.current) return;
+    if (searchParams.get("scrollTeamEdit") !== "1") return;
+    const el = document.querySelector('[data-testid="rt-team-edit"]');
+    if (!el) return;
+    scrolledRightsRef.current = true;
+    el.scrollIntoView({ block: "center" });
+  }, [searchParams, teamRights?.view]);
   const teamMembers = r.team?.members ?? [];
   const executorsForAssign = teamMembers.filter(
     (m) => m.role === "executor" && m.status !== "removed",
@@ -252,46 +331,59 @@ export function RepairProjectDetailTeamTab({
             </div>
           ) : null}
         </div>
-        {rows.map((row) => (
-          <div key={row.key} className="rt-row">
-            <div className="rt-row-main">
-              <strong>{row.name}</strong>
-              <small>
-                {row.roleLine}
-                {row.roleLine ? " · " : ""}
-                {row.partLine}
-              </small>
+        {rows.map((row) => {
+          const showLoad = (viewer.isLead || row.isViewer) && row.memberId;
+          return (
+            <div key={row.key} className="rt-row rt-exec" data-testid="rt-exec">
+              <div className="rt-row-main">
+                <strong>{row.name}</strong>
+                <small>
+                  {row.roleLine}
+                  {row.roleLine ? " · " : ""}
+                  {row.partLine}
+                </small>
+              </div>
+              <RtPill tone={accessPillTone(row.access)}>{row.accessLabel}</RtPill>
+              {row.workerLink?.readyAt ? (
+                <RtPill tone="good" data-testid="rt-worker-ready">
+                  Готово к проверке
+                </RtPill>
+              ) : null}
+              {canManage && row.access === "by_link" && row.memberId ? (
+                <RtButton
+                  variant="ghost"
+                  className="rt-btn-sm"
+                  data-testid="rt-worker-link"
+                  onClick={() => workerLinkUi.openForMember(row.memberId!)}
+                >
+                  <RtIconByName name="link" />
+                  Ссылка мастеру
+                </RtButton>
+              ) : null}
+              {canManage && row.canReassign && row.memberId ? (
+                <RtButton
+                  className="rt-btn-sm"
+                  onClick={() => {
+                    setAssignMemberId(row.memberId);
+                    setAssignOpen(true);
+                  }}
+                >
+                  Сменить
+                </RtButton>
+              ) : null}
+              {showLoad ? (
+                <TeamMemberLoadBlock
+                  projectId={projectId}
+                  project={r}
+                  viewer={viewer}
+                  memberId={row.memberId!}
+                  personKey={row.personKey}
+                  navigator={navigator}
+                />
+              ) : null}
             </div>
-            <RtPill tone={accessPillTone(row.access)}>{row.accessLabel}</RtPill>
-            {row.workerLink?.readyAt ? (
-              <RtPill tone="good" data-testid="rt-worker-ready">
-                Готово к проверке
-              </RtPill>
-            ) : null}
-            {canManage && row.access === "by_link" && row.memberId ? (
-              <RtButton
-                variant="ghost"
-                className="rt-btn-sm"
-                data-testid="rt-worker-link"
-                onClick={() => workerLinkUi.openForMember(row.memberId!)}
-              >
-                <RtIconByName name="link" />
-                Ссылка мастеру
-              </RtButton>
-            ) : null}
-            {canManage && row.canReassign && row.memberId ? (
-              <RtButton
-                className="rt-btn-sm"
-                onClick={() => {
-                  setAssignMemberId(row.memberId);
-                  setAssignOpen(true);
-                }}
-              >
-                Сменить
-              </RtButton>
-            ) : null}
-          </div>
-        ))}
+          );
+        })}
         {canManage ? (
           <RtButton
             variant="ghost"
@@ -310,10 +402,11 @@ export function RepairProjectDetailTeamTab({
         </small>
       </section>
 
-      {viewer.isLead ? (
+      {viewer.isLead && teamRights ? (
         <>
           <RepairProjectLifecycleRightsPanel
             downloadForWorkers={r.downloadForWorkers ?? false}
+            teamRights={teamRights}
             busy={busy}
             onToggleDownload={() => {
               void (async () => {
@@ -327,6 +420,49 @@ export function RepairProjectDetailTeamTab({
                     next.r.downloadForWorkers
                       ? "Исполнители могут скачивать версию «Для заказчика»."
                       : "Скачивание для исполнителей отключено.",
+                  );
+                } catch {
+                  onSay("Не удалось изменить права.");
+                } finally {
+                  setBusy(false);
+                }
+              })();
+            }}
+            onToggleTeamView={() => {
+              void (async () => {
+                setBusy(true);
+                try {
+                  const nextView = !teamRights.view;
+                  const next = await patchRepairProjectRights(projectId, {
+                    leadSeesTeamWork: nextView,
+                    ...(nextView ? {} : { leadEditsTeamWork: false }),
+                  });
+                  onDetailChange(next);
+                  onSay(
+                    nextView
+                      ? "Вы снова видите работу исполнителей."
+                      : "Просмотр работы исполнителей отключён.",
+                  );
+                } catch {
+                  onSay("Не удалось изменить права.");
+                } finally {
+                  setBusy(false);
+                }
+              })();
+            }}
+            onToggleTeamEdit={() => {
+              void (async () => {
+                setBusy(true);
+                try {
+                  const nextEdit = !teamRights.edit;
+                  const next = await patchRepairProjectRights(projectId, {
+                    leadEditsTeamWork: nextEdit,
+                  });
+                  onDetailChange(next);
+                  onSay(
+                    nextEdit
+                      ? "Теперь вы можете менять этапы исполнителей. О каждом изменении они получат уведомление."
+                      : "Этапы исполнителей снова открываются только для просмотра.",
                   );
                 } catch {
                   onSay("Не удалось изменить права.");

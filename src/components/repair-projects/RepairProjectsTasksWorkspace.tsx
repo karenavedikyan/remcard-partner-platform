@@ -35,8 +35,11 @@ import type {
   TasksDueFilter,
 } from "@/lib/repair-projects/team-types";
 import type { TasksBoardMemberHint } from "@/lib/repair-projects/worker-types";
+import { repairProjectsShowPeopleTab } from "@/lib/repair-projects/people-logic";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
 import { repairProjectPath, repairProjectStagePath } from "@/lib/repair-projects/routes";
+import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
+import { taskBoardViewOnly } from "@/lib/repair-projects/team-rights-logic";
 
 const SLICE = 5;
 
@@ -57,6 +60,9 @@ export function RepairProjectsTasksWorkspace({ pageEyebrow }: Props) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [busyTask, setBusyTask] = useState<string | null>(null);
   const [stageL1Maps, setStageL1Maps] = useState<Record<string, Record<string, string>>>({});
+  const [projectDetails, setProjectDetails] = useState<
+    Record<string, RepairProjectDetailResponse>
+  >({});
   const [stepTitleMaps, setStepTitleMaps] = useState<Record<string, Record<string, string>>>({});
   const [mineChipCount, setMineChipCount] = useState(0);
   const [sayMessage, setSayMessage] = useState<string | null>(null);
@@ -103,6 +109,7 @@ export function RepairProjectsTasksWorkspace({ pageEyebrow }: Props) {
         const titles = stepTitleMapForProject(detail.r.stages, nav);
         setStageL1Maps((prev) => ({ ...prev, [pid]: map }));
         setStepTitleMaps((prev) => ({ ...prev, [pid]: titles }));
+        setProjectDetails((prev) => ({ ...prev, [pid]: detail }));
       });
     }
   }, [projectIds, stageL1Maps]);
@@ -310,12 +317,19 @@ export function RepairProjectsTasksWorkspace({ pageEyebrow }: Props) {
   const stageL1 = (task: RepairProjectTaskBoardRow) =>
     stageL1Maps[task.projectId]?.[task.stageId];
 
+  const taskRowViewOnly = (task: RepairProjectTaskBoardRow) => {
+    const detail = projectDetails[task.projectId];
+    if (!detail) return false;
+    return taskBoardViewOnly(detail, task.stageId);
+  };
+
   const filteredActive = !!(route || who || due);
 
   return (
     <RepairProjectsPageChrome
       pageEyebrow={pageEyebrow}
       activeTopTab="tasks"
+      showPeopleTab={repairProjectsShowPeopleTab(listMeta?.projects ?? [])}
       purchasesTodoCount={listMeta?.purchasesTodoCount}
       tasksTodoCount={listMeta?.myTasksTodoCount ?? mineChipCount}
       view="tasks"
@@ -428,6 +442,7 @@ export function RepairProjectsTasksWorkspace({ pageEyebrow }: Props) {
                     dueSuffix={taskBoardDueSuffix(task.due)}
                     stageL1Id={stageL1(task)}
                     busy={busyTask === task.taskId}
+                    viewOnly={taskRowViewOnly(task)}
                     onToggleDone={toggleDone}
                   />
                 ))}
@@ -477,6 +492,7 @@ export function RepairProjectsTasksWorkspace({ pageEyebrow }: Props) {
                 dueSuffix={taskBoardDueSuffix(task.due)}
                 stageL1Id={stageL1(task)}
                 busy={busyTask === task.taskId}
+                viewOnly={taskRowViewOnly(task)}
                 onToggleDone={toggleDone}
               />
             ))}

@@ -1,12 +1,13 @@
 import Link from "next/link";
 import {
   REPAIR_PROJECTS_HREF,
+  REPAIR_PROJECTS_PEOPLE_HREF,
   REPAIR_PROJECTS_PURCHASES_HREF,
   REPAIR_PROJECTS_RATES_HREF,
   REPAIR_PROJECTS_TASKS_HREF,
 } from "@/lib/repair-projects/routes";
 
-export type RtTopTabKey = "routes" | "tasks" | "buys" | "rates";
+export type RtTopTabKey = "routes" | "people" | "tasks" | "buys" | "rates";
 
 type TabDef = {
   key: RtTopTabKey;
@@ -17,18 +18,30 @@ type TabDef = {
 
 type Props = {
   active: RtTopTabKey;
+  showPeopleTab?: boolean;
   purchasesTodoCount?: number;
   tasksTodoCount?: number;
 };
 
 export function buildRepairProjectTopTabs(input?: {
+  showPeopleTab?: boolean;
   purchasesTodoCount?: number;
   tasksTodoCount?: number;
 }): TabDef[] {
   const buys = input?.purchasesTodoCount ?? 0;
   const tasks = input?.tasksTodoCount ?? 0;
-  return [
+  const tabs: TabDef[] = [
     { key: "routes", label: "Проекты", testId: "rt-top-routes", href: REPAIR_PROJECTS_HREF },
+  ];
+  if (input?.showPeopleTab) {
+    tabs.push({
+      key: "people",
+      label: "Команда",
+      testId: "rt-top-people",
+      href: REPAIR_PROJECTS_PEOPLE_HREF,
+    });
+  }
+  tabs.push(
     {
       key: "tasks",
       label: `Мои задачи${tasks ? ` · ${tasks}` : ""}`,
@@ -42,19 +55,21 @@ export function buildRepairProjectTopTabs(input?: {
       href: REPAIR_PROJECTS_PURCHASES_HREF,
     },
     { key: "rates", label: "Мои расценки", testId: "rt-top-rates", href: REPAIR_PROJECTS_RATES_HREF },
-  ];
+  );
+  return tabs;
 }
 
 const DEFAULT_TABS = buildRepairProjectTopTabs();
 
 export function RtTopTabs({
   active,
+  showPeopleTab,
   purchasesTodoCount,
   tasksTodoCount,
 }: Props) {
   const tabs =
-    purchasesTodoCount != null || tasksTodoCount != null
-      ? buildRepairProjectTopTabs({ purchasesTodoCount, tasksTodoCount })
+    showPeopleTab != null || purchasesTodoCount != null || tasksTodoCount != null
+      ? buildRepairProjectTopTabs({ showPeopleTab, purchasesTodoCount, tasksTodoCount })
       : DEFAULT_TABS;
 
   if (tabs.length <= 1) {

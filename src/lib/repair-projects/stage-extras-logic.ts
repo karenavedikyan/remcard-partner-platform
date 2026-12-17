@@ -12,6 +12,10 @@ import type {
   RepairStagePlanFact,
   RepairStageTimer,
 } from "@/lib/repair-projects/detail-types";
+import {
+  REPAIR_STAGE_TEAM_VIEW_ONLY_CODE,
+  STAGE_VIEW_ONLY_MESSAGE,
+} from "@/lib/repair-projects/team-rights-logic";
 import type {
   StageTaskStepGroup,
   StageTaskSubGroup,
@@ -211,6 +215,7 @@ export function stageExtrasApiMessage(err: unknown): string {
   const code = err.body?.errorCode ?? err.body?.code;
   if (err.status === 409 && code === "repair_stage_locked") return STAGE_LOCKED;
   if (err.status === 403) {
+    if (code === REPAIR_STAGE_TEAM_VIEW_ONLY_CODE) return STAGE_VIEW_ONLY_MESSAGE;
     return err.message || "Недостаточно прав для этого действия.";
   }
   return err.message;
