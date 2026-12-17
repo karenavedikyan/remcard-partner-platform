@@ -16,8 +16,9 @@ type Props = {
 };
 
 export default async function ProjectsPersonPage({ params }: Props) {
-  const { key } = await params;
-  const returnPath = `/projects/people/${encodeURIComponent(key)}`;
+  const { key: keyParam } = await params;
+  const personKey = decodeURIComponent(keyParam);
+  const returnPath = `/projects/people/${encodeURIComponent(personKey)}`;
   const user = await requireProPageUser(returnPath);
   if (!user) {
     return <SessionGate reason="session" returnTo={returnPath} />;
@@ -31,7 +32,7 @@ export default async function ProjectsPersonPage({ params }: Props) {
   return (
     <CabinetShell returnTo={returnPath}>
       {allowed ? (
-        <RepairProjectsPersonWorkspace pageEyebrow={pageEyebrow} personKey={key} />
+        <RepairProjectsPersonWorkspace pageEyebrow={pageEyebrow} personKey={personKey} />
       ) : (
         <RepairProjectsUnavailable pageEyebrow={pageEyebrow} />
       )}
