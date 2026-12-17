@@ -21,7 +21,6 @@ import { WizardHandoutDialog } from "@/components/repair-projects/wizard/WizardH
 import { WizardTeamLinkPreviewDialog } from "@/components/repair-projects/wizard/WizardTeamLinkPreviewDialog";
 import type { WizardTeamPerson } from "@/lib/repair-projects/wizard-assignment-logic";
 import {
-  personKeyFromAssignee,
   pruneWorkAssignees,
   wizPartsForPerson,
 } from "@/lib/repair-projects/wizard-assignment-logic";
@@ -707,18 +706,14 @@ export function RepairProjectsNewWorkspace(_props: Props) {
           onClose={() => setWhoDialogTarget(null)}
           onSave={(workAssignees, opts) => {
             setState((s) => ({ ...s, workAssignees, error: "" }));
-            if (opts?.say) setSayMessage(opts.say);
-            if (opts?.openLinkPreview) {
-              const linkKey = personKeyFromAssignee({
-                kind: "link",
-                displayName: opts.openLinkPreview.name,
-              });
-              const parts = wizPartsForPerson(stages, works, workAssignees, linkKey);
+            if (!opts) return;
+            if ("openLinkPreview" in opts) {
               setTeamLinkPreview({
-                name: opts.openLinkPreview.name,
-                partsLine: parts.join("; "),
+                ...opts.openLinkPreview,
                 justAssigned: true,
               });
+            } else {
+              setSayMessage(opts.say);
             }
           }}
         />

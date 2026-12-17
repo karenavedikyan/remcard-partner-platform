@@ -6,8 +6,23 @@ import {
   personKeyFromAssignee,
   stageWhoButtonMeta,
   WIZARD_LEAD_KEY,
+  wizardWhoSaveFeedback,
   wizWhoKeyForWork,
 } from "@/lib/repair-projects/wizard-assignment-logic";
+import type { RepairNavigatorStage } from "@/lib/repair-projects/wizard-types";
+
+const stages: RepairNavigatorStage[] = [
+  {
+    id: "L1-7",
+    title: "Инженерия",
+    icon: "zap",
+    works: [
+      { id: "w1", name: "Электрика", calc: [] },
+      { id: "w2", name: "Сантехника", calc: [] },
+    ],
+  },
+];
+const works = new Set(["w1", "w2"]);
 
 describe("wizard-assignment-logic", () => {
   it("builds two assignment groups for partner and link master", () => {
@@ -60,5 +75,35 @@ describe("wizard-assignment-logic", () => {
     });
     expect(wizWhoKeyForWork("w1", next)).toBe(key);
     expect(wizWhoKeyForWork("w2", next)).toBe(WIZARD_LEAD_KEY);
+  });
+
+  it("link master with parts after save opens link preview only, not say", () => {
+    const sergey = { kind: "link" as const, displayName: "Сергей" };
+    const next = { w1: sergey };
+    const fb = wizardWhoSaveFeedback(sergey, stages, works, next);
+    expect(fb).toEqual({
+      openLinkPreview: { name: "Сергей", partsLine: "Инженерия · Электрика" },
+    });
+    expect(fb).not.toHaveProperty("say");
+  });
+
+  it("link master with no parts after save shows say only", () => {
+    const sergey = { kind: "link" as const, displayName: "Сергей" };
+    const fb = wizardWhoSaveFeedback(sergey, stages, works, {});
+    expect(fb).toEqual({ say: "Сергей: поручений нет." });
+    expect(fb).not.toHaveProperty("openLinkPreview");
+  });
+
+  it("unlinking all works from link master yields say, not link window", () => {
+    const sergey = { kind: "link" as const, displayName: "Сергей" };
+    const before = { w1: sergey, w2: sergey };
+    const next = applyWizardWhoSave(before, {
+      assignee: sergey,
+      checked: new Set<string>(),
+      primaryWorkIds: new Set(["w1", "w2"]),
+    });
+    expect(Object.keys(next)).toHaveLength(0);
+    const fb = wizardWhoSaveFeedback(sergey, stages, works, next);
+    expect(fb).toEqual({ say: "Сергей: поручений нет." });
   });
 });

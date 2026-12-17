@@ -15,7 +15,8 @@ import {
   WIZARD_LEAD_KEY,
   WIZARD_WHO_LINK_NAME_REQUIRED,
   WIZARD_WHO_SELECT_RECIPIENT,
-  wizardWhoSaveSayMessage,
+  wizardWhoSaveFeedback,
+  type WizardWhoSaveFeedback,
   wizPeopleFromAssignees,
   wizWhoKeyForWork,
   type WizardTeamPerson,
@@ -38,7 +39,7 @@ export type WizardWhoDialogProps = {
   onClose: () => void;
   onSave: (
     next: Record<string, WizardWorkAssignee>,
-    opts?: { say: string; openLinkPreview?: { name: string } },
+    opts?: WizardWhoSaveFeedback,
   ) => void;
 };
 
@@ -220,12 +221,7 @@ export function WizardWhoDialog({
     });
 
     setWhoErr(false);
-    const say = wizardWhoSaveSayMessage(assignee, stages, works, next);
-    const linkPreview =
-      assignee !== WIZARD_LEAD_KEY && assignee.kind === "link"
-        ? { name: assignee.displayName }
-        : undefined;
-    onSave(next, { say, openLinkPreview: linkPreview });
+    onSave(next, wizardWhoSaveFeedback(assignee, stages, works, next));
     onClose();
   };
 

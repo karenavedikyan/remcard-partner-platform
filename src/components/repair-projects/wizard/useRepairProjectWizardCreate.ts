@@ -79,7 +79,7 @@ export function useRepairProjectWizardCreate({
         } catch {
           /* jsdom */
         }
-        if (destination === "project" && handout.length > 0) {
+        if (handout.length > 0) {
           createInFlight.current = false;
           onHandout?.({
             handout,
