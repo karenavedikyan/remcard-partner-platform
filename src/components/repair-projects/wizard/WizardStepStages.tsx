@@ -12,7 +12,8 @@ import {
   wizDelegatedStageCount,
   wizPartsForPerson,
   wizPeopleFromAssignees,
-  wizWhoForWork,
+  assigneeDisplayName,
+  wizWhoKeyForWork,
   WIZARD_LEAD_KEY,
   type WizardTeamPerson,
 } from "@/lib/repair-projects/wizard-assignment-logic";
@@ -186,8 +187,11 @@ export function WizardStepStages({
                 </div>
                 <div className="rt-works">
                   {st.works.map((w) => {
-                    const whoName = wizWhoForWork(w.id, workAssignees);
-                    const delegated = works.has(w.id) && whoName !== WIZARD_LEAD_KEY;
+                    const whoKey = wizWhoKeyForWork(w.id, workAssignees);
+                    const delegated = works.has(w.id) && whoKey !== WIZARD_LEAD_KEY;
+                    const whoName = workAssignees[w.id]
+                      ? assigneeDisplayName(workAssignees[w.id]!)
+                      : "";
                     return (
                       <label key={w.id} className={`rt-work ${works.has(w.id) ? "is-on" : ""}`}>
                         <input

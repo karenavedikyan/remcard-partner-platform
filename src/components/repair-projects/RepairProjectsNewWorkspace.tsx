@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { RepairProjectSay } from "@/components/repair-projects/RepairProjectSay";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { Panel } from "@/components/ui/Panel";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
@@ -20,6 +21,7 @@ import { WizardHandoutDialog } from "@/components/repair-projects/wizard/WizardH
 import { WizardTeamLinkPreviewDialog } from "@/components/repair-projects/wizard/WizardTeamLinkPreviewDialog";
 import type { WizardTeamPerson } from "@/lib/repair-projects/wizard-assignment-logic";
 import {
+  personKeyFromAssignee,
   pruneWorkAssignees,
   wizPartsForPerson,
 } from "@/lib/repair-projects/wizard-assignment-logic";
@@ -116,9 +118,12 @@ export function RepairProjectsNewWorkspace(_props: Props) {
   const [wqAutoAfterPick, setWqAutoAfterPick] = useState(false);
   const [offerWhoOpen, setOfferWhoOpen] = useState(false);
   const [whoDialogTarget, setWhoDialogTarget] = useState<WizardWhoDialogTarget | null>(null);
-  const [teamLinkPreview, setTeamLinkPreview] = useState<{ name: string; partsLine: string } | null>(
-    null,
-  );
+  const [sayMessage, setSayMessage] = useState<string | null>(null);
+  const [teamLinkPreview, setTeamLinkPreview] = useState<{
+    name: string;
+    partsLine: string;
+    justAssigned: boolean;
+  } | null>(null);
   const [handoutState, setHandoutState] = useState<{
     rows: RepairProjectCreateHandoutRow[];
     href: string;
@@ -377,6 +382,7 @@ export function RepairProjectsNewWorkspace(_props: Props) {
           data-testid="rt-wizard"
           data-rt-step={state.step}
         >
+          <RepairProjectSay>{sayMessage}</RepairProjectSay>
           <div className="rt-wizard-head">
             <h2 tabIndex={-1}>Новый проект</h2>
             <ol className="rt-steps">
@@ -598,7 +604,9 @@ export function RepairProjectsNewWorkspace(_props: Props) {
                   person,
                 })
               }
-              onOpenTeamLink={(name, partsLine) => setTeamLinkPreview({ name, partsLine })}
+              onOpenTeamLink={(name, partsLine) =>
+                setTeamLinkPreview({ name, partsLine, justAssigned: false })
+              }
             />
           ) : null}
 
@@ -699,12 +707,17 @@ export function RepairProjectsNewWorkspace(_props: Props) {
           onClose={() => setWhoDialogTarget(null)}
           onSave={(workAssignees, opts) => {
             setState((s) => ({ ...s, workAssignees, error: "" }));
+            if (opts?.say) setSayMessage(opts.say);
             if (opts?.openLinkPreview) {
-              const linkKey = `l:${opts.openLinkPreview.name.trim().toLowerCase()}`;
+              const linkKey = personKeyFromAssignee({
+                kind: "link",
+                displayName: opts.openLinkPreview.name,
+              });
               const parts = wizPartsForPerson(stages, works, workAssignees, linkKey);
               setTeamLinkPreview({
                 name: opts.openLinkPreview.name,
                 partsLine: parts.join("; "),
+                justAssigned: true,
               });
             }
           }}
@@ -715,6 +728,7 @@ export function RepairProjectsNewWorkspace(_props: Props) {
         open={teamLinkPreview !== null}
         name={teamLinkPreview?.name ?? ""}
         partsLine={teamLinkPreview?.partsLine ?? ""}
+        justAssigned={teamLinkPreview?.justAssigned}
         onClose={() => setTeamLinkPreview(null)}
       />
 

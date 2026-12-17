@@ -18,8 +18,6 @@ export type RepairProjectWhoRecipientChoice =
 type ProjectAssignProps = {
   variant: "project-assign";
   executors: RepairProjectTeamMemberRow[];
-  viewerMemberId: string | null;
-  memberName: (memberId: string | null) => string;
   curWhoForWork?: (workKey: string) => string | null;
   workKey?: string;
   onWorkerLink?: (memberId: string) => void;
@@ -149,43 +147,12 @@ export function RepairProjectWhoRecipientFieldset(props: RepairProjectWhoRecipie
               })
             : null}
 
-          {props.variant === "project-assign" ? (
-            <label className="rt-who rt-who--alt">
-              <input
-                type="radio"
-                name={radioName}
-                value="__link"
-                data-testid="rt-who-link"
-                checked={value.kind === "link"}
-                onChange={() => onChange({ kind: "link" })}
-              />
-              <span className="rt-ava">
-                <RtIconByName name="link" />
-              </span>
-              <span className="rt-who-main">
-                <strong>Мастер по ссылке</strong>
-                <small>Без регистрации в RemCard</small>
-              </span>
-            </label>
-          ) : (
-            <label className="rt-who rt-who--alt">
-              <input
-                type="radio"
-                name={radioName}
-                value="__link"
-                data-testid="rt-who-link"
-                checked={value.kind === "link"}
-                onChange={() => onChange({ kind: "link" })}
-              />
-              <span className="rt-ava">
-                <RtIconByName name="link" />
-              </span>
-              <span className="rt-who-main">
-                <strong>Внешний мастер</strong>
-                <small>По ссылке, без регистрации</small>
-              </span>
-            </label>
-          )}
+          <LinkMasterWhoOption
+            variant={props.variant}
+            radioName={radioName}
+            checked={value.kind === "link"}
+            onSelect={() => onChange({ kind: "link" })}
+          />
 
           <label className="rt-who rt-who--alt">
             <input
@@ -261,6 +228,43 @@ export function RepairProjectWhoRecipientFieldset(props: RepairProjectWhoRecipie
 }
 
 const RepairProjectWhoRecipientFieldset_SELF = "__self__";
+
+function LinkMasterWhoOption({
+  variant,
+  radioName,
+  checked,
+  onSelect,
+}: {
+  variant: "wizard" | "project-assign";
+  radioName: string;
+  checked: boolean;
+  onSelect: () => void;
+}) {
+  const title = variant === "project-assign" ? "Мастер по ссылке" : "Внешний мастер";
+  const sub =
+    variant === "project-assign"
+      ? "Без регистрации в RemCard"
+      : "По ссылке, без регистрации";
+  return (
+    <label className="rt-who rt-who--alt">
+      <input
+        type="radio"
+        name={radioName}
+        value="__link"
+        data-testid="rt-who-link"
+        checked={checked}
+        onChange={onSelect}
+      />
+      <span className="rt-ava">
+        <RtIconByName name="link" />
+      </span>
+      <span className="rt-who-main">
+        <strong>{title}</strong>
+        <small>{sub}</small>
+      </span>
+    </label>
+  );
+}
 
 function ExecutorWhoRow({
   m,

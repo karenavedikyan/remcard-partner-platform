@@ -328,8 +328,6 @@ export function RepairProjectAssignDialog({
         <RepairProjectWhoRecipientFieldset
           variant="project-assign"
           executors={executors}
-          viewerMemberId={viewerMemberId}
-          memberName={memberName}
           curWhoForWork={curWhoForWork}
           workKey={workKey}
           onWorkerLink={onWorkerLink}

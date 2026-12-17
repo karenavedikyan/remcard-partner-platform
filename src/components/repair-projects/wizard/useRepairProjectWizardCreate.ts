@@ -74,6 +74,11 @@ export function useRepairProjectWizardCreate({
           return { ok: false as const, message: result.message };
         }
         const handout = result.handout ?? [];
+        try {
+          window.scrollTo(0, 0);
+        } catch {
+          /* jsdom */
+        }
         if (destination === "project" && handout.length > 0) {
           createInFlight.current = false;
           onHandout?.({
@@ -81,17 +86,7 @@ export function useRepairProjectWizardCreate({
             href: result.href,
             projectName: result.projectName,
           });
-          try {
-            window.scrollTo(0, 0);
-          } catch {
-            /* jsdom */
-          }
           return { ok: true as const, projectId: result.projectId };
-        }
-        try {
-          window.scrollTo(0, 0);
-        } catch {
-          /* jsdom */
         }
         router.push(result.href);
         return { ok: true as const, projectId: result.projectId };

@@ -8,17 +8,26 @@ type Props = {
   open: boolean;
   name: string;
   partsLine: string;
+  /** true — сразу после поручения; false — кнопка «Ссылка» в команде. */
+  justAssigned?: boolean;
   onClose: () => void;
 };
 
-export function WizardTeamLinkPreviewDialog({ open, name, partsLine, onClose }: Props) {
+export function WizardTeamLinkPreviewDialog({
+  open,
+  name,
+  partsLine,
+  justAssigned = false,
+  onClose,
+}: Props) {
+  const noteLead = justAssigned ? "Поручено:" : "Поручение:";
   return (
     <RtDialog open={open} title={`Ссылка для мастера: ${name}`} onClose={onClose} testId="role-dialog">
       <div className="stack rt-dialog" data-testid="rt-wiz-link-dialog">
         <div className="notice rt-note">
           <RtIconByName name="circle-check" />
           <span>
-            <b>Поручено:</b> {partsLine}.
+            <b>{noteLead}</b> {partsLine}.
           </span>
         </div>
         <small>

@@ -2477,6 +2477,7 @@
 .rt-exec-stage{text-decoration:none}
 
 /* Мастер нового проекта: распределение по людям (шаг 3) — эталон prototype-2026-12-17 */
+.rt-stagepick-row.has-who{grid-template-columns:220px minmax(0,1fr) minmax(150px,200px)}
 .rt-stagewho{display:flex;align-items:center;gap:var(--s2);min-height:44px;min-width:0;padding:4px var(--s3) 4px 4px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .rt-stagewho:hover{border-color:var(--muted)}
 .rt-stagewho:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -2516,4 +2517,9 @@
 .rt-wwho-more[open] summary{margin-bottom:var(--s3)}
 .rt-handout-row{display:grid;gap:var(--s3)}
 .rt-handout-row+.rt-handout-row{padding-top:var(--s3);border-top:1px solid var(--line)}
-@media (max-width:700px){.rt-wteam-list{grid-template-columns:1fr}}
+@media (max-width:700px){
+  .rt-wteam-list{grid-template-columns:1fr}
+  .rt-stagepick-row.has-who{grid-template-columns:1fr}
+  .rt-wteam-row{flex-wrap:wrap}
+  .rt-handout .rt-wteam-row .rt-row-main{flex-basis:160px}
+}

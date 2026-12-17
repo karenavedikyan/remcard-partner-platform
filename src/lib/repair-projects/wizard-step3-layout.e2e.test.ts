@@ -114,6 +114,31 @@ describe("wizard step 3 assignment layout", () => {
         });
         expect(stagewho.border).toBeTruthy();
         expect(stagewho.bg).toBeTruthy();
+
+        const layout = await page.locator(".rt-stagepick-row.has-who").evaluate((row) => {
+          const name = row.querySelector(".rt-stagepick-name");
+          const worksEl = row.querySelector(".rt-works");
+          const who = row.querySelector("[data-testid='rt-wiz-who']");
+          if (!name || !worksEl || !who) return null;
+          const nr = name.getBoundingClientRect();
+          const wr = worksEl.getBoundingClientRect();
+          const whor = who.getBoundingClientRect();
+          return {
+            nameTop: nr.top,
+            whoTop: whor.top,
+            worksBottom: wr.bottom,
+            worksRight: wr.right,
+            whoLeft: whor.left,
+          };
+        });
+        expect(layout).not.toBeNull();
+        if (vp.width >= 700) {
+          expect(Math.abs(layout!.nameTop - layout!.whoTop)).toBeLessThan(24);
+          expect(layout!.whoLeft).toBeGreaterThan(layout!.worksRight - 8);
+        } else {
+          expect(layout!.whoTop).toBeGreaterThanOrEqual(layout!.worksBottom - 4);
+        }
+
         await page.close();
       });
     }

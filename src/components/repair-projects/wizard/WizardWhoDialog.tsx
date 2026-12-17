@@ -11,9 +11,13 @@ import {
 import { usePartnerSearch } from "@/lib/repair-projects/usePartnerSearch";
 import type { PartnerSearchResult } from "@/lib/types";
 import {
+  applyWizardWhoSave,
   WIZARD_LEAD_KEY,
+  WIZARD_WHO_LINK_NAME_REQUIRED,
+  WIZARD_WHO_SELECT_RECIPIENT,
+  wizardWhoSaveSayMessage,
   wizPeopleFromAssignees,
-  wizWhoForWork,
+  wizWhoKeyForWork,
   type WizardTeamPerson,
 } from "@/lib/repair-projects/wizard-assignment-logic";
 import type {
@@ -34,7 +38,7 @@ export type WizardWhoDialogProps = {
   onClose: () => void;
   onSave: (
     next: Record<string, WizardWorkAssignee>,
-    opts?: { openLinkPreview?: { name: string } },
+    opts?: { say: string; openLinkPreview?: { name: string } },
   ) => void;
 };
 
@@ -57,19 +61,14 @@ function initialRecipient(
   if (!target) return { kind: "self" };
   if (target.mode === "person") {
     if (target.person === "new-link") return { kind: "link" };
-    if (target.person.kind === "link") return { kind: "person", personKey: target.person.key };
     return { kind: "person", personKey: target.person.key };
   }
   if (!here) return { kind: "self" };
-  const whoSet = [...new Set(here.workIds.map((id) => wizWhoForWork(id, assignees)))];
+  const whoSet = [...new Set(here.workIds.map((id) => wizWhoKeyForWork(id, assignees)))];
   if (whoSet.length === 1) {
     const only = whoSet[0]!;
     if (only === WIZARD_LEAD_KEY) return { kind: "self" };
-    const person = wizPeopleFromAssignees(assignees).find(
-      (p) =>
-        (p.kind === "partner" && p.name === only) ||
-        (p.kind === "link" && p.name === only),
-    );
+    const person = wizPeopleFromAssignees(assignees).find((p) => p.key === only);
     if (person) return { kind: "person", personKey: person.key };
     return { kind: "link" };
   }
@@ -116,24 +115,11 @@ export function WizardWhoDialog({
     if (here) {
       setChecked(new Set(here.workIds));
     } else if (personTarget && personTarget !== "new-link") {
+      const personKey = personTarget.key;
       const ids = new Set<string>();
       for (const g of groups) {
         for (const workId of g.workIds) {
-          const a = assignees[workId];
-          if (
-            personTarget.kind === "link" &&
-            a?.kind === "link" &&
-            a.displayName === personTarget.name
-          ) {
-            ids.add(workId);
-          }
-          if (
-            personTarget.kind === "partner" &&
-            a?.kind === "partner" &&
-            a.partnerPublicId === personTarget.partnerPublicId
-          ) {
-            ids.add(workId);
-          }
+          if (wizWhoKeyForWork(workId, assignees) === personKey) ids.add(workId);
         }
       }
       setChecked(ids);
@@ -194,10 +180,15 @@ export function WizardWhoDialog({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setFormError("");
+    if (recipient.kind === "link" && !linkName.trim()) {
+      setFormError(WIZARD_WHO_LINK_NAME_REQUIRED);
+      linkNameRef.current?.focus();
+      return;
+    }
     const assignee = resolveAssignee();
     if (assignee === null) {
       setWhoErr(true);
-      if (recipient.kind === "link") linkNameRef.current?.focus();
+      setFormError(WIZARD_WHO_SELECT_RECIPIENT);
       return;
     }
     if (recipient.kind === "link") {
@@ -208,23 +199,33 @@ export function WizardWhoDialog({
         return;
       }
     }
-    const picked = [...checked];
-    if (!picked.length && (target?.mode === "stage" || recipient.kind === "link")) {
+    if (!checked.size && (target?.mode === "stage" || recipient.kind === "link")) {
       setFormError("Отметьте, что поручаете.");
       return;
     }
-    const next = { ...assignees };
-    for (const workId of picked) {
-      if (assignee === WIZARD_LEAD_KEY) delete next[workId];
-      else next[workId] = assignee;
+
+    const primaryWorkIds = new Set<string>();
+    if (here) {
+      for (const id of here.workIds) primaryWorkIds.add(id);
+    } else {
+      for (const g of groups) {
+        for (const id of g.workIds) primaryWorkIds.add(id);
+      }
     }
 
+    const next = applyWizardWhoSave(assignees, {
+      assignee,
+      checked,
+      primaryWorkIds,
+    });
+
     setWhoErr(false);
+    const say = wizardWhoSaveSayMessage(assignee, stages, works, next);
     const linkPreview =
       assignee !== WIZARD_LEAD_KEY && assignee.kind === "link"
         ? { name: assignee.displayName }
         : undefined;
-    onSave(next, linkPreview ? { openLinkPreview: linkPreview } : undefined);
+    onSave(next, { say, openLinkPreview: linkPreview });
     onClose();
   };
 

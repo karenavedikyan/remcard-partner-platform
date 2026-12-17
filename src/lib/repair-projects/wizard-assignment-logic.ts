@@ -10,6 +10,10 @@ import type {
 
 export const WIZARD_LEAD_KEY = "__self__";
 
+export const WIZARD_WHO_SELECT_RECIPIENT = "Выберите, кому поручаете.";
+export const WIZARD_WHO_LINK_NAME_REQUIRED =
+  "Укажите имя мастера — так он будет подписан в проекте.";
+
 export type WizardTeamPerson =
   | {
       key: string;
@@ -20,23 +24,36 @@ export type WizardTeamPerson =
     }
   | { key: string; kind: "link"; name: string; ext: true };
 
-export function wizWhoForWork(
+export function personKeyFromAssignee(a: WizardWorkAssignee): string {
+  return a.kind === "partner"
+    ? `p:${a.partnerPublicId}`
+    : `l:${a.displayName.trim().toLowerCase()}`;
+}
+
+export function assigneeDisplayName(a: WizardWorkAssignee): string {
+  return a.kind === "partner" ? a.name : a.displayName;
+}
+
+export function wizWhoKeyForWork(
   workId: string,
   assignees: Record<string, WizardWorkAssignee>,
 ): string {
   const a = assignees[workId];
   if (!a) return WIZARD_LEAD_KEY;
-  return a.kind === "partner" ? a.name : a.displayName;
+  return personKeyFromAssignee(a);
 }
+
+/** @deprecated use wizWhoKeyForWork */
+export const wizWhoForWork = wizWhoKeyForWork;
 
 export function wizPeopleFromAssignees(
   assignees: Record<string, WizardWorkAssignee>,
 ): WizardTeamPerson[] {
   const byKey = new Map<string, WizardTeamPerson>();
   for (const a of Object.values(assignees)) {
-    if (a.kind === "partner") {
-      const key = `p:${a.partnerPublicId}`;
-      if (!byKey.has(key)) {
+    const key = personKeyFromAssignee(a);
+    if (!byKey.has(key)) {
+      if (a.kind === "partner") {
         byKey.set(key, {
           key,
           kind: "partner",
@@ -44,10 +61,7 @@ export function wizPeopleFromAssignees(
           name: a.name,
           city: a.city,
         });
-      }
-    } else {
-      const key = `l:${a.displayName.trim().toLowerCase()}`;
-      if (!byKey.has(key)) {
+      } else {
         byKey.set(key, { key, kind: "link", name: a.displayName, ext: true });
       }
     }
@@ -78,25 +92,40 @@ export function stageWhoButtonMeta(
   pickedIds: string[],
   assignees: Record<string, WizardWorkAssignee>,
 ): StageWhoButtonMeta {
-  const whoKeys = [...new Set(pickedIds.map((id) => wizWhoForWork(id, assignees)))];
+  const whoKeys = [...new Set(pickedIds.map((id) => wizWhoKeyForWork(id, assignees)))];
   const others = whoKeys.filter((x) => x !== WIZARD_LEAD_KEY);
+  const otherNames = others.map((key) => {
+    for (const id of pickedIds) {
+      const a = assignees[id];
+      if (a && personKeyFromAssignee(a) === key) return assigneeDisplayName(a);
+    }
+    return key;
+  });
   let label: string;
   if (!others.length) label = "Я сам";
   else if (whoKeys.length > 2) {
     label = `${whoKeys.length} ${pluralRu(whoKeys.length, "исполнитель", "исполнителя", "исполнителей")}`;
   } else {
-    label = `${others[0]}${whoKeys.length > 1 ? " и я" : ""}`;
+    label = `${otherNames[0] ?? others[0]}${whoKeys.length > 1 ? " и я" : ""}`;
   }
-  const titleNames = whoKeys.map((x) => (x === WIZARD_LEAD_KEY ? "Я" : x));
+  const nameForKey = (key: string) => {
+    if (key === WIZARD_LEAD_KEY) return "Я";
+    for (const id of pickedIds) {
+      const a = assignees[id];
+      if (a && personKeyFromAssignee(a) === key) return assigneeDisplayName(a);
+    }
+    return key;
+  };
+  const titleNames = whoKeys.map(nameForKey);
   let avatarKind: StageWhoButtonMeta["avatarKind"] = "user";
   let avatarText = "";
   if (others.length) {
-    if (whoKeys.length > 2) {
+    if (whoKeys.length > 1) {
       avatarKind = "count";
       avatarText = String(whoKeys.length);
     } else {
       avatarKind = "initials";
-      avatarText = memberInitials(others[0]!);
+      avatarText = memberInitials(otherNames[0] ?? "");
     }
   }
   return { label, isSet: others.length > 0, avatarKind, avatarText, titleNames };
@@ -108,13 +137,7 @@ export function wizPartsForPerson(
   assignees: Record<string, WizardWorkAssignee>,
   personKey: string,
 ): string[] {
-  const match = (workId: string) => {
-    const a = assignees[workId];
-    if (personKey === WIZARD_LEAD_KEY) return !a;
-    if (!a) return false;
-    if (a.kind === "partner") return `p:${a.partnerPublicId}` === personKey;
-    return `l:${a.displayName.trim().toLowerCase()}` === personKey;
-  };
+  const match = (workId: string) => wizWhoKeyForWork(workId, assignees) === personKey;
   return stages
     .map((st) => {
       const all = st.works.filter((w) => works.has(w.id));
@@ -133,7 +156,7 @@ export function wizDelegatedStageCount(
   assignees: Record<string, WizardWorkAssignee>,
 ): number {
   return stages.filter((st) =>
-    st.works.some((w) => works.has(w.id) && wizWhoForWork(w.id, assignees) !== WIZARD_LEAD_KEY),
+    st.works.some((w) => works.has(w.id) && wizWhoKeyForWork(w.id, assignees) !== WIZARD_LEAD_KEY),
   ).length;
 }
 
@@ -145,8 +168,7 @@ export function buildWizardCreateAssignments(
   for (const workId of works) {
     const a = assignees[workId];
     if (!a) continue;
-    const key =
-      a.kind === "partner" ? `p:${a.partnerPublicId}` : `l:${a.displayName.trim()}`;
+    const key = personKeyFromAssignee(a);
     let row = grouped.get(key);
     if (!row) {
       row =
@@ -162,6 +184,50 @@ export function buildWizardCreateAssignments(
 
 export function hasWizardAssignments(assignees: Record<string, WizardWorkAssignee>): boolean {
   return Object.keys(assignees).length > 0;
+}
+
+export function applyWizardWhoSave(
+  assignees: Record<string, WizardWorkAssignee>,
+  input: {
+    assignee: WizardWorkAssignee | typeof WIZARD_LEAD_KEY;
+    checked: Set<string>;
+    primaryWorkIds: Set<string>;
+  },
+): Record<string, WizardWorkAssignee> {
+  const next = { ...assignees };
+  const assigneeKey =
+    input.assignee === WIZARD_LEAD_KEY
+      ? WIZARD_LEAD_KEY
+      : personKeyFromAssignee(input.assignee);
+
+  for (const workId of input.checked) {
+    if (assigneeKey === WIZARD_LEAD_KEY) delete next[workId];
+    else if (input.assignee !== WIZARD_LEAD_KEY) next[workId] = input.assignee;
+  }
+
+  if (assigneeKey !== WIZARD_LEAD_KEY) {
+    for (const workId of input.primaryWorkIds) {
+      if (input.checked.has(workId)) continue;
+      const cur = assignees[workId];
+      if (cur && personKeyFromAssignee(cur) === assigneeKey) delete next[workId];
+    }
+  }
+
+  return next;
+}
+
+export function wizardWhoSaveSayMessage(
+  assignee: WizardWorkAssignee | typeof WIZARD_LEAD_KEY,
+  stages: RepairNavigatorStage[],
+  works: Set<string>,
+  assignees: Record<string, WizardWorkAssignee>,
+): string {
+  if (assignee === WIZARD_LEAD_KEY) return "Работы остаются за вами.";
+  const key = personKeyFromAssignee(assignee);
+  const name = assigneeDisplayName(assignee);
+  const parts = wizPartsForPerson(stages, works, assignees, key);
+  if (parts.length) return `${name}: ${parts.join("; ")}.`;
+  return `${name}: поручений нет.`;
 }
 
 export function formatHandoutPartsLine(
@@ -195,16 +261,4 @@ export function handoutDialogTitle(handout: RepairProjectCreateHandoutRow[]): st
 export function whoSubLabel(person: WizardTeamPerson): string {
   if (person.kind === "link") return "внешний мастер · по ссылке";
   return person.city ? `${person.city} · партнёр RemCard` : "партнёр RemCard";
-}
-
-export type WizardWhoRecipientValue =
-  | { kind: "self" }
-  | { kind: "person"; personKey: string; name: string; ext?: boolean }
-  | { kind: "link" }
-  | { kind: "find" };
-
-export function personKeyFromAssignee(a: WizardWorkAssignee): string {
-  return a.kind === "partner"
-    ? `p:${a.partnerPublicId}`
-    : `l:${a.displayName.trim().toLowerCase()}`;
 }
