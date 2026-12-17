@@ -30,6 +30,22 @@ export function repairProjectEventLabel(event: RepairProjectEventDto): string {
       return "Разрешил исполнителям скачивать проект";
     case "download_for_workers_disabled":
       return "Запретил исполнителям скачивать проект";
+    case "team_view_on":
+      return "Включил просмотр работы исполнителей";
+    case "team_view_off":
+      return "Отключил просмотр работы исполнителей";
+    case "team_edit_on":
+      return "Разрешил себе менять этапы исполнителей";
+    case "team_edit_off":
+      return "Вернул этапам исполнителей режим «только просмотр»";
+    case "team_stage_changed": {
+      const stageName = typeof meta.stageName === "string" ? meta.stageName : "этап";
+      const members =
+        Array.isArray(meta.memberIds) && meta.memberIds.length
+          ? `${meta.memberIds.length} исполнител${meta.memberIds.length > 1 ? "ям" : "ю"}`
+          : "исполнителям";
+      return `Изменил этап «${stageName}» · уведомление: ${members}`;
+    }
     case "transfer_offered": {
       const toName = typeof meta.toName === "string" ? meta.toName : "получатель";
       return `Предложена передача проекта: ${toName}`;

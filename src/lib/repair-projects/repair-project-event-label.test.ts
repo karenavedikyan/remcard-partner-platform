@@ -31,5 +31,23 @@ describe("repair project event labels M9", () => {
         meta: { imported: true },
       }),
     ).toBe("Проект загружен из файла");
+    expect(
+      repairProjectEventLabel({
+        id: "4",
+        at: "",
+        actorName: "A",
+        kind: "team_view_on",
+        meta: null,
+      }),
+    ).toBe("Включил просмотр работы исполнителей");
+    expect(
+      repairProjectEventLabel({
+        id: "5",
+        at: "",
+        actorName: "A",
+        kind: "team_edit_off",
+        meta: null,
+      }),
+    ).toBe("Вернул этапам исполнителей режим «только просмотр»");
   });
 });

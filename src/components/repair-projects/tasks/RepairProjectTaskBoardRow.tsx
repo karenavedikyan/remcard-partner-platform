@@ -11,6 +11,7 @@ type Props = {
   dueSuffix: string | null;
   stageL1Id?: string;
   busy?: boolean;
+  viewOnly?: boolean;
   onToggleDone: (task: Row, nextDone: boolean) => void;
 };
 
@@ -20,6 +21,7 @@ export function RepairProjectTaskBoardRow({
   dueSuffix,
   stageL1Id,
   busy,
+  viewOnly,
   onToggleDone,
 }: Props) {
   const href =
@@ -35,7 +37,8 @@ export function RepairProjectTaskBoardRow({
       <input
         type="checkbox"
         checked={task.done}
-        disabled={busy || task.done}
+        disabled={busy || task.done || viewOnly}
+        title={viewOnly ? "Этап делают другие: только просмотр" : undefined}
         aria-label={`Выполнено: ${task.title}`}
         onChange={() => onToggleDone(task, !task.done)}
       />

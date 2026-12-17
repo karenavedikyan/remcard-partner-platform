@@ -220,7 +220,14 @@ export type RepairProjectRoute = {
   /** Мастер не завершён (черновик КП); см. wizard на GET /wizard. */
   wizardIncomplete?: boolean;
   downloadForWorkers?: boolean;
+  /** Только у ведущего: просмотр и правка этапов исполнителей. */
+  teamRights?: TeamRights | null;
   pendingTransfer?: RepairProjectPendingTransfer | null;
+};
+
+export type TeamRights = {
+  view: boolean;
+  edit: boolean;
 };
 
 export type RepairProjectViewer = {

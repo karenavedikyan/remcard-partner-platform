@@ -47,6 +47,8 @@ import {
   type RepairProjectAssignSubmitResult,
 } from "@/lib/repair-projects/worker-link-flow";
 import type { PostRepairProjectAssignBody } from "@/lib/repair-projects/team-types";
+import { RtStageForeignBand } from "@/components/repair-projects/RtStageForeignBand";
+import { RtViewOnlyGuard } from "@/components/repair-projects/RtViewOnlyGuard";
 import { DETAIL_FIXTURE_FRESH } from "@/lib/repair-projects/detail-fixtures";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
 import {
@@ -68,6 +70,18 @@ import {
   stepGroups,
   workAddValidationMessage,
 } from "@/lib/repair-projects/stage-tasks-logic";
+import { activeTasks } from "@/lib/repair-projects/project-route-logic";
+import { stageForeign } from "@/lib/repair-projects/ownership";
+import {
+  foreignStagePathHint,
+  formatForeignStageEditNotice,
+  isStageContentReadOnly,
+  resolvedTeamRights,
+  stageDoneMetaLine,
+  stageTeamHidden,
+  stageTeamMode,
+  stageViewOnly,
+} from "@/lib/repair-projects/team-rights-logic";
 import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 
 type LoadError =
@@ -159,12 +173,36 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
     [data, projectId, say],
   );
 
+  const foreignEditRef = useRef(false);
+  foreignEditRef.current =
+    !!data &&
+    !!stage &&
+    stageForeign(
+      data.viewer,
+      stage,
+      data.r.members.find((m) => m.role === "lead")?.id ?? null,
+    ) &&
+    (resolvedTeamRights(data.r, data.viewer.isLead)?.edit ?? false);
+
   const mutations = useRepairProjectMutations(
     projectId,
     stage?.id ?? "",
     data,
     setData,
     say,
+    {
+      onSuccessfulMutation: () => {
+        if (!foreignEditRef.current || !data || !stage) return;
+        say(
+          formatForeignStageEditNotice(
+            stage,
+            data.r.members,
+            data.viewer.memberId,
+            data.r.members.find((m) => m.role === "lead")?.id ?? null,
+          ),
+        );
+      },
+    },
   );
 
   const refresh = useCallback(async () => {
@@ -231,7 +269,12 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
     }
   }, [initialLoad, data, stage, projectId, router]);
 
-  const readOnly = data ? isReadOnlyStage(data.viewer) : true;
+  const readOnly =
+    data && stage
+      ? data.viewer.isLead
+        ? isStageContentReadOnly(data.viewer, stage, data.r)
+        : isReadOnlyStage(data.viewer)
+      : true;
 
   if (initialLoad && !data) {
     return <RepairProjectDetailSkeleton />;
@@ -258,13 +301,28 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
     return null;
   }
 
+  const leadMemberId = data.r.members.find((m) => m.role === "lead")?.id ?? null;
+  const teamRights = resolvedTeamRights(data.r, data.viewer.isLead);
+  const foreign = stageForeign(data.viewer, stage, leadMemberId);
+  const teamHidden = stageTeamHidden(data.viewer, stage, leadMemberId, teamRights);
+  const viewOnly = stageViewOnly(data.viewer, stage, leadMemberId, teamRights);
+  const foreignMode = stageTeamMode(data.viewer, stage, leadMemberId, teamRights);
+
   const submitLabel = submitTargetLabel(data.r, data.viewer);
   const showNextPanel =
-    stage.status === "review" ||
-    stage.status === "done" ||
-    (stage.status === "active" && openTasksCount(stage) === 0);
-  const showHeadSubmit =
-    !readOnly && canSubmitStage(data.viewer, stage) && stage.status === "active" && !showNextPanel;
+    !teamHidden &&
+    (stage.status === "review" ||
+      stage.status === "done" ||
+      (stage.status === "active" && openTasksCount(stage) === 0));
+  const showHeadSubmit = viewOnly
+    ? stage.status === "active" &&
+      activeTasks(stage).length > 0 &&
+      openTasksCount(stage) === 0 &&
+      canSubmitStage(data.viewer, stage)
+    : !readOnly &&
+      canSubmitStage(data.viewer, stage) &&
+      stage.status === "active" &&
+      !showNextPanel;
 
   const run = async (fn: () => Promise<boolean | void>): Promise<boolean> => {
     setBusy(true);
@@ -288,7 +346,11 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
   };
 
   const canAssign =
-    data.viewer.isLead && !readOnly && data.r.state !== "done" && stage.status !== "done";
+    data.viewer.isLead &&
+    !foreign &&
+    !readOnly &&
+    data.r.state !== "done" &&
+    stage.status !== "done";
   const teamExecutors =
     data.r.team?.executors ??
     data.r.team?.members.filter((m) => m.role === "executor") ??
@@ -318,6 +380,35 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
         viewer={data.viewer}
         navigator={navigator}
         startBusy={busy}
+        foreignBand={
+          foreign && foreignMode ? (
+            <RtStageForeignBand
+              projectId={projectId}
+              r={data.r}
+              stage={stage}
+              viewer={data.viewer}
+              mode={foreignMode}
+              leadMemberId={leadMemberId}
+              busy={busy}
+              onDetailChange={setData}
+              onBusy={setBusy}
+              onSay={say}
+            />
+          ) : null
+        }
+        ownHeadKind={foreign ? "team" : null}
+        pathHint={
+          foreign
+            ? foreignStagePathHint(
+                stage,
+                data.r.members,
+                data.viewer.memberId,
+                leadMemberId,
+              )
+            : undefined
+        }
+        doneMeta={foreign ? stageDoneMetaLine(stage) : null}
+        hiddenBody={teamHidden}
         onStartStage={
           readOnly
             ? undefined
@@ -334,7 +425,7 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
         submitStageLabel={submitLabel}
         onSubmitStage={() => setSubmitOpen(true)}
         customerRemarks={stage.returnComment}
-        hideHeadCta={showNextPanel}
+        hideHeadCta={showNextPanel && !viewOnly}
       />
       {showNextPanel ? (
         <RepairProjectStageNextPanel
@@ -361,99 +452,111 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
           onOpenPhotos={() => setTab("photos")}
         />
       ) : null}
-      <RepairProjectStageTabs tab={tab} stage={stage} onTab={setTab} />
-      {tab === "tasks" ? (
-      <>
-      <RepairProjectStageTasksPanel
-        stage={stage}
-        members={data.r.members}
-        viewer={data.viewer}
-        navigator={navigator}
-        mutations={mutations}
-        say={say}
-        busy={busy}
-        revealSub={revealSub}
-        onRevealSubDone={() => setRevealSub(null)}
-        onPhotoAdd={(stepId) => {
-          setPhotoFormStepId(stepId);
-          setScrollPhotoForm(true);
-          setTab("photos");
-        }}
-        onOpenTask={(task) =>
-          setDialog({ kind: "task", task, stage, navigator, groups })
-        }
-        onAddSub={(ctx) => {
-          const parentLabel = ctx.parentSubStageId
-            ? (subById(ctx.parentSubStageId)?.title ??
-              groups.find((g) => g.id === ctx.parentSubStageId)?.title ??
-              "")
-            : (groups.find((g) => g.id === ctx.parentStepL2Id)?.title ?? "");
-          setDialog({
-            kind: "sub",
-            stage,
-            parentLabel,
-            parentStepL2Id: ctx.parentStepL2Id,
-            parentSubStageId: ctx.parentSubStageId,
-          });
-        }}
-        onRenameSub={(subId, title) => setDialog({ kind: "renameSub", subId, title })}
-        onDeleteSub={(subId) => {
-          const sub = subById(subId);
-          if (!sub) return;
-          if (shouldDeleteSubImmediately(sub, stage)) {
-            const transferTo = defaultDeleteSubTransferTo(sub);
-            const hadLive = stage.tasks.some(
-              (t) =>
-                !t.skipped &&
-                (t.nestedSubStageId === sub.id ||
-                  (t.stepId === sub.id && !t.nestedSubStageId)),
-            );
-            void run(async () => {
-              const ok = await mutations.deleteSub(subId, { transferTo });
-              if (ok) {
-                say(
-                  formatImmediateDeleteSubMessage(
-                    sub.title,
-                    parentSubTitle(sub.parentSubStageId ?? sub.parentStepL2Id),
-                    hadLive,
-                  ),
-                );
-              }
-              return ok;
-            });
-            return;
-          }
-          setDialog({ kind: "delSub", subId, stage, groups });
-        }}
-        onWorkAdd={() => setDialog({ kind: "workAdd", stage, navigator })}
-        onAssign={canAssign ? openAssign : undefined}
-      />
-      <RepairProjectStageNextPanel
-        projectId={projectId}
-        route={data.r}
-        stage={stage}
-        viewer={data.viewer}
-        compact
-        onSubmit={() => setSubmitOpen(true)}
-        onRecall={() =>
-          void run(async () => {
-            try {
-              const next = await refreshRepairProjectDetail(projectId, () =>
-                postRepairProjectStageRecall(projectId, stage.id),
-              );
-              setData(next);
-              say("Этап возвращён в работу.");
-              return true;
-            } catch (err) {
-              say(repairProjectApiErrorMessage(err, "Не удалось отозвать со сдачи."));
-              return false;
-            }
-          })
-        }
-        onOpenPhotos={() => setTab("photos")}
-      />
-      </>
-      ) : tab === "photos" ? (
+      {teamHidden
+        ? null
+        : (() => {
+            const tabsAndPanels = (
+              <>
+                <RepairProjectStageTabs tab={tab} stage={stage} onTab={setTab} />
+                {tab === "tasks" ? (
+                  <>
+                    <RepairProjectStageTasksPanel
+                      stage={stage}
+                      members={data.r.members}
+                      viewer={data.viewer}
+                      navigator={navigator}
+                      mutations={mutations}
+                      say={say}
+                      busy={busy}
+                      revealSub={revealSub}
+                      onRevealSubDone={() => setRevealSub(null)}
+                      onPhotoAdd={(stepId) => {
+                        setPhotoFormStepId(stepId);
+                        setScrollPhotoForm(true);
+                        setTab("photos");
+                      }}
+                      onOpenTask={(task) =>
+                        setDialog({ kind: "task", task, stage, navigator, groups })
+                      }
+                      onAddSub={(ctx) => {
+                        const parentLabel = ctx.parentSubStageId
+                          ? (subById(ctx.parentSubStageId)?.title ??
+                            groups.find((g) => g.id === ctx.parentSubStageId)?.title ??
+                            "")
+                          : (groups.find((g) => g.id === ctx.parentStepL2Id)?.title ?? "");
+                        setDialog({
+                          kind: "sub",
+                          stage,
+                          parentLabel,
+                          parentStepL2Id: ctx.parentStepL2Id,
+                          parentSubStageId: ctx.parentSubStageId,
+                        });
+                      }}
+                      onRenameSub={(subId, title) =>
+                        setDialog({ kind: "renameSub", subId, title })
+                      }
+                      onDeleteSub={(subId) => {
+                        const sub = subById(subId);
+                        if (!sub) return;
+                        if (shouldDeleteSubImmediately(sub, stage)) {
+                          const transferTo = defaultDeleteSubTransferTo(sub);
+                          const hadLive = stage.tasks.some(
+                            (t) =>
+                              !t.skipped &&
+                              (t.nestedSubStageId === sub.id ||
+                                (t.stepId === sub.id && !t.nestedSubStageId)),
+                          );
+                          void run(async () => {
+                            const ok = await mutations.deleteSub(subId, { transferTo });
+                            if (ok) {
+                              say(
+                                formatImmediateDeleteSubMessage(
+                                  sub.title,
+                                  parentSubTitle(sub.parentSubStageId ?? sub.parentStepL2Id),
+                                  hadLive,
+                                ),
+                              );
+                            }
+                            return ok;
+                          });
+                          return;
+                        }
+                        setDialog({ kind: "delSub", subId, stage, groups });
+                      }}
+                      onWorkAdd={() => setDialog({ kind: "workAdd", stage, navigator })}
+                      onAssign={canAssign ? openAssign : undefined}
+                      interactionReadOnly={readOnly}
+                    />
+                    {!viewOnly ? (
+                      <RepairProjectStageNextPanel
+                        projectId={projectId}
+                        route={data.r}
+                        stage={stage}
+                        viewer={data.viewer}
+                        compact
+                        onSubmit={() => setSubmitOpen(true)}
+                        onRecall={() =>
+                          void run(async () => {
+                            try {
+                              const next = await refreshRepairProjectDetail(projectId, () =>
+                                postRepairProjectStageRecall(projectId, stage.id),
+                              );
+                              setData(next);
+                              say("Этап возвращён в работу.");
+                              return true;
+                            } catch (err) {
+                              say(
+                                repairProjectApiErrorMessage(err, "Не удалось отозвать со сдачи."),
+                              );
+                              return false;
+                            }
+                          })
+                        }
+                        onOpenPhotos={() => setTab("photos")}
+                      />
+                    ) : null}
+                  </>
+                ) : tab === "photos" ? (
         <RepairProjectStagePhotosTab
           stage={stage}
           stageL1Id={stageL1Id}
@@ -544,6 +647,21 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
           onSetPlan={() => setPlanOpen(true)}
         />
       )}
+              </>
+            );
+
+            if (foreign && viewOnly) {
+              return (
+                <RtViewOnlyGuard onBlocked={(message) => say(message)}>
+                  <div className="rt-ownscope">{tabsAndPanels}</div>
+                </RtViewOnlyGuard>
+              );
+            }
+            if (foreign) {
+              return <div className="rt-ownscope">{tabsAndPanels}</div>;
+            }
+            return tabsAndPanels;
+          })()}
       <RepairProjectStagePlanDialog
         open={planOpen}
         stage={stage}

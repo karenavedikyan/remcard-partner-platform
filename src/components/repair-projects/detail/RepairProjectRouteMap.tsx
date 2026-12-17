@@ -13,6 +13,13 @@ import {
   type StageOwnKind,
 } from "@/lib/repair-projects/ownership";
 import {
+  projectTeamMode,
+  resolvedTeamRights,
+  stageTeamMode,
+  TEAM_MODE,
+  teamModeIcon,
+} from "@/lib/repair-projects/team-rights-logic";
+import {
   countStagesDone,
   currentProjectStage,
   navigatorStageIcon,
@@ -40,6 +47,10 @@ export function RepairProjectRouteMap({ r, viewer, navigator }: Props) {
   const miles = routeMilestones(r);
   const got = miles.filter((m) => m.got).length;
   const accepted = countStagesDone(r.stages);
+  const teamRights = resolvedTeamRights(r, viewer.isLead);
+  const projectMode = projectTeamMode(teamRights, viewer.isLead);
+  const projectTeamLabel = projectMode ? TEAM_MODE[projectMode][1] : null;
+  const projectTeamIcon = projectMode ? teamModeIcon(projectMode) : "eye";
   const headlineRight =
     r.scope === "part"
       ? "Выделена ваша часть"
@@ -99,6 +110,18 @@ export function RepairProjectRouteMap({ r, viewer, navigator }: Props) {
                     <RtOwnTag
                       kind={ownKind}
                       testId="rt-track-who"
+                      teamIcon={
+                        ownKind === "team"
+                          ? teamModeIcon(
+                              stageTeamMode(
+                                viewer,
+                                m,
+                                leadMemberId ?? null,
+                                teamRights,
+                              ) ?? projectMode ?? "view",
+                            )
+                          : "eye"
+                      }
                       othersLabel={
                         ownKind === "me"
                           ? ""
@@ -139,6 +162,8 @@ export function RepairProjectRouteMap({ r, viewer, navigator }: Props) {
       {shared ? (
         <OwnLegend
           counts={countStagesByOwn(r.stages, viewer.memberId, leadMemberId ?? null)}
+          teamModeLabel={projectTeamLabel}
+          teamIcon={projectTeamIcon}
         />
       ) : null}
       <details className="rt-legend" data-testid="rt-legend">
@@ -238,7 +263,15 @@ function LegendStep({
   );
 }
 
-function OwnLegend({ counts }: { counts: Record<StageOwnKind, number> }) {
+function OwnLegend({
+  counts,
+  teamModeLabel,
+  teamIcon,
+}: {
+  counts: Record<StageOwnKind, number>;
+  teamModeLabel: string | null;
+  teamIcon: "eye" | "pencil" | "lock";
+}) {
   const kinds: StageOwnKind[] = ["me", "mix", "team"];
   return (
     <ul className="rt-own-legend" data-testid="rt-own-legend">
@@ -246,11 +279,12 @@ function OwnLegend({ counts }: { counts: Record<StageOwnKind, number> }) {
         .filter((k) => counts[k] > 0)
         .map((k) => (
           <li key={k} data-own={k}>
-            <RtOwnTag kind={k} swatch teamIcon="eye" />
+            <RtOwnTag kind={k} swatch teamIcon={k === "team" ? teamIcon : "eye"} />
             <span>
               <b>
                 {OWN_RU[k]} · {counts[k]}
               </b>
+              {k === "team" && teamModeLabel ? ` — ${teamModeLabel}` : ""}
             </span>
           </li>
         ))}

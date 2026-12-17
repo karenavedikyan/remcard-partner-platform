@@ -30,6 +30,13 @@ import {
 import { repairProjectStageProgressPercent } from "@/lib/repair-projects/repair-project-progress-logic";
 import { repairProjectStagePath } from "@/lib/repair-projects/routes";
 import { pluralRu } from "@/lib/repair-projects/format";
+import {
+  projectTeamMode,
+  resolvedTeamRights,
+  stageTeamMode,
+  teamModeIcon,
+  teamStagesListSub,
+} from "@/lib/repair-projects/team-rights-logic";
 import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 
 type Props = {
@@ -53,6 +60,9 @@ export function RepairProjectStagesTab({ r, viewer, navigator, onEditMyStages }:
       stageOwn(st, viewer.memberId, leadId ?? null) !== "mix",
   );
   const grouped = shared && (other.length > 0 || mix.length > 0);
+  const teamRights = resolvedTeamRights(r, viewer.isLead);
+  const projectMode = projectTeamMode(teamRights, viewer.isLead);
+  const teamListSub = teamStagesListSub(teamRights, viewer.isLead);
 
   const groups: { kind: StageOwnKind; stages: RepairProjectRouteStage[]; testId: string }[] =
     grouped
@@ -91,10 +101,23 @@ export function RepairProjectStagesTab({ r, viewer, navigator, onEditMyStages }:
     {groups.map((group) => (
       <Fragment key={group.testId || "flat"}>
         {group.testId ? (
-          <h3 className="rt-list-h" data-testid={group.testId}>
-            <RtOwnTag kind={group.kind} swatch teamIcon="eye" />
-            {OWN_RU[group.kind]} · {group.stages.length}
-          </h3>
+          <>
+            <h3 className="rt-list-h" data-testid={group.testId}>
+              <RtOwnTag
+                kind={group.kind}
+                swatch
+                teamIcon={
+                  group.kind === "team" && projectMode
+                    ? teamModeIcon(projectMode)
+                    : "eye"
+                }
+              />
+              {OWN_RU[group.kind]} · {group.stages.length}
+            </h3>
+            {group.testId === "rt-stages-team" && teamListSub ? (
+              <p className="rt-list-sub">{teamListSub}</p>
+            ) : null}
+          </>
         ) : null}
         <div className="rt-stagelist">
           {group.stages.map((st) => (
@@ -106,6 +129,7 @@ export function RepairProjectStagesTab({ r, viewer, navigator, onEditMyStages }:
               navigator={navigator}
               leadId={leadId ?? null}
               shared={shared}
+              teamRights={teamRights}
             />
           ))}
         </div>
@@ -122,6 +146,7 @@ function StageCard({
   navigator,
   leadId,
   shared,
+  teamRights,
 }: {
   st: RepairProjectRouteStage;
   r: RepairProjectRoute;
@@ -129,6 +154,7 @@ function StageCard({
   navigator: RepairNavigatorRef;
   leadId: string | null;
   shared: boolean;
+  teamRights: ReturnType<typeof resolvedTeamRights>;
 }) {
   const icon = navigatorStageIcon(navigator, st.stageL1Id);
   const status = STAGE_STATUS_LABELS[st.status];
@@ -176,6 +202,13 @@ function StageCard({
           <RtOwnTag
             kind={ownKind}
             testId="rt-stage-own"
+            teamIcon={
+              ownKind === "team"
+                ? teamModeIcon(
+                    stageTeamMode(viewer, st, leadId, teamRights) ?? "view",
+                  )
+                : "eye"
+            }
             othersLabel={
               ownKind === "me"
                 ? ""

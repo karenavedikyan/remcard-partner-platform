@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RtLoadBar } from "@/components/repair-projects/RtLoadBar";
@@ -48,6 +49,7 @@ import {
 } from "@/lib/repair-projects/load-logic";
 import { navigatorStageIcon } from "@/lib/repair-projects/project-route-logic";
 import { repairProjectStagePath } from "@/lib/repair-projects/routes";
+import { resolvedTeamRights } from "@/lib/repair-projects/team-rights-logic";
 
 type Props = {
   projectId: string;
@@ -110,7 +112,19 @@ export function RepairProjectDetailTeamTab({
   onSay,
   onMoneyRefresh,
 }: Props) {
+  const searchParams = useSearchParams();
+  const scrolledRightsRef = useRef(false);
   const { r, viewer } = detail;
+  const teamRights = resolvedTeamRights(r, viewer.isLead);
+
+  useEffect(() => {
+    if (scrolledRightsRef.current) return;
+    if (searchParams.get("scrollTeamEdit") !== "1") return;
+    const el = document.querySelector('[data-testid="rt-team-edit"]');
+    if (!el) return;
+    scrolledRightsRef.current = true;
+    el.scrollIntoView({ block: "center" });
+  }, [searchParams, teamRights?.view]);
   const teamMembers = r.team?.members ?? [];
   const executorsForAssign = teamMembers.filter(
     (m) => m.role === "executor" && m.status !== "removed",
@@ -380,6 +394,7 @@ export function RepairProjectDetailTeamTab({
         <>
           <RepairProjectLifecycleRightsPanel
             downloadForWorkers={r.downloadForWorkers ?? false}
+            teamRights={teamRights}
             busy={busy}
             onToggleDownload={() => {
               void (async () => {
@@ -393,6 +408,49 @@ export function RepairProjectDetailTeamTab({
                     next.r.downloadForWorkers
                       ? "Исполнители могут скачивать версию «Для заказчика»."
                       : "Скачивание для исполнителей отключено.",
+                  );
+                } catch {
+                  onSay("Не удалось изменить права.");
+                } finally {
+                  setBusy(false);
+                }
+              })();
+            }}
+            onToggleTeamView={() => {
+              void (async () => {
+                setBusy(true);
+                try {
+                  const nextView = !(teamRights?.view ?? true);
+                  const next = await patchRepairProjectRights(projectId, {
+                    leadSeesTeamWork: nextView,
+                    ...(nextView ? {} : { leadEditsTeamWork: false }),
+                  });
+                  onDetailChange(next);
+                  onSay(
+                    nextView
+                      ? "Вы снова видите работу исполнителей."
+                      : "Просмотр работы исполнителей отключён.",
+                  );
+                } catch {
+                  onSay("Не удалось изменить права.");
+                } finally {
+                  setBusy(false);
+                }
+              })();
+            }}
+            onToggleTeamEdit={() => {
+              void (async () => {
+                setBusy(true);
+                try {
+                  const nextEdit = !(teamRights?.edit ?? false);
+                  const next = await patchRepairProjectRights(projectId, {
+                    leadEditsTeamWork: nextEdit,
+                  });
+                  onDetailChange(next);
+                  onSay(
+                    nextEdit
+                      ? "Теперь вы можете менять этапы исполнителей. О каждом изменении они получат уведомление."
+                      : "Этапы исполнителей снова открываются только для просмотра.",
                   );
                 } catch {
                   onSay("Не удалось изменить права.");
