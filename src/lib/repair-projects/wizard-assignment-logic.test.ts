@@ -51,6 +51,21 @@ describe("wizard-assignment-logic", () => {
     );
   });
 
+  it("uses memberId for link master when draft link exists", () => {
+    const sergey = { kind: "link" as const, displayName: "Сергей" };
+    const key = personKeyFromAssignee(sergey);
+    const rows = buildWizardCreateAssignments(["w1"], { w1: sergey }, {}, {
+      [key]: { memberId: "mem-link-1", workerUrl: "/api/public/repair-projects/worker/tok" },
+    });
+    expect(rows).toEqual([
+      {
+        workIds: ["w1"],
+        memberId: "mem-link-1",
+        sees: { customer: false, amount: false },
+      },
+    ]);
+  });
+
   it("uses saved assigneeSees in create rows", () => {
     const partner = {
       kind: "partner" as const,

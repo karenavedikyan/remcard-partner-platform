@@ -10,6 +10,8 @@ import type {
 import { RemcardApiError } from "@/lib/api-client";
 import { freshWizardState } from "@/lib/repair-projects/wizard-mapper";
 import { wizardSnapshotFromState } from "@/lib/repair-projects/wizard-draft-serialize";
+import { personKeyFromAssignee } from "@/lib/repair-projects/wizard-assignment-logic";
+import { repairProjectWorkerPublicUrl } from "@/lib/repair-projects/worker-public-ui";
 import "@/components/repair-projects/repair-projects.global.css";
 
 const mockPush = vi.fn();
@@ -26,10 +28,12 @@ const fetchWizardClients = vi.fn();
 const postRepairEstimate = vi.fn();
 const createRepairProject = vi.fn();
 const postWizardOfferFromMaster = vi.fn();
+const postWizardWorkerLinkFromMaster = vi.fn();
 const fetchRepairProjectWizardDraft = vi.fn();
 
 vi.mock("@/lib/repair-projects/draft-api", () => ({
   postWizardOfferFromMaster: (...args: unknown[]) => postWizardOfferFromMaster(...args),
+  postWizardWorkerLinkFromMaster: (...args: unknown[]) => postWizardWorkerLinkFromMaster(...args),
   fetchRepairProjectWizardDraft: (...args: unknown[]) => fetchRepairProjectWizardDraft(...args),
   deleteRepairProjectWizardDraft: vi.fn(),
 }));
@@ -207,6 +211,13 @@ describe("RepairProjectsNewWorkspace", () => {
     postRepairEstimate.mockReset();
     createRepairProject.mockReset();
     postWizardOfferFromMaster.mockReset();
+    postWizardWorkerLinkFromMaster.mockReset();
+    postWizardWorkerLinkFromMaster.mockResolvedValue({
+      projectId: "dr-link",
+      memberId: "mem-link",
+      name: "Сергей",
+      workerUrl: "/api/public/repair-projects/worker/w-tok",
+    });
     postWizardOfferFromMaster.mockResolvedValue({
       projectId: "pr-1",
       offer: { id: "off-1", number: "КП-1" },
@@ -411,6 +422,7 @@ describe("RepairProjectsNewWorkspace", () => {
     mockSearchParams = new URLSearchParams("draft=dr-9&continue=stages");
     fetchRepairProjectWizardDraft.mockResolvedValue({
       projectId: "dr-9",
+      wizardDraft: true,
       offer: {
         id: "off-9",
         number: "КП-009",
@@ -418,6 +430,7 @@ describe("RepairProjectsNewWorkspace", () => {
         status: "draft",
         offerRepair: 900_000,
       },
+      workerLinks: [],
       wizard: wizardSnapshotFromState(saved),
     });
 
@@ -469,5 +482,96 @@ describe("RepairProjectsNewWorkspace", () => {
     expect(createRepairProject).toHaveBeenCalledTimes(1);
     rejectCreate(new RemcardApiError(400, "Укажите хотя бы одну работу"));
     expect(await screen.findByRole("alert")).toHaveTextContent("Укажите хотя бы одну работу");
+  });
+
+  async function reachStep3(user: ReturnType<typeof userEvent.setup>) {
+    await completeObjectQuestions(user);
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-plan")).toBeTruthy());
+    await user.click(screen.getByTestId("rt-wiz-next"));
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-team")).toBeTruthy());
+  }
+
+  async function assignLinkMasterOnStep3(user: ReturnType<typeof userEvent.setup>) {
+    await reachStep3(user);
+    await user.click(screen.getAllByTestId("rt-wiz-who")[0]!);
+    await user.click(screen.getByTestId("rt-who-link"));
+    await user.type(screen.getByLabelText("Имя мастера"), "Сергей");
+    await user.click(screen.getByTestId("rt-wiz-who-save"));
+  }
+
+  it("link master from who dialog calls wizard/worker-link and shows /w/ url", async () => {
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup();
+    await screen.findByTestId("rt-wizard");
+    await assignLinkMasterOnStep3(user);
+    await waitFor(() => expect(postWizardWorkerLinkFromMaster).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId("rt-wiz-link-dialog")).toBeTruthy();
+    expect(screen.getByTestId("rt-share-url")).toHaveValue(repairProjectWorkerPublicUrl("w-tok"));
+    const req = postWizardWorkerLinkFromMaster.mock.calls[0]?.[0] as {
+      linkMaster: { displayName: string };
+    };
+    expect(req.linkMaster).toEqual({ displayName: "Сергей" });
+  });
+
+  it("reopens team link without second POST", async () => {
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup();
+    await screen.findByTestId("rt-wizard");
+    await assignLinkMasterOnStep3(user);
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-link-dialog")).toBeTruthy());
+    await user.click(screen.getByTestId("rt-wiz-link-done"));
+    await user.click(screen.getByTestId("rt-wiz-team-link"));
+    expect(postWizardWorkerLinkFromMaster).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("rt-share-url")).toHaveValue(repairProjectWorkerPublicUrl("w-tok"));
+  });
+
+  it("failed worker-link keeps assignment and shows error", async () => {
+    postWizardWorkerLinkFromMaster.mockRejectedValue(
+      new RemcardApiError(400, "Такой мастер по ссылке уже в команде"),
+    );
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup();
+    await screen.findByTestId("rt-wizard");
+    await assignLinkMasterOnStep3(user);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Такой мастер по ссылке уже в команде",
+    );
+    expect(screen.queryByTestId("rt-wiz-link-dialog")).toBeNull();
+    expect(screen.getByTestId("rt-wiz-team-link")).toBeTruthy();
+  });
+
+  it("resume draft without offer restores link from workerLinks", async () => {
+    const sergey = { kind: "link" as const, displayName: "Сергей" };
+    const key = personKeyFromAssignee(sergey);
+    const saved = freshWizardState();
+    saved.step = 3;
+    saved.obj.objectType = "apartment-new";
+    saved.obj.segment = "comfort";
+    saved.obj.stage = "bare";
+    saved.works = new Set(["electric"]);
+    saved.workAssignees = { electric: sergey };
+    saved.assigneeSees = { [key]: { customer: true, amount: false } };
+    mockSearchParams = new URLSearchParams("draft=dr-plain");
+    fetchRepairProjectWizardDraft.mockResolvedValue({
+      projectId: "dr-plain",
+      wizardDraft: true,
+      offer: null,
+      workerLinks: [
+        {
+          memberId: "m1",
+          name: "Сергей",
+          workerUrl: "/api/public/repair-projects/worker/t-resume",
+        },
+      ],
+      wizard: wizardSnapshotFromState(saved),
+    });
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    await waitFor(() => expect(fetchRepairProjectWizardDraft).toHaveBeenCalledWith("dr-plain"));
+    await screen.findByTestId("rt-wiz-team-link");
+    await userEvent.setup().click(screen.getByTestId("rt-wiz-team-link"));
+    expect(screen.getByTestId("rt-share-url")).toHaveValue(
+      repairProjectWorkerPublicUrl("t-resume"),
+    );
+    expect(postWizardWorkerLinkFromMaster).not.toHaveBeenCalled();
   });
 });

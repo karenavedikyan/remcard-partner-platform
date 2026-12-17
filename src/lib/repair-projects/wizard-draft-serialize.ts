@@ -4,6 +4,14 @@ import type {
   WizardDraftSnapshotWire,
 } from "@/lib/repair-projects/draft-types";
 import { freshWizardState } from "@/lib/repair-projects/wizard-mapper";
+import {
+  linkMembersFromDraftWorkerLinks,
+  parseAssigneeSeesFromDraft,
+  parseLinkMembersFromDraft,
+  parseWorkAssigneesFromDraft,
+  serializeWorkAssigneesForDraft,
+} from "@/lib/repair-projects/wizard-worker-link-logic";
+import type { WizardDraftWorkerLinkWire } from "@/lib/repair-projects/wizard-worker-link-logic";
 import type {
   CalculatorObjectAnswers,
   RepairPlanEdits,
@@ -29,6 +37,13 @@ export function wizardStateToAnswers(state: RepairWizardState): RepairProjectWiz
     clientAppealId: state.clientAppealId,
     members: state.members.map((m) => ({ ...m })),
     org: state.org,
+    workAssignees: serializeWorkAssigneesForDraft(state.workAssignees),
+    assigneeSees: Object.fromEntries(
+      Object.entries(state.assigneeSees).map(([k, v]) => [k, { ...v }]),
+    ),
+    linkMembers: Object.fromEntries(
+      Object.entries(state.linkMembers).map(([k, v]) => [k, { ...v }]),
+    ),
   };
 }
 
@@ -151,18 +166,38 @@ function mergeWizardAnswers(
     clientAppealId: p.clientAppealId ?? base.clientAppealId,
     members,
     org: p.org ?? base.org,
+    workAssignees: p.workAssignees ? serializeWorkAssigneesForDraft(p.workAssignees) : base.workAssignees,
+    assigneeSees: p.assigneeSees
+      ? Object.fromEntries(
+          Object.entries(p.assigneeSees).map(([k, v]) => [k, { ...v }]),
+        )
+      : base.assigneeSees,
+    linkMembers: p.linkMembers
+      ? Object.fromEntries(Object.entries(p.linkMembers).map(([k, v]) => [k, { ...v }]))
+      : base.linkMembers,
   };
 }
 
 export function restoreWizardStateFromSnapshot(
   snapshot: RepairProjectWizardSnapshot,
   draftProjectId: string,
+  options?: { workerLinks?: WizardDraftWorkerLinkWire[] },
 ): RepairWizardState {
   const base = freshWizardState();
-  const mergedAnswers = mergeWizardAnswers(
-    wizardStateToAnswers(base),
-    snapshot.answers as Partial<RepairProjectWizardAnswers>,
-  );
+  const partial = snapshot.answers as Partial<RepairProjectWizardAnswers> &
+    Record<string, unknown>;
+  const mergedAnswers = mergeWizardAnswers(wizardStateToAnswers(base), partial);
+  const workAssignees =
+    mergedAnswers.workAssignees ??
+    parseWorkAssigneesFromDraft(partial.workAssignees);
+  const assigneeSees =
+    mergedAnswers.assigneeSees ??
+    parseAssigneeSeesFromDraft(partial.assigneeSees);
+  let linkMembers =
+    mergedAnswers.linkMembers ?? parseLinkMembersFromDraft(partial.linkMembers);
+  if (!Object.keys(linkMembers).length && options?.workerLinks?.length) {
+    linkMembers = linkMembersFromDraftWorkerLinks(options.workerLinks, workAssignees);
+  }
   return {
     ...base,
     draftProjectId,
@@ -183,6 +218,9 @@ export function restoreWizardStateFromSnapshot(
     clientAppealId: mergedAnswers.clientAppealId,
     members: mergedAnswers.members,
     org: mergedAnswers.org,
+    workAssignees,
+    assigneeSees,
+    linkMembers,
     error: "",
   };
 }

@@ -8,10 +8,16 @@ import type {
   RepairProjectWizardSnapshot,
 } from "@/lib/repair-projects/draft-types";
 import { wizardSnapshotFromWire } from "@/lib/repair-projects/wizard-draft-serialize";
+import {
+  buildWizardWorkerLinkWireBody,
+  type PostWizardWorkerLinkResponse,
+  type WizardWorkerLinkSees,
+} from "@/lib/repair-projects/wizard-worker-link-logic";
 import type { CreateRepairProjectBody } from "@/lib/repair-projects/wizard-types";
 
 export const DRAFT_API = {
   wizardOffer: "/api/pro/repair-projects/wizard/offer",
+  wizardWorkerLink: "/api/pro/repair-projects/wizard/worker-link",
   draft: (projectId: string) =>
     `/api/pro/repair-projects/drafts/${encodeURIComponent(projectId)}`,
 } as const;
@@ -63,6 +69,20 @@ export async function postWizardOfferFromMaster(
   return remcardFetch<PostWizardOfferResponse>(DRAFT_API.wizardOffer, {
     method: "POST",
     body: buildWizardOfferWireBody(input),
+  });
+}
+
+export type PostWizardWorkerLinkInput = PostWizardOfferInput & {
+  linkMaster: { displayName: string };
+  sees: WizardWorkerLinkSees;
+};
+
+export async function postWizardWorkerLinkFromMaster(
+  input: PostWizardWorkerLinkInput,
+): Promise<PostWizardWorkerLinkResponse> {
+  return remcardFetch<PostWizardWorkerLinkResponse>(DRAFT_API.wizardWorkerLink, {
+    method: "POST",
+    body: buildWizardWorkerLinkWireBody(input),
   });
 }
 

@@ -62,6 +62,17 @@ describe("RepairProjectDraftRow", () => {
     expect(screen.queryByText(/unknown/)).toBeNull();
   });
 
+  it("shows worker links suffix", () => {
+    render(
+      <RepairProjectDraftRow
+        draft={{ ...draft, offerId: null, offerNumber: null, workerLinks: 2 }}
+        onResume={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/ссылки мастерам: 2/)).toBeTruthy();
+  });
+
   it("fires resume and delete", async () => {
     const user = userEvent.setup();
     const onResume = vi.fn();

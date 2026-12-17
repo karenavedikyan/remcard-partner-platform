@@ -21,6 +21,7 @@ export default defineConfig({
       "src/components/layout/messenger-cabinet-chrome.e2e.test.ts",
       "src/components/repair-projects/offer/offer-draft-cust-sheet-snap.e2e.test.ts",
       "src/lib/repair-projects/worker-public-layout.e2e.test.ts",
+      "src/lib/repair-projects/wizard-draft-worker-link-layout.e2e.test.ts",
     ],
     exclude: [],
     environment: "node",

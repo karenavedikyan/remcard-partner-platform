@@ -177,6 +177,7 @@ export function buildWizardCreateAssignments(
   works: Iterable<string>,
   assignees: Record<string, WizardWorkAssignee>,
   assigneeSees: Record<string, RepairProjectMemberSees> = {},
+  linkMembers: Record<string, { memberId: string; workerUrl?: string }> = {},
 ): CreateRepairProjectAssignment[] {
   const grouped = new Map<string, CreateRepairProjectAssignment>();
   for (const workId of works) {
@@ -186,14 +187,17 @@ export function buildWizardCreateAssignments(
     let row = grouped.get(key);
     if (!row) {
       const sees = assigneeSees[key] ?? seesDefault(a.kind === "link");
+      const linked = a.kind === "link" ? linkMembers[key]?.memberId : undefined;
       row =
         a.kind === "partner"
           ? { workIds: [], partnerPublicId: a.partnerPublicId, sees }
-          : {
-              workIds: [],
-              linkMaster: { displayName: a.displayName.trim() },
-              sees,
-            };
+          : linked
+            ? { workIds: [], memberId: linked, sees }
+            : {
+                workIds: [],
+                linkMaster: { displayName: a.displayName.trim() },
+                sees,
+              };
       grouped.set(key, row);
     }
     row.workIds.push(workId);

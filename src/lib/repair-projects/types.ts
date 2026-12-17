@@ -41,11 +41,12 @@ export type RepairProjectCard = {
 export type RepairProjectDraftListItem = {
   id: string;
   title: string;
-  offerId: string;
+  offerId: string | null;
   wizard: { step: number };
   updatedAt: string;
   offerNumber?: string | null;
   offerStatus?: string | null;
+  workerLinks?: number;
 };
 
 export type RepairProjectListResponse = {

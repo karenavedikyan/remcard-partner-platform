@@ -143,6 +143,7 @@ export function freshWizardState(): RepairWizardState {
     exclDraft: { text: "", err: "" },
     workAssignees: {},
     assigneeSees: {},
+    linkMembers: {},
   };
 }
 
@@ -683,6 +684,7 @@ export function buildCreatePayload(
       works,
       state.workAssignees,
       state.assigneeSees,
+      state.linkMembers,
     );
   }
 

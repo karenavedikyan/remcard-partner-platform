@@ -265,10 +265,10 @@ export type RepairWizardState = {
   exclOpen: boolean;
   condDraft: { label: string; value: string; kind: string; err: string };
   exclDraft: { text: string; err: string };
-  /** workId → исполнитель; без записи работу делает ведущий. Не сохраняется в черновике мастера. */
   workAssignees: Record<string, WizardWorkAssignee>;
-  /** personKey → доступ исполнителя; не сохраняется в черновике мастера. */
   assigneeSees: Record<string, RepairProjectMemberSees>;
+  /** personKey → выданная ссылка мастера (черновик до создания проекта). */
+  linkMembers: Record<string, { memberId: string; workerUrl: string }>;
 };
 
 export type WizardWorkAssignee =
@@ -278,6 +278,7 @@ export type WizardWorkAssignee =
 export type CreateRepairProjectAssignment = {
   workIds: string[];
   partnerPublicId?: string;
+  memberId?: string;
   linkMaster?: { displayName: string; roleLabel?: string };
   sees: RepairProjectMemberSees;
 };
