@@ -1,16 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  createRepairProject,
   deleteRepairProjectTask,
   patchRepairProjectTask,
   postRepairProjectTask,
   postRepairProjectTasksBulk,
   projectTasksBasePath,
 } from "@/lib/repair-projects/api";
+import { freshWizardState } from "@/lib/repair-projects/wizard-mapper";
+import { buildCreatePayload } from "@/lib/repair-projects/wizard-mapper";
+import type { RepairCalculatorRef, RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
+import { repairProjectWorkerPublicUrl } from "@/lib/repair-projects/worker-public-ui";
 
 const remcardFetch = vi.fn();
 
 vi.mock("@/lib/api-client", () => ({
   remcardFetch: (...args: unknown[]) => remcardFetch(...args),
+  RemcardApiError: class RemcardApiError extends Error {},
+}));
+
+vi.mock("@/lib/config", () => ({
+  appConfig: { appUrl: "https://cabinet.example" },
 }));
 
 describe("repair-projects api task routes", () => {
@@ -46,6 +56,47 @@ describe("repair-projects api task routes", () => {
     expect(remcardFetch).toHaveBeenCalledWith("/api/pro/repair-projects/pr-abc/tasks/t-2", {
       method: "DELETE",
     });
+  });
+
+  it("createRepairProject maps handout link URLs from team workerLink", async () => {
+    remcardFetch.mockResolvedValue({
+      r: {
+        id: "pr-new",
+        name: "Новый",
+        team: {
+          members: [
+            {
+              id: "mem-ext",
+              workerLink: {
+                publicToken: "handout-tok",
+                publicUrl: "/api/public/repair-projects/worker/handout-tok",
+                tokenRevokedAt: null,
+                workerLinkSentAt: null,
+                readyAt: null,
+                comment: null,
+              },
+            },
+          ],
+        },
+      },
+      handout: [
+        {
+          memberId: "mem-ext",
+          name: "Сергей",
+          kind: "link",
+          parts: [],
+          workerUrl: "/api/public/repair-projects/worker/handout-tok",
+        },
+      ],
+    });
+    const calc = { kinds: { foreman: { whole: true, works: ["w1"] } } } as unknown as RepairCalculatorRef;
+    const nav = { objectType: "x", roomType: null, stages: [] } as RepairNavigatorRef;
+    const state = freshWizardState();
+    state.works = new Set(["w1"]);
+    const body = buildCreatePayload(state, calc, nav, "");
+    const created = await createRepairProject(body);
+    expect(created.handout?.[0]?.workerUrl).toBe(repairProjectWorkerPublicUrl("handout-tok"));
+    expect(created.handout?.[0]?.workerUrl).not.toContain("/api/public/");
   });
 
   it("POST bulk at project tasks bulk path", async () => {

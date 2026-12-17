@@ -132,6 +132,10 @@ import {
   type EstimateWire,
   type NavigatorWire,
 } from "@/lib/repair-projects/wizard-api";
+import {
+  mapHandoutWorkerPublicUrls,
+  type CreateProjectRouteWire,
+} from "@/lib/repair-projects/wizard-assignment-logic";
 import type {
   CreateRepairProjectBody,
   PatchRepairProjectBody,
@@ -689,7 +693,7 @@ export async function createRepairProject(
   body: CreateRepairProjectBody,
 ): Promise<CreateRepairProjectResponse> {
   const wire = await remcardFetch<{
-    r: { id: string; name?: string };
+    r: CreateProjectRouteWire & { id: string; name?: string };
     handout?: CreateRepairProjectResponse["handout"];
   }>("/api/pro/repair-projects", {
     method: "POST",
@@ -698,7 +702,7 @@ export async function createRepairProject(
   return {
     id: wire.r.id,
     name: wire.r.name ?? body.name ?? "Проект",
-    handout: wire.handout,
+    handout: mapHandoutWorkerPublicUrls(wire.handout, wire.r),
   };
 }
 
