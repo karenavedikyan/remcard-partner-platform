@@ -33,6 +33,14 @@ export type PatchRepairProjectRightsBody = {
   leadEditsTeamWork?: boolean;
 };
 
+/** Ответ PATCH …/rights (M8). */
+export type RepairProjectRightsPatchResponse = {
+  ok: true;
+  downloadForWorkers: boolean;
+  leadSeesTeamWork: boolean;
+  leadEditsTeamWork: boolean;
+};
+
 export type RepairProjectEventDto = {
   id: string;
   at: string;

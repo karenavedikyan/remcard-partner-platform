@@ -10,7 +10,7 @@ import type {
   RepairProjectRouteStage,
   RepairProjectViewer,
 } from "@/lib/repair-projects/detail-types";
-import { patchRepairProjectRights } from "@/lib/repair-projects/api";
+import { fetchRepairProjectDetail, patchRepairProjectRights } from "@/lib/repair-projects/api";
 import { repairProjectPath } from "@/lib/repair-projects/routes";
 import { stageOwnExecutorNames, stageDelegatedWhoLine } from "@/lib/repair-projects/ownership";
 import type { TeamMode } from "@/lib/repair-projects/team-rights-logic";
@@ -65,7 +65,8 @@ export function RtStageForeignBand({
     onBusy?.(true);
     void (async () => {
       try {
-        const next = await patchRepairProjectRights(projectId, { leadSeesTeamWork: true });
+        await patchRepairProjectRights(projectId, { leadSeesTeamWork: true });
+        const next = await fetchRepairProjectDetail(projectId);
         onDetailChange(next);
         onSay("Вы снова видите работу исполнителей.");
       } catch {

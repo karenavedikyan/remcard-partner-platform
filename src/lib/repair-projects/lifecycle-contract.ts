@@ -2,6 +2,7 @@ import type {
   RepairProjectBulkResponse,
   RepairProjectEventDto,
   RepairProjectLifecycleFields,
+  RepairProjectRightsPatchResponse,
 } from "@/lib/repair-projects/lifecycle-types";
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -34,6 +35,19 @@ export function assertRepairProjectBulkResponse(
     if (!isRecord(item) || typeof item.id !== "string" || typeof item.reason !== "string") {
       throw new Error("bulk: skipped item");
     }
+  }
+}
+
+export function assertRepairProjectRightsPatchResponse(
+  body: unknown,
+): asserts body is RepairProjectRightsPatchResponse {
+  if (!isRecord(body) || body.ok !== true) throw new Error("rights: ok");
+  for (const key of [
+    "downloadForWorkers",
+    "leadSeesTeamWork",
+    "leadEditsTeamWork",
+  ] as const) {
+    if (typeof body[key] !== "boolean") throw new Error(`rights: ${key}`);
   }
 }
 

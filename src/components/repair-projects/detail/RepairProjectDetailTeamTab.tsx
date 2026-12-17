@@ -13,12 +13,14 @@ import { RepairProjectCustomerLinkDialog } from "@/components/repair-projects/cu
 import { useRepairProjectWorkerLinkDialog } from "@/components/repair-projects/worker/useRepairProjectWorkerLinkDialog";
 import { repairProjectPublicUrl } from "@/lib/repair-projects/customer-public-ui";
 import {
+  fetchRepairProjectDetail,
   mergeProgressLinkIntoDetail,
   patchRepairProjectRights,
   postRepairProjectMember,
   postRepairProjectProgressLinkRevoke,
   postRepairProjectProgressLinkSend,
 } from "@/lib/repair-projects/api";
+import type { PatchRepairProjectRightsBody } from "@/lib/repair-projects/lifecycle-types";
 import { RepairProjectLifecycleJournalPanel } from "@/components/repair-projects/lifecycle/RepairProjectLifecycleJournalPanel";
 import { RepairProjectLifecycleRightsPanel } from "@/components/repair-projects/lifecycle/RepairProjectLifecycleRightsPanel";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
@@ -164,6 +166,23 @@ export function RepairProjectDetailTeamTab({
   const [busy, setBusy] = useState(false);
 
   const canManage = viewer.isLead && r.state !== "done";
+
+  const patchRightsAndRefresh = useCallback(
+    async (body: PatchRepairProjectRightsBody, sayMessage: string) => {
+      setBusy(true);
+      try {
+        await patchRepairProjectRights(projectId, body);
+        const next = await fetchRepairProjectDetail(projectId);
+        onDetailChange(next);
+        onSay(sayMessage);
+      } catch {
+        onSay("Не удалось изменить права.");
+      } finally {
+        setBusy(false);
+      }
+    },
+    [onDetailChange, onSay, projectId],
+  );
 
   const workerLinkUi = useRepairProjectWorkerLinkDialog({
     projectId,
@@ -409,67 +428,34 @@ export function RepairProjectDetailTeamTab({
             teamRights={teamRights}
             busy={busy}
             onToggleDownload={() => {
-              void (async () => {
-                setBusy(true);
-                try {
-                  const next = await patchRepairProjectRights(projectId, {
-                    downloadForWorkers: !r.downloadForWorkers,
-                  });
-                  onDetailChange(next);
-                  onSay(
-                    next.r.downloadForWorkers
-                      ? "Исполнители могут скачивать версию «Для заказчика»."
-                      : "Скачивание для исполнителей отключено.",
-                  );
-                } catch {
-                  onSay("Не удалось изменить права.");
-                } finally {
-                  setBusy(false);
-                }
-              })();
+              const nextVal = !r.downloadForWorkers;
+              void patchRightsAndRefresh(
+                { downloadForWorkers: nextVal },
+                nextVal
+                  ? "Исполнители могут скачивать версию «Для заказчика»."
+                  : "Скачивание для исполнителей отключено.",
+              );
             }}
             onToggleTeamView={() => {
-              void (async () => {
-                setBusy(true);
-                try {
-                  const nextView = !teamRights.view;
-                  const next = await patchRepairProjectRights(projectId, {
-                    leadSeesTeamWork: nextView,
-                    ...(nextView ? {} : { leadEditsTeamWork: false }),
-                  });
-                  onDetailChange(next);
-                  onSay(
-                    nextView
-                      ? "Вы снова видите работу исполнителей."
-                      : "Просмотр работы исполнителей отключён.",
-                  );
-                } catch {
-                  onSay("Не удалось изменить права.");
-                } finally {
-                  setBusy(false);
-                }
-              })();
+              const nextView = !teamRights.view;
+              void patchRightsAndRefresh(
+                {
+                  leadSeesTeamWork: nextView,
+                  ...(nextView ? {} : { leadEditsTeamWork: false }),
+                },
+                nextView
+                  ? "Вы снова видите работу исполнителей."
+                  : "Просмотр работы исполнителей отключён.",
+              );
             }}
             onToggleTeamEdit={() => {
-              void (async () => {
-                setBusy(true);
-                try {
-                  const nextEdit = !teamRights.edit;
-                  const next = await patchRepairProjectRights(projectId, {
-                    leadEditsTeamWork: nextEdit,
-                  });
-                  onDetailChange(next);
-                  onSay(
-                    nextEdit
-                      ? "Теперь вы можете менять этапы исполнителей. О каждом изменении они получат уведомление."
-                      : "Этапы исполнителей снова открываются только для просмотра.",
-                  );
-                } catch {
-                  onSay("Не удалось изменить права.");
-                } finally {
-                  setBusy(false);
-                }
-              })();
+              const nextEdit = !teamRights.edit;
+              void patchRightsAndRefresh(
+                { leadEditsTeamWork: nextEdit },
+                nextEdit
+                  ? "Теперь вы можете менять этапы исполнителей. О каждом изменении они получат уведомление."
+                  : "Этапы исполнителей снова открываются только для просмотра.",
+              );
             }}
           />
           <RepairProjectLifecycleJournalPanel projectId={projectId} />

@@ -4,6 +4,7 @@ import {
   assertRepairProjectBulkResponse,
   assertRepairProjectEventsResponse,
   assertRepairProjectLifecycleFields,
+  assertRepairProjectRightsPatchResponse,
 } from "@/lib/repair-projects/lifecycle-contract";
 
 describe("lifecycle contract", () => {
@@ -25,6 +26,18 @@ describe("lifecycle contract", () => {
     const body = { done: ["a"], skipped: [{ id: "b", reason: "not_lead" }] };
     assertRepairProjectBulkResponse(body);
     expect(body.done).toEqual(["a"]);
+  });
+
+  it("asserts rights patch response", () => {
+    const body = {
+      ok: true,
+      downloadForWorkers: true,
+      leadSeesTeamWork: true,
+      leadEditsTeamWork: false,
+    };
+    assertRepairProjectRightsPatchResponse(body);
+    expect(body.leadEditsTeamWork).toBe(false);
+    expect(() => assertRepairProjectRightsPatchResponse({ ok: true })).toThrow();
   });
 
   it("asserts events list", () => {

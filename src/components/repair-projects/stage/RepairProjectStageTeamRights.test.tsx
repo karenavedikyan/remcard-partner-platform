@@ -13,10 +13,14 @@ import {
 import { patchRepairProjectTask } from "@/lib/repair-projects/api";
 import "@/components/repair-projects/repair-projects.global.css";
 
-const replace = vi.fn();
+let stageSearchParams = new URLSearchParams("tab=tasks");
+const replace = vi.fn((href: string) => {
+  const q = href.indexOf("?");
+  if (q >= 0) stageSearchParams = new URLSearchParams(href.slice(q + 1));
+});
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, push: vi.fn() }),
-  useSearchParams: () => new URLSearchParams("tab=tasks"),
+  useSearchParams: () => stageSearchParams,
 }));
 
 const fetchRepairProjectWizardDraft = vi.fn();
@@ -26,6 +30,7 @@ vi.mock("@/lib/repair-projects/draft-api", () => ({
 
 const fetchRepairProjectDetail = vi.fn();
 const fetchNavigatorRef = vi.fn();
+const fetchRepairProjectStagePurchases = vi.fn();
 
 vi.mock("@/lib/repair-projects/api", async (importOriginal) => {
   const mod = await importOriginal<typeof import("@/lib/repair-projects/api")>();
@@ -33,6 +38,8 @@ vi.mock("@/lib/repair-projects/api", async (importOriginal) => {
     ...mod,
     fetchRepairProjectDetail: (...args: unknown[]) => fetchRepairProjectDetail(...args),
     fetchNavigatorRef: (...args: unknown[]) => fetchNavigatorRef(...args),
+    fetchRepairProjectStagePurchases: (...args: unknown[]) =>
+      fetchRepairProjectStagePurchases(...args),
     patchRepairProjectTask: vi.fn(),
     postRepairProjectTask: vi.fn(),
     deleteRepairProjectTask: vi.fn(),
@@ -45,11 +52,82 @@ vi.mock("@/lib/repair-projects/api", async (importOriginal) => {
 describe("RepairProjectStageWorkspace team stage rights", () => {
   beforeEach(() => {
     window.scrollTo = vi.fn() as typeof window.scrollTo;
+    stageSearchParams = new URLSearchParams("tab=tasks");
     replace.mockReset();
+    replace.mockImplementation((href: string) => {
+      const q = href.indexOf("?");
+      if (q >= 0) stageSearchParams = new URLSearchParams(href.slice(q + 1));
+    });
     fetchRepairProjectDetail.mockReset();
     fetchNavigatorRef.mockReset();
+    fetchRepairProjectStagePurchases.mockReset();
     vi.mocked(patchRepairProjectTask).mockReset();
     fetchNavigatorRef.mockResolvedValue(NAVIGATOR_FIXTURE_FOREIGN_STAGE);
+  });
+
+  const foreignViewWithStep = () => {
+    const navigator = {
+      ...NAVIGATOR_FIXTURE_FOREIGN_STAGE,
+      stages: [
+        {
+          ...NAVIGATOR_FIXTURE_FOREIGN_STAGE.stages[0]!,
+          works: [{ id: "plaster", name: "Штукатурка", calc: [] }],
+          steps: [{ id: "L2-pl", title: "Подготовка поверхности", duration: "1" }],
+        },
+      ],
+    };
+    const stage = {
+      ...DETAIL_FIXTURE_FOREIGN_VIEW.r.stages[0]!,
+      tasks: DETAIL_FIXTURE_FOREIGN_VIEW.r.stages[0]!.tasks.map((t, i) =>
+        i === 0 ? { ...t, stepId: "L2-pl", nestedSubStageId: null } : t,
+      ),
+    };
+    fetchNavigatorRef.mockResolvedValue(navigator);
+    fetchRepairProjectDetail.mockResolvedValue({
+      ...DETAIL_FIXTURE_FOREIGN_VIEW,
+      r: { ...DETAIL_FIXTURE_FOREIGN_VIEW.r, stages: [stage] },
+    });
+    return navigator;
+  };
+
+  it("view mode: hides step photo add inside rt-viewonly on tasks tab", async () => {
+    const user = userEvent.setup();
+    foreignViewWithStep();
+    render(
+      <RepairProjectStageWorkspace
+        projectId={DETAIL_FIXTURE_FOREIGN_VIEW.r.id}
+        stageL1Id="L1-8"
+      />,
+    );
+    await screen.findByTestId("rt-stage-workspace");
+    await user.click(screen.getByText("Подготовка поверхности"));
+    expect(screen.getByTestId("rt-viewonly")).toBeInTheDocument();
+    expect(screen.queryByTestId("rt-step-photo-add")).not.toBeInTheDocument();
+  });
+
+  it("view mode: hides purchase actions inside rt-viewonly on buy tab", async () => {
+    stageSearchParams = new URLSearchParams("tab=buy");
+    foreignViewWithStep();
+    fetchRepairProjectStagePurchases.mockResolvedValue({
+      purchases: {
+        items: [],
+        summary: { total: 0, bought: 0, todo: 0, calcMaterialSum: 0 },
+        locked: false,
+        memo: [{ id: "memo-1", name: "Мешки", unit: "шт", hint: null, inList: false }],
+      },
+      materialRequest: null,
+    });
+    render(
+      <RepairProjectStageWorkspace
+        projectId={DETAIL_FIXTURE_FOREIGN_VIEW.r.id}
+        stageL1Id="L1-8"
+      />,
+    );
+    await screen.findByTestId("rt-stage-workspace");
+    await waitFor(() => expect(fetchRepairProjectStagePurchases).toHaveBeenCalled());
+    expect(screen.getByTestId("rt-viewonly")).toBeInTheDocument();
+    expect(screen.queryByTestId("rt-buy-memo-add")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("rt-buy-catalog")).not.toBeInTheDocument();
   });
 
   it("view mode: band, blocked interaction message, no patch on task click", async () => {

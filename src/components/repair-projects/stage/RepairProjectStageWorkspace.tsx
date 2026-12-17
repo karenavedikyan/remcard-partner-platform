@@ -629,6 +629,7 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
           projectId={projectId}
           stage={stage}
           viewer={data.viewer}
+          hideActions={viewOnly}
           onSay={say}
           onOpenRequest={(view) =>
             router.push(
@@ -653,7 +654,7 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
             if (foreign && viewOnly) {
               return (
                 <RtViewOnlyGuard onBlocked={(message) => say(message)}>
-                  <div className="rt-ownscope">{tabsAndPanels}</div>
+                  <div className="rt-ownscope is-viewonly">{tabsAndPanels}</div>
                 </RtViewOnlyGuard>
               );
             }

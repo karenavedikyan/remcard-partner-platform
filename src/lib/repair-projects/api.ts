@@ -94,6 +94,7 @@ import type {
 import {
   assertRepairProjectBulkResponse,
   assertRepairProjectEventsResponse,
+  assertRepairProjectRightsPatchResponse,
 } from "@/lib/repair-projects/lifecycle-contract";
 import type {
   PatchRepairProjectRightsBody,
@@ -103,6 +104,7 @@ import type {
   RepairProjectBulkAction,
   RepairProjectLifecycleOkResponse,
   RepairProjectListScope,
+  RepairProjectRightsPatchResponse,
 } from "@/lib/repair-projects/lifecycle-types";
 import { mapRepairProjectPeopleResponse } from "@/lib/repair-projects/people-contract";
 import type { RepairProjectPeopleResponse } from "@/lib/repair-projects/people-types";
@@ -219,11 +221,13 @@ export async function postRepairProjectsBulk(body: {
 export async function patchRepairProjectRights(
   projectId: string,
   body: PatchRepairProjectRightsBody,
-): Promise<RepairProjectDetailResponse> {
-  return remcardFetch<RepairProjectDetailResponse>(`${repairProjectIdPath(projectId)}/rights`, {
+): Promise<RepairProjectRightsPatchResponse> {
+  const payload = await remcardFetch<unknown>(`${repairProjectIdPath(projectId)}/rights`, {
     method: "PATCH",
     body,
   });
+  assertRepairProjectRightsPatchResponse(payload);
+  return payload;
 }
 
 export async function fetchRepairProjectEvents(projectId: string): Promise<RepairProjectEventDto[]> {
