@@ -41,32 +41,40 @@ export function leadMoneyStatCards(money: RepairProjectMoneyResponse): MoneyStat
   return cards;
 }
 
-export function executorMoneyStatCards(money: RepairProjectMoneyResponse): MoneyStatCard[] {
+export function executorMoneyStatCards(
+  money: RepairProjectMoneyResponse,
+  options?: { hideAssignedPay?: boolean },
+): MoneyStatCard[] {
   const s = money.summary;
-  return [
+  const cards: MoneyStatCard[] = [
     {
       label: s.planLabel,
       value: s.plan != null ? formatRub(s.plan) : "—",
       hint: "по моей части",
     },
-    {
-      label: "Назначено мне",
-      value: s.myAssigned != null ? formatRub(s.myAssigned) : "—",
-      hint: s.myAssigned ? undefined : "сумму вносит ведущий",
-    },
-    {
-      label: "Получено мной",
-      value: formatRub(s.myPaid ?? 0),
-      hint:
-        s.myRemainder != null && s.myAssigned != null
-          ? `осталось ${formatRub(s.myRemainder)}`
-          : undefined,
-    },
-    {
-      label: "Мои расходы",
-      value: formatRub(s.spent),
-    },
   ];
+  if (!options?.hideAssignedPay) {
+    cards.push(
+      {
+        label: "Назначено мне",
+        value: s.myAssigned != null ? formatRub(s.myAssigned) : "—",
+        hint: s.myAssigned ? undefined : "сумму вносит ведущий",
+      },
+      {
+        label: "Получено мной",
+        value: formatRub(s.myPaid ?? 0),
+        hint:
+          s.myRemainder != null && s.myAssigned != null
+            ? `осталось ${formatRub(s.myRemainder)}`
+            : undefined,
+      },
+    );
+  }
+  cards.push({
+    label: "Мои расходы",
+    value: formatRub(s.spent),
+  });
+  return cards;
 }
 
 export function myPayStatusLabel(assigned: number, paid: number): string {

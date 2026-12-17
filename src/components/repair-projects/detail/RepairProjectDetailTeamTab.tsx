@@ -9,12 +9,14 @@ import { RtLoadBar } from "@/components/repair-projects/RtLoadBar";
 import { RtPill } from "@/components/repair-projects/RtPill";
 import { RepairProjectAddMemberDialog } from "@/components/repair-projects/team/RepairProjectAddMemberDialog";
 import { RepairProjectAssignDialog } from "@/components/repair-projects/team/RepairProjectAssignDialog";
+import { RepairProjectMemberSeesDialog } from "@/components/repair-projects/team/RepairProjectMemberSeesDialog";
 import { RepairProjectCustomerLinkDialog } from "@/components/repair-projects/customer/RepairProjectCustomerLinkDialog";
 import { useRepairProjectWorkerLinkDialog } from "@/components/repair-projects/worker/useRepairProjectWorkerLinkDialog";
 import { repairProjectPublicUrl } from "@/lib/repair-projects/customer-public-ui";
 import {
   fetchRepairProjectDetail,
   mergeProgressLinkIntoDetail,
+  patchRepairProjectMemberSees,
   patchRepairProjectRights,
   postRepairProjectMember,
   postRepairProjectProgressLinkRevoke,
@@ -52,6 +54,8 @@ import {
 import { navigatorStageIcon } from "@/lib/repair-projects/project-route-logic";
 import { repairProjectPersonPath, repairProjectStagePath } from "@/lib/repair-projects/routes";
 import { resolvedTeamRights } from "@/lib/repair-projects/team-rights-logic";
+import { seesOfMember, seesText, viewerSeesCustomer } from "@/lib/repair-projects/sees-logic";
+import type { RepairProjectMemberSees } from "@/lib/repair-projects/team-types";
 
 type Props = {
   projectId: string;
@@ -163,9 +167,15 @@ export function RepairProjectDetailTeamTab({
   const [assignMemberId, setAssignMemberId] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [seesMemberId, setSeesMemberId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const canManage = viewer.isLead && r.state !== "done";
+  const seesMember =
+    seesMemberId != null
+      ? teamMembers.find((m) => m.id === seesMemberId) ?? null
+      : null;
+  const showCustomer = viewerSeesCustomer(viewer.isLead, viewer.sees);
 
   const patchRightsAndRefresh = useCallback(
     async (body: PatchRepairProjectRightsBody, sayMessage: string) => {
@@ -236,6 +246,21 @@ export function RepairProjectDetailTeamTab({
       ? repairProjectPublicUrl(link.publicToken)
       : "";
 
+  const saveMemberSees = async (memberId: string, sees: RepairProjectMemberSees) => {
+    const name = teamMembers.find((m) => m.id === memberId)?.name ?? "Исполнитель";
+    setBusy(true);
+    try {
+      const next = await patchRepairProjectMemberSees(projectId, memberId, { sees });
+      onDetailChange(next);
+      setSeesMemberId(null);
+      onSay(`${name}: ${seesText(sees).toLowerCase()}.`);
+    } catch {
+      onSay("Не удалось сохранить доступ.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const ensureCustomerLink = async (): Promise<string | null> => {
     try {
       const sent = await postRepairProjectProgressLinkSend(projectId);
@@ -250,6 +275,12 @@ export function RepairProjectDetailTeamTab({
 
   return (
     <>
+      {!showCustomer ? (
+        <section className="panel stack" data-testid="rt-cust-closed">
+          <h3>Заказчик</h3>
+          <p className="muted">Данные заказчика ведущий вам не открыл.</p>
+        </section>
+      ) : (
       <section className="panel stack">
         <div className="row between">
           <h3>Заказчик</h3>
@@ -329,6 +360,7 @@ export function RepairProjectDetailTeamTab({
           </small>
         ) : null}
       </section>
+      )}
 
       <section className="panel stack">
         <div className="row between">
@@ -361,6 +393,12 @@ export function RepairProjectDetailTeamTab({
                   {row.roleLine ? " · " : ""}
                   {row.partLine}
                 </small>
+                {canManage && row.canReassign && row.memberId ? (() => {
+                  const tm = teamMembers.find((m) => m.id === row.memberId);
+                  return tm ? (
+                    <small data-testid="rt-exec-sees">{seesText(seesOfMember(tm))}</small>
+                  ) : null;
+                })() : null}
               </div>
               <RtPill tone={accessPillTone(row.access)}>{row.accessLabel}</RtPill>
               {row.workerLink?.readyAt ? (
@@ -380,15 +418,24 @@ export function RepairProjectDetailTeamTab({
                 </RtButton>
               ) : null}
               {canManage && row.canReassign && row.memberId ? (
-                <RtButton
-                  className="rt-btn-sm"
-                  onClick={() => {
-                    setAssignMemberId(row.memberId);
-                    setAssignOpen(true);
-                  }}
-                >
-                  Сменить
-                </RtButton>
+                <>
+                  <RtButton
+                    className="rt-btn-sm"
+                    onClick={() => {
+                      setAssignMemberId(row.memberId);
+                      setAssignOpen(true);
+                    }}
+                  >
+                    Сменить
+                  </RtButton>
+                  <RtButton
+                    className="rt-btn-sm"
+                    data-testid="rt-exec-sees-btn"
+                    onClick={() => setSeesMemberId(row.memberId)}
+                  >
+                    Доступ
+                  </RtButton>
+                </>
               ) : null}
               {showLoad ? (
                 <TeamMemberLoadBlock
@@ -521,6 +568,14 @@ export function RepairProjectDetailTeamTab({
         onClose={() => setShareOpen(false)}
         onEnsureUrl={ensureCustomerLink}
         onCopied={() => onSay("Ссылка скопирована.")}
+      />
+
+      <RepairProjectMemberSeesDialog
+        open={seesMemberId != null}
+        member={seesMember}
+        busy={busy}
+        onClose={() => setSeesMemberId(null)}
+        onSave={saveMemberSees}
       />
 
       {workerLinkUi.dialog}

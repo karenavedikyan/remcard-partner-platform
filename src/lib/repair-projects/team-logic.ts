@@ -9,6 +9,7 @@ import { parseMoneyInput } from "@/lib/repair-projects/money-logic";
 import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 import type {
   PostRepairProjectAssignBody,
+  RepairProjectMemberSees,
   RepairProjectTaskBoardRow,
   RepairProjectTeamMemberRow,
   TasksBoardScope,
@@ -55,6 +56,7 @@ export type TeamExecutorRow = {
   isViewer: boolean;
   canReassign: boolean;
   workerLink: RepairProjectTeamMemberRow["workerLink"];
+  sees: RepairProjectTeamMemberRow["sees"];
 };
 
 export function teamExecutorRows(
@@ -83,6 +85,7 @@ export function teamExecutorRows(
       isViewer: true,
       canReassign: false,
       workerLink: null,
+      sees: null,
     });
     for (const m of executors) {
       rows.push({
@@ -97,6 +100,7 @@ export function teamExecutorRows(
         isViewer: m.id === viewer.memberId,
         canReassign: true,
         workerLink: m.workerLink ?? null,
+        sees: m.sees ?? null,
       });
     }
     return rows;
@@ -115,6 +119,7 @@ export function teamExecutorRows(
       isViewer: false,
       canReassign: false,
       workerLink: null,
+      sees: null,
     },
     {
       key: viewerRow?.id ?? "self",
@@ -128,6 +133,7 @@ export function teamExecutorRows(
       isViewer: true,
       canReassign: false,
       workerLink: viewerRow?.workerLink ?? null,
+      sees: null,
     },
   ];
 }
@@ -181,6 +187,7 @@ export function buildAssignRequestBody(input: {
     | { kind: "link"; displayName: string };
   dueDate: string;
   fundSum?: string;
+  sees?: RepairProjectMemberSees | null;
 }): PostRepairProjectAssignBody {
   const body: PostRepairProjectAssignBody = {
     stageId: input.stageRowId,
@@ -205,6 +212,7 @@ export function buildAssignRequestBody(input: {
   if (input.target.kind === "member") body.memberId = input.target.memberId;
   else if (input.target.kind === "partner") body.partnerPublicId = input.target.partnerPublicId;
   else body.linkMaster = { displayName: input.target.displayName.trim() };
+  if (input.sees) body.sees = input.sees;
   return body;
 }
 

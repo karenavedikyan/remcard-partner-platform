@@ -23,6 +23,7 @@ import {
   moneyCanMutate,
   myPayStatusLabel,
 } from "@/lib/repair-projects/money-logic";
+import { viewerSeesAmount } from "@/lib/repair-projects/sees-logic";
 import type { RepairProjectMoneyResponse } from "@/lib/repair-projects/money-types";
 
 type Props = {
@@ -77,7 +78,10 @@ export function RepairProjectDetailMoneyTab({ projectId, detail, onSay, reloadKe
   }
   if (!money) return null;
 
-  const stats = isLead ? leadMoneyStatCards(money) : executorMoneyStatCards(money);
+  const executorSeesAmount = viewerSeesAmount(isLead, detail.viewer.sees);
+  const stats = isLead
+    ? leadMoneyStatCards(money)
+    : executorMoneyStatCards(money, { hideAssignedPay: !executorSeesAmount });
 
   return (
     <div className="stack rt-tabbody" data-testid="rt-tab-body-money">
@@ -85,6 +89,12 @@ export function RepairProjectDetailMoneyTab({ projectId, detail, onSay, reloadKe
 
       {!isLead ? (
         <>
+          {!executorSeesAmount ? (
+            <section className="panel stack" data-testid="rt-pay-closed">
+              <h3>Моя оплата</h3>
+              <p className="muted">Сумму за работу ведущий вам не открыл.</p>
+            </section>
+          ) : (
           <section className="panel stack">
             <h3>Моя оплата</h3>
             {(money.myPay?.rows ?? []).length ? (
@@ -110,6 +120,7 @@ export function RepairProjectDetailMoneyTab({ projectId, detail, onSay, reloadKe
               оплаты заказчика вам не показываются.
             </small>
           </section>
+          )}
           <section className="panel stack">
             <h3>Мои расходы</h3>
             {money.expenses.length ? (

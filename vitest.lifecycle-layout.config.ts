@@ -12,6 +12,7 @@ export default defineConfig({
   test: {
     include: [
       "src/lib/repair-projects/lifecycle-layout.e2e.test.ts",
+      "src/lib/repair-projects/member-sees-layout.e2e.test.ts",
       "src/lib/repair-projects/ownership-layout.e2e.test.ts",
       "src/lib/repair-projects/team-stage-rights-layout.e2e.test.ts",
       "src/lib/repair-projects/people-layout.e2e.test.ts",

@@ -52,6 +52,20 @@ describe("team-logic", () => {
     expect(body.dueDate).toBe("2026-12-15");
   });
 
+  it("includes sees when provided", () => {
+    const body = buildAssignRequestBody({
+      stageRowId: "st-1",
+      workKey: "*",
+      checkedTaskIds: ["t1"],
+      allOpenInScope: ["t1"],
+      target: { kind: "link", displayName: "Сергей" },
+      dueDate: "",
+      sees: { customer: false, amount: false },
+    });
+    expect(body.sees).toEqual({ customer: false, amount: false });
+    expect(body.linkMaster).toEqual({ displayName: "Сергей" });
+  });
+
   it("includes fundSum when provided", () => {
     const body = buildAssignRequestBody({
       stageRowId: "st-1",

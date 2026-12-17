@@ -9,6 +9,7 @@ import {
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
 import {
   fetchRepairProjectDetail,
+  patchRepairProjectMemberSees,
   patchRepairProjectRights,
 } from "@/lib/repair-projects/api";
 import "@/components/repair-projects/repair-projects.global.css";
@@ -26,6 +27,7 @@ vi.mock("@/lib/repair-projects/api", async (importOriginal) => {
     postRepairProjectProgressLinkSend: vi.fn(),
     postRepairProjectProgressLinkRevoke: vi.fn(),
     patchRepairProjectRights: vi.fn(),
+    patchRepairProjectMemberSees: vi.fn(),
     fetchRepairProjectDetail: vi.fn(),
   };
 });
@@ -75,6 +77,7 @@ function teamLoadDetail(
             access: "in_remcard",
             accessLabel: "В RemCard",
             personKey: execPersonKey,
+            sees: { customer: true, amount: true },
           },
         ],
         customer: { title: null, know: "peers" },
@@ -104,6 +107,7 @@ function teamLoadDetail(
             access: "in_remcard",
             accessLabel: "В RemCard",
             personKey: execPersonKey,
+            sees: { customer: true, amount: true },
           },
         ],
       },
@@ -317,6 +321,71 @@ describe("RepairProjectDetailTeamTab load", () => {
     expect(screen.getAllByTestId("rt-exec")).toHaveLength(2);
     expect(screen.getAllByTestId("rt-exec-load")).toHaveLength(1);
     expect(screen.queryByTestId("rt-exec-all")).toBeNull();
+  });
+
+  it("shows sees line and opens access dialog for lead", async () => {
+    const user = userEvent.setup();
+    const onDetailChange = vi.fn();
+    const detail = teamLoadDetail(DETAIL_FIXTURE_ACTIVE.viewer);
+    const after = {
+      ...detail,
+      r: {
+        ...detail.r,
+        team: {
+          ...detail.r.team!,
+          members: detail.r.team!.members.map((m) =>
+            m.id === execId ? { ...m, sees: { customer: false, amount: true } } : m,
+          ),
+          executors: detail.r.team!.executors.map((m) =>
+            m.id === execId ? { ...m, sees: { customer: false, amount: true } } : m,
+          ),
+        },
+      },
+    };
+    vi.mocked(patchRepairProjectMemberSees).mockResolvedValue(after);
+    render(
+      <RepairProjectDetailTeamTab
+        projectId="pr-team"
+        detail={detail}
+        navigator={NAVIGATOR_FIXTURE_APP_B}
+        onDetailChange={onDetailChange}
+        onSay={() => {}}
+      />,
+    );
+    const execRow = screen.getAllByTestId("rt-exec")[1]!;
+    expect(within(execRow).getByTestId("rt-exec-sees")).toHaveTextContent("Видит заказчика и сумму");
+    expect(within(execRow).queryByTestId("rt-exec-sees-btn")).toBeTruthy();
+    await user.click(within(execRow).getByTestId("rt-exec-sees-btn"));
+    expect(screen.getByTestId("rt-sees-form")).toBeInTheDocument();
+    await user.click(screen.getByTestId("rt-sees-save"));
+    await waitFor(() =>
+      expect(patchRepairProjectMemberSees).toHaveBeenCalledWith("pr-team", execId, {
+        sees: { customer: true, amount: true },
+      }),
+    );
+  });
+
+  it("shows rt-cust-closed for executor without customer sees", () => {
+    render(
+      <RepairProjectDetailTeamTab
+        projectId="pr-team"
+        detail={{
+          ...teamLoadDetail({
+            userId: "exec-user",
+            memberId: execId,
+            role: "executor",
+            isLead: false,
+            sees: { customer: false, amount: true },
+          }),
+        }}
+        navigator={NAVIGATOR_FIXTURE_APP_B}
+        onDetailChange={() => {}}
+        onSay={() => {}}
+      />,
+    );
+    expect(screen.getByTestId("rt-cust-closed")).toHaveTextContent(
+      "Данные заказчика ведущий вам не открыл.",
+    );
   });
 
   it("opens stage page when clicking exec stage chip", async () => {
