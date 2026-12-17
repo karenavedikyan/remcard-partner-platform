@@ -1,12 +1,16 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, beforeEach } from "vitest";
 import { RepairProjectDetailTeamTab } from "@/components/repair-projects/detail/RepairProjectDetailTeamTab";
 import {
   DETAIL_FIXTURE_ACTIVE,
   NAVIGATOR_FIXTURE_APP_B,
 } from "@/lib/repair-projects/detail-fixtures";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
+import {
+  fetchRepairProjectDetail,
+  patchRepairProjectRights,
+} from "@/lib/repair-projects/api";
 import "@/components/repair-projects/repair-projects.global.css";
 
 vi.mock("next/navigation", () => ({
@@ -22,6 +26,7 @@ vi.mock("@/lib/repair-projects/api", async (importOriginal) => {
     postRepairProjectProgressLinkSend: vi.fn(),
     postRepairProjectProgressLinkRevoke: vi.fn(),
     patchRepairProjectRights: vi.fn(),
+    fetchRepairProjectDetail: vi.fn(),
   };
 });
 
@@ -166,6 +171,107 @@ function teamLoadDetail(
     },
   };
 }
+
+function leadRightsDetail(
+  patch: Partial<RepairProjectDetailResponse["r"]> = {},
+): RepairProjectDetailResponse {
+  return {
+    viewer: DETAIL_FIXTURE_ACTIVE.viewer,
+    r: {
+      ...DETAIL_FIXTURE_ACTIVE.r,
+      state: "active",
+      downloadForWorkers: false,
+      teamRights: { view: true, edit: false },
+      ...patch,
+    },
+  };
+}
+
+const rightsPatchOk = {
+  ok: true as const,
+  downloadForWorkers: false,
+  leadSeesTeamWork: true,
+  leadEditsTeamWork: false,
+};
+
+describe("RepairProjectDetailTeamTab rights", () => {
+  beforeEach(() => {
+    vi.mocked(patchRepairProjectRights).mockReset();
+    vi.mocked(fetchRepairProjectDetail).mockReset();
+  });
+
+  it.each([
+    {
+      name: "download",
+      button: () => screen.getByRole("button", { name: "Разрешить" }),
+      patchBody: { downloadForWorkers: true },
+      patchOk: { ...rightsPatchOk, downloadForWorkers: true },
+      afterDetail: leadRightsDetail({ downloadForWorkers: true }),
+      say: "Исполнители могут скачивать версию «Для заказчика».",
+      assertUi: () =>
+        expect(within(screen.getByTestId("rt-dl-allow")).getByText("Разрешено")).toBeInTheDocument(),
+    },
+    {
+      name: "team edit",
+      button: () => screen.getByTestId("rt-team-edit-toggle"),
+      patchBody: { leadEditsTeamWork: true },
+      patchOk: { ...rightsPatchOk, leadEditsTeamWork: true },
+      afterDetail: leadRightsDetail({ teamRights: { view: true, edit: true } }),
+      say: "Теперь вы можете менять этапы исполнителей. О каждом изменении они получат уведомление.",
+      assertUi: () =>
+        expect(within(screen.getByTestId("rt-team-edit")).getByText("Включено")).toBeInTheDocument(),
+    },
+    {
+      name: "team view off",
+      button: () => screen.getByTestId("rt-team-view-toggle"),
+      patchBody: { leadSeesTeamWork: false, leadEditsTeamWork: false },
+      patchOk: {
+        ...rightsPatchOk,
+        leadSeesTeamWork: false,
+        leadEditsTeamWork: false,
+      },
+      afterDetail: leadRightsDetail({
+        teamRights: { view: false, edit: false },
+      }),
+      say: "Просмотр работы исполнителей отключён.",
+      assertUi: () =>
+        expect(within(screen.getByTestId("rt-team-view")).getByText("Отключено")).toBeInTheDocument(),
+    },
+  ])(
+    "toggles $name from backend rights response without client exception",
+    async ({ button, patchBody, patchOk, afterDetail, say, assertUi }) => {
+      const user = userEvent.setup();
+      const onDetailChange = vi.fn();
+      const onSay = vi.fn();
+      vi.mocked(patchRepairProjectRights).mockResolvedValue(patchOk);
+      vi.mocked(fetchRepairProjectDetail).mockResolvedValue(afterDetail);
+      const { rerender } = render(
+        <RepairProjectDetailTeamTab
+          projectId="pr-rights"
+          detail={leadRightsDetail()}
+          navigator={NAVIGATOR_FIXTURE_APP_B}
+          onDetailChange={onDetailChange}
+          onSay={onSay}
+        />,
+      );
+      await user.click(button());
+      await waitFor(() => expect(patchRepairProjectRights).toHaveBeenCalledWith("pr-rights", patchBody));
+      await waitFor(() => expect(fetchRepairProjectDetail).toHaveBeenCalledWith("pr-rights"));
+      await waitFor(() => expect(onDetailChange).toHaveBeenCalledWith(afterDetail));
+      await waitFor(() => expect(onSay).toHaveBeenCalledWith(say));
+      rerender(
+        <RepairProjectDetailTeamTab
+          projectId="pr-rights"
+          detail={afterDetail}
+          navigator={NAVIGATOR_FIXTURE_APP_B}
+          onDetailChange={onDetailChange}
+          onSay={onSay}
+        />,
+      );
+      assertUi();
+    },
+  );
+});
 
 describe("RepairProjectDetailTeamTab load", () => {
   it("shows load for every executor row when viewer is lead", () => {

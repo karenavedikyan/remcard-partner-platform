@@ -11,6 +11,7 @@ import {
   postRepairProjectImport,
   postRepairProjectTransfer,
   fetchRepairProjectIncomingTransfers,
+  patchRepairProjectRights,
 } from "@/lib/repair-projects/api";
 
 const remcardFetch = vi.fn();
@@ -94,6 +95,27 @@ describe("lifecycle api client", () => {
     expect(remcardFetch).toHaveBeenCalledWith("/api/pro/repair-projects/p1/transfer", {
       method: "POST",
       body: { to: "link" },
+    });
+  });
+
+  it("patch rights validates M8 response shape", async () => {
+    remcardFetch.mockResolvedValue({
+      ok: true,
+      downloadForWorkers: false,
+      leadSeesTeamWork: true,
+      leadEditsTeamWork: true,
+    });
+    await expect(
+      patchRepairProjectRights("p1", { leadEditsTeamWork: true }),
+    ).resolves.toEqual({
+      ok: true,
+      downloadForWorkers: false,
+      leadSeesTeamWork: true,
+      leadEditsTeamWork: true,
+    });
+    expect(remcardFetch).toHaveBeenCalledWith("/api/pro/repair-projects/p1/rights", {
+      method: "PATCH",
+      body: { leadEditsTeamWork: true },
     });
   });
 
