@@ -677,13 +677,17 @@ export async function postRepairEstimate(
 export async function createRepairProject(
   body: CreateRepairProjectBody,
 ): Promise<CreateRepairProjectResponse> {
-  const wire = await remcardFetch<{ r: { id: string; name?: string } }>("/api/pro/repair-projects", {
+  const wire = await remcardFetch<{
+    r: { id: string; name?: string };
+    handout?: CreateRepairProjectResponse["handout"];
+  }>("/api/pro/repair-projects", {
     method: "POST",
     body,
   });
   return {
     id: wire.r.id,
     name: wire.r.name ?? body.name ?? "Проект",
+    handout: wire.handout,
   };
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { Panel } from "@/components/ui/Panel";
@@ -12,6 +12,18 @@ import { WizardStepOfferWho } from "@/components/repair-projects/wizard/WizardSt
 import { WizardStepPlan } from "@/components/repair-projects/wizard/WizardStepPlan";
 import { WizardStepQuestions } from "@/components/repair-projects/wizard/WizardStepQuestions";
 import { WizardStepStages } from "@/components/repair-projects/wizard/WizardStepStages";
+import {
+  WizardWhoDialog,
+  type WizardWhoDialogTarget,
+} from "@/components/repair-projects/wizard/WizardWhoDialog";
+import { WizardHandoutDialog } from "@/components/repair-projects/wizard/WizardHandoutDialog";
+import { WizardTeamLinkPreviewDialog } from "@/components/repair-projects/wizard/WizardTeamLinkPreviewDialog";
+import type { WizardTeamPerson } from "@/lib/repair-projects/wizard-assignment-logic";
+import {
+  pruneWorkAssignees,
+  wizPartsForPerson,
+} from "@/lib/repair-projects/wizard-assignment-logic";
+import type { RepairProjectCreateHandoutRow } from "@/lib/repair-projects/wizard-types";
 import {
   fetchCalculatorRef,
   fetchNavigatorRef,
@@ -103,6 +115,14 @@ export function RepairProjectsNewWorkspace(_props: Props) {
     useState<RepairEstimateResponse | null>(null);
   const [wqAutoAfterPick, setWqAutoAfterPick] = useState(false);
   const [offerWhoOpen, setOfferWhoOpen] = useState(false);
+  const [whoDialogTarget, setWhoDialogTarget] = useState<WizardWhoDialogTarget | null>(null);
+  const [teamLinkPreview, setTeamLinkPreview] = useState<{ name: string; partsLine: string } | null>(
+    null,
+  );
+  const [handoutState, setHandoutState] = useState<{
+    rows: RepairProjectCreateHandoutRow[];
+    href: string;
+  } | null>(null);
   const estimateTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const estimateSeq = useRef(0);
   const estimateAbort = useRef<AbortController | null>(null);
@@ -116,9 +136,19 @@ export function RepairProjectsNewWorkspace(_props: Props) {
     setState((s) => ({ ...s, error: message }));
   }, []);
 
+  const router = useRouter();
   const { creating, createProject } = useRepairProjectWizardCreate({
     getState: () => stateRef.current,
     setError: setWizardError,
+    onCreateFailed: (message, focusStep3) => {
+      if (focusStep3) {
+        setState((s) => ({ ...s, step: 3, error: message }));
+        queueMicrotask(() => scrollWizardIntoView(wizardRef.current));
+      }
+    },
+    onHandout: ({ handout, href }) => {
+      setHandoutState({ rows: handout, href });
+    },
     calc,
     navigator,
     clients,
@@ -523,30 +553,52 @@ export function RepairProjectsNewWorkspace(_props: Props) {
               works={works}
               stages={stages}
               onEditAnswers={() => goToStep(1)}
+              workAssignees={state.workAssignees}
               onScopeChange={(scope) =>
-                setState((s) => ({
-                  ...s,
-                  scope,
-                  works: presetWorks({ ...s, scope }, navigator!, calc),
-                  error: "",
-                }))
+                setState((s) => {
+                  const works = presetWorks({ ...s, scope }, navigator!, calc);
+                  return {
+                    ...s,
+                    scope,
+                    works,
+                    workAssignees: pruneWorkAssignees(s.workAssignees, works),
+                    error: "",
+                  };
+                })
               }
               onKindChange={(kind) =>
-                setState((s) => ({
-                  ...s,
-                  kind,
-                  works: presetWorks({ ...s, kind }, navigator!, calc),
-                  error: "",
-                }))
+                setState((s) => {
+                  const works = presetWorks({ ...s, kind }, navigator!, calc);
+                  return {
+                    ...s,
+                    kind,
+                    works,
+                    workAssignees: pruneWorkAssignees(s.workAssignees, works),
+                    error: "",
+                  };
+                })
               }
               onToggleWork={(workId) =>
                 setState((s) => {
                   const base = new Set(s.works ?? presetWorks(s, navigator!, calc));
-                  if (base.has(workId)) base.delete(workId);
-                  else base.add(workId);
-                  return { ...s, works: base, error: "" };
+                  const workAssignees = { ...s.workAssignees };
+                  if (base.has(workId)) {
+                    base.delete(workId);
+                    delete workAssignees[workId];
+                  } else base.add(workId);
+                  return { ...s, works: base, workAssignees, error: "" };
                 })
               }
+              onOpenWhoForStage={(stageId) =>
+                setWhoDialogTarget({ mode: "stage", stageId })
+              }
+              onOpenWhoForPerson={(person: WizardTeamPerson | "new-link") =>
+                setWhoDialogTarget({
+                  mode: "person",
+                  person,
+                })
+              }
+              onOpenTeamLink={(name, partsLine) => setTeamLinkPreview({ name, partsLine })}
             />
           ) : null}
 
@@ -636,6 +688,48 @@ export function RepairProjectsNewWorkspace(_props: Props) {
           ) : null}
         </section>
       </div>
+
+      {navigator && state.step === 3 ? (
+        <WizardWhoDialog
+          open={whoDialogTarget !== null}
+          target={whoDialogTarget}
+          stages={stages}
+          works={works}
+          assignees={state.workAssignees}
+          onClose={() => setWhoDialogTarget(null)}
+          onSave={(workAssignees, opts) => {
+            setState((s) => ({ ...s, workAssignees, error: "" }));
+            if (opts?.openLinkPreview) {
+              const linkKey = `l:${opts.openLinkPreview.name.trim().toLowerCase()}`;
+              const parts = wizPartsForPerson(stages, works, workAssignees, linkKey);
+              setTeamLinkPreview({
+                name: opts.openLinkPreview.name,
+                partsLine: parts.join("; "),
+              });
+            }
+          }}
+        />
+      ) : null}
+
+      <WizardTeamLinkPreviewDialog
+        open={teamLinkPreview !== null}
+        name={teamLinkPreview?.name ?? ""}
+        partsLine={teamLinkPreview?.partsLine ?? ""}
+        onClose={() => setTeamLinkPreview(null)}
+      />
+
+      {navigator && handoutState ? (
+        <WizardHandoutDialog
+          open
+          handout={handoutState.rows}
+          navigator={navigator}
+          onDone={() => {
+            const href = handoutState.href;
+            setHandoutState(null);
+            router.push(href);
+          }}
+        />
+      ) : null}
     </>
   );
 }

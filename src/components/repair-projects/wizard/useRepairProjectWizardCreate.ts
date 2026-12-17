@@ -7,6 +7,7 @@ import {
   type WizardCreateDestination,
   type WizardCreateOptions,
 } from "@/lib/repair-projects/wizard-create-flow";
+import type { RepairProjectCreateHandoutRow } from "@/lib/repair-projects/wizard-types";
 import type {
   RepairCalculatorRef,
   RepairNavigatorRef,
@@ -17,6 +18,12 @@ import type {
 type Options = {
   getState: () => RepairWizardState;
   setError: (message: string) => void;
+  onCreateFailed?: (message: string, focusStep3: boolean) => void;
+  onHandout?: (payload: {
+    handout: RepairProjectCreateHandoutRow[];
+    href: string;
+    projectName: string;
+  }) => void;
   calc: RepairCalculatorRef | null;
   navigator: RepairNavigatorRef | null;
   clients: WizardClientOption[];
@@ -25,6 +32,8 @@ type Options = {
 export function useRepairProjectWizardCreate({
   getState,
   setError,
+  onCreateFailed,
+  onHandout,
   calc,
   navigator,
   clients,
@@ -61,7 +70,23 @@ export function useRepairProjectWizardCreate({
         if (!result.ok) {
           createInFlight.current = false;
           setError(result.message);
+          onCreateFailed?.(result.message, Boolean(result.focusStep3));
           return { ok: false as const, message: result.message };
+        }
+        const handout = result.handout ?? [];
+        if (destination === "project" && handout.length > 0) {
+          createInFlight.current = false;
+          onHandout?.({
+            handout,
+            href: result.href,
+            projectName: result.projectName,
+          });
+          try {
+            window.scrollTo(0, 0);
+          } catch {
+            /* jsdom */
+          }
+          return { ok: true as const, projectId: result.projectId };
         }
         try {
           window.scrollTo(0, 0);
@@ -74,7 +99,7 @@ export function useRepairProjectWizardCreate({
         setCreating(false);
       }
     },
-    [calc, clients, creating, getState, navigator, router, setError],
+    [calc, clients, creating, getState, navigator, onCreateFailed, onHandout, router, setError],
   );
 
   return { creating, createProject };

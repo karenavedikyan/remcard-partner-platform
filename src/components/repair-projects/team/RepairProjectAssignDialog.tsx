@@ -4,19 +4,21 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtDialog } from "@/components/repair-projects/RtDialog";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
-import { remcardFetch } from "@/lib/api-client";
 import type {
   RepairProjectRouteStage,
   RepairProjectRouteTask,
 } from "@/lib/repair-projects/detail-types";
-import type { PartnerSearchResult } from "@/lib/types";
 import {
   assignWorkOptions,
   buildAssignRequestBody,
-  memberInitials,
   openTasksInAssignScope,
-  whoAccessHint,
 } from "@/lib/repair-projects/team-logic";
+import { usePartnerSearch } from "@/lib/repair-projects/usePartnerSearch";
+import {
+  RepairProjectWhoRecipientFieldset,
+  type RepairProjectWhoRecipientChoice,
+} from "@/components/repair-projects/team/RepairProjectWhoRecipientFieldset";
+import type { PartnerSearchResult } from "@/lib/types";
 import type { RepairProjectTeamMemberRow } from "@/lib/repair-projects/team-types";
 import { stepGroups, type StageTaskStepGroup } from "@/lib/repair-projects/stage-tasks-logic";
 import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
@@ -46,11 +48,6 @@ export type RepairProjectAssignDialogProps = {
   onAssigned?: (result: Extract<RepairProjectAssignSubmitResult, { ok: true }>) => void;
   onWorkerLink?: (memberId: string) => void;
 };
-
-type WhoChoice =
-  | { kind: "member"; memberId: string }
-  | { kind: "link" }
-  | { kind: "find" };
 
 function taskBuckets(
   group: StageTaskStepGroup,
@@ -100,7 +97,7 @@ export function RepairProjectAssignDialog({
 
   const [workKey, setWorkKey] = useState(defaultWork);
   const [checked, setChecked] = useState<Set<string>>(new Set());
-  const [who, setWho] = useState<WhoChoice>(
+  const [who, setWho] = useState<RepairProjectWhoRecipientChoice>(
     preselectMemberId
       ? { kind: "member", memberId: preselectMemberId }
       : executors[0]
@@ -111,8 +108,8 @@ export function RepairProjectAssignDialog({
   const [dueDate, setDueDate] = useState("");
   const [fundSum, setFundSum] = useState("");
   const [partnerQuery, setPartnerQuery] = useState("");
-  const [partnerHits, setPartnerHits] = useState<PartnerSearchResult[]>([]);
   const [partnerPick, setPartnerPick] = useState<PartnerSearchResult | null>(null);
+  const partnerHits = usePartnerSearch(who.kind === "find", partnerQuery);
   const [whoErr, setWhoErr] = useState(false);
   const [linkDupErr, setLinkDupErr] = useState(false);
 
@@ -132,7 +129,6 @@ export function RepairProjectAssignDialog({
     setFundSum("");
     setLinkName("");
     setPartnerQuery("");
-    setPartnerHits([]);
     setPartnerPick(null);
     setWhoErr(false);
     setLinkDupErr(false);
@@ -142,26 +138,6 @@ export function RepairProjectAssignDialog({
     const openInScope = openTasksInAssignScope(stage, workKey);
     setChecked(new Set(openInScope.map((t) => t.id)));
   }, [workKey, stage]);
-
-  useEffect(() => {
-    if (who.kind !== "find" || partnerQuery.trim().length < 2) {
-      setPartnerHits([]);
-      return;
-    }
-    const ac = new AbortController();
-    const t = window.setTimeout(() => {
-      void remcardFetch<{ partners: PartnerSearchResult[] }>(
-        `/api/partnership/search?q=${encodeURIComponent(partnerQuery.trim())}&limit=8`,
-        { signal: ac.signal },
-      )
-        .then((data) => setPartnerHits(data.partners ?? []))
-        .catch(() => {});
-    }, 280);
-    return () => {
-      ac.abort();
-      window.clearTimeout(t);
-    };
-  }, [who.kind, partnerQuery]);
 
   const openInScope = openTasksInAssignScope(stage, workKey);
   const stepGroupsWithTasks = groups.filter((g) => g.id !== "__own__");
@@ -349,147 +325,31 @@ export function RepairProjectAssignDialog({
           </>
         )}
 
-        <fieldset className="rt-assign-block">
-          <legend>Кому</legend>
-          <div
-            className={`rt-who-list${whoErr ? " is-err" : ""}`}
-            data-rt-who-list
-            data-work={workKey}
-          >
-            {executors.map((m) => {
-              const cur = curWhoForWork(workKey);
-              const isCur = cur === m.id;
-              const selected = who.kind === "member" && who.memberId === m.id;
-              return (
-                <div key={m.id} className="rt-who-row">
-                  <label
-                    className={`rt-who${isCur ? " is-cur" : ""}`}
-                    data-rt-who-works={executors
-                      .filter((x) => curWhoForWork(workKey) === x.id)
-                      .map((x) => x.id)
-                      .join(" ")}
-                  >
-                    <input
-                      type="radio"
-                      name="who"
-                      value={m.id}
-                      checked={selected}
-                      onChange={() => setWho({ kind: "member", memberId: m.id })}
-                    />
-                    <span className="rt-ava">{memberInitials(m.name)}</span>
-                    <span className="rt-who-main">
-                      <strong>{m.name}</strong>
-                      <small>
-                        {m.roleLabel ?? "Исполнитель"}
-                        {whoAccessHint(m)}
-                        <i className="rt-who-cur"> · отвечает сейчас</i>
-                      </small>
-                    </span>
-                  </label>
-                  {m.access === "by_link" && onWorkerLink ? (
-                    <RtButton
-                      type="button"
-                      variant="ghost"
-                      className="rt-btn-sm"
-                      data-testid="rt-worker-link"
-                      onClick={() => onWorkerLink(m.id)}
-                    >
-                      <RtIconByName name="link" />
-                      Ссылка мастеру
-                    </RtButton>
-                  ) : null}
-                </div>
-              );
-            })}
-            <label className="rt-who rt-who--alt">
-              <input
-                type="radio"
-                name="who"
-                value="__link"
-                data-testid="rt-who-link"
-                checked={who.kind === "link"}
-                onChange={() => setWho({ kind: "link" })}
-              />
-              <span className="rt-ava">
-                <RtIconByName name="link" />
-              </span>
-              <span className="rt-who-main">
-                <strong>Мастер по ссылке</strong>
-                <small>Без регистрации в RemCard</small>
-              </span>
-            </label>
-            <label className="rt-who rt-who--alt">
-              <input
-                type="radio"
-                name="who"
-                value="__find"
-                data-testid="rt-who-find"
-                checked={who.kind === "find"}
-                onChange={() => setWho({ kind: "find" })}
-              />
-              <span className="rt-ava">
-                <RtIconByName name="search" />
-              </span>
-              <span className="rt-who-main">
-                <strong>Найти партнёра</strong>
-                <small>Поиск по партнёрам RemCard</small>
-              </span>
-            </label>
-          </div>
-          <label className="rt-who-link">
-            <RtIconByName name="link" />
-            <input
-              ref={linkNameRef}
-              name="linkname"
-              placeholder="Имя мастера — например, Сергей, плиточник"
-              aria-label="Имя мастера"
-              autoComplete="off"
-              value={linkName}
-              onChange={(e) => {
-                setLinkName(e.target.value);
-                setLinkDupErr(false);
-              }}
-              aria-invalid={linkDupErr || undefined}
-            />
-          </label>
-          {linkDupErr ? (
-            <p className="field-error" role="alert" data-rt-link-err>
-              {ASSIGN_LINK_MASTER_DUPLICATE_MESSAGE}
-            </p>
-          ) : null}
-          {who.kind === "find" ? (
-            <div className="stack" style={{ gap: "var(--s2)" }}>
-              <input
-                placeholder="Имя или город партнёра"
-                aria-label="Поиск партнёра"
-                value={partnerQuery}
-                onChange={(e) => {
-                  setPartnerQuery(e.target.value);
-                  setPartnerPick(null);
-                }}
-              />
-              {partnerHits.length ? (
-                <div className="rt-who-list">
-                  {partnerHits.map((p) => (
-                    <label key={p.id} className="rt-who">
-                      <input
-                        type="radio"
-                        name="partner-pick"
-                        checked={partnerPick?.id === p.id}
-                        onChange={() => setPartnerPick(p)}
-                      />
-                      <span className="rt-ava">{memberInitials(p.displayName)}</span>
-                      <span className="rt-who-main">
-                        <strong>{p.displayName}</strong>
-                        <small>{p.city ?? "RemCard"}</small>
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-        </fieldset>
+        <RepairProjectWhoRecipientFieldset
+          variant="project-assign"
+          executors={executors}
+          viewerMemberId={viewerMemberId}
+          memberName={memberName}
+          curWhoForWork={curWhoForWork}
+          workKey={workKey}
+          onWorkerLink={onWorkerLink}
+          value={who}
+          onChange={setWho}
+          whoErr={whoErr}
+          linkName={linkName}
+          onLinkNameChange={(v) => {
+            setLinkName(v);
+            setLinkDupErr(false);
+          }}
+          linkDupErr={linkDupErr}
+          linkNameRef={linkNameRef}
+          linkErrMessage={ASSIGN_LINK_MASTER_DUPLICATE_MESSAGE}
+          partnerQuery={partnerQuery}
+          onPartnerQueryChange={setPartnerQuery}
+          partnerHits={partnerHits}
+          partnerPick={partnerPick}
+          onPartnerPick={setPartnerPick}
+        />
 
         <div className="rt-form rt-assign-terms">
           <label className="field">
