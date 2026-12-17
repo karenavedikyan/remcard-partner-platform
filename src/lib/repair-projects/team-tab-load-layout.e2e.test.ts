@@ -19,6 +19,7 @@ import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-t
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: () => {} }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("next/link", () => ({
