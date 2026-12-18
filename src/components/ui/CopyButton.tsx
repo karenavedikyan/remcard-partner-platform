@@ -55,6 +55,8 @@ export type CopyButtonProps = Omit<
   idleIcon?: ReactNode;
   /** Hide the status line under the button (status still announced via aria-live). */
   hideStatus?: boolean;
+  /** Reserve width for longest copy-state label (default on). Turn off for natural-width toolbars. */
+  stableLabelWidth?: boolean;
   /** Class for the outer wrapper (layout in flex rows). */
   wrapClassName?: string;
   /** Test id for the status line. */
@@ -136,6 +138,7 @@ export const CopyButton = forwardRef<HTMLButtonElement, CopyButtonProps>(
       onCopyFailed,
       idleIcon,
       hideStatus = false,
+      stableLabelWidth = true,
       statusTestId,
       wrapClassName,
       className,
@@ -219,7 +222,7 @@ export const CopyButton = forwardRef<HTMLButtonElement, CopyButtonProps>(
                 </span>
               ) : null}
             </>
-          ) : (
+          ) : stableLabelWidth ? (
             <span className={styles.labelStack} aria-hidden={false}>
               {/* Keep width stable across label changes */}
               <span className={styles.sizer} aria-hidden="true">
@@ -237,6 +240,17 @@ export const CopyButton = forwardRef<HTMLButtonElement, CopyButtonProps>(
                 ) : null}
                 {status === "error" ? label : visibleLabel}
               </span>
+            </span>
+          ) : (
+            <span className={styles.labelFace}>
+              {saved ? (
+                <CheckIcon />
+              ) : idleIcon ? (
+                <span className={styles.leadingIcon} aria-hidden="true">
+                  {idleIcon}
+                </span>
+              ) : null}
+              {status === "error" ? label : visibleLabel}
             </span>
           )}
         </button>
