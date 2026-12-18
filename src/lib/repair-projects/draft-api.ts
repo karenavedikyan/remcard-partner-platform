@@ -102,3 +102,24 @@ export async function deleteRepairProjectWizardDraft(projectId: string): Promise
     method: "DELETE",
   });
 }
+
+export type PutWizardDraftInput = Omit<PostWizardOfferInput, "draftProjectId">;
+
+export type PutWizardDraftResponse = {
+  projectId: string;
+  wizard: RepairProjectWizardSnapshot;
+};
+
+export async function putRepairProjectWizardDraft(
+  projectId: string,
+  input: PutWizardDraftInput,
+): Promise<PutWizardDraftResponse> {
+  const wire = await remcardFetch<{
+    projectId: string;
+    wizard: { step: number; answers: Record<string, unknown> };
+  }>(DRAFT_API.draft(projectId), {
+    method: "PUT",
+    body: buildWizardOfferWireBody({ ...input, draftProjectId: undefined }),
+  });
+  return { ...wire, wizard: wizardSnapshotFromWire(wire.wizard) };
+}

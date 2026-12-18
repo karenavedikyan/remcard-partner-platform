@@ -1,9 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import {
-  DRAFT_API,
-  buildWizardOfferWireBody,
-} from "@/lib/repair-projects/draft-api";
+import { DRAFT_API, buildWizardOfferWireBody } from "@/lib/repair-projects/draft-api";
+import { buildWizardDraftPutWireBody } from "@/lib/repair-projects/wizard-draft-save-logic";
 import {
   DRAFT_LIST_WITH_DRAFTS,
   DRAFT_WIZARD_E2E_CALC,
@@ -35,6 +33,23 @@ describe("draft-api wire contract (navigator DRAFT-WIZARD-API)", () => {
     });
     expect(body).not.toHaveProperty("workIds");
     expect(body).not.toHaveProperty("create");
+  });
+
+  it("PUT draft body matches offer shape without draftProjectId", () => {
+    const input = {
+      create: {
+        calculatorAnswers: { ...DRAFT_WIZARD_E2E_CALC },
+        scope: "whole",
+        specializationKind: "foreman",
+        workIds: ["electric"],
+      },
+      wizard: { step: 3, answers: { works: ["electric"] } as never },
+    };
+    const body = buildWizardDraftPutWireBody(input);
+    expect(body).toEqual(
+      buildWizardOfferWireBody({ ...input, draftProjectId: undefined }),
+    );
+    expect(body).not.toHaveProperty("draftProjectId");
   });
 
   it("paths match documented routes", () => {
