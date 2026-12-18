@@ -2370,7 +2370,9 @@
 .rt-incoming span b{font-weight:700}
 .rt-incoming>.btn{margin-left:auto;flex:none}
 .rt-dialog .rt-linkshare{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s2)}
-.rt-dialog .rt-linkshare>*{flex:1 1 14rem;min-width:0;max-width:100%}
+.rt-dialog .rt-linkshare .rt-linkshare-copy{display:contents}
+.rt-dialog .rt-linkshare .btn,.rt-dialog .rt-linkshare button.btn{white-space:nowrap}
+:is(.rt-section,.rt-scope) .rt-dialog .rt-linkshare button.btn{min-height:44px;padding:var(--s3) var(--s5);font-size:var(--text-sm);font-weight:700;gap:var(--s2);line-height:1.3}
 .rt-head-split{display:grid;gap:var(--s2);justify-items:start}
 .rt-head-labels{display:flex;flex-wrap:wrap;gap:var(--s2)}
 .rt-head-acts{display:flex;flex-wrap:wrap;gap:var(--s2);position:relative}

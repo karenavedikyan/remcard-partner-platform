@@ -397,10 +397,22 @@ describe("repair projects lifecycle layout", () => {
         if (first && second) {
           if (vp.width >= 1386) {
             expect(second.x).toBeGreaterThanOrEqual(first.x + first.width - 2);
+            for (const box of [first, second]) {
+              expect(box.height).toBeGreaterThanOrEqual(44);
+              expect(box.height).toBeLessThanOrEqual(50);
+            }
+            expect(Math.abs(first.height - second.height)).toBeLessThan(5);
           } else {
+            const shareBox = await share.boundingBox();
             const overlapX = first.x < second.x + second.width && second.x < first.x + first.width;
             const overlapY = first.y < second.y + second.height && second.y < first.y + first.height;
             expect(overlapX && overlapY).toBe(false);
+            if (shareBox) {
+              expect(first.width).toBeLessThanOrEqual(shareBox.width + 1);
+              expect(second.width).toBeLessThanOrEqual(shareBox.width + 1);
+              expect(first.width).toBeLessThan(shareBox.width - 4);
+              expect(second.width).toBeLessThan(shareBox.width - 4);
+            }
             if (second.y >= first.y + first.height - 1) {
               expect(second.y - (first.y + first.height)).toBeGreaterThanOrEqual(8);
             }

@@ -72,6 +72,10 @@ export function RepairProjectLinkShareBlock({
           label="Скопировать ссылку"
           copiedLabel="Скопировано"
           variant="primary"
+          className="btn primary"
+          wrapClassName="rt-linkshare-copy"
+          stableLabelWidth={false}
+          hideStatus
           value={publicUrl}
           resolveValue={resolveUrl}
           disabled={busy}
