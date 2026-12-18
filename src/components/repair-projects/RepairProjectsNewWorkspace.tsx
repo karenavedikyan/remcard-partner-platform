@@ -35,7 +35,13 @@ import {
 import {
   fetchRepairProjectWizardDraft,
   postWizardWorkerLinkFromMaster,
+  putRepairProjectWizardDraft,
 } from "@/lib/repair-projects/draft-api";
+import {
+  buildWizardDraftPutInputFromState,
+  createWizardDraftSaveQueue,
+  WIZARD_DRAFT_SAVE_ERROR,
+} from "@/lib/repair-projects/wizard-draft-save-logic";
 import { seesDefault } from "@/lib/repair-projects/sees-logic";
 import {
   restoreWizardStateFromSnapshot,
@@ -149,11 +155,53 @@ export function RepairProjectsNewWorkspace(_props: Props) {
   const wizardRef = useRef<HTMLElement | null>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
+  const calcRef = useRef(calc);
+  calcRef.current = calc;
+  const navigatorRef = useRef(navigator);
+  navigatorRef.current = navigator;
+  const clientsRef = useRef(clients);
+  clientsRef.current = clients;
+  const draftSaveQueue = useRef(createWizardDraftSaveQueue());
   useRepairProjectsSectionScroll(state.step, state.q);
 
   const setWizardError = useCallback((message: string) => {
     setState((s) => ({ ...s, error: message }));
   }, []);
+
+  const enqueueWizardDraftSave = useCallback(() => {
+    draftSaveQueue.current.enqueue(async () => {
+      const st = stateRef.current;
+      const draftId = st.draftProjectId?.trim();
+      if (!draftId) return;
+      const calcNow = calcRef.current;
+      const navNow = navigatorRef.current;
+      if (!calcNow || !navNow) return;
+      const input = buildWizardDraftPutInputFromState(
+        st,
+        calcNow,
+        navNow,
+        clientsRef.current,
+      );
+      try {
+        await putRepairProjectWizardDraft(draftId, input);
+        setState((s) => (s.error === WIZARD_DRAFT_SAVE_ERROR ? { ...s, error: "" } : s));
+      } catch (caught) {
+        if (caught instanceof RemcardApiError && caught.status === 404) {
+          setState((s) => ({
+            ...s,
+            draftProjectId: null,
+            error: s.error === WIZARD_DRAFT_SAVE_ERROR ? "" : s.error,
+          }));
+          return;
+        }
+        setState((s) => ({ ...s, error: WIZARD_DRAFT_SAVE_ERROR }));
+      }
+    });
+  }, []);
+
+  const scheduleWizardDraftSave = useCallback(() => {
+    queueMicrotask(() => enqueueWizardDraftSave());
+  }, [enqueueWizardDraftSave]);
 
   const requestMasterLink = useCallback(
     async (
@@ -382,12 +430,14 @@ export function RepairProjectsNewWorkspace(_props: Props) {
   const goToStep = (step: RepairWizardState["step"]) => {
     flushFocusedInput();
     setState((s) => ({ ...s, step, error: "" }));
+    scheduleWizardDraftSave();
   };
 
   const finishQuestions = () => {
     flushFocusedInput();
     if (!calc || !objReady(state.obj, calc.cities)) return;
     setState((s) => ({ ...s, step: 2, error: "" }));
+    scheduleWizardDraftSave();
   };
 
   const flushAndCreate = (destination: Parameters<typeof createProject>[0]) => {
@@ -453,7 +503,23 @@ export function RepairProjectsNewWorkspace(_props: Props) {
   return (
     <>
       <div className="stack rt-section" data-testid="routes-section" data-rt-view="new">
-        <Link href="/projects" className="rt-back">
+        <Link
+          href="/projects"
+          className="rt-back"
+          onClick={(e) => {
+            const draftId = stateRef.current.draftProjectId?.trim();
+            const modifiedClick =
+              e.button !== 0 ||
+              e.metaKey ||
+              e.ctrlKey ||
+              e.shiftKey ||
+              e.altKey;
+            if (!draftId || modifiedClick) return;
+            e.preventDefault();
+            enqueueWizardDraftSave();
+            void draftSaveQueue.current.flush().then(() => router.push("/projects"));
+          }}
+        >
           <RtIconByName name="arrow-left" />
           <span>Проекты</span>
         </Link>
@@ -805,6 +871,7 @@ export function RepairProjectsNewWorkspace(_props: Props) {
               assigneeSees: pruneAssigneeSees(assigneeSees, workAssignees),
               error: "",
             }));
+            scheduleWizardDraftSave();
             if (!opts) return;
             if ("openLinkPreview" in opts) {
               void requestMasterLink(
@@ -829,7 +896,10 @@ export function RepairProjectsNewWorkspace(_props: Props) {
         partsLine={teamLinkPreview?.partsLine ?? ""}
         publicUrl={teamLinkPreview?.publicUrl ?? ""}
         justAssigned={teamLinkPreview?.justAssigned}
-        onClose={() => setTeamLinkPreview(null)}
+        onClose={() => {
+          setTeamLinkPreview(null);
+          scheduleWizardDraftSave();
+        }}
       />
 
       {navigator && handoutState ? (

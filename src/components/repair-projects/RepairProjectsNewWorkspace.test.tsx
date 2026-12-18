@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { RepairProjectsNewWorkspace } from "./RepairProjectsNewWorkspace";
@@ -10,6 +10,10 @@ import type {
 import { RemcardApiError } from "@/lib/api-client";
 import { freshWizardState } from "@/lib/repair-projects/wizard-mapper";
 import { wizardSnapshotFromState } from "@/lib/repair-projects/wizard-draft-serialize";
+import {
+  WIZARD_DRAFT_SAVE_ERROR,
+  buildWizardDraftPutWireBody,
+} from "@/lib/repair-projects/wizard-draft-save-logic";
 import { personKeyFromAssignee } from "@/lib/repair-projects/wizard-assignment-logic";
 import { repairProjectWorkerPublicUrl } from "@/lib/repair-projects/worker-public-ui";
 import "@/components/repair-projects/repair-projects.global.css";
@@ -30,13 +34,20 @@ const createRepairProject = vi.fn();
 const postWizardOfferFromMaster = vi.fn();
 const postWizardWorkerLinkFromMaster = vi.fn();
 const fetchRepairProjectWizardDraft = vi.fn();
+const putRepairProjectWizardDraft = vi.fn();
 
-vi.mock("@/lib/repair-projects/draft-api", () => ({
-  postWizardOfferFromMaster: (...args: unknown[]) => postWizardOfferFromMaster(...args),
-  postWizardWorkerLinkFromMaster: (...args: unknown[]) => postWizardWorkerLinkFromMaster(...args),
-  fetchRepairProjectWizardDraft: (...args: unknown[]) => fetchRepairProjectWizardDraft(...args),
-  deleteRepairProjectWizardDraft: vi.fn(),
-}));
+vi.mock("@/lib/repair-projects/draft-api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/repair-projects/draft-api")>();
+  return {
+    ...actual,
+    postWizardOfferFromMaster: (...args: unknown[]) => postWizardOfferFromMaster(...args),
+    postWizardWorkerLinkFromMaster: (...args: unknown[]) =>
+      postWizardWorkerLinkFromMaster(...args),
+    fetchRepairProjectWizardDraft: (...args: unknown[]) => fetchRepairProjectWizardDraft(...args),
+    putRepairProjectWizardDraft: (...args: unknown[]) => putRepairProjectWizardDraft(...args),
+    deleteRepairProjectWizardDraft: vi.fn(),
+  };
+});
 
 vi.mock("@/lib/repair-projects/api", () => ({
   fetchCalculatorRef: () => fetchCalculatorRef(),
@@ -225,6 +236,11 @@ describe("RepairProjectsNewWorkspace", () => {
     createRepairProject.mockReset();
     postWizardOfferFromMaster.mockReset();
     postWizardWorkerLinkFromMaster.mockReset();
+    putRepairProjectWizardDraft.mockReset();
+    putRepairProjectWizardDraft.mockResolvedValue({
+      projectId: "dr-link",
+      wizard: { step: 3, answers: {} as never },
+    });
     postWizardWorkerLinkFromMaster.mockResolvedValue({
       projectId: "dr-link",
       memberId: "mem-link",
@@ -775,4 +791,181 @@ describe("RepairProjectsNewWorkspace", () => {
     );
     expect(body.assignments?.every((a) => !("linkMaster" in (a ?? {})))).toBe(true);
   });
+
+  async function linkMasterWithDraftId(
+    user: ReturnType<typeof userEvent.setup>,
+    projectId = "dr-link",
+  ) {
+    postWizardWorkerLinkFromMaster.mockResolvedValue({
+      projectId,
+      memberId: "mem-link",
+      name: "Сергей",
+      workerUrl: "/api/public/repair-projects/worker/w-tok",
+    });
+    await assignLinkMasterOnStep3(user);
+    await waitFor(() => expect(postWizardWorkerLinkFromMaster).toHaveBeenCalledTimes(1));
+    putRepairProjectWizardDraft.mockClear();
+  }
+
+  it("without draftProjectId never calls PUT drafts", async () => {
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup();
+    await screen.findByTestId("rt-wizard");
+    await completeObjectQuestions(user);
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-plan")).toBeTruthy());
+    await user.click(screen.getByTestId("rt-wiz-next"));
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-est")).toBeTruthy());
+    expect(putRepairProjectWizardDraft).not.toHaveBeenCalled();
+  });
+
+  it("step forward with draftProjectId sends PUT with new wizard.step and no forbidden fields", async () => {
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup();
+    await screen.findByTestId("rt-wizard");
+    await linkMasterWithDraftId(user);
+    await user.click(screen.getByTestId("rt-wiz-link-done"));
+    await user.click(screen.getByTestId("rt-wiz-next"));
+    await waitFor(() => expect(putRepairProjectWizardDraft).toHaveBeenCalled());
+    const [projectId, input] = putRepairProjectWizardDraft.mock.calls.at(-1)!;
+    expect(projectId).toBe("dr-link");
+    expect(input.wizard.step).toBe(4);
+    const wire = buildWizardDraftPutWireBody(input);
+    expect(wire).not.toHaveProperty("draftProjectId");
+    expect(wire).not.toHaveProperty("linkMaster");
+    expect(wire).not.toHaveProperty("sees");
+  });
+
+  it("who dialog save sends PUT with workAssignees in wizard answers", async () => {
+    fetchNavigatorRef.mockResolvedValue(navigatorTwoWorks);
+    postWizardWorkerLinkFromMaster.mockResolvedValue({
+      projectId: "dr-two-save",
+      memberId: "mem-a",
+      name: "Сергей",
+      workerUrl: "/api/public/repair-projects/worker/t-a",
+    });
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup();
+    await screen.findByTestId("rt-wizard");
+    await assignLinkMasterOnStep3(user, { navigator: navigatorTwoWorks });
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-link-dialog")).toBeTruthy());
+    await assignSecondLinkOnStage(user, "Борис", 1);
+    await waitFor(() => expect(putRepairProjectWizardDraft).toHaveBeenCalled());
+    const input = putRepairProjectWizardDraft.mock.calls.at(-1)?.[1] as {
+      wizard: { answers: { workAssignees?: Record<string, unknown> } };
+    };
+    expect(input.wizard.answers.workAssignees?.electric).toBeTruthy();
+    expect(input.wizard.answers.workAssignees?.paint).toBeTruthy();
+  });
+
+  it("leaves to projects list after PUT flush", async () => {
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup();
+    await screen.findByTestId("rt-wizard");
+    await linkMasterWithDraftId(user);
+    await user.click(screen.getByRole("link", { name: /Проекты/i }));
+    await waitFor(() => expect(putRepairProjectWizardDraft).toHaveBeenCalled());
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/projects"));
+  });
+
+  it("projects link ctrl-click with draft does not intercept navigation or PUT", async () => {
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup();
+    await screen.findByTestId("rt-wizard");
+    await linkMasterWithDraftId(user);
+    putRepairProjectWizardDraft.mockClear();
+    const link = screen.getByRole("link", { name: /Проекты/i });
+    fireEvent.click(link, { ctrlKey: true });
+    expect(putRepairProjectWizardDraft).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("projects link without draftProjectId uses normal navigation", async () => {
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup();
+    await screen.findByTestId("rt-wizard");
+    const link = screen.getByRole("link", { name: /Проекты/i });
+    await user.click(link);
+    expect(putRepairProjectWizardDraft).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("queues rapid saves and last PUT sees latest step", async () => {
+    let release!: () => void;
+    putRepairProjectWizardDraft.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve({ projectId: "dr-link", wizard: { step: 3, answers: {} } });
+        }),
+    );
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup();
+    await screen.findByTestId("rt-wizard");
+    await linkMasterWithDraftId(user);
+    await user.click(screen.getByTestId("rt-wiz-link-done"));
+    await user.click(screen.getByTestId("rt-wiz-next"));
+    await user.click(screen.getByRole("button", { name: "Назад" }));
+    expect(putRepairProjectWizardDraft).toHaveBeenCalledTimes(1);
+    release();
+    await waitFor(() => expect(putRepairProjectWizardDraft.mock.calls.length).toBeGreaterThan(1));
+    const last = putRepairProjectWizardDraft.mock.calls.at(-1)?.[1] as { wizard: { step: number } };
+    expect(last.wizard.step).toBe(3);
+  });
+
+  it("PUT failure shows draft save error and success clears it", async () => {
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup();
+    await screen.findByTestId("rt-wizard");
+    await linkMasterWithDraftId(user);
+    await user.click(screen.getByTestId("rt-wiz-link-done"));
+    await waitFor(() => expect(putRepairProjectWizardDraft).toHaveBeenCalled());
+    putRepairProjectWizardDraft.mockClear();
+    putRepairProjectWizardDraft.mockRejectedValueOnce(new RemcardApiError(500, "server"));
+    await user.click(screen.getByTestId("rt-wiz-next"));
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(WIZARD_DRAFT_SAVE_ERROR),
+    );
+    putRepairProjectWizardDraft.mockResolvedValue({
+      projectId: "dr-link",
+      wizard: { step: 3, answers: {} as never },
+    });
+    await user.click(screen.getByRole("button", { name: "Назад" }));
+    await waitFor(() =>
+      expect(screen.queryByText(WIZARD_DRAFT_SAVE_ERROR)).toBeNull(),
+    );
+  });
+
+  it("PUT 404 clears draftProjectId without message", async () => {
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup();
+    await screen.findByTestId("rt-wizard");
+    await linkMasterWithDraftId(user);
+    await user.click(screen.getByTestId("rt-wiz-link-done"));
+    await waitFor(() => expect(putRepairProjectWizardDraft).toHaveBeenCalled());
+    putRepairProjectWizardDraft.mockClear();
+    putRepairProjectWizardDraft.mockRejectedValueOnce(new RemcardApiError(404, "missing"));
+    await user.click(screen.getByTestId("rt-wiz-next"));
+    await waitFor(() => expect(putRepairProjectWizardDraft).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText(WIZARD_DRAFT_SAVE_ERROR)).toBeNull();
+    await waitFor(() => expect(screen.getByTestId("rt-finish-field")).toBeTruthy());
+    putRepairProjectWizardDraft.mockClear();
+    await user.click(screen.getByRole("button", { name: "Назад" }));
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-est")).toBeTruthy());
+    expect(putRepairProjectWizardDraft).not.toHaveBeenCalled();
+  });
+
+  it("create project does not call PUT on create click", async () => {
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup();
+    await screen.findByTestId("rt-wizard");
+    await linkMasterWithDraftId(user, "dr-create-link");
+    await user.click(screen.getByTestId("rt-wiz-link-done"));
+    await user.click(screen.getByTestId("rt-wiz-next"));
+    await waitFor(() => expect(screen.getByTestId("rt-finish-field")).toBeTruthy());
+    putRepairProjectWizardDraft.mockClear();
+    await user.selectOptions(screen.getByTestId("rt-cust-existing"), "a1");
+    await user.click(screen.getByTestId("rt-wiz-create"));
+    await waitFor(() => expect(createRepairProject).toHaveBeenCalledTimes(1));
+    expect(putRepairProjectWizardDraft).not.toHaveBeenCalled();
+  });
+
 });
