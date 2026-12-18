@@ -389,11 +389,22 @@ describe("repair projects lifecycle layout", () => {
         await page.setViewportSize({ width: vp.width, height: 700 });
         await page.goto(`file://${file}`);
         const share = page.locator(".rt-linkshare");
-        expect(await share.locator("button").count()).toBe(2);
-        const first = await share.locator("button").nth(0).boundingBox();
-        const second = await share.locator("button").nth(1).boundingBox();
+        expect(await share.getByRole("button").count()).toBe(2);
+        const first = await share.getByRole("button").nth(0).boundingBox();
+        const second = await share.getByRole("button").nth(1).boundingBox();
+        expect(first).toBeTruthy();
+        expect(second).toBeTruthy();
         if (first && second) {
-          expect(second.y - (first.y + first.height)).toBeGreaterThanOrEqual(6);
+          if (vp.width >= 1386) {
+            expect(second.x).toBeGreaterThanOrEqual(first.x + first.width - 2);
+          } else {
+            const overlapX = first.x < second.x + second.width && second.x < first.x + first.width;
+            const overlapY = first.y < second.y + second.height && second.y < first.y + first.height;
+            expect(overlapX && overlapY).toBe(false);
+            if (second.y >= first.y + first.height - 1) {
+              expect(second.y - (first.y + first.height)).toBeGreaterThanOrEqual(8);
+            }
+          }
         }
         await assertNoOverflow(page);
         await page.close();

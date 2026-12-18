@@ -2369,7 +2369,8 @@
 .rt-incoming span{flex:1 1 12rem;min-width:0;font-size:var(--text-sm);font-weight:400}
 .rt-incoming span b{font-weight:700}
 .rt-incoming>.btn{margin-left:auto;flex:none}
-.rt-dialog .rt-linkshare{display:grid;gap:var(--s2)}
+.rt-dialog .rt-linkshare{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s2)}
+.rt-dialog .rt-linkshare>*{flex:1 1 14rem;min-width:0;max-width:100%}
 .rt-head-split{display:grid;gap:var(--s2);justify-items:start}
 .rt-head-labels{display:flex;flex-wrap:wrap;gap:var(--s2)}
 .rt-head-acts{display:flex;flex-wrap:wrap;gap:var(--s2);position:relative}
