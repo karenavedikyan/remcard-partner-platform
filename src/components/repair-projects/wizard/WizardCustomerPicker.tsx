@@ -5,6 +5,10 @@ import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { RtNote } from "@/components/repair-projects/RtNote";
 import { RtRadio, RtChoice } from "@/components/repair-projects/RtChoice";
 import { RtField, RtInput } from "@/components/repair-projects/RtField";
+import {
+  WizardCliPicker,
+  type WizardCliPreview,
+} from "@/components/repair-projects/wizard/WizardCliPicker";
 import type {
   WizardClientOption,
   WizardCustomerKind,
@@ -16,7 +20,6 @@ export type WizardCustomerPickerProps = {
   custMode: WizardCustomerMode;
   custKind: WizardCustomerKind;
   clientAppealId: string;
-  clients: WizardClientOption[];
   members: WizardMember[];
   org: string;
   onCustMode: (mode: WizardCustomerMode) => void;
@@ -31,13 +34,15 @@ export type WizardCustomerPickerProps = {
   requireExplicitClient?: boolean;
   /** Экран КП черновика: без подсказок шага мастера (приглашение, «Команда»). */
   hideMasterHints?: boolean;
+  onActiveClientsChange?: (clients: WizardClientOption[]) => void;
+  /** Только layout-тесты: статический список без запросов. */
+  cliPreview?: WizardCliPreview;
 };
 
 export function WizardCustomerPicker({
   custMode,
   custKind,
   clientAppealId,
-  clients,
   members,
   org,
   onCustMode,
@@ -49,6 +54,8 @@ export function WizardCustomerPicker({
   laterModeLabel = "Добавлю позже",
   requireExplicitClient,
   hideMasterHints,
+  onActiveClientsChange,
+  cliPreview,
 }: WizardCustomerPickerProps) {
   const modes: Array<[WizardCustomerMode, string]> = [
     ["existing", "Из моих клиентов"],
@@ -73,23 +80,13 @@ export function WizardCustomerPicker({
       </div>
 
       {custMode === "existing" ? (
-        <div className="rt-form rt-form--one">
-          <RtField label="Клиент">
-            <select
-              value={clientAppealId}
-              data-testid="rt-cust-existing"
-              onChange={(e) => onClientAppealId(e.target.value)}
-            >
-              {requireExplicitClient ? <option value="">Выберите клиента</option> : null}
-              {clients.map((c) => (
-                <option key={c.appealId} value={c.appealId}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-            <small>Из раздела «Клиенты».</small>
-          </RtField>
-        </div>
+        <WizardCliPicker
+          clientAppealId={clientAppealId}
+          requireExplicitClient={requireExplicitClient}
+          preview={cliPreview}
+          onClientAppealId={onClientAppealId}
+          onActiveClientsChange={onActiveClientsChange}
+        />
       ) : null}
 
       {custMode === "new" ? (

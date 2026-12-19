@@ -16,7 +16,22 @@ import {
 } from "@/lib/repair-projects/wizard-draft-save-logic";
 import { personKeyFromAssignee } from "@/lib/repair-projects/wizard-assignment-logic";
 import { repairProjectWorkerPublicUrl } from "@/lib/repair-projects/worker-public-ui";
+import {
+  selectWizardCliClient,
+  wizardCliTestRow,
+  wizardCliWorkspaceResult,
+} from "@/components/repair-projects/wizard/wizard-cli-test-support";
 import "@/components/repair-projects/repair-projects.global.css";
+
+const fetchReceivingAppealsWorkspace = vi.fn();
+
+vi.mock("@/lib/clients-parity/receiving-appeals-api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/clients-parity/receiving-appeals-api")>();
+  return {
+    ...actual,
+    fetchReceivingAppealsWorkspace: (...args: unknown[]) => fetchReceivingAppealsWorkspace(...args),
+  };
+});
 
 const mockPush = vi.fn();
 let mockSearchParams = new URLSearchParams();
@@ -265,6 +280,16 @@ describe("RepairProjectsNewWorkspace", () => {
     fetchCalculatorRef.mockResolvedValue(calcRef);
     fetchNavigatorRef.mockResolvedValue(navigatorRef);
     fetchWizardClients.mockResolvedValue([{ appealId: "a1", label: "Заявка · Иван" }]);
+    fetchReceivingAppealsWorkspace.mockReset();
+    fetchReceivingAppealsWorkspace.mockImplementation(async (filters?: { bucket?: string }) => {
+      const bucket = filters?.bucket ?? "active";
+      if (bucket === "active") {
+        return wizardCliWorkspaceResult("active", [
+          wizardCliTestRow({ id: "a1", appealTitle: "Заявка · Иван" }),
+        ]);
+      }
+      return wizardCliWorkspaceResult(bucket as "archive" | "trash", []);
+    });
     postRepairEstimate.mockResolvedValue(estimateStub);
     createRepairProject.mockResolvedValue({ id: "pr-1", name: "Квартира 64 м²" });
   });
@@ -593,8 +618,8 @@ describe("RepairProjectsNewWorkspace", () => {
     await waitFor(() => expect(screen.getByTestId("rt-wiz-plan")).toBeTruthy());
     await user.click(screen.getByTestId("rt-offer-open"));
     expect(await screen.findByTestId("rt-offer-who")).toBeTruthy();
-    expect(screen.getByTestId("rt-cust-existing")).toHaveValue("");
-    await user.selectOptions(screen.getByTestId("rt-cust-existing"), "a1");
+    await waitFor(() => expect(screen.getByTestId("rt-cli")).toBeTruthy());
+    await selectWizardCliClient(user, "a1");
     await user.click(screen.getByTestId("rt-offer-who-go"));
     await waitFor(() => expect(postWizardOfferFromMaster).toHaveBeenCalledTimes(1));
     expect(createRepairProject).not.toHaveBeenCalled();
@@ -844,7 +869,8 @@ describe("RepairProjectsNewWorkspace", () => {
     await user.click(screen.getByRole("button", { name: "Назад" }));
     await waitFor(() => expect(screen.getByTestId("rt-wiz-plan")).toBeTruthy());
     await user.click(screen.getByTestId("rt-offer-open"));
-    await user.selectOptions(screen.getByTestId("rt-cust-existing"), "a1");
+    await waitFor(() => expect(screen.getByTestId("rt-cli")).toBeTruthy());
+    await selectWizardCliClient(user, "a1");
     await user.click(screen.getByTestId("rt-offer-who-go"));
     await waitFor(() => expect(postWizardOfferFromMaster).toHaveBeenCalledTimes(1));
     expect(postWizardOfferFromMaster.mock.calls[0]?.[0]).toMatchObject({
@@ -867,7 +893,8 @@ describe("RepairProjectsNewWorkspace", () => {
     await user.click(screen.getByTestId("rt-wiz-link-done"));
     await user.click(screen.getByTestId("rt-wiz-next"));
     await waitFor(() => expect(screen.getByTestId("rt-finish-field")).toBeTruthy());
-    await user.selectOptions(screen.getByTestId("rt-cust-existing"), "a1");
+    await waitFor(() => expect(screen.getByTestId("rt-cli")).toBeTruthy());
+    await selectWizardCliClient(user, "a1");
     await user.click(screen.getByTestId("rt-wiz-create"));
     await waitFor(() => expect(createRepairProject).toHaveBeenCalledTimes(1));
     const body = createRepairProject.mock.calls[0]?.[0] as {
@@ -940,7 +967,8 @@ describe("RepairProjectsNewWorkspace", () => {
     await user.click(screen.getByTestId("rt-wiz-link-done"));
     await user.click(screen.getByTestId("rt-wiz-next"));
     await waitFor(() => expect(screen.getByTestId("rt-finish-field")).toBeTruthy());
-    await user.selectOptions(screen.getByTestId("rt-cust-existing"), "a1");
+    await waitFor(() => expect(screen.getByTestId("rt-cli")).toBeTruthy());
+    await selectWizardCliClient(user, "a1");
     await user.click(screen.getByTestId("rt-wiz-create"));
     await waitFor(() => expect(createRepairProject).toHaveBeenCalledTimes(1));
     const body = createRepairProject.mock.calls[0]?.[0] as {
@@ -1133,7 +1161,8 @@ describe("RepairProjectsNewWorkspace", () => {
     await user.click(screen.getByTestId("rt-wiz-next"));
     await waitFor(() => expect(screen.getByTestId("rt-finish-field")).toBeTruthy());
     putRepairProjectWizardDraft.mockClear();
-    await user.selectOptions(screen.getByTestId("rt-cust-existing"), "a1");
+    await waitFor(() => expect(screen.getByTestId("rt-cli")).toBeTruthy());
+    await selectWizardCliClient(user, "a1");
     await user.click(screen.getByTestId("rt-wiz-create"));
     await waitFor(() => expect(createRepairProject).toHaveBeenCalledTimes(1));
     expect(putRepairProjectWizardDraft).not.toHaveBeenCalled();

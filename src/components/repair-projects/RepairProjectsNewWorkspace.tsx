@@ -702,7 +702,6 @@ export function RepairProjectsNewWorkspace(_props: Props) {
               custMode={state.custMode}
               custKind={state.custKind}
               clientAppealId={state.clientAppealId}
-              clients={clients}
               members={state.members}
               org={state.org}
               error={state.error}
@@ -712,6 +711,7 @@ export function RepairProjectsNewWorkspace(_props: Props) {
               onClientAppealId={(clientAppealId) =>
                 setState((s) => ({ ...s, clientAppealId, error: "" }))
               }
+              onActiveClientsChange={setClients}
               onMembers={(members) => setState((s) => ({ ...s, members, error: "" }))}
               onOrg={(org) => setState((s) => ({ ...s, org, error: "" }))}
               onBackToPlan={closeOfferWho}
@@ -863,7 +863,6 @@ export function RepairProjectsNewWorkspace(_props: Props) {
               custMode={state.custMode}
               custKind={state.custKind}
               clientAppealId={state.clientAppealId}
-              clients={clients}
               members={state.members}
               org={state.org}
               address={state.address}
@@ -874,6 +873,7 @@ export function RepairProjectsNewWorkspace(_props: Props) {
               onClientAppealId={(clientAppealId) =>
                 setState((s) => ({ ...s, clientAppealId, error: "" }))
               }
+              onActiveClientsChange={setClients}
               onMembers={(members) => setState((s) => ({ ...s, members, error: "" }))}
               onOrg={(org) => setState((s) => ({ ...s, org, error: "" }))}
               onAddress={(address) => setState((s) => ({ ...s, address, error: "" }))}

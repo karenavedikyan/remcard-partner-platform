@@ -9,6 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium, type Browser, type Page } from "playwright";
 import { WizardCustomerPicker } from "@/components/repair-projects/wizard/WizardCustomerPicker";
+import { wizardCliTestRow } from "@/components/repair-projects/wizard/wizard-cli-test-support";
 import type { WizardCustomerKind, WizardCustomerMode } from "@/lib/repair-projects/wizard-types";
 
 const VIEWPORTS = [1386, 1024, 390] as const;
@@ -18,8 +19,6 @@ const RT_CSS = readFileSync(
   "utf8",
 );
 const GLOBALS_CSS = readFileSync(path.join(process.cwd(), "src/app/globals.css"), "utf8");
-
-const CLIENTS = [{ appealId: "a1", label: "Иван · в RemCard" }];
 
 const noop = () => {};
 
@@ -31,7 +30,6 @@ function pickerProps(
     custMode,
     custKind,
     clientAppealId: custMode === "existing" ? "a1" : "",
-    clients: CLIENTS,
     members: [{ name: custMode === "new" ? "Пётр" : "", main: true }],
     org: custKind === "org" ? "ООО Тест" : "",
     laterModeLabel: "Без имени",
@@ -42,6 +40,17 @@ function pickerProps(
     onClientAppealId: noop,
     onMembers: noop,
     onOrg: noop,
+    cliPreview: {
+      rowsByBucket: {
+        active: [
+          wizardCliTestRow({
+            id: "a1",
+            appealTitle: "Иван · в RemCard",
+            requestText: "Межкомнатные двери",
+          }),
+        ],
+      },
+    },
   };
 }
 

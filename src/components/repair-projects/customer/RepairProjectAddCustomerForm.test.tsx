@@ -4,7 +4,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RepairProjectAddCustomerForm } from "@/components/repair-projects/customer/RepairProjectAddCustomerForm";
 import { DETAIL_FIXTURE_FRESH } from "@/lib/repair-projects/detail-fixtures";
 import type { RepairCalculatorRef } from "@/lib/repair-projects/wizard-types";
+import {
+  wizardCliTestRow,
+  wizardCliWorkspaceResult,
+} from "@/components/repair-projects/wizard/wizard-cli-test-support";
 import "@/components/repair-projects/repair-projects.global.css";
+
+const fetchReceivingAppealsWorkspace = vi.fn();
+
+vi.mock("@/lib/clients-parity/receiving-appeals-api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/clients-parity/receiving-appeals-api")>();
+  return {
+    ...actual,
+    fetchReceivingAppealsWorkspace: (...args: unknown[]) => fetchReceivingAppealsWorkspace(...args),
+  };
+});
 
 const fetchWizardClients = vi.fn();
 const patchRepairProject = vi.fn();
@@ -23,6 +37,11 @@ describe("RepairProjectAddCustomerForm", () => {
     fetchWizardClients.mockResolvedValue([
       { appealId: "a1", label: "Иван из заявки" },
     ]);
+    fetchReceivingAppealsWorkspace.mockImplementation(async () =>
+      wizardCliWorkspaceResult("active", [
+        wizardCliTestRow({ id: "a1", appealTitle: "Иван из заявки" }),
+      ]),
+    );
   });
 
   it("saves new customer via PATCH and returns detail", async () => {

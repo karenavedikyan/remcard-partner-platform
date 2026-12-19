@@ -3,6 +3,7 @@
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { WizardCustomerPicker } from "@/components/repair-projects/wizard/WizardCustomerPicker";
+import type { WizardCliPreview } from "@/components/repair-projects/wizard/WizardCliPicker";
 import type {
   WizardClientOption,
   WizardCustomerKind,
@@ -14,7 +15,6 @@ type Props = {
   custMode: WizardCustomerMode;
   custKind: WizardCustomerKind;
   clientAppealId: string;
-  clients: WizardClientOption[];
   members: WizardMember[];
   org: string;
   error: string;
@@ -26,13 +26,14 @@ type Props = {
   onOrg: (org: string) => void;
   onBackToPlan: () => void;
   onConfirmOffer: () => void;
+  onActiveClientsChange?: (clients: WizardClientOption[]) => void;
+  cliPreview?: WizardCliPreview;
 };
 
 export function WizardStepOfferWho({
   custMode,
   custKind,
   clientAppealId,
-  clients,
   members,
   org,
   error,
@@ -44,6 +45,8 @@ export function WizardStepOfferWho({
   onOrg,
   onBackToPlan,
   onConfirmOffer,
+  onActiveClientsChange,
+  cliPreview,
 }: Props) {
   return (
     <div className="stack rt-offer-who" data-testid="rt-offer-who">
@@ -67,7 +70,6 @@ export function WizardStepOfferWho({
         custMode={custMode}
         custKind={custKind}
         clientAppealId={clientAppealId}
-        clients={clients}
         members={members}
         org={org}
         requireExplicitClient
@@ -76,6 +78,8 @@ export function WizardStepOfferWho({
         onClientAppealId={onClientAppealId}
         onMembers={onMembers}
         onOrg={onOrg}
+        onActiveClientsChange={onActiveClientsChange}
+        cliPreview={cliPreview}
       />
       {error ? (
         <p className="field-error" role="alert">

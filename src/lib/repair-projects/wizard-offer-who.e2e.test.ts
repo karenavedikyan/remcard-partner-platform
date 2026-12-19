@@ -9,6 +9,7 @@ import { chromium, type Browser } from "playwright";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { WizardStepOfferWho } from "@/components/repair-projects/wizard/WizardStepOfferWho";
+import { wizardCliTestRow } from "@/components/repair-projects/wizard/wizard-cli-test-support";
 
 const VIEWPORTS = [
   { width: 390, label: "390" },
@@ -39,7 +40,6 @@ describe("wizard offer-who layout e2e", () => {
         custMode: "existing",
         custKind: "person",
         clientAppealId: "",
-        clients: [{ appealId: "c1", label: "Заказчик" }],
         members: [{ name: "", main: true }],
         org: "",
         error: "",
@@ -51,6 +51,11 @@ describe("wizard offer-who layout e2e", () => {
         onOrg: () => {},
         onBackToPlan: () => {},
         onConfirmOffer: () => {},
+        cliPreview: {
+          rowsByBucket: {
+            active: [wizardCliTestRow({ id: "c1", appealTitle: "Заказчик" })],
+          },
+        },
       }),
     );
     const dir = mkdtempSync(path.join(tmpdir(), "rt-offer-who-"));
