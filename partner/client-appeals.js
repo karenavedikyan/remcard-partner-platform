@@ -2616,6 +2616,68 @@ function renderBulkEditPanel(config, s, count) {
   return `<aside class="panel stack ca-bulk-edit" data-ca-bulk-edit data-bulk-stage-blocked="${stageBlocked ? "1" : "0"}"><h3>Групповое изменение · ${count}</h3>${lockedHint}<label class="field">Этап работ<select name="bulk-stage" ${stageBlocked ? "disabled" : ""}><option value="">Не менять</option>${options}</select><small class="input-hint">${stageBlocked ? "Снимите из выборки закрытые обращения, чтобы менять этап." : "Только ваши рабочие этапы, без оплаты и отгрузки."}</small></label><label class="field">Служебная заметка<textarea name="bulk-note" rows="2" maxlength="2000" placeholder="Текст для команды"></textarea></label><label class="field ca-check-line"><input type="checkbox" name="bulk-note-append" checked> Добавить к существующей заметке</label><div class="ca-form-actions"><button type="button" class="btn ghost" data-ca-action="bulk:edit-cancel">Отмена</button><button type="button" class="btn primary" data-ca-action="bulk:edit-apply">Применить</button></div></aside>`;
 }
 
+/* Перенос обращения между «Активные», «Архив» и «Корзина». Одно правило для раздела «Клиенты» и для выбора клиента в «Проектах». */
+function moveAppealBucket(appeal, workspaceKey, kind, note = "") {
+  const lc = appealLifecycle(appeal, workspaceKey);
+  if (kind === "archive") {
+    if (lc.deletedAt) return false;
+    lc.archivedAt = new Date().toISOString();
+    pushHistory(appeal, `Перемещено в архив${note}`);
+    return true;
+  }
+  if (kind === "delete") {
+    lc.deletedAt = new Date().toISOString();
+    pushHistory(appeal, `Скрыто в корзину${note}`);
+    return true;
+  }
+  if (kind === "unarchive") {
+    if (!lc.archivedAt) return false;
+    delete lc.archivedAt;
+    pushHistory(appeal, "Возвращено в активный список");
+    return true;
+  }
+  if (kind === "restore") {
+    if (!lc.deletedAt) return false;
+    delete lc.deletedAt;
+    pushHistory(appeal, "Восстановлено из корзины");
+    return true;
+  }
+  return false;
+}
+
+/* Клиенты для раздела «Проекты»: те же обращения и те же списки, что в разделе «Клиенты». */
+function projectClientAppeals(config) {
+  ensureSeed(config);
+  const viewer = viewerForRole(config.role);
+  if (viewer.mode === "receiver") {
+    RECEIVING.id = viewer.id;
+    RECEIVING.name = viewer.name;
+  }
+  return appeals.filter((a) => a.receivingPartnerId === RECEIVING.id).sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+}
+
+export function projectClients(config) {
+  const all = projectClientAppeals(config);
+  const row = (a) => ({ id: a.id, name: a.clientName || "", request: a.interest || "", source: rowMetaSource(a, "incoming") });
+  return Object.fromEntries(["active", "archive", "trash"].map((b) => [b, all.filter((a) => appealInBucket(a, config.key, b)).map(row)]));
+}
+
+export function projectClientRename(config, id, name) {
+  const appeal = projectClientAppeals(config).find((a) => a.id === id);
+  const next = String(name || "").trim();
+  if (!appeal || !next || appeal.clientName === next) return false;
+  const at = appeal.updatedAt;
+  appeal.clientName = next;
+  pushHistory(appeal, "Имя клиента изменено");
+  appeal.updatedAt = at; // имя не меняет место клиента в списке
+  return true;
+}
+
+export function projectClientMove(config, id, kind) {
+  const appeal = projectClientAppeals(config).find((a) => a.id === id);
+  return appeal ? moveAppealBucket(appeal, config.key, kind) : false;
+}
+
 function applyBulkArchiveDelete(config, hooks, kind) {
   if (!canBulkIncomingMutate(config)) {
     hooks.notify?.("Групповые действия недоступны в режиме просмотра.", "info");
@@ -2627,31 +2689,7 @@ function applyBulkArchiveDelete(config, hooks, kind) {
   let n = 0;
   ids.forEach((id) => {
     const appeal = appeals.find((a) => a.id === id);
-    if (!appeal) return;
-    const lc = appealLifecycle(appeal, config.key);
-    if (kind === "archive") {
-      if (!lc.deletedAt) {
-        lc.archivedAt = new Date().toISOString();
-        pushHistory(appeal, "Перемещено в архив (групповое действие)");
-        n++;
-      }
-    } else if (kind === "delete") {
-      lc.deletedAt = new Date().toISOString();
-      pushHistory(appeal, "Скрыто в корзину (групповое действие)");
-      n++;
-    } else if (kind === "unarchive") {
-      if (lc.archivedAt) {
-        delete lc.archivedAt;
-        pushHistory(appeal, "Возвращено в активный список");
-        n++;
-      }
-    } else if (kind === "restore") {
-      if (lc.deletedAt) {
-        delete lc.deletedAt;
-        pushHistory(appeal, "Восстановлено из корзины");
-        n++;
-      }
-    }
+    if (appeal && moveAppealBucket(appeal, config.key, kind, " (групповое действие)")) n++;
   });
   clearBulkSelection(s);
   s.bulkConfirm = null;

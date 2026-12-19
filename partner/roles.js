@@ -59,7 +59,7 @@ import { cabSpecOf, cabSetSpec, cabParamId, cabInfo, cabNav, cabSpecControl, cab
 import { renderCareSection, careHomeTeaser, hydrateCareServices } from "./care-services.js?v=care2";
 import { renderProcurementSection, procurementHomeTeaser, hydrateProcurement } from "./procurement.js?v=proc5";
 import { renderProductCatalog, hydrateProductCatalog } from "./product-catalog.js?v=sa15";
-import { renderRoutes, hydrateRoutes, routesHomeToday, routesHome, routesHomeHello, routesHomeDay, routesClientBlock, primeRoutesView, renderDoorRates, setRoutesOwnOnly, routesHubTargets, routesHubStage, routesHubAdd, routesHubStageInfo, routesHubWizard, routesHubWizardNew, routesHubWizardOpen } from "./routes.js?v=rt72";
+import { renderRoutes, hydrateRoutes, routesHomeToday, routesHome, routesHomeHello, routesHomeDay, routesClientBlock, primeRoutesView, renderDoorRates, setRoutesOwnOnly, routesHubTargets, routesHubStage, routesHubAdd, routesHubStageInfo, routesHubWizard, routesHubWizardNew, routesHubWizardOpen } from "./routes.js?v=rt74";
 import { renderCalcHub, hydrateCalcHub, primeCalcHub } from "./calc-hub.js?v=ch23";
 const routesRoleOn = () => ["specialist", "company"].includes(i.role);
 /* Сотрудник специалиста или ремонтной компании видит в «Проектах» то, что ему поручил ведущий (стр. 229). Своих проектов не создаёт. */
@@ -181,8 +181,8 @@ const ordersConfig = () => ({ ...careConfig(), dictionary: Le, page: leadCab() &
 /* Служба сервиса: раздел «Установка» у магазина и компании, «Мои заказы» у сотрудника (стр. 203–208). */
 const installRole = () => (["store", "company"].includes(i.role) && !k()) || (k() && J());
 const installActive = () => installRole() && installOn(careConfig().key);
-import { renderClientAppeals, clientAppealsPageTitle, clientAppealsPageMuted, clientAppealsHeaderPill, clientAppealsSubpageBack, hydrateClientAppeals, openClientAppealFromLegacy, resetClientAppealsNav, primeClientAppealsView, primeClientAppealsScan, primeClientAppealsRepairObject, primeAgentObserverClientsFlow, refreshClientPurchaseLedgerForWallet, renderPayProfileReturnBanner, resumePayProfileCategoriesTrip, clearPayProfileReturnContext, getPayProfileReturnContext, clearAllPayProfileReturnContexts, buildClientAppealsStandaloneEmbedCtx, restoreClientAppealsRepairState, snapshotClientAppealsRepairState } from "./client-appeals.js?v=ca42-routes";
-import { referredPartnerSnapshots } from "./client-appeals.js?v=ca42-routes";
+import { projectClients, projectClientRename, projectClientMove, renderClientAppeals, clientAppealsPageTitle, clientAppealsPageMuted, clientAppealsHeaderPill, clientAppealsSubpageBack, hydrateClientAppeals, openClientAppealFromLegacy, resetClientAppealsNav, primeClientAppealsView, primeClientAppealsScan, primeClientAppealsRepairObject, primeAgentObserverClientsFlow, refreshClientPurchaseLedgerForWallet, renderPayProfileReturnBanner, resumePayProfileCategoriesTrip, clearPayProfileReturnContext, getPayProfileReturnContext, clearAllPayProfileReturnContexts, buildClientAppealsStandaloneEmbedCtx, restoreClientAppealsRepairState, snapshotClientAppealsRepairState } from "./client-appeals.js?v=ca43-routes";
+import { referredPartnerSnapshots } from "./client-appeals.js?v=ca43-routes";
 import {
   assignmentHandoffModel,
   buildRepairEmbedCtx,
@@ -4514,12 +4514,14 @@ installLedger.openOrder = (_cfg, id) => {
   return true;
 };
 function careConfig() {
+  const ca = { key: `${i.role}:${i.role === "employee" ? employeeEmployerRole() || Y : "self"}`, role: i.role };
   return {
-    key: `${i.role}:${i.role === "employee" ? employeeEmployerRole() || Y : "self"}`,
+    key: ca.key,
     role: i.role,
     icon: D,
     readOnly: k() && !O("terms"),
     profile: () => ({ ...(k() ? Oe() : ie()), dict: Le }),
+    clients: { list: () => projectClients(ca), rename: (id, name) => projectClientRename(ca, id, name), move: (id, kind) => projectClientMove(ca, id, kind) },
   };
 }
 /* Раздел «Калькулятор»: с какого расчёта открывать и куда уходит итог — зависит от типа партнёра и его работ. */

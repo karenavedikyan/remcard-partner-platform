@@ -2342,3 +2342,35 @@
 .rt-track .rt-own.is-mix{flex-direction:column;gap:2px}
 .rt-track .rt-own.is-mix b,.rt-track .rt-own.is-mix i{border-radius:999px}
 @media (max-width:760px){.rt-track .rt-own.is-mix{flex-direction:row;flex-wrap:wrap}}
+
+/* «Найти партнёра» в окне «Кто делает» */
+.rt-who-find{display:none}
+.rt-assign-block:has(input[value="__find"]:checked) .rt-who-find{display:flex;flex-direction:column;gap:var(--s2);grid-column:1/-1;width:100%}
+.rt-who-find input[name="findq"]{min-height:44px;border-color:var(--accent)}
+.rt-who-find [data-find][hidden]{display:none}
+.rt-wwho:has(input[value="__find"]:checked) .rt-wwho-go{display:inline}
+
+/* Список «Из моих клиентов»: те же списки и действия, что в разделе «Клиенты» */
+.rt-cli{border:0;margin:0;padding:0;min-width:0;display:grid;gap:var(--s2);position:relative;z-index:2}
+.rt-cli legend{padding:0;margin-bottom:var(--s2);font-size:var(--text-sm);font-weight:700}
+.rt-cli-tabs{margin:0;justify-self:start;max-width:100%}
+.rt-cli-tabs button{min-height:44px}
+.rt-cli-find{max-width:480px}
+.rt-cli-head,.rt-cli-pick{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:var(--s3);align-items:center}
+.rt-cli-head{padding:0 calc(44px + var(--s1) + var(--s3)) 0 var(--s3);font-size:var(--text-xs);color:var(--muted)}
+.rt-cli-list{display:grid;gap:var(--s2)}
+.rt-cli-row{position:relative;display:flex;align-items:center;gap:var(--s1);min-width:0}
+.rt-cli-row[hidden]{display:none}
+.rt-cli-row .rt-cli-pick{flex:1 1 auto;min-width:0}
+.rt-cli-pick strong{font-size:var(--text-sm);overflow-wrap:anywhere}
+.rt-cli-req,.rt-cli-src{font-size:var(--text-xs);color:var(--muted);overflow-wrap:anywhere}
+.rt-cli-row.is-off .rt-cli-pick{cursor:default;border-style:dashed}
+.rt-cli-row.is-off .rt-cli-pick:hover{border-color:var(--line)}
+.rt-cli-row.is-off>.btn{flex:0 0 132px;width:132px}
+.rt-cli[data-bucket="trash"] .rt-cli-head{padding-right:calc(132px + var(--s1) + var(--s3))}
+.rt-cli-more>summary{min-width:44px;min-height:44px}
+.rt-cli-more .rt-more-menu{left:auto;right:0;min-width:220px}
+.rt-cli-row.is-edit{display:grid;gap:var(--s2);padding:var(--s3);border:1px solid var(--accent);border-radius:12px;background:var(--surface);max-width:520px}
+.rt-cli-acts{display:flex;gap:var(--s2);flex-wrap:wrap}
+.rt-cli-foot{margin:0}
+@media (max-width:760px){.rt-cli-head{display:none}.rt-cli-pick{grid-template-columns:minmax(0,1fr);gap:2px;padding-top:var(--s2);padding-bottom:var(--s2)}.rt-cli-row.is-off{flex-wrap:wrap}}

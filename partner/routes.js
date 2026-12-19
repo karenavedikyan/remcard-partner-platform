@@ -96,9 +96,16 @@ const KINDS = {
   finish: { label: "Мастер отделки", works: ["tile", "floor", "walls", "ceiling"] },
   other: { label: "Свой вариант", works: [] },
 };
-const DEMO_CLIENTS = [
-  { name: "Светлана Крылова", own: "Квартира на Тургенева" }, { name: "Виктор Рябов" }, { name: "Анна Смирнова" }, { name: "Игорь Власов" },
-];
+/* Список «Из моих клиентов» — те же обращения, что в разделе «Клиенты», с теми же списками «Активные / Архив / Корзина». */
+let cliSrc = null;
+const CLI_OWN = { "Светлана Крылова": "Квартира на Тургенева" };
+const cliAll = () => cliSrc?.list() || { active: [], archive: [], trash: [] };
+const cliOf = (cid) => { const x = cliAll(); return [...x.active, ...x.archive, ...x.trash].find((c) => c.id === cid); };
+const cliName = (c) => (c && c.name.trim()) || "Без имени";
+const cliSub = (c) => [c.request, c.source].filter(Boolean).join(" · ");
+const cliOwn = (c) => (c && CLI_OWN[c.name]) || "";
+const cliShown = () => cliAll().active;
+const cliFix = (w) => { if (!cliShown().some((c) => c.id === w.client)) w.client = cliShown()[0]?.id || ""; };
 
 /* ───────── Демо-данные ───────── */
 let uid = 100;
@@ -620,15 +627,18 @@ const seesRead = (f) => { const on = new Set(new FormData(f).getAll("see")); ret
 const mySees = (r) => r.mySees || seesDefault(false);
 const seesText = (v) => { const a = SEES.filter(([k]) => v[k]).map((x) => x[2]); return a.length ? `Видит ${a.join(" и ")}` : "Видит только свои задачи и адрес"; };
 const whoLink = (on = false) => whoRow("__link", "Внешний мастер", "По ссылке, без регистрации", { alt: true, icon: "link", testid: "rt-who-link", on, attrs: seesAttr(seesDefault(true)) });
+const whoFind = (on = false) => whoRow("__find", "Найти партнёра", "Поиск по партнёрам RemCard", { alt: true, icon: "search", testid: "rt-who-find", on, attrs: seesAttr(seesDefault(false)) });
+const FIND_PARTNERS = [{ name: "Павел Жуков", sub: "монтажник · Краснодар" }, { name: "Салон «Двери Юга»", sub: "служба сервиса · Краснодар" }, { name: "Андрей Ткачёв", sub: "электрик · Краснодар" }, { name: "Бригада «Мастер-плюс»", sub: "отделка · Сочи" }];
+const whoFindBox = () => `<div class="rt-who-find stack" data-testid="rt-who-find-box"><input name="findq" placeholder="Имя или город партнёра" aria-label="Поиск партнёра" autocomplete="off"><div class="rt-who-list" data-rt-find-list>${FIND_PARTNERS.map((p) => `<label class="rt-who" data-find="${esc((p.name + " " + p.sub).toLowerCase())}"><input type="radio" name="partner-pick" value="${esc(p.name)}"><span class="rt-ava">${esc(initials(p.name.replace(/[«»"]/g, "")))}</span><span class="rt-who-main"><strong>${esc(p.name)}</strong><small>${esc(p.sub)}</small></span></label>`).join("")}</div></div>`;
 const whoLinkName = () => `<label class="rt-who-link">${ic("link")}<input name="linkname" placeholder="Имя мастера — например, Сергей, плиточник" aria-label="Имя мастера" autocomplete="off"></label>`;
 const workerUrl = (r, name) => `https://remcard.ru/w/${r.id.toUpperCase()}-${(name || "M").replace(/[^A-Za-zА-Яа-я0-9]/g, "").toUpperCase().slice(0, 8)}-DEMO`;
 /* Команда нового проекта: w.who — работа → имя исполнителя; без записи работу делает сам ведущий. w.ext — внешние мастера (по ссылке). */
 const wizWho = (w, wid) => (w.who && w.who[wid]) || ME;
 const wizPid = (w) => (w.pid = w.pid || id("r"));
-const wizPeople = (s, key, w) => [...staffOf(s, key).map((m) => ({ name: m.name, role: m.role, staff: true })), ...(w.ext || []).map((name) => ({ name, role: "Мастер", ext: true }))];
+const wizPeople = (s, key, w) => [...staffOf(s, key).map((m) => ({ name: m.name, role: m.role, staff: true })), ...(w.ext || []).map((name) => ({ name, role: "Мастер", ext: true })), ...(w.found || []).map((name) => ({ name, role: "Партнёр", found: true }))];
 const wizParts = (w, name) => wizardStages(w).map((st) => { const all = st.works.filter((x) => w.works.has(x.id)), his = all.filter((x) => wizWho(w, x.id) === name); return his.length ? `${st.name}${his.length === all.length ? "" : ` · ${his.map((x) => x.name).join(", ")}`}` : ""; }).filter(Boolean);
 const wizHas = (w, name) => wizParts(w, name).length > 0;
-const whoSub = (m) => (m.staff ? `${esc(m.role)} · сотрудник` : "внешний мастер · по ссылке");
+const whoSub = (m) => (m.found ? "партнёр RemCard" : m.staff ? `${esc(m.role)} · сотрудник` : "внешний мастер · по ссылке");
 const initials = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
 const dateFull = (d) => d.toLocaleDateString("ru-RU");
 const dateAdd = (ru, n) => { const [d, m, y] = ru.split(".").map(Number), x = new Date(y, m - 1, d + n, 12); return dateFull(x); };
@@ -636,7 +646,7 @@ const OFFER_STATUS = { draft: ["Черновик", ""], sent: ["Отправле
 const newOffer = (o = {}) => ({ num: "КП-014", date: dateFull(new Date()), valid: 14, note: "", stages: true, logo: false, status: "draft", ver: 1, log: [], preview: false, ask: "", sentTotal: null, ...o });
 const offerRepair = (c) => c.e.total + planDelta(c.p, c.e);
 const offerStale = (c) => c.o.status !== "draft" && c.o.sentTotal != null && c.o.sentTotal !== offerRepair(c);
-const wizTo = (w) => (w.custMode === "existing" ? w.client : w.custMode === "new" ? (w.custKind === "org" && w.org.trim() ? w.org.trim() : w.members.map((m) => m.name.trim()).filter(Boolean).join(", ")) : "");
+const wizTo = (w) => (w.custMode === "existing" ? (cliOf(w.client)?.name.trim() || "") : w.custMode === "new" ? (w.custKind === "org" && w.org.trim() ? w.org.trim() : w.members.map((m) => m.name.trim()).filter(Boolean).join(", ")) : "");
 function offerCtx(s, key) {
   const w = s.view === "new" ? s.wizard : null, r = w ? null : s.routes.find((x) => x.id === s.routeId), partner = partnerOf(key);
   if (w) {
@@ -727,7 +737,7 @@ function offerScreen(s, key) {
   o.touched = true;
   const toVal = !w ? "" : w.custMode === "existing" ? `client:${w.client}` : w.custMode === "new" ? "new" : "none";
   const set = `<section class="panel stack rt-offer-set" data-testid="rt-offer-set"><h3>Что в предложении</h3>
-    ${w ? `<label class="field">Кому<select data-rt-offer-to>${DEMO_CLIENTS.map((x) => `<option value="client:${esc(x.name)}" ${toVal === `client:${x.name}` ? "selected" : ""}>${esc(x.name)} · в RemCard</option>`).join("")}<option value="new" ${toVal === "new" ? "selected" : ""}>Новый заказчик</option><option value="none" ${toVal === "none" ? "selected" : ""}>Без имени</option></select></label>
+    ${w ? `<label class="field">Кому<select data-rt-offer-to>${cliShown().map((x) => `<option value="client:${x.id}" ${toVal === `client:${x.id}` ? "selected" : ""}>${esc(cliName(x))} · ${x.name.trim() ? "в RemCard" : esc(cliSub(x))}</option>`).join("")}<option value="new" ${toVal === "new" ? "selected" : ""}>Новый заказчик</option><option value="none" ${toVal === "none" ? "selected" : ""}>Без имени</option></select></label>
       ${w.custMode === "new" ? `<label class="field">Имя заказчика<input data-rt-offer-name value="${esc(w.members[0]?.name || "")}" placeholder="Имя" autocomplete="off"></label>` : ""}<small>Заказчик подставится в шаг «Заказчик» — второй раз вводить не нужно.</small>` : `<div class="rt-offer-to"><small>Кому</small><strong>${esc(c.to || "Заказчик не добавлен")}</strong><small>${c.to ? "Заказчик проекта." : "Добавьте заказчика на вкладке «Команда» — его имя появится в предложении."}</small></div>`}
     <label class="field">Срок действия<select data-rt-offer="valid">${[7, 14, 30].map((d) => `<option value="${d}" ${+o.valid === d ? "selected" : ""}>${d} дней — до ${dateAdd(o.date, d)}</option>`).join("")}</select></label>
     <label class="field">Комментарий для заказчика<textarea data-rt-offer="note" rows="3" maxlength="400" placeholder="Например: начать можем с 15 декабря, материалы закупаю со скидкой">${esc(o.note)}</textarea></label>
@@ -1247,7 +1257,7 @@ function renderQuestion(w) {
 
 /* ───────── Создание проекта ───────── */
 function newWizard() {
-  return { step: 1, q: 0, obj: freshObj(), name: "", nameTouched: false, address: "", start: "", finish: "", finishTouched: false, scope: ownNow ? "part" : "whole", kind: ownWizardKind(), works: null, custMode: "existing", custKind: "person", client: DEMO_CLIENTS[0].name, members: [{ name: "", main: true }], org: "", join: true, error: "", plan: { own: {}, items: {} } };
+  return { step: 1, q: 0, obj: freshObj(), name: "", nameTouched: false, address: "", start: "", finish: "", finishTouched: false, scope: ownNow ? "part" : "whole", kind: ownWizardKind(), works: null, custMode: "existing", custKind: "person", client: cliShown()[0]?.id || "", members: [{ name: "", main: true }], org: "", join: true, error: "", plan: { own: {}, items: {} } };
 }
 const wizardStages = (w) => { const ids = objStageIds(w.obj); return RT_STAGES.filter((st) => ids.has(st.id)); };
 function presetWorks(w) {
@@ -1291,12 +1301,38 @@ function planStep(w, e, s) {
     </div>
   </div>`;
 }
+/* Общий выбор клиента: шаг «Заказчик», «Для какого заказчика КП?» и «Заказчик проекта». Списки и действия те же, что в разделе «Клиенты». */
+function cliPicker(w) {
+  const all = cliAll(), b = ["archive", "trash"].includes(w.cliBucket) ? w.cliBucket : "active", list = all[b], q = (w.cliQ || "").trim().toLowerCase();
+  const find = (c) => `${cliName(c)} ${cliSub(c)}`.toLowerCase();
+  const cells = (c) => `<span class="rt-cli-name"><strong>${esc(cliName(c))}</strong></span><span class="rt-cli-req">${esc(c.request)}</span><span class="rt-cli-src">${esc(c.source)}</span>`;
+  const item = (c, act, icon, label) => `<button type="button" data-rt-action="cli-${act}:${c.id}" data-testid="rt-cli-${act}">${ic(icon)} ${label}</button>`;
+  const menu = (c, items) => `<details class="rt-more rt-cli-more"><summary class="btn icon ghost" aria-label="Действия: ${esc(cliName(c))}" data-testid="rt-cli-more">${ic("ellipsis")}</summary><div class="rt-more-menu">${items}</div></details>`;
+  const attrs = (c) => `data-rt-cli-row="${c.id}" data-find="${esc(find(c))}" ${q && !find(c).includes(q) ? "hidden" : ""}`;
+  const row = (c) => (b === "active" && w.cliEdit === c.id
+    ? `<div class="rt-cli-row is-edit" data-rt-cli-row="${c.id}" data-testid="rt-cli-edit"><label class="field">Имя клиента<input data-rt-cli-name value="${esc(w.cliDraft ?? c.name)}" maxlength="120" placeholder="Имя или название" autocomplete="off"><small>Имя изменится и в разделе «Клиенты».</small></label>${w.cliErr ? `<p class="field-error" role="alert">${esc(w.cliErr)}</p>` : ""}<div class="rt-cli-acts">${btn("Сохранить", "cli-rename-save", "primary", 'data-testid="rt-cli-save"')}${btn("Отмена", "cli-rename-cancel")}</div></div>`
+    : b === "active"
+      ? `<div class="rt-cli-row" ${attrs(c)}><label class="rt-who rt-cli-pick"><input type="radio" name="rt-cli" value="${c.id}" data-rt-field="client" data-rt-rerender ${w.client === c.id ? "checked" : ""}>${cells(c)}</label>${menu(c, item(c, "rename", "pencil", "Переименовать") + item(c, "archive", "archive", "В архив") + item(c, "delete", "trash-2", "Удалить"))}</div>`
+      : b === "archive"
+        ? `<div class="rt-cli-row is-off" ${attrs(c)}><span class="rt-who rt-cli-pick">${cells(c)}</span>${menu(c, item(c, "unarchive", "undo-2", "Вернуть в активные") + item(c, "delete", "trash-2", "В корзину"))}</div>`
+        : `<div class="rt-cli-row is-off" ${attrs(c)}><span class="rt-who rt-cli-pick">${cells(c)}</span>${btn("Восстановить", `cli-restore:${c.id}`, "", 'data-testid="rt-cli-restore"')}</div>`);
+  const empty = b === "archive" ? "В архиве пока пусто." : b === "trash" ? "Корзина пуста." : "В активных никого нет. Верните клиента из архива или добавьте нового заказчика.";
+  const picked = cliShown().find((c) => c.id === w.client);
+  return `<fieldset class="rt-cli" data-rt-cli data-bucket="${b}" data-testid="rt-cli"><legend>Клиент</legend>
+      <div class="ca-seg rt-cli-tabs" role="tablist" aria-label="Список клиентов">${[["active", "Активные"], ["archive", "Архив"], ["trash", "Корзина"]].map(([k, l]) => `<button type="button" role="tab" aria-selected="${b === k}" data-rt-action="cli-bucket:${k}" data-testid="rt-cli-tab-${k}">${l}</button>`).join("")}</div>
+      ${list.length > 5 ? `<label class="field rt-cli-find"><input data-rt-cli-q value="${esc(w.cliQ || "")}" placeholder="Найти клиента" aria-label="Поиск клиента" autocomplete="off"></label>` : ""}
+      ${list.length ? `<div class="rt-cli-head" aria-hidden="true"><span>Клиент</span><span>Запрос</span><span>Источник</span></div><div class="rt-cli-list" data-rt-cli-list data-testid="rt-cli-list-${b}">${list.map(row).join("")}</div><p class="small" data-rt-cli-none hidden>Такого клиента в списке нет.</p>` : `<p class="small" data-testid="rt-cli-empty">${empty}</p>`}
+      ${b !== "active" && picked ? `<p class="small" data-testid="rt-cli-picked">Для проекта выбран: <strong>${esc(cliName(picked))}</strong>.</p>` : ""}
+      <p class="small rt-cli-foot">Список общий с разделом «Клиенты».</p>
+    </fieldset>`;
+}
 function custBlock(w) {
-  const client = DEMO_CLIENTS.find((c) => c.name === w.client);
+  cliFix(w);
+  const client = cliOf(w.client);
   const modes = [["existing", "Из моих клиентов"], ["new", "Новый заказчик"], ["later", "Добавлю позже"]];
     return `<div class="tabs proc-tabs rt-seg">${modes.map(([k, l]) => `<button type="button" class="${w.custMode === k ? "selected" : ""}" data-rt-action="wiz-cust:${k}">${l}</button>`).join("")}</div>
-    ${w.custMode === "existing" ? `<div class="rt-form rt-form--one"><label class="field">Клиент<select data-rt-field="client" data-rt-rerender>${DEMO_CLIENTS.map((c) => `<option ${w.client === c.name ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select><small>Из раздела «Клиенты».</small></label></div>
-      ${client?.own ? `<label class="rt-check rt-check--box"><input type="checkbox" data-rt-field="join" data-rt-rerender ${w.join ? "checked" : ""}><span><strong>У заказчика уже есть свой маршрут ремонта «${esc(client.own)}» на remcard.ru</strong><small>Добавить мои этапы в него. Этап сохранится и у заказчика, и у вас: вы оба видите одно и то же.</small></span></label>` : ""}` : ""}
+    ${w.custMode === "existing" ? `${cliPicker(w)}
+      ${cliOwn(client) ? `<label class="rt-check rt-check--box"><input type="checkbox" data-rt-field="join" data-rt-rerender ${w.join ? "checked" : ""}><span><strong>У заказчика уже есть свой маршрут ремонта «${esc(cliOwn(client))}» на remcard.ru</strong><small>Добавить мои этапы в него. Этап сохранится и у заказчика, и у вас: вы оба видите одно и то же.</small></span></label>` : ""}` : ""}
     ${w.custMode === "new" ? `<fieldset class="rt-choice rt-choice--3"><legend>Кто заказчик</legend>${[["person", "Один человек", "user-round"], ["group", "Несколько человек", "users-round"], ["org", "Организация", "building-2"]].map(([k, t, i]) => `<label class="rt-radio ${w.custKind === k ? "is-on" : ""}"><input type="radio" name="rt-ck" value="${k}" data-rt-field="custKind" data-rt-rerender ${w.custKind === k ? "checked" : ""}><span>${ic(i)}<strong>${t}</strong></span></label>`).join("")}</fieldset>
       ${w.custKind === "org" ? `<div class="rt-form rt-form--one">${field("Название организации", "org", 'placeholder="ООО «Светлый интерьер»"')}</div>` : ""}
       <div class="rt-members">${w.members.map((m, n) => `<div class="rt-member"><label class="field">${w.custKind === "org" ? "Представитель" : n === 0 ? "Имя заказчика" : `Участник ${n + 1}`}<input data-rt-member="${n}" value="${esc(m.name)}" placeholder="Имя"></label>${w.custKind !== "person" ? `<label class="rt-check"><input type="radio" name="rt-main" data-rt-main="${n}" ${m.main ? "checked" : ""}><span>Главный</span></label>` : ""}${n > 0 ? `<button type="button" class="btn icon ghost" data-rt-action="wiz-member-del:${n}" aria-label="Убрать участника">${ic("x")}</button>` : ""}</div>`).join("")}</div>
@@ -1374,7 +1410,7 @@ function custScreen(s) {
 }
 function makeCustomer(w) {
   let customer = null;
-  if (w.custMode === "existing") customer = { kind: "person", title: w.client, members: [{ name: w.client, main: true, access: "В RemCard" }], ownRoute: w.join ? DEMO_CLIENTS.find((c) => c.name === w.client)?.own : "" };
+  if (w.custMode === "existing") customer = { kind: "person", title: cliName(cliOf(w.client)), members: [{ name: cliName(cliOf(w.client)), main: true, access: "В RemCard" }], ownRoute: w.join ? cliOwn(cliOf(w.client)) : "" };
   if (w.custMode === "new") {
     const members = w.members.filter((m) => m.name.trim()).map((m) => ({ name: m.name.trim(), main: m.main, access: "Приглашение по ссылке" }));
     if (members.length && !members.some((m) => m.main)) members[0].main = true;
@@ -2090,6 +2126,7 @@ export function renderDoorRates(config) {
   return `<div class="stack rt-section" data-rt-scope="door" data-testid="rt-door-scope">${renderDoorSet(s, { ...config, install: true })}</div>`;
 }
 export function renderRoutes(config) {
+  cliSrc = config.clients || cliSrc;
   djOrg = String(config.key).split(":")[0] === "company" ? "company" : "specialist";
   ic = config.icon || ic;
   const s = ws(config.key, config.empty);
@@ -2105,6 +2142,7 @@ export function renderRoutes(config) {
 
 /* Блок «Сегодня» на главной кабинета. */
 export function routesHomeToday(config) {
+  cliSrc = config.clients || cliSrc;
   ic = config.icon || ic;
   if (config.empty) return "";
   const s = ws(config.key, false);
@@ -2123,6 +2161,7 @@ export function routesHomeHello(config) {
 export const routesHomeDay = () => { const d = new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" }); return `Сегодня ${d}.`; };
 /* Главная специалиста: один главный шаг, короткий список дел, проекты, четыре быстрых действия. Остальное — в разделах меню. */
 export function routesHome(config) {
+  cliSrc = config.clients || cliSrc;
   ic = config.icon || ic;
   const s = ws(config.key, !!config.empty), me = partnerOf(config.key), first = me.name.split(" ")[0];
   const nav = (label, action, cls = "", extra = "") => `<button type="button" class="btn ${cls}" data-action="${action}" ${extra}>${label}</button>`;
@@ -2164,6 +2203,7 @@ export function routesHome(config) {
 }
 /* Блок «Проекты клиента» в карточке клиента. */
 export function routesClientBlock(config, clientName) {
+  cliSrc = config.clients || cliSrc;
   ic = config.icon || ic;
   const s = ws(config.key, false);
   const list = s.routes.filter((r) => r.customer?.members.some((m) => m.name === clientName));
@@ -2454,7 +2494,8 @@ export function hydrateRoutes(config) {
         ${here ? whoRow(ME, "Я сам", "Работа остаётся за вами", { on: sel === ME, icon: "user", testid: "rt-who-me" }) : ""}
         ${people.map((m) => whoRow(m.name, m.name, whoSub(m), { on: m.name === sel, attrs: `${m.ext ? "data-ext " : ""}${seesAttr((w.sees && w.sees[m.name]) || seesDefault(!!m.ext))}` })).join("")}
         ${whoLink(sel === "__link")}
-      </div>${whoLinkName()}</fieldset>
+        ${whoFind(sel === "__find")}
+      </div>${whoLinkName()}${whoFindBox()}</fieldset>
       <fieldset class="rt-assign-block"><legend>Что поручаете</legend>${here ? `${group(here, "wk", () => true)}${rest.length ? `<details class="rt-wwho-more" data-testid="rt-wwho-more"><summary>${ic("plus")} Ещё этапы этому же исполнителю</summary>${rest.map((g) => group(g, "wk2", () => false)).join("")}</details>` : ""}` : stages.map((g) => group(g, "wk", (x) => sel !== "__link" && wizWho(w, x.id) === sel)).join("")}</fieldset>
       ${seesBlock(sel === "__link" ? seesDefault(true) : (w.sees && w.sees[sel]) || seesDefault((w.ext || []).includes(sel)))}
       <p class="rt-assign-note">${ic("send")}<span>Сотруднику поручение придёт в кабинет. Для внешнего мастера сразу появится ссылка — её можно скопировать или отправить.</span></p>
@@ -2581,7 +2622,7 @@ export function hydrateRoutes(config) {
       case "goto": s.top = "routes"; s.routeId = a; s.view = "stage"; s.stageId = b; s.stageTab = "tasks"; return rerender(true);
       case "home-all": s.homeAll = !s.homeAll; return rerender();
       case "home-open": s.top = "routes"; s.view = "list"; config.go(); return enter();
-      case "home-new": s.top = "routes"; s.view = "new"; s.wizard = { ...newWizard(), client: DEMO_CLIENTS.some((x) => x.name === rest) ? rest : DEMO_CLIENTS[0].name }; config.go(); return enter();
+      case "home-new": s.top = "routes"; s.view = "new"; s.wizard = { ...newWizard(), client: (cliShown().find((x) => x.name === rest) || cliShown()[0])?.id || "" }; config.go(); return enter();
       case "home-go": { s.top = "routes"; s.routeId = a; s.view = "route"; s.tab = "overview"; const [n2, x, y] = [b, c, el.dataset.rtAction.split(":")[4]];
         if (n2 === "stage") { s.view = "stage"; s.stageId = x; s.stageTab = y || "tasks"; } else if (n2 === "calc") { s.view = "calc"; s.calcId = x; } else if (n2 === "tab") s.tab = x; else if (n2 === "calc-add") s.tab = "calcs";
         config.go(); return enter(); }
@@ -2590,10 +2631,20 @@ export function hydrateRoutes(config) {
       case "cust-cancel": { const id0 = s.wizard?.addTo; s.wizard = null; s.view = "route"; s.routeId = id0 || s.routeId; s.tab = "team"; return rerender("back"); }
       case "cust-save": { const w = s.wizard, x = s.routes.find((q) => q.id === w?.addTo); if (!x) return null; w.error = "";
         if (w.custMode === "later") { s.wizard = null; s.view = "route"; s.tab = "team"; return rerender("back"); }
+        if (w.custMode === "existing" && !cliOf(w.client)) { w.error = "Выберите клиента или добавьте нового заказчика."; return rerender(); }
         if (w.custMode === "new" && !w.members.some((m) => m.name.trim()) && !(w.custKind === "org" && w.org.trim())) { w.error = "Укажите имя заказчика или выберите «Добавлю позже»."; return rerender(); }
         x.customer = makeCustomer(w); s.wizard = null; s.view = "route"; s.routeId = x.id; s.tab = "team"; rerender(true);
         return say(`Заказчик добавлен: ${x.customer.title}. ${w.custMode === "new" ? "Отправьте ему ссылку-приглашение." : "Проект появится у него в разделе «Мой ремонт»."}`); }
       case "wiz-cust": s.wizard.custMode = a; return rerender();
+      case "cli-rename": { const w = s.wizard, c = cliOf(a); if (!w || !c) return null; w.cliEdit = a; w.cliDraft = c.name; w.cliErr = ""; rerender(); const el = document.querySelector("[data-rt-cli-name]"); el?.focus({ preventScroll: true }); el?.select(); return null; }
+      case "cli-rename-save": { const w = s.wizard, c = cliOf(w?.cliEdit); if (!c) return null; const v = (document.querySelector("[data-rt-cli-name]")?.value ?? w.cliDraft ?? "").trim().slice(0, 120);
+        if (!v) { w.cliDraft = ""; w.cliErr = "Напишите имя клиента."; rerender(); document.querySelector("[data-rt-cli-name]")?.focus({ preventScroll: true }); return null; }
+        cliSrc?.rename(c.id, v); w.cliEdit = ""; w.cliDraft = ""; w.cliErr = ""; rerender(); document.querySelector(`[data-rt-cli-row="${c.id}"] summary`)?.focus({ preventScroll: true }); return say("Имя клиента сохранено."); }
+      case "cli-rename-cancel": { const w = s.wizard, cid = w?.cliEdit; if (!w) return null; w.cliEdit = ""; w.cliDraft = ""; w.cliErr = ""; rerender(); document.querySelector(`[data-rt-cli-row="${cid}"] summary`)?.focus({ preventScroll: true }); return null; }
+      case "cli-bucket": { const w = s.wizard; if (!w) return null; w.cliBucket = a; w.cliQ = ""; w.cliEdit = ""; w.cliDraft = ""; w.cliErr = ""; rerender(); document.querySelector(`[data-rt-action="cli-bucket:${a}"]`)?.focus({ preventScroll: true }); return null; }
+      case "cli-archive": case "cli-delete": case "cli-unarchive": case "cli-restore": { const w = s.wizard; if (!w || !cliOf(a)) return null; const from = ["archive", "trash"].includes(w.cliBucket) ? w.cliBucket : "active";
+        if (!cliSrc?.move(a, name.slice(4))) return null; cliFix(w); w.error = ""; rerender();
+        return say({ "cli-archive": "Клиент перемещён в архив. Вернуть можно во вкладке «Архив».", "cli-delete": from === "archive" ? "Клиент перемещён в корзину." : "Клиент удалён. Восстановить можно во вкладке «Корзина».", "cli-unarchive": "Клиент возвращён в активные.", "cli-restore": "Клиент восстановлен." }[name]); }
       case "wiz-member-add": s.wizard.members.push({ name: "", main: false }); return rerender();
       case "wiz-member-del": s.wizard.members.splice(+a, 1); if (!s.wizard.members.some((m) => m.main)) s.wizard.members[0].main = true; return rerender();
       case "wq": { const w = s.wizard, i = w.obj; clearTimeout(wqTimer); w.error = ""; let adv = false;
@@ -2703,6 +2754,7 @@ export function hydrateRoutes(config) {
       case "wiz-link": { const w = s.wizard, m = w ? wizPeople(s, config.key(), w)[+a] : null; return m && wizHas(w, m.name) ? wizLinkDialog(w, m.name) : null; }
       case "wiz-who": { const w = s.wizard; if (!w) return null; const m = b === "new" ? { name: "__link" } : b ? wizPeople(s, config.key(), w)[+b] : null; return wizWhoDialog(s, w, a, m ? m.name : ""); }
       case "wiz-create": { const w = s.wizard; w.error = "";
+        if (w.custMode === "existing" && !cliOf(w.client)) { w.error = "Выберите клиента или добавьте нового заказчика."; return rerender(); }
         if (w.custMode === "new" && !w.members.some((m) => m.name.trim()) && !(w.custKind === "org" && w.org.trim())) { w.error = "Укажите имя заказчика или выберите «Добавлю позже»."; return rerender(); }
         const made = createRoute(s, config.key()); rerender(true); if (made.team.length) return handoutDialog(made); return say(`Проект «${made.name}» создан. ${made.customer ? "Отправьте заказчику ссылку. " : ""}План взят из расчёта, факт вносите в этапах по ходу работ.`); }
       case "offer-continue": { const w = s.wizard; s.draft = w; w.sub = null; w.step = 3; w.error = ""; return rerender(true); }
@@ -2712,6 +2764,7 @@ export function hydrateRoutes(config) {
       case "draft-del-yes": { s.draft = null; config.closeDialog(); return rerender(); }
       case "offer-who-close": { s.wizard.sub = null; s.wizard.error = ""; return rerender("back"); }
       case "offer-who-go": { const w = s.wizard; w.error = "";
+        if (w.custMode === "existing" && !cliOf(w.client)) { w.error = "Выберите клиента или добавьте нового заказчика."; return rerender(); }
         if (w.custMode === "new" && !w.members.some((m) => m.name.trim()) && !(w.custKind === "org" && w.org.trim())) { w.error = "Укажите имя заказчика или выберите «Добавлю позже»."; return rerender(); }
         w.offerWho = true; s.draft = w; w.sub = "offer"; const c = offerCtx(s, config.key()); if (c) c.o.preview = false; return rerender(true); }
       case "offer-open": { if (s.view === "new" && !s.wizard.offerWho) { s.wizard.sub = "offer-who"; s.wizard.error = ""; return rerender(true); } if (s.view === "new") s.wizard.sub = "offer"; else s.view = "offer"; const c = offerCtx(s, config.key()); if (c) c.o.preview = false; return rerender(true); }
@@ -2860,7 +2913,7 @@ export function hydrateRoutes(config) {
     if ("rtImportFile" in (t.dataset || {})) { const f = t.files?.[0], d = t.closest(".rt-dialog"); const n = d?.querySelector("[data-rt-import-name]"); if (n) n.textContent = f ? `${f.name} · ${Math.max(1, Math.round(f.size / 1024))} КБ` : "Версия «Полная», до 50 МБ"; const b = d?.querySelector('[data-testid="rt-import-yes"]'); if (b) b.disabled = !f; return; }
     if ("rtAssignWork" in (t.dataset || {})) { t.form?.querySelectorAll("[data-rt-who-works]").forEach((x) => x.classList.toggle("is-cur", x.dataset.rtWhoWorks.split(" ").includes(t.value))); t.form?.querySelectorAll("[data-rt-assign-tasks] [data-step]").forEach((x) => { x.hidden = x.dataset.step !== t.value; }); return; }
     if (t.name === "see" && t.closest(".rt-sees")) { t.form.dataset.seesTouched = "1"; return; }
-    if (t.name === "who" && t.closest(".rt-assign")) { t.closest("[data-rt-who-list]")?.classList.remove("is-err"); if (!t.form.dataset.seesTouched) { const on = (t.closest("label")?.dataset.sees || "").split(" "); t.form.querySelectorAll('input[name="see"]').forEach((x) => { x.checked = on.includes(x.value); }); } if (t.value === "__link") t.form.querySelector('[name="linkname"]')?.focus({ preventScroll: true }); return; }
+    if (t.name === "who" && t.closest(".rt-assign")) { t.closest("[data-rt-who-list]")?.classList.remove("is-err"); if (!t.form.dataset.seesTouched) { const on = (t.closest("label")?.dataset.sees || "").split(" "); t.form.querySelectorAll('input[name="see"]').forEach((x) => { x.checked = on.includes(x.value); }); } if (t.value === "__link") t.form.querySelector('[name="linkname"]')?.focus({ preventScroll: true }); if (t.value === "__find") t.form.querySelector('[name="findq"]')?.focus({ preventScroll: true }); return; }
     const s = cur(), r = routeOf(s), w = s.wizard;
     if (t.dataset.rtTf) { s[t.dataset.rtTf] = t.value; return rerender(); }
     if (t.dataset.rtField && w) {
@@ -2954,6 +3007,9 @@ export function hydrateRoutes(config) {
   document.addEventListener("pointerdown", (e) => { const f = document.activeElement; if (f?.dataset?.rtPlanOwn && f !== e.target && e.target.closest?.("[data-rt-action]") && active()) { planOwnSet(cur(), f); f.dataset.rtSkip = "1"; } }, true);
   document.addEventListener("input", (e) => {
     const t = e.target, s = active() ? cur() : null, w = s?.wizard;
+    if ("rtCliQ" in (t.dataset || {}) && w) { w.cliQ = t.value; const q = t.value.trim().toLowerCase(), box = t.closest("[data-rt-cli]"); let n = 0; box.querySelectorAll("[data-rt-cli-list]:not(.rt-cli-list--hidden) [data-find]").forEach((x) => { x.hidden = !!q && !x.dataset.find.includes(q); if (!x.hidden) n += 1; }); const none = box.querySelector("[data-rt-cli-none]"); if (none) none.hidden = n > 0 || !!box.querySelector(".rt-cli-row.is-edit"); return; }
+    if ("rtCliName" in (t.dataset || {}) && w) { w.cliDraft = t.value; return; }
+    if (t.name === "findq") { const q = t.value.trim().toLowerCase(); t.form.querySelectorAll("[data-find]").forEach((x) => { x.hidden = !!q && !x.dataset.find.includes(q); }); return; }
     if (s && t.dataset?.rtCondDraft) { const d = s.condDraft || (s.condDraft = { label: "", value: "", kind: "add-rub", err: "" }); d[t.dataset.rtCondDraft] = t.value; if (d.err) { d.err = ""; const err = t.closest(".rt-reco-add")?.querySelector(".field-error"); if (err) err.hidden = true; } return; }
     if (s && t.dataset?.rtExclDraft) { const d = s.exclDraft || (s.exclDraft = { text: "", err: "" }); d.text = t.value; if (d.err) { d.err = ""; const err = t.closest(".rt-excl")?.querySelector(".field-error"); if (err) err.hidden = true; } return; }
     if (s && t.dataset?.rtContactDraft === "value") { const d = s.contactDraft || (s.contactDraft = { kind: "phone", value: "", err: "" }); d.value = t.value; if (d.err) { d.err = ""; const err = t.closest(".rt-contact-add")?.querySelector(".field-error"); if (err) err.hidden = true; } return; }
@@ -2981,6 +3037,7 @@ export function hydrateRoutes(config) {
     if (e.target.dataset?.rtPlanItem) { e.preventDefault(); return planItemAdd(cur(), e.target.closest("[data-rt-stage]")?.dataset.rtStage); }
     if (e.target.dataset?.rtPlanOwn) { e.preventDefault(); return e.target.blur(); }
     if (e.target.dataset?.rtCondDraft && e.target.tagName === "INPUT") { e.preventDefault(); return condAdd(cur()); }
+    if ("rtCliName" in (e.target.dataset || {})) { e.preventDefault(); return document.querySelector('[data-rt-action="cli-rename-save"]')?.click(); }
     if (e.target.dataset?.rtExclDraft) { e.preventDefault(); return exclAdd(cur()); }
     if (e.target.dataset?.rtCondVal) { e.preventDefault(); return e.target.blur(); }
     if (e.target.dataset?.rtContactDraft === "value") { e.preventDefault(); return document.querySelector('[data-rt-action="contact-add"]')?.click(); }
@@ -3082,6 +3139,7 @@ export function hydrateRoutes(config) {
       const w = s.wizard, stId = kind.split(":")[1] || ""; if (!w) return config.closeDialog();
       if (!d.who) { f.querySelector("[data-rt-who-list]")?.classList.add("is-err"); f.querySelector('input[name="who"]')?.focus(); return say("Выберите, кому поручаете."); }
       const fd = new FormData(f), on = new Set([...fd.getAll("wk"), ...fd.getAll("wk2")]), nm = (d.linkname || "").trim();
+      if (d.who === "__find") { if (!d["partner-pick"]) return say("Найдите партнёра и выберите его в списке."); d.who = d["partner-pick"]; (w.found = w.found || []).includes(d.who) || w.found.push(d.who); }
       if (d.who === "__link" && !nm) { f.querySelector('[name="linkname"]')?.focus(); return say("Укажите имя мастера — так он будет подписан в проекте."); }
       if (d.who === "__link" && wizPeople(s, config.key(), w).some((m) => m.name.toLowerCase() === nm.toLowerCase())) { f.querySelector('[name="linkname"]')?.focus(); return say("Такой человек уже есть в списке. Выберите его выше или назовите иначе."); }
       if (!on.size && (stId || d.who === "__link")) return say("Отметьте, что поручаете.");
