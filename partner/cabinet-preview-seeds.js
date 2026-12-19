@@ -5,6 +5,8 @@ const demoPhone = "+7 918 111 22 33";
 const demoEmail = "partner.demo@example.remcard";
 const demoCity = "Краснодар";
 
+/* Логотип демонстрационной компании в профиле: он же стоит на листе КП. */
+const demoLogo = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2096%2096%22%3E%3Crect%20width%3D%2296%22%20height%3D%2296%22%20rx%3D%2220%22%20fill%3D%22%230f6b5c%22%2F%3E%3Cpath%20d%3D%22M22%2054%2048%2030l26%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M32%2052v20h32V52%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%227%22%20stroke-linejoin%3D%22round%22%2F%3E%3Crect%20x%3D%2243%22%20y%3D%2258%22%20width%3D%2210%22%20height%3D%2214%22%20fill%3D%22%23f2b84b%22%2F%3E%3C%2Fsvg%3E";
 function profileForRole(role) {
   switch (role) {
     case "store":
@@ -25,6 +27,7 @@ function profileForRole(role) {
       return {
         name: "Алексей Смирнов · демо",
         organization: "РемСтрой · демо",
+        logo: demoLogo,
         city: demoCity,
         contactPhone: demoPhone,
         contactEmail: demoEmail,

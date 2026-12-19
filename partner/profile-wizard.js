@@ -303,7 +303,7 @@ function publicProfile(s) {
     <fieldset class="pw-terms"><legend>${store ? "Как работаете с клиентами" : "Как проходит работа"}</legend>
       ${pubTerms(role).map(([k, l, ph]) => field(s, k, l, { placeholder: ph })).join("")}
     </fieldset>
-    <div class="pw-media" data-testid="pw-logo"><div><strong>Логотип</strong><p>Показывается в карточке вместо двух букв.</p>${s.draft.logo ? `<img class="pw-logo-thumb" src="${esc(s.draft.logo)}" alt="Логотип">` : ""}<label class="pw-media-btn" data-testid="pw-logo-add">${s.draft.logo ? "Заменить логотип" : "Загрузить логотип"}<input type="file" accept="image/*" hidden data-pw-logo-input></label>${s.draft.logo ? '<button type="button" class="pw-works-btn danger" data-pw-action="logo-del">Убрать логотип</button>' : ""}</div></div>
+    <div class="pw-media" data-testid="pw-logo"><div><strong>Логотип</strong><p>Показывается в карточке и на листе КП вместо двух букв.</p>${s.draft.logo ? `<img class="pw-logo-thumb" src="${esc(s.draft.logo)}" alt="Логотип">` : ""}<label class="pw-media-btn" data-testid="pw-logo-add">${s.draft.logo ? "Заменить логотип" : "Загрузить логотип"}<input type="file" accept="image/*" hidden data-pw-logo-input></label>${s.draft.logo ? '<button type="button" class="pw-works-btn danger" data-pw-action="logo-del">Убрать логотип</button>' : ""}</div></div>
     ${worksBlock(s)}
     <p class="pw-pub-auto">Рейтинг, отзывы, «Проверен RemCard», «Рекомендуют N партнёров» и скорость ответа считает RemCard. Менять их нельзя.</p>
   </div>
@@ -459,6 +459,31 @@ export function primeProfileWizardPayCategories(config) {
   s.errors = {};
   s.message = "";
   return s;
+}
+
+/** КП → профиль: правка открывается на шаге с логотипом («Для партнёров»), блок логотипа — в поле зрения. */
+export function primeProfileWizardLogo(config) {
+  const s = session(config);
+  if (!pubHasStep(config.role)) return s;
+  s.saved = { ...clone(s.saved), ...clone(config.data) };
+  s.draft = { products: [], services: [], stages: [], partnerSearchOptIn: true, ...clone(s.saved) };
+  s.editing = true;
+  s.step = 2;
+  s.lastMode = "basics";
+  s.payCategoriesTrip = false;
+  s.payCategoriesOnly = false;
+  s.errors = {};
+  s.message = "";
+  return s;
+}
+export function focusProfileWizardLogo(role) {
+  requestAnimationFrame(() => {
+    const block = document.querySelector(`[data-profile-wizard="${role}"] [data-testid="pw-logo"]`);
+    if (!block) return;
+    block.scrollIntoView({ block: "center" });
+    block.classList.add("pw-media--focus");
+    setTimeout(() => block.classList.remove("pw-media--focus"), 4000);
+  });
 }
 
 export function clearProfileWizardPayCategoriesTrip(role) {

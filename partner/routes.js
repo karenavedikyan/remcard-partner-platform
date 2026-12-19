@@ -601,7 +601,11 @@ const PARTNERS = {
   specialist: { name: "Игорь Волков", about: "Специалист по ремонту", city: "Краснодар", phone: "+7 918 222 33 44", email: "specialist.demo@example.remcard", page: "remcard.ru/p/igor-volkov", legal: "", inn: "" },
   company: { name: "РемСтрой", about: "Ремонт и отделка под ключ", city: "Краснодар", phone: "+7 918 111 22 33", email: "partner.demo@example.remcard", page: "remcard.ru/p/remstroy", legal: "ООО", inn: "2310000000" },
 };
-const partnerOf = (key) => PARTNERS[String(key).split(":")[0]] || PARTNERS.specialist;
+/* Название и логотип исполнителя — из профиля партнёра (у компании — название организации). Отдельного логотипа у КП нет. */
+let profSrc = () => ({});
+let brandCan = true;
+const brandOf = () => { const d = profSrc() || {}; return { name: String(d.organization || d.name || "").replace(/\s*·\s*демо$/i, "").trim(), logo: d.logo || "" }; };
+const partnerOf = (key) => { const pt = PARTNERS[String(key).split(":")[0]] || PARTNERS.specialist, b = brandOf(); return b.name ? { ...pt, name: b.name } : pt; };
 /* Статус исполнителя в КП — необязателен: специалист может работать как частное лицо, без ИП и самозанятости. */
 const EXEC_LEGAL = [["", "Не указывать — частное лицо"], ["самозанятый", "Самозанятый"], ["ИП", "ИП"], ["ООО", "ООО"]];
 const execOf = (s, key) => s.exec || (s.exec = { legal: partnerOf(key).legal || "", inn: partnerOf(key).inn || "" });
@@ -643,7 +647,7 @@ const initials = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[
 const dateFull = (d) => d.toLocaleDateString("ru-RU");
 const dateAdd = (ru, n) => { const [d, m, y] = ru.split(".").map(Number), x = new Date(y, m - 1, d + n, 12); return dateFull(x); };
 const OFFER_STATUS = { draft: ["Черновик", ""], sent: ["Отправлено на согласование", "accent"], approved: ["Согласовано", "good"], changes: ["Запрошены изменения", "accent"] };
-const newOffer = (o = {}) => ({ num: "КП-014", date: dateFull(new Date()), valid: 14, note: "", stages: true, logo: false, status: "draft", ver: 1, log: [], preview: false, ask: "", sentTotal: null, ...o });
+const newOffer = (o = {}) => ({ num: "КП-014", date: dateFull(new Date()), valid: 14, note: "", stages: true, status: "draft", ver: 1, log: [], preview: false, ask: "", sentTotal: null, ...o });
 const offerRepair = (c) => c.e.total + planDelta(c.p, c.e);
 const offerStale = (c) => c.o.status !== "draft" && c.o.sentTotal != null && c.o.sentTotal !== offerRepair(c);
 const wizTo = (w) => (w.custMode === "existing" ? (cliOf(w.client)?.name.trim() || "") : w.custMode === "new" ? (w.custKind === "org" && w.org.trim() ? w.org.trim() : w.members.map((m) => m.name.trim()).filter(Boolean).join(", ")) : "");
@@ -652,11 +656,11 @@ function offerCtx(s, key) {
   if (w) {
     if (!objReady(w.obj)) return null;
     w.offer = w.offer || newOffer();
-    return { w, o: w.offer, e: estimate(w.obj), p: w.plan || (w.plan = { own: {}, items: {} }), name: (w.nameTouched && w.name.trim()) || objName(w.obj), address: w.address.trim() ? `${objCity(w.obj)}, ${w.address.trim()}` : "", to: wizTo(w), account: w.custMode === "existing", partner, logo: s.brandLogo || "", contacts: offerContacts(s, key, w.offer), resp: staffOf(s, key).find((x) => x.id === w.offer.resp) || null, exec: execOf(s, key) };
+    return { w, o: w.offer, e: estimate(w.obj), p: w.plan || (w.plan = { own: {}, items: {} }), name: (w.nameTouched && w.name.trim()) || objName(w.obj), address: w.address.trim() ? `${objCity(w.obj)}, ${w.address.trim()}` : "", to: wizTo(w), account: w.custMode === "existing", partner, logo: s.brandLogo || brandOf().logo, ownLogo: !!s.brandLogo, contacts: offerContacts(s, key, w.offer), resp: staffOf(s, key).find((x) => x.id === w.offer.resp) || null, exec: execOf(s, key) };
   }
   if (!r?.estimate) return null;
   r.offer = r.offer || newOffer();
-  return { r, o: r.offer, e: r.estimate, p: r.estimate, name: r.name, address: /адрес не указан/.test(r.address) ? "" : r.address, to: r.customer?.title || "", account: !!r.customer?.members.some((m) => m.access === "В RemCard"), partner, logo: s.brandLogo || "", contacts: offerContacts(s, key, r.offer), resp: staffOf(s, key).find((x) => x.id === r.offer.resp) || null, exec: execOf(s, key) };
+  return { r, o: r.offer, e: r.estimate, p: r.estimate, name: r.name, address: /адрес не указан/.test(r.address) ? "" : r.address, to: r.customer?.title || "", account: !!r.customer?.members.some((m) => m.access === "В RemCard"), partner, logo: s.brandLogo || brandOf().logo, ownLogo: !!s.brandLogo, contacts: offerContacts(s, key, r.offer), resp: staffOf(s, key).find((x) => x.id === r.offer.resp) || null, exec: execOf(s, key) };
 }
 /* Блок «Контакты для заказчика» в настройках КП: кто ответит и какие контакты показать на листе. */
 const offerContactsBox = (s, key, c) => {
@@ -697,7 +701,7 @@ const OFFER_TERMS = [
 const HINT_LEGAL = "Справочные подсказки. Не заменяют проект, нормы (СП, ГОСТ) и решение специалиста.";
 /* Лист КП: всегда светлая «бумага», одинаковый на экране, у заказчика и в PDF. */
 /* Шапка листа с логотипом исполнителя — общая для КП и заявки на материалы. */
-const kpBrand = (pt, logo, demo) => `<div class="rt-kp-brand">${logo ? `<span class="rt-kp-logo is-file"><img src="${logo}" alt="Логотип: ${esc(pt.name)}" data-testid="rt-kp-logo-img"></span>` : demo ? `<span class="rt-kp-logo is-img" role="img" aria-label="Логотип">${ic("hammer")}</span>` : `<span class="rt-kp-logo" aria-hidden="true">${initials(pt.name)}</span>`}<div><strong>${esc(pt.name)}</strong><small>${esc(pt.about)} · ${esc(pt.city)}</small></div></div>`;
+const kpBrand = (pt, logo) => `<div class="rt-kp-brand">${logo ? `<span class="rt-kp-logo is-file"><img src="${esc(logo)}" alt="Логотип: ${esc(pt.name)}" data-testid="rt-kp-logo-img"></span>` : `<span class="rt-kp-logo" aria-hidden="true">${initials(pt.name)}</span>`}<div><strong>${esc(pt.name)}</strong><small>${esc(pt.about)} · ${esc(pt.city)}</small></div></div>`;
 function offerSheet(c) {
   const { o, e, p, partner: pt } = c, E = EST(), i = e.input, S = o.stages, mine = i.custom || [];
   const rows = e.breakdown.map((b) => ({ b, v: planRow(p, b) })), repair = offerRepair(c), turnkey = repair + e.furniture + e.appliance, extras = e.furniture || e.appliance;
@@ -707,7 +711,7 @@ function offerSheet(c) {
   const includes = [`Работы и материалы по ${rows.length} ${plural(rows.length, "этапу", "этапам", "этапам")}`, `Уровень ремонта «${esc(e.segment)}»${i.style ? `, стиль «${esc(by(E.styles, i.style).label)}»` : ""}`, ...i.options.map((x) => esc(by(E.options, x).label)), "Поэтапная сдача работ и отчёты в RemCard"];
   const chip = (icon, k, v) => `<span class="rt-kp-chip">${ic(icon)}<span><small>${k}</small><b>${v}</b></span></span>`;
   return `<article class="rt-kp" data-testid="rt-kp-sheet">
-    <header class="rt-kp-head">${kpBrand(pt, c.logo, o.logo)}
+    <header class="rt-kp-head">${kpBrand(pt, c.logo)}
       <div class="rt-kp-meta"><b>Коммерческое предложение</b><span>№ ${esc(o.num)}${o.ver > 1 ? ` · версия ${o.ver}` : ""} от ${o.date}</span><span>Действует до ${dateAdd(o.date, +o.valid)}</span></div></header>
     <p class="rt-kp-exec" data-testid="rt-kp-exec">Исполнитель: <b>${esc(pt.name)}</b>${c.exec.legal ? `, ${esc(c.exec.legal)}${c.exec.inn ? `, ИНН ${esc(c.exec.inn)}` : ""}` : ""}</p>
     <section class="rt-kp-hero"><div class="rt-kp-title"><small data-rt-kp-to ${c.to ? "" : "hidden"}>Для: <b>${esc(c.to)}</b></small><h2>${esc(c.name)}</h2><p>${esc(objSummary(i))}${c.address ? ` · ${esc(c.address)}` : ""}</p></div>
@@ -743,12 +747,12 @@ function offerScreen(s, key) {
     <label class="field">Комментарий для заказчика<textarea data-rt-offer="note" rows="3" maxlength="400" placeholder="Например: начать можем с 15 декабря, материалы закупаю со скидкой">${esc(o.note)}</textarea></label>
     <label class="rt-check"><input type="checkbox" data-rt-offer="stages" ${o.stages ? "checked" : ""}><span>Показывать суммы по этапам</span></label>
     ${offerContactsBox(s, key, c)}
+    <div class="rt-offer-logo" data-testid="rt-offer-brand"><strong class="rt-offer-from">От кого предложение</strong><div class="rt-offer-logo-top"><span class="rt-offer-logo-prev">${c.logo ? `<img src="${esc(c.logo)}" alt="">` : esc(initials(c.partner.name))}</span><div><strong data-testid="rt-offer-brand-name">${esc(c.partner.name)}</strong><small data-testid="rt-offer-brand-src">${c.ownLogo ? "Название — из профиля. Логотип — свой, для предложений." : c.logo ? "Название и логотип — из профиля." : "Название — из профиля. Логотипа нет: на листе инициалы."}</small></div></div>
+      <div class="row"><label class="btn rt-btn-sm rt-file">${ic("upload")}<span>${c.ownLogo ? "Заменить логотип" : "Загрузить свой логотип"}</span><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-rt-logo-file data-testid="rt-offer-logo-file"></label>${c.ownLogo ? btn(brandOf().logo ? "Вернуть из профиля" : "Убрать свой логотип", "offer-logo-del", "rt-btn-sm ghost", 'data-testid="rt-offer-logo-del"') : brandCan ? btn(`${ic("user-round")} Изменить в профиле`, "offer-profile", "rt-btn-sm ghost", 'data-testid="rt-offer-brand-edit"') : ""}</div>
+      <p class="field-error" role="alert" ${s.logoErr ? "" : "hidden"}>${esc(s.logoErr || "")}</p></div>
     <div class="rt-offer-exec" data-testid="rt-offer-exec"><label class="field">Статус исполнителя<select data-rt-exec="legal" data-testid="rt-exec-legal">${EXEC_LEGAL.map(([v, l]) => `<option value="${v}" ${c.exec.legal === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
       ${c.exec.legal ? `<label class="field">ИНН<input data-rt-exec="inn" data-testid="rt-exec-inn" value="${esc(c.exec.inn)}" inputmode="numeric" maxlength="12" placeholder="Необязательно" autocomplete="off"></label>` : ""}
-      <small>Необязательно: статус есть не у всех. Без него в КП будет только ваше имя. Сохраняется в профиле.</small></div>
-    <div class="rt-offer-logo" data-testid="rt-offer-logo-box"><div class="rt-offer-logo-top"><span class="rt-offer-logo-prev">${c.logo ? `<img src="${c.logo}" alt="">` : o.logo ? ic("hammer") : esc(initials(c.partner.name))}</span><div><strong>Фирменный логотип</strong><small>${c.logo ? "Ваш логотип стоит на листе. Он сохранится в профиле и появится во всех ваших предложениях." : o.logo ? "Так лист выглядит с логотипом. Загрузите свой." : "Пока логотипа нет — на листе ваши инициалы. PNG, JPG или SVG, до 1 МБ."}</small></div></div>
-      <div class="row"><label class="btn rt-btn-sm rt-file">${ic("upload")}<span>${c.logo ? "Заменить логотип" : "Загрузить логотип"}</span><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-rt-logo-file data-testid="rt-offer-logo-file"></label>${c.logo ? btn("Убрать", "offer-logo-del", "rt-btn-sm ghost", 'data-testid="rt-offer-logo-del"') : btn(o.logo ? "Скрыть пример" : "Показать пример", "offer-logo", "rt-btn-sm ghost", 'data-testid="rt-offer-logo"')}</div>
-      <p class="field-error" role="alert" ${s.logoErr ? "" : "hidden"}>${esc(s.logoErr || "")}</p></div>
+      <small>Необязательно: статус есть не у всех. Сохраняется в профиле.</small></div>
     ${btn(`${ic("pencil")} Изменить суммы и этапы`, "offer-close", "", 'data-testid="rt-offer-edit"')}</section>`;
   const send = `<section class="panel stack rt-offer-send" data-testid="rt-offer-send"><div class="row between"><h3>Отправить на согласование</h3><span data-testid="rt-offer-status">${pill(st[0], st[1])}</span></div>
     ${o.status === "changes" ? `<p class="notice accent rt-note">${ic("message-square")}<span><strong>Заказчик просит изменить${o.ask ? ":" : "."}</strong> ${o.ask ? `«${esc(o.ask)}»` : ""} Поправьте суммы и отправьте новую версию.</span></p>` : ""}
@@ -903,7 +907,7 @@ function reqCtx(s, key) {
   const r = routeOf(s), st = r?.stages.find((x) => x.id === s.stageId);
   if (!st) return null;
   const q = reqOf(r, st), open = buyItems(r, st).all.filter((x) => !st.buy?.done[x.key]), items = open.filter((x) => !q.off[x.key]), near = SELLERS.filter((x) => x.stages.includes(st.id));
-  return { r, st, q, open, items, groups: reqGroups(items), noQty: items.filter((x) => !reqQty(x)).length, sellers: near.length ? near : SELLERS, partner: partnerOf(key), logo: s.brandLogo || "",
+  return { r, st, q, open, items, groups: reqGroups(items), noQty: items.filter((x) => !reqQty(x)).length, sellers: near.length ? near : SELLERS, partner: partnerOf(key), logo: s.brandLogo || brandOf().logo, ownLogo: !!s.brandLogo,
     contacts: contactsOf(s, key).filter((x) => x.base && x.kind !== "page"), address: q.get === "delivery" && !/адрес не указан/.test(r.address) ? r.address.replace(/,\s*(кв|оф)\.\s*\S+$/i, "") : "", url: `remcard.ru/z/${q.num.replace(/\D/g, "")}-DEMO` };
 }
 function reqSheet(c) {
@@ -2127,6 +2131,8 @@ export function renderDoorRates(config) {
 }
 export function renderRoutes(config) {
   cliSrc = config.clients || cliSrc;
+  profSrc = config.profile || profSrc;
+  brandCan = !config.brandLocked;
   djOrg = String(config.key).split(":")[0] === "company" ? "company" : "specialist";
   ic = config.icon || ic;
   const s = ws(config.key, config.empty);
@@ -2290,6 +2296,10 @@ export function primeRoutesView(key, view, extra = {}) {
 }
 
 let bound = false;
+/* Переход из КП в профиль за названием и логотипом: в профиле показывается ссылка назад к КП. */
+let brandTripKey = "";
+export function routesBrandReturn(key) { return brandTripKey === key ? `<button type="button" class="rt-back rt-kp-return" data-action="kp-profile:return" data-kp-profile-return data-testid="rt-kp-profile-return">${ic("arrow-left")}<span>Вернуться к КП</span></button>` : ""; }
+export function routesBrandReturnClear() { brandTripKey = ""; }
 export function hydrateRoutes(config) {
   if (bound) return;
   bound = true;
@@ -2771,7 +2781,8 @@ export function hydrateRoutes(config) {
       case "reco-open": s.wizard.sub = "reco"; return rerender(true);
       case "reco-close": s.wizard.sub = null; return rerender("back");
       case "offer-close": { if (s.view === "new") s.wizard.sub = null; else { s.view = "route"; s.tab = "calcs"; } return rerender("back"); }
-      case "offer-logo": { const c = offerCtx(s, config.key()); c.o.logo = !c.o.logo; return rerender(); }
+      case "offer-profile": brandTripKey = config.key(); config.openProfileBrand?.(); return null;
+      case "offer-logo-del": s.brandLogo = ""; s.logoErr = ""; rerender(); return say(brandOf().logo ? "Свой логотип убран: на листе снова логотип из профиля." : "Свой логотип убран: на листе снова инициалы.");
       case "contact-add": { const c = offerCtx(s, config.key()); if (!c) return null; const d = s.contactDraft || (s.contactDraft = { kind: "phone", value: "", err: "" }), v = d.value.trim(), all = contactsOf(s, config.key());
         d.err = contactCheck(d.kind, v) || (all.some((x) => x.value.toLowerCase() === v.toLowerCase()) ? "Такой контакт уже есть в списке — отметьте его галочкой." : "");
         if (d.err) { rerender(); document.querySelector('[data-rt-contact-draft="value"]')?.focus({ preventScroll: true }); return null; }
@@ -2782,7 +2793,6 @@ export function hydrateRoutes(config) {
         if (d.err) { rerender(); document.querySelector(`[data-rt-staff-draft="${nm ? "phone" : "name"}"]`)?.focus({ preventScroll: true }); return null; }
         const id = `st${Date.now()}`; staffOf(s, config.key()).push({ id, name: nm, role: d.role.trim() || "сотрудник", phone: ph }); c.o.resp = id; s.staffDraft = null; rerender(); return say(`${nm} ответит заказчику. Сотрудник сохранён в профиле.`); }
       case "staff-cancel": s.staffDraft = null; return rerender();
-      case "offer-logo-del": s.brandLogo = ""; s.logoErr = ""; rerender(); return say("Логотип убран: на листе снова инициалы.");
       case "offer-terms": { const c = offerCtx(s, config.key()); if (!c) return null;
         setTimeout(() => { for (let n = document.querySelector('[data-testid="rt-terms"]'); n && n !== document.body; n = n.parentElement) n.scrollTop = 0; }, 60);
         return config.openDialog("Условия коммерческого предложения", `<div class="rt-dialog rt-terms" data-testid="rt-terms"><p class="rt-terms-lead">Условия коммерческого предложения, сформированного в RemCard</p>
@@ -2963,7 +2973,7 @@ export function hydrateRoutes(config) {
     if ("rtLogoFile" in (t.dataset || {})) { const f = t.files?.[0]; if (!f) return;
       s.logoErr = !/^image\/(png|jpeg|webp|svg\+xml)$/.test(f.type) ? "Подойдёт картинка PNG, JPG, WebP или SVG." : f.size > 1048576 ? "Файл больше 1 МБ. Уменьшите картинку и загрузите снова." : "";
       if (s.logoErr) return rerender();
-      const fr = new FileReader(); fr.onload = () => { s.brandLogo = String(fr.result); rerender(); say("Логотип добавлен: он сохранится в профиле и появится во всех ваших предложениях."); }; fr.readAsDataURL(f); return; }
+      const fr = new FileReader(); fr.onload = () => { s.brandLogo = String(fr.result); rerender(); say("Свой логотип добавлен: он будет во всех ваших предложениях. Логотип в профиле не изменился."); }; fr.readAsDataURL(f); return; }
     if (t.dataset.rtCond || t.dataset.rtCondVal) { const p = planOf(s), cid = t.dataset.rtCond || t.dataset.rtCondVal, own = p.condsOwn.find((x) => x.id === cid), def = PRICE_CONDS.find((x) => x.id === cid);
       if (own) own.value = Math.min(own.unit === "pct" ? 100 : 99999999, numDec(t.value));
       else if (def) { const c = p.conds[cid] || (p.conds[cid] = { on: false, value: def.value }); if (t.dataset.rtCond) c.on = t.checked; else { c.value = Math.min(def.unit === "pct" ? 100 : 99999999, numDec(t.value)); if (c.value > 0) c.on = true; } }

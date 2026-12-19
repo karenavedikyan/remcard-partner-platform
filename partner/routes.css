@@ -2374,3 +2374,9 @@
 .rt-cli-acts{display:flex;gap:var(--s2);flex-wrap:wrap}
 .rt-cli-foot{margin:0}
 @media (max-width:760px){.rt-cli-head{display:none}.rt-cli-pick{grid-template-columns:minmax(0,1fr);gap:2px;padding-top:var(--s2);padding-bottom:var(--s2)}.rt-cli-row.is-off{flex-wrap:wrap}}
+
+.rt-offer-from{font-size:var(--text-sm)}
+.rt-offer-logo+.rt-offer-exec{border-top:0;padding-top:0}
+.rt-offer-logo>.row{display:grid;grid-template-columns:1fr}
+.rt-offer-grid .rt-offer-logo .btn{width:100%}
+.rt-offer-logo{grid-template-columns:minmax(0,1fr)}

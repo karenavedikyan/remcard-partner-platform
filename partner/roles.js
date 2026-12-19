@@ -21,12 +21,14 @@ import {
   focusProfileWizardActivityStep,
   clearProfileWizardPayCategoriesTrip,
   syncProfileWizardSavedData,
-} from "./profile-wizard.js?v=ph4";
+  primeProfileWizardLogo,
+  focusProfileWizardLogo,
+} from "./profile-wizard.js?v=ph5";
 import {
   ensureCabinetPreviewDrafts,
   enterCabinetPreviewDrafts,
   leaveCabinetPreviewDrafts,
-} from "./cabinet-preview-seeds.js";
+} from "./cabinet-preview-seeds.js?v=s2";
 import {
   createCabinetStandaloneHost,
   handleStandaloneHostClick,
@@ -59,7 +61,7 @@ import { cabSpecOf, cabSetSpec, cabParamId, cabInfo, cabNav, cabSpecControl, cab
 import { renderCareSection, careHomeTeaser, hydrateCareServices } from "./care-services.js?v=care2";
 import { renderProcurementSection, procurementHomeTeaser, hydrateProcurement } from "./procurement.js?v=proc5";
 import { renderProductCatalog, hydrateProductCatalog } from "./product-catalog.js?v=sa15";
-import { renderRoutes, hydrateRoutes, routesHomeToday, routesHome, routesHomeHello, routesHomeDay, routesClientBlock, primeRoutesView, renderDoorRates, setRoutesOwnOnly, routesHubTargets, routesHubStage, routesHubAdd, routesHubStageInfo, routesHubWizard, routesHubWizardNew, routesHubWizardOpen } from "./routes.js?v=rt74";
+import { renderRoutes, hydrateRoutes, routesHomeToday, routesHome, routesHomeHello, routesHomeDay, routesClientBlock, primeRoutesView, renderDoorRates, setRoutesOwnOnly, routesHubTargets, routesHubStage, routesHubAdd, routesHubStageInfo, routesHubWizard, routesHubWizardNew, routesHubWizardOpen, routesBrandReturn, routesBrandReturnClear } from "./routes.js?v=rt78";
 import { renderCalcHub, hydrateCalcHub, primeCalcHub } from "./calc-hub.js?v=ch23";
 const routesRoleOn = () => ["specialist", "company"].includes(i.role);
 /* Сотрудник специалиста или ремонтной компании видит в «Проектах» то, что ему поручил ведущий (стр. 229). Своих проектов не создаёт. */
@@ -4521,6 +4523,7 @@ function careConfig() {
     icon: D,
     readOnly: k() && !O("terms"),
     profile: () => ({ ...(k() ? Oe() : ie()), dict: Le }),
+    brandLocked: k(),
     clients: { list: () => projectClients(ca), rename: (id, name) => projectClientRename(ca, id, name), move: (id, kind) => projectClientMove(ca, id, kind) },
   };
 }
@@ -5201,6 +5204,17 @@ function R() {
       notify: (m) => U(m, "success"),
       openDialog: E,
       closeDialog: _,
+      /* КП → профиль: название и логотип листа берутся из профиля, правка открывается на шаге с логотипом. */
+      openProfileBrand: () => {
+        const role = i.role;
+        Ge.selectTab("basics");
+        primeProfileWizardLogo({ role, data: ie(), directions: Le, userId: sa, save: saveProfilePatch, refresh: R });
+        i.page = "profile";
+        i.screen = "cabinet";
+        i.notice = "";
+        T();
+        focusProfileWizardLogo(role);
+      },
       go: () => {
         i.page = "routes";
         i.screen = "cabinet";
@@ -5236,6 +5250,9 @@ function R() {
     const mainEl = z.querySelector("#main");
     mainEl?.querySelector("[data-pay-profile-return]")?.remove();
     if (payReturnBanner) mainEl?.insertAdjacentHTML("afterbegin", payReturnBanner);
+    mainEl?.querySelector("[data-kp-profile-return]")?.remove();
+    const kpReturn = routesBrandReturn(careConfig().key);
+    if (kpReturn) mainEl?.insertAdjacentHTML("afterbegin", kpReturn);
     hydrateProfileWizards();
     hydrateCatalogWizard(Ge.catalogWizard);
     let a = z.querySelector(".page-header .muted");
@@ -5763,6 +5780,18 @@ document.addEventListener("click", (e) => {
     z.querySelector(`[data-payout-row="${CSS.escape(s || "")}"] h3`)?.focus();
     return;
   }
+  if (a === "kp-profile" && s === "return") {
+    if (profileHasUnsavedChanges(i.role)) {
+      U("Сохраните профиль или нажмите «Отменить», затем вернитесь к КП.", "info");
+      return;
+    }
+    routesBrandReturnClear();
+    i.page = "routes";
+    i.screen = "cabinet";
+    i.notice = "";
+    T();
+    return;
+  }
   if (a === "pay-profile" && s === "resume") {
     if (profileHasUnsavedChanges(i.role)) {
       U("Сохраните профиль или нажмите «Отменить», затем вернитесь к покупке.", "info");
@@ -5807,6 +5836,7 @@ document.addEventListener("click", (e) => {
     const leavingProfile =
       i.page === "profile" && i.screen === "cabinet" && resolvedPage !== "profile";
     if (leavingProfile) {
+      routesBrandReturnClear();
       const cfg = clientAppealsConfig();
       if (getPayProfileReturnContext(cfg.key)) {
         if (profileHasUnsavedChanges(i.role)) {
