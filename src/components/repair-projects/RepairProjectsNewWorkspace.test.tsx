@@ -341,6 +341,74 @@ describe("RepairProjectsNewWorkspace", () => {
     await waitFor(() => expect(screen.getByText(/Какой уровень ремонта/i)).toBeTruthy());
   }
 
+  async function reachApplianceQuestion(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole("button", { name: /Квартира/i }));
+    await waitFor(() =>
+      expect(screen.getByText(/Весь объект или одна комната/i)).toBeTruthy(),
+    );
+    await user.click(screen.getByRole("button", { name: /Весь объект/i }));
+    await waitFor(() => expect(screen.getByText(/Где объект/i)).toBeTruthy());
+    await user.click(screen.getByRole("button", { name: /Краснодар/i }));
+    await waitFor(() => expect(screen.getByText(/Какая площадь/i)).toBeTruthy());
+    await user.click(screen.getByRole("button", { name: "60" }));
+    await waitFor(() => expect(screen.getByText(/Сколько комнат/i)).toBeTruthy());
+    await user.click(screen.getByRole("button", { name: "2" }));
+    await waitFor(() => expect(screen.getByText(/В каком состоянии/i)).toBeTruthy());
+    await user.click(screen.getByRole("button", { name: /Без отделки/i }));
+    await waitFor(() => expect(screen.getByText(/Какой уровень ремонта/i)).toBeTruthy());
+    await user.click(screen.getByRole("button", { name: /Комфорт/i }));
+    await waitFor(() => expect(screen.getByText(/Какой стиль/i)).toBeTruthy());
+    await user.click(screen.getByTestId("rt-wq-skip"));
+    await waitFor(() => expect(screen.getByText(/Что-то из этого нужно/i)).toBeTruthy());
+    await user.click(screen.getByTestId("rt-wq-skip"));
+    await waitFor(() => expect(screen.getByText(/Мебель считать/i)).toBeTruthy());
+    await user.click(screen.getByTestId("rt-wq-skip"));
+    await waitFor(() => expect(screen.getByText(/А технику/i)).toBeTruthy());
+  }
+
+  it("auto-advances from appliance pick to plan after 220ms", async () => {
+    fetchCalculatorRef.mockResolvedValue({
+      ...calcRef,
+      appliances: [
+        { id: "none", label: "Не считаем", fixed: 0 },
+        { id: "kitchen", label: "Кухня", fixed: 150_000 },
+      ],
+    });
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup();
+    await screen.findByTestId("rt-wizard");
+    await reachApplianceQuestion(user);
+    await user.click(screen.getByRole("button", { name: /Кухня/i }));
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-plan")).toBeTruthy(), {
+      timeout: 2000,
+    });
+    fetchCalculatorRef.mockResolvedValue(calcRef);
+  });
+
+  it("does not auto-advance appliance after back from plan step", async () => {
+    fetchCalculatorRef.mockResolvedValue({
+      ...calcRef,
+      appliances: [
+        { id: "none", label: "Не считаем", fixed: 0 },
+        { id: "kitchen", label: "Кухня", fixed: 150_000 },
+      ],
+    });
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup();
+    await screen.findByTestId("rt-wizard");
+    await reachApplianceQuestion(user);
+    await user.click(screen.getByRole("button", { name: /Кухня/i }));
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-plan")).toBeTruthy(), {
+      timeout: 2000,
+    });
+    await user.click(screen.getByRole("button", { name: "Назад" }));
+    await waitFor(() => expect(screen.getByText(/А технику/i)).toBeTruthy());
+    await user.click(screen.getByRole("button", { name: /Кухня/i }));
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    expect(screen.getByText(/А технику/i)).toBeTruthy();
+    fetchCalculatorRef.mockResolvedValue(calcRef);
+  });
+
   it("auto-advances from area chip to rooms after 220ms", async () => {
     render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
     const user = userEvent.setup();
