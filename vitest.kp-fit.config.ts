@@ -10,7 +10,10 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["src/lib/repair-projects/offer-kp-fit.e2e.test.ts"],
+    include: [
+      "src/lib/repair-projects/offer-kp-fit.e2e.test.ts",
+      "src/lib/repair-projects/offer-pdf.e2e.test.ts",
+    ],
     exclude: [],
     environment: "node",
     testTimeout: 60_000,

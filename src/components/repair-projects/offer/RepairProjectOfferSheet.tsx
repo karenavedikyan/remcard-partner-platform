@@ -97,7 +97,7 @@ export function RepairProjectOfferSheetView({
       <header className="rt-kp-head">
         <span className="rt-kp-brand">
           {showLogo ? (
-            <span className="rt-kp-logo">
+            <span className="rt-kp-logo is-file">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={sheet.logoUrl!} alt="" />
             </span>

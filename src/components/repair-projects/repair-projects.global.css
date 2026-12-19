@@ -906,6 +906,7 @@
 .rt-kp-made{justify-content:flex-end;text-align:right;flex-direction:column;flex-wrap:nowrap!important;flex-shrink:0}
 .rt-kp-made span:last-child{color:var(--kp-accent);font-weight:700}
 #rt-print{display:none}
+html.rt-offer-pdf-capture #rt-print{display:block!important;position:fixed;inset:0;z-index:2147483647;overflow:auto;background:#fff}
 @media(max-width:1180px){
   .rt-offer-grid,.rt-offer.is-preview .rt-offer-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"set" "sheet" "send";grid-template-rows:none}
   .rt-offer.is-preview .rt-offer-grid{grid-template-areas:"set" "sheet"}

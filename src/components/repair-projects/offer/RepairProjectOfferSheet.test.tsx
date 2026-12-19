@@ -82,6 +82,39 @@ describe("RepairProjectOfferSheetView", () => {
     expect(screen.getByTestId("rt-kp-exec").textContent).not.toContain("ИНН");
   });
 
+  it("marks uploaded logo with is-file for 52×52 contain layout", () => {
+    const { container } = render(
+      <RepairProjectOfferSheetView
+        sheet={sheetFixture({ showLogo: true, logoUrl: "https://example.com/logo.png" })}
+        partnerName="Исполнитель"
+        projectName="Квартира"
+        objectSummary=""
+        address=""
+        partnerPageLabel="remcard.ru"
+      />,
+    );
+    const logo = container.querySelector(".rt-kp-logo.is-file img");
+    expect(logo).toBeTruthy();
+    expect(logo?.getAttribute("src")).toBe("https://example.com/logo.png");
+    expect(container.querySelector(".rt-kp-logo.is-file")).toBeTruthy();
+  });
+
+  it("keeps initials logo without is-file", () => {
+    const { container } = render(
+      <RepairProjectOfferSheetView
+        sheet={sheetFixture({ showLogo: false })}
+        partnerName="Исполнитель Один"
+        projectName="Квартира"
+        objectSummary=""
+        address=""
+        partnerPageLabel="remcard.ru"
+      />,
+    );
+    const logo = container.querySelector(".rt-kp-logo:not(.is-file)");
+    expect(logo?.textContent).toBe("ИО");
+    expect(container.querySelector(".rt-kp-logo.is-file")).toBeNull();
+  });
+
   it("shows comment block when comment is set", () => {
     render(
       <RepairProjectOfferSheetView
