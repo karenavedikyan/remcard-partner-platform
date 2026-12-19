@@ -31,7 +31,13 @@ export type RepairProjectPlanBarsProps = {
   onPlanChange: (plan: RepairPlanEdits) => void;
   onPlanDraftChange: (draft: { label: string; sum: string; err: string }) => void;
   onResetPlan?: () => void;
-  customLines?: Array<{ id: string; label: string; sum: number }>;
+  customLines?: Array<{
+    id: string;
+    label: string;
+    sum: number;
+    mode?: "m2" | "sum";
+    perM2?: number;
+  }>;
 };
 
 export function RepairProjectPlanBars({
@@ -295,7 +301,11 @@ export function RepairProjectPlanBars({
               </span>
               <span className="rt-planbar-name">
                 <strong>{c.label}</strong>
-                <small>свой пункт ко всему ремонту</small>
+                <small>
+                  {c.mode === "m2" && c.perM2 != null
+                    ? `${c.perM2.toLocaleString("ru-RU")} ₽/м² · свой пункт`
+                    : "свой пункт ко всему ремонту"}
+                </small>
               </span>
               <span className="rt-planbar-track" aria-hidden="true">
                 <i style={{ width: `${Math.max(3, pct)}%` }} />

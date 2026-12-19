@@ -143,7 +143,7 @@ const estimateStub: RepairEstimateResponse = {
     style: null,
     options: [],
     custom: [],
-    customDraft: { label: "", sum: "", err: "" },
+    customDraft: { label: "", sum: "", perM2: "", mode: "m2", err: "" },
     furniture: "none",
     appliance: "none",
     localityName: "",
@@ -215,12 +215,21 @@ const estimateStub: RepairEstimateResponse = {
 
 async function completeObjectQuestions(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: /Квартира/i }));
+  await waitFor(() =>
+    expect(screen.getByText(/Весь объект или одна комната/i)).toBeTruthy(),
+  );
   await user.click(screen.getByRole("button", { name: /Весь объект/i }));
+  await waitFor(() => expect(screen.getByText(/Где объект/i)).toBeTruthy());
   await user.click(screen.getByRole("button", { name: /Краснодар/i }));
+  await waitFor(() => expect(screen.getByText(/Какая площадь/i)).toBeTruthy());
   await user.click(screen.getByTestId("rt-wq-next"));
+  await waitFor(() => expect(screen.getByText(/Сколько комнат/i)).toBeTruthy());
   await user.click(screen.getByRole("button", { name: "2" }));
+  await waitFor(() => expect(screen.getByText(/В каком состоянии/i)).toBeTruthy());
   await user.click(screen.getByRole("button", { name: /Без отделки/i }));
+  await waitFor(() => expect(screen.getByText(/Какой уровень ремонта/i)).toBeTruthy());
   await user.click(screen.getByRole("button", { name: /Комфорт/i }));
+  await waitFor(() => expect(screen.getByTestId("rt-wq-skip-all")).toBeTruthy());
   await user.click(screen.getByTestId("rt-wq-skip-all"));
 }
 
@@ -317,13 +326,107 @@ describe("RepairProjectsNewWorkspace", () => {
 
   async function reachSegmentQuestion(user: ReturnType<typeof userEvent.setup>) {
     await user.click(screen.getByRole("button", { name: /Квартира/i }));
+    await waitFor(() =>
+      expect(screen.getByText(/Весь объект или одна комната/i)).toBeTruthy(),
+    );
     await user.click(screen.getByRole("button", { name: /Весь объект/i }));
+    await waitFor(() => expect(screen.getByText(/Где объект/i)).toBeTruthy());
     await user.click(screen.getByRole("button", { name: /Краснодар/i }));
+    await waitFor(() => expect(screen.getByText(/Какая площадь/i)).toBeTruthy());
     await user.click(screen.getByTestId("rt-wq-next"));
+    await waitFor(() => expect(screen.getByText(/Сколько комнат/i)).toBeTruthy());
     await user.click(screen.getByRole("button", { name: "2" }));
+    await waitFor(() => expect(screen.getByText(/В каком состоянии/i)).toBeTruthy());
     await user.click(screen.getByRole("button", { name: /Без отделки/i }));
     await waitFor(() => expect(screen.getByText(/Какой уровень ремонта/i)).toBeTruthy());
   }
+
+  it("auto-advances from area chip to rooms after 220ms", async () => {
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup();
+    await screen.findByTestId("rt-wizard");
+    await user.click(screen.getByRole("button", { name: /Квартира/i }));
+    await waitFor(() =>
+      expect(screen.getByText(/Весь объект или одна комната/i)).toBeTruthy(),
+    );
+    await user.click(screen.getByRole("button", { name: /Весь объект/i }));
+    await waitFor(() => expect(screen.getByText(/Где объект/i)).toBeTruthy());
+    await user.click(screen.getByRole("button", { name: /Краснодар/i }));
+    await waitFor(() => expect(screen.getByText(/Какая площадь/i)).toBeTruthy());
+    await user.click(screen.getByRole("button", { name: "60" }));
+    await waitFor(
+      () => expect(screen.getByText(/Сколько комнат/i)).toBeTruthy(),
+      { timeout: 2000 },
+    );
+  });
+
+  it("does not auto-advance from typed area without Далее", async () => {
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup();
+    await screen.findByTestId("rt-wizard");
+    await user.click(screen.getByRole("button", { name: /Квартира/i }));
+    await waitFor(() =>
+      expect(screen.getByText(/Весь объект или одна комната/i)).toBeTruthy(),
+    );
+    await user.click(screen.getByRole("button", { name: /Весь объект/i }));
+    await waitFor(() => expect(screen.getByText(/Где объект/i)).toBeTruthy());
+    await user.click(screen.getByRole("button", { name: /Краснодар/i }));
+    await waitFor(() => expect(screen.getByText(/Какая площадь/i)).toBeTruthy());
+    const areaInput = screen.getByLabelText(/Площадь/i);
+    await user.clear(areaInput);
+    await user.type(areaInput, "72");
+    await waitFor(() => expect(screen.getByDisplayValue("72")).toBeTruthy());
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    expect(screen.getByText(/Какая площадь/i)).toBeTruthy();
+    expect(screen.getByTestId("rt-wq-next")).toBeTruthy();
+  });
+
+  it("create payload includes computed custom sum for per-m2 line", async () => {
+    fetchCalculatorRef.mockResolvedValue({
+      ...calcRef,
+      options: [{ id: "balc", label: "Балкон", perM2: 1000 }],
+    });
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    const user = userEvent.setup();
+    await screen.findByTestId("rt-wizard");
+    await user.click(screen.getByRole("button", { name: /Квартира/i }));
+    await waitFor(() =>
+      expect(screen.getByText(/Весь объект или одна комната/i)).toBeTruthy(),
+    );
+    await user.click(screen.getByRole("button", { name: /Весь объект/i }));
+    await waitFor(() => expect(screen.getByText(/Где объект/i)).toBeTruthy());
+    await user.click(screen.getByRole("button", { name: /Краснодар/i }));
+    await waitFor(() => expect(screen.getByText(/Какая площадь/i)).toBeTruthy());
+    await user.click(screen.getByRole("button", { name: "60" }));
+    await waitFor(() => expect(screen.getByText(/Сколько комнат/i)).toBeTruthy());
+    await user.click(screen.getByRole("button", { name: "2" }));
+    await waitFor(() => expect(screen.getByText(/В каком состоянии/i)).toBeTruthy());
+    await user.click(screen.getByRole("button", { name: /Без отделки/i }));
+    await waitFor(() => expect(screen.getByText(/Какой уровень ремонта/i)).toBeTruthy());
+    await user.click(screen.getByRole("button", { name: /Комфорт/i }));
+    await waitFor(() => expect(screen.getByText(/Какой стиль/i)).toBeTruthy());
+    await user.click(screen.getByTestId("rt-wq-skip"));
+    await waitFor(() => expect(screen.getByText(/Что-то из этого нужно/i)).toBeTruthy());
+    await user.type(screen.getByTestId("rt-custom-add-label"), "Сауна");
+    await user.type(screen.getByTestId("rt-custom-add-perm2"), "1500");
+    await waitFor(() => expect(screen.getByDisplayValue("Сауна")).toBeTruthy());
+    await waitFor(() => expect(screen.getByDisplayValue("1500")).toBeTruthy());
+    await user.click(screen.getByTestId("rt-custom-add"));
+    await waitFor(() => expect(screen.getByTestId("rt-custom-item")).toBeTruthy());
+    await user.click(screen.getByTestId("rt-wq-skip-all"));
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-plan")).toBeTruthy());
+    await user.click(screen.getByTestId("rt-wiz-next"));
+    await waitFor(() => expect(screen.getByTestId("rt-wiz-est")).toBeTruthy());
+    await user.click(screen.getByTestId("rt-wiz-next"));
+    await waitFor(() => expect(screen.getByTestId("rt-finish-field")).toBeTruthy());
+    await user.click(screen.getByTestId("rt-wiz-create"));
+    await waitFor(() => expect(createRepairProject).toHaveBeenCalled());
+    const body = createRepairProject.mock.calls[0]![0] as {
+      calculatorAnswers: { custom: Array<{ label: string; sum: number }> };
+    };
+    expect(body.calculatorAnswers.custom).toEqual([{ label: "Сауна", sum: 90_000 }]);
+    fetchCalculatorRef.mockResolvedValue(calcRef);
+  });
 
   it("posts preview segment on level question without server error", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });

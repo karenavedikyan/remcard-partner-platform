@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { validateApiPlanAgainstNavigator } from "@/lib/repair-projects/plan-validate-contract";
-import { toApiPlan } from "@/lib/repair-projects/wizard-api";
+import { mapCalculatorWire, toApiPlan } from "@/lib/repair-projects/wizard-api";
+import type { CalculatorWire } from "@/lib/repair-projects/wizard-api";
 import type { RepairPlanEdits } from "@/lib/repair-projects/wizard-types";
 
 const discountPlan: RepairPlanEdits = {
@@ -57,6 +58,52 @@ const discountPlan: RepairPlanEdits = {
   exclOff: ["Мебель заказчика"],
   exclOwn: ["Своё исключение"],
 };
+
+const objectTypeStub = (id: string, label: string) => ({
+  id,
+  label,
+  full: label,
+  description: label,
+  cost: 1,
+  time: 0,
+  icon: "building",
+});
+
+describe("mapCalculatorWire objectTypes", () => {
+  it("marks yard id and hides it from wizard question 1 filter", () => {
+    const wire: CalculatorWire = {
+      objectTypes: [
+        objectTypeStub("apartment-new", "Новостройка"),
+        objectTypeStub("apartment-secondary", "Вторичка"),
+        objectTypeStub("apartment-overhaul", "Капремонт"),
+        objectTypeStub("house-new", "Дом"),
+        objectTypeStub("house-renovation", "Реконструкция дома"),
+        objectTypeStub("commercial", "Коммерческое"),
+        objectTypeStub("yard", "Участок и двор"),
+      ],
+      rooms: [],
+      cities: [],
+      objectStages: [],
+      segments: [],
+      styles: [],
+      options: [],
+      furnitureLevels: [],
+      applianceLevels: [],
+      kinds: {},
+      limits: { areaMin: 10, areaMax: 500, roomsMin: 1, roomsMax: 20 },
+    };
+    const calc = mapCalculatorWire(wire);
+    expect(calc.objectTypes.find((t) => t.id === "yard")?.yard).toBe(true);
+    expect(calc.objectTypes.filter((t) => !t.yard).map((t) => t.label)).toEqual([
+      "Новостройка",
+      "Вторичка",
+      "Капремонт",
+      "Дом",
+      "Реконструкция дома",
+      "Коммерческое",
+    ]);
+  });
+});
 
 describe("toApiPlan navigator contract", () => {
   it("omits off from built-in conds and passes planValidate key rules", () => {

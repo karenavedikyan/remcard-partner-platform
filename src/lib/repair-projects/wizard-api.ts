@@ -1,3 +1,4 @@
+import { customLineEffectiveSum } from "@/lib/repair-projects/wizard-mapper";
 import type {
   CalculatorObjectAnswers,
   RepairCalculatorRef,
@@ -196,6 +197,7 @@ export function mapCalculatorWire(wire: CalculatorWire): RepairCalculatorRef {
       icon: t.icon,
       cost: t.cost,
       time: t.time,
+      yard: t.id === "yard",
     })),
     stages: wire.objectStages.map((s) => ({
       id: s.id,
@@ -328,7 +330,9 @@ export function toApiCalculatorAnswers(
   obj: CalculatorObjectAnswers,
   localityOtherId: string,
 ): Record<string, unknown> {
-  const custom = obj.custom.filter((c) => c.on).map(({ label, sum }) => ({ label, sum }));
+  const custom = obj.custom
+    .filter((c) => c.on)
+    .map((c) => ({ label: c.label, sum: customLineEffectiveSum(c, obj.area) }));
   const city = obj.city === "__custom__" ? localityOtherId : obj.city;
   const body: Record<string, unknown> = {
     objectType: obj.objectType,

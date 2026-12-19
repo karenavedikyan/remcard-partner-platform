@@ -3,7 +3,7 @@ import type {
   RepairProjectWizardSnapshot,
   WizardDraftSnapshotWire,
 } from "@/lib/repair-projects/draft-types";
-import { freshWizardState } from "@/lib/repair-projects/wizard-mapper";
+import { freshWizardState, mergeCalculatorObjPatch } from "@/lib/repair-projects/wizard-mapper";
 import {
   linkMembersFromWorkerLinksForRestore,
   parseAssigneeSeesFromDraft,
@@ -84,20 +84,7 @@ function mergeCalculatorObjectAnswers(
   base: CalculatorObjectAnswers,
   partial: Partial<CalculatorObjectAnswers> | undefined,
 ): CalculatorObjectAnswers {
-  if (!partial) {
-    return {
-      ...base,
-      custom: base.custom.map((c) => ({ ...c })),
-      customDraft: { ...base.customDraft },
-    };
-  }
-  const custom = Array.isArray(partial.custom)
-    ? partial.custom.map((c) => ({ ...c }))
-    : base.custom.map((c) => ({ ...c }));
-  const customDraft = partial.customDraft
-    ? { ...base.customDraft, ...partial.customDraft }
-    : { ...base.customDraft };
-  return { ...base, ...partial, custom, customDraft };
+  return mergeCalculatorObjPatch(base, partial ?? {});
 }
 
 function mergePlanEdits(base: RepairPlanEdits, partial: Partial<RepairPlanEdits> | undefined): RepairPlanEdits {
