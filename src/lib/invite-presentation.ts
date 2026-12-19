@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import type { LinkInvitePublicPreview } from "@/lib/link-invite-public";
+import { buildLinkPreviewMetadata, linkPreviewOgImageUrl } from "@/lib/link-preview-presentation";
+import { siteOpenGraphImageUrl, SITE_OG_IMAGE_ALT } from "@/lib/site-opengraph";
 
 export type PartnerTypeCode = "MASTER" | "STORE" | "COMPANY" | string | null | undefined;
 
@@ -555,105 +557,94 @@ export function buildInviteShareMessage(options: {
 export function buildInviteLinkMetadata(input: {
   preview: Pick<LinkInvitePublicPreview, "status" | "inviter" | "intendedPartnerType"> | null;
   pageUrl: string;
-  ogImageUrl: string;
   kind?: "terms" | "discussion";
 }): Metadata {
-  const { pageUrl, ogImageUrl } = input;
+  const { pageUrl } = input;
   const preview = input.preview;
-
   const origin = new URL(pageUrl).origin;
+  const topicKey = input.kind === "discussion" ? "discussion" : "invite";
+  const fallbackOgImageUrl = siteOpenGraphImageUrl(origin);
+
+  if (!preview) {
+    const inactive = INACTIVE_METADATA.ERROR;
+    return buildInviteInactiveMetadata({
+      inactive,
+      pageUrl,
+      origin,
+      fallbackOgImageUrl,
+    });
+  }
+
+  if (preview.status !== "PENDING") {
+    const inactive = INACTIVE_METADATA[preview.status] ?? INACTIVE_METADATA.NOT_FOUND;
+    return buildInviteInactiveMetadata({
+      inactive,
+      pageUrl,
+      origin,
+      fallbackOgImageUrl,
+    });
+  }
+
+  const description =
+    input.kind === "discussion"
+      ? NEUTRAL_OG_DESCRIPTION
+      : inviteOgDescription(
+          preview.inviter?.partnerType ?? null,
+          preview.intendedPartnerType ?? null,
+        );
+
+  return buildLinkPreviewMetadata({
+    topicKey,
+    pageUrl,
+    appOrigin: origin,
+    senderName: inviterDisplayName(preview),
+    description,
+    valid: true,
+    ogImageAlt: "RemCard PROF — приглашение к сотрудничеству",
+  });
+}
+
+function buildInviteInactiveMetadata(input: {
+  inactive: { title: string; description: string };
+  pageUrl: string;
+  origin: string;
+  fallbackOgImageUrl: string;
+}): Metadata {
+  const { inactive, pageUrl, origin, fallbackOgImageUrl } = input;
   const base: Metadata = {
     robots: { index: false, follow: false },
     referrer: "no-referrer",
     metadataBase: new URL(origin),
   };
-
-  if (!preview) {
-    const inactive = INACTIVE_METADATA.ERROR;
-    return {
-      ...base,
-      title: `${inactive.title} · ${SITE_NAME}`,
-      description: inactive.description,
-      openGraph: buildOpenGraph({
-        title: inactive.title,
-        description: inactive.description,
-        pageUrl,
-        ogImageUrl,
-      }),
-      twitter: buildTwitter({ title: inactive.title, description: inactive.description, ogImageUrl }),
-    };
-  }
-
-  if (preview.status !== "PENDING") {
-    const inactive = INACTIVE_METADATA[preview.status] ?? INACTIVE_METADATA.NOT_FOUND;
-    return {
-      ...base,
-      title: `${inactive.title} · ${SITE_NAME}`,
-      description: inactive.description,
-      openGraph: buildOpenGraph({
-        title: inactive.title,
-        description: inactive.description,
-        pageUrl,
-        ogImageUrl,
-      }),
-      twitter: buildTwitter({ title: inactive.title, description: inactive.description, ogImageUrl }),
-    };
-  }
-
-  const name = inviterDisplayName(preview);
-  const title = `${name} приглашает вас к сотрудничеству`;
-  const description = input.kind === "discussion" ? NEUTRAL_OG_DESCRIPTION : inviteOgDescription(
-    preview.inviter?.partnerType ?? null,
-    preview.intendedPartnerType ?? null,
-  );
-
   return {
     ...base,
-    title: `${title} · ${SITE_NAME}`,
-    description,
-    openGraph: buildOpenGraph({ title, description, pageUrl, ogImageUrl }),
-    twitter: buildTwitter({ title, description, ogImageUrl }),
-  };
-}
-
-function buildOpenGraph(input: {
-  title: string;
-  description: string;
-  pageUrl: string;
-  ogImageUrl: string;
-}): NonNullable<Metadata["openGraph"]> {
-  return {
-    title: input.title,
-    description: input.description,
-    url: input.pageUrl,
-    siteName: SITE_NAME,
-    locale: "ru_RU",
-    type: "website",
-    images: [
-      {
-        url: input.ogImageUrl,
-        width: 1200,
-        height: 630,
-        alt: "RemCard PROF — приглашение к сотрудничеству",
-      },
-    ],
-  };
-}
-
-function buildTwitter(input: {
-  title: string;
-  description: string;
-  ogImageUrl: string;
-}): NonNullable<Metadata["twitter"]> {
-  return {
-    card: "summary_large_image",
-    title: input.title,
-    description: input.description,
-    images: [input.ogImageUrl],
+    title: `${inactive.title} · ${SITE_NAME}`,
+    description: inactive.description,
+    openGraph: {
+      title: inactive.title,
+      description: inactive.description,
+      url: pageUrl,
+      siteName: SITE_NAME,
+      locale: "ru_RU",
+      type: "website",
+      images: [
+        {
+          url: fallbackOgImageUrl,
+          width: 1200,
+          height: 630,
+          alt: SITE_OG_IMAGE_ALT,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: inactive.title,
+      description: inactive.description,
+      images: [fallbackOgImageUrl],
+    },
   };
 }
 
 export function inviteOpenGraphImageUrl(appOrigin: string): string {
-  const base = appOrigin.replace(/\/+$/, "");
-  return `${base}/invite/opengraph-image`;
+  return linkPreviewOgImageUrl(appOrigin, "invite");
 }
