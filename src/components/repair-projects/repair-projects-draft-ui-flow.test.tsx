@@ -19,7 +19,22 @@ import type {
   RepairNavigatorRef,
 } from "@/lib/repair-projects/wizard-types";
 import { Suspense } from "react";
+import {
+  selectWizardCliClient,
+  wizardCliTestRow,
+  wizardCliWorkspaceResult,
+} from "@/components/repair-projects/wizard/wizard-cli-test-support";
 import "@/components/repair-projects/repair-projects.global.css";
+
+const fetchReceivingAppealsWorkspace = vi.fn();
+
+vi.mock("@/lib/clients-parity/receiving-appeals-api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/clients-parity/receiving-appeals-api")>();
+  return {
+    ...actual,
+    fetchReceivingAppealsWorkspace: (...args: unknown[]) => fetchReceivingAppealsWorkspace(...args),
+  };
+});
 
 const mockPush = vi.fn();
 let mockSearchParams = new URLSearchParams();
@@ -137,6 +152,16 @@ describe("repair-projects draft UI flow", () => {
     fetchCalculatorRef.mockResolvedValue(calcRef);
     fetchNavigatorRef.mockResolvedValue(navigatorRef);
     fetchWizardClients.mockResolvedValue([{ appealId: "a1", label: "Заявка · Иван" }]);
+    fetchReceivingAppealsWorkspace.mockReset();
+    fetchReceivingAppealsWorkspace.mockImplementation(async (filters?: { bucket?: string }) => {
+      const bucket = filters?.bucket ?? "active";
+      if (bucket === "active") {
+        return wizardCliWorkspaceResult("active", [
+          wizardCliTestRow({ id: "a1", appealTitle: "Заявка · Иван" }),
+        ]);
+      }
+      return wizardCliWorkspaceResult(bucket as "archive" | "trash", []);
+    });
     postRepairEstimate.mockResolvedValue(estimateStub);
     createRepairProject.mockReset();
     postWizardOfferFromMaster.mockReset();
@@ -195,7 +220,8 @@ describe("repair-projects draft UI flow", () => {
 
     await user.click(screen.getByTestId("rt-wiz-next"));
     await waitFor(() => expect(screen.getByTestId("rt-finish-field")).toBeTruthy());
-    await user.selectOptions(screen.getByTestId("rt-cust-existing"), "a1");
+    await waitFor(() => expect(screen.getByTestId("rt-cli")).toBeTruthy());
+    await selectWizardCliClient(user, "a1");
     createRepairProject.mockResolvedValue({ id: "dr-flow", name: "Имя из черновика КП" });
     await user.click(screen.getByTestId("rt-wiz-create"));
     await waitFor(() => expect(createRepairProject).toHaveBeenCalledTimes(1));

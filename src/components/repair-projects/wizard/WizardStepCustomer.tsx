@@ -3,6 +3,7 @@
 import { RtIconInfo } from "@/components/repair-projects/RepairProjectIcons";
 import { RtField, RtInput } from "@/components/repair-projects/RtField";
 import { WizardCustomerPicker } from "@/components/repair-projects/wizard/WizardCustomerPicker";
+import type { WizardCliPreview } from "@/components/repair-projects/wizard/WizardCliPicker";
 import { displayCityLabel } from "@/lib/repair-projects/wizard-mapper";
 import { durationRange } from "@/lib/repair-projects/format";
 import type {
@@ -22,7 +23,6 @@ type Props = {
   custMode: WizardCustomerMode;
   custKind: WizardCustomerKind;
   clientAppealId: string;
-  clients: WizardClientOption[];
   members: WizardMember[];
   org: string;
   address: string;
@@ -37,6 +37,8 @@ type Props = {
   onStart: (value: string) => void;
   onFinish: (value: string) => void;
   hideLaterMode?: boolean;
+  onActiveClientsChange?: (clients: WizardClientOption[]) => void;
+  cliPreview?: WizardCliPreview;
 };
 
 export function WizardStepCustomer({
@@ -46,7 +48,6 @@ export function WizardStepCustomer({
   custMode,
   custKind,
   clientAppealId,
-  clients,
   members,
   org,
   address,
@@ -61,6 +62,8 @@ export function WizardStepCustomer({
   onStart,
   onFinish,
   hideLaterMode,
+  onActiveClientsChange,
+  cliPreview,
 }: Props) {
   const placeLabel = estimate.placeLabel || displayCityLabel(obj, calc.cities);
   const durationHint =
@@ -72,7 +75,6 @@ export function WizardStepCustomer({
         custMode={custMode}
         custKind={custKind}
         clientAppealId={clientAppealId}
-        clients={clients}
         members={members}
         org={org}
         hideLaterMode={hideLaterMode}
@@ -81,6 +83,8 @@ export function WizardStepCustomer({
         onClientAppealId={onClientAppealId}
         onMembers={onMembers}
         onOrg={onOrg}
+        onActiveClientsChange={onActiveClientsChange}
+        cliPreview={cliPreview}
       />
 
       <div className="rt-block rt-block--line">

@@ -1615,6 +1615,38 @@ html.rt-offer-pdf-capture #rt-print{display:block!important;position:fixed;inset
   .rt-who-list{grid-template-columns:1fr}
   }
 
+/* Список «Из моих клиентов» — вкладки как в разделе «Клиенты» */
+.rt-cli{border:0;margin:0;padding:0;min-width:0;display:grid;gap:var(--s2);position:relative;z-index:2}
+.rt-cli legend{padding:0;margin-bottom:var(--s2);font-size:var(--text-sm);font-weight:700}
+.rt-cli-tabs{margin:0;justify-self:start;max-width:100%}
+.rt-cli-tabs button{min-height:44px}
+.rt-cli-find{max-width:480px}
+.rt-cli-head,.rt-cli-pick{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:var(--s3);align-items:center}
+.rt-cli-head{padding:0 calc(44px + var(--s1) + var(--s3)) 0 var(--s3);font-size:var(--text-xs);color:var(--muted)}
+.rt-cli-list{display:grid;gap:var(--s2)}
+.rt-cli-row{position:relative;display:flex;align-items:center;gap:var(--s1);min-width:0}
+.rt-cli-row[hidden]{display:none}
+.rt-cli-row .rt-cli-pick{flex:1 1 auto;min-width:0}
+.rt-cli-pick strong{font-size:var(--text-sm);overflow-wrap:anywhere}
+.rt-cli-req,.rt-cli-src{font-size:var(--text-xs);color:var(--muted);overflow-wrap:anywhere}
+.rt-cli-row.is-off .rt-cli-pick{cursor:default;border-style:dashed}
+.rt-cli-row.is-off .rt-cli-pick:hover{border-color:var(--line)}
+.rt-cli-row.is-off>.btn{flex:0 0 132px;width:132px}
+.rt-cli[data-bucket="trash"] .rt-cli-head{padding-right:calc(132px + var(--s1) + var(--s3))}
+.rt-cli-more>summary,.rt-cli-more>.rt-more-trigger{min-width:44px;min-height:44px}
+.rt-cli-more .rt-more-menu,.rt-cli-more-menu{left:auto;right:0;min-width:220px}
+.rt-cli-row.is-edit{display:grid;gap:var(--s2);padding:var(--s3);border:1px solid var(--accent);border-radius:12px;background:var(--surface);max-width:520px}
+.rt-cli-acts{display:flex;gap:var(--s2);flex-wrap:wrap}
+.rt-cli-foot{margin:0}
+:is(.rt-section,.rt-scope) .ca-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:var(--s4,16px)}
+:is(.rt-section,.rt-scope) .ca-seg button{border:0;background:var(--surface);padding:var(--s2,8px) var(--s4,16px);font-weight:700;color:var(--muted);cursor:pointer}
+:is(.rt-section,.rt-scope) .ca-seg button[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent)}
+@media (max-width:760px){
+  .rt-cli-head{display:none}
+  .rt-cli-pick{grid-template-columns:minmax(0,1fr);gap:2px;padding-top:var(--s2);padding-bottom:var(--s2)}
+  .rt-cli-row.is-off{flex-wrap:wrap}
+}
+
 /* Этап: работы и ответственные — карточка на работу: что, как идёт, кто */
 
 /* Мои задачи: фильтры, команда, группы */

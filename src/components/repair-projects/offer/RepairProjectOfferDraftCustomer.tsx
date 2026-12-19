@@ -202,7 +202,6 @@ export function RepairProjectOfferDraftCustomer({ projectId, onSaved, onError }:
         custMode={fields.custMode}
         custKind={fields.custKind}
         clientAppealId={fields.clientAppealId}
-        clients={clients}
         members={fields.members}
         org={fields.org}
         laterModeLabel="Без имени"
@@ -213,6 +212,7 @@ export function RepairProjectOfferDraftCustomer({ projectId, onSaved, onError }:
         onClientAppealId={(id) => patchFields({ clientAppealId: id })}
         onMembers={(members: WizardMember[]) => patchFields({ members })}
         onOrg={(org) => patchFields({ org })}
+        onActiveClientsChange={setClients}
       />
       {fieldError ? (
         <p className="field-error" role="alert" data-testid="rt-offer-draft-cust-err">

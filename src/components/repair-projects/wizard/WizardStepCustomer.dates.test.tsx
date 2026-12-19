@@ -39,7 +39,6 @@ const baseProps = {
   custMode: "later" as const,
   custKind: "person" as const,
   clientAppealId: "",
-  clients: [],
   members: [{ name: "", main: true }],
   org: "",
   address: "",

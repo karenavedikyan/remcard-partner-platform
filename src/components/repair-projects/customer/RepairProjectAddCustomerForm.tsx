@@ -93,7 +93,6 @@ export function RepairProjectAddCustomerForm({
         custMode={fields.custMode}
         custKind={fields.custKind}
         clientAppealId={fields.clientAppealId}
-        clients={clients}
         members={fields.members}
         org={fields.org}
         address={fields.address}
@@ -103,6 +102,7 @@ export function RepairProjectAddCustomerForm({
         onCustMode={(custMode: WizardCustomerMode) => patchField("custMode", custMode)}
         onCustKind={(custKind: WizardCustomerKind) => patchField("custKind", custKind)}
         onClientAppealId={(clientAppealId) => patchField("clientAppealId", clientAppealId)}
+        onActiveClientsChange={setClients}
         onMembers={(members: WizardMember[]) => patchField("members", members)}
         onOrg={(org) => patchField("org", org)}
         onAddress={(address) => patchField("address", address)}
