@@ -48,6 +48,7 @@ export function seesForRecipientChoice(
   if (who.kind === "self") return null;
   if (who.kind === "link") return seesDefault(true);
   if (who.kind === "find") return seesDefault(false);
+  if (who.kind === "employee") return seesDefault(false);
   if (who.kind === "member") {
     const m = ctx.executors?.find((x) => x.id === who.memberId);
     return m?.sees ?? null;

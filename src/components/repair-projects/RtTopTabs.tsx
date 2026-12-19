@@ -19,12 +19,14 @@ type TabDef = {
 type Props = {
   active: RtTopTabKey;
   showPeopleTab?: boolean;
+  hideLeadOnlyTabs?: boolean;
   purchasesTodoCount?: number;
   tasksTodoCount?: number;
 };
 
 export function buildRepairProjectTopTabs(input?: {
   showPeopleTab?: boolean;
+  hideLeadOnlyTabs?: boolean;
   purchasesTodoCount?: number;
   tasksTodoCount?: number;
 }): TabDef[] {
@@ -33,7 +35,7 @@ export function buildRepairProjectTopTabs(input?: {
   const tabs: TabDef[] = [
     { key: "routes", label: "Проекты", testId: "rt-top-routes", href: REPAIR_PROJECTS_HREF },
   ];
-  if (input?.showPeopleTab) {
+  if (input?.showPeopleTab && !input?.hideLeadOnlyTabs) {
     tabs.push({
       key: "people",
       label: "Команда",
@@ -54,8 +56,15 @@ export function buildRepairProjectTopTabs(input?: {
       testId: "rt-top-buys",
       href: REPAIR_PROJECTS_PURCHASES_HREF,
     },
-    { key: "rates", label: "Мои расценки", testId: "rt-top-rates", href: REPAIR_PROJECTS_RATES_HREF },
   );
+  if (!input?.hideLeadOnlyTabs) {
+    tabs.push({
+      key: "rates",
+      label: "Мои расценки",
+      testId: "rt-top-rates",
+      href: REPAIR_PROJECTS_RATES_HREF,
+    });
+  }
   return tabs;
 }
 
@@ -64,12 +73,21 @@ const DEFAULT_TABS = buildRepairProjectTopTabs();
 export function RtTopTabs({
   active,
   showPeopleTab,
+  hideLeadOnlyTabs,
   purchasesTodoCount,
   tasksTodoCount,
 }: Props) {
   const tabs =
-    showPeopleTab != null || purchasesTodoCount != null || tasksTodoCount != null
-      ? buildRepairProjectTopTabs({ showPeopleTab, purchasesTodoCount, tasksTodoCount })
+    showPeopleTab != null ||
+    hideLeadOnlyTabs != null ||
+    purchasesTodoCount != null ||
+    tasksTodoCount != null
+      ? buildRepairProjectTopTabs({
+          showPeopleTab,
+          hideLeadOnlyTabs,
+          purchasesTodoCount,
+          tasksTodoCount,
+        })
       : DEFAULT_TABS;
 
   if (tabs.length <= 1) {

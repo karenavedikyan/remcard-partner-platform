@@ -6,6 +6,7 @@ import { RepairProjectPurchasesBoard } from "@/components/repair-projects/purcha
 import { RepairProjectsPageChrome } from "@/components/repair-projects/RepairProjectsPageChrome";
 import { RepairProjectSay } from "@/components/repair-projects/RepairProjectSay";
 import { fetchRepairProjects } from "@/lib/repair-projects/api";
+import { publishRepairProjectsListMeta } from "@/lib/repair-projects/repair-projects-viewer-mode";
 import { repairProjectsShowPeopleTab } from "@/lib/repair-projects/people-logic";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
 
@@ -23,7 +24,9 @@ export function RepairProjectsPurchasesWorkspace({ pageEyebrow }: Props) {
 
   const load = useCallback(async () => {
     try {
-      setData(await fetchRepairProjects());
+      const list = await fetchRepairProjects();
+      publishRepairProjectsListMeta(list);
+      setData(list);
     } catch {
       setSay("Не удалось загрузить проекты");
     }
@@ -49,6 +52,8 @@ export function RepairProjectsPurchasesWorkspace({ pageEyebrow }: Props) {
         pageEyebrow={pageEyebrow}
         activeTopTab="buys"
         showPeopleTab={repairProjectsShowPeopleTab(data?.projects ?? [])}
+        listMeta={data}
+        listMetaLoading={!data}
         purchasesTodoCount={data?.purchasesTodoCount}
         tasksTodoCount={data?.myTasksTodoCount}
         view="buys"

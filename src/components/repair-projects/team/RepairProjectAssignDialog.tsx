@@ -29,6 +29,8 @@ import {
   ASSIGN_LINK_MASTER_DUPLICATE_MESSAGE,
   type RepairProjectAssignSubmitResult,
 } from "@/lib/repair-projects/worker-link-flow";
+import { staffCandidatesForAssign } from "@/lib/repair-projects/staff-logic";
+import { useRepairProjectStaffList } from "@/lib/repair-projects/useRepairProjectStaffList";
 import type { PostRepairProjectAssignBody } from "@/lib/repair-projects/team-types";
 
 export type RepairProjectAssignDialogProps = {
@@ -113,6 +115,11 @@ export function RepairProjectAssignDialog({
   const [partnerQuery, setPartnerQuery] = useState("");
   const [partnerPick, setPartnerPick] = useState<PartnerSearchResult | null>(null);
   const partnerHits = usePartnerSearch(who.kind === "find", partnerQuery);
+  const { staff } = useRepairProjectStaffList(open);
+  const staffCandidates = useMemo(
+    () => staffCandidatesForAssign(staff, executors),
+    [staff, executors],
+  );
   const [whoErr, setWhoErr] = useState(false);
   const [linkDupErr, setLinkDupErr] = useState(false);
 
@@ -170,9 +177,11 @@ export function RepairProjectAssignDialog({
     let target:
       | { kind: "member"; memberId: string }
       | { kind: "partner"; partnerPublicId: string }
+      | { kind: "employee"; employeePublicId: string }
       | { kind: "link"; displayName: string }
       | null = null;
     if (who.kind === "member") target = who;
+    else if (who.kind === "employee") target = who;
     else if (who.kind === "link") {
       const name = linkName.trim();
       if (!name) {
@@ -342,6 +351,7 @@ export function RepairProjectAssignDialog({
         <RepairProjectWhoRecipientFieldset
           variant="project-assign"
           executors={executors}
+          staffCandidates={staffCandidates}
           curWhoForWork={curWhoForWork}
           workKey={workKey}
           onWorkerLink={onWorkerLink}

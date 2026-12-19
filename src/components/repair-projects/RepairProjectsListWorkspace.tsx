@@ -42,8 +42,10 @@ import { RepairProjectSay } from "@/components/repair-projects/RepairProjectSay"
 import { Panel } from "@/components/ui/Panel";
 import { REPAIR_PROJECTS_ONBOARDING_DEMO_LIST } from "@/lib/repair-projects/fixtures/onboarding-demo-list";
 import { repairProjectsShowPeopleTab } from "@/lib/repair-projects/people-logic";
+import { publishRepairProjectsListMeta } from "@/lib/repair-projects/repair-projects-viewer-mode";
+import { repairProjectListStaffMode } from "@/lib/repair-projects/staff-logic";
 
-const FILTER_LABELS: Array<{ key: RepairProjectListFilter; label: string }> = [
+const LEAD_FILTER_LABELS: Array<{ key: RepairProjectListFilter; label: string }> = [
   { key: "all", label: "Все" },
   { key: "action", label: "Ваш ход" },
   { key: "active", label: "В работе" },
@@ -51,6 +53,16 @@ const FILTER_LABELS: Array<{ key: RepairProjectListFilter; label: string }> = [
   { key: "archive", label: "Архив" },
   { key: "trash", label: "Корзина" },
 ];
+
+const STAFF_FILTER_LABELS: Array<{ key: RepairProjectListFilter; label: string }> = [
+  { key: "all", label: "Все" },
+  { key: "action", label: "Ваш ход" },
+  { key: "active", label: "В работе" },
+  { key: "done", label: "Сданы" },
+];
+
+const STAFF_LIST_FOOTNOTE =
+  "Здесь проекты, в которых вам поручили этап или работу. Что вам открыто в проекте, решает ведущий.";
 
 const LOAD_ERROR_MESSAGE =
   "Не удалось загрузить проекты. Проверьте соединение и повторите.";
@@ -94,10 +106,12 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
     setLoadState("loading");
     try {
       const response = await fetchRepairProjects(scope);
-      setData({
+      const next = {
         ...response,
         counts: normalizeCounts(response.counts),
-      });
+      };
+      publishRepairProjectsListMeta(next);
+      setData(next);
       setLoadState("loaded");
     } catch {
       setLoadState("error");
@@ -110,7 +124,11 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
     void load(listScope);
   }, [load, listScope, demoPreview]);
 
+  const staffMode = repairProjectListStaffMode(data);
+  const filterLabels = staffMode ? STAFF_FILTER_LABELS : LEAD_FILTER_LABELS;
+
   const applyFilter = (next: RepairProjectListFilter) => {
+    if (staffMode && (next === "archive" || next === "trash")) return;
     setFilter(next);
     const scope = repairProjectListScope(next);
     setListScope(scope);
@@ -128,16 +146,28 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
     return filterRepairProjects(projects, filter);
   }, [projects, filter]);
 
-  const selectionActive = selMode || filter === "trash";
+  const selectionActive = !staffMode && (selMode || filter === "trash");
   const showDraftRows =
-    !demoPreview && !selectionActive && filter !== "archive" && drafts.length > 0;
+    !staffMode &&
+    !demoPreview &&
+    !selectionActive &&
+    filter !== "archive" &&
+    drafts.length > 0;
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const shownIds = filtered.map((p) => p.id);
   const selectedShown = selectedIds.filter((id) => shownIds.includes(id));
   const allSelected = filtered.length > 0 && selectedShown.length === filtered.length;
 
-  const emptyAll = loadState === "loaded" && !demoPreview && projects.length === 0 && listScope === "active";
-  const showListChrome = loadState === "loaded" && (showDemoList || !emptyAll);
+  const emptyAll =
+    loadState === "loaded" &&
+    !demoPreview &&
+    !staffMode &&
+    projects.length === 0 &&
+    listScope === "active";
+  const emptyStaff =
+    loadState === "loaded" && !demoPreview && staffMode && projects.length === 0;
+  const showListChrome =
+    loadState === "loaded" && (showDemoList || (!emptyAll && !emptyStaff));
   const showDraftsAboveEmpty =
     loadState === "loaded" && showDraftRows && emptyAll && listScope === "active";
 
@@ -220,7 +250,7 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
     .map((id) => projects.find((p) => p.id === id)?.name)
     .filter(Boolean) as string[];
 
-  const showPeopleTab = repairProjectsShowPeopleTab(data?.projects ?? []);
+  const showPeopleTab = staffMode ? false : repairProjectsShowPeopleTab(data?.projects ?? []);
 
   const deleteDraft = async (draftId: string) => {
     setBusy(true);
@@ -249,6 +279,8 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
       pageEyebrow={pageEyebrow}
       activeTopTab="routes"
       showPeopleTab={showPeopleTab}
+      listMeta={data}
+      listMetaLoading={loadState === "loading"}
       purchasesTodoCount={data?.purchasesTodoCount}
       tasksTodoCount={data?.myTasksTodoCount}
       view="list"
@@ -287,11 +319,20 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
         <RepairProjectsOnboarding onDemo={() => setDemoPreview(true)} />
       ) : null}
 
+      {emptyStaff ? (
+        <section className="panel stack" data-testid="rt-emp-empty">
+          <h3>Поручений пока нет</h3>
+          <p className="muted">
+            Когда ведущий поручит вам этап или работу, проект появится здесь.
+          </p>
+        </section>
+      ) : null}
+
       {showListChrome ? (
         <>
           <div className="rt-toolbar rt-listbar">
             <div className="rt-chips" role="group" aria-label="Фильтр проектов">
-              {FILTER_LABELS.map(({ key, label }) => (
+              {filterLabels.map(({ key, label }) => (
                 <button
                   key={key}
                   type="button"
@@ -310,43 +351,46 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
                 </button>
               ))}
             </div>
-            <div className="row">
-              {filter !== "trash" ? (
-                <>
-                  <RtButton
-                    type="button"
-                    className={`sel-mode${selMode ? " rt-selmode is-on" : " icon"}`}
-                    data-testid="rt-sel-mode"
-                    aria-pressed={selMode}
-                    title="Выбрать проекты"
-                    aria-label="Выбрать проекты"
-                    onClick={() => {
-                      setSelMode((v) => !v);
-                      if (selMode) setSelectedIds([]);
-                    }}
-                  >
-                    {selMode ? (
-                      <>
-                        <RtIconByName name="check" />
-                        Готово
-                      </>
-                    ) : (
-                      <RtIconByName name="pencil" />
-                    )}
-                  </RtButton>
-                  <RepairProjectListImportButton
-                    hidden={false}
-                    onOpenImport={() => setImportOpen(true)}
-                  />
-                </>
-              ) : null}
-              <Link href="/projects/new" className="btn primary" data-testid="rt-new">
-                <RtIconPlus />
-                Создать проект
-              </Link>
-            </div>
+            {!staffMode ? (
+              <div className="row">
+                {filter !== "trash" ? (
+                  <>
+                    <RtButton
+                      type="button"
+                      className={`sel-mode${selMode ? " rt-selmode is-on" : " icon"}`}
+                      data-testid="rt-sel-mode"
+                      aria-pressed={selMode}
+                      title="Выбрать проекты"
+                      aria-label="Выбрать проекты"
+                      onClick={() => {
+                        setSelMode((v) => !v);
+                        if (selMode) setSelectedIds([]);
+                      }}
+                    >
+                      {selMode ? (
+                        <>
+                          <RtIconByName name="check" />
+                          Готово
+                        </>
+                      ) : (
+                        <RtIconByName name="pencil" />
+                      )}
+                    </RtButton>
+                    <RepairProjectListImportButton
+                      hidden={false}
+                      onOpenImport={() => setImportOpen(true)}
+                    />
+                  </>
+                ) : null}
+                <Link href="/projects/new" className="btn primary" data-testid="rt-new">
+                  <RtIconPlus />
+                  Создать проект
+                </Link>
+              </div>
+            ) : null}
           </div>
 
+          {!staffMode ? (
           <RepairProjectsListM9Host
             filter={filter}
             selMode={selMode}
@@ -355,6 +399,7 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
             importOpen={importOpen}
             onImportOpenChange={setImportOpen}
           />
+          ) : null}
 
           {selectionActive ? (
             <RepairProjectListSelectionBar
@@ -403,7 +448,11 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
               <p className="muted">{repairProjectListEmptyMessage(filter)}</p>
             )}
           </div>
-          <p className="rt-listnote">В чужом проекте вы видите только свою часть.</p>
+          <p className="rt-listnote" data-testid="rt-listnote">
+            {staffMode
+              ? STAFF_LIST_FOOTNOTE
+              : "В чужом проекте вы видите только свою часть."}
+          </p>
         </>
       ) : null}
 

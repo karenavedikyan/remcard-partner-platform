@@ -17,6 +17,7 @@ import {
   WizardWhoDialog,
   type WizardWhoDialogTarget,
 } from "@/components/repair-projects/wizard/WizardWhoDialog";
+import { useRepairProjectsStaffGate } from "@/components/repair-projects/RepairProjectsStaffRedirect";
 import { WizardHandoutDialog } from "@/components/repair-projects/wizard/WizardHandoutDialog";
 import { WizardTeamLinkPreviewDialog } from "@/components/repair-projects/wizard/WizardTeamLinkPreviewDialog";
 import type { WizardTeamPerson } from "@/lib/repair-projects/wizard-assignment-logic";
@@ -126,6 +127,7 @@ function PlanStepSkeleton() {
 }
 
 export function RepairProjectsNewWorkspace(_props: Props) {
+  const staffGate = useRepairProjectsStaffGate();
   const searchParams = useSearchParams();
   const resumeDraftId = searchParams.get("draft");
   const continueStages = searchParams.get("continue") === "stages";
@@ -497,6 +499,10 @@ export function RepairProjectsNewWorkspace(_props: Props) {
     flushFocusedInput();
     void createProject("offer", { fromOfferWho: true });
   }, [createProject]);
+
+  if (staffGate === "pending" || staffGate === "redirecting") {
+    return <p className="muted">Загрузка мастера…</p>;
+  }
 
   if (loadError) {
     return (

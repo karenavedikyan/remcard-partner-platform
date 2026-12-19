@@ -23,6 +23,7 @@ export default defineConfig({
       "src/components/repair-projects/offer/offer-brand-snap.e2e.test.tsx",
       "src/lib/repair-projects/worker-public-layout.e2e.test.ts",
       "src/lib/repair-projects/wizard-draft-worker-link-layout.e2e.test.ts",
+      "src/lib/repair-projects/staff-cabinet-layout.e2e.test.tsx",
     ],
     exclude: [],
     environment: "node",

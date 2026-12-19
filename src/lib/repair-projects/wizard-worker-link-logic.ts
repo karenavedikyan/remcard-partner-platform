@@ -134,6 +134,17 @@ export function serializeWorkAssigneesForDraft(
       if (a.kind === "partner") {
         return [id, { kind: "partner", partnerPublicId: a.partnerPublicId, name: a.name, city: a.city }];
       }
+      if (a.kind === "employee") {
+        return [
+          id,
+          {
+            kind: "employee",
+            employeePublicId: a.employeePublicId,
+            name: a.name,
+            roleLabel: a.roleLabel,
+          },
+        ];
+      }
       return [id, { kind: "link", displayName: a.displayName }];
     }),
   );
@@ -153,6 +164,17 @@ export function parseWorkAssigneesFromDraft(
         partnerPublicId: v.partnerPublicId,
         name: v.name,
         city: typeof v.city === "string" ? v.city : null,
+      };
+    } else if (
+      v.kind === "employee" &&
+      typeof v.employeePublicId === "string" &&
+      typeof v.name === "string"
+    ) {
+      out[workId] = {
+        kind: "employee",
+        employeePublicId: v.employeePublicId,
+        name: v.name,
+        roleLabel: typeof v.roleLabel === "string" ? v.roleLabel : null,
       };
     } else if (v.kind === "link" && typeof v.displayName === "string") {
       out[workId] = { kind: "link", displayName: v.displayName };

@@ -36,6 +36,7 @@ import type {
 } from "@/lib/repair-projects/team-types";
 import type { TasksBoardMemberHint } from "@/lib/repair-projects/worker-types";
 import { repairProjectsShowPeopleTab } from "@/lib/repair-projects/people-logic";
+import { publishRepairProjectsListMeta } from "@/lib/repair-projects/repair-projects-viewer-mode";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
 import { repairProjectPath, repairProjectStagePath } from "@/lib/repair-projects/routes";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
@@ -76,6 +77,7 @@ export function RepairProjectsTasksWorkspace({ pageEyebrow }: Props) {
       fetchRepairProjectsTasksBoard({ scope: "mine" }),
       fetchRepairProjectsTasksBoard({ scope: "given" }),
     ]);
+    publishRepairProjectsListMeta(list);
     setListMeta(list);
     setBoard(raw);
     setMineChipCount(list.myTasksTodoCount ?? mineBoard.summary.open);
@@ -330,6 +332,8 @@ export function RepairProjectsTasksWorkspace({ pageEyebrow }: Props) {
       pageEyebrow={pageEyebrow}
       activeTopTab="tasks"
       showPeopleTab={repairProjectsShowPeopleTab(listMeta?.projects ?? [])}
+      listMeta={listMeta}
+      listMetaLoading={!listMeta}
       purchasesTodoCount={listMeta?.purchasesTodoCount}
       tasksTodoCount={listMeta?.myTasksTodoCount ?? mineChipCount}
       view="tasks"

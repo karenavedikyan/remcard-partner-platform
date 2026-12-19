@@ -1,6 +1,7 @@
 "use client";
 
 import { RepairProjectPersonRowCard } from "@/components/repair-projects/people/RepairProjectPersonRow";
+import { useRepairProjectsStaffGate } from "@/components/repair-projects/RepairProjectsStaffRedirect";
 import { RepairProjectsPageChrome } from "@/components/repair-projects/RepairProjectsPageChrome";
 import { RepairProjectSay } from "@/components/repair-projects/RepairProjectSay";
 import { useRepairProjectsPeopleSection } from "@/lib/repair-projects/useRepairProjectsPeopleSection";
@@ -10,14 +11,22 @@ type Props = {
 };
 
 export function RepairProjectsPeopleWorkspace({ pageEyebrow }: Props) {
-  const { listMeta, people, loadState, sayMessage, showPeopleTab } =
+  const { listMeta, listMetaPending, people, loadState, sayMessage, showPeopleTab } =
     useRepairProjectsPeopleSection();
+  const staffGate = useRepairProjectsStaffGate({
+    listMeta,
+    listMetaLoading: listMetaPending,
+  });
+
+  if (staffGate === "redirecting") return null;
 
   return (
     <RepairProjectsPageChrome
       pageEyebrow={pageEyebrow}
       activeTopTab="people"
       showPeopleTab={showPeopleTab}
+      listMeta={listMeta}
+      listMetaLoading={listMetaPending}
       purchasesTodoCount={listMeta?.purchasesTodoCount}
       tasksTodoCount={listMeta?.myTasksTodoCount}
       view="people"

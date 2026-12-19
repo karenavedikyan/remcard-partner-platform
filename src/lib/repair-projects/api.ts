@@ -147,6 +147,8 @@ import type {
   RepairNavigatorRef,
   WizardClientOption,
 } from "@/lib/repair-projects/wizard-types";
+import { mapRepairProjectStaffListWire } from "@/lib/repair-projects/staff-api-map";
+import type { RepairProjectStaffListWireResponse } from "@/lib/repair-projects/staff-types";
 
 const REPAIR_PROJECT_RATES_PATH = "/api/pro/repair-projects/rates";
 
@@ -159,6 +161,13 @@ export async function fetchRepairProjects(
 ): Promise<RepairProjectListResponse> {
   const qs = scope === "active" ? "" : `?scope=${encodeURIComponent(scope)}`;
   return remcardFetch<RepairProjectListResponse>(`/api/pro/repair-projects${qs}`);
+}
+
+export async function fetchRepairProjectStaffList() {
+  const wire = await remcardFetch<RepairProjectStaffListWireResponse>(
+    "/api/pro/repair-projects/staff",
+  );
+  return mapRepairProjectStaffListWire(wire);
 }
 
 export async function fetchRepairProjectsPeople(): Promise<RepairProjectPeopleResponse> {

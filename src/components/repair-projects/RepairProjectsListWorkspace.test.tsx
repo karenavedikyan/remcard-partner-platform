@@ -265,6 +265,36 @@ describe("RepairProjectsListWorkspace", () => {
     expect(screen.queryByTestId("rt-list")).toBeNull();
   });
 
+  it("staff mode hides lead chrome and shows empty assignments block", async () => {
+    fetchRepairProjects.mockResolvedValue({
+      viewerMode: "staff",
+      projects: [],
+      counts: { all: 0, action: 0, active: 0, done: 0, archive: 0, trash: 0 },
+    });
+    renderWorkspace();
+    expect(await screen.findByTestId("rt-emp-empty")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Поручений пока нет" })).toBeTruthy();
+    expect(screen.queryByTestId("rt-new")).toBeNull();
+    expect(screen.queryByTestId("rt-sel-mode")).toBeNull();
+    expect(screen.queryByTestId("rt-top-rates")).toBeNull();
+    expect(screen.queryByTestId("rt-empty")).toBeNull();
+  });
+
+  it("staff mode with projects shows four filters and staff footnote", async () => {
+    fetchRepairProjects.mockResolvedValue({
+      viewerMode: "staff",
+      ...demoList(),
+    });
+    renderWorkspace();
+    await screen.findByTestId("rt-list");
+    expect(screen.getByTestId("rt-listnote")).toHaveTextContent(
+      "Здесь проекты, в которых вам поручили этап или работу. Что вам открыто в проекте, решает ведущий.",
+    );
+    expect(screen.queryByRole("button", { name: /Архив/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Корзина/i })).toBeNull();
+    expect(screen.queryByTestId("rt-new")).toBeNull();
+  });
+
   it("shows empty filter message", async () => {
     fetchRepairProjects.mockResolvedValue({
       counts: { all: 1, action: 0, active: 0, done: 1, archive: 0, trash: 0 },

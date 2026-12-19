@@ -37,6 +37,19 @@ describe("team-logic", () => {
     expect(openTasksInAssignScope(stage, "s1").map((t) => t.id)).toEqual(["a"]);
   });
 
+  it("builds assign body with employeePublicId", () => {
+    const body = buildAssignRequestBody({
+      stageRowId: "st-1",
+      workKey: "*",
+      checkedTaskIds: ["t1"],
+      allOpenInScope: ["t1"],
+      target: { kind: "employee", employeePublicId: "emp-42" },
+      dueDate: "",
+    });
+    expect(body.employeePublicId).toBe("emp-42");
+    expect(body.memberId).toBeUndefined();
+  });
+
   it("builds assign body for partial task selection", () => {
     const body = buildAssignRequestBody({
       stageRowId: "st-1",

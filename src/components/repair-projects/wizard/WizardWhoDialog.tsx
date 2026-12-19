@@ -23,9 +23,11 @@ import {
   wizardWhoSaveFeedback,
   type WizardWhoSaveFeedback,
   wizPeopleFromAssignees,
+  wizPeopleWithStaff,
   wizWhoKeyForWork,
   type WizardTeamPerson,
 } from "@/lib/repair-projects/wizard-assignment-logic";
+import { useRepairProjectStaffList } from "@/lib/repair-projects/useRepairProjectStaffList";
 import type {
   RepairNavigatorStage,
   WizardWorkAssignee,
@@ -76,8 +78,16 @@ function initialRecipient(
   if (whoSet.length === 1) {
     const only = whoSet[0]!;
     if (only === WIZARD_LEAD_KEY) return { kind: "self" };
+    if (only.startsWith("e:")) {
+      return { kind: "employee", employeePublicId: only.slice(2) };
+    }
     const person = wizPeopleFromAssignees(assignees).find((p) => p.key === only);
-    if (person) return { kind: "person", personKey: person.key };
+    if (person) {
+      if (person.kind === "employee") {
+        return { kind: "employee", employeePublicId: person.employeePublicId };
+      }
+      return { kind: "person", personKey: person.key };
+    }
     return { kind: "link" };
   }
   return { kind: "self" };
@@ -108,8 +118,12 @@ export function WizardWhoDialog({
   const [whoErr, setWhoErr] = useState(false);
   const [formError, setFormError] = useState("");
   const partnerHits = usePartnerSearch(recipient.kind === "find", partnerQuery);
+  const { staff } = useRepairProjectStaffList(open);
 
-  const people = useMemo(() => wizPeopleFromAssignees(assignees), [assignees]);
+  const people = useMemo(
+    () => wizPeopleWithStaff(assignees, staff),
+    [assignees, staff],
+  );
 
   const personIsExternalLink = useMemo(() => {
     const linkKeys = new Set(people.filter((p) => p.kind === "link").map((p) => p.key));
@@ -192,10 +206,28 @@ export function WizardWhoDialog({
         city: partnerPick.city,
       };
     }
+    if (recipient.kind === "employee") {
+      const row = staff.find((s) => s.employeePublicId === recipient.employeePublicId);
+      if (!row) return null;
+      return {
+        kind: "employee",
+        employeePublicId: row.employeePublicId,
+        name: row.name,
+        roleLabel: row.roleLabel,
+      };
+    }
     if (recipient.kind === "person") {
       const person = people.find((p) => p.key === recipient.personKey);
       if (!person) return null;
       if (person.kind === "link") return { kind: "link", displayName: person.name };
+      if (person.kind === "employee") {
+        return {
+          kind: "employee",
+          employeePublicId: person.employeePublicId,
+          name: person.name,
+          roleLabel: person.roleLabel,
+        };
+      }
       return {
         kind: "partner",
         partnerPublicId: person.partnerPublicId,

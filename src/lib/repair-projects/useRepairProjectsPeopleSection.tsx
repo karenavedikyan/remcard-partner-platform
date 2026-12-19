@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchRepairProjects, fetchRepairProjectsPeople } from "@/lib/repair-projects/api";
+import { publishRepairProjectsListMeta } from "@/lib/repair-projects/repair-projects-viewer-mode";
 import { repairProjectsShowPeopleTab } from "@/lib/repair-projects/people-logic";
 import type { RepairProjectPeopleResponse, RepairProjectPersonRow } from "@/lib/repair-projects/people-types";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
@@ -13,18 +14,29 @@ export type RepairProjectsPeopleLoadState = "loading" | "loaded" | "error";
 
 export function useRepairProjectsPeopleSection(personKey?: string) {
   const [listMeta, setListMeta] = useState<RepairProjectListResponse | null>(null);
+  const [listMetaPending, setListMetaPending] = useState(true);
   const [peopleData, setPeopleData] = useState<RepairProjectPeopleResponse | null>(null);
   const [loadState, setLoadState] = useState<RepairProjectsPeopleLoadState>("loading");
   const [sayMessage, setSayMessage] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoadState("loading");
+    setSayMessage(null);
+    setListMetaPending(true);
     try {
-      const [list, people] = await Promise.all([
-        fetchRepairProjects(),
-        fetchRepairProjectsPeople(),
-      ]);
+      const list = await fetchRepairProjects();
+      publishRepairProjectsListMeta(list);
       setListMeta(list);
+    } catch {
+      setListMetaPending(false);
+      setLoadState("error");
+      setSayMessage(REPAIR_PROJECTS_PEOPLE_LOAD_ERROR);
+      return;
+    }
+    setListMetaPending(false);
+
+    try {
+      const people = await fetchRepairProjectsPeople();
       setPeopleData(people);
       setLoadState("loaded");
     } catch {
@@ -49,6 +61,7 @@ export function useRepairProjectsPeopleSection(personKey?: string) {
 
   return {
     listMeta,
+    listMetaPending,
     people: peopleData?.people ?? [],
     person,
     loadState,
