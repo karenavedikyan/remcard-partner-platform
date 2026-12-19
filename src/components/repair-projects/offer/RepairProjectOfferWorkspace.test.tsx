@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import userEvent from "@testing-library/user-event";
 import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { RepairProjectOfferWorkspace } from "@/components/repair-projects/offer/RepairProjectOfferWorkspace";
@@ -79,6 +80,15 @@ vi.mock("@/lib/repair-projects/api", () => ({
 vi.mock("@/lib/api-client", () => ({
   remcardFetch: (...args: unknown[]) => remcardFetch(...args),
   RemcardApiError: class RemcardApiError extends Error {},
+}));
+
+const downloadOfferSheetPdf = vi.fn();
+
+vi.mock("@/lib/repair-projects/offer-pdf", () => ({
+  downloadOfferSheetPdf: (...args: unknown[]) => downloadOfferSheetPdf(...args),
+  offerPdfDownloadFilename: (n: string) => `КП-${n}.pdf`,
+  pickOfferSheetElement: (el: HTMLElement | null) =>
+    el?.querySelector("article.rt-kp") ?? (el?.classList.contains("rt-kp") ? el : null),
 }));
 
 function sheetStub(): RepairProjectOfferSheet {
@@ -191,6 +201,8 @@ function offerResponse(overrides: Partial<RepairProjectOfferDto> = {}): RepairPr
 
 describe("RepairProjectOfferWorkspace", () => {
   beforeEach(() => {
+    downloadOfferSheetPdf.mockReset();
+    downloadOfferSheetPdf.mockResolvedValue(undefined);
     fetchRepairProjectWizardDraft.mockReset();
     fetchRepairProjectWizardDraft.mockRejectedValue(new Error("NOT_FOUND"));
     fetchRepairProjectDetail.mockResolvedValue(DETAIL_FIXTURE_ACTIVE);
@@ -281,5 +293,19 @@ describe("RepairProjectOfferWorkspace", () => {
     render(<RepairProjectOfferWorkspace projectId={DETAIL_FIXTURE_ACTIVE.r.id} />);
     await waitFor(() => expect(screen.getByTestId("rt-offer")).toBeTruthy());
     expect(screen.queryByTestId("rt-offer-draft-note")).toBeNull();
+  });
+
+  it("downloads PDF via shared offer-pdf helper (not window.print)", async () => {
+    const user = userEvent.setup();
+    const printSpy = vi.spyOn(window, "print").mockImplementation(() => undefined);
+    render(<RepairProjectOfferWorkspace projectId={DETAIL_FIXTURE_ACTIVE.r.id} />);
+    await waitFor(() => expect(screen.getByTestId("rt-offer-pdf")).toBeTruthy());
+    await user.click(screen.getByTestId("rt-offer-pdf"));
+    await waitFor(() => expect(downloadOfferSheetPdf).toHaveBeenCalledTimes(1));
+    const [source, number] = downloadOfferSheetPdf.mock.calls[0] as [HTMLElement, string];
+    expect(source.querySelector("article.rt-kp")).toBeTruthy();
+    expect(number).toBe("КП-014");
+    expect(printSpy).not.toHaveBeenCalled();
+    printSpy.mockRestore();
   });
 });

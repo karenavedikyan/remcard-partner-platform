@@ -33,7 +33,7 @@ import { buildEstimateRequestFromRoute } from "@/lib/repair-projects/project-est
 import { projectHasCustomer, projectLeadDisplayName } from "@/lib/repair-projects/calc-ui";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
 import { formatRub } from "@/lib/repair-projects/format";
-import { printOfferSheet } from "@/lib/repair-projects/offer-print";
+import { useOfferPdfDownload } from "@/lib/repair-projects/useOfferPdfDownload";
 import {
   addDaysIso,
   CONTACT_KIND_LABEL,
@@ -83,6 +83,7 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
   const [wizardDraftActive, setWizardDraftActive] = useState(false);
   const sheetRef = useRef<HTMLElement | null>(null);
   const offerApplySeq = useRef(0);
+  const { pdfLoading, pdfError, downloadOfferPdf } = useOfferPdfDownload();
 
   const load = useCallback(async () => {
     const [d, offer, prof, auth] = await Promise.all([
@@ -221,11 +222,16 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
     window.location.href = `mailto:?subject=${subject}&body=${body}`;
   };
 
-  const onPrintPdf = async () => {
+  const onDownloadPdf = async () => {
     const el = sheetRef.current;
-    if (!el) return;
-    if (!publicUrl) await ensureSend("pdf");
-    printOfferSheet(el);
+    if (!el || !sheet.number) return;
+    await downloadOfferPdf({
+      source: el,
+      sheetNumber: sheet.number,
+      beforeDownload: publicUrl ? undefined : async () => {
+        await ensureSend("pdf");
+      },
+    });
   };
 
   const toggleContact = (id: string, on: boolean) => {
@@ -790,12 +796,17 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
                   type="button"
                   className="rt-btn-sm"
                   data-testid="rt-offer-pdf"
-                  disabled={busy}
-                  onClick={() => void onPrintPdf()}
+                  disabled={busy || pdfLoading}
+                  onClick={() => void onDownloadPdf()}
                 >
                   <RtIconByName name="download" />
-                  Скачать PDF
+                  {pdfLoading ? "Загрузка PDF…" : "Скачать PDF"}
                 </RtButton>
+                {pdfError ? (
+                  <p className="small" role="alert" data-testid="rt-offer-pdf-error">
+                    {pdfError}
+                  </p>
+                ) : null}
               </div>
             </div>
 

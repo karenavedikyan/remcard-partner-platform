@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { RepairProjectOfferSheetView } from "@/components/repair-projects/offer/RepairProjectOfferSheet";
 import { RepairProjectOfferTermsDialog } from "@/components/repair-projects/offer/RepairProjectOfferTermsDialog";
 import { RtButton } from "@/components/repair-projects/RtButton";
@@ -18,6 +18,7 @@ import {
 import type { PublicRepairOfferSheet } from "@/lib/repair-projects/offer-public-types";
 import { formatIsoDateRu } from "@/lib/repair-projects/format";
 import "@/components/repair-projects/repair-projects.global.css";
+import { useOfferPdfDownload } from "@/lib/repair-projects/useOfferPdfDownload";
 
 type Props = { token: string };
 
@@ -58,6 +59,8 @@ export function RepairProjectOfferPublicView({ token }: Props) {
   const [submitErr, setSubmitErr] = useState("");
   const [termsOpen, setTermsOpen] = useState(false);
   const [editingChanges, setEditingChanges] = useState(false);
+  const sheetHostRef = useRef<HTMLDivElement | null>(null);
+  const { pdfLoading, pdfError, downloadOfferPdf } = useOfferPdfDownload();
 
   const load = useCallback(async () => {
     setView({ kind: "loading" });
@@ -206,14 +209,25 @@ export function RepairProjectOfferPublicView({ token }: Props) {
             type="button"
             className="rt-btn-sm"
             data-testid="kp-print"
-            onClick={() => window.print()}
+            disabled={pdfLoading}
+            onClick={() =>
+              void downloadOfferPdf({
+                source: sheetHostRef.current,
+                sheetNumber: sheet.number,
+              })
+            }
           >
             <RtIconByName name="download" />
-            Скачать PDF
+            {pdfLoading ? "Загрузка PDF…" : "Скачать PDF"}
           </RtButton>
+          {pdfError ? (
+            <p className="small" role="alert" data-testid="kp-pdf-error">
+              {pdfError}
+            </p>
+          ) : null}
         </div>
 
-        <div className="rt-kp-public-sheet" data-testid="rt-kp-sheet">
+        <div className="rt-kp-public-sheet" data-testid="rt-kp-sheet" ref={sheetHostRef}>
           {showStamp && approvedRu ? (
             <p className="rt-kp-stamp" data-testid="kp-stamp">
               Согласовано {approvedRu}

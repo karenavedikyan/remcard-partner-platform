@@ -16,7 +16,9 @@
     "harness:admin-mobile:capture": "node scripts/admin-mobile-visual-capture.mjs"
   },
   "dependencies": {
+    "html2canvas": "1.4.1",
     "html5-qrcode": "^2.3.8",
+    "jspdf": "2.5.2",
     "next": "15.5.28",
     "ngeohash": "^0.6.3",
     "qrcode": "^1.5.4",
