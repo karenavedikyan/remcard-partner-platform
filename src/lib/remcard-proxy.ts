@@ -12,6 +12,7 @@ import {
   inviteByIdPath,
   proEmployeeByIdPath,
 } from "./remcard-proxy-ids";
+import { isRepairOfferLogoProxyPath } from "@/lib/repair-offer-logo-storage";
 import { CSRF_COOKIE, CSRF_HEADER } from "@/lib/csrf-constants";
 import {
   proxyPathForwardsContentDisposition,
@@ -1529,6 +1530,16 @@ export async function proxyRemcardRequest(
         error: error instanceof Error ? error.message : "Invalid backend URL",
       }),
     };
+  }
+
+  if (isRepairOfferLogoProxyPath(upperMethod, pathname)) {
+    const { fetchRepairOfferLogoThroughBff } = await import("@/lib/repair-offer-logo-bff");
+    return fetchRepairOfferLogoThroughBff({
+      backendBaseUrl,
+      pathname,
+      search: input.search,
+      cookieHeader: input.cookieHeader,
+    });
   }
 
   const targetUrl = new URL(pathname, backendBaseUrl);

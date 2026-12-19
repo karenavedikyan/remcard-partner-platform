@@ -11,8 +11,12 @@ import { chromium, type Browser } from "playwright";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RepairProjectOfferSheetView } from "@/components/repair-projects/offer/RepairProjectOfferSheet";
+import { fetchRepairOfferLogoThroughBff } from "@/lib/repair-offer-logo-bff";
+import { repairOfferLogoStorageHostname } from "@/lib/repair-offer-logo-storage";
+import { buildProxyNextResponse } from "@/lib/remcard-proxy";
 import { BACKEND_GET_OFFER_WIRE_DRAFT } from "@/lib/repair-projects/backend-draft-wire.fixtures";
 import type { RepairProjectOfferSheet } from "@/lib/repair-projects/offer-types";
+import { PNG } from "pngjs";
 
 const ARTIFACT_DIR = "/opt/cursor/artifacts/offer-pdf-e2e";
 const RT_CSS = readFileSync(
@@ -21,17 +25,38 @@ const RT_CSS = readFileSync(
 );
 const GLOBALS_CSS = readFileSync(path.join(process.cwd(), "src/app/globals.css"), "utf8");
 
-const PNG_RED = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8z8BQw0AEYBxVSF+FAP5eD/lWf8NYAAAAAElFTkSuQmCC",
-  "base64",
-);
+const REMCARD_LOGO_URL = "https://remcard.ru/api/files/repair-offer-logos/e2e-logo.png";
+const originalFetch = globalThis.fetch;
 
 let bundleJs = "";
 let browser: Browser;
 let server: Server;
-let assetServer: Server;
+let backendServer: Server;
+let storageServer: Server;
 let baseUrl = "";
-let assetBaseUrl = "";
+let backendBaseUrl = "";
+let storageHttpsBase = "";
+let storagePort = 0;
+
+function magentaLogoPng(): Buffer {
+  const png = new PNG({ width: 48, height: 48 });
+  for (let i = 0; i < png.data.length; i += 4) {
+    png.data[i] = 230;
+    png.data[i + 1] = 0;
+    png.data[i + 2] = 230;
+    png.data[i + 3] = 255;
+  }
+  return PNG.sync.write(png);
+}
+
+function countLogoMarkerPixels(pngPath: string): number {
+  const img = PNG.sync.read(readFileSync(pngPath));
+  let n = 0;
+  for (let i = 0; i < img.data.length; i += 4) {
+    if (img.data[i]! > 200 && img.data[i + 1]! < 40 && img.data[i + 2]! > 200) n += 1;
+  }
+  return n;
+}
 
 function longBreakdown(count: number) {
   return Array.from({ length: count }, (_, i) => ({
@@ -82,14 +107,6 @@ function sheetHtml(opts: {
 <body class="rt-scope rt-worker-public">${body}
 <script>${bundleJs}</script>
 </body></html>`;
-}
-
-async function fetchAssetLogoBuffer(): Promise<Buffer> {
-  const res = await fetch(`${assetBaseUrl}/api/files/repair-offer-logos/cors-e2e`, {
-    redirect: "follow",
-  });
-  if (!res.ok) throw new Error(`asset fetch ${res.status}`);
-  return Buffer.from(await res.arrayBuffer());
 }
 
 function pdfPageCount(buffer: Buffer): number {
@@ -220,42 +237,66 @@ describe("offer PDF download (playwright)", () => {
     );
     bundleJs = readFileSync(outFile, "utf8");
 
-    assetServer = createServer((req, res) => {
-      if (req.url === "/secret-logo.png") {
+    const logoPng = magentaLogoPng();
+    process.env.REMCARD_REPAIR_OFFER_LOGO_STORAGE_HOST = "127.0.0.1";
+    const storageHost = repairOfferLogoStorageHostname();
+
+    storageServer = createServer((req, res) => {
+      const path = req.url?.split("?")[0] ?? "";
+      if (path === "/remcard-assets/repair-offer-logos/e2e-logo.png") {
         res.writeHead(200, { "Content-Type": "image/png" });
-        res.end(PNG_RED);
+        res.end(logoPng);
         return;
       }
-      if (req.url === "/api/files/repair-offer-logos/cors-e2e") {
-        res.writeHead(307, { Location: `${assetBaseUrl}/secret-logo.png` });
+      res.writeHead(404);
+      res.end();
+    });
+    await new Promise<void>((resolve) => storageServer.listen(0, "127.0.0.1", resolve));
+    storagePort = (storageServer.address() as import("node:net").AddressInfo).port;
+    storageHttpsBase = `https://${storageHost}:${storagePort}`;
+
+    backendServer = createServer((req, res) => {
+      if (req.url?.startsWith("/api/files/repair-offer-logos/e2e-logo.png")) {
+        res.writeHead(307, {
+          Location: `${storageHttpsBase}/remcard-assets/repair-offer-logos/e2e-logo.png?X-Amz-Signature=qa`,
+        });
         res.end();
         return;
       }
       res.writeHead(404);
       res.end();
     });
+    await new Promise<void>((resolve) => backendServer.listen(0, "127.0.0.1", resolve));
+    backendBaseUrl = `http://127.0.0.1:${(backendServer.address() as import("node:net").AddressInfo).port}`;
+    process.env.REMCARD_API_BASE_URL = backendBaseUrl;
 
-    await new Promise<void>((resolve) => {
-      assetServer.listen(0, "127.0.0.1", () => {
-        const addr = assetServer.address();
-        if (addr && typeof addr === "object") assetBaseUrl = `http://127.0.0.1:${addr.port}`;
-        resolve();
-      });
-    });
+    globalThis.fetch = async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.startsWith("https://127.0.0.1:")) {
+        return originalFetch(url.replace("https://", "http://"), init);
+      }
+      return originalFetch(input, init);
+    };
 
     server = createServer(async (req, res) => {
       if (req.url?.startsWith("/api/remcard/api/files/repair-offer-logos/")) {
-        try {
-          const body = await fetchAssetLogoBuffer();
-          res.writeHead(200, {
-            "Content-Type": "image/png",
-            "Cache-Control": "no-store",
-          });
-          res.end(body);
-        } catch {
-          res.writeHead(502);
-          res.end();
-        }
+        const url = new URL(req.url, baseUrl || "http://127.0.0.1");
+        const pathname = url.pathname.replace(/^\/api\/remcard/, "");
+        const result = await fetchRepairOfferLogoThroughBff({
+          backendBaseUrl,
+          pathname,
+          search: url.search,
+          cookieHeader: req.headers.cookie ?? null,
+        });
+        const response = buildProxyNextResponse(result);
+        const body = Buffer.from(await response.arrayBuffer());
+        res.writeHead(
+          response.status,
+          Object.fromEntries(
+            [...response.headers.entries()].filter(([k]) => k.toLowerCase() !== "transfer-encoding"),
+          ),
+        );
+        res.end(body);
         return;
       }
       const route = new URL(req.url ?? "/", baseUrl || "http://127.0.0.1").pathname;
@@ -287,7 +328,7 @@ describe("offer PDF download (playwright)", () => {
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
         res.end(
           sheetHtml({
-            logoUrl: `${assetBaseUrl}/api/files/repair-offer-logos/cors-e2e`,
+            logoUrl: REMCARD_LOGO_URL,
             breakdown: [],
             projectName: "Квартира, логотип 307",
             number: "КП-E2E-307",
@@ -311,9 +352,12 @@ describe("offer PDF download (playwright)", () => {
   });
 
   afterAll(async () => {
+    globalThis.fetch = originalFetch;
+    delete process.env.REMCARD_REPAIR_OFFER_LOGO_STORAGE_HOST;
     await browser?.close();
     await new Promise<void>((resolve) => server?.close(() => resolve()));
-    await new Promise<void>((resolve) => assetServer?.close(() => resolve()));
+    await new Promise<void>((resolve) => backendServer?.close(() => resolve()));
+    await new Promise<void>((resolve) => storageServer?.close(() => resolve()));
   });
 
   it("builds PDF with 501×501 logo in 52×52 and correct filename", async () => {
@@ -387,12 +431,12 @@ describe("offer PDF download (playwright)", () => {
     );
   });
 
-  it("cannot read cross-origin 307 logo in canvas without CORS (why BFF inline is required)", async () => {
+  it("cannot paint cross-origin remcard logo in canvas without BFF inline", async () => {
     const page = await browser.newPage();
     await page.goto(`${baseUrl}/short`, { waitUntil: "networkidle" });
-    const cannotExport = await page.evaluate(async (assetUrl) => {
+    const cannotExport = await page.evaluate(async (logoUrl) => {
       const img = new Image();
-      img.src = `${assetUrl}/api/files/repair-offer-logos/cors-e2e`;
+      img.src = logoUrl;
       await new Promise<void>((resolve, reject) => {
         img.onload = () => resolve();
         img.onerror = () => reject(new Error("img load failed"));
@@ -408,29 +452,26 @@ describe("offer PDF download (playwright)", () => {
       } catch {
         return true;
       }
-    }, assetBaseUrl);
+    }, `http://127.0.0.1:${storagePort}/remcard-assets/repair-offer-logos/e2e-logo.png`);
     expect(cannotExport).toBe(true);
     await page.close();
   });
 
-  it("inlines logo through same-origin BFF when asset redirects without CORS", async () => {
+  it("embeds remcard.ru logo in PDF via BFF (307→storage) with visible marker", async () => {
     const page = await browser.newPage({ viewport: { width: 1100, height: 1400 } });
     await page.goto(`${baseUrl}/logo-307`, { waitUntil: "networkidle" });
-    const inlined = await page.evaluate(async () => {
-      const w = window as unknown as {
-        RtOfferPdf: {
-          inlineRepairOfferLogos: (root: HTMLElement) => Promise<void>;
-        };
-      };
-      const sheet = document.querySelector(".rt-offer-sheet article.rt-kp") as HTMLElement;
-      await w.RtOfferPdf.inlineRepairOfferLogos(sheet);
-      const img = sheet.querySelector(".rt-kp-logo.is-file img") as HTMLImageElement;
-      return img?.src.startsWith("blob:") ?? false;
-    });
-    expect(inlined).toBe(true);
+    const bffLogoUrl = `${baseUrl}/api/remcard/api/files/repair-offer-logos/e2e-logo.png`;
+    const fetchOk = await page.evaluate(async (logoUrl) => {
+      const res = await fetch(logoUrl, { credentials: "include", cache: "no-store" });
+      return res.ok && (res.headers.get("content-type") ?? "").startsWith("image/");
+    }, bffLogoUrl);
+    expect(fetchOk).toBe(true);
     const built = await buildPdfOnPage(page, "КП-E2E-307", "kp-logo-307");
     expect(built.pdfPages).toBeGreaterThanOrEqual(1);
+    expect(built.pngPaths.length).toBeGreaterThan(0);
+    const markerPixels = countLogoMarkerPixels(built.pngPaths[0]!);
+    expect(markerPixels).toBeGreaterThan(80);
     await page.close();
-    console.log(JSON.stringify({ logo307: built }));
+    console.log(JSON.stringify({ logo307: { ...built, markerPixels } }));
   });
 });
