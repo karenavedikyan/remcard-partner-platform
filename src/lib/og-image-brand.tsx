@@ -1,9 +1,22 @@
 /** Shared RemCard PROF mark for `next/og` ImageResponse (matches BrandMark). */
 export const OG_ACCENT = "#c12b2f";
 
-export function OgBrandHeader() {
+export function OgBrandHeader({
+  showPartnersSubtitle = true,
+  fontFamily,
+}: {
+  showPartnersSubtitle?: boolean;
+  fontFamily?: string;
+}) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 16,
+        ...(fontFamily ? { fontFamily } : {}),
+      }}
+    >
       <svg viewBox="0 0 36 36" width="52" height="52" aria-hidden>
         <rect width="36" height="36" rx="10" fill={OG_ACCENT} />
         <path
@@ -18,17 +31,19 @@ export function OgBrandHeader() {
         <span style={{ fontSize: 28, fontWeight: 800, color: "#1a1f1d", letterSpacing: -0.5 }}>
           remcard<span style={{ color: OG_ACCENT }}>.</span>
         </span>
-        <span
-          style={{
-            fontSize: 13,
-            fontWeight: 700,
-            color: OG_ACCENT,
-            letterSpacing: 1.2,
-            textTransform: "uppercase",
-          }}
-        >
-          для партнёров
-        </span>
+        {showPartnersSubtitle ? (
+          <span
+            style={{
+              fontSize: 13,
+              fontWeight: 700,
+              color: OG_ACCENT,
+              letterSpacing: 1.2,
+              textTransform: "uppercase",
+            }}
+          >
+            для партнёров
+          </span>
+        ) : null}
       </div>
     </div>
   );

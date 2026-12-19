@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { DiscussionInviteLanding } from "@/components/invite/DiscussionInviteLanding";
 import { appConfig } from "@/lib/config";
-import { buildInviteLinkMetadata, inviteOpenGraphImageUrl } from "@/lib/invite-presentation";
+import { buildInviteLinkMetadata } from "@/lib/invite-presentation";
 import { fetchPublicDiscussionInviteMetadata } from "@/lib/link-invite-public";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,6 @@ export async function generateMetadata(props: DiscussionInvitePageProps): Promis
     kind: "discussion",
     preview: await fetchPublicDiscussionInviteMetadata(trimmed),
     pageUrl: `${origin}/invite/discussion/${encodeURIComponent(trimmed)}`,
-    ogImageUrl: inviteOpenGraphImageUrl(origin),
   });
 }
 

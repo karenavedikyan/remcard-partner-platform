@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { RepairProjectOfferPublicView } from "@/components/repair-projects/offer/RepairProjectOfferPublicView";
+import { buildThemedPublicPageMetadata } from "@/lib/link-preview-page-metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -7,11 +8,13 @@ type PageProps = {
   params: Promise<{ token: string }>;
 };
 
-export async function generateMetadata(): Promise<Metadata> {
-  return {
-    title: "Коммерческое предложение по ссылке",
-    robots: { index: false, follow: false },
-  };
+export async function generateMetadata(props: PageProps): Promise<Metadata> {
+  const params = await props.params;
+  return buildThemedPublicPageMetadata({
+    topicKey: "offer",
+    token: params.token,
+    pagePathPrefix: "/kp",
+  });
 }
 
 export default async function RepairOfferPublicPage(props: PageProps) {

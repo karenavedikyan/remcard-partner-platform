@@ -369,21 +369,21 @@ describe("invite presentation", () => {
   });
 
   it("uses the same branded chat card for discussion invites without private details", () => {
-    const ogImageUrl = "https://prof.example/invite/opengraph-image";
     const pageUrl = "https://prof.example/invite/discussion/abc";
     const meta = buildInviteLinkMetadata({
       kind: "discussion",
       preview: pendingPreview({ note: "Не публиковать" }),
       pageUrl,
-      ogImageUrl,
     });
-    assert.equal(meta.openGraph?.title, "ОПТОВИК приглашает вас к сотрудничеству");
+    assert.equal(meta.openGraph?.title, "ОПТОВИК приглашает обсудить сотрудничество");
     assert.equal(meta.openGraph?.url, pageUrl);
-    assert.equal(meta.openGraph?.images?.[0]?.url, ogImageUrl);
-    assert.deepEqual(meta.twitter?.images, [ogImageUrl]);
+    const discussionOg = "https://prof.example/invite/discussion/opengraph-image";
+    assert.equal(meta.openGraph?.images?.[0]?.url, discussionOg);
+    assert.deepEqual(meta.twitter?.images, [discussionOg]);
     assert.doesNotMatch(JSON.stringify(meta), /Не публиковать|doors|Краснодар/);
-    const used = buildInviteLinkMetadata({ kind: "discussion", preview: { status: "JOINED" }, pageUrl, ogImageUrl });
+    const used = buildInviteLinkMetadata({ kind: "discussion", preview: { status: "JOINED" }, pageUrl });
     assert.equal(used.openGraph?.title, "Приглашение уже принято");
+    assert.equal(used.openGraph?.images?.[0]?.url, "https://prof.example/opengraph-image");
   });
 
   it("builds share message with inviter name and optional benefit line", () => {

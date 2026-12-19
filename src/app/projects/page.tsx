@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { headers } from "next/headers";
+import { buildSiteLinkMetadata } from "@/lib/site-opengraph";
+import { buildProjectsTransferPageMetadata } from "@/lib/link-preview-page-metadata";
 import { SessionGate } from "@/components/auth/SessionGate";
 import { CabinetShell } from "@/components/layout/CabinetShell";
 import { RepairProjectsListWorkspace } from "@/components/repair-projects/RepairProjectsListWorkspace";
@@ -15,6 +18,12 @@ export const dynamic = "force-dynamic";
 type PageProps = {
   searchParams: Promise<{ transfer?: string }>;
 };
+
+export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+  const params = await searchParams;
+  const transferMeta = await buildProjectsTransferPageMetadata(params.transfer);
+  return transferMeta ?? buildSiteLinkMetadata("/");
+}
 
 export default async function ProjectsPage({ searchParams }: PageProps) {
   const params = await searchParams;
