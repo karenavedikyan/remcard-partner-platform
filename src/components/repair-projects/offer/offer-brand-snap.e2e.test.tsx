@@ -191,6 +191,12 @@ describe("offer brand snapshots (workspace)", () => {
           expect(overflow).toBe(0);
 
           const brand = page.locator("[data-testid='rt-offer-brand']");
+          const borderTop = await brand.evaluate((el) => {
+            const style = getComputedStyle(el);
+            return { width: style.borderTopWidth, style: style.borderTopStyle };
+          });
+          expect(borderTop.width).toBe("1px");
+          expect(borderTop.style).toBe("solid");
           const buttons = brand.locator(".row .btn, .row a.btn, .row .rt-btn-sm");
           const count = await buttons.count();
           expect(count).toBeGreaterThan(0);

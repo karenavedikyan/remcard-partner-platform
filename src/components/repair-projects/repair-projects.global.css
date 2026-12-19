@@ -1402,7 +1402,7 @@ html.rt-offer-pdf-capture #rt-print{display:block!important;position:fixed;inset
 .rt-offer-ack{align-items:flex-start;padding:var(--s3);border:1px solid var(--line);border-radius:10px;background:var(--offset);font-size:var(--text-xs);line-height:1.45}
 .rt-offer-ack.is-err{border-color:var(--accent)}
 .rt-offer-ack input{margin-top:1px}
-.rt-offer-logo{display:grid;gap:var(--s3);grid-template-columns:minmax(0,1fr);padding-top:var(--s4)}
+.rt-offer-logo{display:grid;gap:var(--s3);grid-template-columns:minmax(0,1fr);padding-top:var(--s4);border-top:1px solid var(--line)}
 .rt-offer-logo>.rt-offer-logo-top{display:flex;align-items:center;gap:var(--s3);min-width:0}
 .rt-offer-logo-top>div{display:grid;gap:2px;min-width:0}
 .rt-offer-logo small{font-size:var(--text-xs)}
