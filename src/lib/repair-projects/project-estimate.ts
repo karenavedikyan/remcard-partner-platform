@@ -55,11 +55,22 @@ export function routeObjToWizardObj(obj: RepairProjectRoute["obj"]): CalculatorO
     segment: obj.segment ?? null,
     options: Array.isArray(optionsRaw) ? (optionsRaw as string[]) : [],
     custom: Array.isArray(customRaw)
-      ? (customRaw as Array<{ id?: string; label: string; sum: number; on?: boolean }>).map((c, i) => ({
+      ? (
+          customRaw as Array<{
+            id?: string;
+            label: string;
+            sum: number;
+            on?: boolean;
+            mode?: "m2" | "sum";
+            perM2?: number;
+          }>
+        ).map((c, i) => ({
           id: c.id ?? `c-${i}`,
           label: c.label,
           sum: c.sum,
           on: c.on !== false,
+          ...(c.mode ? { mode: c.mode } : {}),
+          ...(c.perM2 != null ? { perM2: c.perM2 } : {}),
         }))
       : [],
     furniture: (obj.furnitureLevel as string) ?? null,
@@ -67,7 +78,7 @@ export function routeObjToWizardObj(obj: RepairProjectRoute["obj"]): CalculatorO
     style: (obj.style as string) ?? null,
     localityName: obj.localityName ?? "",
     localityRegion: obj.localityRegion ?? "",
-    customDraft: { label: "", sum: "", err: "" },
+    customDraft: { label: "", sum: "", perM2: "", mode: "m2", err: "" },
   };
 }
 

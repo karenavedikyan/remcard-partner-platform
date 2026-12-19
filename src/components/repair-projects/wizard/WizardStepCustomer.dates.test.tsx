@@ -29,7 +29,7 @@ const baseProps = {
     style: null,
     options: [],
     custom: [],
-    customDraft: { label: "", sum: "", err: "" },
+    customDraft: { label: "", sum: "", perM2: "", mode: "m2", err: "" },
     furniture: "none",
     appliance: "none",
     localityName: "",

@@ -8,11 +8,19 @@ import { RtField, RtInput } from "@/components/repair-projects/RtField";
 import {
   CUSTOM_CITY_ID,
   LOCALITY_CAVEAT,
+  customDraftFootnote,
+  customLineEffectiveSum,
+  customLineMode,
+  formatCustomDraftM2CalcLine,
+  parseCustomDraftAmount,
   questionValid,
+  validateCustomDraftForAdd,
   shouldShowWqNextButton,
   validateLocalityName,
   validateLocalityRegion,
   visibleWizardQuestions,
+  WIZARD_AREA_CHIPS,
+  type WizardObjChangePick,
 } from "@/lib/repair-projects/wizard-mapper";
 import { formatRub, moneyShort, pctRu } from "@/lib/repair-projects/format";
 import type {
@@ -31,8 +39,6 @@ const ROOM_ICONS: Record<string, string> = {
   children: "baby",
 };
 
-const AREA_CHIPS = [35, 45, 60, 80, 100, 150, 250];
-
 type Props = {
   calc: RepairCalculatorRef;
   obj: CalculatorObjectAnswers;
@@ -41,7 +47,10 @@ type Props = {
   segmentComparison: RepairEstimateResponse | null;
   segmentError?: string;
   wqAutoAfterPick: boolean;
-  onObjChange: (patch: Partial<CalculatorObjectAnswers>) => void;
+  onObjChange: (
+    patch: Partial<CalculatorObjectAnswers>,
+    pick?: WizardObjChangePick,
+  ) => void;
   onCustomChange: (custom: CalculatorObjectAnswers["custom"]) => void;
   onNext: () => void;
   onPrev: () => void;
@@ -108,9 +117,15 @@ export function WizardStepQuestions({
   useEffect(() => {
     if (q?.id !== "options") setCustomAddTried(false);
   }, [q?.id]);
+  const draftMode = obj.customDraft.mode ?? "m2";
+  const customM2CalcLine =
+    draftMode === "m2" ? formatCustomDraftM2CalcLine(obj.customDraft.perM2, obj.area) : null;
   const showCustomErr =
     Boolean(customErr) &&
-    (customAddTried || Boolean(obj.customDraft.label.trim()) || Boolean(obj.customDraft.sum.trim()));
+    (customAddTried ||
+      Boolean(obj.customDraft.label.trim()) ||
+      Boolean(obj.customDraft.sum.trim()) ||
+      Boolean(obj.customDraft.perM2?.trim()));
   const customOn = obj.custom.filter((c) => c.on);
   const optAll =
     calc.options.every((o) => obj.options.includes(o.id)) && obj.custom.every((c) => c.on);
@@ -309,18 +324,20 @@ export function WizardStepQuestions({
                   value={obj.area || ""}
                   placeholder="64"
                   aria-label="Площадь, м²"
-                  onChange={(e) => onObjChange({ area: Number(e.target.value) || 0 })}
+                  onChange={(e) =>
+                    onObjChange({ area: Number(e.target.value) || 0 }, { kind: "area-input" })
+                  }
                 />
                 <span>м²</span>
               </div>
               <div className="rt-qchips">
-                {AREA_CHIPS.map((a) => (
+                {WIZARD_AREA_CHIPS.map((a) => (
                   <button
                     key={a}
                     type="button"
                     className="rt-chip"
                     aria-pressed={obj.area === a}
-                    onClick={() => onObjChange({ area: a })}
+                    onClick={() => onObjChange({ area: a }, { kind: "area-chip", value: a })}
                   >
                     {a}
                   </button>
@@ -337,7 +354,13 @@ export function WizardStepQuestions({
                     key={n}
                     className="rt-pick--center"
                     pressed={obj.rooms === n || (n === 5 && obj.rooms > 5)}
-                    onClick={() => onObjChange({ rooms: n })}
+                    onClick={() => {
+                      if (n === 5 && obj.rooms < 5) {
+                        onObjChange({ rooms: 5 }, { kind: "rooms-pick", value: 5 });
+                        return;
+                      }
+                      onObjChange({ rooms: n }, { kind: "rooms-pick", value: n });
+                    }}
                   >
                     <b>
                       {n}
@@ -354,7 +377,12 @@ export function WizardStepQuestions({
                     step={1}
                     value={obj.rooms}
                     aria-label="Точное количество комнат"
-                    onChange={(e) => onObjChange({ rooms: Number(e.target.value) || 5 })}
+                    onChange={(e) =>
+                      onObjChange(
+                        { rooms: Number(e.target.value) || 5 },
+                        { kind: "rooms-input" },
+                      )
+                    }
                   />
                   <span>комнат</span>
                 </div>
@@ -422,7 +450,13 @@ export function WizardStepQuestions({
                   type="button"
                   className={`rt-style${obj.style === s.id ? " is-on" : ""}`}
                   aria-pressed={obj.style === s.id}
-                  onClick={() => onObjChange({ style: s.id })}
+                  onClick={() => {
+                    const nextStyle = obj.style === s.id ? null : s.id;
+                    onObjChange(
+                      { style: nextStyle },
+                      { kind: "style-pick", styleId: s.id },
+                    );
+                  }}
                 >
                   <span className="rt-style-img">
                     <img src={`/client/assets/styles/${s.id}.webp`} alt="" loading="lazy" />
@@ -518,7 +552,10 @@ export function WizardStepQuestions({
                       <span className="rt-pick-grow">
                         <b>{c.label}</b>
                         <span>
-                          +{formatRub(c.sum)} · свой пункт
+                          {customLineMode(c) === "m2" && c.perM2 != null
+                            ? `+${c.perM2.toLocaleString("ru-RU")} ₽/м²`
+                            : `+${formatRub(customLineEffectiveSum(c, obj.area))}`}{" "}
+                          · свой пункт
                         </span>
                       </span>
                     </button>
@@ -535,6 +572,34 @@ export function WizardStepQuestions({
               </div>
               <div className="rt-custom" data-testid="rt-custom">
                 <p className="rt-label">Свой пункт</p>
+                <div className="rt-custom-mode" role="group" aria-label="Способ расчёта своего пункта">
+                  <button
+                    type="button"
+                    className={`rt-custom-mode-btn${draftMode === "m2" ? " is-on" : ""}`}
+                    data-testid="rt-custom-mode-m2"
+                    aria-pressed={draftMode === "m2"}
+                    onClick={() =>
+                      onObjChange({
+                        customDraft: { ...obj.customDraft, mode: "m2", err: "" },
+                      })
+                    }
+                  >
+                    За м²
+                  </button>
+                  <button
+                    type="button"
+                    className={`rt-custom-mode-btn${draftMode === "sum" ? " is-on" : ""}`}
+                    data-testid="rt-custom-mode-sum"
+                    aria-pressed={draftMode === "sum"}
+                    onClick={() =>
+                      onObjChange({
+                        customDraft: { ...obj.customDraft, mode: "sum", err: "" },
+                      })
+                    }
+                  >
+                    Общая сумма
+                  </button>
+                </div>
                 <div className="rt-custom-form">
                   <RtField label="Что добавить">
                     <RtInput
@@ -551,17 +616,21 @@ export function WizardStepQuestions({
                       }
                     />
                   </RtField>
-                  <RtField label="Сумма, ₽">
+                  <RtField label={draftMode === "m2" ? "Цена, ₽/м²" : "Сумма, ₽"}>
                     <RtInput
                       type="text"
                       inputMode="numeric"
-                      value={obj.customDraft.sum}
+                      value={draftMode === "m2" ? obj.customDraft.perM2 : obj.customDraft.sum}
                       maxLength={12}
-                      placeholder="150 000"
+                      placeholder={draftMode === "m2" ? "1 500" : "150 000"}
                       autoComplete="off"
+                      data-testid={draftMode === "m2" ? "rt-custom-add-perm2" : "rt-custom-add-sum"}
                       onChange={(e) =>
                         onObjChange({
-                          customDraft: { ...obj.customDraft, sum: e.target.value, err: "" },
+                          customDraft:
+                            draftMode === "m2"
+                              ? { ...obj.customDraft, perM2: e.target.value, err: "" }
+                              : { ...obj.customDraft, sum: e.target.value, err: "" },
                         })
                       }
                     />
@@ -571,22 +640,45 @@ export function WizardStepQuestions({
                     data-testid="rt-custom-add"
                     onClick={() => {
                       setCustomAddTried(true);
-                      const label = obj.customDraft.label.trim();
-                      const sum = Number(obj.customDraft.sum.replace(/\s/g, "")) || 0;
-                      if (!label || sum <= 0) {
+                      const err = validateCustomDraftForAdd(obj.customDraft);
+                      if (err) {
                         onObjChange({
-                          customDraft: {
-                            ...obj.customDraft,
-                            err: "Укажите название и сумму",
-                          },
+                          customDraft: { ...obj.customDraft, err },
                         });
                         return;
                       }
-                      onCustomChange([
-                        ...obj.custom,
-                        { id: `c-${Date.now()}`, label, sum, on: true },
-                      ]);
-                      onObjChange({ customDraft: { label: "", sum: "", err: "" } });
+                      const label = obj.customDraft.label.trim();
+                      const amount =
+                        draftMode === "m2"
+                          ? parseCustomDraftAmount(obj.customDraft.perM2)
+                          : parseCustomDraftAmount(obj.customDraft.sum);
+                      const line =
+                        draftMode === "m2"
+                          ? {
+                              id: `c-${Date.now()}`,
+                              label,
+                              mode: "m2" as const,
+                              perM2: amount,
+                              sum: Math.round(amount * obj.area),
+                              on: true,
+                            }
+                          : {
+                              id: `c-${Date.now()}`,
+                              label,
+                              mode: "sum" as const,
+                              sum: amount,
+                              on: true,
+                            };
+                      onCustomChange([...obj.custom, line]);
+                      onObjChange({
+                        customDraft: {
+                          label: "",
+                          sum: "",
+                          perM2: "",
+                          mode: obj.customDraft.mode ?? "m2",
+                          err: "",
+                        },
+                      });
                       requestAnimationFrame(() =>
                         document
                           .querySelector<HTMLInputElement>('[data-testid="rt-custom-add-label"]')
@@ -598,10 +690,12 @@ export function WizardStepQuestions({
                     Добавить
                   </RtButton>
                 </div>
-                <p className="muted rt-opt-foot">
-                  Сумма прибавится к расчёту целиком: работы и материалы вместе. Пункт увидите в
-                  «Расчёте всего ремонта».
-                </p>
+                {customM2CalcLine ? (
+                  <p className="muted rt-opt-foot">
+                    <b data-testid="rt-custom-calc">{customM2CalcLine}</b>
+                  </p>
+                ) : null}
+                <p className="muted rt-opt-foot">{customDraftFootnote(draftMode, obj.area)}</p>
                 {showCustomErr ? (
                   <p className="field-error" role="alert" data-testid="rt-custom-err">
                     {customErr}

@@ -420,6 +420,9 @@
 .rt-pick-del svg{width:16px;height:16px}
 .rt-pick-main:focus-visible,.rt-pick-del:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
 .rt-custom{display:grid;gap:var(--s2);margin-top:var(--s4);padding:var(--s4);border:1px dashed var(--line);border-radius:12px}
+.rt-custom-mode{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.rt-custom-mode-btn{min-height:40px;padding:0 var(--s3);border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;font-size:var(--text-sm);font-weight:600;cursor:pointer}
+.rt-custom-mode-btn.is-on{border-color:var(--primary);background:var(--soft);color:var(--primary)}
 .rt-custom p{margin:0}
 .rt-custom small{font-size:var(--text-xs);color:var(--muted)}
 .rt-custom-form{display:grid;grid-template-columns:minmax(0,1fr) 160px auto;gap:var(--s3);align-items:end}

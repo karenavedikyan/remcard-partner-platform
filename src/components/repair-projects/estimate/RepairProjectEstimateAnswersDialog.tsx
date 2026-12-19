@@ -47,7 +47,10 @@ export function RepairProjectEstimateAnswersDialog({
 
   useEffect(() => {
     if (!open) return;
-    setObj({ ...initialObj, customDraft: { label: "", sum: "", err: "" } });
+    setObj({
+      ...initialObj,
+      customDraft: { label: "", sum: "", perM2: "", mode: "m2", err: "" },
+    });
     setQIndex(0);
     setEstimatePreview(null);
   }, [open, initialObj]);

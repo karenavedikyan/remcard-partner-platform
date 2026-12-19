@@ -8,6 +8,9 @@ import {
   hasWizardAssignments,
 } from "@/lib/repair-projects/wizard-assignment-logic";
 import type {
+  CalculatorCustomDraft,
+  CalculatorCustomLine,
+  CalculatorCustomLineMode,
   CalculatorObjectAnswers,
   CreateRepairProjectBody,
   PatchRepairProjectBody,
@@ -26,6 +29,99 @@ import { durationRange, fmt } from "@/lib/repair-projects/format";
 export const CUSTOM_CITY_ID = "__custom__";
 export const LOCALITY_CAVEAT =
   "Для этого населённого пункта расчёт ориентировочный, по базовым ценам Краснодара. Местные цены могут отличаться.";
+
+export const WIZARD_AREA_CHIPS = [35, 45, 60, 80, 100, 150, 250] as const;
+export const WIZARD_AUTO_ADVANCE_MS = 220;
+
+export const CUSTOM_DRAFT_FOOTNOTE_TAIL =
+  "Пункт увидите в «Расчёте всего ремонта».";
+
+export function parseCustomDraftAmount(raw: string): number {
+  return Number(String(raw).replace(/\s/g, "")) || 0;
+}
+
+export function formatCustomDraftM2CalcLine(perM2Raw: string, area: number): string | null {
+  const perM2 = parseCustomDraftAmount(perM2Raw);
+  if (perM2 <= 0 || area <= 0) return null;
+  return `${fmt(perM2)} ₽/м² × ${fmt(area)} м² = ${fmt(Math.round(perM2 * area))} ₽`;
+}
+
+export function customDraftFootnote(mode: CalculatorCustomLineMode, area: number): string {
+  if (mode === "m2") {
+    return `Цена умножится на площадь (${fmt(area)} м²), как у пунктов выше. ${CUSTOM_DRAFT_FOOTNOTE_TAIL}`;
+  }
+  return `Сумма прибавится к расчёту целиком: работы и материалы вместе. ${CUSTOM_DRAFT_FOOTNOTE_TAIL}`;
+}
+
+export function validateCustomDraftForAdd(draft: CalculatorCustomDraft): string | null {
+  const label = draft.label.trim();
+  const mode = draft.mode ?? "m2";
+  const amount =
+    mode === "m2" ? parseCustomDraftAmount(draft.perM2) : parseCustomDraftAmount(draft.sum);
+  if (!label) return "Напишите, что добавить.";
+  if (mode === "m2" && amount <= 0) return "Укажите цену за м² в рублях.";
+  if (mode === "sum" && amount <= 0) return "Укажите сумму в рублях.";
+  return null;
+}
+
+export function customLineMode(line: CalculatorCustomLine): CalculatorCustomLineMode {
+  return line.mode ?? "sum";
+}
+
+export function customLineEffectiveSum(
+  line: CalculatorCustomLine,
+  area: number,
+): number {
+  if (customLineMode(line) === "m2" && line.perM2 != null && Number.isFinite(line.perM2)) {
+    return Math.round(line.perM2 * Math.max(0, area));
+  }
+  return line.sum;
+}
+
+export function recalcCustomLinesForArea(
+  lines: CalculatorCustomLine[],
+  area: number,
+): CalculatorCustomLine[] {
+  let changed = false;
+  const next = lines.map((c) => {
+    if (customLineMode(c) !== "m2" || c.perM2 == null) return c;
+    const sum = customLineEffectiveSum(c, area);
+    if (sum === c.sum) return c;
+    changed = true;
+    return { ...c, sum };
+  });
+  return changed ? next : lines;
+}
+
+export function normalizeStoredCustomLine(line: CalculatorCustomLine): CalculatorCustomLine {
+  const mode = customLineMode(line);
+  if (mode === "sum") return { ...line, mode: "sum" };
+  return { ...line, mode: "m2", perM2: line.perM2 ?? 0 };
+}
+
+export function mergeCalculatorObjPatch(
+  obj: CalculatorObjectAnswers,
+  patch: Partial<CalculatorObjectAnswers>,
+): CalculatorObjectAnswers {
+  const next: CalculatorObjectAnswers = {
+    ...obj,
+    ...patch,
+    customDraft: patch.customDraft
+      ? { ...obj.customDraft, ...patch.customDraft }
+      : { ...obj.customDraft },
+  };
+  if (patch.custom) {
+    next.custom = patch.custom.map((c) => normalizeStoredCustomLine(c));
+  } else {
+    next.custom = obj.custom.map((c) => normalizeStoredCustomLine(c));
+  }
+  if (!next.customDraft.mode) next.customDraft.mode = "m2";
+  if (next.customDraft.perM2 == null) next.customDraft.perM2 = "";
+  if ("area" in patch && patch.area !== undefined) {
+    next.custom = recalcCustomLinesForArea(next.custom, next.area);
+  }
+  return next;
+}
 
 const strip = (s: string) => String(s || "").replace(/[\s\u00a0]+/g, " ").trim();
 
@@ -90,7 +186,7 @@ export function freshCalculatorAnswers(): CalculatorObjectAnswers {
     style: null,
     options: [],
     custom: [],
-    customDraft: { label: "", sum: "", err: "" },
+    customDraft: { label: "", sum: "", perM2: "", mode: "m2", err: "" },
     furniture: "none",
     appliance: "none",
     localityName: "",
@@ -271,14 +367,41 @@ export function questionValid(
   }
 }
 
-export function shouldAutoAdvanceQuestion(
-  q: WizardQuestionDef,
-  obj: CalculatorObjectAnswers,
+export type WizardObjChangePick =
+  | { kind: "default" }
+  | { kind: "area-chip"; value: number }
+  | { kind: "area-input" }
+  | { kind: "rooms-pick"; value: number }
+  | { kind: "rooms-input" }
+  | { kind: "style-pick"; styleId: string };
+
+export function shouldScheduleWizardAutoAdvance(
+  q: WizardQuestionDef | undefined,
+  prev: CalculatorObjectAnswers,
+  next: CalculatorObjectAnswers,
   cities: RepairCalculatorRef["cities"],
   manualNav: boolean,
+  pick: WizardObjChangePick = { kind: "default" },
 ): boolean {
-  if (manualNav) return false;
-  return questionAuto(q, obj) && questionValid(q, obj, cities) && !q.last;
+  if (manualNav || !q || q.last) return false;
+  if (!questionValid(q, next, cities)) return false;
+
+  switch (q.id) {
+    case "area":
+      return pick.kind === "area-chip" && WIZARD_AREA_CHIPS.includes(pick.value as (typeof WIZARD_AREA_CHIPS)[number]);
+    case "rooms": {
+      if (pick.kind === "rooms-input") return false;
+      if (pick.kind !== "rooms-pick") return false;
+      const v = pick.value;
+      if (v === 5 && prev.rooms < 5) return false;
+      return v < 5;
+    }
+    case "style":
+      if (pick.kind !== "style-pick") return false;
+      return next.style === pick.styleId && prev.style !== pick.styleId;
+    default:
+      return questionAuto(q, next) && questionValid(q, next, cities);
+  }
 }
 
 /** Кнопка «Далее» — как в прототипе: !auto || last || (ok && !autoAfterPick). */
@@ -381,12 +504,15 @@ export function objName(
 }
 
 export function buildCalculatorAnswers(state: RepairWizardState): CalculatorObjectAnswers {
-  const customOn = state.obj.custom.filter((c) => c.on);
+  const area = state.obj.area;
+  const customOn = state.obj.custom
+    .filter((c) => c.on)
+    .map((c) => ({ ...c, sum: customLineEffectiveSum(c, area) }));
   return {
     ...state.obj,
     options: [...state.obj.options],
-    custom: customOn.map((c) => ({ ...c })),
-    customDraft: { label: "", sum: "", err: "" },
+    custom: customOn,
+    customDraft: { label: "", sum: "", perM2: "", mode: "m2", err: "" },
     localityName: isCustomLocality(state.obj) ? strip(state.obj.localityName) : "",
     localityRegion: isCustomLocality(state.obj) ? strip(state.obj.localityRegion) : "",
   };
@@ -560,7 +686,7 @@ export function routeToCalculatorObjectAnswers(route: RepairProjectRoute): Calcu
     style: (obj.style as string | undefined) ?? null,
     options: Array.isArray(obj.options) ? (obj.options as string[]) : [],
     custom: [],
-    customDraft: { label: "", sum: "", err: "" },
+    customDraft: { label: "", sum: "", perM2: "", mode: "m2", err: "" },
     furniture: "none",
     appliance: "none",
     localityName: obj.localityName ?? "",

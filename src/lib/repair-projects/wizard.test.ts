@@ -12,8 +12,13 @@ import {
   previewSegmentId,
   presetWorks,
   resolveWizardWorks,
-  shouldAutoAdvanceQuestion,
+  buildCalculatorAnswers,
+  customLineEffectiveSum,
+  formatCustomDraftM2CalcLine,
+  shouldScheduleWizardAutoAdvance,
+  validateCustomDraftForAdd,
   shouldShowWqNextButton,
+  WIZARD_AREA_CHIPS,
   validateWizardCreate,
   visibleWizardQuestions,
   WIZARD_NEW_CUSTOMER_ERROR,
@@ -91,13 +96,145 @@ describe("repair wizard mapper", () => {
     expect(ids).toContain("rooms");
   });
 
-  it("auto-advances preset city but not custom locality draft", () => {
+  it("schedules auto-advance for auto questions with default pick", () => {
     const state = freshWizardState();
+    state.obj.objectType = "apartment-new";
+    const typeQ = visibleWizardQuestions(state.obj).find((q) => q.id === "type")!;
+    expect(
+      shouldScheduleWizardAutoAdvance(typeQ, state.obj, state.obj, calcStub.cities, false),
+    ).toBe(true);
     state.obj.city = "krasnodar";
     const cityQ = visibleWizardQuestions(state.obj).find((q) => q.id === "city")!;
-    expect(shouldAutoAdvanceQuestion(cityQ, state.obj, calcStub.cities, false)).toBe(true);
-    state.obj.city = "__custom__";
-    expect(shouldAutoAdvanceQuestion(cityQ, state.obj, calcStub.cities, false)).toBe(false);
+    expect(
+      shouldScheduleWizardAutoAdvance(cityQ, state.obj, state.obj, calcStub.cities, false),
+    ).toBe(true);
+    const prev = { ...state.obj, city: "krasnodar" };
+    const nextCustom = { ...state.obj, city: "__custom__" as const };
+    expect(
+      shouldScheduleWizardAutoAdvance(cityQ, prev, nextCustom, calcStub.cities, false),
+    ).toBe(false);
+    expect(
+      shouldScheduleWizardAutoAdvance(typeQ, state.obj, state.obj, calcStub.cities, true),
+    ).toBe(false);
+  });
+
+  it("area chip advances but manual area input does not", () => {
+    const state = freshWizardState();
+    state.obj.objectType = "apartment-new";
+    state.obj.scope = "full";
+    state.obj.city = "krasnodar";
+    const areaQ = visibleWizardQuestions(state.obj).find((q) => q.id === "area")!;
+    const chip = WIZARD_AREA_CHIPS[0]!;
+    const prev = { ...state.obj, area: 10 };
+    const nextChip = { ...state.obj, area: chip };
+    expect(
+      shouldScheduleWizardAutoAdvance(areaQ, prev, nextChip, calcStub.cities, false, {
+        kind: "area-chip",
+        value: chip,
+      }),
+    ).toBe(true);
+    const nextTyped = { ...state.obj, area: 72 };
+    expect(
+      shouldScheduleWizardAutoAdvance(areaQ, prev, nextTyped, calcStub.cities, false, {
+        kind: "area-input",
+      }),
+    ).toBe(false);
+  });
+
+  it("rooms 1–4 advance; 5+ first pick does not", () => {
+    const state = freshWizardState();
+    state.obj.objectType = "apartment-new";
+    state.obj.scope = "full";
+    state.obj.city = "krasnodar";
+    state.obj.area = 64;
+    const roomsQ = visibleWizardQuestions(state.obj).find((q) => q.id === "rooms")!;
+    const from2 = { ...state.obj, rooms: 2 };
+    const to3 = { ...state.obj, rooms: 3 };
+    expect(
+      shouldScheduleWizardAutoAdvance(roomsQ, from2, to3, calcStub.cities, false, {
+        kind: "rooms-pick",
+        value: 3,
+      }),
+    ).toBe(true);
+    const from1 = { ...state.obj, rooms: 1 };
+    const to5 = { ...state.obj, rooms: 5 };
+    expect(
+      shouldScheduleWizardAutoAdvance(roomsQ, from1, to5, calcStub.cities, false, {
+        kind: "rooms-pick",
+        value: 5,
+      }),
+    ).toBe(false);
+    expect(
+      shouldScheduleWizardAutoAdvance(roomsQ, to5, to5, calcStub.cities, false, {
+        kind: "rooms-pick",
+        value: 5,
+      }),
+    ).toBe(false);
+  });
+
+  it("style advances on select but not on deselect", () => {
+    const state = freshWizardState();
+    state.obj.objectType = "apartment-new";
+    state.obj.scope = "full";
+    state.obj.city = "krasnodar";
+    state.obj.area = 64;
+    state.obj.rooms = 2;
+    state.obj.stage = "bare";
+    state.obj.segment = "comfort";
+    const styleQ = visibleWizardQuestions(state.obj).find((q) => q.id === "style")!;
+    const prev = { ...state.obj, style: null };
+    const next = { ...state.obj, style: "modern" };
+    expect(
+      shouldScheduleWizardAutoAdvance(styleQ, prev, next, calcStub.cities, false, {
+        kind: "style-pick",
+        styleId: "modern",
+      }),
+    ).toBe(true);
+    const selected = { ...state.obj, style: "modern" };
+    const cleared = { ...state.obj, style: null };
+    expect(
+      shouldScheduleWizardAutoAdvance(styleQ, selected, cleared, calcStub.cities, false, {
+        kind: "style-pick",
+        styleId: "modern",
+      }),
+    ).toBe(false);
+  });
+
+  it("formats custom draft m2 preview and validation messages like prototype", () => {
+    const normSpaces = (s: string) => s.replace(/\u00a0/g, " ");
+    expect(normSpaces(formatCustomDraftM2CalcLine("1500", 60)!)).toBe(
+      "1 500 ₽/м² × 60 м² = 90 000 ₽",
+    );
+    expect(formatCustomDraftM2CalcLine("", 60)).toBeNull();
+    expect(validateCustomDraftForAdd({ label: "", sum: "", perM2: "", mode: "m2", err: "" })).toBe(
+      "Напишите, что добавить.",
+    );
+    expect(
+      validateCustomDraftForAdd({ label: "Камин", sum: "", perM2: "", mode: "m2", err: "" }),
+    ).toBe("Укажите цену за м² в рублях.");
+    expect(
+      validateCustomDraftForAdd({ label: "Камин", sum: "", perM2: "1000", mode: "sum", err: "" }),
+    ).toBe("Укажите сумму в рублях.");
+  });
+
+  it("computes custom m2 sum for create payload", () => {
+    const state = freshWizardState();
+    state.obj.objectType = "apartment-new";
+    state.obj.stage = "bare";
+    state.obj.segment = "comfort";
+    state.obj.area = 64;
+    state.obj.custom = [
+      { id: "c1", label: "Камин", mode: "m2", perM2: 1500, sum: 96_000, on: true },
+    ];
+    expect(customLineEffectiveSum(state.obj.custom[0]!, 64)).toBe(96_000);
+    state.obj.area = 80;
+    const answers = buildCalculatorAnswers(state);
+    expect(answers.custom[0]?.sum).toBe(120_000);
+    const createBody = buildCreatePayload(state, calcStub, navigatorStub, "");
+    const customWire = (
+      createBody.calculatorAnswers as { custom: Array<{ label: string; sum: number }> }
+    ).custom;
+    expect(customWire).toEqual([{ label: "Камин", sum: 120_000 }]);
   });
 
   it("builds PATCH customer body for existing client on a project", () => {

@@ -1,16 +1,23 @@
 import type { RepairProjectMemberSees } from "@/lib/repair-projects/team-types";
 
 /** Calculator answers — same shape as «Весь ремонт» on remcard.ru (see prototype routes.js freshObj). */
+export type CalculatorCustomLineMode = "m2" | "sum";
+
 export type CalculatorCustomLine = {
   id: string;
   label: string;
+  /** Эффективная сумма в расчёте (для mode m2 — округление perM2 × площадь). */
   sum: number;
   on: boolean;
+  mode?: CalculatorCustomLineMode;
+  perM2?: number;
 };
 
 export type CalculatorCustomDraft = {
   label: string;
   sum: string;
+  mode: CalculatorCustomLineMode;
+  perM2: string;
   err: string;
 };
 
