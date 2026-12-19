@@ -157,6 +157,7 @@ export function RepairProjectsNewWorkspace(_props: Props) {
   const estimateSeq = useRef(0);
   const estimateAbort = useRef<AbortController | null>(null);
   const manualQuestionNav = useRef(false);
+  const returnedToObjectFromPlan = useRef(false);
   const wqAdvanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wqAdvanceSnapshot = useRef<{ q: number; qId: string } | null>(null);
 
@@ -449,12 +450,19 @@ export function RepairProjectsNewWorkspace(_props: Props) {
 
   const goToStep = (step: RepairWizardState["step"]) => {
     flushFocusedInput();
+    if (step === 1 && stateRef.current.step > 1) {
+      manualQuestionNav.current = true;
+      returnedToObjectFromPlan.current = true;
+      cancelWqAutoAdvance();
+      setWqAutoAfterPick(false);
+    }
     setState((s) => ({ ...s, step, error: "" }));
     scheduleWizardDraftSave();
   };
 
   const finishQuestions = () => {
     flushFocusedInput();
+    returnedToObjectFromPlan.current = false;
     if (!calc || !objReady(state.obj, calc.cities)) return;
     setState((s) => ({ ...s, step: 2, error: "" }));
     scheduleWizardDraftSave();
@@ -595,6 +603,8 @@ export function RepairProjectsNewWorkspace(_props: Props) {
                   return;
                 }
                 const qBefore = visibleWizardQuestions(prevObj)[qSnap];
+                const blockAutoFromPlanReturn =
+                  returnedToObjectFromPlan.current && !!qBefore?.last;
                 if (
                   qBefore &&
                   shouldScheduleWizardAutoAdvance(
@@ -602,7 +612,7 @@ export function RepairProjectsNewWorkspace(_props: Props) {
                     prevObj,
                     mergedObj,
                     cities,
-                    manualQuestionNav.current,
+                    manualQuestionNav.current || blockAutoFromPlanReturn,
                     pick,
                   )
                 ) {
@@ -614,15 +624,26 @@ export function RepairProjectsNewWorkspace(_props: Props) {
                     const snapshot = wqAdvanceSnapshot.current;
                     wqAdvanceSnapshot.current = null;
                     if (!snapshot || !calcRef.current) return;
+                    flushFocusedInput();
+                    let finished = false;
                     setState((s) => {
                       if (s.step !== 1 || s.q !== snapshot.q) return s;
                       const v = visibleWizardQuestions(s.obj);
                       const qNow = v[s.q];
                       if (!qNow || qNow.id !== snapshot.qId) return s;
                       if (!questionValid(qNow, s.obj, calcRef.current!.cities)) return s;
+                      if (qNow.last) {
+                        if (!objReady(s.obj, calcRef.current!.cities)) return s;
+                        finished = true;
+                        return { ...s, step: 2, error: "" };
+                      }
                       const at = Math.min(s.q + 1, v.length - 1);
                       return { ...s, q: at };
                     });
+                    if (finished) {
+                      returnedToObjectFromPlan.current = false;
+                      scheduleWizardDraftSave();
+                    }
                   }, WIZARD_AUTO_ADVANCE_MS);
                 } else {
                   setWqAutoAfterPick(false);
@@ -640,6 +661,7 @@ export function RepairProjectsNewWorkspace(_props: Props) {
                 cancelWqAutoAdvance();
                 setWqAutoAfterPick(false);
                 manualQuestionNav.current = true;
+                returnedToObjectFromPlan.current = false;
                 const q = visible[state.q];
                 if (q?.last) {
                   finishQuestions();
@@ -655,12 +677,14 @@ export function RepairProjectsNewWorkspace(_props: Props) {
                 cancelWqAutoAdvance();
                 setWqAutoAfterPick(false);
                 manualQuestionNav.current = true;
+                returnedToObjectFromPlan.current = false;
                 setState((s) => ({ ...s, q: Math.max(0, s.q - 1), error: "" }));
               }}
               onSkip={() => {
                 cancelWqAutoAdvance();
                 setWqAutoAfterPick(false);
                 manualQuestionNav.current = true;
+                returnedToObjectFromPlan.current = false;
                 setState((s) => ({
                   ...s,
                   q: Math.min(s.q + 1, visible.length - 1),

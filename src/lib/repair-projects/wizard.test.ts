@@ -172,6 +172,27 @@ describe("repair wizard mapper", () => {
     ).toBe(false);
   });
 
+  it("schedules auto-advance on last appliance question when not manual nav", () => {
+    const state = freshWizardState();
+    state.obj.objectType = "apartment-new";
+    state.obj.scope = "full";
+    state.obj.city = "krasnodar";
+    state.obj.area = 64;
+    state.obj.rooms = 2;
+    state.obj.stage = "bare";
+    state.obj.segment = "comfort";
+    const applQ = visibleWizardQuestions(state.obj).find((q) => q.id === "appl")!;
+    expect(applQ.last).toBe(true);
+    const prev = { ...state.obj, appliance: "none" as const };
+    const next = { ...state.obj, appliance: "kitchen" as const };
+    expect(
+      shouldScheduleWizardAutoAdvance(applQ, prev, next, calcStub.cities, false),
+    ).toBe(true);
+    expect(
+      shouldScheduleWizardAutoAdvance(applQ, prev, next, calcStub.cities, true),
+    ).toBe(false);
+  });
+
   it("style advances on select but not on deselect", () => {
     const state = freshWizardState();
     state.obj.objectType = "apartment-new";

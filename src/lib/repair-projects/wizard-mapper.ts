@@ -383,7 +383,7 @@ export function shouldScheduleWizardAutoAdvance(
   manualNav: boolean,
   pick: WizardObjChangePick = { kind: "default" },
 ): boolean {
-  if (manualNav || !q || q.last) return false;
+  if (manualNav || !q) return false;
   if (!questionValid(q, next, cities)) return false;
 
   switch (q.id) {
