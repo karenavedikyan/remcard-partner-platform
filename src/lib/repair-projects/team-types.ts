@@ -27,6 +27,9 @@ export type RepairProjectTeamMemberRow = {
   accessLabel: string;
   /** Ключ человека в разделе «Команда» (/projects/people/<key>). */
   personKey: string;
+  /** Сотрудник организации ведущего (не внешний мастер). */
+  isStaff?: boolean;
+  employeePublicId?: string | null;
   workerLink?: RepairProjectWorkerLink | null;
   sees?: RepairProjectMemberSees | null;
 };
@@ -59,6 +62,7 @@ export type PostRepairProjectAssignBody = {
   taskIds?: string[];
   memberId?: string;
   partnerPublicId?: string;
+  employeePublicId?: string;
   linkMaster?: { displayName: string; roleLabel?: string };
   dueDate?: string;
   /** Сумма в фонд оплаты, ₽ (опционально) — POST assign, M4.2 */

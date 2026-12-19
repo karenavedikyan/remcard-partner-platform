@@ -39,6 +39,7 @@ export function accessPillTone(
 }
 
 export function whoAccessHint(member: RepairProjectTeamMemberRow): string {
+  if (member.isStaff) return " · сотрудник";
   if (member.access === "by_link") return " · по ссылке";
   if (member.access === "invited") return " · приглашён";
   return "";
@@ -179,6 +180,7 @@ export function buildAssignRequestBody(input: {
   target:
     | { kind: "member"; memberId: string }
     | { kind: "partner"; partnerPublicId: string }
+    | { kind: "employee"; employeePublicId: string }
     | { kind: "link"; displayName: string };
   dueDate: string;
   fundSum?: string;
@@ -206,6 +208,7 @@ export function buildAssignRequestBody(input: {
   }
   if (input.target.kind === "member") body.memberId = input.target.memberId;
   else if (input.target.kind === "partner") body.partnerPublicId = input.target.partnerPublicId;
+  else if (input.target.kind === "employee") body.employeePublicId = input.target.employeePublicId;
   else body.linkMaster = { displayName: input.target.displayName.trim() };
   if (input.sees) body.sees = input.sees;
   return body;

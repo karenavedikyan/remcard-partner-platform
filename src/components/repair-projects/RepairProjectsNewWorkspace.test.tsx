@@ -21,6 +21,7 @@ import {
   wizardCliTestRow,
   wizardCliWorkspaceResult,
 } from "@/components/repair-projects/wizard/wizard-cli-test-support";
+import { resetRepairProjectsListMetaForTests } from "@/lib/repair-projects/repair-projects-viewer-mode";
 import "@/components/repair-projects/repair-projects.global.css";
 
 const fetchReceivingAppealsWorkspace = vi.fn();
@@ -46,6 +47,7 @@ const fetchNavigatorRef = vi.fn();
 const fetchWizardClients = vi.fn();
 const postRepairEstimate = vi.fn();
 const createRepairProject = vi.fn();
+const fetchRepairProjects = vi.fn();
 const postWizardOfferFromMaster = vi.fn();
 const postWizardWorkerLinkFromMaster = vi.fn();
 const fetchRepairProjectWizardDraft = vi.fn();
@@ -68,6 +70,7 @@ vi.mock("@/lib/repair-projects/api", () => ({
   fetchCalculatorRef: () => fetchCalculatorRef(),
   fetchNavigatorRef: () => fetchNavigatorRef(),
   fetchWizardClients: () => fetchWizardClients(),
+  fetchRepairProjects: () => fetchRepairProjects(),
   postRepairEstimate: (body: unknown) => postRepairEstimate(body),
   createRepairProject: (body: unknown) => createRepairProject(body),
 }));
@@ -250,12 +253,18 @@ async function completeObjectQuestions(user: ReturnType<typeof userEvent.setup>)
 
 describe("RepairProjectsNewWorkspace", () => {
   beforeEach(() => {
+    resetRepairProjectsListMetaForTests();
     mockSearchParams = new URLSearchParams();
     mockPush.mockReset();
     fetchRepairProjectWizardDraft.mockReset();
     fetchCalculatorRef.mockReset();
     fetchNavigatorRef.mockReset();
     fetchWizardClients.mockReset();
+    fetchRepairProjects.mockReset();
+    fetchRepairProjects.mockResolvedValue({
+      projects: [],
+      counts: { all: 0, action: 0, active: 0, done: 0, archive: 0, trash: 0 },
+    });
     postRepairEstimate.mockReset();
     createRepairProject.mockReset();
     postWizardOfferFromMaster.mockReset();

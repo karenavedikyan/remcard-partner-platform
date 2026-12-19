@@ -49,7 +49,10 @@ export type RepairProjectDraftListItem = {
   workerLinks?: number;
 };
 
+export type RepairProjectListViewerMode = "lead" | "staff";
+
 export type RepairProjectListResponse = {
+  viewerMode?: RepairProjectListViewerMode;
   projects: RepairProjectCard[];
   drafts?: RepairProjectDraftListItem[];
   counts: {

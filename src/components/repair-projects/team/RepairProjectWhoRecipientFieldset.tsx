@@ -6,10 +6,13 @@ import { memberInitials, whoAccessHint } from "@/lib/repair-projects/team-logic"
 import type { PartnerSearchResult } from "@/lib/types";
 import type { WizardTeamPerson } from "@/lib/repair-projects/wizard-assignment-logic";
 import { whoSubLabel } from "@/lib/repair-projects/wizard-assignment-logic";
+import { staffRowSubLabel } from "@/lib/repair-projects/staff-logic";
+import type { RepairProjectStaffRow } from "@/lib/repair-projects/staff-types";
 import type { RepairProjectTeamMemberRow } from "@/lib/repair-projects/team-types";
 
 export type RepairProjectWhoRecipientChoice =
   | { kind: "member"; memberId: string }
+  | { kind: "employee"; employeePublicId: string }
   | { kind: "person"; personKey: string }
   | { kind: "self" }
   | { kind: "link" }
@@ -30,6 +33,7 @@ type WizardProps = {
 };
 
 type SharedProps = {
+  staffCandidates?: RepairProjectStaffRow[];
   value: RepairProjectWhoRecipientChoice;
   onChange: (value: RepairProjectWhoRecipientChoice) => void;
   whoErr?: boolean;
@@ -51,6 +55,7 @@ export type RepairProjectWhoRecipientFieldsetProps = SharedProps &
 
 export function RepairProjectWhoRecipientFieldset(props: RepairProjectWhoRecipientFieldsetProps) {
   const {
+    staffCandidates = [],
     value,
     onChange,
     whoErr,
@@ -68,6 +73,7 @@ export function RepairProjectWhoRecipientFieldset(props: RepairProjectWhoRecipie
   } = props;
 
   const selectedMember = value.kind === "member" ? value.memberId : null;
+  const selectedEmployee = value.kind === "employee" ? value.employeePublicId : null;
   const selectedPerson = value.kind === "person" ? value.personKey : null;
 
   return (
@@ -121,6 +127,27 @@ export function RepairProjectWhoRecipientFieldset(props: RepairProjectWhoRecipie
               })
             : null}
 
+          {staffCandidates.map((row) => {
+            const selected = selectedEmployee === row.employeePublicId;
+            return (
+              <label key={row.employeePublicId} className={`rt-who${selected ? " is-cur" : ""}`}>
+                <input
+                  type="radio"
+                  name={radioName}
+                  value={row.employeePublicId}
+                  data-testid="rt-who-employee"
+                  checked={selected}
+                  onChange={() => onChange({ kind: "employee", employeePublicId: row.employeePublicId })}
+                />
+                <span className="rt-ava">{memberInitials(row.name)}</span>
+                <span className="rt-who-main">
+                  <strong>{row.name}</strong>
+                  <small>{staffRowSubLabel(row)}</small>
+                </span>
+              </label>
+            );
+          })}
+
           {props.variant === "wizard"
             ? props.people.map((m) => {
                 const selected = selectedPerson === m.key;
@@ -134,8 +161,18 @@ export function RepairProjectWhoRecipientFieldset(props: RepairProjectWhoRecipie
                       type="radio"
                       name={radioName}
                       value={m.key}
+                      data-testid={m.kind === "employee" ? "rt-who-employee" : undefined}
                       checked={selected}
-                      onChange={() => onChange({ kind: "person", personKey: m.key })}
+                      onChange={() => {
+                        if (m.kind === "employee") {
+                          onChange({
+                            kind: "employee",
+                            employeePublicId: m.employeePublicId,
+                          });
+                          return;
+                        }
+                        onChange({ kind: "person", personKey: m.key });
+                      }}
                     />
                     <span className="rt-ava">{memberInitials(m.name)}</span>
                     <span className="rt-who-main">

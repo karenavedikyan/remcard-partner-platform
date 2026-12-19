@@ -90,4 +90,18 @@ describe("restoreWizardStateFromSnapshot", () => {
     expect(restored.assigneeSees).toEqual(state.assigneeSees);
     expect(restored.linkMembers).toEqual(state.linkMembers);
   });
+
+  it("round-trips employee workAssignees", () => {
+    const state = freshWizardState();
+    const employee = {
+      kind: "employee" as const,
+      employeePublicId: "emp-77",
+      name: "Светлана",
+      roleLabel: "Прораб",
+    };
+    state.workAssignees = { w1: employee };
+    const snap = wizardSnapshotFromState(state);
+    const restored = restoreWizardStateFromSnapshot(snap, "dr-emp");
+    expect(restored.workAssignees).toEqual({ w1: employee });
+  });
 });

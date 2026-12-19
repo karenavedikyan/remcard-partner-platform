@@ -280,11 +280,13 @@ export type RepairWizardState = {
 
 export type WizardWorkAssignee =
   | { kind: "partner"; partnerPublicId: string; name: string; city?: string | null }
+  | { kind: "employee"; employeePublicId: string; name: string; roleLabel?: string | null }
   | { kind: "link"; displayName: string };
 
 export type CreateRepairProjectAssignment = {
   workIds: string[];
   partnerPublicId?: string;
+  employeePublicId?: string;
   memberId?: string;
   linkMaster?: { displayName: string; roleLabel?: string };
   sees: RepairProjectMemberSees;

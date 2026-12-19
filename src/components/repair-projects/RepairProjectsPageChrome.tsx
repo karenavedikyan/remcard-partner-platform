@@ -7,12 +7,17 @@ import {
   REPAIR_PROJECTS_PAGE_DESCRIPTION,
   REPAIR_PROJECTS_PAGE_TITLE,
 } from "@/lib/repair-projects/copy";
+import { repairProjectsStaffModeForTabs } from "@/lib/repair-projects/repair-projects-viewer-mode";
+import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
 import { useRepairProjectsSectionScroll } from "@/lib/repair-projects/useRepairProjectsSectionScroll";
 
 type Props = {
   pageEyebrow: string;
   activeTopTab: RtTopTabKey;
   showPeopleTab?: boolean;
+  /** Ответ списка проектов — из него же берётся режим сотрудника для вкладок. */
+  listMeta?: RepairProjectListResponse | null;
+  listMetaLoading?: boolean;
   purchasesTodoCount?: number;
   tasksTodoCount?: number;
   view?: string;
@@ -24,12 +29,17 @@ export function RepairProjectsPageChrome({
   pageEyebrow,
   activeTopTab,
   showPeopleTab,
+  listMeta,
+  listMetaLoading,
   purchasesTodoCount,
   tasksTodoCount,
   view,
   children,
 }: Props) {
   useRepairProjectsSectionScroll(view);
+  const staffMode = repairProjectsStaffModeForTabs(listMeta, listMetaLoading);
+  const hideLeadOnlyTabs = staffMode;
+  const peopleTab = staffMode ? false : showPeopleTab;
 
   return (
     <>
@@ -47,7 +57,8 @@ export function RepairProjectsPageChrome({
         ) : null}
         <RtTopTabs
           active={activeTopTab}
-          showPeopleTab={showPeopleTab}
+          showPeopleTab={peopleTab}
+          hideLeadOnlyTabs={hideLeadOnlyTabs}
           purchasesTodoCount={purchasesTodoCount}
           tasksTodoCount={tasksTodoCount}
         />

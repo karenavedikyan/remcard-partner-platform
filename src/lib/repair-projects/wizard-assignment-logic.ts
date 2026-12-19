@@ -4,6 +4,8 @@ import type { RepairProjectMemberSees } from "@/lib/repair-projects/team-types";
 import { pluralRu } from "@/lib/repair-projects/format";
 import { workerLinkPublicUrl } from "@/lib/repair-projects/worker-link-flow";
 import type { RepairProjectWorkerLink } from "@/lib/repair-projects/worker-types";
+import { repairProjectStaffSubLabel } from "@/lib/repair-projects/staff-logic";
+import type { RepairProjectStaffRow } from "@/lib/repair-projects/staff-types";
 import type {
   CreateRepairProjectAssignment,
   RepairProjectCreateHandoutRow,
@@ -26,16 +28,24 @@ export type WizardTeamPerson =
       name: string;
       city?: string | null;
     }
+  | {
+      key: string;
+      kind: "employee";
+      employeePublicId: string;
+      name: string;
+      roleLabel?: string | null;
+    }
   | { key: string; kind: "link"; name: string; ext: true };
 
 export function personKeyFromAssignee(a: WizardWorkAssignee): string {
-  return a.kind === "partner"
-    ? `p:${a.partnerPublicId}`
-    : `l:${a.displayName.trim().toLowerCase()}`;
+  if (a.kind === "partner") return `p:${a.partnerPublicId}`;
+  if (a.kind === "employee") return `e:${a.employeePublicId}`;
+  return `l:${a.displayName.trim().toLowerCase()}`;
 }
 
 export function assigneeDisplayName(a: WizardWorkAssignee): string {
-  return a.kind === "partner" ? a.name : a.displayName;
+  if (a.kind === "partner" || a.kind === "employee") return a.name;
+  return a.displayName;
 }
 
 export function wizWhoKeyForWork(
@@ -45,6 +55,24 @@ export function wizWhoKeyForWork(
   const a = assignees[workId];
   if (!a) return WIZARD_LEAD_KEY;
   return personKeyFromAssignee(a);
+}
+
+export function wizPeopleWithStaff(
+  assignees: Record<string, WizardWorkAssignee>,
+  staff: RepairProjectStaffRow[],
+): WizardTeamPerson[] {
+  const fromAssignees = wizPeopleFromAssignees(assignees);
+  const keys = new Set(fromAssignees.map((p) => p.key));
+  const extra: WizardTeamPerson[] = staff
+    .filter((row) => !keys.has(`e:${row.employeePublicId}`))
+    .map((row) => ({
+      key: `e:${row.employeePublicId}`,
+      kind: "employee" as const,
+      employeePublicId: row.employeePublicId,
+      name: row.name,
+      roleLabel: row.roleLabel,
+    }));
+  return [...fromAssignees, ...extra].sort((a, b) => a.name.localeCompare(b.name, "ru"));
 }
 
 export function wizPeopleFromAssignees(
@@ -61,6 +89,14 @@ export function wizPeopleFromAssignees(
           partnerPublicId: a.partnerPublicId,
           name: a.name,
           city: a.city,
+        });
+      } else if (a.kind === "employee") {
+        byKey.set(key, {
+          key,
+          kind: "employee",
+          employeePublicId: a.employeePublicId,
+          name: a.name,
+          roleLabel: a.roleLabel,
         });
       } else {
         byKey.set(key, { key, kind: "link", name: a.displayName, ext: true });
@@ -191,13 +227,15 @@ export function buildWizardCreateAssignments(
       row =
         a.kind === "partner"
           ? { workIds: [], partnerPublicId: a.partnerPublicId, sees }
-          : linked
-            ? { workIds: [], memberId: linked, sees }
-            : {
-                workIds: [],
-                linkMaster: { displayName: a.displayName.trim() },
-                sees,
-              };
+          : a.kind === "employee"
+            ? { workIds: [], employeePublicId: a.employeePublicId, sees }
+            : linked
+              ? { workIds: [], memberId: linked, sees }
+              : {
+                  workIds: [],
+                  linkMaster: { displayName: a.displayName.trim() },
+                  sees,
+                };
       grouped.set(key, row);
     }
     row.workIds.push(workId);
@@ -341,5 +379,6 @@ export function handoutDialogTitle(handout: RepairProjectCreateHandoutRow[]): st
 
 export function whoSubLabel(person: WizardTeamPerson): string {
   if (person.kind === "link") return "внешний мастер · по ссылке";
+  if (person.kind === "employee") return repairProjectStaffSubLabel(person.roleLabel);
   return person.city ? `${person.city} · партнёр RemCard` : "партнёр RemCard";
 }

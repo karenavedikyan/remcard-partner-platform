@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RepairProjectRatesImportPreview } from "@/components/repair-projects/rates/RepairProjectRatesImportPreview";
 import { RepairProjectRatesIntegrationDialog } from "@/components/repair-projects/rates/RepairProjectRatesIntegrationDialog";
+import { useRepairProjectsStaffGate } from "@/components/repair-projects/RepairProjectsStaffRedirect";
 import { RepairProjectsPageChrome } from "@/components/repair-projects/RepairProjectsPageChrome";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtDeferredInput } from "@/components/repair-projects/RtDeferredInput";
@@ -34,6 +35,7 @@ import type {
   RepairRatesIntegrationProgram,
 } from "@/lib/repair-projects/rates-types";
 import { repairProjectsShowPeopleTab } from "@/lib/repair-projects/people-logic";
+import { publishRepairProjectsListMeta } from "@/lib/repair-projects/repair-projects-viewer-mode";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
 
 type Props = {
@@ -79,6 +81,11 @@ function wholeRubles(raw: string): number | null {
 
 export function RepairProjectsRatesWorkspace({ pageEyebrow }: Props) {
   const [listMeta, setListMeta] = useState<RepairProjectListResponse | null>(null);
+  const [listMetaPending, setListMetaPending] = useState(true);
+  const staffGate = useRepairProjectsStaffGate({
+    listMeta,
+    listMetaLoading: listMetaPending,
+  });
   const [screen, setScreen] = useState<RepairProjectRatesResponse | null>(null);
   const [importState, setImportState] = useState<ImportState | null>(null);
   const [importErr, setImportErr] = useState("");
@@ -93,17 +100,31 @@ export function RepairProjectsRatesWorkspace({ pageEyebrow }: Props) {
   }, []);
 
   const load = useCallback(async () => {
-    const [list, data] = await Promise.all([fetchRepairProjects(), fetchRepairProjectRates()]);
-    setListMeta(list);
-    setScreen(data);
-  }, []);
-
-  useEffect(() => {
-    void load().catch(() => {
+    setListMetaPending(true);
+    setSayMessage(null);
+    try {
+      const list = await fetchRepairProjects();
+      publishRepairProjectsListMeta(list);
+      setListMeta(list);
+    } catch {
+      setListMetaPending(false);
       setScreen(null);
       say("Не удалось загрузить расценки. Повторите позже.");
-    });
-  }, [load, say]);
+      return;
+    }
+    setListMetaPending(false);
+    try {
+      const data = await fetchRepairProjectRates();
+      setScreen(data);
+    } catch {
+      setScreen(null);
+      say("Не удалось загрузить расценки. Повторите позже.");
+    }
+  }, [say]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   const rates = screen?.rates ?? [];
   const integrationRequest = screen?.integrationRequest ?? null;
@@ -251,11 +272,15 @@ export function RepairProjectsRatesWorkspace({ pageEyebrow }: Props) {
     RATES_INTEGRATION_OPTIONS.find((opt) => opt.id === integrationRequest?.program)?.label ||
     integrationRequest?.program;
 
+  if (staffGate === "redirecting") return null;
+
   return (
     <RepairProjectsPageChrome
       pageEyebrow={pageEyebrow}
       activeTopTab="rates"
       showPeopleTab={repairProjectsShowPeopleTab(listMeta?.projects ?? [])}
+      listMeta={listMeta}
+      listMetaLoading={listMetaPending}
       purchasesTodoCount={listMeta?.purchasesTodoCount}
       tasksTodoCount={listMeta?.myTasksTodoCount}
       view="rates"

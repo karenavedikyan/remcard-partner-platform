@@ -27,6 +27,25 @@ const stages: RepairNavigatorStage[] = [
 const works = new Set(["w1", "w2"]);
 
 describe("wizard-assignment-logic", () => {
+  it("builds assignment group with employeePublicId", () => {
+    const assignees = {
+      w1: {
+        kind: "employee" as const,
+        employeePublicId: "emp-1",
+        name: "Олег",
+        roleLabel: "Прораб",
+      },
+    };
+    const rows = buildWizardCreateAssignments(["w1"], assignees);
+    expect(rows).toEqual([
+      {
+        workIds: ["w1"],
+        employeePublicId: "emp-1",
+        sees: { customer: true, amount: true },
+      },
+    ]);
+  });
+
   it("builds two assignment groups for partner and link master", () => {
     const assignees = {
       w1: { kind: "partner" as const, partnerPublicId: "pp-1", name: "Партнёр" },
