@@ -41,9 +41,9 @@ export function PartnerLogoBlock({ logoUrl, disabled = false, onChange }: Props)
   };
 
   return (
-    <div className={styles.logoBlock} data-testid="wpp-logo">
+    <div className={styles.logoBlock} data-testid="wpp-logo" data-profile-focus="logo">
       <strong>Логотип</strong>
-      <p>Показывается в карточке вместо двух букв.</p>
+      <p>Показывается в карточке и на листе КП вместо двух букв.</p>
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img className={styles.logoThumb} src={url} alt="Логотип" data-testid="wpp-logo-thumb" />

@@ -111,7 +111,11 @@ import {
 import type { BusinessProfilePartnerType } from "@/lib/business-profile/eligibility";
 import { ProfileSectionAccessGate } from "./ProfileSectionAccessGate";
 import styles from "./ProfileEditor.module.css";
-import { resolveFocusableElement } from "@/lib/recommendation-profile-focus";
+import {
+  PROFILE_LOGO_WIZARD_STEP,
+  profileReturnLabelForPath,
+  resolveFocusableElement,
+} from "@/lib/recommendation-profile-focus";
 import { CertificatePolicyProfileEntry } from "@/components/certificate-policy/CertificatePolicyProfileEntry";
 import { resolveCertificateReceivingPolicyUiGate } from "@/lib/certificate-receiving-policy/access";
 
@@ -988,9 +992,7 @@ function ProfileEditorInner({
               if (!confirmLeaveUnsaved()) event.preventDefault();
             }}
           >
-            {returnTo === "/recommendations/new"
-              ? "← Вернуться к рекомендации"
-              : "← Вернуться к предыдущему разделу"}
+            {profileReturnLabelForPath(returnTo)}
           </Link>
         </p>
       ) : null}
@@ -1050,12 +1052,15 @@ function ProfileEditorInner({
               onWorkingProfileSaved={applyProfile}
               onBasicsDirtyChange={setBusinessWizardDirty}
               forceEditing={
-                isProfileDevFixture && searchParams.get("wizard") === "1"
+                focusField === "logo" ||
+                (isProfileDevFixture && searchParams.get("wizard") === "1")
               }
               forceStep={
-                isProfileDevFixture && searchParams.get("wizard") === "1"
-                  ? Number.parseInt(searchParams.get("wizardStep") ?? "0", 10)
-                  : undefined
+                focusField === "logo"
+                  ? PROFILE_LOGO_WIZARD_STEP
+                  : isProfileDevFixture && searchParams.get("wizard") === "1"
+                    ? Number.parseInt(searchParams.get("wizardStep") ?? "0", 10)
+                    : undefined
               }
             />
             {analyticsConsentInset}
@@ -1087,6 +1092,8 @@ function ProfileEditorInner({
                     onWorkingProfileSaved={applyProfile}
                     onDirtyChange={setSpecialistWizardDirty}
                     initialWizardRevealed={specialistBasicsWizardRevealed}
+                    forceEditing={focusField === "logo"}
+                    forceStep={focusField === "logo" ? PROFILE_LOGO_WIZARD_STEP : undefined}
                     overviewCard={{
                       catalogStatusText: catalogLineStatusText(profile),
                       onOpenCatalog: () => navigateSection("catalog"),
@@ -1126,6 +1133,8 @@ function ProfileEditorInner({
               onWorkingProfileSaved={applyProfile}
               onDirtyChange={setSpecialistWizardDirty}
               initialWizardRevealed={specialistBasicsWizardRevealed}
+              forceEditing={focusField === "logo"}
+              forceStep={focusField === "logo" ? PROFILE_LOGO_WIZARD_STEP : undefined}
             />
             {partnerActivities.includes("AGENT") ? (
               <AgentProfileSection

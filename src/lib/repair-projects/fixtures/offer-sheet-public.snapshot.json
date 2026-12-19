@@ -10,6 +10,8 @@
     "status": "sent",
     "recipientName": null,
     "responsible": "Игорь Волков",
+    "executorName": "Игорь Волков",
+    "logoSource": null,
     "contacts": [],
     "logoUrl": null,
     "execLegal": null,

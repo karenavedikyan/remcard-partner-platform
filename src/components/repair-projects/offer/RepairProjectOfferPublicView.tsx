@@ -38,10 +38,6 @@ function canAnswer(
   return (status === "sent" || editingChanges) && status !== "changes";
 }
 
-function partnerDisplayName(sheet: PublicRepairOfferSheet): string {
-  return sheet.responsible.split(",")[0]?.trim() || sheet.responsible;
-}
-
 function offerValidUntilIso(documentDate: string, validDays: number): string {
   const d = new Date(`${documentDate}T12:00:00`);
   d.setDate(d.getDate() + validDays);
@@ -135,7 +131,7 @@ export function RepairProjectOfferPublicView({ token }: Props) {
   }
 
   const sheet = view.sheet;
-  const partner = partnerDisplayName(sheet);
+  const partner = sheet.executorName;
   const untilIso = offerValidUntilIso(sheet.documentDate, sheet.validDays);
   const untilRu = formatIsoDateRu(untilIso);
 
@@ -170,7 +166,6 @@ export function RepairProjectOfferPublicView({ token }: Props) {
         <div className="rt-kp-public-sheet is-old" data-testid="kp-old">
           <RepairProjectOfferSheetView
             sheet={sheet}
-            partnerName={partner}
             projectName={sheet.projectTitle}
             objectSummary={sheet.objectSummary}
             address=""
@@ -235,7 +230,6 @@ export function RepairProjectOfferPublicView({ token }: Props) {
           ) : null}
           <RepairProjectOfferSheetView
             sheet={sheet}
-            partnerName={partner}
             projectName={sheet.projectTitle}
             objectSummary={sheet.objectSummary}
             address=""

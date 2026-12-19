@@ -1413,6 +1413,7 @@ html.rt-offer-pdf-capture #rt-print{display:block!important;position:fixed;inset
 .rt-offer-logo-prev img{width:100%;height:100%;object-fit:contain;background:#fff}
 .rt-offer-logo>.row{display:flex;gap:var(--s2);flex-wrap:wrap}
 .rt-offer-logo{padding-top:var(--s4)}
+.rt-offer-from{font-size:var(--text-sm)}
 .rt-offer-grid .rt-offer-logo .btn{width:auto;flex:1}
 .rt-file{position:relative;cursor:pointer}
 .rt-file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}

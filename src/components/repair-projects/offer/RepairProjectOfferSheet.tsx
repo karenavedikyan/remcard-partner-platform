@@ -22,7 +22,6 @@ import {
 
 type Props = {
   sheet: RepairProjectOfferSheet;
-  partnerName: string;
   projectName: string;
   objectSummary: string;
   address: string;
@@ -50,13 +49,13 @@ function formatDocDate(iso: string): string {
 
 export function RepairProjectOfferSheetView({
   sheet,
-  partnerName,
   projectName,
   objectSummary,
   address,
   partnerPageLabel,
   onOpenTerms,
 }: Props) {
+  const executorName = sheet.executorName;
   const e = sheet.estimate;
   const p = sheet.plan;
   const S = sheet.showStageSums;
@@ -78,7 +77,7 @@ export function RepairProjectOfferSheetView({
   const docLabel = formatDocDate(sheet.documentDate);
   const token = sheet.publicToken;
   const linkLabel = token ? offerPublicUrl(token).replace(/^https:\/\//, "") : "remcard.ru/kp/…";
-  const showLogo = sheet.showLogo && sheet.logoUrl;
+  const showLogo = Boolean(sheet.logoUrl);
   const execLegal = offerTrimmed(sheet.execLegal);
   const execLine =
     execLegal !== "" ? `${execLegal}${sheet.inn ? `, ИНН ${sheet.inn}` : ""}` : "";
@@ -102,10 +101,10 @@ export function RepairProjectOfferSheetView({
               <img src={sheet.logoUrl!} alt="" />
             </span>
           ) : (
-            <span className="rt-kp-logo">{initials(partnerName)}</span>
+            <span className="rt-kp-logo">{initials(executorName)}</span>
           )}
           <span>
-            <strong>{partnerName}</strong>
+            <strong>{executorName}</strong>
           </span>
         </span>
         <div className="rt-kp-meta">
@@ -119,7 +118,7 @@ export function RepairProjectOfferSheetView({
       </header>
 
       <p className="rt-kp-exec" data-testid="rt-kp-exec">
-        Исполнитель: <b>{partnerName}</b>
+        Исполнитель: <b>{executorName}</b>
         {execLine ? `, ${execLine}` : ""}
       </p>
 
@@ -394,8 +393,8 @@ export function RepairProjectOfferSheetView({
 
       <footer className="rt-kp-foot">
         <div className="rt-kp-contacts" data-testid="rt-kp-contacts">
-          <b>{partnerName}</b>
-          {sheet.responsible && sheet.responsible !== partnerName ? (
+          <b>{executorName}</b>
+          {sheet.responsible && sheet.responsible !== executorName ? (
             <span className="rt-kp-resp" data-testid="rt-kp-resp">
               На вопросы ответит: <b>{sheet.responsible}</b>
             </span>

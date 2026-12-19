@@ -127,6 +127,8 @@ type Props = {
   initialWizardRevealed?: boolean;
   /** Profile «Обзор»: the completed summary doubles as the overview card (catalog line + ID, no extra catalog promo). */
   overviewCard?: SpecialistOverviewCardProps;
+  forceEditing?: boolean;
+  forceStep?: number;
 };
 
 function specialistDraftDirty(
@@ -141,9 +143,13 @@ export function SpecialistWorkingProfileWizard({
   onDirtyChange,
   initialWizardRevealed = false,
   overviewCard,
+  forceEditing = false,
+  forceStep,
 }: Props) {
   const [loading, setLoading] = useState(true);
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(() =>
+    typeof forceStep === "number" ? Math.min(LAST_STEP, Math.max(0, forceStep)) : 0,
+  );
   const [version, setVersion] = useState(0);
   const [draft, setDraft] = useState<SpecialistProfileDraftPayload>({});
   const [savedProfile, setSavedProfile] = useState<SpecialistProfileDraftPayload>({});
@@ -249,6 +255,14 @@ export function SpecialistWorkingProfileWizard({
   useEffect(() => {
     void hydrate();
   }, [hydrate]);
+
+  useEffect(() => {
+    if (!forceEditing || !hydrateOk) return;
+    setEditing(true);
+    if (typeof forceStep === "number") {
+      setStep(Math.min(LAST_STEP, Math.max(0, forceStep)));
+    }
+  }, [forceEditing, forceStep, hydrateOk]);
 
   useEffect(() => {
     let cancelled = false;

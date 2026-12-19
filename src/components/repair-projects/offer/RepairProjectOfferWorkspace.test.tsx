@@ -103,6 +103,8 @@ function sheetStub(): RepairProjectOfferSheet {
     status: "draft",
     recipientName: null,
     responsible: "Lead E2E",
+    executorName: "Lead E2E",
+    logoSource: null,
     contacts: [],
     logoUrl: null,
     execLegal: null,

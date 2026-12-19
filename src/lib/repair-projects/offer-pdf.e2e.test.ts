@@ -93,7 +93,6 @@ function sheetHtml(opts: {
       { className: "rt-offer-sheet", style: { width: 980 } },
       createElement(RepairProjectOfferSheetView, {
         sheet,
-        partnerName: "Исполнитель",
         projectName: opts.projectName,
         objectSummary: "Квартира, 64 м²",
         address: "Краснодар",

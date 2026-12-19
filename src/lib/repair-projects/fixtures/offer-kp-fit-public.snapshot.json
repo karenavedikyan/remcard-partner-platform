@@ -10,6 +10,8 @@
     "status": "approved",
     "recipientName": "Иван Петров",
     "responsible": "Игорь Волков",
+    "executorName": "Игорь Волков",
+    "logoSource": null,
     "contacts": [],
     "logoUrl": null,
     "execLegal": "ИП Волков",
