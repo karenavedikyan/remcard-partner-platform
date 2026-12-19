@@ -96,6 +96,8 @@ export type RepairProjectOfferSheet = {
   responsible: string;
   executorName: string;
   logoSource: RepairOfferLogoSource;
+  /** На листе: есть логотип партнёра в профиле (для подписи «Вернуть из профиля»). */
+  hasProfileLogo: boolean;
   contacts: Array<{ id: string; kind: string; value: string; base?: string }>;
   logoUrl: string | null;
   execLegal: string | null;

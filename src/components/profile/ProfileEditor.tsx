@@ -116,6 +116,7 @@ import {
   profileReturnLabelForPath,
   resolveFocusableElement,
 } from "@/lib/recommendation-profile-focus";
+import { PROFILE_FOCUS_READY_EVENT } from "@/lib/profile-focus-ready";
 import { CertificatePolicyProfileEntry } from "@/components/certificate-policy/CertificatePolicyProfileEntry";
 import { resolveCertificateReceivingPolicyUiGate } from "@/lib/certificate-receiving-policy/access";
 
@@ -346,16 +347,34 @@ function ProfileEditorInner({
 
   useEffect(() => {
     if (!focusField || activeSection !== "basics") return;
-    const el = document.querySelector(`[data-profile-focus="${focusField}"]`);
-    if (!el) return;
-    el.classList.add(styles.profileFocusPulse);
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
-    const focusable = resolveFocusableElement(el);
-    focusable?.focus({ preventScroll: true });
-    const timer = window.setTimeout(() => {
-      el.classList.remove(styles.profileFocusPulse);
-    }, 4000);
-    return () => window.clearTimeout(timer);
+
+    let pulseTimer: number | undefined;
+
+    const applyProfileFocus = () => {
+      const el = document.querySelector(`[data-profile-focus="${focusField}"]`);
+      if (!el) return;
+      el.classList.add(styles.profileFocusPulse);
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      const focusable = resolveFocusableElement(el);
+      focusable?.focus({ preventScroll: true });
+      if (pulseTimer) window.clearTimeout(pulseTimer);
+      pulseTimer = window.setTimeout(() => {
+        el.classList.remove(styles.profileFocusPulse);
+      }, 4000);
+    };
+
+    applyProfileFocus();
+
+    const onReady = (event: Event) => {
+      const detail = (event as CustomEvent<{ target?: string }>).detail;
+      if (detail?.target === focusField) applyProfileFocus();
+    };
+    window.addEventListener(PROFILE_FOCUS_READY_EVENT, onReady);
+
+    return () => {
+      window.removeEventListener(PROFILE_FOCUS_READY_EVENT, onReady);
+      if (pulseTimer) window.clearTimeout(pulseTimer);
+    };
   }, [focusField, activeSection]);
 
   const catalogStatus = effectiveCatalogStatus(profile);

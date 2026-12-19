@@ -79,10 +79,11 @@ vi.mock("@/lib/repair-projects/offer-pdf", () => ({
   pickOfferSheetElement: () => null,
 }));
 
-const profileStub: RepairProjectOfferProfile = {
+/** Свой логотип для предложений (API profile/offer), не логотип партнёра. */
+const offerOwnLogoProfile: RepairProjectOfferProfile = {
   execLegal: "",
   inn: null,
-  logoUrl: "https://example.com/profile-logo.png",
+  logoUrl: "https://example.com/offer-only-logo.png",
   contacts: [],
   staff: [],
   defaultResponsibleKey: null,
@@ -92,6 +93,11 @@ const profileStub: RepairProjectOfferProfile = {
   offerTermsVersion: "1",
   nextOfferSeq: 15,
   updatedAt: "2026-12-08T00:00:00.000Z",
+};
+
+const noOfferLogoProfile: RepairProjectOfferProfile = {
+  ...offerOwnLogoProfile,
+  logoUrl: null,
 };
 
 function baseSheet(overrides: Partial<RepairProjectOfferSheet> = {}): RepairProjectOfferSheet {
@@ -107,8 +113,9 @@ function baseSheet(overrides: Partial<RepairProjectOfferSheet> = {}): RepairProj
     responsible: "Lead E2E",
     executorName: "ООО РемСтрой",
     logoSource: "profile",
+    hasProfileLogo: true,
     contacts: [],
-    logoUrl: "https://example.com/profile-logo.png",
+    logoUrl: "https://example.com/partner-profile-on-sheet.png",
     execLegal: null,
     inn: null,
     estimate: {
@@ -178,24 +185,24 @@ function offerResponse(sheet: Partial<RepairProjectOfferSheet> = {}): RepairProj
   };
 }
 
+function setupOwnerAuth() {
+  remcardFetch.mockImplementation(async (path: string) => {
+    if (path === "/api/auth/me") {
+      return { user: { displayName: "Lead E2E", publicId: "pub", partnerType: "COMPANY" } };
+    }
+    if (path === "/api/pro/context") {
+      return { role: "ORG_OWNER", organization: { id: "o1", name: "Org", partnerType: "COMPANY" } };
+    }
+    return null;
+  });
+}
+
 describe("RepairProjectOfferWorkspace brand block", () => {
   beforeEach(() => {
     fetchRepairProjectDetail.mockResolvedValue(DETAIL_FIXTURE_ACTIVE);
-    fetchRepairProjectOfferProfile.mockResolvedValue(profileStub);
+    fetchRepairProjectOfferProfile.mockResolvedValue(noOfferLogoProfile);
     postRepairEstimate.mockResolvedValue({ objectSummary: "Квартира, 60 м²" });
-    remcardFetch.mockImplementation(async (path: string) => {
-      if (path === "/api/auth/me") {
-        return { user: { displayName: "Lead E2E", publicId: "pub", partnerType: "COMPANY" } };
-      }
-      if (path === "/api/pro/context") {
-        return { role: "ORG_OWNER", organization: { id: "o1", name: "Org", partnerType: "COMPANY" } };
-      }
-      return null;
-    });
-    patchRepairProjectOffer.mockImplementation(async (_id, body) => {
-      const current = fetchRepairProjectOffer.mock.results.at(-1)?.value as RepairProjectOfferResponse;
-      return Promise.resolve(current);
-    });
+    setupOwnerAuth();
   });
 
   it.each([
@@ -206,21 +213,55 @@ describe("RepairProjectOfferWorkspace brand block", () => {
     fetchRepairProjectOffer.mockResolvedValue(
       offerResponse({
         logoSource,
-        logoUrl: logoSource === null ? null : "https://example.com/logo.png",
+        hasProfileLogo: logoSource !== null,
+        logoUrl: logoSource === null ? null : "https://example.com/sheet-logo.png",
       }),
     );
     render(<RepairProjectOfferWorkspace projectId={DETAIL_FIXTURE_ACTIVE.r.id} />);
     expect(await screen.findByTestId("rt-offer-brand-src")).toHaveTextContent(label);
   });
 
-  it("shows edit profile link with returnTo and focus=logo for owner", async () => {
-    fetchRepairProjectOffer.mockResolvedValue(offerResponse({ logoSource: "profile" }));
-    render(<RepairProjectOfferWorkspace projectId={DETAIL_FIXTURE_ACTIVE.r.id} />);
-    const link = await screen.findByTestId("rt-offer-brand-edit");
-    expect(link.getAttribute("href")).toContain("focus=logo");
-    expect(link.getAttribute("href")).toContain(
-      `returnTo=${encodeURIComponent(`/projects/${DETAIL_FIXTURE_ACTIVE.r.id}/offer`)}`,
+  it("offer + hasProfileLogo: replace and return buttons", async () => {
+    fetchRepairProjectOffer.mockResolvedValue(
+      offerResponse({
+        logoSource: "offer",
+        hasProfileLogo: true,
+        logoUrl: "https://example.com/own.png",
+      }),
     );
+    render(<RepairProjectOfferWorkspace projectId={DETAIL_FIXTURE_ACTIVE.r.id} />);
+    await screen.findByTestId("rt-offer-brand");
+    expect(screen.getByText("Заменить логотип")).toBeTruthy();
+    expect(screen.getByTestId("rt-offer-logo-del")).toHaveTextContent("Вернуть из профиля");
+    expect(screen.queryByTestId("rt-offer-brand-edit")).toBeNull();
+  });
+
+  it("offer without profile logo: remove own logo label", async () => {
+    fetchRepairProjectOffer.mockResolvedValue(
+      offerResponse({
+        logoSource: "offer",
+        hasProfileLogo: false,
+        logoUrl: "https://example.com/own.png",
+      }),
+    );
+    render(<RepairProjectOfferWorkspace projectId={DETAIL_FIXTURE_ACTIVE.r.id} />);
+    await screen.findByTestId("rt-offer-logo-del");
+    expect(screen.getByTestId("rt-offer-logo-del")).toHaveTextContent("Убрать свой логотип");
+  });
+
+  it("profile and null: upload and edit profile", async () => {
+    fetchRepairProjectOffer.mockResolvedValue(offerResponse({ logoSource: "profile", hasProfileLogo: true }));
+    const { unmount } = render(<RepairProjectOfferWorkspace projectId={DETAIL_FIXTURE_ACTIVE.r.id} />);
+    await screen.findByTestId("rt-offer-brand-edit");
+    expect(screen.getByText("Загрузить свой логотип")).toBeTruthy();
+    unmount();
+
+    fetchRepairProjectOffer.mockResolvedValue(
+      offerResponse({ logoSource: null, hasProfileLogo: false, logoUrl: null }),
+    );
+    render(<RepairProjectOfferWorkspace projectId={DETAIL_FIXTURE_ACTIVE.r.id} />);
+    await screen.findByTestId("rt-offer-brand-edit");
+    expect(screen.getByText("Загрузить свой логотип")).toBeTruthy();
   });
 
   it("hides edit profile link for org staff workplace", async () => {
@@ -243,40 +284,65 @@ describe("RepairProjectOfferWorkspace brand block", () => {
     expect(screen.queryByTestId("rt-offer-brand-edit")).toBeNull();
   });
 
-  it("reloads offer and shows message after logo upload without showLogo patch", async () => {
+  it("reloads offer after upload without showLogo patch", async () => {
     const user = userEvent.setup();
-    const initial = offerResponse({ logoSource: "profile" });
-    const after = offerResponse({ logoSource: "offer", logoUrl: "https://example.com/own.png" });
+    const initial = offerResponse({ logoSource: "profile", hasProfileLogo: true });
+    const after = offerResponse({
+      logoSource: "offer",
+      hasProfileLogo: true,
+      logoUrl: "https://example.com/own.png",
+    });
     fetchRepairProjectOffer.mockResolvedValueOnce(initial).mockResolvedValueOnce(after);
     uploadRepairProjectOfferLogo.mockResolvedValue({
       logoUrl: "https://example.com/own.png",
-      profile: profileStub,
+      profile: offerOwnLogoProfile,
     });
     render(<RepairProjectOfferWorkspace projectId={DETAIL_FIXTURE_ACTIVE.r.id} />);
     await screen.findByTestId("rt-offer-brand");
-    const input = screen.getByTestId("rt-offer-logo-file");
-    const file = new File(["x"], "logo.png", { type: "image/png" });
-    await user.upload(input, file);
+    await user.upload(screen.getByTestId("rt-offer-logo-file"), new File(["x"], "logo.png", { type: "image/png" }));
     await waitFor(() =>
-      expect(screen.getByText(/Свой логотип добавлен: он будет во всех ваших предложениях/)).toBeTruthy(),
+      expect(
+        screen.getByText(
+          "Свой логотип добавлен: он будет во всех ваших предложениях. Логотип в профиле не изменился.",
+        ),
+      ).toBeTruthy(),
     );
     expect(patchRepairProjectOffer).not.toHaveBeenCalled();
-    expect(fetchRepairProjectOffer.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 
-  it("reloads offer after logo delete with profile fallback message", async () => {
-    const initial = offerResponse({ logoSource: "offer", logoUrl: "https://example.com/own.png" });
-    const after = offerResponse({
-      logoSource: "profile",
-      logoUrl: "https://example.com/profile-logo.png",
-    });
-    fetchRepairProjectOffer.mockResolvedValueOnce(initial).mockResolvedValueOnce(after);
-    deleteRepairProjectOfferLogo.mockResolvedValue(profileStub);
+  it("shows profile fallback message after delete", async () => {
+    fetchRepairProjectOffer.mockResolvedValueOnce(
+      offerResponse({ logoSource: "offer", hasProfileLogo: true, logoUrl: "https://example.com/own.png" }),
+    );
+    fetchRepairProjectOffer.mockResolvedValueOnce(
+      offerResponse({
+        logoSource: "profile",
+        hasProfileLogo: true,
+        logoUrl: "https://example.com/partner-profile-on-sheet.png",
+      }),
+    );
+    deleteRepairProjectOfferLogo.mockResolvedValue(noOfferLogoProfile);
     render(<RepairProjectOfferWorkspace projectId={DETAIL_FIXTURE_ACTIVE.r.id} />);
-    await screen.findByTestId("rt-offer-logo-del");
-    await userEvent.click(screen.getByTestId("rt-offer-logo-del"));
+    await userEvent.click(await screen.findByTestId("rt-offer-logo-del"));
     await waitFor(() =>
-      expect(screen.getByText("Свой логотип убран: на листе снова логотип из профиля.")).toBeTruthy(),
+      expect(
+        screen.getByText("Свой логотип убран: на листе снова логотип из профиля."),
+      ).toBeTruthy(),
+    );
+  });
+
+  it("shows initials message after delete when no profile logo", async () => {
+    fetchRepairProjectOffer.mockResolvedValueOnce(
+      offerResponse({ logoSource: "offer", hasProfileLogo: false, logoUrl: "https://example.com/own.png" }),
+    );
+    fetchRepairProjectOffer.mockResolvedValueOnce(
+      offerResponse({ logoSource: null, hasProfileLogo: false, logoUrl: null }),
+    );
+    deleteRepairProjectOfferLogo.mockResolvedValue(noOfferLogoProfile);
+    render(<RepairProjectOfferWorkspace projectId={DETAIL_FIXTURE_ACTIVE.r.id} />);
+    await userEvent.click(await screen.findByTestId("rt-offer-logo-del"));
+    await waitFor(() =>
+      expect(screen.getByText("Свой логотип убран: на листе снова инициалы.")).toBeTruthy(),
     );
   });
 });

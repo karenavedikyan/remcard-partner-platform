@@ -71,6 +71,7 @@ function sheetStub(): RepairProjectOfferSheet {
     responsible: "Lead E2E",
     executorName: "Lead E2E",
     logoSource: null,
+    hasProfileLogo: false,
     contacts: [],
     logoUrl: null,
     execLegal: null,

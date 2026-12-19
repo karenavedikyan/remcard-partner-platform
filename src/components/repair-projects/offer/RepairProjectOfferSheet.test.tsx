@@ -17,6 +17,7 @@ function sheetFixture(overrides: Partial<RepairProjectOfferSheet> = {}): RepairP
     responsible: "Специалист",
     executorName: "Специалист",
     logoSource: null,
+    hasProfileLogo: false,
     contacts: [],
     logoUrl: null,
     execLegal: null,

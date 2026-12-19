@@ -256,8 +256,10 @@ export function SpecialistWorkingProfileWizard({
     void hydrate();
   }, [hydrate]);
 
+  const appliedFocusStepRef = useRef(false);
   useEffect(() => {
-    if (!forceEditing || !hydrateOk) return;
+    if (!forceEditing || !hydrateOk || appliedFocusStepRef.current) return;
+    appliedFocusStepRef.current = true;
     setEditing(true);
     if (typeof forceStep === "number") {
       setStep(Math.min(LAST_STEP, Math.max(0, forceStep)));

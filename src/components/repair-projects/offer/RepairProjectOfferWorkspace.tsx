@@ -610,7 +610,7 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
                       })
                     }
                   >
-                    {profile.logoUrl ? "Вернуть из профиля" : "Убрать свой логотип"}
+                    {sheet.hasProfileLogo ? "Вернуть из профиля" : "Убрать свой логотип"}
                   </RtButton>
                 ) : canEditPartnerProfile ? (
                   <Link

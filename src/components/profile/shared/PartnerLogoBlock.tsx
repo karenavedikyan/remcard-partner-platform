@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
+import { dispatchProfileFocusTargetReady } from "@/lib/profile-focus-ready";
 import { Button } from "@/components/ui/Button";
 import {
   PARTNER_LOGO_ACCEPT,
@@ -22,6 +23,10 @@ export function PartnerLogoBlock({ logoUrl, disabled = false, onChange }: Props)
 
   const url = logoUrl.trim();
   const locked = disabled || uploading;
+
+  useEffect(() => {
+    dispatchProfileFocusTargetReady("logo");
+  }, []);
 
   const onFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
