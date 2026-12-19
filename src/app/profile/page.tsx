@@ -105,14 +105,17 @@ export default async function ProfilePage(props: {
         initialAgentR02Gate,
       );
 
-  const section: ProfileSectionId = resolveProfileSectionFromQuery(
-    {
-      section: searchParams?.section,
-      moderation: searchParams?.moderation,
-      branchId: searchParams?.branchId,
-    },
-    { pureAgentCompact },
-  );
+  const section: ProfileSectionId =
+    focusField === "logo"
+      ? "basics"
+      : resolveProfileSectionFromQuery(
+          {
+            section: searchParams?.section,
+            moderation: searchParams?.moderation,
+            branchId: searchParams?.branchId,
+          },
+          { pureAgentCompact },
+        );
 
   const profileChrome = (
     <>

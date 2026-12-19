@@ -1,5 +1,15 @@
 import { appConfig } from "@/lib/config";
-import type { RepairOfferStatus, RepairProjectOfferDto } from "@/lib/repair-projects/offer-types";
+import type {
+  RepairOfferLogoSource,
+  RepairOfferStatus,
+  RepairProjectOfferDto,
+} from "@/lib/repair-projects/offer-types";
+
+export function offerBrandSourceLabel(logoSource: RepairOfferLogoSource): string {
+  if (logoSource === "profile") return "Название и логотип — из профиля.";
+  if (logoSource === "offer") return "Название — из профиля. Логотип — свой, для предложений.";
+  return "Название — из профиля. Логотипа нет: на листе инициалы.";
+}
 
 export const OFFER_STATUS: Record<
   RepairOfferStatus,

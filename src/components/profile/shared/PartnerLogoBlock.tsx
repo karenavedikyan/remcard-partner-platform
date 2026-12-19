@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
+import { dispatchProfileFocusTargetReady } from "@/lib/profile-focus-ready";
 import { Button } from "@/components/ui/Button";
 import {
   PARTNER_LOGO_ACCEPT,
@@ -23,6 +24,10 @@ export function PartnerLogoBlock({ logoUrl, disabled = false, onChange }: Props)
   const url = logoUrl.trim();
   const locked = disabled || uploading;
 
+  useEffect(() => {
+    dispatchProfileFocusTargetReady("logo");
+  }, []);
+
   const onFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -41,9 +46,9 @@ export function PartnerLogoBlock({ logoUrl, disabled = false, onChange }: Props)
   };
 
   return (
-    <div className={styles.logoBlock} data-testid="wpp-logo">
+    <div className={styles.logoBlock} data-testid="wpp-logo" data-profile-focus="logo">
       <strong>Логотип</strong>
-      <p>Показывается в карточке вместо двух букв.</p>
+      <p>Показывается в карточке и на листе КП вместо двух букв.</p>
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img className={styles.logoThumb} src={url} alt="Логотип" data-testid="wpp-logo-thumb" />

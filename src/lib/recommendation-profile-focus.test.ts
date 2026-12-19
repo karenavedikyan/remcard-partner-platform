@@ -5,6 +5,9 @@ import {
   parseProfileFocusFromQuery,
   profileHrefForIssuerFocus,
   profileHrefForIssuerMissing,
+  profileHrefForOfferLogo,
+  profileReturnLabelForPath,
+  isRepairProjectOfferReturnPath,
   resolveFocusableElement,
 } from "./recommendation-profile-focus";
 
@@ -17,6 +20,16 @@ describe("recommendation-profile-focus", () => {
     expect(profileHrefForIssuerFocus("/recommendations/new", "agentActivity")).toContain(
       "focus=agentActivity",
     );
+  });
+
+  it("builds offer logo profile link and return labels", () => {
+    expect(isRepairProjectOfferReturnPath("/projects/abc/offer")).toBe(true);
+    expect(isRepairProjectOfferReturnPath("/projects/abc")).toBe(false);
+    expect(profileHrefForOfferLogo("/projects/abc/offer")).toBe(
+      "/profile?returnTo=%2Fprojects%2Fabc%2Foffer&focus=logo",
+    );
+    expect(profileReturnLabelForPath("/projects/abc/offer")).toBe("← Вернуться к КП");
+    expect(parseProfileFocusFromQuery("logo")).toBe("logo");
   });
 
   it("whitelists focus query values", () => {

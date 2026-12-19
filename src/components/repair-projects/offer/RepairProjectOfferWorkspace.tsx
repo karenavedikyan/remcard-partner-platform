@@ -30,7 +30,7 @@ import {
   uploadRepairProjectOfferLogo,
 } from "@/lib/repair-projects/api";
 import { buildEstimateRequestFromRoute } from "@/lib/repair-projects/project-estimate";
-import { projectHasCustomer, projectLeadDisplayName } from "@/lib/repair-projects/calc-ui";
+import { projectHasCustomer } from "@/lib/repair-projects/calc-ui";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
 import { formatRub } from "@/lib/repair-projects/format";
 import { useOfferPdfDownload } from "@/lib/repair-projects/useOfferPdfDownload";
@@ -40,9 +40,14 @@ import {
   CONTACT_KIND_PLACEHOLDER,
   EXEC_LEGAL_OPTIONS,
   formatOfferLogTime,
+  offerBrandSourceLabel,
   OFFER_STATUS,
   offerPublicUrl,
 } from "@/lib/repair-projects/offer-ui";
+import type { ProContextSnapshot } from "@/lib/profile-cabinet-access";
+import { resolveWorkplacePartnerTypeResolution } from "@/lib/cabinet-presentation/resolve";
+import { resolveOrgStaffWorkplaceProfile } from "@/lib/business-profile/workplace-profile";
+import { profileHrefForOfferLogo } from "@/lib/recommendation-profile-focus";
 import type {
   RepairProjectOfferProfile,
   RepairProjectOfferResponse,
@@ -50,7 +55,11 @@ import type {
 import { RepairProjectOfferDraftPanel } from "@/components/repair-projects/offer/RepairProjectOfferDraftPanel";
 import { RepairProjectOfferDraftCustomer } from "@/components/repair-projects/offer/RepairProjectOfferDraftCustomer";
 import { resolveWizardDraftActive } from "@/lib/repair-projects/wizard-draft-detect";
-import { repairProjectNewWizardPath, repairProjectPath } from "@/lib/repair-projects/routes";
+import {
+  repairProjectNewWizardPath,
+  repairProjectOfferPath,
+  repairProjectPath,
+} from "@/lib/repair-projects/routes";
 import type { AuthMeResponse } from "@/lib/types";
 
 type Props = {
@@ -65,6 +74,8 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
   const [data, setData] = useState<RepairProjectOfferResponse | null>(null);
   const [profile, setProfile] = useState<RepairProjectOfferProfile | null>(null);
   const [me, setMe] = useState<AuthMeResponse | null>(null);
+  const [proContext, setProContext] = useState<ProContextSnapshot | null>(null);
+  const [proContextReady, setProContextReady] = useState(false);
   const [objectSummary, setObjectSummary] = useState("");
   const [preview, setPreview] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
@@ -86,16 +97,19 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
   const { pdfLoading, pdfError, downloadOfferPdf } = useOfferPdfDownload();
 
   const load = useCallback(async () => {
-    const [d, offer, prof, auth] = await Promise.all([
+    const [d, offer, prof, auth, ctx] = await Promise.all([
       fetchRepairProjectDetail(projectId),
       fetchRepairProjectOffer(projectId),
       fetchRepairProjectOfferProfile(),
       remcardFetch<AuthMeResponse>("/api/auth/me"),
+      remcardFetch<ProContextSnapshot>("/api/pro/context").catch(() => null),
     ]);
     setDetail(d);
     setData(offer);
     setProfile(prof);
     setMe(auth);
+    setProContext(ctx);
+    setProContextReady(Boolean(ctx));
     setWizardDraftActive(resolveWizardDraftActive({ detail: d, offer }));
     try {
       const est = await postRepairEstimate(buildEstimateRequestFromRoute(d.r));
@@ -111,15 +125,6 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
     });
   }, [load]);
 
-  const partnerName = useMemo(() => {
-    if (!detail) return "";
-    return (
-      me?.user?.displayName?.trim() ||
-      projectLeadDisplayName(detail.r) ||
-      "Специалист"
-    );
-  }, [detail, me]);
-
   const partnerPageLabel = useMemo(() => {
     const site = process.env.NEXT_PUBLIC_REMCARD_SITE_URL?.replace(/\/$/, "") || "https://remcard.ru";
     const host = site.replace(/^https?:\/\//, "");
@@ -128,6 +133,20 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
   }, [me?.user?.publicId]);
 
   const isCompany = me?.user?.partnerType === "COMPANY";
+
+  const canEditPartnerProfile = useMemo(() => {
+    if (!proContextReady || !me?.user) return true;
+    const resolution = resolveWorkplacePartnerTypeResolution({
+      user: me.user,
+      proContext,
+      contextReady: proContextReady,
+    });
+    return !resolveOrgStaffWorkplaceProfile({
+      workplacePartnerType: resolution.partnerType,
+      workplacePartnerTypeSource: resolution.source,
+      proContext,
+    });
+  }, [me?.user, proContext, proContextReady]);
 
   const tryApplyOffer = (seq: number, next: RepairProjectOfferResponse) => {
     if (seq === offerApplySeq.current) setData(next);
@@ -139,12 +158,21 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
     tryApplyOffer(seq, next);
   };
 
+  const reloadOffer = async (): Promise<RepairProjectOfferResponse> => {
+    const seq = ++offerApplySeq.current;
+    const next = await fetchRepairProjectOffer(projectId);
+    tryApplyOffer(seq, next);
+    return next;
+  };
+
   if (!detail || !data || !profile) {
     return <RepairProjectDetailSkeleton />;
   }
 
   const { offer, sheet } = data;
+  const executorName = sheet.executorName;
   const { r } = detail;
+  const offerReturnPath = repairProjectOfferPath(projectId);
   const st = OFFER_STATUS[offer.status];
   const customerTitle = r.customer?.title?.trim() || "";
   const address =
@@ -372,7 +400,7 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
                     }}
                   >
                     <option value="">
-                      {partnerName}
+                      {executorName}
                       {isCompany ? " — общий контакт" : " — я"}
                     </option>
                     {profile.staff.map((s) => (
@@ -516,6 +544,92 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
               </small>
             </div>
 
+            <div className="rt-offer-logo" data-testid="rt-offer-brand">
+              <strong className="rt-offer-from">От кого предложение</strong>
+              <div className="rt-offer-logo-top">
+                <span className="rt-offer-logo-prev">
+                  {sheet.logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={sheet.logoUrl} alt="" />
+                  ) : (
+                    executorName.slice(0, 2).toUpperCase()
+                  )}
+                </span>
+                <div>
+                  <strong data-testid="rt-offer-brand-name">{executorName}</strong>
+                  <small data-testid="rt-offer-brand-src">
+                    {offerBrandSourceLabel(sheet.logoSource)}
+                  </small>
+                </div>
+              </div>
+              <div className="row">
+                <label className="btn rt-btn-sm rt-file">
+                  <RtIconByName name="upload" />
+                  <span>
+                    {sheet.logoSource === "offer" ? "Заменить логотип" : "Загрузить свой логотип"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                    data-testid="rt-offer-logo-file"
+                    hidden
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!file) return;
+                      if (file.size > MAX_LOGO_BYTES) {
+                        setLogoErr("Файл слишком большой (макс. 1 МБ)");
+                        return;
+                      }
+                      setLogoErr("");
+                      void uploadRepairProjectOfferLogo(file).then(async (res) => {
+                        setProfile(res.profile);
+                        await reloadOffer();
+                        setSayMessage(
+                          "Свой логотип добавлен: он будет во всех ваших предложениях. Логотип в профиле не изменился.",
+                        );
+                      });
+                    }}
+                  />
+                </label>
+                {sheet.logoSource === "offer" ? (
+                  <RtButton
+                    type="button"
+                    variant="ghost"
+                    className="rt-btn-sm"
+                    data-testid="rt-offer-logo-del"
+                    onClick={() =>
+                      void deleteRepairProjectOfferLogo().then(async (prof) => {
+                        setProfile(prof);
+                        const refreshed = await reloadOffer();
+                        setSayMessage(
+                          refreshed.sheet.logoSource === "profile"
+                            ? "Свой логотип убран: на листе снова логотип из профиля."
+                            : "Свой логотип убран: на листе снова инициалы.",
+                        );
+                      })
+                    }
+                  >
+                    {sheet.hasProfileLogo ? "Вернуть из профиля" : "Убрать свой логотип"}
+                  </RtButton>
+                ) : canEditPartnerProfile ? (
+                  <Link
+                    href={profileHrefForOfferLogo(offerReturnPath)}
+                    className="btn rt-btn-sm ghost"
+                    data-testid="rt-offer-brand-edit"
+                  >
+                    <RtIconByName name="user-round" />
+                    Изменить в профиле
+                  </Link>
+                ) : null}
+              </div>
+              {logoErr ? (
+                <p className="field-error" role="alert">
+                  {logoErr}
+                </p>
+              ) : null}
+            </div>
+
             <div className="rt-offer-exec" data-testid="rt-offer-exec">
               <label className="field">
                 Статус исполнителя
@@ -548,83 +662,7 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
                   />
                 </label>
               ) : null}
-              <small>
-                Необязательно: статус есть не у всех. Без него в КП будет только ваше имя. Сохраняется в
-                профиле.
-              </small>
-            </div>
-
-            <div className="rt-offer-logo" data-testid="rt-offer-logo-box">
-              <div className="rt-offer-logo-top">
-                <span className="rt-offer-logo-prev">
-                  {profile.logoUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={profile.logoUrl} alt="" />
-                  ) : (
-                    partnerName.slice(0, 2).toUpperCase()
-                  )}
-                </span>
-                <div>
-                  <strong>Фирменный логотип</strong>
-                  <small>
-                    {profile.logoUrl
-                      ? "Ваш логотип стоит на листе. Он сохранится в профиле и появится во всех ваших предложениях."
-                      : "Пока логотипа нет — на листе ваши инициалы. PNG, JPG или SVG, до 1 МБ."}
-                  </small>
-                </div>
-              </div>
-              <div className="row">
-                <label className="btn rt-btn-sm rt-file">
-                  <RtIconByName name="upload" />
-                  <span>{profile.logoUrl ? "Заменить логотип" : "Загрузить логотип"}</span>
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                    data-testid="rt-offer-logo-file"
-                    hidden
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = "";
-                      if (!file) return;
-                      if (file.size > MAX_LOGO_BYTES) {
-                        setLogoErr("Файл слишком большой (макс. 1 МБ)");
-                        return;
-                      }
-                      setLogoErr("");
-                      void uploadRepairProjectOfferLogo(file).then((res) => {
-                        setProfile(res.profile);
-                        void patchOffer({ showLogo: true });
-                      });
-                    }}
-                  />
-                </label>
-                {profile.logoUrl ? (
-                  <RtButton
-                    type="button"
-                    variant="ghost"
-                    className="rt-btn-sm"
-                    data-testid="rt-offer-logo-del"
-                    onClick={() => void deleteRepairProjectOfferLogo().then(setProfile)}
-                  >
-                    Убрать
-                  </RtButton>
-                ) : (
-                  <RtButton
-                    type="button"
-                    variant="ghost"
-                    className="rt-btn-sm"
-                    data-testid="rt-offer-logo"
-                    onClick={() => void patchOffer({ showLogo: !offer.showLogo })}
-                  >
-                    {offer.showLogo ? "Скрыть пример" : "Показать пример"}
-                  </RtButton>
-                )}
-              </div>
-              {logoErr ? (
-                <p className="field-error" role="alert">
-                  {logoErr}
-                </p>
-              ) : null}
+              <small>Необязательно: статус есть не у всех. Сохраняется в профиле.</small>
             </div>
 
             <Link href={repairProjectPath(projectId, "calcs")} className="btn" data-testid="rt-offer-edit">
@@ -639,12 +677,10 @@ export function RepairProjectOfferWorkspace({ projectId }: Props) {
             sheet={{
               ...sheet,
               showStageSums: offer.showStageSums,
-              showLogo: offer.showLogo,
               comment: offer.comment ?? sheet.comment,
               recipientName: offer.recipientName ?? sheet.recipientName,
               execLegal: sheet.execLegal ?? "",
             }}
-            partnerName={partnerName}
             projectName={r.name}
             objectSummary={objectSummary}
             address={address}

@@ -43,7 +43,6 @@ function sheetHtml(recipientName: string | null): string {
           { className: "panel rt-offer-sheet" },
           createElement(RepairProjectOfferSheetView, {
             sheet,
-            partnerName: "Мастер",
             projectName: DETAIL_FIXTURE_ACTIVE.r.name,
             objectSummary: "Квартира, 64 м²",
             address: "Краснодар",

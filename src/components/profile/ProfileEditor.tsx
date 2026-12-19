@@ -111,7 +111,12 @@ import {
 import type { BusinessProfilePartnerType } from "@/lib/business-profile/eligibility";
 import { ProfileSectionAccessGate } from "./ProfileSectionAccessGate";
 import styles from "./ProfileEditor.module.css";
-import { resolveFocusableElement } from "@/lib/recommendation-profile-focus";
+import {
+  PROFILE_LOGO_WIZARD_STEP,
+  profileReturnLabelForPath,
+  resolveFocusableElement,
+} from "@/lib/recommendation-profile-focus";
+import { PROFILE_FOCUS_READY_EVENT } from "@/lib/profile-focus-ready";
 import { CertificatePolicyProfileEntry } from "@/components/certificate-policy/CertificatePolicyProfileEntry";
 import { resolveCertificateReceivingPolicyUiGate } from "@/lib/certificate-receiving-policy/access";
 
@@ -342,16 +347,34 @@ function ProfileEditorInner({
 
   useEffect(() => {
     if (!focusField || activeSection !== "basics") return;
-    const el = document.querySelector(`[data-profile-focus="${focusField}"]`);
-    if (!el) return;
-    el.classList.add(styles.profileFocusPulse);
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
-    const focusable = resolveFocusableElement(el);
-    focusable?.focus({ preventScroll: true });
-    const timer = window.setTimeout(() => {
-      el.classList.remove(styles.profileFocusPulse);
-    }, 4000);
-    return () => window.clearTimeout(timer);
+
+    let pulseTimer: number | undefined;
+
+    const applyProfileFocus = () => {
+      const el = document.querySelector(`[data-profile-focus="${focusField}"]`);
+      if (!el) return;
+      el.classList.add(styles.profileFocusPulse);
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      const focusable = resolveFocusableElement(el);
+      focusable?.focus({ preventScroll: true });
+      if (pulseTimer) window.clearTimeout(pulseTimer);
+      pulseTimer = window.setTimeout(() => {
+        el.classList.remove(styles.profileFocusPulse);
+      }, 4000);
+    };
+
+    applyProfileFocus();
+
+    const onReady = (event: Event) => {
+      const detail = (event as CustomEvent<{ target?: string }>).detail;
+      if (detail?.target === focusField) applyProfileFocus();
+    };
+    window.addEventListener(PROFILE_FOCUS_READY_EVENT, onReady);
+
+    return () => {
+      window.removeEventListener(PROFILE_FOCUS_READY_EVENT, onReady);
+      if (pulseTimer) window.clearTimeout(pulseTimer);
+    };
   }, [focusField, activeSection]);
 
   const catalogStatus = effectiveCatalogStatus(profile);
@@ -988,9 +1011,7 @@ function ProfileEditorInner({
               if (!confirmLeaveUnsaved()) event.preventDefault();
             }}
           >
-            {returnTo === "/recommendations/new"
-              ? "← Вернуться к рекомендации"
-              : "← Вернуться к предыдущему разделу"}
+            {profileReturnLabelForPath(returnTo)}
           </Link>
         </p>
       ) : null}
@@ -1050,12 +1071,15 @@ function ProfileEditorInner({
               onWorkingProfileSaved={applyProfile}
               onBasicsDirtyChange={setBusinessWizardDirty}
               forceEditing={
-                isProfileDevFixture && searchParams.get("wizard") === "1"
+                focusField === "logo" ||
+                (isProfileDevFixture && searchParams.get("wizard") === "1")
               }
               forceStep={
-                isProfileDevFixture && searchParams.get("wizard") === "1"
-                  ? Number.parseInt(searchParams.get("wizardStep") ?? "0", 10)
-                  : undefined
+                focusField === "logo"
+                  ? PROFILE_LOGO_WIZARD_STEP
+                  : isProfileDevFixture && searchParams.get("wizard") === "1"
+                    ? Number.parseInt(searchParams.get("wizardStep") ?? "0", 10)
+                    : undefined
               }
             />
             {analyticsConsentInset}
@@ -1087,6 +1111,8 @@ function ProfileEditorInner({
                     onWorkingProfileSaved={applyProfile}
                     onDirtyChange={setSpecialistWizardDirty}
                     initialWizardRevealed={specialistBasicsWizardRevealed}
+                    forceEditing={focusField === "logo"}
+                    forceStep={focusField === "logo" ? PROFILE_LOGO_WIZARD_STEP : undefined}
                     overviewCard={{
                       catalogStatusText: catalogLineStatusText(profile),
                       onOpenCatalog: () => navigateSection("catalog"),
@@ -1126,6 +1152,8 @@ function ProfileEditorInner({
               onWorkingProfileSaved={applyProfile}
               onDirtyChange={setSpecialistWizardDirty}
               initialWizardRevealed={specialistBasicsWizardRevealed}
+              forceEditing={focusField === "logo"}
+              forceStep={focusField === "logo" ? PROFILE_LOGO_WIZARD_STEP : undefined}
             />
             {partnerActivities.includes("AGENT") ? (
               <AgentProfileSection

@@ -81,6 +81,8 @@ export type OfferSheetPlan = {
   exclOwn: string[];
 };
 
+export type RepairOfferLogoSource = "offer" | "profile" | null;
+
 export type RepairProjectOfferSheet = {
   number: string;
   version: number;
@@ -88,10 +90,14 @@ export type RepairProjectOfferSheet = {
   validDays: number;
   comment: string | null;
   showStageSums: boolean;
-  showLogo: boolean;
+  showLogo?: boolean;
   status: RepairOfferStatus;
   recipientName: string | null;
   responsible: string;
+  executorName: string;
+  logoSource: RepairOfferLogoSource;
+  /** На листе: есть логотип партнёра в профиле (для подписи «Вернуть из профиля»). */
+  hasProfileLogo: boolean;
   contacts: Array<{ id: string; kind: string; value: string; base?: string }>;
   logoUrl: string | null;
   execLegal: string | null;
@@ -125,7 +131,6 @@ export type PatchRepairProjectOfferBody = {
   validDays?: number;
   comment?: string;
   showStageSums?: boolean;
-  showLogo?: boolean;
   recipientName?: string | null;
   responsibleKey?: string | null;
   contactIds?: string[];

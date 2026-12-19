@@ -15,6 +15,9 @@ function sheetFixture(overrides: Partial<RepairProjectOfferSheet> = {}): RepairP
     status: "draft",
     recipientName: null,
     responsible: "Специалист",
+    executorName: "Специалист",
+    logoSource: null,
+    hasProfileLogo: false,
     contacts: [],
     logoUrl: null,
     execLegal: null,
@@ -69,7 +72,6 @@ describe("RepairProjectOfferSheetView", () => {
     render(
       <RepairProjectOfferSheetView
         sheet={sheetFixture()}
-        partnerName="Исполнитель"
         projectName="Квартира на Ленина"
         objectSummary="Квартира, 64 м²"
         address=""
@@ -82,11 +84,42 @@ describe("RepairProjectOfferSheetView", () => {
     expect(screen.getByTestId("rt-kp-exec").textContent).not.toContain("ИНН");
   });
 
+  it("shows logo when logoUrl is set even if showLogo is false", () => {
+    const { container } = render(
+      <RepairProjectOfferSheetView
+        sheet={sheetFixture({
+          showLogo: false,
+          logoUrl: "https://example.com/logo.png",
+          logoSource: "profile",
+        })}
+        projectName="Квартира"
+        objectSummary=""
+        address=""
+        partnerPageLabel="remcard.ru"
+      />,
+    );
+    expect(container.querySelector(".rt-kp-logo.is-file img")).toBeTruthy();
+  });
+
+  it("uses executorName in header and exec line", () => {
+    render(
+      <RepairProjectOfferSheetView
+        sheet={sheetFixture({ executorName: "ООО РемСтрой" })}
+        projectName="Квартира"
+        objectSummary=""
+        address=""
+        partnerPageLabel="remcard.ru"
+      />,
+    );
+    const exec = screen.getByTestId("rt-kp-exec").textContent ?? "";
+    expect(exec).toContain("ООО РемСтрой");
+    expect(screen.getByTestId("rt-kp-sheet").textContent).toContain("ООО РемСтрой");
+  });
+
   it("marks uploaded logo with is-file for 52×52 contain layout", () => {
     const { container } = render(
       <RepairProjectOfferSheetView
-        sheet={sheetFixture({ showLogo: true, logoUrl: "https://example.com/logo.png" })}
-        partnerName="Исполнитель"
+        sheet={sheetFixture({ logoUrl: "https://example.com/logo.png", logoSource: "offer" })}
         projectName="Квартира"
         objectSummary=""
         address=""
@@ -102,8 +135,7 @@ describe("RepairProjectOfferSheetView", () => {
   it("keeps initials logo without is-file", () => {
     const { container } = render(
       <RepairProjectOfferSheetView
-        sheet={sheetFixture({ showLogo: false })}
-        partnerName="Исполнитель Один"
+        sheet={sheetFixture({ executorName: "Исполнитель Один", logoUrl: null })}
         projectName="Квартира"
         objectSummary=""
         address=""
@@ -119,7 +151,6 @@ describe("RepairProjectOfferSheetView", () => {
     render(
       <RepairProjectOfferSheetView
         sheet={sheetFixture({ comment: " Начнём в декабре " })}
-        partnerName="Исполнитель"
         projectName="Квартира"
         objectSummary=""
         address=""

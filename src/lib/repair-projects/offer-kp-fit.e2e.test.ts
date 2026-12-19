@@ -39,7 +39,6 @@ function sheetArticleHtml(): string {
   return renderToStaticMarkup(
     createElement(RepairProjectOfferSheetView, {
       sheet,
-      partnerName: sheet.responsible.split(",")[0]?.trim() || sheet.responsible,
       projectName: sheet.projectTitle,
       objectSummary: sheet.objectSummary,
       address: "",

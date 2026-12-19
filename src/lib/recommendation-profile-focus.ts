@@ -6,7 +6,11 @@ export const PROFILE_FOCUS_TARGETS = [
   "agentActivity",
   "directions",
   "partnerType",
+  "logo",
 ] as const;
+
+/** Wizard step index with PartnerLogoBlock (`WorkingProfilePartnerPublicStep`). */
+export const PROFILE_LOGO_WIZARD_STEP = 2;
 
 export type ProfileFocusTarget = (typeof PROFILE_FOCUS_TARGETS)[number];
 
@@ -31,6 +35,23 @@ export function profileFocusForIssuerCode(
     default:
       return "directions";
   }
+}
+
+export function isRepairProjectOfferReturnPath(path: string): boolean {
+  return /^\/projects\/[^/]+\/offer\/?$/.test(path);
+}
+
+export function profileHrefForOfferLogo(returnTo: string): string {
+  const params = new URLSearchParams();
+  params.set("returnTo", returnTo);
+  params.set("focus", "logo");
+  return `/profile?${params.toString()}`;
+}
+
+export function profileReturnLabelForPath(returnTo: string): string {
+  if (returnTo === "/recommendations/new") return "← Вернуться к рекомендации";
+  if (isRepairProjectOfferReturnPath(returnTo)) return "← Вернуться к КП";
+  return "← Вернуться к предыдущему разделу";
 }
 
 export function profileHrefForIssuerFocus(
