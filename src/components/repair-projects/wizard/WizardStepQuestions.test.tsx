@@ -110,6 +110,52 @@ function renderSegmentQuestion(segmentComparison: RepairEstimateResponse | null)
   );
 }
 
+describe("WizardStepQuestions object type", () => {
+  it("does not show yard in the first question", () => {
+    const calcWithYard: RepairCalculatorRef = {
+      ...calc,
+      objectTypes: [
+        {
+          id: "apartment-new",
+          label: "Новостройка",
+          desc: "d",
+          full: "f",
+          icon: "building",
+          cost: 1,
+        },
+        {
+          id: "yard",
+          label: "Участок и двор",
+          desc: "d",
+          full: "f",
+          icon: "trees",
+          cost: 1,
+          yard: true,
+        },
+      ],
+    };
+    const state = freshWizardState();
+    render(
+      <WizardStepQuestions
+        calc={calcWithYard}
+        obj={state.obj}
+        qIndex={0}
+        estimatePreview={null}
+        segmentComparison={null}
+        wqAutoAfterPick={false}
+        onObjChange={vi.fn()}
+        onCustomChange={vi.fn()}
+        onNext={vi.fn()}
+        onPrev={vi.fn()}
+        onSkip={vi.fn()}
+        onSkipAll={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Новостройка")).toBeTruthy();
+    expect(screen.queryByText("Участок и двор")).toBeNull();
+  });
+});
+
 describe("WizardStepQuestions options custom item", () => {
   it("hides custom validation until add attempt or input", async () => {
     const calcWithOptions: RepairCalculatorRef = {

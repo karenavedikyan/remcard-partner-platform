@@ -197,6 +197,7 @@ export function mapCalculatorWire(wire: CalculatorWire): RepairCalculatorRef {
       icon: t.icon,
       cost: t.cost,
       time: t.time,
+      yard: t.id === "yard",
     })),
     stages: wire.objectStages.map((s) => ({
       id: s.id,
