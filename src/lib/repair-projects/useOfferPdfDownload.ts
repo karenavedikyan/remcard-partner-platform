@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { downloadOfferSheetPdf } from "@/lib/repair-projects/offer-pdf";
+import { LOGO_PDF_ERROR } from "@/lib/repair-projects/offer-logo-pdf";
 
 type DownloadArgs = {
   source: HTMLElement | null;
@@ -19,8 +20,9 @@ export function useOfferPdfDownload() {
     try {
       await beforeDownload?.();
       await downloadOfferSheetPdf(source, sheetNumber);
-    } catch {
-      setPdfError("Не удалось скачать PDF");
+    } catch (caught) {
+      const msg = caught instanceof Error ? caught.message : "";
+      setPdfError(msg === LOGO_PDF_ERROR ? msg : "Не удалось скачать PDF");
     } finally {
       setPdfLoading(false);
     }

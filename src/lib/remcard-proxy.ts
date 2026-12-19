@@ -625,6 +625,10 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
     },
     {
       methods: new Set(["GET"]),
+      pattern: /^\/api\/files\/repair-offer-logos\/[^/]+$/,
+    },
+    {
+      methods: new Set(["GET"]),
       pattern: /^\/api\/public\/repair-offers\/[^/]+$/,
     },
     {

@@ -735,6 +735,10 @@ describe("remcard proxy transport checks", () => {
       upstreamTimeoutMsForPath("GET", "/api/pro/repair-projects/transfers/incoming"),
       UPSTREAM_TIMEOUT_MS,
     );
+    assert.equal(
+      isAllowedProxyRoute("GET", "/api/files/repair-offer-logos/logo-uuid-1"),
+      true,
+    );
     assert.equal(isAllowedProxyRoute("GET", "/api/public/repair-offers/kp-tok-abc"), true);
     assert.equal(
       isAllowedProxyRoute("POST", "/api/public/repair-offers/kp-tok-abc/answer"),

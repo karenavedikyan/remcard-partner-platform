@@ -6,8 +6,13 @@ import {
 } from "@/lib/repair-projects/offer-pdf";
 
 describe("offerPdfDownloadFilename", () => {
-  it("builds КП-<номер>.pdf and strips invalid path characters", () => {
-    expect(offerPdfDownloadFilename("КП-014")).toBe("КП-КП-014.pdf");
+  it("does not duplicate КП- prefix when already present", () => {
+    expect(offerPdfDownloadFilename("КП-014")).toBe("КП-014.pdf");
+    expect(offerPdfDownloadFilename("кп-007")).toBe("кп-007.pdf");
+  });
+
+  it("adds КП- when missing and strips invalid path characters", () => {
+    expect(offerPdfDownloadFilename("007")).toBe("КП-007.pdf");
     expect(offerPdfDownloadFilename('bad/name:001')).toBe("КП-bad-name-001.pdf");
     expect(offerPdfDownloadFilename("  ")).toBe("КП-без-номера.pdf");
   });
