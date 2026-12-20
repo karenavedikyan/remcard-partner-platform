@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   personActiveNowItems,
+  personListSubtitle,
+  personRowIsFree,
+  personStatePill,
   repairProjectCardGivenParts,
   repairProjectsShowPeopleTab,
   stagesRu,
 } from "@/lib/repair-projects/people-logic";
+import type { RepairProjectPersonRow } from "@/lib/repair-projects/people-types";
 import type { RepairProjectCard } from "@/lib/repair-projects/types";
 
 function card(partial: Partial<RepairProjectCard>): RepairProjectCard {
@@ -32,7 +36,46 @@ function card(partial: Partial<RepairProjectCard>): RepairProjectCard {
   };
 }
 
+function personRow(partial: Partial<RepairProjectPersonRow>): RepairProjectPersonRow {
+  return {
+    key: "p1",
+    isMe: false,
+    isStaff: false,
+    name: "Тест",
+    roleLabel: "электрик",
+    hasAccount: true,
+    load: {
+      projects: 0,
+      stages: 0,
+      active: 0,
+      todo: 0,
+      done: 0,
+      tasks: 0,
+      left: 0,
+    },
+    items: [],
+    ...partial,
+  };
+}
+
 describe("people-logic", () => {
+  it("personListSubtitle for staff and executor", () => {
+    expect(
+      personListSubtitle(personRow({ isStaff: true, roleLabel: "менеджер по работе с клиентами" })),
+    ).toBe("Менеджер по работе с клиентами · ваш сотрудник");
+    expect(personListSubtitle(personRow({ hasAccount: false }))).toBe("Электрик · по ссылке");
+  });
+
+  it("personRowIsFree only when no stages and not staff", () => {
+    expect(personRowIsFree(personRow({}))).toBe(true);
+    expect(personRowIsFree(personRow({ isStaff: true }))).toBe(false);
+    expect(personRowIsFree(personRow({ load: { ...personRow({}).load, stages: 1 } }))).toBe(false);
+  });
+
+  it("personStatePill returns Не начато for zero load", () => {
+    expect(personStatePill(personRow({}).load)).toEqual({ label: "Не начато", tone: "" });
+  });
+
   it("repairProjectsShowPeopleTab when lead on live project", () => {
     expect(
       repairProjectsShowPeopleTab([

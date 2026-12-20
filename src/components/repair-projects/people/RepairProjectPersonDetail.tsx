@@ -10,7 +10,7 @@ import { RtPill } from "@/components/repair-projects/RtPill";
 import { memberInitials } from "@/lib/repair-projects/team-logic";
 import {
   groupPersonItemsByProject,
-  personListSubtitle,
+  personDetailSubtitle,
   personLoadBarQuantities,
   personStageMetaLine,
   stagesRu,
@@ -51,7 +51,7 @@ export function RepairProjectPersonDetail({ person }: Props) {
           <span className="rt-ava">{memberInitials(person.name)}</span>
           <div>
             <h2>{person.name}</h2>
-            <small>{personListSubtitle(person)}</small>
+            <small>{personDetailSubtitle(person)}</small>
           </div>
         </div>
         <div className="rt-head-meta">

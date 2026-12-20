@@ -23,6 +23,7 @@ vi.mock("next/link", () => ({
 const person: RepairProjectPersonRow = {
   key: "me",
   isMe: true,
+  isStaff: false,
   name: "Игорь Волков",
   roleLabel: null,
   hasAccount: true,
@@ -55,6 +56,31 @@ const person: RepairProjectPersonRow = {
 };
 
 describe("RepairProjectPersonDetail", () => {
+  it("renders head only for staff without stage items", () => {
+    const staff: RepairProjectPersonRow = {
+      key: "staff-idle",
+      isMe: false,
+      isStaff: true,
+      name: "Ирина Белова",
+      roleLabel: "менеджер по работе с клиентами",
+      hasAccount: true,
+      load: {
+        projects: 0,
+        stages: 0,
+        active: 0,
+        todo: 0,
+        done: 0,
+        tasks: 0,
+        left: 0,
+      },
+      items: [],
+    };
+    render(<RepairProjectPersonDetail person={staff} />);
+    expect(screen.getByTestId("rt-person-page")).toBeTruthy();
+    expect(screen.getByText("Менеджер по работе с клиентами · ваш сотрудник")).toBeTruthy();
+    expect(screen.queryByTestId("rt-person-route")).toBeNull();
+  });
+
   it("groups project routes and links to stage", () => {
     render(<RepairProjectPersonDetail person={person} />);
     expect(screen.getByTestId("rt-person-page")).toBeTruthy();

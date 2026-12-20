@@ -29,6 +29,7 @@ export type RepairProjectPersonStageItem = {
 export type RepairProjectPersonRow = {
   key: string;
   isMe: boolean;
+  isStaff: boolean;
   name: string;
   roleLabel: string | null;
   hasAccount: boolean;

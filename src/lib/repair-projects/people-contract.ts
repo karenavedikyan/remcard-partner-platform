@@ -72,10 +72,12 @@ function assertPerson(raw: unknown, i: number): RepairProjectPersonRow {
     throw new Error(`${ctx}.roleLabel`);
   }
   if (typeof raw.hasAccount !== "boolean") throw new Error(`${ctx}.hasAccount`);
+  if (typeof raw.isStaff !== "boolean") throw new Error(`${ctx}.isStaff`);
   if (!Array.isArray(raw.items)) throw new Error(`${ctx}.items`);
   return {
     key: raw.key,
     isMe: raw.isMe,
+    isStaff: raw.isStaff,
     name: raw.name,
     roleLabel: raw.roleLabel as string | null,
     hasAccount: raw.hasAccount,

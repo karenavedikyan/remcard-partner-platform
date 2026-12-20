@@ -8,6 +8,7 @@ describe("mapRepairProjectPeopleResponse", () => {
         {
           key: "lead-1",
           isMe: true,
+          isStaff: false,
           name: "Игорь В.",
           roleLabel: "Прораб",
           hasAccount: true,
@@ -42,6 +43,32 @@ describe("mapRepairProjectPeopleResponse", () => {
     });
     expect(mapped.people[0]?.load.left).toBe(2);
     expect(mapped.people[0]?.items[0]?.projectName).toBe("Квартира");
+  });
+
+  it("requires isStaff on each person", () => {
+    expect(() =>
+      mapRepairProjectPeopleResponse({
+        people: [
+          {
+            key: "s1",
+            isMe: false,
+            name: "Ирина",
+            roleLabel: "менеджер",
+            hasAccount: true,
+            load: {
+              projects: 0,
+              stages: 0,
+              active: 0,
+              todo: 0,
+              done: 0,
+              tasks: 0,
+              tasksLeft: 0,
+            },
+            items: [],
+          },
+        ],
+      }),
+    ).toThrow(/isStaff/);
   });
 
   it("rejects malformed payload", () => {

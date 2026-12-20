@@ -29,13 +29,31 @@ export function personLoadBarQuantities(load: RepairProjectPersonLoad): LoadQuan
   };
 }
 
+export function personRoleLabel(person: RepairProjectPersonRow): string {
+  const raw = person.roleLabel?.trim();
+  if (!raw) return "Исполнитель";
+  return raw[0]!.toUpperCase() + raw.slice(1);
+}
+
 export function personListSubtitle(person: RepairProjectPersonRow): string {
   if (person.isMe) return "Ваши этапы во всех проектах";
-  const role = person.roleLabel?.trim()
-    ? person.roleLabel.trim()[0]!.toUpperCase() + person.roleLabel.trim().slice(1)
-    : "Исполнитель";
+  const role = personRoleLabel(person);
+  if (person.isStaff) return `${role} · ваш сотрудник`;
   const access = person.hasAccount ? "в RemCard" : "по ссылке";
   return `${role} · ${access}`;
+}
+
+export function personDetailSubtitle(person: RepairProjectPersonRow): string {
+  if (person.isMe) return personListSubtitle(person);
+  const role = personRoleLabel(person);
+  if (person.isStaff) return `${role} · ваш сотрудник`;
+  const access = person.hasAccount ? "в RemCard" : "по ссылке";
+  return access ? `${role} · ${access}` : role;
+}
+
+/** Сотрудники без этапов остаются кликабельной строкой со статусом, не «свободной». */
+export function personRowIsFree(person: RepairProjectPersonRow): boolean {
+  return !person.load.stages && !person.isStaff;
 }
 
 export function personStatePill(load: RepairProjectPersonLoad): {
