@@ -61,9 +61,8 @@ ${renderToStaticMarkup(
 )}
 <section class="pj-card" data-testid="pj-summary"><div class="pj-hero"><h2>Тест</h2></div></section>`;
 
-const movedBody = `<div class="pj-head"><h1>Мои задачи</h1><p class="muted">intro</p></div>
-${renderToStaticMarkup(createElement(WorkerMovedClaimCard, { onStay: () => {} }))}
-<section class="pj-card" data-testid="pj-summary"><div class="pj-hero"><h2>Тест</h2></div></section>`;
+const movedBody = `<div class="pj-head"><h1>Мои задачи</h1></div>
+${renderToStaticMarkup(createElement(WorkerMovedClaimCard, { onStay: () => {} }))}`;
 
 const cabErrorBody = `<div class="pj-head"><h1>Мои задачи</h1></div>
 ${renderToStaticMarkup(

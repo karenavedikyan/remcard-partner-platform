@@ -239,6 +239,17 @@ export function RepairProjectWorkerPublicView({ token }: Props) {
     );
   }
 
+  if (showMovedClaim) {
+    return (
+      <RepairProjectPublicChrome foot={WORKER_PUBLIC_FOOT}>
+        <div className="pj-head">
+          <h1>Мои задачи</h1>
+        </div>
+        <WorkerMovedClaimCard onStay={() => setClaimBannerDismissed(true)} />
+      </RepairProjectPublicChrome>
+    );
+  }
+
   if (sheet.sent) {
     return (
       <RepairProjectPublicChrome foot={WORKER_PUBLIC_FOOT}>
@@ -290,9 +301,6 @@ export function RepairProjectWorkerPublicView({ token }: Props) {
         <p>{workerIntroText(sheet)}</p>
       </div>
 
-      {showMovedClaim ? (
-        <WorkerMovedClaimCard onStay={() => setClaimBannerDismissed(true)} />
-      ) : null}
       {showCabClaim ? (
         <WorkerCabClaimCard
           displayName={viewer!.displayName}

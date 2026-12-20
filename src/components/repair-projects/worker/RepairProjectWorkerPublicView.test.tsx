@@ -73,7 +73,7 @@ describe("RepairProjectWorkerPublicView", () => {
     expect(screen.getByTestId("pj-summary")).toBeInTheDocument();
   });
 
-  it("shows moved card when viewer already claimed", async () => {
+  it("shows moved-only screen when viewer already claimed", async () => {
     const base = loadFixture(workFixturePath);
     base.viewer = { displayName: "Сергей Власов", canClaim: false, claimed: true };
     fetchPublicWorkerRepairProject.mockResolvedValue(base);
@@ -81,6 +81,12 @@ describe("RepairProjectWorkerPublicView", () => {
     await waitFor(() => expect(screen.getByTestId("mw-moved")).toBeInTheDocument());
     expect(screen.getByText(/Задачи перенесены в ваш кабинет/)).toBeInTheDocument();
     expect(screen.getByTestId("mw-open-cab")).toHaveAttribute("href", "/projects/tasks");
+    expect(screen.queryByTestId("pj-summary")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("mw-tasks")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("mw-stay"));
+    await waitFor(() => expect(screen.getByTestId("pj-summary")).toBeInTheDocument());
+    expect(screen.getByTestId("mw-tasks")).toBeInTheDocument();
+    expect(screen.queryByTestId("mw-moved")).not.toBeInTheDocument();
   });
 
   it("claims link and shows moved card on success", async () => {
@@ -96,6 +102,8 @@ describe("RepairProjectWorkerPublicView", () => {
     await waitFor(() => expect(screen.getByTestId("mw-to-cab")).toBeInTheDocument());
     fireEvent.click(screen.getByTestId("mw-to-cab"));
     await waitFor(() => expect(screen.getByTestId("mw-moved")).toBeInTheDocument());
+    expect(screen.queryByTestId("pj-summary")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("mw-tasks")).not.toBeInTheDocument();
     expect(postProRepairProjectWorkerLinkClaim).toHaveBeenCalledWith("tok");
     expect(fetchPublicWorkerRepairProject).toHaveBeenCalledTimes(2);
     expect(fetchPublicWorkerRepairProject).toHaveBeenNthCalledWith(1, "tok");

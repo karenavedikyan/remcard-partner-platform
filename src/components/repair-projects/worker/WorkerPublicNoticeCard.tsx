@@ -84,7 +84,7 @@ export function WorkerMovedClaimCard({ onStay }: { onStay: () => void }) {
             Открыть кабинет
           </Link>
           <button type="button" className="pj-btn" data-testid="mw-stay" onClick={onStay}>
-            Остаться на странице
+            Остаться здесь
           </button>
         </>
       }
