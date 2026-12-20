@@ -65,11 +65,18 @@ export function assertPublicWorkerSheet(body: unknown): asserts body is PublicWo
 
   if (body.project !== null) {
     if (!isRecord(body.project)) throw new Error("worker sheet: project");
-    assertRequiredKeys(body.project, ["title", "name", "area", "progress"], "worker sheet.project");
+    assertRequiredKeys(
+      body.project,
+      ["title", "name", "area", "progress", "address"],
+      "worker sheet.project",
+    );
     assertStringField(body.project, "title", "worker sheet.project");
     assertStringField(body.project, "name", "worker sheet.project");
     assertNumberField(body.project, "area", "worker sheet.project");
     assertNumberField(body.project, "progress", "worker sheet.project");
+    if (body.project.address !== null && typeof body.project.address !== "string") {
+      throw new Error("worker sheet: project.address");
+    }
   }
 
   if (body.stage !== null) {

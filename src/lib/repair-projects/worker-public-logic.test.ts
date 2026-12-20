@@ -21,7 +21,7 @@ function sheet(
     opened: { customer: null, amount: null },
     worker: { name: "Сергей", roleLabel: null, title: "Сергей" },
     lead: { name: "Игорь" },
-    project: { title: "Квартира", name: "Квартира", area: 64, progress: percent },
+    project: { title: "Квартира", name: "Квартира", area: 64, progress: percent, address: null },
     stage: null,
     tasks: [],
     photos: { count: 0 },

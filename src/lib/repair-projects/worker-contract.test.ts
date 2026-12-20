@@ -23,6 +23,28 @@ describe("worker-contract", () => {
     expect(() => assertPublicWorkerGetResponse(fixture)).not.toThrow();
   });
 
+  it("accepts opened block fixture with project address", () => {
+    const openedPath = path.join(
+      import.meta.dirname,
+      "fixtures/worker-sheet-opened.snapshot.json",
+    );
+    const fixture = JSON.parse(readFileSync(openedPath, "utf8"));
+    expect(() => assertPublicWorkerGetResponse(fixture)).not.toThrow();
+  });
+
+  it("rejects work sheet project without address key", () => {
+    const fixture = JSON.parse(readFileSync(snapshotPath, "utf8")) as {
+      sheet: { project: Record<string, unknown> };
+    };
+    const { address: _, ...project } = fixture.sheet.project;
+    expect(() =>
+      assertPublicWorkerGetResponse({
+        ...fixture,
+        sheet: { ...fixture.sheet, project },
+      }),
+    ).toThrow(/address/);
+  });
+
   it("rejects GET without viewer", () => {
     const fixture = JSON.parse(readFileSync(snapshotPath, "utf8"));
     expect(() => assertPublicWorkerGetResponse({ sheet: fixture.sheet })).toThrow(/viewer/);

@@ -2269,6 +2269,7 @@ html.rt-offer-pdf-capture #rt-print{display:block!important;position:fixed;inset
 .rt-worker-public .kp-gone h1{margin:0;font-size:var(--xl)}
 .rt-worker-public .kp-err{color:var(--accent);font-size:var(--sm);margin:0}
 .rt-worker-public .rt-public-foot{font-size:var(--text-sm);color:var(--muted);line-height:1.5;margin:0}
+.rt-worker-public .mw-addr{display:block}
 .rt-worker-public .mw-task{cursor:pointer;justify-content:flex-start;gap:var(--s3);min-height:56px}
 .rt-worker-public .mw-check input{width:22px;height:22px;accent-color:var(--accent)}
 .rt-worker-public .mw-main{display:grid;gap:2px;min-width:0;flex:1}
