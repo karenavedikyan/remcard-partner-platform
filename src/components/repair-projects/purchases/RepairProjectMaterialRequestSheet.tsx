@@ -1,8 +1,8 @@
 "use client";
 
 import { Fragment } from "react";
+import { MaterialRequestSheetHeader } from "@/components/repair-projects/purchases/MaterialRequestSheetHeader";
 import type { MaterialRequestDto, PurchaseRow } from "@/lib/repair-projects/purchase-types";
-import { formatIsoDateRu } from "@/lib/repair-projects/format";
 
 type Props = {
   request: MaterialRequestDto;
@@ -34,25 +34,19 @@ export function RepairProjectMaterialRequestSheet({
     groups.set(group, list);
   }
 
+  const documentDate = request.sentAt ? request.sentAt.slice(0, 10) : null;
+
   return (
     <article className="rt-kp rt-req-sheet" data-testid="rt-req-sheet">
-      <header className="rt-kp-head">
-        <div>
-          <p className="rt-kp-kind">Заявка на материалы</p>
-          <h1>№ {request.number}</h1>
-          <small>
-            {projectName} · {stageName}
-          </small>
-        </div>
-        <div className="rt-kp-meta">
-          <span>
-            {request.fulfillment === "delivery" ? "Доставка на объект" : "Самовывоз"}
-          </span>
-          {request.needDate ? (
-            <span>Нужно к {formatIsoDateRu(request.needDate)}</span>
-          ) : null}
-        </div>
-      </header>
+      <MaterialRequestSheetHeader
+        sender={request.sender}
+        number={request.number}
+        documentDate={documentDate}
+        projectName={projectName}
+        stageName={stageName}
+        fulfillment={request.fulfillment}
+        needDate={request.needDate}
+      />
       <table className="rt-req-table">
         <tbody>
           {[...groups.entries()].map(([group, rows]) => (

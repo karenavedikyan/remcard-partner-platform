@@ -2,6 +2,10 @@
   "sheet": {
     "number": "ЗМ-021",
     "date": "2026-12-01",
+    "sender": {
+      "name": "ООО «Демо Ремонт»",
+      "logoUrl": null
+    },
     "projectName": "Квартира 60 м² · Краснодар",
     "stageName": "Диагностика",
     "workSummary": "Электрика",

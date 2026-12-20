@@ -52,4 +52,11 @@ describe("RepairProjectMaterialRequestPublicView layout markup", () => {
     expect(sheet.className).toMatch(/rt-mr-sheet/);
     expect(sheet.querySelector(".rt-mr-dl dt")?.textContent).toBe("Специалист");
   });
+
+  it("shows sender brand in the sheet header", async () => {
+    render(<RepairProjectMaterialRequestPublicView token="layout-test" />);
+    const sheet = await screen.findByTestId("rt-mr-sheet");
+    const brand = within(sheet).getByTestId("rt-kp-brand");
+    expect(brand.textContent).toContain("ООО «Демо Ремонт»");
+  });
 });

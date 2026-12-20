@@ -13,6 +13,7 @@ import type { MaterialRequestDto, PurchaseRow } from "@/lib/repair-projects/purc
 const baseRequest = (status: MaterialRequestDto["status"], lineKeys: string[]): MaterialRequestDto => ({
   id: "req1",
   number: "ЗМ-1",
+  sender: { name: "ООО «Демо Ремонт»", logoUrl: null },
   status,
   fulfillment: "delivery",
   touched: status !== "draft",

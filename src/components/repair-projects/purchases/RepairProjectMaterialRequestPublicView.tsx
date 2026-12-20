@@ -3,6 +3,7 @@
 import { FormEvent, Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
+import { MaterialRequestSheetHeader } from "@/components/repair-projects/purchases/MaterialRequestSheetHeader";
 import { RepairProjectPublicChrome } from "@/components/repair-projects/public/RepairProjectPublicChrome";
 import { RemcardApiError } from "@/lib/api-client";
 import {
@@ -211,6 +212,15 @@ export function RepairProjectMaterialRequestPublicView({ token }: Props) {
 
       <div className="rt-mr-public-grid">
         <section className="panel stack rt-mr-sheet" data-testid="rt-mr-sheet">
+          <MaterialRequestSheetHeader
+            sender={sheet.sender}
+            number={sheet.number}
+            documentDate={sheet.date}
+            projectName={sheet.projectName}
+            stageName={sheet.stageName}
+            fulfillment={sheet.fulfillment}
+            needDate={sheet.needDate}
+          />
           <h2>Что просил специалист</h2>
           <table className="rt-req-table">
             <tbody>

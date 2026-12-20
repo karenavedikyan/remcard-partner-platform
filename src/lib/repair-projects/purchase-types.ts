@@ -86,6 +86,7 @@ export type MaterialRequestReplyDto = {
 export type MaterialRequestDto = {
   id: string;
   number: string;
+  sender: MaterialRequestSender;
   status: MaterialRequestStatus;
   fulfillment: "delivery" | "pickup";
   needDate: string | null;
@@ -102,6 +103,11 @@ export type MaterialRequestDto = {
   linkRevoked: boolean;
 };
 
+export type MaterialRequestSender = {
+  name: string;
+  logoUrl: string | null;
+};
+
 export type MaterialRequestPublicSheetPosition = {
   key: string;
   group: string;
@@ -112,6 +118,7 @@ export type MaterialRequestPublicSheetPosition = {
 export type MaterialRequestPublicSheet = {
   number: string;
   date: string;
+  sender: MaterialRequestSender;
   projectName: string;
   stageName: string;
   workSummary: string;
