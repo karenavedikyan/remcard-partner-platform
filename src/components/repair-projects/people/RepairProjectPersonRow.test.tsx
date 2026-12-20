@@ -7,6 +7,7 @@ import "@/components/repair-projects/repair-projects.global.css";
 const person: RepairProjectPersonRow = {
   key: "exec-1",
   isMe: false,
+  isStaff: false,
   name: "Алексей Смирнов",
   roleLabel: "электрик",
   hasAccount: true,
@@ -53,7 +54,38 @@ const person: RepairProjectPersonRow = {
   ],
 };
 
+const staffIdle: RepairProjectPersonRow = {
+  key: "staff-idle",
+  isMe: false,
+  isStaff: true,
+  name: "Ирина Белова",
+  roleLabel: "менеджер по работе с клиентами",
+  hasAccount: true,
+  load: {
+    projects: 0,
+    stages: 0,
+    active: 0,
+    todo: 0,
+    done: 0,
+    tasks: 0,
+    left: 0,
+  },
+  items: [],
+};
+
 describe("RepairProjectPersonRowCard", () => {
+  it("renders staff without assignments with subtitle and Не начато", () => {
+    render(<RepairProjectPersonRowCard person={staffIdle} />);
+    const row = screen.getByTestId("rt-person");
+    expect(row.className).not.toContain("is-free");
+    expect(screen.getByText("Менеджер по работе с клиентами · ваш сотрудник")).toBeTruthy();
+    expect(screen.getByText("Не начато")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Открыть: Ирина/ })).toHaveAttribute(
+      "href",
+      "/projects/people/staff-idle",
+    );
+  });
+
   it("renders load and at most three now lines", () => {
     render(<RepairProjectPersonRowCard person={person} />);
     expect(screen.getByTestId("rt-person")).toBeTruthy();

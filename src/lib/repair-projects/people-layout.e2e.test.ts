@@ -38,9 +38,29 @@ const RT_CSS = readFileSync(
 );
 const GLOBALS_CSS = readFileSync(path.join(process.cwd(), "src/app/globals.css"), "utf8");
 
+const STAFF_IDLE: RepairProjectPersonRow = {
+  key: "staff-e2e",
+  isMe: false,
+  isStaff: true,
+  name: "Ирина Белова",
+  roleLabel: "менеджер по работе с клиентами",
+  hasAccount: true,
+  load: {
+    projects: 0,
+    stages: 0,
+    active: 0,
+    todo: 0,
+    done: 0,
+    tasks: 0,
+    left: 0,
+  },
+  items: [],
+};
+
 const PERSON: RepairProjectPersonRow = {
   key: "exec-e2e",
   isMe: false,
+  isStaff: false,
   name: "Андрей Ковалёв",
   roleLabel: "Отделочник",
   hasAccount: true,
@@ -123,10 +143,14 @@ describe("repair projects people layout", () => {
 
   const listBody = `<p class="rt-list-sub rt-pp-lead">Кто чем занят</p><div class="rt-pp-list" data-testid="rt-people">${renderToStaticMarkup(
     createElement(RepairProjectPersonRowCard, { person: PERSON }),
-  )}</div>`;
+  )}${renderToStaticMarkup(createElement(RepairProjectPersonRowCard, { person: STAFF_IDLE }))}</div>`;
 
   const detailBody = renderToStaticMarkup(
     createElement(RepairProjectPersonDetail, { person: PERSON }),
+  );
+
+  const staffDetailBody = renderToStaticMarkup(
+    createElement(RepairProjectPersonDetail, { person: STAFF_IDLE }),
   );
 
   for (const theme of ["light", "dark"] as const) {
@@ -163,6 +187,19 @@ describe("repair projects people layout", () => {
         await assertNoOverflow(page);
         expect(await page.getByTestId("rt-person-page").count()).toBe(1);
         expect(await page.getByTestId("rt-person-route").count()).toBe(2);
+        await page.close();
+      });
+
+      it(`staff idle person ${vp.label}px ${theme}`, async () => {
+        const file = writeFixture(
+          `people-staff-idle-${vp.label}-${theme}`,
+          buildHtml(staffDetailBody, theme),
+        );
+        const page = await browser.newPage({ viewport: { width: vp.width, height: 900 } });
+        await page.goto(`file://${file}`);
+        await assertNoOverflow(page);
+        expect(await page.getByTestId("rt-person-page").count()).toBe(1);
+        expect(await page.getByTestId("rt-person-route").count()).toBe(0);
         await page.close();
       });
     }

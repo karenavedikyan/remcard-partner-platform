@@ -9,6 +9,7 @@ import {
   personListSubtitle,
   personLoadBarQuantities,
   personNowStageLine,
+  personRowIsFree,
   personStatePill,
   stagesRu,
 } from "@/lib/repair-projects/people-logic";
@@ -20,7 +21,7 @@ type Props = {
 };
 
 export function RepairProjectPersonRowCard({ person }: Props) {
-  const free = !person.load.stages;
+  const free = personRowIsFree(person);
   const load = personLoadBarQuantities(person.load);
   const now = personActiveNowItems(person.items);
   const state = personStatePill(person.load);
