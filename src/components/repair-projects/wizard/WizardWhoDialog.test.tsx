@@ -98,6 +98,34 @@ describe("WizardWhoDialog", () => {
     expect(boxes[1]).not.toBeChecked();
   });
 
+  it("keeps link name when works Set identity changes during edit", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    const { rerender } = render(
+      <WizardWhoDialog
+        {...baseProps}
+        onSave={onSave}
+        works={works}
+        target={{ mode: "stage", stageId: "L1-7" }}
+      />,
+    );
+    await user.click(screen.getByTestId("rt-who-link"));
+    await user.type(screen.getByLabelText("Имя мастера"), "Сергей");
+    rerender(
+      <WizardWhoDialog
+        {...baseProps}
+        onSave={onSave}
+        works={new Set(works)}
+        target={{ mode: "stage", stageId: "L1-7" }}
+      />,
+    );
+    expect(screen.getByLabelText("Имя мастера")).toHaveValue("Сергей");
+    expect(screen.getByTestId("rt-who-link")).toBeChecked();
+    await user.click(screen.getByTestId("rt-wiz-who-save"));
+    const saved = onSave.mock.calls[0]?.[0] as Record<string, { kind: string; displayName?: string }>;
+    expect(saved?.w1).toEqual({ kind: "link", displayName: "Сергей" });
+  });
+
   it("saves sees to assigneeSees on submit", async () => {
     const user = userEvent.setup();
     const onSave = vi.fn();
