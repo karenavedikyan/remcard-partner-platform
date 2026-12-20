@@ -11,6 +11,7 @@ import {
 import { addDaysIso, offerPublicUrl } from "@/lib/repair-projects/offer-ui";
 import { offerTrimmed } from "@/lib/repair-projects/offer-null";
 import type { RepairProjectOfferSheet } from "@/lib/repair-projects/offer-types";
+import { RepairProjectKpBrand } from "@/components/repair-projects/RepairProjectKpBrand";
 import {
   daysRu,
   durationRange,
@@ -31,15 +32,6 @@ type Props = {
 
 function condUnit(c: { unit: "rub" | "pct"; off: boolean }): string {
   return c.unit === "pct" ? (c.off ? "% от стоимости" : "% к работам") : "₽";
-}
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return "?";
-  return parts
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? "")
-    .join("");
 }
 
 function formatDocDate(iso: string): string {
@@ -77,7 +69,6 @@ export function RepairProjectOfferSheetView({
   const docLabel = formatDocDate(sheet.documentDate);
   const token = sheet.publicToken;
   const linkLabel = token ? offerPublicUrl(token).replace(/^https:\/\//, "") : "remcard.ru/kp/…";
-  const showLogo = Boolean(sheet.logoUrl);
   const execLegal = offerTrimmed(sheet.execLegal);
   const execLine =
     execLegal !== "" ? `${execLegal}${sheet.inn ? `, ИНН ${sheet.inn}` : ""}` : "";
@@ -94,19 +85,7 @@ export function RepairProjectOfferSheetView({
   return (
     <article className="rt-kp" data-testid="rt-kp-sheet">
       <header className="rt-kp-head">
-        <span className="rt-kp-brand">
-          {showLogo ? (
-            <span className="rt-kp-logo is-file">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={sheet.logoUrl!} alt="" />
-            </span>
-          ) : (
-            <span className="rt-kp-logo">{initials(executorName)}</span>
-          )}
-          <span>
-            <strong>{executorName}</strong>
-          </span>
-        </span>
+        <RepairProjectKpBrand name={executorName} logoUrl={sheet.logoUrl} />
         <div className="rt-kp-meta">
           <b>Коммерческое предложение</b>
           <span>

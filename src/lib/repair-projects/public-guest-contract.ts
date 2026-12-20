@@ -100,6 +100,15 @@ export function assertPublicOfferGetResponse(
   assertPublicOfferSheet(body.sheet);
 }
 
+function assertMaterialRequestSender(sender: unknown): void {
+  if (!isRecord(sender)) throw new Error("material sheet.sender: not object");
+  assertRequiredKeys(sender, ["name", "logoUrl"], "material sheet.sender");
+  assertStringField(sender, "name", "material sheet.sender");
+  if (!("logoUrl" in sender) || (sender.logoUrl !== null && typeof sender.logoUrl !== "string")) {
+    throw new Error("material sheet.sender.logoUrl");
+  }
+}
+
 function assertMaterialPublicSheet(sheet: unknown): void {
   if (!isRecord(sheet)) throw new Error("material sheet: not object");
   assertRequiredKeys(
@@ -107,6 +116,7 @@ function assertMaterialPublicSheet(sheet: unknown): void {
     [
       "number",
       "date",
+      "sender",
       "projectName",
       "stageName",
       "workSummary",
@@ -117,6 +127,7 @@ function assertMaterialPublicSheet(sheet: unknown): void {
     ],
     "material sheet",
   );
+  assertMaterialRequestSender(sheet.sender);
   assertStringField(sheet, "number", "material sheet");
   assertStringField(sheet, "projectName", "material sheet");
   assertStringField(sheet, "fulfillment", "material sheet");
