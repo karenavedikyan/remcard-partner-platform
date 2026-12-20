@@ -154,8 +154,16 @@ export function WizardWhoDialog({
     dialogResetKey,
   );
 
+  const whoFormResetKeyRef = useRef<string | null>(null);
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      whoFormResetKeyRef.current = null;
+      return;
+    }
+    if (whoFormResetKeyRef.current === dialogResetKey) return;
+    whoFormResetKeyRef.current = dialogResetKey;
+
     const startRecipient = initialRecipient(target, here, assignees);
     setRecipient(startRecipient);
     setWhoErr(false);
@@ -178,7 +186,7 @@ export function WizardWhoDialog({
     } else {
       setChecked(new Set());
     }
-  }, [open, target, here, assignees, groups, personTarget]);
+  }, [open, dialogResetKey, target, here, assignees, groups, personTarget]);
 
   const title = (() => {
     if (!target) return "";

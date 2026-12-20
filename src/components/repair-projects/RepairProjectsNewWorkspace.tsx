@@ -464,6 +464,8 @@ export function RepairProjectsNewWorkspace(_props: Props) {
 
   const finishQuestions = () => {
     flushFocusedInput();
+    cancelWqAutoAdvance();
+    setWqAutoAfterPick(false);
     returnedToObjectFromPlan.current = false;
     if (!calc || !objReady(state.obj, calc.cities)) return;
     setState((s) => ({ ...s, step: 2, error: "" }));
