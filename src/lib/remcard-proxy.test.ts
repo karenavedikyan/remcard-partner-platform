@@ -1053,6 +1053,8 @@ describe("remcard proxy transport checks", () => {
     assert.equal(isAllowedProxyRoute("GET", "/api/pro/wallet/transactions"), true);
     assert.equal(isAllowedProxyRoute("GET", "/api/pro/wallet/settlements"), true);
     assert.equal(isAllowedProxyRoute("GET", "/api/pro/wallet/settlements/period"), true);
+    assert.equal(isAllowedProxyRoute("GET", "/api/pro/wallet/settlements/act"), true);
+    assert.equal(isAllowedProxyRoute("GET", "/api/pro/wallet/settlements/act/export"), true);
     assert.equal(isAllowedProxyRoute("GET", "/api/pro/r05/status"), true);
     assert.equal(isAllowedProxyRoute("GET", "/api/pro/wallet/agent-receivables/overview"), true);
     assert.equal(

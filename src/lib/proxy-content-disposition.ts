@@ -9,6 +9,9 @@ export function proxyPathForwardsContentDisposition(pathname: string, method: st
   if (upper === "GET" && pathname === "/api/pro/repair-projects/rates/export") {
     return true;
   }
+  if (upper === "GET" && pathname === "/api/pro/wallet/settlements/act/export") {
+    return true;
+  }
   if (upper === "GET" && pathname === "/api/pro/repair-projects/rates/template") {
     return true;
   }
