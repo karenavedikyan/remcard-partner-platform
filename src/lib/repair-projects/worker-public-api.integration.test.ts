@@ -43,6 +43,7 @@ describe("fetchPublicWorkerRepairProject integration", () => {
     };
     const { progress: _, ...project } = fixture.sheet.project;
     remcardFetch.mockResolvedValue({
+      viewer: null,
       sheet: { ...fixture.sheet, project },
     });
     await expect(fetchPublicWorkerRepairProject("demo-token")).rejects.toThrow();
@@ -53,6 +54,7 @@ describe("fetchPublicWorkerRepairProject integration", () => {
       sheet: Record<string, unknown>;
     };
     remcardFetch.mockResolvedValue({
+      viewer: null,
       sheet: { ...fixture.sheet, phase: "work" },
     });
     await expect(fetchPublicWorkerRepairProject("demo-token")).resolves.toBeTruthy();

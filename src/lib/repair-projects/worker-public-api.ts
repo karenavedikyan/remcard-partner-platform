@@ -11,6 +11,7 @@ import type {
   PostPublicWorkerPhotoResponse,
   PostPublicWorkerReadyBody,
   PostPublicWorkerReadyResponse,
+  PostWorkerLinkClaimResponse,
   PublicWorkerRepairProjectResponse,
 } from "@/lib/repair-projects/worker-types";
 
@@ -92,4 +93,13 @@ export async function postPublicWorkerRepairProjectReady(
     method: "POST",
     body,
   });
+}
+
+export async function postProRepairProjectWorkerLinkClaim(
+  token: string,
+): Promise<PostWorkerLinkClaimResponse> {
+  return remcardFetch<PostWorkerLinkClaimResponse>(
+    "/api/pro/repair-projects/worker-link/claim",
+    { method: "POST", body: { token } },
+  );
 }

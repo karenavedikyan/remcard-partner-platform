@@ -65,10 +65,22 @@ export type PublicWorkerSheet = {
   };
 };
 
+export type PublicWorkerViewer = {
+  displayName: string;
+  canClaim: boolean;
+  claimed: boolean;
+};
+
 /** GET /api/public/repair-projects/worker/:token */
 export type PublicWorkerRepairProjectResponse = {
   sheet: PublicWorkerSheet;
+  viewer: PublicWorkerViewer | null;
 };
+
+/** POST /api/pro/repair-projects/worker-link/claim */
+export type PostWorkerLinkClaimBody = { token: string };
+
+export type PostWorkerLinkClaimResponse = { ok: true; projectId: string };
 
 export type PatchPublicWorkerTaskBody = { done: boolean };
 
