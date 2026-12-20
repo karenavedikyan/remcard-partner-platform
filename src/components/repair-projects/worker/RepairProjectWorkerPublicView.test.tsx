@@ -183,4 +183,34 @@ describe("RepairProjectWorkerPublicView", () => {
     expect(children?.[0]?.getAttribute("data-testid")).toBe("mw-cust");
     expect(children?.[1]?.getAttribute("data-testid")).toBe("mw-sum");
   });
+
+  it("shows project address in summary under stage line", async () => {
+    const base = loadFixture(workFixturePath);
+    base.sheet.opened = { customer: null, amount: null };
+    fetchPublicWorkerRepairProject.mockResolvedValue(base);
+    render(<RepairProjectWorkerPublicView token="tok" />);
+    await waitFor(() => expect(screen.getByTestId("pj-summary")).toBeInTheDocument());
+    const addr = screen.getByTestId("mw-addr");
+    expect(addr).toHaveTextContent("Адрес: Краснодар, ЖК «Аврора», корп. 2, кв. 64");
+    expect(screen.queryByTestId("mw-open")).not.toBeInTheDocument();
+  });
+
+  it("hides address line in summary when project.address is null", async () => {
+    const base = loadFixture(workFixturePath);
+    base.sheet.project = {
+      ...(base.sheet.project as Record<string, unknown>),
+      address: null,
+    };
+    fetchPublicWorkerRepairProject.mockResolvedValue(base);
+    render(<RepairProjectWorkerPublicView token="tok" />);
+    await waitFor(() => expect(screen.getByTestId("pj-summary")).toBeInTheDocument());
+    expect(screen.queryByTestId("mw-addr")).not.toBeInTheDocument();
+  });
+
+  it("does not show address on wait state", async () => {
+    fetchPublicWorkerRepairProject.mockResolvedValue(loadFixture(waitFixturePath));
+    render(<RepairProjectWorkerPublicView token="tok" />);
+    await waitFor(() => expect(screen.getByTestId("mw-wait")).toBeInTheDocument());
+    expect(screen.queryByTestId("mw-addr")).not.toBeInTheDocument();
+  });
 });

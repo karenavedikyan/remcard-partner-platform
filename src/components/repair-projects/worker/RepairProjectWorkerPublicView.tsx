@@ -66,6 +66,36 @@ export function WorkerWaitCard({ leadName }: { leadName: string }) {
   );
 }
 
+export function WorkerSummaryHero({
+  sheet,
+  percent,
+}: {
+  sheet: PublicWorkerSheet;
+  percent: number;
+}) {
+  return (
+    <div className="pj-hero">
+      <div>
+        <h2>{workerHeroTitle(sheet)}</h2>
+        <small>{workerProjectStageLine(sheet)}</small>
+        {sheet.project?.address ? (
+          <small className="mw-addr" data-testid="mw-addr">
+            Адрес: {sheet.project.address}
+          </small>
+        ) : null}
+      </div>
+      <div
+        className="pj-ring"
+        style={{ "--p": percent } as CSSProperties}
+        role="img"
+        aria-label={`Готово ${percent} %`}
+      >
+        <span>{percent}%</span>
+      </div>
+    </div>
+  );
+}
+
 export function WorkerOpenedCard({ opened }: { opened: PublicWorkerSheetOpened }) {
   return (
     <section className="pj-card" data-testid="mw-open">
@@ -311,20 +341,7 @@ export function RepairProjectWorkerPublicView({ token }: Props) {
       ) : null}
 
       <section className="pj-card" data-testid="pj-summary">
-        <div className="pj-hero">
-          <div>
-            <h2>{workerHeroTitle(sheet)}</h2>
-            <small>{workerProjectStageLine(sheet)}</small>
-          </div>
-          <div
-            className="pj-ring"
-            style={{ "--p": percent } as CSSProperties}
-            role="img"
-            aria-label={`Готово ${percent} %`}
-          >
-            <span>{percent}%</span>
-          </div>
-        </div>
+        <WorkerSummaryHero sheet={sheet} percent={percent} />
         <div className="pj-kpis">
           <div>
             <small>Сделано</small>

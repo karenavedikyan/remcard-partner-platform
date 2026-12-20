@@ -15,9 +15,18 @@ import {
 } from "@/components/repair-projects/worker/WorkerPublicNoticeCard";
 import {
   WorkerOpenedCard,
+  WorkerSummaryHero,
   WorkerWaitCard,
   WORKER_PUBLIC_FOOT,
 } from "@/components/repair-projects/worker/RepairProjectWorkerPublicView";
+import type { PublicWorkerSheet } from "@/lib/repair-projects/worker-types";
+
+const workSummarySheet = JSON.parse(
+  readFileSync(
+    path.join(import.meta.dirname, "fixtures/worker-sheet.snapshot.json"),
+    "utf8",
+  ),
+).sheet as PublicWorkerSheet;
 
 const VIEWPORTS = [
   { width: 390, label: "390" },
@@ -75,12 +84,21 @@ ${renderToStaticMarkup(
 )}
 <section class="pj-card" data-testid="pj-summary"><div class="pj-hero"><h2>Тест</h2></div></section>`;
 
+const workSummaryAddressBody = `<div class="pj-head"><h1>Мои задачи</h1><p class="muted">intro</p></div>
+<section class="pj-card" data-testid="pj-summary">${renderToStaticMarkup(
+  createElement(WorkerSummaryHero, { sheet: workSummarySheet, percent: 40 }),
+)}</section>
+<section class="pj-card" data-testid="mw-tasks"><h2>Задачи</h2></section>`;
+
 const workOpenedBody = `<div class="pj-head"><h1>Мои задачи</h1><p class="muted">intro</p></div>
 <section class="pj-card" data-testid="pj-summary"><div class="pj-hero"><h2>Тест</h2></div></section>
 ${renderToStaticMarkup(
   createElement(WorkerOpenedCard, {
     opened: {
-      customer: { title: "Семён Рогов", phone: "79182001122" },
+      customer: {
+        title: "Семён Рогов",
+        phone: "79182001122",
+      },
       amount: { assigned: 58000, by: "Игорь Волков" },
     },
   }),
@@ -147,6 +165,25 @@ describe("repair projects worker public layout", () => {
         await page.setViewportSize({ width: vp.width, height: 900 });
         await page.goto(`file://${file}`);
         expect(await page.getByTestId("mw-claim-err").count()).toBe(1);
+        await assertNoHorizontalScroll(page);
+        await page.close();
+      });
+
+      it(`work summary address ${vp.label}px ${theme}`, async () => {
+        const file = writeFixture(`addr-${theme}-${vp.label}`, buildHtml(workSummaryAddressBody, theme));
+        const page = await browser.newPage();
+        await page.setViewportSize({ width: vp.width, height: 900 });
+        await page.goto(`file://${file}`);
+        expect(await page.getByTestId("pj-summary").count()).toBe(1);
+        expect(await page.getByTestId("mw-addr").count()).toBe(1);
+        expect(await page.getByText(/Адрес: Краснодар, ЖК «Аврора»/).count()).toBe(1);
+        const stage = await page.locator('[data-testid="pj-summary"] .pj-hero > div > small').first();
+        const addr = page.getByTestId("mw-addr");
+        const stageBox = await stage.boundingBox();
+        const addrBox = await addr.boundingBox();
+        expect(stageBox).toBeTruthy();
+        expect(addrBox).toBeTruthy();
+        expect((stageBox!.y ?? 0) + (stageBox!.height ?? 0)).toBeLessThanOrEqual((addrBox!.y ?? 0) + 2);
         await assertNoHorizontalScroll(page);
         await page.close();
       });
