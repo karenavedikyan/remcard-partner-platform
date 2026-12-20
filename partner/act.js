@@ -12,7 +12,6 @@
   var data = null;
   try { var h = (LOC.hash || "").replace(/^#/, ""); if (h) data = JSON.parse(decodeURIComponent(escape(atob(h)))); } catch (e) { data = null; }
   if (!data || !data.acts) data = demo;
-  var BLANK = "____________________";
   var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var fmt = new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   var money = function (k) { return fmt.format(k / 100); };
@@ -25,8 +24,8 @@
   };
   var saldo = function (v) { return sums(v > 0 ? v : 0, v < 0 ? -v : 0, true); };
   function page(a) {
-    var our = a.our.name || BLANK, partner = a.partner.name;
-    var party = function (label, p, name) { return '<div class="act-party"><small>' + label + "</small><b>" + esc(name) + "</b>" + (req(p) ? "<span>" + esc(req(p)) + "</span>" : "") + "</div>"; };
+    var our = a.our.name || "Сторона 1", partner = a.partner.name;
+    var party = function (label, p, name) { return '<div class="act-party"><small>' + label + "</small>" + (p.name ? "<b>" + esc(name) + "</b>" : "") + (req(p) ? "<span>" + esc(req(p)) + "</span>" : "") + "</div>"; };
     var sign = function (name) { return "<div><b>От " + esc(name) + '</b><div class="ln"><i>подпись</i><i>фамилия, инициалы</i></div><p class="mp">М. П.</p></div>'; };
     return '<article class="page" data-testid="act-page">' +
       '<header class="act-top"><div><h1>Акт сверки взаимных расчётов</h1><p data-testid="act-period">за период ' + esc(data.period) + '</p></div><span class="act-mark">RemCard</span></header>' +
@@ -47,7 +46,7 @@
   }
   var $acts = document.getElementById("acts");
   var blank = data.acts.some(function (a) { return !a.our.name; });
-  $acts.innerHTML = (blank ? '<p class="warn" data-pdf-skip data-testid="act-warn">Ваши реквизиты не заполнены, поэтому название вашей стороны в акте пустое. Заполните «Реквизиты» в кабинете или впишите название от руки.</p>' : "") + data.acts.map(page).join("");
+  $acts.innerHTML = (blank ? '<p class="warn" data-pdf-skip data-testid="act-warn">Ваши реквизиты не внесены, поэтому в акте их нет. Внесите их в разделе «Реквизиты» кошелька, и они появятся в акте.</p>' : "") + data.acts.map(page).join("");
   document.title = (data.file || "Акт сверки") + " · RemCard";
   window.rcDocPdf.target = function () { return { name: data.file || "Акт сверки" }; };
   document.getElementById("pdf").addEventListener("click", function () { var b = this, t = b.textContent; b.disabled = true; b.textContent = "Готовим PDF…"; window.rcDocPdf.run().then(function () { b.disabled = false; b.textContent = t; }); });
