@@ -27,6 +27,9 @@ describe("proxyPathForwardsContentDisposition", () => {
     expect(proxyPathForwardsContentDisposition("/api/pro/wallet/settlements/export", "POST")).toBe(
       false,
     );
+    expect(
+      proxyPathForwardsContentDisposition("/api/pro/wallet/settlements/act/export", "GET"),
+    ).toBe(true);
     expect(proxyPathForwardsContentDisposition("/api/auth/me", "GET")).toBe(false);
   });
 });

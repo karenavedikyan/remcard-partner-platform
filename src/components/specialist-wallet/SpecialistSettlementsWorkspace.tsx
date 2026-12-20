@@ -38,6 +38,7 @@ import {
   type ReconciliationPeriod,
   type SettlementPeriodResponse,
 } from "@/lib/specialist-settlements/period";
+import { SettlementActDocOverlay } from "@/components/specialist-wallet/SettlementActDocOverlay";
 import { SettlementOneCSummary } from "@/components/specialist-wallet/SettlementOneCSummary";
 import { SettlementPeriodReconciliation } from "@/components/specialist-wallet/SettlementPeriodReconciliation";
 import {
@@ -298,6 +299,7 @@ export function SpecialistSettlementsWorkspace({
     counterpartyId: string;
     counterpartyName: string;
   } | null>(null);
+  const [settlementActOpen, setSettlementActOpen] = useState(false);
   const [periodData, setPeriodData] = useState<SettlementPeriodResponse | null>(null);
   const [periodLoading, setPeriodLoading] = useState(false);
   const [periodLoadError, setPeriodLoadError] = useState("");
@@ -368,6 +370,7 @@ export function SpecialistSettlementsWorkspace({
     setExportError("");
     setReconciliationPartner(null);
     setReconciliationPeriod(reconciliationDefaults());
+    setSettlementActOpen(false);
     setPeriodData(null);
     setPeriodLoadError("");
     if (!previewData) {
@@ -841,6 +844,7 @@ export function SpecialistSettlementsWorkspace({
               onClick={() => {
                 setReconciliationPartner(null);
                 setReconciliationPeriod(reconciliationDefaults());
+    setSettlementActOpen(false);
                 setPage(1);
                 setScreen("reconciliation");
               }}
@@ -873,6 +877,7 @@ export function SpecialistSettlementsWorkspace({
             onClick={() => {
               setReconciliationPartner(null);
               setReconciliationPeriod(reconciliationDefaults());
+    setSettlementActOpen(false);
               setPage(1);
               setScreen("reconciliation");
             }}
@@ -1063,6 +1068,23 @@ export function SpecialistSettlementsWorkspace({
             loading={periodLoading}
             loadError={periodLoadError}
             obligationsIndex={obligationsIndex}
+            headerActions={
+              reconciliationPartner &&
+              !validateReconciliationPeriod(
+                reconciliationPeriod.from,
+                reconciliationPeriod.to,
+              ) ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  data-testid="settlement-act-open"
+                  title="Акт сверки взаимных расчётов для подписи: лист А4, PDF"
+                  onClick={() => setSettlementActOpen(true)}
+                >
+                  Акт сверки
+                </Button>
+              ) : null
+            }
             afterBalance={
               oneCSummary ? (
                 <SettlementOneCSummary
@@ -1087,6 +1109,16 @@ export function SpecialistSettlementsWorkspace({
       {screen !== "overview" && screen !== "reconciliation"
         ? renderLedgerPagination()
         : null}
+
+      {settlementActOpen && reconciliationPartner ? (
+        <SettlementActDocOverlay
+          counterpartyId={reconciliationPartner.counterpartyId}
+          counterpartyName={reconciliationPartner.counterpartyName}
+          from={reconciliationPeriod.from}
+          to={reconciliationPeriod.to}
+          onClose={() => setSettlementActOpen(false)}
+        />
+      ) : null}
 
       {payoutTarget ? (
         <PayoutRecordModal

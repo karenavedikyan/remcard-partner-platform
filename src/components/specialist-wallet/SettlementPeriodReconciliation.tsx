@@ -55,6 +55,7 @@ type Props = {
   obligationsIndex: Map<string, LedgerRowRef>;
   afterBalance?: ReactNode;
   afterEvents?: ReactNode;
+  headerActions?: ReactNode;
 };
 
 function buildDirectionRows(
@@ -101,6 +102,7 @@ export function SettlementPeriodReconciliation({
   obligationsIndex,
   afterBalance = null,
   afterEvents = null,
+  headerActions = null,
 }: Props) {
   const periodError = validateReconciliationPeriod(period.from, period.to);
   const showPayable = !incomingOnly;
@@ -147,6 +149,9 @@ export function SettlementPeriodReconciliation({
             </p>
           ) : null}
         </div>
+        {headerActions ? (
+          <div className={recStyles.recHeadActions}>{headerActions}</div>
+        ) : null}
       </header>
 
       <div className={recStyles.recPeriod}>
