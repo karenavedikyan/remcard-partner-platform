@@ -54,3 +54,4 @@ a.pj-btn{text-decoration:none}
 .mw-check input{width:22px;height:22px;accent-color:var(--accent)}
 .mw-main{display:grid;gap:2px}
 .mw-task:has(input:checked) b{text-decoration:line-through;color:var(--muted)}
+.mw-addr{display:block}
