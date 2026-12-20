@@ -10,6 +10,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium, type Browser } from "playwright";
 import {
+  WorkerCabClaimCard,
+  WorkerMovedClaimCard,
+} from "@/components/repair-projects/worker/WorkerPublicNoticeCard";
+import {
   WorkerOpenedCard,
   WorkerWaitCard,
   WORKER_PUBLIC_FOOT,
@@ -46,6 +50,31 @@ const waitBody = `<div class="pj-head"><h1>Мои задачи</h1></div>${rende
   createElement(WorkerWaitCard, { leadName: "Игорь Волков" }),
 )}`;
 
+const cabBody = `<div class="pj-head"><h1>Мои задачи</h1><p class="muted">intro</p></div>
+${renderToStaticMarkup(
+  createElement(WorkerCabClaimCard, {
+    displayName: "Сергей Власов",
+    busy: false,
+    error: "",
+    onClaim: () => {},
+  }),
+)}
+<section class="pj-card" data-testid="pj-summary"><div class="pj-hero"><h2>Тест</h2></div></section>`;
+
+const movedBody = `<div class="pj-head"><h1>Мои задачи</h1></div>
+${renderToStaticMarkup(createElement(WorkerMovedClaimCard, { onStay: () => {} }))}`;
+
+const cabErrorBody = `<div class="pj-head"><h1>Мои задачи</h1></div>
+${renderToStaticMarkup(
+  createElement(WorkerCabClaimCard, {
+    displayName: "Сергей Власов",
+    busy: false,
+    error: "Ссылка уже привязана другому исполнителю",
+    onClaim: () => {},
+  }),
+)}
+<section class="pj-card" data-testid="pj-summary"><div class="pj-hero"><h2>Тест</h2></div></section>`;
+
 const workOpenedBody = `<div class="pj-head"><h1>Мои задачи</h1><p class="muted">intro</p></div>
 <section class="pj-card" data-testid="pj-summary"><div class="pj-hero"><h2>Тест</h2></div></section>
 ${renderToStaticMarkup(
@@ -58,9 +87,14 @@ ${renderToStaticMarkup(
 )}
 <section class="pj-card" data-testid="mw-tasks"><h2>Задачи</h2></section>`;
 
-async function assertNoOverlap(page: import("playwright").Page, testId: string) {
-  const boxes = await page.locator(`[data-testid="${testId}"]`).boundingBox();
-  expect(boxes).toBeTruthy();
+async function assertNoHorizontalScroll(page: import("playwright").Page) {
+  const metrics = await page.evaluate(() => ({
+    doc: document.documentElement.scrollWidth,
+    inner: window.innerWidth,
+    delta: document.documentElement.scrollWidth - window.innerWidth,
+  }));
+  expect(metrics.delta).toBe(0);
+  return metrics;
 }
 
 describe("repair projects worker public layout", () => {
@@ -82,12 +116,38 @@ describe("repair projects worker public layout", () => {
         await page.setViewportSize({ width: vp.width, height: 900 });
         await page.goto(`file://${file}`);
         expect(await page.getByTestId("mw-wait").count()).toBe(1);
-        await assertNoOverlap(page, "mw-wait");
-        const metrics = await page.evaluate(() => ({
-          doc: document.documentElement.scrollWidth,
-          inner: window.innerWidth,
-        }));
-        expect(metrics.doc).toBeLessThanOrEqual(metrics.inner + 2);
+        await assertNoHorizontalScroll(page);
+        await page.close();
+      });
+
+      it(`cab claim ${vp.label}px ${theme}`, async () => {
+        const file = writeFixture(`cab-${theme}-${vp.label}`, buildHtml(cabBody, theme));
+        const page = await browser.newPage();
+        await page.setViewportSize({ width: vp.width, height: 900 });
+        await page.goto(`file://${file}`);
+        expect(await page.getByTestId("mw-cab").count()).toBe(1);
+        const metrics = await assertNoHorizontalScroll(page);
+        expect(metrics.delta).toBe(0);
+        await page.close();
+      });
+
+      it(`moved claim ${vp.label}px ${theme}`, async () => {
+        const file = writeFixture(`moved-${theme}-${vp.label}`, buildHtml(movedBody, theme));
+        const page = await browser.newPage();
+        await page.setViewportSize({ width: vp.width, height: 900 });
+        await page.goto(`file://${file}`);
+        expect(await page.getByTestId("mw-moved").count()).toBe(1);
+        await assertNoHorizontalScroll(page);
+        await page.close();
+      });
+
+      it(`claim error ${vp.label}px ${theme}`, async () => {
+        const file = writeFixture(`cab-err-${theme}-${vp.label}`, buildHtml(cabErrorBody, theme));
+        const page = await browser.newPage();
+        await page.setViewportSize({ width: vp.width, height: 900 });
+        await page.goto(`file://${file}`);
+        expect(await page.getByTestId("mw-claim-err").count()).toBe(1);
+        await assertNoHorizontalScroll(page);
         await page.close();
       });
 
@@ -99,11 +159,7 @@ describe("repair projects worker public layout", () => {
         expect(await page.getByTestId("mw-open").count()).toBe(1);
         expect(await page.getByTestId("mw-cust").count()).toBe(1);
         expect(await page.getByTestId("mw-sum").count()).toBe(1);
-        const metrics = await page.evaluate(() => ({
-          doc: document.documentElement.scrollWidth,
-          inner: window.innerWidth,
-        }));
-        expect(metrics.doc).toBeLessThanOrEqual(metrics.inner + 2);
+        await assertNoHorizontalScroll(page);
         const custBox = await page.getByTestId("mw-cust").boundingBox();
         const sumBox = await page.getByTestId("mw-sum").boundingBox();
         expect(custBox).toBeTruthy();

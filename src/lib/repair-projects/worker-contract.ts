@@ -1,4 +1,4 @@
-import type { PublicWorkerSheet } from "@/lib/repair-projects/worker-types";
+import type { PublicWorkerSheet, PublicWorkerViewer } from "@/lib/repair-projects/worker-types";
 import {
   assertBooleanField,
   assertNumberField,
@@ -111,11 +111,22 @@ export function assertPublicWorkerSheet(body: unknown): asserts body is PublicWo
   assertNumberField(body.progress, "percent", "worker sheet.progress");
 }
 
+export function assertPublicWorkerViewer(value: unknown): asserts value is PublicWorkerViewer | null {
+  if (value === null) return;
+  if (!isRecord(value)) throw new Error("worker viewer: not object");
+  assertRequiredKeys(value, ["displayName", "canClaim", "claimed"], "worker viewer");
+  assertStringField(value, "displayName", "worker viewer");
+  assertBooleanField(value, "canClaim", "worker viewer");
+  assertBooleanField(value, "claimed", "worker viewer");
+}
+
 export function assertPublicWorkerGetResponse(
   body: unknown,
-): asserts body is { sheet: PublicWorkerSheet } {
+): asserts body is { sheet: PublicWorkerSheet; viewer: PublicWorkerViewer | null } {
   if (!isRecord(body) || !("sheet" in body)) throw new Error("worker GET: missing sheet");
+  if (!("viewer" in body)) throw new Error("worker GET: missing viewer");
   assertPublicWorkerSheet(body.sheet);
+  assertPublicWorkerViewer(body.viewer);
 }
 
 export function assertWorkerLinkResponse(body: unknown): asserts body is {

@@ -23,16 +23,22 @@ describe("worker-contract", () => {
     expect(() => assertPublicWorkerGetResponse(fixture)).not.toThrow();
   });
 
+  it("rejects GET without viewer", () => {
+    const fixture = JSON.parse(readFileSync(snapshotPath, "utf8"));
+    expect(() => assertPublicWorkerGetResponse({ sheet: fixture.sheet })).toThrow(/viewer/);
+  });
+
   it("rejects incomplete sheet and legacy photos array", () => {
-    expect(() => assertPublicWorkerGetResponse({ sheet: { phase: "work" } })).toThrow();
+    expect(() => assertPublicWorkerGetResponse({ sheet: { phase: "work" }, viewer: null })).toThrow();
     const fixture = JSON.parse(readFileSync(snapshotPath, "utf8")) as {
       sheet: Record<string, unknown>;
     };
     expect(() =>
-      assertPublicWorkerGetResponse({ sheet: { ...fixture.sheet, photos: [] } }),
+      assertPublicWorkerGetResponse({ viewer: null, sheet: { ...fixture.sheet, photos: [] } }),
     ).toThrow();
     expect(() =>
       assertPublicWorkerGetResponse({
+        viewer: null,
         sheet: { ...(fixture.sheet as Record<string, unknown>), futureFlag: true },
       }),
     ).not.toThrow();

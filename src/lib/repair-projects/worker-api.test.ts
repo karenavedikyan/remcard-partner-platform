@@ -9,6 +9,7 @@ import {
 import {
   fetchPublicWorkerRepairProject,
   patchPublicWorkerRepairProjectTask,
+  postProRepairProjectWorkerLinkClaim,
   postPublicWorkerRepairProjectComment,
   postPublicWorkerRepairProjectReady,
 } from "@/lib/repair-projects/worker-public-api";
@@ -61,6 +62,16 @@ describe("repair-projects worker API paths", () => {
     expect(remcardFetch).toHaveBeenCalledWith("/api/public/repair-projects/worker/tok/ready", {
       method: "POST",
       body: { comment: "Готово" },
+    });
+
+  });
+
+  it("posts worker-link claim with token body", async () => {
+    remcardFetch.mockResolvedValue({ ok: true, projectId: "pr-1" });
+    await postProRepairProjectWorkerLinkClaim("tok");
+    expect(remcardFetch).toHaveBeenCalledWith("/api/pro/repair-projects/worker-link/claim", {
+      method: "POST",
+      body: { token: "tok" },
     });
   });
 

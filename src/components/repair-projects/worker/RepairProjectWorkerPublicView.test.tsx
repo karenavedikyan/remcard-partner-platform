@@ -1,13 +1,17 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { RemcardApiError } from "@/lib/api-client";
 import { RepairProjectWorkerPublicView } from "@/components/repair-projects/worker/RepairProjectWorkerPublicView";
 
 const fetchPublicWorkerRepairProject = vi.fn();
+const postProRepairProjectWorkerLinkClaim = vi.fn();
 
 vi.mock("@/lib/repair-projects/worker-public-api", () => ({
   fetchPublicWorkerRepairProject: (...args: unknown[]) => fetchPublicWorkerRepairProject(...args),
+  postProRepairProjectWorkerLinkClaim: (...args: unknown[]) =>
+    postProRepairProjectWorkerLinkClaim(...args),
   patchPublicWorkerRepairProjectTask: vi.fn(),
   postPublicWorkerRepairProjectComment: vi.fn(),
   postPublicWorkerRepairProjectPhoto: vi.fn(),
@@ -26,12 +30,15 @@ const waitFixturePath = path.join(
 function loadFixture(file: string) {
   return JSON.parse(readFileSync(file, "utf8")) as {
     sheet: Record<string, unknown>;
+    viewer: unknown;
   };
 }
 
 describe("RepairProjectWorkerPublicView", () => {
   beforeEach(() => {
     fetchPublicWorkerRepairProject.mockReset();
+    postProRepairProjectWorkerLinkClaim.mockReset();
+    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   });
 
   it("shows wait card before project exists", async () => {
@@ -52,6 +59,74 @@ describe("RepairProjectWorkerPublicView", () => {
     await waitFor(() => expect(screen.getByTestId("pj-summary")).toBeInTheDocument());
     expect(screen.queryByTestId("mw-open")).not.toBeInTheDocument();
     expect(screen.getByTestId("mw-tasks")).toBeInTheDocument();
+    expect(screen.queryByTestId("mw-cab")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("mw-moved")).not.toBeInTheDocument();
+  });
+
+  it("shows cab card when viewer can claim", async () => {
+    const base = loadFixture(workFixturePath);
+    base.viewer = { displayName: "Сергей Власов", canClaim: true, claimed: false };
+    fetchPublicWorkerRepairProject.mockResolvedValue(base);
+    render(<RepairProjectWorkerPublicView token="tok" />);
+    await waitFor(() => expect(screen.getByTestId("mw-cab")).toBeInTheDocument());
+    expect(screen.getByText(/Вы вошли в RemCard PROF: Сергей Власов/)).toBeInTheDocument();
+    expect(screen.getByTestId("pj-summary")).toBeInTheDocument();
+  });
+
+  it("shows moved-only screen when viewer already claimed", async () => {
+    const base = loadFixture(workFixturePath);
+    base.viewer = { displayName: "Сергей Власов", canClaim: false, claimed: true };
+    fetchPublicWorkerRepairProject.mockResolvedValue(base);
+    render(<RepairProjectWorkerPublicView token="tok" />);
+    await waitFor(() => expect(screen.getByTestId("mw-moved")).toBeInTheDocument());
+    expect(screen.getByText(/Задачи перенесены в ваш кабинет/)).toBeInTheDocument();
+    expect(screen.getByTestId("mw-open-cab")).toHaveAttribute("href", "/projects/tasks");
+    expect(screen.queryByTestId("pj-summary")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("mw-tasks")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("mw-stay"));
+    await waitFor(() => expect(screen.getByTestId("pj-summary")).toBeInTheDocument());
+    expect(screen.getByTestId("mw-tasks")).toBeInTheDocument();
+    expect(screen.queryByTestId("mw-moved")).not.toBeInTheDocument();
+  });
+
+  it("claims link and shows moved card on success", async () => {
+    const base = loadFixture(workFixturePath);
+    base.viewer = { displayName: "Сергей Власов", canClaim: true, claimed: false };
+    const claimed = {
+      ...base,
+      viewer: { displayName: "Сергей Власов", canClaim: false, claimed: true },
+    };
+    fetchPublicWorkerRepairProject.mockResolvedValueOnce(base).mockResolvedValueOnce(claimed);
+    postProRepairProjectWorkerLinkClaim.mockResolvedValue({ ok: true, projectId: "pr-1" });
+    render(<RepairProjectWorkerPublicView token="tok" />);
+    await waitFor(() => expect(screen.getByTestId("mw-to-cab")).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId("mw-to-cab"));
+    await waitFor(() => expect(screen.getByTestId("mw-moved")).toBeInTheDocument());
+    expect(screen.queryByTestId("pj-summary")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("mw-tasks")).not.toBeInTheDocument();
+    expect(postProRepairProjectWorkerLinkClaim).toHaveBeenCalledWith("tok");
+    expect(fetchPublicWorkerRepairProject).toHaveBeenCalledTimes(2);
+    expect(fetchPublicWorkerRepairProject).toHaveBeenNthCalledWith(1, "tok");
+    expect(fetchPublicWorkerRepairProject).toHaveBeenNthCalledWith(2, "tok");
+  });
+
+  it("shows claim 409 error and re-enables button", async () => {
+    const base = loadFixture(workFixturePath);
+    base.viewer = { displayName: "Сергей Власов", canClaim: true, claimed: false };
+    fetchPublicWorkerRepairProject.mockResolvedValue(base);
+    postProRepairProjectWorkerLinkClaim.mockRejectedValue(
+      new RemcardApiError(409, "Ссылка уже привязана другому исполнителю", {
+        errorCode: "repair_worker_link_claimed",
+      }),
+    );
+    render(<RepairProjectWorkerPublicView token="tok" />);
+    await waitFor(() => expect(screen.getByTestId("mw-to-cab")).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId("mw-to-cab"));
+    await waitFor(() =>
+      expect(screen.getByText("Ссылка уже привязана другому исполнителю")).toBeInTheDocument(),
+    );
+    expect(screen.getByTestId("mw-to-cab")).not.toBeDisabled();
+    expect(fetchPublicWorkerRepairProject).toHaveBeenCalledTimes(1);
   });
 
   it("shows customer row when opened.customer is set", async () => {

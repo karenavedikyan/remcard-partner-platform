@@ -21,9 +21,13 @@ describe("public guest API contracts (soft keys)", () => {
   });
 
   it("allows extra top-level sheet keys on worker GET", () => {
-    const body = load("worker-sheet.snapshot.json") as { sheet: Record<string, unknown> };
+    const body = load("worker-sheet.snapshot.json") as {
+      sheet: Record<string, unknown>;
+      viewer: unknown;
+    };
     expect(() =>
       assertPublicWorkerGetResponse({
+        viewer: body.viewer ?? null,
         sheet: { ...body.sheet, telemetryVersion: 2 },
       }),
     ).not.toThrow();
@@ -35,7 +39,7 @@ describe("public guest API contracts (soft keys)", () => {
     };
     const { progress: _, ...project } = body.sheet.project;
     expect(() =>
-      assertPublicWorkerGetResponse({ sheet: { ...body.sheet, project } }),
+      assertPublicWorkerGetResponse({ viewer: null, sheet: { ...body.sheet, project } }),
     ).toThrow(/project\.progress|missing progress/);
   });
 

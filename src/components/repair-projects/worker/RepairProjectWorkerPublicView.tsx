@@ -21,12 +21,18 @@ import {
 } from "@/lib/repair-projects/worker-public-logic";
 import type { PublicWorkerSheet, PublicWorkerSheetOpened } from "@/lib/repair-projects/worker-types";
 import {
+  WorkerCabClaimCard,
+  WorkerMovedClaimCard,
+} from "@/components/repair-projects/worker/WorkerPublicNoticeCard";
+import {
   fetchPublicWorkerRepairProject,
   patchPublicWorkerRepairProjectTask,
+  postProRepairProjectWorkerLinkClaim,
   postPublicWorkerRepairProjectComment,
   postPublicWorkerRepairProjectPhoto,
   postPublicWorkerRepairProjectReady,
 } from "@/lib/repair-projects/worker-public-api";
+import type { PublicWorkerViewer } from "@/lib/repair-projects/worker-types";
 import "@/components/repair-projects/repair-projects.global.css";
 
 type Props = { token: string };
@@ -41,7 +47,7 @@ type ViewState =
   | { kind: "loading" }
   | { kind: "revoked" }
   | { kind: "error"; message: string }
-  | { kind: "ready"; sheet: PublicWorkerSheet };
+  | { kind: "ready"; sheet: PublicWorkerSheet; viewer: PublicWorkerViewer | null };
 
 export const WORKER_PUBLIC_FOOT =
   "Страница открыта по личной ссылке и скрыта от поиска. Вы видите свои задачи в этом проекте и то, что открыл ведущий. RemCard — сервис для учёта хода ремонта, не исполнитель и не сторона договора.";
@@ -101,15 +107,27 @@ export function RepairProjectWorkerPublicView({ token }: Props) {
   const [comment, setComment] = useState("");
   const [submitErr, setSubmitErr] = useState("");
   const [sessionPhotos, setSessionPhotos] = useState<SessionPhoto[]>([]);
+  const [claimBusy, setClaimBusy] = useState(false);
+  const [claimErr, setClaimErr] = useState("");
+  const [claimBannerDismissed, setClaimBannerDismissed] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
+
+  const applyWorkerResponse = useCallback(
+    (res: Awaited<ReturnType<typeof fetchPublicWorkerRepairProject>>) => {
+      setComment(res.sheet.comment ?? "");
+      setView({ kind: "ready", sheet: res.sheet, viewer: res.viewer ?? null });
+    },
+    [],
+  );
 
   const load = useCallback(async () => {
     setView({ kind: "loading" });
     try {
       const res = await fetchPublicWorkerRepairProject(token);
-      setComment(res.sheet.comment ?? "");
       setSubmitErr("");
-      setView({ kind: "ready", sheet: res.sheet });
+      setClaimErr("");
+      applyWorkerResponse(res);
+      setClaimBannerDismissed(false);
     } catch (caught) {
       if (isWorkerRevoked(caught)) {
         setView({ kind: "revoked" });
@@ -125,19 +143,41 @@ export function RepairProjectWorkerPublicView({ token }: Props) {
           : "Не удалось загрузить задачи. Проверьте соединение.";
       setView({ kind: "error", message });
     }
-  }, [token]);
+  }, [applyWorkerResponse, token]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  const claimWorkerLink = useCallback(async () => {
+    setClaimBusy(true);
+    setClaimErr("");
+    try {
+      await postProRepairProjectWorkerLinkClaim(token);
+      const res = await fetchPublicWorkerRepairProject(token);
+      applyWorkerResponse(res);
+      setClaimBannerDismissed(false);
+      window.scrollTo(0, 0);
+    } catch (caught) {
+      if (
+        caught instanceof RemcardApiError &&
+        (caught.status === 409 || caught.status === 404)
+      ) {
+        setClaimErr(caught.message);
+      } else if (isWorkerRevoked(caught)) {
+        setView({ kind: "revoked" });
+      }
+    } finally {
+      setClaimBusy(false);
+    }
+  }, [applyWorkerResponse, token]);
 
   const withSheetReload = async (fn: () => Promise<unknown>) => {
     setBusy(true);
     try {
       await fn();
       const res = await fetchPublicWorkerRepairProject(token);
-      setComment(res.sheet.comment ?? "");
-      setView({ kind: "ready", sheet: res.sheet });
+      applyWorkerResponse(res);
       return true;
     } catch (caught) {
       if (isWorkerRevoked(caught)) setView({ kind: "revoked" });
@@ -182,6 +222,11 @@ export function RepairProjectWorkerPublicView({ token }: Props) {
   }
 
   const sheet = view.sheet;
+  const viewer = view.viewer;
+  const showClaimBanner = sheet.state === "work" && !sheet.sent;
+  const showMovedClaim = showClaimBanner && viewer?.claimed === true && !claimBannerDismissed;
+  const showCabClaim =
+    showClaimBanner && viewer?.canClaim === true && viewer.claimed !== true;
 
   if (sheet.state === "wait") {
     return (
@@ -190,6 +235,17 @@ export function RepairProjectWorkerPublicView({ token }: Props) {
           <h1>Мои задачи</h1>
         </div>
         <WorkerWaitCard leadName={sheet.lead.name} />
+      </RepairProjectPublicChrome>
+    );
+  }
+
+  if (showMovedClaim) {
+    return (
+      <RepairProjectPublicChrome foot={WORKER_PUBLIC_FOOT}>
+        <div className="pj-head">
+          <h1>Мои задачи</h1>
+        </div>
+        <WorkerMovedClaimCard onStay={() => setClaimBannerDismissed(true)} />
       </RepairProjectPublicChrome>
     );
   }
@@ -244,6 +300,15 @@ export function RepairProjectWorkerPublicView({ token }: Props) {
         <h1>Мои задачи</h1>
         <p>{workerIntroText(sheet)}</p>
       </div>
+
+      {showCabClaim ? (
+        <WorkerCabClaimCard
+          displayName={viewer!.displayName}
+          busy={claimBusy}
+          error={claimErr}
+          onClaim={() => void claimWorkerLink()}
+        />
+      ) : null}
 
       <section className="pj-card" data-testid="pj-summary">
         <div className="pj-hero">
@@ -363,7 +428,7 @@ export function RepairProjectWorkerPublicView({ token }: Props) {
                     },
                   ]);
                   const next = await fetchPublicWorkerRepairProject(token);
-                  setView({ kind: "ready", sheet: next.sheet });
+                  applyWorkerResponse(next);
                 } catch (caught) {
                   if (isWorkerRevoked(caught)) setView({ kind: "revoked" });
                 } finally {
@@ -429,7 +494,7 @@ export function RepairProjectWorkerPublicView({ token }: Props) {
                   comment: comment.trim() || null,
                 });
                 const res = await fetchPublicWorkerRepairProject(token);
-                setView({ kind: "ready", sheet: res.sheet });
+                applyWorkerResponse(res);
                 window.scrollTo(0, 0);
               } catch (caught) {
                 if (isWorkerRevoked(caught)) {

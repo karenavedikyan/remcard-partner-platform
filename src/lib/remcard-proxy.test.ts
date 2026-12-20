@@ -779,6 +779,10 @@ describe("remcard proxy transport checks", () => {
       true,
     );
     assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/repair-projects/worker-link/claim"),
+      true,
+    );
+    assert.equal(
       isAllowedProxyRoute("POST", "/api/pro/repair-projects/pr-abc123/team/mem-1/worker-link"),
       true,
     );
