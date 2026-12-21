@@ -1,9 +1,20 @@
 import type { CabinetVariantId } from "@/lib/cabinet-variants/types";
 
-/** Варианты кабинета с экраном заказов (прототип С-2, С-3, С-4, С-5). */
-export type PartnerOrderVariantId = Extract<CabinetVariantId, "c2" | "c3" | "c4" | "c5">;
+/** Варианты кабинета с экраном заказов (С-2…С-5, М-3, К-2, К-3). */
+export type PartnerOrderVariantId = Extract<
+  CabinetVariantId,
+  "c2" | "c3" | "c4" | "c5" | "m3" | "k2" | "k3"
+>;
 
-export const PARTNER_ORDER_VARIANT_IDS = ["c2", "c3", "c4", "c5"] as const satisfies readonly PartnerOrderVariantId[];
+export const PARTNER_ORDER_VARIANT_IDS = [
+  "c2",
+  "c3",
+  "c4",
+  "c5",
+  "m3",
+  "k2",
+  "k3",
+] as const satisfies readonly PartnerOrderVariantId[];
 
 export function isPartnerOrderVariantId(value: string): value is PartnerOrderVariantId {
   return (PARTNER_ORDER_VARIANT_IDS as readonly string[]).includes(value);

@@ -9,7 +9,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium, type Browser } from "playwright";
 import { CABINET_VARIANTS } from "@/lib/cabinet-variants/variants";
-import { partnerOrderFixtureC2, partnerOrderFixtureC5 } from "@/lib/partner-orders/fixtures";
+import {
+  partnerOrderFixtureC2,
+  partnerOrderFixtureC5,
+  partnerOrderFixtureK3,
+  partnerOrderFixtureM3,
+} from "@/lib/partner-orders/fixtures";
 import { CabinetVariantHomeHero } from "@/components/home/CabinetVariantHomeHero";
 import { CabinetVariantHomeOrders } from "@/components/home/CabinetVariantHomeOrders";
 import poCssModule from "@/components/partner-orders/partner-orders.module.css";
@@ -65,9 +70,24 @@ body{background:var(--bg,#f6f5f3);padding:16px;max-width:var(--content-max,81.87
 </style></head><body><div class="${(homeCssModule as Record<string, string>).grid ?? "grid"}">${body}</div></body></html>`;
 }
 
-function renderVariantHome(variantId: "c2" | "c5") {
+type LayoutVariantId = "c2" | "c5" | "m3" | "k3";
+
+function previewItemsFor(variantId: LayoutVariantId) {
+  switch (variantId) {
+    case "c2":
+      return [partnerOrderFixtureC2()];
+    case "c5":
+      return [partnerOrderFixtureC5()];
+    case "m3":
+      return [partnerOrderFixtureM3()];
+    case "k3":
+      return [partnerOrderFixtureK3()];
+  }
+}
+
+function renderVariantHome(variantId: LayoutVariantId) {
   const variant = CABINET_VARIANTS[variantId];
-  const items = variantId === "c2" ? [partnerOrderFixtureC2()] : [partnerOrderFixtureC5()];
+  const items = previewItemsFor(variantId);
   return renderToStaticMarkup(
     createElement("div", null, [
       createElement(CabinetVariantHomeHero, { variant, key: "hero" }),
@@ -94,7 +114,7 @@ describe("cabinet variant home orders layout", () => {
 
   for (const theme of ["light", "dark"] as const) {
     for (const vp of VIEWPORTS) {
-      for (const variantId of ["c2", "c5"] as const) {
+      for (const variantId of ["c2", "c5", "m3", "k3"] as const) {
         it(`${variantId} · ${vp.label}px · ${theme}`, async () => {
           const body = renderVariantHome(variantId);
           const html = htmlShell(body, theme);

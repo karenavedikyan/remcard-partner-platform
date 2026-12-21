@@ -79,3 +79,55 @@ export function partnerOrderFixtureC5(overrides: Partial<PartnerOrderWire> = {})
     ...overrides,
   };
 }
+
+export function partnerOrderFixtureM3(overrides: Partial<PartnerOrderWire> = {}): PartnerOrderWire {
+  return {
+    id: "po-m3-1",
+    variantId: "m3",
+    number: 9,
+    title: "Дверь входная 900×2050",
+    clientName: "Олег Н.",
+    clientPhone: "+7 918 300 11 22",
+    address: "Краснодар, ул. Мира, 18",
+    stageIndex: 0,
+    visitAt: "2026-12-21T09:30:00.000Z",
+    ...base,
+    ...overrides,
+  };
+}
+
+export function partnerOrderFixtureK2(overrides: Partial<PartnerOrderWire> = {}): PartnerOrderWire {
+  return {
+    id: "po-k2-1",
+    variantId: "k2",
+    number: 4,
+    title: "Монтаж межкомнатных дверей",
+    clientName: "Светлана Д.",
+    clientPhone: "+7 918 555 66 77",
+    address: "Сочи, ул. Ленина, 3",
+    stageIndex: 1,
+    visitAt: "2026-12-21T12:00:00.000Z",
+    ...base,
+    sumRub: 18_000,
+    paidRub: 9_000,
+    ...overrides,
+  };
+}
+
+export function partnerOrderFixtureK3(overrides: Partial<PartnerOrderWire> = {}): PartnerOrderWire {
+  return {
+    id: "po-k3-1",
+    variantId: "k3",
+    number: 11,
+    title: "Изготовление портала",
+    clientName: "Денис Р.",
+    clientPhone: "+7 900 111 22 33",
+    address: "Краснодар, пр. Чекистов, 25",
+    stageIndex: 2,
+    visitAt: "2026-12-21T15:00:00.000Z",
+    ...base,
+    sumRub: 95_000,
+    paidRub: 30_000,
+    ...overrides,
+  };
+}
