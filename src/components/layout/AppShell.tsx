@@ -15,6 +15,7 @@ import { IconChevronRight, IconMenu } from "@/components/layout/ThemeIcons";
 import { isCabinetNavItemActive } from "@/lib/cabinet-nav/active";
 import { isPartnerAssistantContext, withAssistantClientsNav } from "@/lib/business-clients/assistant";
 import { cabinetNavConfig } from "@/lib/cabinet-nav/config";
+import { cabinetVariantNavModel } from "@/lib/cabinet-variants";
 import { filterBusinessDesktopNav } from "@/lib/door-calculator/access";
 import { filterNavForRepairProjects } from "@/lib/repair-projects/access";
 import { usesCabinetPrototypeShell } from "@/lib/cabinet-nav/mode";
@@ -106,6 +107,9 @@ function NavLinks({
           <Link
             key={item.href}
             href={item.href}
+            data-testid={
+              item.cabinetVariantKey ? `nav-${item.cabinetVariantKey}` : undefined
+            }
             className={`${styles.navLink} ${active ? styles.navLinkActive : ""} ${className ?? ""}`}
             aria-current={active ? "page" : undefined}
             onClick={onNavigate}
@@ -137,15 +141,25 @@ export function AppShell({
     () => (prototypeShell ? cabinetNavConfig(navMode) : null),
     [navMode, prototypeShell],
   );
+  const cabinetVariant = presentation.cabinetVariant ?? null;
+  const variantNav = useMemo(
+    () =>
+      prototypeShell && cabinetVariant ? cabinetVariantNavModel(cabinetVariant) : null,
+    [cabinetVariant, prototypeShell],
+  );
 
   const assistantClients = !prototypeShell && isPartnerAssistantContext(presentation.proContext);
   const rawDesktop =
-    prototypeConfig?.desktop ?? withAssistantClientsNav(BASE_NAV, assistantClients);
+    variantNav?.desktop ??
+    prototypeConfig?.desktop ??
+    withAssistantClientsNav(BASE_NAV, assistantClients);
   const navItems = prototypeShell
     ? filterNavForRepairProjects(filterBusinessDesktopNav(rawDesktop, presentation), presentation)
     : rawDesktop;
-  const mobileBottom =
-    prototypeConfig?.mobileBottom ?? withAssistantClientsNav(MOBILE_BOTTOM_NAV, assistantClients);
+  const mobileBottom: MasterNavItem[] =
+    variantNav?.mobileBottom ??
+    prototypeConfig?.mobileBottom ??
+    withAssistantClientsNav(MOBILE_BOTTOM_NAV, assistantClients);
   const section = searchParams.get("section");
   const currentPage = prototypeConfig
     ? prototypeConfig.pageTitle(pathname, section)
@@ -161,7 +175,10 @@ export function AppShell({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const moreItems = prototypeShell
-    ? filterBusinessDesktopNav(prototypeConfig?.moreItems() ?? [], presentation)
+    ? filterBusinessDesktopNav(
+        variantNav ? variantNav.moreItems() : (prototypeConfig?.moreItems() ?? []),
+        presentation,
+      )
     : prototypeConfig?.moreItems() ?? [];
   const moreActive =
     prototypeShell &&
@@ -289,6 +306,9 @@ export function AppShell({
             <Link
               key={item.href}
               href={item.href}
+              data-testid={
+                item.cabinetVariantKey ? `nav-mobile-${item.cabinetVariantKey}` : undefined
+              }
               className={`${styles.mobileBottomLink} ${active ? styles.mobileBottomLinkActive : ""}`}
               aria-current={active ? "page" : undefined}
             >

@@ -47,6 +47,8 @@ import type { PartnershipListResponse } from "@/lib/types";
 import { HomeSupplementalProbeSkeleton } from "./HomeSupplementalProbeSkeleton";
 import { PartnerHomeEmptyState } from "./PartnerHomeEmptyState";
 import { BusinessHomeDoorCalculatorEntry } from "./BusinessHomeDoorCalculatorEntry";
+import { useCabinetPresentation } from "@/components/layout/CabinetPresentationContext";
+import { CabinetVariantHomeHero } from "./CabinetVariantHomeHero";
 import styles from "./SpecialistHomeDashboard.module.css";
 
 export type BusinessHomeAccessMode = "owner-operating" | "org-staff-view";
@@ -96,6 +98,7 @@ export function BusinessOwnerHomeDashboard({
   teamActionsEnabled = true,
   showDoorCalculatorEntry = false,
 }: Props) {
+  const cabinetVariant = useCabinetPresentation()?.cabinetVariant ?? null;
   const isStaffView = homeAccessMode === "org-staff-view";
   const copy = businessHomeCopy(partnerType);
   const [slices, setSlices] = useState(initialBusinessHomeMetricSlices);
@@ -427,6 +430,9 @@ export function BusinessOwnerHomeDashboard({
         <HomeSupplementalProbeSkeleton statLabels={copy.stats} />
       ) : (
         <>
+      {cabinetVariant ? (
+        <CabinetVariantHomeHero variant={cabinetVariant} />
+      ) : (
       <section className={styles.heroTask} aria-labelledby="business-home-hero">
         <div>
           <h2 id="business-home-hero">{copy.heroTitle}</h2>
@@ -457,6 +463,7 @@ export function BusinessOwnerHomeDashboard({
           </Link>
         )}
       </section>
+      )}
 
       <div className={styles.stats} aria-live="polite">
         {copy.stats.map((label, index) => {

@@ -126,6 +126,8 @@ export type WorkingProfileDto = {
   brands?: string[];
   hours?: string | null;
   terms?: PartnerProfilePublicTerms | null;
+  /** Manual drawn cabinet variant (profile); overrides auto SPECIAL/ORDER when set. */
+  cabinetVariantManualId?: string | null;
 };
 
 export type PartnerTaxonomyPathBlock = {
