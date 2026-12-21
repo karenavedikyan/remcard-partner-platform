@@ -33,6 +33,7 @@ import { IconArrowRight, IconArrowUpRight } from "@/components/layout/ThemeIcons
 import { useCabinetVariantOptional } from "@/lib/cabinet-variants";
 import { useCabinetPresentation } from "@/components/layout/CabinetPresentationContext";
 import { CabinetVariantHomeHero } from "./CabinetVariantHomeHero";
+import { CabinetVariantHomeVariantList } from "./CabinetVariantHomeVariantList";
 import styles from "./SpecialistHomeDashboard.module.css";
 
 type SpecialistHomeDashboardProps = {
@@ -240,7 +241,12 @@ export function SpecialistHomeDashboard({
         />
       ) : (
         <>
-      {cabinetVariant ? (
+      {cabinetVariant?.id === "c1" ? (
+        <>
+          <CabinetVariantHomeVariantList variant={cabinetVariant} />
+          <CabinetVariantHomeHero variant={cabinetVariant} />
+        </>
+      ) : cabinetVariant ? (
         <CabinetVariantHomeHero variant={cabinetVariant} />
       ) : (
       <section className={styles.heroTask} aria-labelledby="specialist-home-hero">
