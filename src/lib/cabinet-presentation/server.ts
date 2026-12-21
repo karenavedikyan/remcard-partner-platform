@@ -1,6 +1,11 @@
+import {
+  cabinetVariantProfileFromProfileResponse,
+  normalizeCabinetVariantOverride,
+  resolveEffectiveCabinetVariant,
+} from "@/lib/cabinet-variants";
 import { fetchRemcardUpstream } from "@/lib/remcard-server";
 import type { ProContextSnapshot } from "@/lib/profile-cabinet-access";
-import type { AuthUser } from "@/lib/types";
+import type { AuthUser, ProProfileResponse } from "@/lib/types";
 import { resolveCabinetPresentation } from "./resolve";
 import { validateProContextSnapshot } from "./validate";
 import type { CabinetPresentationSnapshot } from "./types";
@@ -13,9 +18,13 @@ export async function fetchCabinetPresentationServer(input: {
   user: AuthUser;
   cookieHeader: string | null | undefined;
 }): Promise<FetchCabinetPresentationResult> {
-  const contextResult = await fetchRemcardUpstream<ProContextSnapshot>("/api/pro/context", {
-    headers: input.cookieHeader ? { cookie: input.cookieHeader } : undefined,
-  });
+  const headers = input.cookieHeader ? { cookie: input.cookieHeader } : undefined;
+  const [contextResult, profileResult] = await Promise.all([
+    fetchRemcardUpstream<ProContextSnapshot>("/api/pro/context", { headers }),
+    input.user.role === "PRO"
+      ? fetchRemcardUpstream<ProProfileResponse>("/api/pro/profile", { headers })
+      : Promise.resolve({ ok: false as const, status: 0, data: null }),
+  ]);
   const contextReady =
     contextResult.ok &&
     (contextResult.data?.role?.trim()
@@ -27,5 +36,38 @@ export async function fetchCabinetPresentationServer(input: {
     contextReady,
     contextHttpStatus: contextResult.ok ? 200 : contextResult.status,
   });
-  return { presentation };
+
+  let cabinetVariant: CabinetPresentationSnapshot["cabinetVariant"] = null;
+  let cabinetVariantPartnerType: string | null = null;
+  let cabinetVariantSpecializations: readonly string[] = [];
+  let cabinetVariantOverride: CabinetPresentationSnapshot["cabinetVariantOverride"] = null;
+
+  if (profileResult.ok && profileResult.data) {
+    const slice = cabinetVariantProfileFromProfileResponse({
+      user: input.user,
+      workplacePartnerType: presentation.workplacePartnerType,
+      profile: profileResult.data,
+    });
+    cabinetVariantPartnerType = slice.partnerType;
+    cabinetVariantSpecializations = slice.specializations;
+    cabinetVariantOverride = normalizeCabinetVariantOverride(
+      slice.partnerType,
+      profileResult.data.user?.cabinetVariantOverride ?? null,
+    );
+    cabinetVariant = resolveEffectiveCabinetVariant({
+      partnerType: slice.partnerType,
+      specializations: slice.specializations,
+      override: cabinetVariantOverride,
+    });
+  }
+
+  return {
+    presentation: {
+      ...presentation,
+      cabinetVariant,
+      cabinetVariantPartnerType,
+      cabinetVariantSpecializations,
+      cabinetVariantOverride,
+    },
+  };
 }

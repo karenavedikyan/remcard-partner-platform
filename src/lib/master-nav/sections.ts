@@ -5,6 +5,8 @@ export type MasterNavItem = {
   label: string;
   icon: NavIconKey;
   badgeKey?: "partners";
+  /** Prototype `CAB` nav/pin key when built from {@link cabinetVariantNavModel}. */
+  cabinetVariantKey?: string;
 };
 
 /** Standalone MASTER sidebar order (reference roles.js pa). */

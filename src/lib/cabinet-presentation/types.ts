@@ -1,3 +1,4 @@
+import type { CabinetVariant, CabinetVariantId } from "@/lib/cabinet-variants/types";
 import type { ProContextSnapshot } from "@/lib/profile-cabinet-access";
 
 export type WorkplacePartnerType = "STORE" | "COMPANY";
@@ -29,4 +30,10 @@ export type CabinetPresentationSnapshot = {
   navMode: import("@/lib/cabinet-nav/mode").CabinetNavMode;
   /** Server-resolved: catalog nav item visibility (does not read env on the client). */
   partner1cCatalogNavVisible: boolean;
+  /** Resolved drawn variant for shell/home; null leaves legacy nav unchanged. */
+  cabinetVariant?: CabinetVariant | null;
+  /** Inputs for `CabinetVariantProvider` hydration (from GET /api/pro/profile). */
+  cabinetVariantPartnerType?: string | null;
+  cabinetVariantSpecializations?: readonly string[];
+  cabinetVariantOverride?: CabinetVariantId | null;
 };

@@ -30,6 +30,9 @@ import { HomeSupplementalProbeSkeleton } from "./HomeSupplementalProbeSkeleton";
 import { PartnerHomeEmptyState } from "./PartnerHomeEmptyState";
 import { Button } from "@/components/ui/Button";
 import { IconArrowRight, IconArrowUpRight } from "@/components/layout/ThemeIcons";
+import { useCabinetVariantOptional } from "@/lib/cabinet-variants";
+import { useCabinetPresentation } from "@/components/layout/CabinetPresentationContext";
+import { CabinetVariantHomeHero } from "./CabinetVariantHomeHero";
 import styles from "./SpecialistHomeDashboard.module.css";
 
 type SpecialistHomeDashboardProps = {
@@ -82,6 +85,10 @@ export function SpecialistHomeDashboard({
   catalogStatus,
   employeeView = false,
 }: SpecialistHomeDashboardProps) {
+  const variantCtx = useCabinetVariantOptional();
+  const presentation = useCabinetPresentation();
+  const cabinetVariant =
+    variantCtx?.effectiveVariant ?? presentation?.cabinetVariant ?? null;
   const [metrics, setMetrics] = useState<SpecialistHomeMetrics>(initialSpecialistHomeMetrics);
   const [loadState, setLoadState] = useState<"loading" | "loaded">("loading");
   const [walletProof, setWalletProof] = useState<WalletEmptyProof>("unknown");
@@ -233,6 +240,9 @@ export function SpecialistHomeDashboard({
         />
       ) : (
         <>
+      {cabinetVariant ? (
+        <CabinetVariantHomeHero variant={cabinetVariant} />
+      ) : (
       <section className={styles.heroTask} aria-labelledby="specialist-home-hero">
         <div>
           <h2 id="specialist-home-hero">Рекомендуйте проверенного партнёра</h2>
@@ -245,6 +255,7 @@ export function SpecialistHomeDashboard({
           <IconArrowUpRight width={20} height={20} />
         </Link>
       </section>
+      )}
 
       <div className={styles.stats} aria-live="polite">
         <div className={styles.stat}>
