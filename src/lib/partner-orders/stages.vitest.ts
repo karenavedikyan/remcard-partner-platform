@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { partnerOrderFixtureC2, partnerOrderFixtureC5 } from "@/lib/partner-orders/fixtures";
+import { partnerOrderFixtureC2, partnerOrderFixtureC3, partnerOrderFixtureC5 } from "@/lib/partner-orders/fixtures";
 import {
   canAdvanceStage,
   currentTodoLabel,
@@ -10,9 +10,20 @@ import {
 } from "@/lib/partner-orders/stages";
 
 describe("partner-orders stages", () => {
-  it("c2: 5 шагов, c5: 4", () => {
+  it("c2: 5 шагов, c3: 5, c5: 4", () => {
     expect(lastStageIndex("c2")).toBe(4);
+    expect(lastStageIndex("c3")).toBe(4);
     expect(lastStageIndex("c5")).toBe(3);
+  });
+
+  it("todo и wait совпадают с прототипом c3", () => {
+    const kp = partnerOrderFixtureC3({ stageIndex: 1, waitingCustomer: true });
+    expect(currentTodoLabel(kp)).toBe("Отправить КП заказчику");
+    expect(waitHint(kp)).toBe("Заказчик смотрит КП");
+
+    const mat = partnerOrderFixtureC3({ stageIndex: 2, waitingCustomer: true });
+    expect(currentTodoLabel(mat)).toBe("Отправить заявку на материалы");
+    expect(waitHint(mat)).toBe("Магазин готовит ответ по материалам");
   });
 
   it("todo и wait совпадают с прототипом c2", () => {

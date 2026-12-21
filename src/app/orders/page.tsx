@@ -6,7 +6,7 @@ import { PartnerOrdersUnavailable } from "@/components/partner-orders/PartnerOrd
 import { PartnerOrdersWorkspace } from "@/components/partner-orders/PartnerOrdersWorkspace";
 import { buildSiteLinkMetadata } from "@/lib/site-opengraph";
 import { resolvePartnerOrdersCabinetVariant } from "@/lib/partner-orders/resolve-variant";
-import type { PartnerOrderVariantId } from "@/lib/partner-orders/types";
+import { isPartnerOrderVariantId } from "@/lib/partner-orders/types";
 import { fetchRemcardUpstream } from "@/lib/remcard-server";
 import type { ProProfileResponse } from "@/lib/types";
 import { requireProPageUser } from "@/lib/session";
@@ -40,15 +40,11 @@ export default async function PartnerOrdersPage() {
 
   return (
     <CabinetShell returnTo={returnPath}>
-      {variant && isOrdersVariantId(variant.id) ? (
+      {variant && isPartnerOrderVariantId(variant.id) ? (
         <PartnerOrdersWorkspace variant={variant} variantId={variant.id} />
       ) : (
         <PartnerOrdersUnavailable />
       )}
     </CabinetShell>
   );
-}
-
-function isOrdersVariantId(id: string): id is PartnerOrderVariantId {
-  return id === "c2" || id === "c4" || id === "c5";
 }

@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import type { CabinetVariant } from "@/lib/cabinet-variants/types";
+import { partnerOrderMaterialsStepHref } from "@/lib/partner-orders/materials-step";
 import {
   canAdvanceStage,
   canRetreatStage,
@@ -32,6 +34,7 @@ export function PartnerOrderDetail({
 }: PartnerOrderDetailProps) {
   const closed = Boolean(order.closedAt);
   const advanceLabel = currentTodoLabel(order) || "Следующий шаг";
+  const materialsHref = partnerOrderMaterialsStepHref(variant, order);
 
   return (
     <article className={styles.panel} data-testid="partner-order-detail">
@@ -68,6 +71,14 @@ export function PartnerOrderDetail({
         <PartnerOrderStepper order={order} variant={variant} />
         <div />
       </div>
+
+      {materialsHref ? (
+        <p className={styles.mutedNote}>
+          <Link href={materialsHref} className={styles.backBtn} data-testid="partner-order-materials-link">
+            Заявка на материалы →
+          </Link>
+        </p>
+      ) : null}
 
       {!closed ? (
         <div className={styles.actions}>
