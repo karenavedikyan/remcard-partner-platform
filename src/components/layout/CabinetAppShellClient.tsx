@@ -10,6 +10,7 @@ import type { ProfTestSessionInfo } from "@/lib/types";
 import type { CabinetPresentationSnapshot } from "@/lib/cabinet-presentation/types";
 import { workspaceTypeCaption } from "@/lib/cabinet-presentation/workplace-kind";
 import { CabinetPresentationProvider } from "@/components/layout/CabinetPresentationContext";
+import { CabinetVariantProvider } from "@/lib/cabinet-variants/useCabinetVariant";
 import { CabinetPresentationRefreshListener } from "@/components/layout/CabinetPresentationRefreshListener";
 import { shouldUseAgentPilotCabinetShell } from "@/lib/agent-nav/root-destination";
 import { agentEmployeeUiPrefs, shouldUseAgentEmployeeShell } from "@/lib/agent-nav/employee-nav";
@@ -39,11 +40,13 @@ export function CabinetAppShellClient({
     profTestSession?.active ? <ProfTestModeBanner session={profTestSession} /> : null;
 
   const wrapped = (node: React.ReactNode) => (
-    <CabinetPresentationProvider value={presentation}>
-      <CabinetPresentationRefreshListener />
-      <CabinetMessengerChrome />
-      {node}
-    </CabinetPresentationProvider>
+    <CabinetVariantProvider initialPartnerType={user.partnerType ?? null}>
+      <CabinetPresentationProvider value={presentation}>
+        <CabinetPresentationRefreshListener />
+        <CabinetMessengerChrome />
+        {node}
+      </CabinetPresentationProvider>
+    </CabinetVariantProvider>
   );
 
   if (shouldUseAgentPilotCabinetShell(uiPrefs, presentation)) {

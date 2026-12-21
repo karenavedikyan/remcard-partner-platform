@@ -57,6 +57,9 @@ import { ProfAnalyticsConsentProfileSetting } from "@/components/consent/ProfAna
 import { ProfileOverviewSection } from "./ProfileOverviewSection";
 import { isWorkingProfileFilled } from "@/lib/profile-overview-display";
 import { PartnerTypeSettings } from "./PartnerTypeSettings";
+import { ProfileCabinetVariantSection } from "./ProfileCabinetVariantSection";
+import { resolvePartnerKindUi } from "@/lib/partner-kind-ui";
+import { CabinetVariantProvider } from "@/lib/cabinet-variants/useCabinetVariant";
 import { ProfileBranchContextSwitcher } from "./ProfileBranchContextSwitcher";
 import {
   ProfileCabinetAccessProvider,
@@ -180,9 +183,16 @@ type ExtendedUser = ProProfileResponse["user"] & {
 };
 
 export function ProfileEditor(props: ProfileEditorProps) {
+  const { user } = props.initial;
   return (
     <ProfileCabinetAccessProvider value={props.cabinetAccess}>
-      <ProfileEditorInner {...props} />
+      <CabinetVariantProvider
+        initialPartnerType={user.partnerType}
+        initialSpecializations={user.specializations}
+        initialOverride={user.cabinetVariantOverride ?? null}
+      >
+        <ProfileEditorInner {...props} />
+      </CabinetVariantProvider>
     </ProfileCabinetAccessProvider>
   );
 }
@@ -969,6 +979,18 @@ function ProfileEditorInner({
       (activeSection === "overview" || activeSection === "basics"),
   );
 
+  const cabinetVariantPartnerKind = resolvePartnerKindUi({
+    partnerType: profile.user.partnerType,
+    partnerActivities,
+  });
+  const showCabinetVariantSection =
+    !isOrgStaffWorkplaceUi &&
+    !pureAgentCompactUi &&
+    (activeSection === "overview" || activeSection === "basics") &&
+    (cabinetVariantPartnerKind === "specialist" ||
+      cabinetVariantPartnerKind === "store" ||
+      cabinetVariantPartnerKind === "company");
+
   const secondaryBlocks = (
     <>
       {(activeSection === "overview" || activeSection === "basics") &&
@@ -992,6 +1014,10 @@ function ProfileEditorInner({
             ownDirections={profile.ownDirections ?? ownDirections}
             canEditSettings={certificatePolicyCanEdit}
           />
+        ) : null}
+
+        {showCabinetVariantSection ? (
+          <ProfileCabinetVariantSection profile={profile} onProfileUpdated={applyProfile} />
         ) : null}
 
     </>
