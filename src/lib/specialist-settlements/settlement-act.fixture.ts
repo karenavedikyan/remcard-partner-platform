@@ -1,6 +1,6 @@
 import type { SettlementActPayload } from "@/lib/specialist-settlements/settlement-act-types";
 
-/** Дословный пример ответа Б18 (masterSettlements/settlementAct.ts). */
+/** Пример ответа Б18; строки в сумме равны оборотам (masterSettlements/settlementAct.ts). */
 export const settlementActBackendExample = {
   from: "2026-10-01",
   to: "2026-10-14",
@@ -27,6 +27,18 @@ export const settlementActBackendExample = {
       doc: "Вознаграждение по заказу ЗАК-1001",
       dt: 100000,
       kt: 0,
+    },
+    {
+      date: "10.10.2026",
+      doc: "Вознаграждение по заказу ЗАК-1002",
+      dt: 500000,
+      kt: 0,
+    },
+    {
+      date: "12.10.2026",
+      doc: "Оплата по заказу ЗАК-1002 (безналичный расчёт)",
+      dt: 0,
+      kt: 850000,
     },
     {
       date: "14.10.2026",
