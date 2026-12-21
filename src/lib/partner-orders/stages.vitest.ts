@@ -10,10 +10,13 @@ import {
 } from "@/lib/partner-orders/stages";
 
 describe("partner-orders stages", () => {
-  it("c2: 5 шагов, c3: 5, c5: 4", () => {
+  it("c2: 5 шагов, c3: 5, c5: 4; m3/k3: 5, k2: 4", () => {
     expect(lastStageIndex("c2")).toBe(4);
     expect(lastStageIndex("c3")).toBe(4);
     expect(lastStageIndex("c5")).toBe(3);
+    expect(lastStageIndex("m3")).toBe(4);
+    expect(lastStageIndex("k2")).toBe(3);
+    expect(lastStageIndex("k3")).toBe(4);
   });
 
   it("todo и wait совпадают с прототипом c3", () => {

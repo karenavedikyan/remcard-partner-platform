@@ -7,6 +7,9 @@ import {
   partnerOrderFixtureC3,
   partnerOrderFixtureC4,
   partnerOrderFixtureC5,
+  partnerOrderFixtureK2,
+  partnerOrderFixtureK3,
+  partnerOrderFixtureM3,
 } from "@/lib/partner-orders/fixtures";
 import { CabinetVariantHomeOrders } from "./CabinetVariantHomeOrders";
 
@@ -63,6 +66,43 @@ describe("CabinetVariantHomeOrders", () => {
     );
     expect(screen.queryByTestId("partner-orders-week-strip")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Заказы" })).toBeInTheDocument();
+  });
+
+  it("m3: заголовок списка и лента недели", () => {
+    const variant = CABINET_VARIANTS.m3;
+    render(
+      <CabinetVariantHomeOrders
+        variant={variant}
+        variantId="m3"
+        previewItems={[partnerOrderFixtureM3({ visitAt: "2026-12-21T09:30:00.000Z" })]}
+      />,
+    );
+    expect(screen.getByTestId("partner-orders-week-strip")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Заказы по стадиям" })).toBeInTheDocument();
+    expect(screen.getByTestId("partner-order-home-card")).toBeInTheDocument();
+  });
+
+  it("k2: заголовок списка из CABINET_VARIANTS", () => {
+    const variant = CABINET_VARIANTS.k2;
+    render(
+      <CabinetVariantHomeOrders
+        variant={variant}
+        variantId="k2"
+        previewItems={[partnerOrderFixtureK2()]}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: variant.list })).toBeInTheDocument();
+  });
+
+  it("k3: пять шагов в карточке", () => {
+    render(
+      <CabinetVariantHomeOrders
+        variant={CABINET_VARIANTS.k3}
+        variantId="k3"
+        previewItems={[partnerOrderFixtureK3({ stageIndex: 0 })]}
+      />,
+    );
+    expect(screen.getByText(/Шаг 1\/5/)).toBeInTheDocument();
   });
 
   it("c5: закрывает шаг в превью", () => {

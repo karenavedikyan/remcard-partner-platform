@@ -50,6 +50,9 @@ import { BusinessHomeDoorCalculatorEntry } from "./BusinessHomeDoorCalculatorEnt
 import { useCabinetVariantOptional } from "@/lib/cabinet-variants";
 import { useCabinetPresentation } from "@/components/layout/CabinetPresentationContext";
 import { CabinetVariantHomeHero } from "./CabinetVariantHomeHero";
+import { CabinetVariantHomeOrders } from "./CabinetVariantHomeOrders";
+import { isPartnerOrderVariantId } from "@/lib/partner-orders/types";
+import type { PartnerOrderVariantId } from "@/lib/partner-orders/types";
 import styles from "./SpecialistHomeDashboard.module.css";
 
 export type BusinessHomeAccessMode = "owner-operating" | "org-staff-view";
@@ -103,6 +106,9 @@ export function BusinessOwnerHomeDashboard({
   const presentation = useCabinetPresentation();
   const cabinetVariant =
     variantCtx?.effectiveVariant ?? presentation?.cabinetVariant ?? null;
+  const partnerOrderHomeVariantId: PartnerOrderVariantId | null =
+    cabinetVariant && isPartnerOrderVariantId(cabinetVariant.id) ? cabinetVariant.id : null;
+  const showPartnerOrderHome = partnerOrderHomeVariantId != null;
   const isStaffView = homeAccessMode === "org-staff-view";
   const copy = businessHomeCopy(partnerType);
   const [slices, setSlices] = useState(initialBusinessHomeMetricSlices);
@@ -333,23 +339,25 @@ export function BusinessOwnerHomeDashboard({
     };
   }, [isStaffView, loadState, partnerType, branchSelectionRequired, slices]);
 
-  const showEmptyState = isStaffView
-    ? shouldShowOrgStaffBusinessHomeEmpty({
-        loadState,
-        partnerType,
-        branchSelectionRequired,
-        slices,
-        storeProbe,
-        companyProbe,
-      })
-    : shouldShowBusinessOwnerHomeEmpty({
-        loadState,
-        partnerType,
-        branchSelectionRequired,
-        slices,
-        storeProbe,
-        companyProbe,
-      });
+  const showEmptyState =
+    !showPartnerOrderHome &&
+    (isStaffView
+      ? shouldShowOrgStaffBusinessHomeEmpty({
+          loadState,
+          partnerType,
+          branchSelectionRequired,
+          slices,
+          storeProbe,
+          companyProbe,
+        })
+      : shouldShowBusinessOwnerHomeEmpty({
+          loadState,
+          partnerType,
+          branchSelectionRequired,
+          slices,
+          storeProbe,
+          companyProbe,
+        }));
 
   const pendingSupplementalProbe = isStaffView
     ? storeProbe.state === "loading" || companyProbe.state === "loading"
@@ -430,7 +438,7 @@ export function BusinessOwnerHomeDashboard({
 
       {showEmptyState ? (
         <PartnerHomeEmptyState role={emptyRole} />
-      ) : metricsPresentationPending || pendingSupplementalProbe ? (
+      ) : (metricsPresentationPending || pendingSupplementalProbe) && !showPartnerOrderHome ? (
         <HomeSupplementalProbeSkeleton statLabels={copy.stats} />
       ) : (
         <>
@@ -469,6 +477,15 @@ export function BusinessOwnerHomeDashboard({
       </section>
       )}
 
+      {showPartnerOrderHome && cabinetVariant ? (
+        <CabinetVariantHomeOrders
+          variant={cabinetVariant}
+          variantId={partnerOrderHomeVariantId}
+        />
+      ) : null}
+
+      {!showPartnerOrderHome ? (
+      <>
       <div className={styles.stats} aria-live="polite">
         {copy.stats.map((label, index) => {
           const slice = displaySlices[index]!;
@@ -541,6 +558,8 @@ export function BusinessOwnerHomeDashboard({
           </Link>
         </section>
       </div>
+      </>
+      ) : null}
         </>
       )}
     </div>

@@ -20,4 +20,37 @@ describe("resolvePartnerOrdersCabinetVariant", () => {
       }),
     ).toBeNull();
   });
+
+  it("возвращает М-3 для магазина с направлением m3", () => {
+    const resolved = resolvePartnerOrdersCabinetVariant({
+      partnerType: "STORE",
+      specializations: ["m3"],
+    });
+    expect(resolved?.id).toBe("m3");
+    expect(resolved?.path).toEqual([
+      "Замер",
+      "КП",
+      "Заказ поставщику",
+      "Доставка",
+      "Установка",
+    ]);
+  });
+
+  it("возвращает К-2 для компании с направлением k2", () => {
+    const resolved = resolvePartnerOrdersCabinetVariant({
+      partnerType: "COMPANY",
+      specializations: ["k2"],
+    });
+    expect(resolved?.id).toBe("k2");
+    expect(resolved?.list).toBe("Заказы, исполнители, загрузка");
+  });
+
+  it("возвращает К-3 для компании с направлением k3", () => {
+    const resolved = resolvePartnerOrdersCabinetVariant({
+      partnerType: "COMPANY",
+      specializations: ["k3"],
+    });
+    expect(resolved?.id).toBe("k3");
+    expect(resolved?.path).toHaveLength(5);
+  });
 });
