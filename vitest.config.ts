@@ -38,6 +38,7 @@ export default defineConfig({
       "src/lib/profile-working-save.test.ts",
       "src/lib/working-profile-patch.test.ts",
       "src/lib/work-mode-core.test.ts",
+      "src/lib/cabinet-variants/**/*.test.ts",
       "src/lib/work-mode-picker.test.ts",
       "src/lib/branch-working-hours.test.ts",
       "src/lib/branch-catalog-preview.test.ts",
