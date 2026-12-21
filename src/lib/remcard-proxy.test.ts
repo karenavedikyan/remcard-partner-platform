@@ -981,6 +981,11 @@ describe("remcard proxy transport checks", () => {
     assert.equal(isAllowedProxyRoute("POST", "/api/pro/admin/notifications/mark-all-read"), true);
     assert.equal(isAllowedProxyRoute("GET", "/api/pro/admin/notifications/extra"), false);
     assert.equal(isAllowedProxyRoute("GET", "/api/pro/partner-taxonomy"), true);
+    assert.equal(isAllowedProxyRoute("GET", "/api/pro/partner-orders"), true);
+    assert.equal(isAllowedProxyRoute("POST", "/api/pro/partner-orders"), true);
+    assert.equal(isAllowedProxyRoute("GET", "/api/pro/partner-orders/extra"), false);
+    assert.equal(isAllowedProxyRoute("PATCH", "/api/pro/partner-orders/order-1"), true);
+    assert.equal(isAllowedProxyRoute("GET", "/api/pro/partner-orders/order-1"), false);
     assert.equal(isAllowedProxyRoute("GET", "/api/public/partner-taxonomy"), true);
     assert.equal(isAllowedProxyRoute("POST", "/api/public/partner-taxonomy"), false);
     assert.equal(isAllowedProxyRoute("GET", "/api/public/partner-taxonomy/extra"), false);
