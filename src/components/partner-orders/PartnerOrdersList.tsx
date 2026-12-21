@@ -1,7 +1,8 @@
 "use client";
 
 import type { CabinetVariant } from "@/lib/cabinet-variants/types";
-import { formatVisitChip, formatVisitDayKey, isSameVisitDay, weekVisitDays } from "@/lib/partner-orders/calendar";
+import { formatVisitDayKey } from "@/lib/partner-orders/calendar";
+import { PartnerOrdersWeekStrip } from "@/components/partner-orders/PartnerOrdersWeekStrip";
 import type { PartnerOrderListFilter, PartnerOrderWire } from "@/lib/partner-orders/types";
 import { pluralRu } from "@/lib/repair-projects/format";
 import { formatRub } from "@/lib/repair-projects/format";
@@ -37,9 +38,6 @@ export function PartnerOrdersList({
   onCreate,
   loading,
 }: PartnerOrdersListProps) {
-  const today = new Date();
-  const showWeek = Boolean(variant.week);
-  const weekDays = weekVisitDays(today);
   const itemWord = variant.item ?? ["заказ", "заказа", "заказов"];
 
   return (
@@ -65,34 +63,7 @@ export function PartnerOrdersList({
 
       {variant.muted ? <p className={styles.mutedNote}>{variant.muted}</p> : null}
 
-      {showWeek ? (
-        <div className={styles.weekStrip} role="group" aria-label="Неделя по дате выезда">
-          <button
-            type="button"
-            className={styles.weekChip}
-            aria-pressed={visitDay != null && isSameVisitDay(visitDay, today)}
-            onClick={() => onVisitDayChange(today)}
-          >
-            Сегодня
-          </button>
-          {weekDays.map((day) => (
-            <button
-              key={formatVisitDayKey(day)}
-              type="button"
-              className={styles.weekChip}
-              aria-pressed={visitDay != null && isSameVisitDay(visitDay, day)}
-              onClick={() => onVisitDayChange(day)}
-            >
-              {formatVisitChip(day)}
-            </button>
-          ))}
-          {visitDay ? (
-            <button type="button" className={styles.weekChip} aria-pressed={false} onClick={() => onVisitDayChange(null)}>
-              Сбросить день
-            </button>
-          ) : null}
-        </div>
-      ) : null}
+      <PartnerOrdersWeekStrip variant={variant} visitDay={visitDay} onVisitDayChange={onVisitDayChange} />
 
       {loading ? <p className={styles.mutedNote}>Загрузка…</p> : null}
 
@@ -131,7 +102,7 @@ export function PartnerOrdersList({
       <p className={styles.mutedNote} aria-live="polite">
         {items.length}{" "}
         {pluralRu(items.length, itemWord[0], itemWord[1], itemWord[2])}
-        {visitDay && showWeek ? ` · ${formatVisitDayKey(visitDay)}` : ""}
+        {visitDay && variant.week ? ` · ${formatVisitDayKey(visitDay)}` : ""}
       </p>
     </section>
   );

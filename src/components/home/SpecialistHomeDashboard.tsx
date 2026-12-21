@@ -34,6 +34,9 @@ import { useCabinetVariantOptional } from "@/lib/cabinet-variants";
 import { useCabinetPresentation } from "@/components/layout/CabinetPresentationContext";
 import { CabinetVariantHomeHero } from "./CabinetVariantHomeHero";
 import { CabinetVariantHomeVariantList } from "./CabinetVariantHomeVariantList";
+import { CabinetVariantHomeOrders } from "./CabinetVariantHomeOrders";
+import { isPartnerOrderVariantId } from "@/lib/partner-orders/types";
+import type { PartnerOrderVariantId } from "@/lib/partner-orders/types";
 import styles from "./SpecialistHomeDashboard.module.css";
 
 type SpecialistHomeDashboardProps = {
@@ -90,6 +93,9 @@ export function SpecialistHomeDashboard({
   const presentation = useCabinetPresentation();
   const cabinetVariant =
     variantCtx?.effectiveVariant ?? presentation?.cabinetVariant ?? null;
+  const partnerOrderHomeVariantId: PartnerOrderVariantId | null =
+    cabinetVariant && isPartnerOrderVariantId(cabinetVariant.id) ? cabinetVariant.id : null;
+  const showPartnerOrderHome = partnerOrderHomeVariantId != null;
   const [metrics, setMetrics] = useState<SpecialistHomeMetrics>(initialSpecialistHomeMetrics);
   const [loadState, setLoadState] = useState<"loading" | "loaded">("loading");
   const [walletProof, setWalletProof] = useState<WalletEmptyProof>("unknown");
@@ -191,13 +197,15 @@ export function SpecialistHomeDashboard({
     };
   }, [loadState, metrics, walletProof]);
 
-  const showEmptyState = shouldShowSpecialistHomeEmpty({
-    metrics,
-    loadState,
-    walletProof,
-    partnershipProbeState,
-    partnershipCount,
-  });
+  const showEmptyState =
+    !showPartnerOrderHome &&
+    shouldShowSpecialistHomeEmpty({
+      metrics,
+      loadState,
+      walletProof,
+      partnershipProbeState,
+      partnershipCount,
+    });
 
   const pendingSupplementalProbe = specialistHomePendingSupplementalProbe({
     metrics,
@@ -235,7 +243,7 @@ export function SpecialistHomeDashboard({
 
       {showEmptyState ? (
         <PartnerHomeEmptyState role="specialist" />
-      ) : metricsPresentationPending || pendingSupplementalProbe ? (
+      ) : (metricsPresentationPending || pendingSupplementalProbe) && !showPartnerOrderHome ? (
         <HomeSupplementalProbeSkeleton
           statLabels={["Сертификаты", "Начислено", "Получено"]}
         />
@@ -248,7 +256,13 @@ export function SpecialistHomeDashboard({
         </>
       ) : cabinetVariant ? (
         <CabinetVariantHomeHero variant={cabinetVariant} />
-      ) : (
+      ) : null}
+
+      {showPartnerOrderHome && cabinetVariant ? (
+        <CabinetVariantHomeOrders variant={cabinetVariant} variantId={partnerOrderHomeVariantId} />
+      ) : null}
+
+      {!showPartnerOrderHome && !cabinetVariant ? (
       <section className={styles.heroTask} aria-labelledby="specialist-home-hero">
         <div>
           <h2 id="specialist-home-hero">Рекомендуйте проверенного партнёра</h2>
@@ -261,8 +275,10 @@ export function SpecialistHomeDashboard({
           <IconArrowUpRight width={20} height={20} />
         </Link>
       </section>
-      )}
+      ) : null}
 
+      {!showPartnerOrderHome ? (
+      <>
       <div className={styles.stats} aria-live="polite">
         <div className={styles.stat}>
           <span className={styles.statLabel}>Сертификаты</span>
@@ -338,6 +354,8 @@ export function SpecialistHomeDashboard({
         </section>
         )}
       </div>
+      </>
+      ) : null}
         </>
       )}
     </div>
