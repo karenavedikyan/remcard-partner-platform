@@ -26,6 +26,24 @@ export function partnerOrderFixtureC2(overrides: Partial<PartnerOrderWire> = {})
   };
 }
 
+export function partnerOrderFixtureC3(overrides: Partial<PartnerOrderWire> = {}): PartnerOrderWire {
+  return {
+    id: "po-c3-1",
+    variantId: "c3",
+    number: 5,
+    title: "Отделка комнаты",
+    clientName: "Пётр В.",
+    clientPhone: "+7 918 200 30 40",
+    address: "Краснодар, ул. Северная, 44",
+    stageIndex: 1,
+    visitAt: "2026-12-21T11:00:00.000Z",
+    ...base,
+    sumRub: 120_000,
+    paidRub: 40_000,
+    ...overrides,
+  };
+}
+
 export function partnerOrderFixtureC4(overrides: Partial<PartnerOrderWire> = {}): PartnerOrderWire {
   return {
     id: "po-c4-1",
