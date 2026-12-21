@@ -40,7 +40,13 @@ export function CabinetAppShellClient({
     profTestSession?.active ? <ProfTestModeBanner session={profTestSession} /> : null;
 
   const wrapped = (node: React.ReactNode) => (
-    <CabinetVariantProvider initialPartnerType={user.partnerType ?? null}>
+    <CabinetVariantProvider
+      initialPartnerType={
+        presentation.cabinetVariantPartnerType ?? user.partnerType ?? null
+      }
+      initialSpecializations={presentation.cabinetVariantSpecializations ?? []}
+      initialOverride={presentation.cabinetVariantOverride ?? null}
+    >
       <CabinetPresentationProvider value={presentation}>
         <CabinetPresentationRefreshListener />
         <CabinetMessengerChrome />
