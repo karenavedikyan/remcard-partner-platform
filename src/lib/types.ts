@@ -1,3 +1,5 @@
+import type { CabinetVariantId } from "@/lib/cabinet-variants/types";
+
 export type AuthUser = {
   id: string;
   publicId?: string;
@@ -59,6 +61,8 @@ export type ProProfileUser = {
   telegramLinked?: boolean;
   maxLinked?: boolean;
   notificationSettings?: unknown;
+  /** Manual cabinet shell variant; null = automatic (GET /api/pro/profile). */
+  cabinetVariantOverride?: CabinetVariantId | null;
 };
 
 export type WorkingPrimaryDirection = { kind: "product" | "service"; id: string } | null;

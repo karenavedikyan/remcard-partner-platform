@@ -20,3 +20,21 @@ export {
   type CabinetSpecKey,
 } from "./spec";
 export { resolveCabinetVariant } from "./resolve";
+export {
+  normalizeCabinetVariantOverride,
+  resolveEffectiveCabinetVariant,
+  resolveEffectiveCabinetVariantId,
+} from "./effective";
+export {
+  cabinetVariantRoleForPartnerType,
+  cabinetVariantsForPartnerType,
+  isCabinetVariantId,
+} from "./role-filter";
+export { cabinetVariantPickerHint, cabinetVariantPickerTitle } from "./picker-copy";
+export { persistCabinetVariantOverride } from "./persist";
+export { dispatchCabinetVariantChanged, CABINET_VARIANT_CHANGED_EVENT } from "./events";
+export {
+  CabinetVariantProvider,
+  useCabinetVariant,
+  useCabinetVariantOptional,
+} from "./useCabinetVariant";
