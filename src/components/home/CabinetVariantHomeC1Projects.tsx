@@ -8,21 +8,13 @@ import {
   repairProjectsHomeLatest,
   repairProjectsHomeTodayTasks,
 } from "@/lib/repair-projects/home-snapshot";
-import {
-  REPAIR_PROJECTS_HREF,
-  repairProjectStagePath,
-} from "@/lib/repair-projects/routes";
-import {
-  flattenBoardGroups,
-  taskBoardDueSuffix,
-  taskBoardRowMetaParts,
-  todayIsoLocal,
-} from "@/lib/repair-projects/team-logic";
+import { REPAIR_PROJECTS_HREF } from "@/lib/repair-projects/routes";
+import { flattenBoardGroups, todayIsoLocal } from "@/lib/repair-projects/team-logic";
 import type { RepairProjectCard } from "@/lib/repair-projects/types";
 import type { RepairProjectTaskBoardRow } from "@/lib/repair-projects/team-types";
 import type { CabinetVariant } from "@/lib/cabinet-variants/types";
-import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { CabinetVariantHomeProjectRouteCard } from "./CabinetVariantHomeProjectRouteCard";
+import { RepairProjectsHomeTodayTaskList } from "./RepairProjectsHomeTodayTaskList";
 import "@/components/repair-projects/repair-projects.global.css";
 
 type Props = {
@@ -79,45 +71,12 @@ export function CabinetVariantHomeC1Projects({ variant }: Props) {
   return (
     <div className="rt-section rt-home" data-testid="cabinet-variant-home-c1">
       {showToday ? (
-        <section
-          className="panel stack rt-today"
-          aria-labelledby="cabinet-variant-home-today"
-          data-testid="cabinet-variant-home-today"
-        >
-          <h2 id="cabinet-variant-home-today">Сегодня</h2>
-          {todayTasks!.map((task) => {
-            const stageKey = task.stageL1Id ?? task.stageId;
-            const href = repairProjectStagePath(task.projectId, stageKey);
-            const meta = taskBoardRowMetaParts({
-              scope: "mine",
-              groupMode: "route",
-              showProjectName: true,
-              projectName: task.projectName,
-              stageName: task.stageName,
-              stepLabel: task.stepLabel,
-              who: task.who,
-            }).join(" · ");
-            const due = taskBoardDueSuffix(task.due);
-            return (
-              <Link key={task.taskId} href={href} className="rt-action">
-                <RtIconByName name="circle-dot" />
-                <span>
-                  <strong>{task.title}</strong>
-                  <small>
-                    {task.overdue ? (
-                      <>
-                        <b className="rt-over">просрочено</b>
-                        {" · "}
-                      </>
-                    ) : null}
-                    {meta}
-                    {due ? ` · ${due}` : ""}
-                  </small>
-                </span>
-              </Link>
-            );
-          })}
-        </section>
+        <RepairProjectsHomeTodayTaskList
+          tasks={todayTasks!}
+          heading="Сегодня"
+          headingId="cabinet-variant-home-today"
+          sectionTestId="cabinet-variant-home-today"
+        />
       ) : null}
 
       {showProjects ? (

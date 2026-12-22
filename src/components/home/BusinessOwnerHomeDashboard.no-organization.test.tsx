@@ -3,6 +3,26 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BusinessOwnerHomeDashboard } from "./BusinessOwnerHomeDashboard";
 
+vi.mock("@/lib/clients-parity/receiving-appeals-api", () => ({
+  fetchReceivingAppealsWorkspace: vi.fn(async () => ({
+    ok: true,
+    data: { appeals: [], readOnly: false },
+  })),
+  isReceivingAppealActive: () => true,
+  RECEIVING_SYSTEM_STAGE: { NEW: "sys_new", REFUSED: "sys_refused", RETURN: "sys_return" },
+}));
+
+vi.mock("@/lib/partner-1c-catalog/api", () => ({
+  fetchPartnerCatalogListClient: vi.fn(async () => ({
+    listMeta: { totalModels: 0 },
+  })),
+}));
+
+vi.mock("@/lib/repair-projects/api", () => ({
+  fetchRepairProjects: vi.fn(async () => ({ projects: [] })),
+  fetchRepairProjectsTasksBoard: vi.fn(async () => ({ groups: [] })),
+}));
+
 vi.mock("@/lib/api-client", () => ({
   remcardFetch: vi.fn(),
   RemcardApiError: class RemcardApiError extends Error {
@@ -64,7 +84,9 @@ describe("BusinessOwnerHomeDashboard without an organization (M6.4)", () => {
       return Promise.resolve({ role: "ORG_OWNER", branches: [] });
     });
     render(<BusinessOwnerHomeDashboard partnerType="COMPANY" />);
-    await waitFor(() => expect(screen.getAllByRole("alert").length).toBeGreaterThan(0));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Обновить показатели/ })).toBeTruthy(),
+    );
     expect(screen.queryByTestId("business-home-fill-profile-cta")).toBeNull();
   });
 });

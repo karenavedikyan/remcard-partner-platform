@@ -7,6 +7,10 @@ export type MasterNavItem = {
   badgeKey?: "partners";
   /** Prototype `CAB` nav/pin key when built from {@link cabinetVariantNavModel}. */
   cabinetVariantKey?: string;
+  /** Lead desk menu: visual break before secondary sections (прототип `nav-btn--second`). */
+  navSectionStart?: boolean;
+  /** Lead desk key for home tiles and test ids (`ld-tile-*`, `ld-mini-*`). */
+  leadKey?: string;
 };
 
 /** Standalone MASTER sidebar order (reference roles.js pa). */

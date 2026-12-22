@@ -2,7 +2,7 @@
 /**
  * Playwright: блоки главной С-1 — 390 / 1386, светлая и ночная тема.
  */
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -92,10 +92,6 @@ describe("SpecialistHomeDashboard c1 layout", () => {
           return doc.scrollWidth > doc.clientWidth + 1;
         });
         expect(overflow).toBe(false);
-        const outDir = path.join(process.cwd(), "artifacts/cabinet-home-c1-layout");
-        mkdirSync(outDir, { recursive: true });
-        const png = await page.screenshot({ fullPage: true });
-        writeFileSync(path.join(outDir, `c1-${vp.label}-${theme}.png`), png);
         await page.close();
       });
     }

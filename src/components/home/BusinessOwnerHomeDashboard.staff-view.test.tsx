@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { BusinessOwnerHomeDashboard } from "./BusinessOwnerHomeDashboard";
 
@@ -15,19 +15,17 @@ vi.mock("@/components/profile/ProfileBranchContextSwitcher", () => ({
 }));
 
 describe("BusinessOwnerHomeDashboard org-staff-view", () => {
-  it("uses the same business home chrome without owner metrics fetch", async () => {
-    const { remcardFetch } = await import("@/lib/api-client");
+  it("uses lead home tiles instead of legacy stat row", async () => {
     render(
       <BusinessOwnerHomeDashboard partnerType="STORE" homeAccessMode="org-staff-view" />,
     );
     expect(screen.getByRole("heading", { name: /Начните с продажи/i })).toBeTruthy();
-    expect(screen.getByText("Продажи сегодня")).toBeTruthy();
-    expect(screen.getByText("С чего начать")).toBeTruthy();
-    expect(screen.getByText("Ничего лишнего на старте")).toBeTruthy();
-    expect(screen.queryByText(/Разделы/i)).toBeNull();
+    await waitFor(() => expect(screen.getByTestId("ld-home")).toBeTruthy());
+    expect(screen.queryByText("С чего начать")).toBeNull();
+    expect(screen.queryByText("Продажи сегодня")).toBeNull();
   });
 
-  it("shows door calculator entry for org staff when enabled", () => {
+  it("lists door calculator in lead-home rest row when present in nav", async () => {
     render(
       <BusinessOwnerHomeDashboard
         partnerType="COMPANY"
@@ -35,17 +33,10 @@ describe("BusinessOwnerHomeDashboard org-staff-view", () => {
         showDoorCalculatorEntry
       />,
     );
-    expect(screen.getByTestId("business-home-door-calculator-block")).toBeTruthy();
-    expect(screen.getByTestId("business-home-door-calculator")).toHaveAttribute(
+    await waitFor(() => expect(screen.getByTestId("ld-mini-calc")).toBeTruthy());
+    expect(screen.getByTestId("ld-mini-calc")).toHaveAttribute(
       "href",
       "/doors-calculator",
     );
-  });
-
-  it("hides door calculator entry without flag", () => {
-    render(
-      <BusinessOwnerHomeDashboard partnerType="STORE" homeAccessMode="org-staff-view" />,
-    );
-    expect(screen.queryByTestId("business-home-door-calculator-block")).toBeNull();
   });
 });

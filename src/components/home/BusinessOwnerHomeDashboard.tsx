@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RemcardApiError, remcardFetch } from "@/lib/api-client";
 import {
   BUSINESS_HOME_FILL_PROFILE_HREF,
@@ -12,15 +12,29 @@ import {
 import { ProfileBranchContextSwitcher } from "@/components/profile/ProfileBranchContextSwitcher";
 import {
   initialBusinessHomeMetricSlices,
-  metricCountLabel,
-  metricHintForStorePrimary,
-  metricHintForStoreTertiary,
-  partnersCountFromSlice,
   type BusinessHomeMetricsResponse,
   type BusinessHomeMetricSlice,
 } from "@/lib/business-home/metrics-types";
+import {
+  COMPANY_DESKTOP_NAV,
+  STORE_DESKTOP_NAV,
+} from "@/lib/business-nav/sections";
+import { filterBusinessDesktopNav } from "@/lib/door-calculator/access";
+import { filterNavForRepairProjects } from "@/lib/repair-projects/access";
+import {
+  buildLeadHomeSections,
+  businessNavItemsForLeadHome,
+  type LeadHomeTileMetrics,
+} from "@/lib/business-home/lead-home-model";
+import {
+  fetchReceivingAppealsWorkspace,
+  receivingListHasMore,
+} from "@/lib/clients-parity/receiving-appeals-api";
+import { fetchPartnerCatalogListClient } from "@/lib/partner-1c-catalog/api";
+import { defaultPartnerCatalogListQuery } from "@/lib/partner-1c-catalog/list-query";
+import { fetchRepairProjects } from "@/lib/repair-projects/api";
 import { Button } from "@/components/ui/Button";
-import { IconArrowRight, IconArrowUpRight } from "@/components/layout/ThemeIcons";
+import { IconArrowUpRight } from "@/components/layout/ThemeIcons";
 import { BusinessHomeBranchPicker } from "./BusinessHomeBranchPicker";
 import {
   businessHomeMetricsPath,
@@ -46,7 +60,8 @@ import type { StoreOrdersResponse } from "@/lib/history-types";
 import type { PartnershipListResponse } from "@/lib/types";
 import { HomeSupplementalProbeSkeleton } from "./HomeSupplementalProbeSkeleton";
 import { PartnerHomeEmptyState } from "./PartnerHomeEmptyState";
-import { BusinessHomeDoorCalculatorEntry } from "./BusinessHomeDoorCalculatorEntry";
+import { BusinessLeadHomeSection } from "./BusinessLeadHomeSection";
+import { BusinessCompanyHomeProjectsToday } from "./BusinessCompanyHomeProjectsToday";
 import { useCabinetVariantOptional } from "@/lib/cabinet-variants";
 import { useCabinetPresentation } from "@/components/layout/CabinetPresentationContext";
 import { CabinetVariantHomeHero } from "./CabinetVariantHomeHero";
@@ -64,35 +79,16 @@ type Props = {
   homeAccessMode?: BusinessHomeAccessMode;
   /** When false in org-staff-view, company hero CTA stays visible but inactive. */
   teamActionsEnabled?: boolean;
+  /** @deprecated Door calculator lives in lead-home rest row; kept for page props compatibility. */
   showDoorCalculatorEntry?: boolean;
 };
 
-function statHints(
-  partnerType: BusinessHomePartnerType,
-  slices: [BusinessHomeMetricSlice, BusinessHomeMetricSlice, BusinessHomeMetricSlice],
-  activeBranchLabel: string | null,
-): [string, string, string] {
-  const copy = businessHomeCopy(partnerType);
-  if (partnerType === "STORE") {
-    return [
-      metricHintForStorePrimary(slices[0], activeBranchLabel),
-      copy.partnersStatHint(null),
-      metricHintForStoreTertiary(slices[2]),
-    ];
-  }
-  const partnersCount = partnersCountFromSlice(slices[2]);
-  return [
-    "Можно добавить позже",
-    "Кроме владельца",
-    copy.partnersStatHint(partnersCount),
-  ];
-}
-
-function sliceErrorMessage(slice: BusinessHomeMetricSlice): string | null {
-  if (slice.state === "error") return slice.message;
-  if (slice.state === "unavailable") return slice.message;
-  return null;
-}
+const EMPTY_TILE_METRICS: LeadHomeTileMetrics = {
+  activeProjects: null,
+  catalogPositions: null,
+  appeals: null,
+  appealsListComplete: false,
+};
 
 export function BusinessOwnerHomeDashboard({
   partnerType,
@@ -100,7 +96,7 @@ export function BusinessOwnerHomeDashboard({
   catalogStatus,
   homeAccessMode = "owner-operating",
   teamActionsEnabled = true,
-  showDoorCalculatorEntry = false,
+  showDoorCalculatorEntry: _showDoorCalculatorEntry = false,
 }: Props) {
   const variantCtx = useCabinetVariantOptional();
   const presentation = useCabinetPresentation();
@@ -127,11 +123,26 @@ export function BusinessOwnerHomeDashboard({
   const [companyProbe, setCompanyProbe] = useState<CompanyLifetimeActivityProbe>(() =>
     initialCompanyLifetimeProbe(),
   );
+  const [tileMetrics, setTileMetrics] = useState<LeadHomeTileMetrics>(EMPTY_TILE_METRICS);
+  const tileMetricsGenerationRef = useRef(0);
+
+  const desktopNavRaw = partnerType === "COMPANY" ? COMPANY_DESKTOP_NAV : STORE_DESKTOP_NAV;
+  const visibleNav = useMemo(() => {
+    if (!presentation) return businessNavItemsForLeadHome(desktopNavRaw);
+    return businessNavItemsForLeadHome(
+      filterNavForRepairProjects(
+        filterBusinessDesktopNav(desktopNavRaw, presentation),
+        presentation,
+      ),
+    );
+  }, [desktopNavRaw, presentation]);
 
   const loadMetrics = useCallback(async () => {
     const generation = ++loadGenerationRef.current;
     supplementalGenerationRef.current += 1;
     setLoadState("loading");
+    setTileMetrics(EMPTY_TILE_METRICS);
+    tileMetricsGenerationRef.current += 1;
     setSlices(initialBusinessHomeMetricSlices);
     setActiveBranchLabel(null);
     setStoreProbe(initialStoreLifetimeProbe());
@@ -184,6 +195,8 @@ export function BusinessOwnerHomeDashboard({
   const handleBranchSelected = useCallback((branchId: string) => {
     if (isStaffView) writeBusinessHomeBranchId(branchId);
     setHomeBranchId(branchId || null);
+    setTileMetrics(EMPTY_TILE_METRICS);
+    tileMetricsGenerationRef.current += 1;
     setContextEpoch((n) => n + 1);
   }, [isStaffView]);
 
@@ -374,9 +387,87 @@ export function BusinessOwnerHomeDashboard({
     ? false
     : isHomeMetricsPresentationPending(loadState);
 
-  const displaySlices = loadState === "loading" ? initialBusinessHomeMetricSlices : slices;
+  const leadDeskHome = !showPartnerOrderHome && !cabinetVariant;
 
-  const hints = statHints(partnerType, displaySlices, activeBranchLabel ?? (isStaffView ? null : "Весь партнёр"));
+  useEffect(() => {
+    if (!leadDeskHome) {
+      setTileMetrics(EMPTY_TILE_METRICS);
+      return;
+    }
+    if (showEmptyState || metricsPresentationPending || pendingSupplementalProbe) {
+      return;
+    }
+    const generation = ++tileMetricsGenerationRef.current;
+    const navKeys = new Set(visibleNav.map((i) => i.leadKey));
+    let cancelled = false;
+    void (async () => {
+      const next: LeadHomeTileMetrics = { ...EMPTY_TILE_METRICS };
+      try {
+        if (partnerType === "COMPANY" && navKeys.has("routes")) {
+          const list = await fetchRepairProjects("active");
+          if (!cancelled && generation === tileMetricsGenerationRef.current) {
+            next.activeProjects = list.projects?.length ?? 0;
+          }
+        }
+      } catch {
+        /* tile stays without number */
+      }
+      try {
+        if (navKeys.has("clients")) {
+          const appeals = await fetchReceivingAppealsWorkspace({ bucket: "active" });
+          if (!cancelled && generation === tileMetricsGenerationRef.current && appeals.ok) {
+            next.appealsListComplete = !receivingListHasMore(appeals.data);
+            if (next.appealsListComplete) {
+              next.appeals = appeals.data.appeals ?? [];
+            }
+          }
+        }
+      } catch {
+        /* tile stays without number */
+      }
+      try {
+        if (navKeys.has("goods")) {
+          const catalog = await fetchPartnerCatalogListClient(defaultPartnerCatalogListQuery(), {
+            manage: Boolean(presentation?.proContext?.role === "ORG_OWNER"),
+          });
+          const live = catalog.listMeta?.counts?.live;
+          if (!cancelled && generation === tileMetricsGenerationRef.current) {
+            next.catalogPositions = typeof live === "number" ? live : null;
+          }
+        }
+      } catch {
+        /* tile stays without number */
+      }
+      if (!cancelled && generation === tileMetricsGenerationRef.current) {
+        setTileMetrics(next);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    leadDeskHome,
+    showEmptyState,
+    metricsPresentationPending,
+    pendingSupplementalProbe,
+    partnerType,
+    visibleNav,
+    presentation?.proContext?.role,
+    loadState,
+    contextEpoch,
+  ]);
+
+  const leadHome = useMemo(() => {
+    if (!leadDeskHome) return null;
+    const primary = slices[0] ?? { state: "loading" as const };
+    return buildLeadHomeSections({
+      partnerType,
+      visibleNav,
+      metricsPrimary: primary,
+      tileMetrics,
+    });
+  }, [leadDeskHome, partnerType, slices, tileMetrics, visibleNav]);
+
   const metricsFailed =
     !isStaffView &&
     loadState === "loaded" &&
@@ -430,12 +521,6 @@ export function BusinessOwnerHomeDashboard({
         )
       ) : null}
 
-      {showDoorCalculatorEntry ? (
-        <section className={styles.panel} data-testid="business-home-door-calculator-block">
-          <BusinessHomeDoorCalculatorEntry />
-        </section>
-      ) : null}
-
       {showEmptyState ? (
         <PartnerHomeEmptyState role={emptyRole} />
       ) : (metricsPresentationPending || pendingSupplementalProbe) && !showPartnerOrderHome ? (
@@ -484,81 +569,40 @@ export function BusinessOwnerHomeDashboard({
         />
       ) : null}
 
-      {!showPartnerOrderHome ? (
-      <>
-      <div className={styles.stats} aria-live="polite">
-        {copy.stats.map((label, index) => {
-          const slice = displaySlices[index]!;
-          const err = sliceErrorMessage(slice);
-          return (
-            <div className={styles.stat} key={label}>
-              <span className={styles.statLabel}>{label}</span>
-              <strong className={styles.statValue}>{metricCountLabel(slice)}</strong>
-              <span className={styles.statHint}>{noOrganization ? "" : hints[index]}</span>
-              {err && !isStaffView && !noOrganization ? (
-                <p className={styles.statError} role="alert">
-                  {err}
-                </p>
-              ) : null}
+      {leadDeskHome && leadHome ? (
+        <>
+          <BusinessLeadHomeSection tiles={leadHome.tiles} rest={leadHome.rest} />
+          {partnerType === "COMPANY" ? <BusinessCompanyHomeProjectsToday /> : null}
+          {noOrganization ? (
+            <p className={styles.statHint} data-testid="business-home-no-org-hint" role="status">
+              {noOrgCopy.hint}.{" "}
+              <Link href={BUSINESS_HOME_FILL_PROFILE_HREF}>{noOrgCopy.hintLink}</Link>
+            </p>
+          ) : null}
+          {metricsFailed && !noOrganization ? (
+            <div className={styles.retryRow}>
+              <Button variant="secondary" onClick={() => void loadMetrics()}>
+                Обновить показатели
+              </Button>
             </div>
-          );
-        })}
-      </div>
-
-      {noOrganization ? (
-        <p className={styles.statHint} data-testid="business-home-no-org-hint" role="status">
-          {noOrgCopy.hint}.{" "}
-          <Link href={BUSINESS_HOME_FILL_PROFILE_HREF}>{noOrgCopy.hintLink}</Link>
-        </p>
-      ) : null}
-
-      {metricsFailed && !noOrganization ? (
-        <div className={styles.retryRow}>
-          <Button variant="secondary" onClick={() => void loadMetrics()}>
-            Обновить показатели
-          </Button>
-        </div>
-      ) : null}
-
-      <div className={styles.twoCol}>
-        <section className={styles.panel}>
-          <h2>С чего начать</h2>
-          <Link href="/partners" className={styles.actionLine} aria-label="Открыть Партнёры">
-            <div>
-              <h3>Партнёры</h3>
-              <small>Условия сотрудничества</small>
+          ) : null}
+        </>
+      ) : !showPartnerOrderHome ? (
+        <>
+          {noOrganization ? (
+            <p className={styles.statHint} data-testid="business-home-no-org-hint" role="status">
+              {noOrgCopy.hint}.{" "}
+              <Link href={BUSINESS_HOME_FILL_PROFILE_HREF}>{noOrgCopy.hintLink}</Link>
+            </p>
+          ) : null}
+          {metricsFailed && !noOrganization ? (
+            <div className={styles.retryRow}>
+              <Button variant="secondary" onClick={() => void loadMetrics()}>
+                Обновить показатели
+              </Button>
             </div>
-            <span className={styles.iconBtn} aria-hidden="true">
-              <IconArrowRight width={20} height={20} />
-            </span>
-          </Link>
-          <Link href="/profile" className={styles.actionLine} aria-label="Открыть Профиль">
-            <div>
-              <h3>Профиль</h3>
-              <small>Дополняйте по мере необходимости</small>
-            </div>
-            <span className={styles.iconBtn} aria-hidden="true">
-              <IconArrowRight width={20} height={20} />
-            </span>
-          </Link>
-        </section>
-
-        <section className={styles.panel}>
-          <h2>Ничего лишнего на старте</h2>
-          <p className={styles.deferredCopy}>
-            {isStaffView
-              ? "Дополнительные программы и настройки организации доступны владельцу. Откройте нужный раздел из меню."
-              : catalogStatus === "APPROVED"
-                ? "Дополнительные программы и детали карточки настраиваются в профиле по мере необходимости. Начните с одного нужного действия."
-                : "Публикация в каталоге, дополнительные программы и подробное описание доступны позже. Начните с одного нужного действия."}
-          </p>
-          <div className={styles.divider} />
-          <Link href="/profile" className={styles.ghostCtaLink}>
-            {isStaffView ? "Открыть профиль" : "Настроить профиль"}
-          </Link>
-        </section>
-      </div>
-      </>
+          ) : null}
+        </>
       ) : null}
         </>
       )}

@@ -9,60 +9,62 @@ import {
 } from "./sections";
 
 describe("business nav sections", () => {
-  it("lists store owner menu in prototype order", () => {
+  it("lists store owner menu: main block then secondary (lead desk order)", () => {
     expect(STORE_DESKTOP_NAV.map((i) => i.label)).toEqual([
       "Главная",
       "Клиенты",
-      "Сертификаты",
-      "Сканер",
       "Каталог",
-      "Калькулятор дверей",
-      "Партнёры",
       "Кошелёк",
+      "Сканер",
+      "Сертификаты",
+      "Партнёры",
+      "Калькулятор дверей",
       "Профиль",
     ]);
+    expect(STORE_DESKTOP_NAV[4]?.navSectionStart).toBe(true);
   });
 
-  it("inserts projects after home and employees between wallet and profile for company", () => {
+  it("inserts projects in main block and employees in more for company", () => {
     expect(COMPANY_DESKTOP_NAV.map((i) => i.label)).toEqual([
       "Главная",
       "Проекты",
       "Клиенты",
-      "Сертификаты",
-      "Сканер",
       "Каталог",
-      "Калькулятор дверей",
-      "Партнёры",
       "Кошелёк",
+      "Сканер",
+      "Сертификаты",
+      "Партнёры",
+      "Калькулятор дверей",
       "Сотрудники",
       "Профиль",
     ]);
+    expect(COMPANY_DESKTOP_NAV[5]?.navSectionStart).toBe(true);
     expect(COMPANY_DESKTOP_NAV[9]?.href).toBe("/profile?section=team");
   });
 
-  it("keeps store mobile bottom without projects", () => {
+  it("keeps store mobile bottom as first four main items", () => {
     expect(STORE_MOBILE_BOTTOM.map((i) => i.label)).toEqual([
       "Главная",
-      "Сканер",
+      "Клиенты",
+      "Каталог",
       "Кошелёк",
-      "Профиль",
     ]);
     expect(STORE_DESKTOP_NAV.map((i) => i.label)).not.toContain("Проекты");
   });
 
-  it("uses company mobile bottom with projects and profile in more sheet", () => {
+  it("uses company mobile bottom with four main items; rest in more sheet", () => {
     expect(COMPANY_MOBILE_BOTTOM.map((i) => i.label)).toEqual([
       "Главная",
       "Проекты",
-      "Сканер",
-      "Кошелёк",
+      "Клиенты",
+      "Каталог",
     ]);
     expect(businessNavMoreItems(COMPANY_DESKTOP_NAV, COMPANY_MOBILE_BOTTOM).map((i) => i.label)).toEqual([
-      "Клиенты",
+      "Кошелёк",
+      "Сканер",
       "Сертификаты",
-      "Каталог",
-      "Калькулятор дверей",
       "Партнёры",
+      "Калькулятор дверей",
       "Сотрудники",
       "Профиль",
     ]);

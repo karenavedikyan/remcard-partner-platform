@@ -108,9 +108,15 @@ function NavLinks({
             key={item.href}
             href={item.href}
             data-testid={
-              item.cabinetVariantKey ? `nav-${item.cabinetVariantKey}` : undefined
+              item.leadKey
+                ? `nav-${item.leadKey}`
+                : item.cabinetVariantKey
+                  ? `nav-${item.cabinetVariantKey}`
+                  : undefined
             }
-            className={`${styles.navLink} ${active ? styles.navLinkActive : ""} ${className ?? ""}`}
+            className={`${styles.navLink} ${active ? styles.navLinkActive : ""} ${
+              item.navSectionStart ? styles.navLinkSectionStart : ""
+            } ${className ?? ""}`}
             aria-current={active ? "page" : undefined}
             onClick={onNavigate}
           >
@@ -158,10 +164,17 @@ export function AppShell({
   const navItems = prototypeShell
     ? filterNavForRepairProjects(filterBusinessDesktopNav(rawDesktop, presentation), presentation)
     : rawDesktop;
-  const mobileBottom: MasterNavItem[] =
+  const rawMobileBottom: MasterNavItem[] =
     variantNav?.mobileBottom ??
     prototypeConfig?.mobileBottom ??
     withAssistantClientsNav(MOBILE_BOTTOM_NAV, assistantClients);
+  const mobileBottom: MasterNavItem[] =
+    prototypeShell && !variantNav
+      ? filterNavForRepairProjects(
+          filterBusinessDesktopNav(rawMobileBottom, presentation),
+          presentation,
+        )
+      : rawMobileBottom;
   const section = searchParams.get("section");
   const currentPage = prototypeConfig
     ? prototypeConfig.pageTitle(pathname, section)
