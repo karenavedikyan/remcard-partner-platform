@@ -173,7 +173,10 @@ export function RepairProjectMaterialRequestPublicView({ token }: Props) {
     <RepairProjectPublicChrome foot={FOOT}>
       <div className="stack rt-mr-public" data-testid="rt-mr-public">
         <header className="panel stack rt-mr-public-head">
-          <h1>Заявка на материалы № {sheet.number}</h1>
+          <h1>
+            Заявка на материалы №{"\u00a0"}
+            {sheet.number}
+          </h1>
           <small>
             {sheet.projectName} · {sheet.stageName} · {formatIsoDateRu(sheet.date) ?? sheet.date}
           </small>

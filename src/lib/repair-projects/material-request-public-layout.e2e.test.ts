@@ -134,6 +134,23 @@ async function measureStockField(page: Page, index = 0) {
   }, index);
 }
 
+async function measurePublicChrome(page: Page) {
+  return page.evaluate(() => {
+    const h1 = document.querySelector(".rt-mr-public-head h1");
+    const qty = document.querySelector(
+      ".rt-mr-sheet .rt-req-table tr:not(.rt-req-group) td:last-child",
+    ) as HTMLElement | null;
+    if (!h1 || !qty) throw new Error("public chrome parts missing");
+    const style = getComputedStyle(qty);
+    return {
+      titleHasNbsp: h1.textContent?.includes("№\u00a0") ?? false,
+      qtyNowrap: style.whiteSpace === "nowrap",
+      qtySingleLine: qty.scrollHeight <= qty.clientHeight + 2,
+      qtyText: qty.textContent?.trim() ?? "",
+    };
+  });
+}
+
 async function measureReplyRow(page: Page, index = 0) {
   return page.evaluate((rowIndex) => {
     const row = document.querySelector(`[data-testid="rt-mr-row-${rowIndex}"]`);
@@ -194,6 +211,14 @@ describe("material request public page browser layout", () => {
       sheet: {
         ...fixture.sheet,
         sender: { name: LONG_SENDER, logoUrl: null },
+        positions: [
+          {
+            key: "row-cable",
+            group: "Электрика",
+            title: "Кабель ВВГнг-LS 3×2,5",
+            qty: "3 шт",
+          },
+        ],
       },
     };
     await page.route("**/api/remcard/api/public/repair-material-requests/**", async (route) => {
@@ -236,6 +261,11 @@ describe("material request public page browser layout", () => {
           } else {
             expect(header.rootInk.toLowerCase()).toBe("#252923");
           }
+          const chrome = await measurePublicChrome(page);
+          expect(chrome.titleHasNbsp, "title № nbsp").toBe(true);
+          expect(chrome.qtyNowrap, "qty nowrap").toBe(true);
+          expect(chrome.qtySingleLine, "qty single line").toBe(true);
+          expect(chrome.qtyText).toBe("3 шт");
           const stock = await measureStockField(page, 0);
           expect(stock.label).toBe("В наличии");
           expect(stock.fits, "stock select text fits").toBe(true);

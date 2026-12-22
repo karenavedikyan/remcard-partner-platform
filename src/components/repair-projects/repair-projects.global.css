@@ -2394,6 +2394,7 @@ html.rt-offer-pdf-capture #rt-print{display:block!important;position:fixed;inset
 .rt-kp.rt-req-sheet .rt-kp-brand strong{overflow-wrap:anywhere}
 .rt-kp.rt-req-sheet .rt-kp-meta{flex:1 1 12rem;min-width:0;max-width:100%}
 .rt-mr-sheet .rt-req-table td{padding:var(--s1) 0}
+.rt-mr-sheet .rt-req-table tr:not(.rt-req-group) td:last-child{white-space:nowrap;padding-left:var(--s3);text-align:right}
 .rt-mr-sheet .rt-req-group td{padding:var(--s2) 0 var(--s1)!important}
 .rt-mr-dl{margin:0;display:grid;gap:0;padding-top:var(--s1);font-size:var(--text-sm)}
 .rt-mr-dl>div{display:grid;grid-template-columns:minmax(100px,9rem) minmax(0,1fr);gap:var(--s2) var(--s4);padding:var(--s2) 0;border-bottom:1px solid var(--line);align-items:baseline}

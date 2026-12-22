@@ -31,6 +31,18 @@ describe("material request public page layout CSS", () => {
     expect(css).toMatch(/@container rt-mr-form-host \(max-width:640px\)\{\.rt-mr-fields\{grid-template-columns:minmax\(0,1fr\)\}/);
   });
 
+  it("keeps public sheet qty on one line and page title number tied to №", () => {
+    expect(css).toMatch(
+      /\.rt-mr-sheet \.rt-req-table tr:not\(\.rt-req-group\) td:last-child\{[^}]*white-space:nowrap/,
+    );
+    const viewPath = join(
+      process.cwd(),
+      "src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx",
+    );
+    const view = readFileSync(viewPath, "utf8");
+    expect(view).toMatch(/Заявка на материалы №\{"\\u00a0"\}/);
+  });
+
   it("aligns specialist sheet to start and tightens definition list pairs", () => {
     expect(css).toMatch(/\.rt-mr-public-grid\{[^}]*align-items:start/);
     expect(css).toMatch(/\.rt-mr-dl>div\{[^}]*grid-template-columns:minmax\(100px,9rem\) minmax\(0,1fr\)/);
