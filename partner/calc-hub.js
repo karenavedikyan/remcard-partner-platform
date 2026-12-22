@@ -110,10 +110,10 @@ function barHtml(s) {
   return `<div class="ch-bar-sum">${sum ? `<small>Итого для клиента</small><strong data-testid="ch-total">${rub(sum.total)}</strong><span>${[sum.mat ? `материалы ${num(sum.mat)}` : "", sum.work ? `работы ${num(sum.work)}` : "", sum.days || ""].filter(Boolean).join(" · ")}</span>` : `<small>Итог появится после расчёта</small>`}</div>
     <div class="ch-bar-acts"><button type="button" class="btn ${back ? "" : "primary"}" data-ch-action="client" data-testid="ch-client" ${off}>${ic("send")}<span>Клиенту</span></button><button type="button" class="btn" data-ch-action="peer" data-testid="ch-peer" ${off}>${ic("users")}<span>Коллеге</span></button>${third}</div>`;
 }
-function journalHtml(s) {
+function journalHtml(s, list = s.journal) {
   const kinds = [["all", "Все"], ["draft", "Черновики"], ["client", "Клиенту"], ["peer", "Коллеге"], ["project", "В работе"], ["incoming", "От коллег"]];
   const match = (j) => s.filter === "all" || j.status === s.filter || (s.filter === "project" && j.status === "order");
-  const rows = s.journal.filter(match);
+  const rows = list.filter(match);
   return `<div class="ch-filters">${kinds.map(([id, label]) => `<button type="button" class="ch-chip ${s.filter === id ? "is-on" : ""}" data-ch-action="filter:${id}" aria-pressed="${s.filter === id}">${label}</button>`).join("")}</div>
     ${rows.length ? `<section class="panel ch-list" data-testid="ch-journal">${rows.map((j) => { const [label, tone] = STATUS[j.status]; return `<button type="button" class="ch-row" data-ch-action="jopen:${j.id}" data-testid="ch-j-${j.id}"><span class="ch-row-main"><strong>${esc(j.title)}</strong><small>${[j.meta, j.who, j.date].filter(Boolean).map(esc).join(" · ")}</small></span><span class="ch-row-side"><b>${rub(j.total)}</b><span class="pill ${tone}">${label}</span></span></button>`; }).join("")}</section>` : `<section class="panel ch-empty"><p class="muted">Здесь появятся расчёты: черновики и всё, что вы отправили клиенту, коллеге или в работу.</p></section>`}`;
 }
@@ -342,6 +342,24 @@ function place(s) {
   cfg.place(how, sum);
 }
 
+/* ---------- журнал вне раздела ---------- */
+/* Раздел «Клиенты» → «Заказы» в общем кабинете магазина (lead-desk.js): та же лента «Мои расчёты» с теми же действиями.
+   Расчёт открывается в калькуляторе, оттуда уходит клиенту (КП) или коллеге. Примеры журнала в пустом кабинете не показываются. */
+const SEED_JOURNAL = new Set(["j1", "j2", "j3"]);
+const stateOf = (key) => { const was = cfg; cfg = { ...(cfg || {}), key: () => key }; const s = S(); cfg = was; return s; };
+const journalOf = (key, empty) => stateOf(key).journal.filter((j) => !(empty && SEED_JOURNAL.has(j.id)));
+export const calcJournalCount = (key, empty) => journalOf(key, empty).length;
+/* Кнопка «Калькулятор» в других разделах (lead-desk.js): та же лента «Мои», что в разделе — закреплённые, недавние и расчёты по профилю партнёра. */
+export function calcHubPicks(key, defaults = []) {
+  const was = cfg; cfg = { ...(cfg || {}), key: () => key, defaults: () => defaults };
+  const s = S(), list = mine(s).map((id) => ({ id, title: full(s, id) }));
+  cfg = was;
+  return list;
+}
+export function renderCalcJournal(key, { empty = false } = {}) {
+  return `<div class="ch ch--embed" data-ch-embed data-testid="calc-journal-embed">${journalHtml(stateOf(key), journalOf(key, empty))}</div>`;
+}
+
 /* ---------- запуск ---------- */
 export function renderCalcHub() {
   return `<div class="ch" data-ch-root data-testid="calc-hub"></div>`;
@@ -416,7 +434,10 @@ export function hydrateCalcHub(config) {
       const a = e.target.closest?.("a[href]"), old = a && !a.closest("[data-ch-root]") ? legacyLink(a) : null;
       if (old) { e.preventDefault(); e.stopPropagation(); cfg.closeDialog?.(); primeCalcHub(cfg.key(), { calc: old.calc, ctx: old.ctx ? { ...old.ctx, fresh: !old.ctx.id && old.ctx.kind !== "stage" } : null }); return cfg.go(); }
       const el = e.target.closest?.("[data-ch-action]"); if (!el || el.disabled) return;
-      const s = S(), [act, arg] = el.dataset.chAction.split(/:(.*)/), sum = sumOf(s);
+      const s = S(), [act, arg] = el.dataset.chAction.split(/:(.*)/), sum = sumOf(s), embed = !!el.closest("[data-ch-embed]");
+      /* Лента расчётов вне раздела: отбор перерисовывает страницу, расчёт открывается в разделе «Калькулятор». */
+      if (embed && act === "filter") { s.filter = arg; return cfg.refresh?.(); }
+      if (embed && act === "jopen") { const j = s.journal.find((x) => x.id === arg); if (!j) return null; if (j.state) s.states[j.calcId] = j.state; s.ctx = j.status === "incoming" ? { kind: "copy", from: j.who, prices: true } : null; s.cur = j.calcId; s.tab = "calc"; s.view = "client"; if (!s.recent.includes(j.calcId)) s.recent.push(j.calcId); return cfg.go(); }
       switch (act) {
         case "tab": s.tab = arg; paintAll(); if (arg === "calc") viewport(); return toTop();
         case "reload-frame": framePages.delete(frame.app === "doors" ? "../door-calc/wizard.html" : "../client/index.html"); frame.el = null; frame.ready = false; return loadFrame();

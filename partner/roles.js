@@ -57,12 +57,13 @@ import {
 } from "./direction-options.js";
 import { directionsPickerHtml, directionSets, directionsRead } from "./work-mode.js?v=wm7";
 import { hydrateMobileNavigation, openMobileNavEditor } from "./mobile-navigation.js?v=cab-1";
-import { cabSpecOf, cabSetSpec, cabParamId, cabInfo, cabNav, cabSpecControl, cabMainButton, cabQuick, cabTitle, cabMuted, cabAddFromCalc, cabHasCalc, renderCabHome, renderCabList, hydrateCab } from "./cab-variants.js?v=cv4";
+import { cabSpecOf, cabSetSpec, cabParamId, cabInfo, cabNav, cabSpecControl, cabMainButton, cabQuick, cabTitle, cabMuted, cabAddFromCalc, cabHasCalc, renderCabHome, renderCabList, hydrateCab } from "./cab-variants.js?v=cv8";
 import { renderCareSection, careHomeTeaser, hydrateCareServices } from "./care-services.js?v=care2";
 import { renderProcurementSection, procurementHomeTeaser, hydrateProcurement } from "./procurement.js?v=proc5";
-import { renderProductCatalog, hydrateProductCatalog } from "./product-catalog.js?v=sa15";
+import { renderProductCatalog, hydrateProductCatalog, productCatalogNewOrders, productCatalogPositions, productCatalogRequestOpen, productCatalogCloseRequest, productCatalogTakeRequests, renderCatalogRequests } from "./product-catalog.js?v=sa19";
 import { renderRoutes, hydrateRoutes, routesHomeToday, routesHome, routesHomeHello, routesHomeDay, routesClientBlock, primeRoutesView, renderDoorRates, setRoutesOwnOnly, routesHubTargets, routesHubStage, routesHubAdd, routesHubStageInfo, routesHubWizard, routesHubWizardNew, routesHubWizardOpen, routesBrandReturn, routesBrandReturnClear } from "./routes.js?v=rt78";
-import { renderCalcHub, hydrateCalcHub, primeCalcHub } from "./calc-hub.js?v=ch23";
+import { renderCalcHub, hydrateCalcHub, primeCalcHub, renderCalcJournal, calcJournalCount, calcHubPicks } from "./calc-hub.js?v=ch25";
+import { LEAD_NAV_MAIN, LEAD_NAV_MORE, plural as ldPlural, deskTab, setDeskTab, leadHomeHtml, leadClientsHtml, hydrateLeadDesk, calcPickerHtml } from "./lead-desk.js?v=ld3";
 const routesRoleOn = () => ["specialist", "company"].includes(i.role);
 /* Сотрудник специалиста или ремонтной компании видит в «Проектах» то, что ему поручил ведущий (стр. 229). Своих проектов не создаёт. */
 const routesEmpOn = () => i.role === "employee" && i.invite === "valid" && ["specialist", "company"].includes(employeeEmployerRole() || Y);
@@ -119,6 +120,59 @@ function cabMainAction() {
 }
 /* Кабинет магазина или компании по специализации: вариант включается целиком, пустое значение возвращает общий кабинет. */
 const leadCab = () => { const c = leadRole() ? cabNow() : null; return c && c.live === "install" ? c : null; };
+/* Общий кабинет магазина и компании (без варианта по специализации): главная с плитками разделов, в «Клиентах» — обращения, заказы и заявки.
+   «Заказы» (расчёты и КП по номенклатуре) — у кабинета без «Проектов»: у компании с услугами ремонта расчёты уходят в проект. */
+const leadDesk = () => leadRole() && i.screen === "cabinet" && !cabNow();
+const leadDeskOrders = () => !routesRoleOn();
+const leadCalcPicker = (accent) => calcPickerHtml({ icon: D, calcs: calcHubPicks(careConfig().key, calcHubDefaults()), accent, tid: accent ? "pc-calc" : "ld-calc" });
+const leadDeskTab = () => { const t = deskTab(careConfig().key); return t === "orders" && !leadDeskOrders() ? "" : t; };
+function leadDeskOpen(tab, top) {
+  const cfg = clientAppealsConfig(), key = careConfig().key;
+  if (i.page !== "clients" || !clientAppealsOnList(cfg)) resetClientAppealsNav(cfg);
+  setDeskTab(key, tab);
+  if (tab === "requests") productCatalogCloseRequest(key);
+  if (tab === "appeals" || tab === "partners") setClientsDirection(cfg, tab === "partners" ? "at-partners" : "incoming");
+  i.page = "clients"; i.screen = "cabinet"; i.notice = "";
+  top ? T() : R();
+}
+function leadClients() {
+  const cfg = clientAppealsConfig(), key = careConfig().key, tab = leadDeskTab(), empty = emptyStateActive("clients");
+  if (!tab && !clientAppealsOnList(cfg)) return renderClientAppeals(cfg);
+  const fresh = empty ? 0 : productCatalogNewOrders(key);
+  const active = tab || (clientsDirection(cfg) === "at-partners" ? "partners" : "appeals");
+  const items = [
+    { id: "appeals", label: "Обращения" },
+    leadDeskOrders() ? { id: "orders", label: "Заказы" } : null,
+    { id: "requests", label: "Заявки", count: fresh },
+    clientsDirectionsOn(cfg) ? { id: "partners", label: "У партнёров" } : null,
+  ].filter(Boolean);
+  const body = tab === "orders" ? renderCalcJournal(key, { empty: emptyStateActive("calc") || empty })
+    : tab === "requests" ? renderCatalogRequests({ ...careConfig(), empty: emptyStateActive("goods") })
+    : renderClientAppeals(cfg);
+  return leadClientsHtml({ icon: D, items, active, body, calcs: calcHubPicks(key, calcHubDefaults()), list: !(tab === "requests" && productCatalogRequestOpen(key)) });
+}
+const leadClientsOwnTitle = () => i.page === "clients" && leadDesk() && (!!leadDeskTab() || clientAppealsOnList(clientAppealsConfig()));
+/* Плитки главной: цифры берутся из самих разделов. */
+function leadHomeTiles() {
+  const keys = Te(), key = careConfig().key, cfg = clientAppealsConfig();
+  const appeals = clientAppealsForHome(cfg).items, fresh = appeals.filter((a) => a.kind === "new").length, work = appeals.filter((a) => a.kind === "work").length;
+  const requests = productCatalogNewOrders(key), projects = routesRoleOn() ? routesHubTargets(key, emptyStateActive("routes")).length : 0;
+  const num = (n) => new Intl.NumberFormat("ru-RU").format(n);
+  const info = {
+    routes: { note: "Ремонт объектов: этапы, расчёты, команда", value: projects, unit: "в работе" },
+    install: { note: "Замер, доставка и монтаж" },
+    clients: { note: leadDeskOrders() ? "Обращения, заказы и заявки" : "Обращения и заявки",
+      value: fresh || work, unit: fresh ? ldPlural(fresh, "новое обращение", "новых обращения", "новых обращений") : "в работе",
+      chips: [{ id: "appeals", label: "Обращения", count: appeals.length }, leadDeskOrders() ? { id: "orders", label: "Заказы", count: calcJournalCount(key) } : null, { id: "requests", label: "Заявки", count: requests, hot: requests > 0 }].filter(Boolean) },
+    goods: { note: "Товары из 1С на сайте RemCard", value: num(productCatalogPositions()), unit: "товаров на сайте" },
+    wallet: i.role === "store" ? { note: "Вознаграждения и расчёты с партнёрами", value: "0", unit: "продаж сегодня" } : { note: "Вознаграждения и расчёты с партнёрами" },
+  };
+  const count = {};
+  return {
+    tiles: LEAD_NAV_MAIN.filter((x) => x !== "home" && keys.includes(x)).map((x) => ({ key: x, icon: Be[x][1], title: rt(x), note: "", ...info[x] })),
+    rest: LEAD_NAV_MORE.filter((x) => keys.includes(x)).map((x) => ({ key: x, icon: Be[x][1], title: rt(x), count: count[x] })),
+  };
+}
 function applyLeadCab(value, quiet) {
   if (!leadRole()) return;
   const key = careConfig().key, c = value ? cabInfo(value) : null, ok = !!c && c.v.role === i.role && c.live === "install";
@@ -183,8 +237,8 @@ const ordersConfig = () => ({ ...careConfig(), dictionary: Le, page: leadCab() &
 /* Служба сервиса: раздел «Установка» у магазина и компании, «Мои заказы» у сотрудника (стр. 203–208). */
 const installRole = () => (["store", "company"].includes(i.role) && !k()) || (k() && J());
 const installActive = () => installRole() && installOn(careConfig().key);
-import { projectClients, projectClientRename, projectClientMove, renderClientAppeals, clientAppealsPageTitle, clientAppealsPageMuted, clientAppealsHeaderPill, clientAppealsSubpageBack, hydrateClientAppeals, openClientAppealFromLegacy, resetClientAppealsNav, primeClientAppealsView, primeClientAppealsScan, primeClientAppealsRepairObject, primeAgentObserverClientsFlow, refreshClientPurchaseLedgerForWallet, renderPayProfileReturnBanner, resumePayProfileCategoriesTrip, clearPayProfileReturnContext, getPayProfileReturnContext, clearAllPayProfileReturnContexts, buildClientAppealsStandaloneEmbedCtx, restoreClientAppealsRepairState, snapshotClientAppealsRepairState } from "./client-appeals.js?v=ca43-routes";
-import { referredPartnerSnapshots } from "./client-appeals.js?v=ca43-routes";
+import { projectClients, projectClientRename, projectClientMove, renderClientAppeals, clientAppealsPageTitle, clientAppealsPageMuted, clientAppealsHeaderPill, clientAppealsSubpageBack, hydrateClientAppeals, openClientAppealFromLegacy, resetClientAppealsNav, primeClientAppealsView, primeClientAppealsScan, primeClientAppealsRepairObject, primeAgentObserverClientsFlow, refreshClientPurchaseLedgerForWallet, renderPayProfileReturnBanner, resumePayProfileCategoriesTrip, clearPayProfileReturnContext, getPayProfileReturnContext, clearAllPayProfileReturnContexts, buildClientAppealsStandaloneEmbedCtx, restoreClientAppealsRepairState, snapshotClientAppealsRepairState } from "./client-appeals.js?v=ca45-desk";
+import { referredPartnerSnapshots, clientAppealsForHome, clientAppealsOnList, clientsDirection, clientsDirectionsOn, setClientsDirection } from "./client-appeals.js?v=ca45-desk";
 import {
   assignmentHandoffModel,
   buildRepairEmbedCtx,
@@ -2600,9 +2654,11 @@ function specMainAction() {
 }
 function pa(e) {
   const spec = specCabinet();
-  const cab = spec || leadRole() ? cabNow() : null, cabMenu = cab ? cabNav(cab.v) : null, moreKeys = cabMenu ? cabMenu.more : SPEC_NAV_MORE, cabKey = cab ? cab.v.sectionKey || "routes" : "";
+  const cab = spec || leadRole() ? cabNow() : null, cabMenu = cab ? cabNav(cab.v) : null, desk = !cabMenu && leadDesk(), moreKeys = cabMenu ? cabMenu.more : desk ? LEAD_NAV_MORE : SPEC_NAV_MORE, cabKey = cab ? cab.v.sectionKey || "routes" : "";
   const items = (cabMenu
     ? [...cabMenu.main, ...cabMenu.more]
+    : desk
+    ? [...LEAD_NAV_MAIN, ...LEAD_NAV_MORE]
     : spec
     ? [...SPEC_NAV_MAIN, ...SPEC_NAV_MORE]
     : ordersActive()
@@ -2634,7 +2690,7 @@ function pa(e) {
         (spec && key === "wallet" && i.page === "scanner");
       /* Раздел открыт не из меню (сканер): подсвечен родительский пункт, а настоящий раздел записан для нумерации страниц. */
       const real = current && spec && i.page === "scanner" ? ` data-nav-real="${i.page}"` : "";
-      const second = (spec || cabMenu) && key === items.find((x) => moreKeys.includes(x));
+      const second = (spec || cabMenu || desk) && key === items.find((x) => moreKeys.includes(x));
       const label = key === "home" && i.role === "agent" ? "Сертификаты" : key === "install" && k() ? "Мои заказы" : key === "links" ? "Приглашения сотрудников" : key === "history" && k() ? "Мои операции" : key === cabKey ? cab.v.section : rt(key);
       const r2Mark =
         prototypeRelease() === 2 && R2_NAV_KEYS.has(key)
@@ -4209,7 +4265,10 @@ function qa() {
                 ["Партнёры", "2", "Партнёры организации"],
                 ["Мои операции", "0", "За сегодня"],
               ];
-  return `<section class="panel hero-task"><div><h2>${e.title}</h2><p class="muted">${e.copy}</p></div>${d(e.cta + " " + D("arrow-up-right"), e.action, "primary")}</section><div class="stats">${t.map(([a, s, n]) => `<div class="stat"><span class="small">${a}</span><strong>${s}</strong><small>${n}</small></div>`).join("")}</div><div class="two-col"><section class="panel"><h2>${k() ? "Быстрые действия" : "С чего начать"}</h2>${
+  const hero = `<section class="panel hero-task"><div><h2>${e.title}</h2><p class="muted">${e.copy}</p></div>${d(e.cta + " " + D("arrow-up-right"), e.action, "primary")}</section>`;
+  /* Общий кабинет магазина и компании: вместо счётчиков и «С чего начать» — плитки всех разделов. */
+  if (leadDesk()) return hero + leadHomeHtml({ icon: D, ...leadHomeTiles() });
+  return `${hero}<div class="stats">${t.map(([a, s, n]) => `<div class="stat"><span class="small">${a}</span><strong>${s}</strong><small>${n}</small></div>`).join("")}</div><div class="two-col"><section class="panel"><h2>${k() ? "Быстрые действия" : "С чего начать"}</h2>${
     (k()
       ? Te()
           .filter((a) => !["home", "profile"].includes(a))
@@ -4334,10 +4393,11 @@ function La() {
       i.page = "home";
       return legacyLa();
     }
+    if (i.page === "clients" && leadDesk()) return leadClients();
     return renderClientAppeals(clientAppealsConfig());
   }
   if (i.page === "goods") {
-    return renderProductCatalog({ ...careConfig(), empty: emptyStateActive("goods") });
+    return renderProductCatalog({ ...careConfig(), empty: emptyStateActive("goods"), noOrders: leadDesk(), calcPicker: leadDesk() ? leadCalcPicker(true) : "" });
   }
   if (i.page === "install") {
     if (!installRole() || (k() && !installActive())) {
@@ -4394,6 +4454,8 @@ function La() {
     if (leadCab()) return renderOrders({ ...ordersConfig(), quick: ordersAtHome(careConfig().key) ? cabQuickHtml() : "" }) + r2Teasers;
     if (ordersHome()) return renderOrders({ ...ordersConfig(), quick: cabQuickHtml() }) + r2Teasers;
     if (i.role === "specialist") return routesHome({ ...careConfig(), empty: emptyStateActive("routes"), certs: i.records.length, quick: cabQuickHtml() }) + r2Teasers;
+    /* Общий кабинет магазина и компании: сначала разделы, затем дела по проектам. */
+    if (leadDesk()) return (installActive() ? installHomeTeaser(ordersConfig()) : "") + legacyLa() + routesToday + r2Teasers;
     return (installActive() && !k() ? installHomeTeaser(ordersConfig()) : "") + routesToday + legacyLa() + r2Teasers;
   }
   if (i.page === "profile") return (["store", "company"].includes(i.role) && !k() ? installProfileCard(ordersConfig()) : i.role === "specialist" && !k() ? ordersProfileCard(ordersConfig()) : "") + ja();
@@ -4530,7 +4592,14 @@ function careConfig() {
 /* Раздел «Калькулятор»: с какого расчёта открывать и куда уходит итог — зависит от типа партнёра и его работ. */
 const HUB_BY_WORK = { demolition: ["debris"], rough: ["plaster", "screed"], engineering: ["warmfloor"], electrical: ["electrical"], tiles: ["tile"], flooring: ["laminate"], painting: ["paint", "wallpaper"], ceilings: ["ceiling"], doors: ["doors"], finishing: ["wallpaper", "baseboard"] };
 const HUB_DIR = { doors: "doors", tile: "tiles", wallpaper: "wallpaper" };
+/* Товары из профиля → калькуляторы. Общий кабинет магазина и компании открывает «Калькулятор» с расчётов по своему профилю. */
+const HUB_BY_PRODUCT = { doors: ["doors"], tiles: ["tile"], flooring: ["laminate"], paint: ["paint"], wallpaper: ["wallpaper"], lighting: ["lighting"], electrical: ["electrical"], ceilings: ["ceiling"], construction: ["plaster", "screed"], heating: ["warmfloor"], garden: ["lawn"] };
+function calcByProfile() {
+  const p = ie();
+  return [...new Set([...(p.products || []).flatMap((x) => HUB_BY_PRODUCT[x] || []), ...(p.services || []).flatMap((x) => HUB_BY_WORK[x] || [])])];
+}
 function calcHubDefaults() {
+  if (leadDesk()) { const own = calcByProfile(); return i.role === "company" ? ["all", ...(own.length ? own : ["ceiling", "doors", "tile"])] : own; }
   if (i.role === "company") return ["all", "ceiling", "doors", "tile"];
   if (i.role !== "specialist" || k()) return [];
   if (cabOverlay()) return cabOverlay().calc; /* свой расчёт специальности; если его нет — раздел открывается со списка */
@@ -4554,6 +4623,7 @@ function calcHubPlace(how, sum) {
 const calcHubConfig = () => ({
   key: () => careConfig().key, icon: D, icons: () => be({ icons: ve }), notify: (m) => U(m, "success"), openDialog: E, closeDialog: _,
   go: () => { i.page = "calc"; i.screen = "cabinet"; i.notice = ""; T(); window.scrollTo(0, 0); },
+  refresh: () => R(),
   me: () => ke(), defaults: calcHubDefaults,
   target: () => (k() ? null : cabOverlay() ? (cabHasCalc(cabOverlay()) ? "order" : null) : doorMaster() ? "order" : routesRoleOn() ? "project" : null),
   projects: () => (routesRoleOn() && !k() && !cabOverlay() ? routesHubTargets(careConfig().key, emptyStateActive("routes")) : []),
@@ -4613,6 +4683,7 @@ window.__protoApplyClientAppealsPage = (page) => {
   if (!page?.partnerRole || page.partnerSection !== "clients" || !page.clientAppealsView) return;
   if (i.role !== page.partnerRole || i.screen !== "cabinet") return;
   const cfg = clientAppealsConfig();
+  if (leadRole()) setDeskTab(careConfig().key, "");
   if (page.partnerRole === "agent") {
     if (page.clientAppealsView === "observer-partner" || page.clientAppealsView === "observer-client") {
       primeClientAppealsView(cfg, page.clientAppealsView);
@@ -4632,6 +4703,7 @@ function clientAppealsConfig() {
     key: `${i.role}:${i.role === "employee" ? employeeEmployerRole() || Y : "self"}`,
     role: i.role,
     icon: D,
+    deskTabs: leadDesk(),
     routesBlock: (clientName) => (routesRoleOn() && !emptyStateActive("routes") ? routesClientBlock(careConfig(), clientName) : ""),
     readOnly: k() && !O("clients"),
     employeeAssignedScope: () => (k() ? i.scope : "all"),
@@ -4726,9 +4798,14 @@ function Ia() {
         "Закупки и «Забота RemCard» — только в релизе 2. Выберите R2 в панели макета.";
     }
   }
+  /* Общий кабинет магазина и компании: заявки живут в «Клиентах». Каталог, открытый на заявках (ссылка с сайта, возврат из калькулятора дверей), ведёт туда. */
+  if (i.page === "goods" && leadDesk() && !emptyStateActive("goods") && productCatalogTakeRequests(careConfig().key)) {
+    setDeskTab(careConfig().key, "requests");
+    i.page = "clients";
+  }
   return (
     e.includes(i.page) || (i.page === "install" && installRole() && !k()) || (i.page = "home"),
-    `<div class="shell"><aside class="sidebar"><div class="workspace"><span class="eyebrow">${k() ? "Рабочее пространство" : "Ваше пространство"}</span><strong>${k() ? (J() ? r($e()) : "Ожидает приглашения") : ["store", "company"].includes(i.role) ? r($e()) : r(ke())}</strong><small>${k() ? (J() ? Se[i.preset].name : "Сотрудник") : ot()}</small></div><nav aria-label="Рабочие разделы">${pa(e)}</nav><div class="bottom"><small>Основное под рукой.<br>Дополнительные разделы в \xABЕщё\xBB.</small></div></aside><main id="main" class="content" tabindex="-1"><div class="page-header">${["clients", "scanner"].includes(i.page) ? clientAppealsSubpageBack(clientAppealsConfig()) : ""}<div><span class="eyebrow">${k() ? (J() ? r($e()) : "Вход в команду") : ot()}</span><h1>${i.page === "home" ? (k() ? "Ваш рабочий день" : i.role === "agent" ? "Сертификаты" : i.role === "specialist" ? (cabOverlay() ? cabTitle(cabOverlay(), "home", ke()) : ordersHome() ? ordersTitle(ordersConfig()) : routesHomeHello(careConfig())) : leadCab() ? ordersTitle(ordersConfig()) : "Ваш кабинет") : i.page === "routes" && cabOverlay() ? cabTitle(cabOverlay(), "routes") : i.page === "doorcalc" || i.page === "install" || (i.page === "routes" && doorMaster()) ? ordersTitle(ordersConfig()) : i.page === "care" ? "Забота RemCard" : i.page === "procurement" ? "Закупки" : ["clients", "scanner"].includes(i.page) ? `${clientAppealsPageTitle(clientAppealsConfig())}${clientAppealsHeaderPill(clientAppealsConfig()) ? `<span class="ca-title-pill">${clientAppealsHeaderPill(clientAppealsConfig())}</span>` : ""}` : rt(i.page)}</h1><p class="muted">${["home", "routes"].includes(i.page) && cabOverlay() ? r(cabMuted(careConfig().key, cabOverlay(), i.page, emptyStateActive("routes"))) : i.page === "calc" ? "Расчёт для клиента, закупка и прибыль — в одном месте." : i.page === "install" || (i.page === "home" && leadCab()) ? ordersMuted(ordersConfig()) : i.page === "care" ? "Сервисы для клиентов и консалтинг для вас." : i.page === "procurement" ? "Поставщики, свободные ниши и заказы для вашего бизнеса." : i.page === "goods" ? "Ваши товары из 1С на сайте RemCard и заявки клиентов." : i.page === "routes" ? (doorMaster() ? ordersMuted(ordersConfig()) : routesOwnIds() ? "Ваши этапы в проектах: задачи, расчёты и деньги." : "Ремонт объекта от старта до финиша: этапы, расчёты, команда и деньги.") : ["clients", "scanner"].includes(i.page) ? clientAppealsPageMuted(clientAppealsConfig()) : k() ? (J() ? Se[i.preset].name : "Остался один шаг до работы в команде") : i.role === "agent" ? "Рекомендуйте. Делитесь. Получайте бонусы." : ((i.page === "home" && ordersHome()) || (i.page === "doorcalc" && ordersActive())) ? ordersMuted(ordersConfig()) : i.page === "home" && i.role === "specialist" ? routesHomeDay() : "Начните с того, что нужно вам сегодня."}</p></div>${emptyHeaderPill(emptyStates_page()) || '<span class="pill">Демо</span>'}</div>${cabMainAction()}${ka()}${i.notice ? `<p class="notice accent" role="status" style="margin-bottom:24px">${r(i.notice)}</p>` : ""}${La()}</main></div>`
+    `<div class="shell"><aside class="sidebar"><div class="workspace"><span class="eyebrow">${k() ? "Рабочее пространство" : "Ваше пространство"}</span><strong>${k() ? (J() ? r($e()) : "Ожидает приглашения") : ["store", "company"].includes(i.role) ? r($e()) : r(ke())}</strong><small>${k() ? (J() ? Se[i.preset].name : "Сотрудник") : ot()}</small></div><nav aria-label="Рабочие разделы">${pa(e)}</nav><div class="bottom"><small>Основное под рукой.<br>Дополнительные разделы в \xABЕщё\xBB.</small></div></aside><main id="main" class="content" tabindex="-1"><div class="page-header">${["clients", "scanner"].includes(i.page) && !leadClientsOwnTitle() ? clientAppealsSubpageBack(clientAppealsConfig()) : ""}<div><span class="eyebrow">${k() ? (J() ? r($e()) : "Вход в команду") : ot()}</span><h1>${i.page === "home" ? (k() ? "Ваш рабочий день" : i.role === "agent" ? "Сертификаты" : i.role === "specialist" ? (cabOverlay() ? cabTitle(cabOverlay(), "home", ke()) : ordersHome() ? ordersTitle(ordersConfig()) : routesHomeHello(careConfig())) : leadCab() ? ordersTitle(ordersConfig()) : cabOverlay() ? cabTitle(cabOverlay(), "home", ke()) : "Ваш кабинет") : i.page === "routes" && cabOverlay() ? cabTitle(cabOverlay(), "routes") : i.page === "doorcalc" || i.page === "install" || (i.page === "routes" && doorMaster()) ? ordersTitle(ordersConfig()) : i.page === "care" ? "Забота RemCard" : i.page === "procurement" ? "Закупки" : leadClientsOwnTitle() ? "Клиенты" : ["clients", "scanner"].includes(i.page) ? `${clientAppealsPageTitle(clientAppealsConfig())}${clientAppealsHeaderPill(clientAppealsConfig()) ? `<span class="ca-title-pill">${clientAppealsHeaderPill(clientAppealsConfig())}</span>` : ""}` : rt(i.page)}</h1><p class="muted">${["home", "routes"].includes(i.page) && cabOverlay() ? r(cabMuted(careConfig().key, cabOverlay(), i.page, emptyStateActive("routes"))) : i.page === "calc" ? "Расчёт для клиента, закупка и прибыль — в одном месте." : i.page === "install" || (i.page === "home" && leadCab()) ? ordersMuted(ordersConfig()) : i.page === "care" ? "Сервисы для клиентов и консалтинг для вас." : i.page === "procurement" ? "Поставщики, свободные ниши и заказы для вашего бизнеса." : i.page === "goods" ? (leadDesk() ? "Ваши товары из 1С на сайте RemCard." : "Ваши товары из 1С на сайте RemCard и заявки клиентов.") : leadClientsOwnTitle() ? (leadDeskOrders() ? "Обращения, заказы и заявки — в одном месте." : "Обращения и заявки — в одном месте.") : i.page === "routes" ? (doorMaster() ? ordersMuted(ordersConfig()) : routesOwnIds() ? "Ваши этапы в проектах: задачи, расчёты и деньги." : "Ремонт объекта от старта до финиша: этапы, расчёты, команда и деньги.") : ["clients", "scanner"].includes(i.page) ? clientAppealsPageMuted(clientAppealsConfig()) : k() ? (J() ? Se[i.preset].name : "Остался один шаг до работы в команде") : i.role === "agent" ? "Рекомендуйте. Делитесь. Получайте бонусы." : ((i.page === "home" && ordersHome()) || (i.page === "doorcalc" && ordersActive())) ? ordersMuted(ordersConfig()) : i.page === "home" && i.role === "specialist" ? routesHomeDay() : "Начните с того, что нужно вам сегодня."}</p></div>${emptyHeaderPill(emptyStates_page()) || '<span class="pill">Демо</span>'}</div>${cabMainAction()}${ka()}${i.notice ? `<p class="notice accent" role="status" style="margin-bottom:24px">${r(i.notice)}</p>` : ""}${La()}</main></div>`
   );
 }
 function Ea() {
@@ -5144,7 +5221,7 @@ function R() {
     ma(),
     ce.hydrate(),
     hydrateMobileNavigation({
-      defaults: cabNow() ? cabNow().v.nav : specCabinet() ? SPEC_NAV_MAIN : installActive() ? ["home", "install", "scanner", k() ? "clients" : "wallet", "clients", "partners", "profile"] : null,
+      defaults: cabNow() ? cabNow().v.nav : specCabinet() ? SPEC_NAV_MAIN : leadDesk() ? LEAD_NAV_MAIN : installActive() ? ["home", "install", "scanner", k() ? "clients" : "wallet", "clients", "partners", "profile"] : null,
       openDialog: E,
       closeDialog: _,
       icon: D,
@@ -5195,6 +5272,10 @@ function R() {
       go: (page) => { i.page = page; i.screen = "cabinet"; i.notice = ""; T(); },
     }),
     hydrateCalcHub(calcHubConfig()),
+    hydrateLeadDesk({
+      tab: (id) => leadDesk() && leadDeskOpen(id, i.page !== "clients"),
+      calc: (id) => { primeCalcHub(careConfig().key, { calc: id, tab: "calc" }); i.page = "calc"; i.screen = "cabinet"; i.notice = ""; T(); },
+    }),
     hydrateRoutes({
       openCalcHub: (calc, ctx) => { primeCalcHub(careConfig().key, { calc, ctx }); calcHubConfig().go(); },
       key: () => careConfig().key,
@@ -5302,7 +5383,7 @@ function R() {
       header.insertAdjacentHTML("beforeend", `<div class="record-card-actions">${recordActionToolbar("clients", client, "clients", k() && !O("clients"))}</div>`);
     }
     const muted = z.querySelector(".page-header .muted");
-    if (muted) muted.textContent = clientAppealsPageMuted(clientAppealsConfig());
+    if (muted && !leadClientsOwnTitle()) muted.textContent = clientAppealsPageMuted(clientAppealsConfig());
   }
   hydrateEntry({ root: z, state: i, directions: Le, render: () => {
     if (["store", "company"].includes(i.role)) Y = i.role;
@@ -5853,6 +5934,9 @@ document.addEventListener("click", (e) => {
     if (s === "clients") {
       ge = null;
       resetClientAppealsNav(clientAppealsConfig());
+      if (leadRole()) setDeskTab(careConfig().key, "");
+      /* Общий кабинет: «Клиенты» из меню и с плитки всегда открываются на «Обращениях». */
+      if (leadDesk()) setClientsDirection(clientAppealsConfig(), "incoming");
     }
     i.page = s;
     i.notice = "";

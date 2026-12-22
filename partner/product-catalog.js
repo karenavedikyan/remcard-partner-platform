@@ -682,6 +682,30 @@ function renderOnboarding(icon, manage) {
     <div class="row"><button type="button" class="btn primary" data-pc-action="connect" data-testid="pc-connect">${icon("plug")} Подключить каталог из 1С</button></div></section>${manage ? supplierOnboarding(icon) : ""}</div>`;
 }
 
+/* Открыть раздел сразу на вкладке (кабинет М-1 ведёт на «Заявки»: там продавец указывает цены). */
+export function primeProductCatalogTab(key, tab) { const s = ws(key); s.tab = tab; s.view = ""; s.order = ""; s.full = false; }
+/* Сколько заявок ждут ответа и сколько товаров на сайте: цифры для плиток главной и вкладок раздела «Клиенты» (lead-desk.js). */
+export const productCatalogNewOrders = (key) => ws(key).orders.filter((o) => o.status === "new").length;
+export const productCatalogPositions = () => FULL.positions;
+/* Общий кабинет магазина и компании (22.12.2026): заявки клиентов и специалистов показаны в разделе «Клиенты» → «Заявки».
+   Список и карточка заявки — те же, что во вкладке «Заявки» каталога; действия обрабатывает общий обработчик data-pc-action. */
+export const productCatalogRequestOpen = (key) => { const s = ws(key); return !!s.order && s.orders.some((o) => o.id === s.order); };
+export function productCatalogCloseRequest(key) { const s = ws(key); s.order = ""; s.draft = ""; }
+export function renderCatalogRequests(config) {
+  const icon = config.icon;
+  if (config.empty) return `<section class="panel empty" data-testid="pc-requests-empty"><h3>Заявок пока нет</h3><p class="muted">Здесь появятся заявки клиентов с сайта и заявки на материалы от специалистов.</p></section>`;
+  const s = ws(config.key);
+  s.manage = config.role !== "employee";
+  const order = s.order && s.orders.find((o) => o.id === s.order);
+  return `<div class="stack pc-section" data-testid="pc-requests">${order ? renderOrder(s, icon, order) : renderOrders(s, icon)}</div>`;
+}
+/* Каталог без вкладки «Заявки»: если он открыт на заявках (ссылка с сайта, возврат из калькулятора дверей), кабинет ведёт в «Клиенты» → «Заявки». */
+export function productCatalogTakeRequests(key) {
+  const s = ws(key);
+  if (s.tab !== "orders") { s.order = ""; return false; }
+  s.tab = "items";
+  return true;
+}
 export function renderProductCatalog(config) {
   const icon = config.icon;
   if (config.empty) return renderOnboarding(icon, config.role !== "employee");
@@ -696,12 +720,12 @@ export function renderProductCatalog(config) {
   if (s.tab === "suppliers" && s.manage && SME.page) return supApplyPage(s, icon);
   if (s.tab === "suppliers" && supplierView(s)) return renderSupplierPage(s, icon);
   const fresh = s.orders.filter((o) => o.status === "new").length;
-  const tabs = [["items", "Товары"], ["orders", `Заявки${fresh ? ` · ${fresh} ${plural(fresh, "новая", "новые", "новых")}` : ""}`], s.manage ? ["branches", "Филиалы и цены"] : null, s.manage ? ["suppliers", "Поставщики"] : null, s.manage ? ["filters", "Фильтры"] : null, ["exchange", "Обмен с 1С"], ["site", "Вид на сайте"]].filter(Boolean);
+  const tabs = [["items", "Товары"], config.noOrders ? null : ["orders", `Заявки${fresh ? ` · ${fresh} ${plural(fresh, "новая", "новые", "новых")}` : ""}`], s.manage ? ["branches", "Филиалы и цены"] : null, s.manage ? ["suppliers", "Поставщики"] : null, s.manage ? ["filters", "Фильтры"] : null, ["exchange", "Обмен с 1С"], ["site", "Вид на сайте"]].filter(Boolean);
   const full = s.full && s.tab === "items";
   const body = s.tab === "orders" ? renderOrders(s, icon) : s.tab === "exchange" ? renderExchange(s, icon) : s.tab === "site" ? supSiteHint(s, icon) + renderSite(s, icon) : s.tab === "branches" ? renderBranches(s, icon) : s.tab === "filters" ? renderOwnFilters(s, icon, models()) : s.tab === "suppliers" ? supStatusBlock(s, icon) + renderSuppliersTab(s, icon) : renderItems(s, icon);
   return `<div class="stack pc-section ${full ? "is-full" : ""}" data-testid="product-catalog-section">
     <p class="notice pc-demo">${icon("info")}<span>Пример: каталог партнёра «${SELLER_NAME}» из 1С. В прототипе показана выборка из ${num(FULL.positions)} позиций; данные демонстрационные.</span></p>
-    <div class="pc-tabrow"><div class="tabs proc-tabs pc-tabs" role="tablist">${tabs.map(([id, label]) => `<button type="button" class="${s.tab === id ? "selected" : ""}" data-pc-action="tab:${id}" data-testid="pc-tab-${id}" role="tab" aria-selected="${s.tab === id}">${label}</button>`).join("")}</div><a class="pc-calcbtn" href="../door-calc/wizard.html?ctx=lk" data-testid="pc-door-calc-global"><svg class="lucide lucide-calculator" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01"/></svg><span>Калькулятор дверей</span></a></div>
+    <div class="pc-tabrow"><div class="tabs proc-tabs pc-tabs" role="tablist">${tabs.map(([id, label]) => `<button type="button" class="${s.tab === id ? "selected" : ""}" data-pc-action="tab:${id}" data-testid="pc-tab-${id}" role="tab" aria-selected="${s.tab === id}">${label}</button>`).join("")}</div>${config.calcPicker || `<a class="pc-calcbtn" href="../door-calc/wizard.html?ctx=lk" data-testid="pc-door-calc-global"><svg class="lucide lucide-calculator" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01"/></svg><span>Калькулятор дверей</span></a>`}</div>
     ${body}
   </div>`;
 }

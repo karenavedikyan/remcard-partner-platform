@@ -43,4 +43,6 @@
   .cv-form-acts .btn,.cv-card-acts .btn{flex:1 1 auto}
   .cv-section .or-pipe-head .btn{width:100%}
 }
+/* На телефоне имя и телефон — друг под другом: в две колонки подсказки в полях обрезаются. */
+@media(max-width:480px){.cv-f-who{grid-template-columns:1fr}}
 .or-home+.cv-quick{margin-top:var(--s5)}

@@ -317,8 +317,8 @@ const PAGE_DEFS = [
   { n: 159, id: "partner:store:goods", title: "Кабинет магазина · каталог товаров из 1С", zone: "partner", r2: false, partnerRole: "store", partnerSection: "goods" },
   { n: 160, id: "partner:company:goods", title: "Кабинет компании · каталог · товары из 1С", zone: "partner", r2: false, partnerRole: "company", partnerSection: "goods", goodsView: "items" },
   { n: 161, id: "partner:company:goods-model", title: "Кабинет компании · каталог · карточка модели", zone: "partner", r2: false, partnerRole: "company", partnerSection: "goods", goodsView: "model" },
-  { n: 162, id: "partner:company:goods-orders", title: "Кабинет компании · каталог · заявки клиентов", zone: "partner", r2: false, partnerRole: "company", partnerSection: "goods", goodsView: "orders" },
-  { n: 163, id: "partner:company:goods-order", title: "Кабинет компании · каталог · заявка", zone: "partner", r2: false, partnerRole: "company", partnerSection: "goods", goodsView: "order" },
+  { n: 162, id: "partner:company:goods-orders", title: "Кабинет магазина и компании · Клиенты · заявки клиентов и специалистов", zone: "partner", r2: false, partnerRole: "company", partnerSection: "clients", deskTab: "requests", goodsView: "orders" },
+  { n: 163, id: "partner:company:goods-order", title: "Кабинет магазина и компании · Клиенты · заявка", zone: "partner", r2: false, partnerRole: "company", partnerSection: "clients", deskTab: "requests", goodsView: "order" },
   { n: 164, id: "partner:company:goods-exchange", title: "Кабинет компании · каталог · обмен с 1С", zone: "partner", r2: false, partnerRole: "company", partnerSection: "goods", goodsView: "exchange" },
   { n: 165, id: "partner:employee:goods", title: "Кабинет сотрудника · каталог товаров", zone: "partner", r2: false, partnerRole: "employee", partnerSection: "goods", tocOpen: "Только при праве «Каталог» у сотрудника" },
   { n: 166, id: "partner:company:goods-site", title: "Кабинет компании · каталог · вид на сайте", zone: "partner", r2: false, partnerRole: "company", partnerSection: "goods", goodsView: "site" },
@@ -344,7 +344,7 @@ const PAGE_DEFS = [
   { n: 186, id: "partner:specialist:routes-buy", title: "Кабинет специалиста · Проект · покупки", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "buy" },
   { n: 187, id: "partner:specialist:routes-buys", title: "Кабинет специалиста · Проекты · покупки по всем проектам", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "buys" },
   { n: 188, id: "partner:specialist:routes-replies", title: "Кабинет специалиста · Проект · ответы продавцов на заявку", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "replies" },
-  { n: 189, id: "partner:store:goods-mr", title: "Кабинет магазина · каталог · заявка на материалы от специалиста", zone: "partner", r2: false, partnerRole: "store", partnerSection: "goods", goodsView: "mr" },
+  { n: 189, id: "partner:store:goods-mr", title: "Кабинет магазина и компании · Клиенты · заявка на материалы от специалиста", zone: "partner", r2: false, partnerRole: "store", partnerSection: "clients", deskTab: "requests", goodsView: "mr" },
   { n: 190, id: "site:kp-public", title: "Сайт · коммерческое предложение по ссылке (для заказчика)", zone: "standalone", rel: "kp/index.html" },
   { n: 191, id: "site:project-public", title: "Сайт · ход ремонта по ссылке (для заказчика): принять этап, доп. работы", zone: "standalone", rel: "project/index.html" },
   { n: 192, id: "site:project-master", title: "Сайт · мои задачи по ссылке (для мастера без регистрации)", zone: "standalone", rel: "project/master.html" },
@@ -376,14 +376,15 @@ const PAGE_DEFS = [
   { n: 218, id: "partner:specialist:cab-c3", title: "С-3 · Кабинет специалиста · работы на объекте · главная", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "home", cabCode: "c3" },
   { n: 219, id: "partner:specialist:cab-c4", title: "С-4 · Кабинет специалиста · проект и документы · главная", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "home", cabCode: "c4" },
   { n: 220, id: "partner:specialist:cab-c5", title: "С-5 · Кабинет специалиста · выезды и разовые услуги · главная", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "home", cabCode: "c5" },
-  /* Кабинеты магазина и компании по специализациям. Нарисованы для дверей; номера 221, 224–226 заняты вариантами, которые ещё не нарисованы. */
+  /* Кабинеты магазина и компании по специализациям. Нарисованы для дверей; номера 221, 224 и 226 заняты вариантами, которые ещё не нарисованы. */
   { n: 222, id: "partner:company:cab-k2", title: "К-2 · Кабинет компании · монтаж и сервис · служба установки дверей", zone: "partner", r2: false, partnerRole: "company", partnerSection: "home", cabCode: "k2" },
   { n: 223, id: "partner:company:cab-k3", title: "К-3 · Кабинет компании · производство на заказ · производство дверей", zone: "partner", r2: false, partnerRole: "company", partnerSection: "home", cabCode: "k3" },
+  { n: 225, id: "partner:store:clients-orders", title: "Кабинет магазина · Клиенты · заказы (расчёты и КП)", zone: "partner", r2: false, partnerRole: "store", partnerSection: "clients", deskTab: "orders" },
   { n: 227, id: "partner:store:cab-m3", title: "М-3 · Кабинет магазина · под размер и под заказ · салон дверей", zone: "partner", r2: false, partnerRole: "store", partnerSection: "home", cabCode: "m3" },
   { n: 228, id: "partner:specialist:routes-people", title: "Кабинет специалиста · Проекты · команда: у кого какие проекты", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "people" },
   { n: 229, id: "partner:employee:routes", title: "Кабинет сотрудника · Проекты: порученные этапы", zone: "partner", r2: false, partnerRole: "employee", partnerSection: "routes", routesView: "list" },
 ];
-// TOTAL 224 (номера 1–229; номер 202 снят: экран «Расчёт» убран 12.12.2026; 221, 224–226 — варианты кабинетов, которые ещё не нарисованы)
+// TOTAL 225 (номера 1–229; номер 202 снят: экран «Расчёт» убран 12.12.2026; 221, 224 и 226 — варианты кабинетов, которые ещё не нарисованы)
 // 216 — служебная: у агента раздела «Калькулятор» на этом этапе нет (решение 15.12.2026)
 
 /**
@@ -507,6 +508,7 @@ const PAGE_STATUS = {
   220: ["todo", "Кабинеты по специализациям, 16.12.2026: общий каркас главной («Сегодня», главный список, быстрые действия, деньги), наполнение и меню зависят от варианта. В коде и на проде нет. Согласуется в прототипе по коду варианта"],
   222: ["todo", "Кабинеты по специализациям, 16.12.2026: кабинет магазина и компании на заказах, исполнителях и расценках раздела «Установка». Нарисован для дверей. В коде и на проде нет. Согласуется в прототипе по коду варианта"],
   223: ["todo", "Кабинеты по специализациям, 16.12.2026: кабинет магазина и компании на заказах, исполнителях и расценках раздела «Установка». Нарисован для дверей. В коде и на проде нет. Согласуется в прототипе по коду варианта"],
+  225: ["todo", "Общий кабинет магазина и компании, 22.12.2026: главная — плитки разделов; в «Клиентах» вкладки «Обращения», «Заказы» (расчёты и КП, только у магазина), «Заявки» (от клиентов и специалистов), «У партнёров» и кнопка «Калькулятор». Отдельного варианта М-1 нет: «товар с полки» работает в общем кабинете. В коде и на проде нет. Согласуется в прототипе"],
   227: ["todo", "Кабинеты по специализациям, 16.12.2026: кабинет магазина и компании на заказах, исполнителях и расценках раздела «Установка». Нарисован для дверей. В коде и на проде нет. Согласуется в прототипе по коду варианта"],
   228: ["todo", "Проекты, 17.12.2026: разрез по команде — у кого какие проекты и этапы; «папка» человека. Нарисован в прототипе, ждёт согласования."],
   229: ["todo", "Проекты, 17.12.2026: сотрудник специалиста или компании видит в своём кабинете то, что ему поручил ведущий; что открыто — решает ведущий («Что видит исполнитель»). В коде и на проде нет. Нарисован в прототипе, ждёт согласования."],
@@ -777,6 +779,13 @@ for (const p of PAGE_DEFS) {
       if (view) return byId.get(`partner:${role}:orders-${view}`) || byId.get(`partner:${role}:orders-home`) || byId.get(`partner:${role}:home`);
     }
     if (section === "clients" || section === "scanner") {
+      /* Общий кабинет магазина и компании: вкладки «Заказы» и «Заявки» раздела «Клиенты» (см. partner/lead-desk.js). */
+      const desk = section === "clients" ? document.querySelector('[data-testid="ld-clients"]')?.getAttribute("data-ld-tab") : "";
+      if (desk === "orders") return byId.get("partner:store:clients-orders");
+      if (desk === "requests") {
+        const gv = readGoodsView();
+        return byId.get(gv === "mr" ? "partner:store:goods-mr" : gv === "order" ? "partner:company:goods-order" : "partner:company:goods-orders");
+      }
       const view = readClientAppealsView() || (section === "scanner" ? "scan" : "list");
       return byId.get(`partner:${role}:clients-${view}`) || byId.get(`partner:${role}:clients-list`);
     }
@@ -931,7 +940,7 @@ for (const p of PAGE_DEFS) {
         params.set("open", section);
       } else {
         params.set("open", section === "goods" || section === "routes" ? section : "clients");
-        if (section === "goods" || section === "routes") params.set("dataset", "demo");
+        if (section === "goods" || section === "routes" || page.deskTab) params.set("dataset", "demo");
         if (page.routesView) params.set("rt_view", page.routesView);
         params.set("proto_page", String(page.n));
       }
@@ -1000,11 +1009,17 @@ for (const p of PAGE_DEFS) {
         scheduleRefresh();
       }, 60);
     }
+    if (page.deskTab) {
+      setTimeout(() => {
+        document.querySelector(`[data-testid="ld-tab-${page.deskTab}"]`)?.click();
+        scheduleRefresh();
+      }, 60);
+    }
     if (page.goodsView) {
       setTimeout(() => {
         const pick = (sel) => document.querySelector(sel)?.click();
         if (page.goodsView === "items" || page.goodsView === "model") pick('[data-testid="pc-tab-items"]');
-        if (page.goodsView === "orders" || page.goodsView === "order" || page.goodsView === "mr") pick('[data-testid="pc-tab-orders"]');
+        if (!page.deskTab && (page.goodsView === "orders" || page.goodsView === "order" || page.goodsView === "mr")) pick('[data-testid="pc-tab-orders"]');
         if (page.goodsView === "exchange") pick('[data-testid="pc-tab-exchange"]');
         if (page.goodsView === "site") pick('[data-testid="pc-tab-site"]');
         if (page.goodsView === "suppliers" || page.goodsView === "supplier" || page.goodsView === "apply") pick('[data-testid="pc-tab-suppliers"]');

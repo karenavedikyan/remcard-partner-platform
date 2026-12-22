@@ -336,7 +336,7 @@ function newDialog(env, c, s) {
   env.openDialog(title, `<form class="stack cv-form" data-cv-form="new" data-testid="cv-form" novalidate>
     <div class="or-chips" data-testid="cv-form-jobs">${c.sp.j.map(([name]) => `<button type="button" class="or-chip-b" data-cv-action="job:${esc(name)}">${esc(name)}</button>`).join("")}</div>
     <label class="or-f"><span>Что сделать</span><input name="title" placeholder="${esc(c.sp.j[1][0])}" autocomplete="off" data-testid="cv-f-title"></label>
-    <div class="or-grid2"><label class="or-f"><span>Клиент</span><input name="client" placeholder="Например, Ирина" autocomplete="off" data-testid="cv-f-client"></label>
+    <div class="or-grid2 cv-f-who"><label class="or-f"><span>Клиент</span><input name="client" placeholder="Например, Ирина" autocomplete="off" data-testid="cv-f-client"></label>
       <label class="or-f"><span>Телефон</span><input name="phone" type="tel" inputmode="tel" placeholder="+7 ___ ___ __ __" autocomplete="off"></label></div>
     <label class="or-f"><span>Адрес</span><input name="addr" placeholder="Улица, дом, квартира" autocomplete="off"></label>
     <div class="or-grid2"><label class="or-f"><span>${c.v.week ? "День выезда" : "Срок"}</span><select name="day"><option value="">Без даты</option>${days}</select></label>
@@ -434,8 +434,8 @@ export function hydrateCab(env) {
 const ROLE_NAME = { specialist: "Специалист", store: "Магазин", company: "Компания" };
 const WAVE = { c1: 1, c3: 1, m1: 1, c2: 2, m3: 2, k2: 2, k1: 3, m2: 3, c4: 0, c5: 0, k3: 0, k4: 0 };
 const PLAN = [
-  { id: "m1", code: "М-1", page: 225, role: "store", format: "Товар с полки", goods: ["construction", "tools", "plumbing", "electrical", "heating", "climate", "smart_home", "paint", "decor", "handles", "textile", "garden"],
-    list: "Заявки на материалы и сертификаты", main: "Принять сертификат", path: ["Заявка", "Ответ с ценой", "Продажа", "Вознаграждение"] },
+  { id: "m1", code: "М-1", page: 54, role: "store", format: "Товар с полки", goods: ["construction", "tools", "plumbing", "electrical", "heating", "climate", "smart_home", "paint", "decor", "handles", "textile", "garden"],
+    list: "Раздел «Клиенты»: обращения, заказы, заявки", main: "Проверить сертификат", path: ["Обращение", "Расчёт и КП", "Оплата", "Отгрузка"], shared: "общий кабинет магазина" },
   { id: "m2", code: "М-2", page: 226, role: "store", format: "Отделка с расчётом", goods: ["tiles", "flooring", "wallpaper", "ceilings", "lighting"],
     list: "Расчёты и КП клиентам", main: "Расчёт", path: ["Расчёт", "КП", "Продажа"] },
   { id: "m3", code: "М-3", page: 227, role: "store", format: "Под размер и под заказ", goods: ["doors", "windows", "gates", "furniture", "kitchen", "curtains", "fireplaces", "bath_sauna", "pools"],
@@ -455,7 +455,8 @@ export function cabMatrix() {
   const whoOf = (p) => p.who || p.goods.map((g) => goods[g]?.[0] || g);
   const drawn = Object.values(CAB).map((v) => ({ id: v.id, code: v.code, page: v.page, role: v.role, format: v.format, who: v.drawnFor ? whoOf(PLAN.find((p) => p.id === v.id)) : ORDER[v.id].map(specName), list: v.list, main: v.main[1], path: v.path, drawn: true, drawnFor: v.drawnFor || "",
     href: `./partner/index.html?role=${v.role}&open=home&cab=${v.id}&dataset=demo&proto_page=${v.page}` }));
-  const plan = PLAN.filter((p) => !CAB[p.id]).map((p) => ({ ...p, who: whoOf(p), drawn: false, href: `./partner/index.html?role=${p.role}&open=home&dataset=demo` }));
+  /* shared — отдельной главной у варианта нет: это общий кабинет роли (решение 22.12.2026). */
+  const plan = PLAN.filter((p) => !CAB[p.id]).map((p) => ({ ...p, who: whoOf(p), drawn: !!p.shared, drawnFor: p.shared || "", href: `./partner/index.html?role=${p.role}&open=home&dataset=demo${p.shared ? `&proto_page=${p.page}` : ""}` }));
   const order = Object.keys(WAVE);
   return [...drawn, ...plan].map((r) => ({ ...r, roleName: ROLE_NAME[r.role], wave: WAVE[r.id] })).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 }

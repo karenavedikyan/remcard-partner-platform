@@ -2051,6 +2051,15 @@ export function clientAppealsHeaderPill(config) {
   return appeal ? pillHtml(appeal) : "";
 }
 
+/* Раздел «Клиенты» общего кабинета магазина и компании (lead-desk.js): вкладки раздела показываются только на списке
+   и переключают то же направление, что прежний ряд «Клиенты у меня / Мои клиенты у партнёров». */
+export const clientAppealsOnList = (config) => ws(config.key).view === "list";
+export const clientsDirection = (config) => (ws(config.key).clientsDirection === "at-partners" ? "at-partners" : "incoming");
+export const clientsDirectionsOn = (config) => !agentClientsObserverOnly(config) && clientsAtPartnersTabEnabled(config.role, config.readOnly) && !!roleCaps(config.role).incoming;
+export function setClientsDirection(config, direction) {
+  handleCaAction(direction === "at-partners" ? "direction:at-partners" : "direction:incoming", config, { refresh() {} });
+}
+
 export function clientAppealsSubpageBack(config) {
   const s = ws(config.key);
   if (s.view === "list") return "";
@@ -2223,6 +2232,26 @@ function ownReferredAppeals() {
   );
 }
 
+/* Обращения для главной кабинета магазина (вариант М-1, 22.12.2026). Только чтение: те же записи, этапы и суммы, что в списке «Клиенты у меня».
+   path — путь обращения этого магазина: «Новое обращение», рабочие этапы из «Этапы и причины», «Оплачено», «Отгружено». */
+export function clientAppealsForHome(config) {
+  ensureSeed(config);
+  appealsRenderConfig = config;
+  const pipe = pipelineFor(RECEIVING.id).filter((id) => id !== SYSTEM.RETURN);
+  const kind = { [SYSTEM.NEW]: "new", [SYSTEM.PAID]: "paid", [SYSTEM.SHIPPED]: "shipped", [SYSTEM.RETURN]: "return", [SYSTEM.REFUSED]: "refused" };
+  const items = appeals
+    .filter((a) => a.receivingPartnerId === RECEIVING.id && appealInBucket(a, config.key, "active"))
+    .sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt))
+    .map((a) => {
+      const kopecks = paidKopecksForAppeal(a);
+      return {
+        id: a.id, client: a.clientName, interest: a.interest || "", kind: kind[a.stageId] || "work", label: stageLabel(a),
+        step: Math.max(0, pipe.indexOf(a.stageId)), sum: kopecks == null ? 0 : Math.round(kopecks / 100), source: rowMetaSource(a, "incoming"),
+      };
+    });
+  return { path: pipe.map((id) => systemLabel(id) || getWorkingStage(RECEIVING.id, id)?.label || "—"), items };
+}
+
 // Read-only projection for Partners. The same issuer/receiver IDs, status helpers,
 // purchases and public chronology as Clients; never export mutable CRM records.
 export function referredPartnerSnapshots(config) {
@@ -2370,6 +2399,8 @@ function purchaseSummaryForReferrer(appeal) {
 
 function renderClientsDirectionTabs(config) {
   const s = ws(config.key);
+  /* Общий кабинет магазина и компании: направление переключают вкладки раздела «Клиенты» (lead-desk.js), второй ряд не нужен. */
+  if (config.deskTabs) return "";
   if (agentClientsObserverOnly(config)) return "";
   if (!clientsAtPartnersTabEnabled(config.role, config.readOnly)) return "";
   const caps = roleCaps(config.role);

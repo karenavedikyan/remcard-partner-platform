@@ -256,6 +256,8 @@ function ws(key, empty) {
   ownNow = ownKinds.get(key) || null;
   const k = `${key}:${empty ? "empty" : "demo"}${ownNow ? ":own" : ""}`, emp = isEmp(key);
   if (!stores.has(k)) stores.set(k, { emp, top: "routes", view: "list", filter: "all", routeId: null, tab: "overview", stageId: null, stageTab: "tasks", calcId: null, wizard: null, taskFilter: "mine", hintLib: [], hintLikes: {}, hintForm: null, routes: empty ? [] : emp ? seedRoutes().filter((r) => r.lead !== ME).map((r) => ({ ...r, incoming: null })) : ownNow ? seedRoutes().filter((r) => r.scope === "part") : seedRoutes(), rates: empty || emp ? [] : seedRates() });
+  /* Демо: в списке сразу виден черновик проекта — мастер начат и не завершён (в кабинете то же самое после выхода из «Создать проект»). */
+  if (!empty && !emp && !ownNow) { const st = stores.get(k); if (st.draft === undefined) { const w = newWizard(); w.obj = { ...w.obj, objectType: "apartment-new", area: 60, rooms: 2, stage: "bare", segment: "comfort" }; w.step = 2; st.draft = w; } }
   return stores.get(k);
 }
 
