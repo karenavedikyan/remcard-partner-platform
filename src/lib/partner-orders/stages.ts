@@ -68,7 +68,14 @@ export function partnerOrderNextFoot(order: PartnerOrderWire, variant: CabinetVa
   if (!canAdvanceStage(order)) {
     return { line: "Закрыт", actionable: false };
   }
-  const raw = variant.done?.[order.stageIndex] ?? currentTodoLabel(order);
+  const raw = partnerOrderNextActionLabel(order, variant);
   const lower = raw ? `${raw.charAt(0).toLowerCase()}${raw.slice(1)}` : "следующий шаг";
   return { line: `Дальше: ${lower}`, actionable: true };
+}
+
+/** Действие, которое предстоит на текущем шаге (todo), иначе — следующий этап пути. */
+export function partnerOrderNextActionLabel(order: PartnerOrderWire, variant: CabinetVariant): string {
+  const todo = variant.todo?.[order.stageIndex];
+  if (todo) return todo;
+  return variant.path[order.stageIndex + 1] ?? variant.path[order.stageIndex] ?? "";
 }

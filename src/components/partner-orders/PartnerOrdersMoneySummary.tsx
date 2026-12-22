@@ -36,15 +36,6 @@ export function PartnerOrdersMoneySummary({
           Кошелёк
         </Link>
       </div>
-      <div className={styles.moneyCell} data-testid="rt-home-bonus">
-        <span className={styles.moneyCellBody}>
-          <small>Бонусы RemCard · отдельная программа</small>
-          <strong data-testid="partner-orders-home-paid">Сертификатов: 0 · начислено 0 ₽</strong>
-        </span>
-        <Link href="/settlements" className={styles.moneyLink}>
-          Кошелёк
-        </Link>
-      </div>
     </section>
   );
 }

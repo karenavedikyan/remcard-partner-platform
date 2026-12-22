@@ -1,26 +1,22 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { PARTNER_ORDER_VARIANT_IDS } from "@/lib/partner-orders/types";
 import { PartnerOrdersMoneySummary } from "./PartnerOrdersMoneySummary";
 
 describe("PartnerOrdersMoneySummary", () => {
   afterEach(() => cleanup());
 
-  it("строка «Получено · осталось» и бонусы с ссылкой в кошелёк", () => {
-    render(<PartnerOrdersMoneySummary sumRub={108_000} paidRub={40_000} />);
-    expect(screen.getByText("Деньги по заказам")).toBeInTheDocument();
+  it.each(PARTNER_ORDER_VARIANT_IDS)("вариант %s: одна ячейка денег и кошелёк", (variantId) => {
+    render(<PartnerOrdersMoneySummary sumRub={100_000} paidRub={25_000} variantId={variantId} />);
+    const label = variantId === "c5" ? "Деньги по выездам" : "Деньги по заказам";
+    expect(screen.getByText(label)).toBeInTheDocument();
     expect(screen.getByTestId("partner-orders-home-sum")).toHaveTextContent(
-      "Получено 40 000 ₽ · осталось получить 68 000 ₽",
+      "Получено 25 000 ₽ · осталось получить 75 000 ₽",
     );
-    expect(screen.getByText("Бонусы RemCard · отдельная программа")).toBeInTheDocument();
-    expect(screen.getByTestId("rt-home-bonus")).toHaveTextContent("Сертификатов: 0 · начислено 0 ₽");
-    const links = screen.getAllByRole("link", { name: "Кошелёк" });
-    expect(links).toHaveLength(2);
-    expect(links[0]).toHaveAttribute("href", "/settlements");
-  });
-
-  it("c5: подпись «Деньги по выездам»", () => {
-    render(<PartnerOrdersMoneySummary sumRub={10_000} paidRub={3_500} variantId="c5" />);
-    expect(screen.getByText("Деньги по выездам")).toBeInTheDocument();
+    expect(screen.queryByText(/Бонусы RemCard/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Сертификатов:/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("rt-home-bonus")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Кошелёк" })).toHaveAttribute("href", "/settlements");
   });
 });
