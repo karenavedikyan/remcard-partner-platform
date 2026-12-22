@@ -19,6 +19,13 @@ export {
   prototypeSpecKeyToPlatformId,
   type CabinetSpecKey,
 } from "./spec";
+export {
+  CABINET_PLAN_AMBIGUOUS_COMPANY_SPECS,
+  allPlanCompanySpecializationIds,
+  allPlanStoreSpecializationIds,
+  companyPlanVariantForSpecialization,
+  storePlanVariantForSpecialization,
+} from "./plan";
 export { resolveCabinetVariant } from "./resolve";
 export {
   normalizeCabinetVariantOverride,

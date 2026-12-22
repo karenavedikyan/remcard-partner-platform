@@ -1,0 +1,506 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`PLAN partner type + specialization → variant table > matches prototype PLAN for store and company (snapshot table) 1`] = `
+[
+  {
+    "partnerType": "STORE",
+    "specialization": "construction",
+    "variant": null,
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "tools",
+    "variant": null,
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "plumbing",
+    "variant": null,
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "electrical",
+    "variant": null,
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "heating",
+    "variant": null,
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "climate",
+    "variant": null,
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "smart_home",
+    "variant": null,
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "paint",
+    "variant": null,
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "decor",
+    "variant": null,
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "handles",
+    "variant": null,
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "textile",
+    "variant": null,
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "garden",
+    "variant": null,
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "tiles",
+    "variant": null,
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "flooring",
+    "variant": null,
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "wallpaper",
+    "variant": null,
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "ceilings",
+    "variant": null,
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "lighting",
+    "variant": null,
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "doors",
+    "variant": "m3",
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "windows",
+    "variant": "m3",
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "gates",
+    "variant": "m3",
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "furniture",
+    "variant": "m3",
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "kitchen",
+    "variant": "m3",
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "curtains",
+    "variant": "m3",
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "fireplaces",
+    "variant": "m3",
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "bath_sauna",
+    "variant": "m3",
+  },
+  {
+    "partnerType": "STORE",
+    "specialization": "pools",
+    "variant": "m3",
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "design",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-2",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-3",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-4",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-5",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-6",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "renovation",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-8",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-9",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "demolition",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-11",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-12",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-13",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "plumbing",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "electrical",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-16",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "climate",
+    "variant": "k2",
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-18",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-19",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "tiles",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-21",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-22",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "flooring",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "ceilings",
+    "variant": "k2",
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "doors",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "furniture",
+    "variant": "k3",
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-27",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-28",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-29",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-30",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-31",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-32",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-36",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-37",
+    "variant": "k3",
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-38",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-39",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "windows",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-41",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-42",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-43",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-44",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-45",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-46",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-47",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-48",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-49",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-50",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-51",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-52",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-53",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-54",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-55",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-56",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-57",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-58",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-59",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-60",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-61",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-62",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-63",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-64",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-65",
+    "variant": "k3",
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "r-66",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "painting",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "landscape",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "appraisal",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "planning",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "rough",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "engineering",
+    "variant": "k2",
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "finishing",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "safety",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "kitchen",
+    "variant": "k3",
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "construction",
+    "variant": null,
+  },
+  {
+    "partnerType": "COMPANY",
+    "specialization": "own-8370afd6-0dfa-403f-87df-23dc40806137",
+    "variant": null,
+  },
+]
+`;
