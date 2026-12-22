@@ -916,6 +916,7 @@ html.rt-offer-pdf-capture #rt-print{display:block!important;position:fixed;inset
   .rt-kp{padding:22px 16px;gap:20px;font-size:13.5px;border-radius:8px}
   .rt-kp-head{flex-direction:column;gap:14px;padding-bottom:16px}
   .rt-kp-meta{justify-items:start;text-align:left}
+  .rt-kp.rt-req-sheet .rt-kp-meta{flex:0 0 auto}
   .rt-kp-logo{width:44px;height:44px;font-size:16px;border-radius:10px}
   .rt-kp-brand strong{font-size:16px}
   .rt-kp-title h2{font-size:21px}
@@ -1420,6 +1421,7 @@ html.rt-offer-pdf-capture #rt-print{display:block!important;position:fixed;inset
   .rt-kp{padding:22px 16px;gap:20px;font-size:13.5px;border-radius:8px;padding-top:28px}
   .rt-kp-head{flex-direction:column;gap:14px;padding-bottom:16px}
   .rt-kp-meta{justify-items:start;text-align:left}
+  .rt-kp.rt-req-sheet .rt-kp-meta{flex:0 0 auto}
   .rt-kp-logo{width:44px;height:44px;font-size:16px;border-radius:10px}
   .rt-kp-brand strong{font-size:16px}
   .rt-kp-title h2{font-size:21px}
@@ -2213,7 +2215,7 @@ html.rt-offer-pdf-capture #rt-print{display:block!important;position:fixed;inset
 
 /* П-М6 — публичная страница мастера (project/master.html, project.css) */
 .rt-worker-public,.rt-worker-public .rt-scope{
-  --paper:var(--surface);--ink:var(--text);--panel:var(--offset);--soft:var(--tint);--on-accent:var(--onaccent);--shadow:0 2px 12px color-mix(in srgb,var(--text) 8%,transparent);
+  --paper:var(--surface);--panel:var(--offset);--soft:var(--tint);--on-accent:var(--onaccent);--shadow:0 2px 12px color-mix(in srgb,var(--ink) 8%,transparent);
   --xs:var(--text-xs);--sm:var(--text-sm);--base:var(--text-base);--lg:var(--text-lg);--xl:1.5rem;
   min-width:0;
 }
@@ -2360,16 +2362,17 @@ html.rt-offer-pdf-capture #rt-print{display:block!important;position:fixed;inset
 @media (min-width:900px){.rt-mr-public-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .rt-mr-sheet.panel.stack{
   gap:var(--s3);
-  --kp-ink:#1f2421;
-  --kp-muted:#5f645e;
-  --kp-line:#e2e1db;
-  --kp-soft:#f5f4f0;
-  --kp-accent:#bb3035;
-  --kp-good:#2f7a55;
+  --kp-ink:var(--ink);
+  --kp-muted:var(--muted);
+  --kp-line:var(--line);
+  --kp-soft:var(--offset);
+  --kp-accent:var(--accent);
+  --kp-good:var(--good);
   container-type:inline-size;
   container-name:rt-mr-sheet-host;
   min-width:0;
 }
+.rt-mr-sheet .rt-kp-logo:not(.is-file){background:var(--kp-ink);color:var(--surface)}
 .rt-mr-sheet .rt-kp-head{
   flex-wrap:wrap;
   border-bottom:2px solid var(--kp-ink);
@@ -2378,11 +2381,11 @@ html.rt-offer-pdf-capture #rt-print{display:block!important;position:fixed;inset
 .rt-mr-sheet .rt-kp-brand{flex:1 1 auto;min-width:0;max-width:100%}
 .rt-mr-sheet .rt-kp-brand strong{overflow-wrap:anywhere}
 .rt-mr-sheet .rt-kp-meta{flex:1 1 12rem;min-width:0;max-width:100%}
-.rt-mr-sheet .rt-kp-logo.is-file{background:#fff;border:1px solid var(--kp-line);overflow:hidden;padding:4px}
+.rt-mr-sheet .rt-kp-logo.is-file{background:var(--surface);border:1px solid var(--kp-line);overflow:hidden;padding:4px}
 .rt-mr-sheet .rt-kp-logo.is-file img{width:100%;height:100%;object-fit:contain;display:block}
 @container rt-mr-sheet-host (max-width:920px){
   .rt-mr-sheet .rt-kp-head{flex-direction:column;gap:14px;padding-bottom:16px}
-  .rt-mr-sheet .rt-kp-meta{justify-items:start;text-align:left}
+  .rt-mr-sheet .rt-kp-meta{flex:0 0 auto;justify-items:start;text-align:left}
   .rt-mr-sheet .rt-kp-logo{width:44px;height:44px;font-size:16px;border-radius:10px}
   .rt-mr-sheet .rt-kp-brand strong{font-size:16px}
 }

@@ -24,7 +24,9 @@ describe("material request public page layout CSS", () => {
   });
 
   it("scopes kp tokens and container queries on public sheet and reply form", () => {
-    expect(css).toMatch(/\.rt-mr-sheet\.panel\.stack\{[^}]*--kp-ink:#1f2421/);
+    expect(css).toMatch(/\.rt-mr-sheet\.panel\.stack\{[^}]*--kp-ink:var\(--ink\)/);
+    expect(css).toMatch(/\.rt-mr-sheet \.rt-kp-logo:not\(\.is-file\)\{background:var\(--kp-ink\);color:var\(--surface\)/);
+    expect(css).not.toMatch(/\.rt-worker-public[^{]*\{[^}]*--ink:var\(--text\)/);
     expect(css).toMatch(/container-name:rt-mr-sheet-host/);
     expect(css).toMatch(/@container rt-mr-form-host \(max-width:640px\)\{\.rt-mr-fields\{grid-template-columns:minmax\(0,1fr\)\}/);
   });

@@ -35,14 +35,57 @@ async function waitForServer(timeoutMs = 180_000) {
   throw new Error(`next start on :${PORT} did not become ready`);
 }
 
-async function measureSheetHeader(page: Page) {
-  return page.evaluate(() => {
-    const sheet = document.querySelector('[data-testid="rt-mr-sheet"]');
+async function measureSheetHeader(page: Page, expectedTheme: "light" | "dark") {
+  return page.evaluate((theme) => {
+    function parseColor(css: string): [number, number, number] | null {
+      const t = css.trim();
+      const hex = t.match(/^#([0-9a-f]{3,8})$/i);
+      if (hex) {
+        let h = hex[1]!;
+        if (h.length === 3) h = [...h].map((c) => c + c).join("");
+        const n = Number.parseInt(h.slice(0, 6), 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+      const rgb = t.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/);
+      if (rgb) {
+        return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
+      }
+      return null;
+    }
+    function lum([r, g, b]: [number, number, number]) {
+      const f = (v: number) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    }
+    function contrast(fg: string, bg: string) {
+      const a = parseColor(fg);
+      const b = parseColor(bg);
+      if (!a || !b) return 0;
+      const l1 = lum(a);
+      const l2 = lum(b);
+      const hi = Math.max(l1, l2);
+      const lo = Math.min(l1, l2);
+      return (hi + 0.05) / (lo + 0.05);
+    }
+    function metaContentHeight(metaEl: HTMLElement) {
+      const kids = [...metaEl.children] as HTMLElement[];
+      if (!kids.length) return 0;
+      const gap = Number.parseFloat(getComputedStyle(metaEl).rowGap || "0") || 0;
+      return kids.reduce(
+        (sum, el, i) => sum + el.getBoundingClientRect().height + (i ? gap : 0),
+        0,
+      );
+    }
+
+    const sheet = document.querySelector('[data-testid="rt-mr-sheet"]') as HTMLElement | null;
     if (!sheet) throw new Error("sheet missing");
     const brand = sheet.querySelector("[data-testid='rt-kp-brand']") as HTMLElement | null;
     const meta = sheet.querySelector(".rt-kp-meta") as HTMLElement | null;
     const logo = sheet.querySelector(".rt-kp-logo:not(.is-file)") as HTMLElement | null;
-    if (!brand || !meta) throw new Error("header blocks missing");
+    const metaSample = meta?.querySelector("span") as HTMLElement | null;
+    if (!brand || !meta || !metaSample) throw new Error("header blocks missing");
     const br = brand.getBoundingClientRect();
     const mr = meta.getBoundingClientRect();
     const overlap = (a: DOMRect, b: DOMRect) =>
@@ -50,16 +93,30 @@ async function measureSheetHeader(page: Page) {
       b.left < a.right - 1 &&
       a.top < b.bottom - 1 &&
       b.top < a.bottom - 1;
-    let logoOpaque = true;
-    if (logo) {
-      const bg = getComputedStyle(logo).backgroundColor;
-      logoOpaque = bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent";
-    }
+
+    const activeTheme = document.documentElement.getAttribute("data-theme");
+    const rootInk = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
+    const panelBg = getComputedStyle(sheet).backgroundColor;
+    const metaColor = getComputedStyle(metaSample).color;
+    const logoFg = logo ? getComputedStyle(logo).color : "";
+    const logoBg = logo ? getComputedStyle(logo).backgroundColor : "";
+    const logoOpaque =
+      logoBg !== "rgba(0, 0, 0, 0)" && logoBg !== "transparent" && logoBg !== "";
+    const contentH = metaContentHeight(meta);
+
     return {
       brandMetaOverlap: overlap(br, mr),
       logoOpaque,
+      themeOk: activeTheme === theme,
+      rootInk,
+      metaTextContrast: contrast(metaColor, panelBg),
+      logoTextContrast: logo ? contrast(logoFg, logoBg) : 21,
+      logoPanelContrast: logo ? contrast(logoBg, panelBg) : 21,
+      metaHeightOk: mr.height <= contentH + 8,
+      metaHeight: mr.height,
+      metaContentHeight: contentH,
     };
-  });
+  }, expectedTheme);
 }
 
 async function measureStockField(page: Page, index = 0) {
@@ -157,16 +214,28 @@ describe("material request public page browser layout", () => {
         const page = await browser.newPage();
         await mockApi(page);
         try {
+          await page.addInitScript((t: string) => {
+            localStorage.setItem("remcard-theme", t);
+          }, theme);
           await page.setViewportSize({ width, height: 900 });
           await page.goto(`${BASE}/m/${TOKEN}`, { waitUntil: "domcontentloaded" });
           await page.waitForSelector('[data-testid="rt-mr-row-0"]', { timeout: 30_000 });
-          await page.evaluate((t) => {
-            document.documentElement.setAttribute("data-theme", t);
-          }, theme);
-          await page.waitForTimeout(80);
-          const header = await measureSheetHeader(page);
+          await page.waitForFunction((t) => document.documentElement.getAttribute("data-theme") === t, theme, {
+            timeout: 10_000,
+          });
+          const header = await measureSheetHeader(page, theme);
+          expect(header.themeOk, "theme from chrome").toBe(true);
           expect(header.brandMetaOverlap, "sheet header overlap").toBe(false);
           expect(header.logoOpaque, "initials logo background").toBe(true);
+          expect(header.metaTextContrast, "meta text contrast").toBeGreaterThanOrEqual(4.5);
+          expect(header.logoTextContrast, "initials contrast").toBeGreaterThanOrEqual(4.5);
+          expect(header.logoPanelContrast, "logo vs panel").toBeGreaterThanOrEqual(3);
+          expect(header.metaHeightOk, "meta content height").toBe(true);
+          if (theme === "dark") {
+            expect(header.rootInk.toLowerCase()).not.toBe("#252923");
+          } else {
+            expect(header.rootInk.toLowerCase()).toBe("#252923");
+          }
           const stock = await measureStockField(page, 0);
           expect(stock.label).toBe("В наличии");
           expect(stock.fits, "stock select text fits").toBe(true);
