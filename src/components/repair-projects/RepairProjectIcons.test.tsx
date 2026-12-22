@@ -22,9 +22,12 @@ describe("RepairProjectIcons lucide draft contours", () => {
     expect(renderedPathDs("save")).toEqual([...LUCIDE_ICON_PATHS.save]);
   });
 
-  it.each(["user", "user-check"] as const)("renders svg for %s, not rt-icon-missing", (name) => {
-    const { container } = render(<RtIconByName name={name} />);
-    expect(container.querySelector("svg")).toBeTruthy();
-    expect(container.querySelector(".rt-icon-missing")).toBeFalsy();
-  });
+  it.each(["user", "user-check", "circle-dot"] as const)(
+    "renders svg for %s, not rt-icon-missing",
+    (name) => {
+      const { container } = render(<RtIconByName name={name} />);
+      expect(container.querySelector("svg")).toBeTruthy();
+      expect(container.querySelector(".rt-icon-missing")).toBeFalsy();
+    },
+  );
 });

@@ -48,3 +48,4 @@ pnpm-debug.log*
 *.swp
 *.swo
 artifacts/scanner-approved-design-harness/
+artifacts/cabinet-home-c1-layout/

@@ -103,6 +103,12 @@
   color: var(--primary);
 }
 
+.navLinkSectionStart {
+  margin-top: 0.65rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--line);
+}
+
 .navIcon {
   flex-shrink: 0;
   color: var(--muted);
