@@ -69,8 +69,23 @@ export function partnerOrderNextFoot(order: PartnerOrderWire, variant: CabinetVa
     return { line: "Закрыт", actionable: false };
   }
   const raw = partnerOrderNextActionLabel(order, variant);
-  const lower = raw ? `${raw.charAt(0).toLowerCase()}${raw.slice(1)}` : "следующий шаг";
-  return { line: `Дальше: ${lower}`, actionable: true };
+  return { line: formatPartnerOrderNextLine(raw), actionable: true };
+}
+
+/** Строка «Дальше: …»; аббревиатуры вроде «КП» не понижаем. */
+export function formatPartnerOrderNextLine(action: string): string {
+  if (!action) return "Дальше: следующий шаг";
+  const tail = lowerFirstLetterUnlessAbbreviation(action);
+  return `Дальше: ${tail}`;
+}
+
+function lowerFirstLetterUnlessAbbreviation(text: string): string {
+  if (text.length < 2) return text.toLowerCase();
+  const second = text.charAt(1);
+  if (second === second.toUpperCase() && second !== second.toLowerCase()) {
+    return text;
+  }
+  return `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
 }
 
 /** Действие, которое предстоит на текущем шаге (todo), иначе — следующий этап пути. */

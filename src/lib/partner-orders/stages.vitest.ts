@@ -87,6 +87,14 @@ describe("partner-orders stages", () => {
     expect(canAdvanceStage(closed)).toBe(false);
   });
 
+  it("m3 этап 0: «Дальше: КП» — аббревиатуру не понижаем", () => {
+    const order = partnerOrderFixtureM3({ stageIndex: 0 });
+    expect(partnerOrderNextFoot(order, CABINET_VARIANTS.m3)).toEqual({
+      line: "Дальше: КП",
+      actionable: true,
+    });
+  });
+
   it.each(PARTNER_ORDER_VARIANT_IDS)(
     "partnerOrderNextFoot %s: todo или следующий этап пути",
     (variantId) => {

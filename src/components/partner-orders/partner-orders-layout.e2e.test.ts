@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium, type Browser } from "playwright";
 import { CABINET_VARIANTS } from "@/lib/cabinet-variants/variants";
-import { partnerOrderFixtureC2 } from "@/lib/partner-orders/fixtures";
+import { partnerOrderFixtureC2, partnerOrderFixtureM3 } from "@/lib/partner-orders/fixtures";
 import { PartnerOrdersWorkspace } from "@/components/partner-orders/PartnerOrdersWorkspace";
 import cssModule from "@/components/partner-orders/partner-orders.module.css";
 
@@ -98,4 +98,39 @@ describe("partner orders layout", () => {
       });
     }
   }
+
+  it("360px · m3 путь без разрыва слов", async () => {
+    const variant = CABINET_VARIANTS.m3;
+    const body = renderToStaticMarkup(
+      createElement(PartnerOrdersWorkspace, {
+        variant,
+        variantId: "m3",
+        previewItems: [partnerOrderFixtureM3()],
+      }),
+    );
+    const page = await browser!.newPage({ viewport: { width: 360, height: 900 } });
+    await page.setContent(htmlShell(body, "light"), { waitUntil: "load" });
+    const labels = await page.locator('[data-testid="partner-order-card-path"] span').allTextContents();
+    expect(labels).toEqual(["Замер", "КП", "Заказ поставщику", "Доставка", "Установка"]);
+    const overflow = await page.evaluate(() => {
+      const doc = document.documentElement;
+      const path = document.querySelector('[data-testid="partner-order-card-path"]');
+      const pathOk = path ? path.scrollWidth <= path.clientWidth + 1 : false;
+      return pathOk && doc.scrollWidth <= doc.clientWidth + 1;
+    });
+    expect(overflow).toBe(true);
+    const broken = await page.evaluate(() => {
+      const spans = [...document.querySelectorAll('[data-testid="partner-order-card-path"] span')];
+      return spans.some((span) => {
+        const cs = getComputedStyle(span);
+        return cs.overflowWrap === "anywhere" || cs.wordBreak === "break-all";
+      });
+    });
+    expect(broken).toBe(false);
+    const outDir = path.join(process.cwd(), "artifacts/partner-orders-layout");
+    mkdirSync(outDir, { recursive: true });
+    const png = await page.screenshot({ fullPage: true });
+    writeFileSync(path.join(outDir, "list-360-m3-light.png"), png);
+    await page.close();
+  });
 });

@@ -269,8 +269,23 @@
 }
 
 .pipeSteps span {
-  overflow-wrap: anywhere;
-  line-height: 1.2;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+  text-align: center;
+  line-height: 1.25;
+}
+
+@media (max-width: 480px) {
+  .pipeSteps {
+    gap: 4px;
+    column-gap: 3px;
+  }
+
+  .pipeSteps li {
+    font-size: 10px;
+    line-height: 1.3;
+  }
 }
 
 .pipeNext {
