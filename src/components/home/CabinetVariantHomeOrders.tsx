@@ -229,7 +229,11 @@ export function CabinetVariantHomeOrders({
             </div>
           </section>
 
-          <PartnerOrdersMoneySummary sumRub={money.sumRub} paidRub={money.paidRub} />
+          <PartnerOrdersMoneySummary
+            sumRub={money.sumRub}
+            paidRub={money.paidRub}
+            variantId={variantId}
+          />
 
           <CabinetVariantHomeQuickPins variant={variant} />
         </>
