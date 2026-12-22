@@ -38,6 +38,8 @@ export function weekVisitDays(reference: Date): Date[] {
 
 const WEEKDAY_SHORT = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"] as const;
 
+const WEEKDAY_VISIT = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"] as const;
+
 export function weekdayShortRu(date: Date): string {
   const js = date.getDay();
   const idx = js === 0 ? 6 : js - 1;
@@ -50,4 +52,39 @@ export function formatVisitChip(date: Date): string {
 
 export function isSameVisitDay(a: Date, b: Date): boolean {
   return formatVisitDayKey(a) === formatVisitDayKey(b);
+}
+
+function startOfLocalDay(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function dayOffset(visit: Date, reference: Date): number {
+  const ref = startOfLocalDay(reference).getTime();
+  const day = startOfLocalDay(visit).getTime();
+  return Math.round((day - ref) / 86_400_000);
+}
+
+/** Подпись даты визита как в прототипе: «сегодня, 10:00», «завтра, 09:00», «чт, 24 декабря, 09:00». */
+export function formatPartnerOrderVisitAt(
+  iso: string | null | undefined,
+  reference = new Date(),
+): string | null {
+  if (!iso) return null;
+  const visit = new Date(iso);
+  if (Number.isNaN(visit.getTime())) return null;
+
+  const time = visit.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+  const off = dayOffset(visit, reference);
+
+  let dayPart: string;
+  if (off === 0) dayPart = "сегодня";
+  else if (off === 1) dayPart = "завтра";
+  else if (off === -1) dayPart = "вчера";
+  else {
+    const wd = WEEKDAY_VISIT[visit.getDay()] ?? "";
+    const dm = visit.toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+    dayPart = `${wd}, ${dm}`;
+  }
+
+  return `${dayPart}, ${time}`;
 }

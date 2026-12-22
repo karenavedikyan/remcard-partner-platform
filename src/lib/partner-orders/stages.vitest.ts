@@ -5,9 +5,11 @@ import {
   canAdvanceStage,
   currentTodoLabel,
   lastStageIndex,
+  partnerOrderNextFoot,
   stepState,
   waitHint,
 } from "@/lib/partner-orders/stages";
+import { CABINET_VARIANTS } from "@/lib/cabinet-variants/variants";
 
 describe("partner-orders stages", () => {
   it("c2: 5 шагов, c3: 5, c5: 4; m3/k3: 5, k2: 4", () => {
@@ -42,5 +44,13 @@ describe("partner-orders stages", () => {
     expect(canAdvanceStage(open)).toBe(false);
     const closed = partnerOrderFixtureC5({ closedAt: new Date().toISOString() });
     expect(canAdvanceStage(closed)).toBe(false);
+  });
+
+  it("partnerOrderNextFoot: «Дальше» с маленькой буквы", () => {
+    const order = partnerOrderFixtureC2({ stageIndex: 1 });
+    expect(partnerOrderNextFoot(order, CABINET_VARIANTS.c2)).toEqual({
+      line: "Дальше: расчёт готов",
+      actionable: true,
+    });
   });
 });

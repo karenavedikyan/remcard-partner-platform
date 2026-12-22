@@ -2,11 +2,10 @@
 
 import type { CabinetVariant } from "@/lib/cabinet-variants/types";
 import { formatVisitDayKey } from "@/lib/partner-orders/calendar";
+import { PartnerOrderCard } from "@/components/partner-orders/PartnerOrderCard";
 import { PartnerOrdersWeekStrip } from "@/components/partner-orders/PartnerOrdersWeekStrip";
 import type { PartnerOrderListFilter, PartnerOrderWire } from "@/lib/partner-orders/types";
 import { pluralRu } from "@/lib/repair-projects/format";
-import { formatRub } from "@/lib/repair-projects/format";
-import { PartnerOrderStepper } from "@/components/partner-orders/PartnerOrderStepper";
 import styles from "./partner-orders.module.css";
 
 type PartnerOrdersListProps = {
@@ -77,22 +76,11 @@ export function PartnerOrdersList({
             <li key={order.id}>
               <button
                 type="button"
-                className={styles.cardBtn}
+                className={`${styles.cardBtn} ${styles.pipeCard}`}
                 data-testid="partner-order-card"
                 onClick={() => onOpenOrder(order.id)}
               >
-                <div className={styles.cardTop}>
-                  <h2 className={styles.cardTitle}>{order.title}</h2>
-                  <span className={styles.cardNumber}>№ {order.number}</span>
-                </div>
-                <p className={styles.cardClient}>{order.clientName}</p>
-                <p className={styles.cardMeta}>{order.clientPhone}</p>
-                <p className={styles.cardMeta}>{order.address}</p>
-                <div className={styles.cardMoney} data-testid="partner-order-card-money">
-                  <span>Сумма {formatRub(order.sumRub)}</span>
-                  <span>Оплачено {formatRub(order.paidRub)}</span>
-                </div>
-                <PartnerOrderStepper order={order} variant={variant} compact />
+                <PartnerOrderCard order={order} variant={variant} />
               </button>
             </li>
           ))}

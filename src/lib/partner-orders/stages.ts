@@ -1,3 +1,4 @@
+import type { CabinetVariant } from "@/lib/cabinet-variants/types";
 import { CABINET_VARIANTS } from "@/lib/cabinet-variants/variants";
 import type { PartnerOrderVariantId, PartnerOrderWire } from "@/lib/partner-orders/types";
 
@@ -46,4 +47,28 @@ export function waitHint(order: PartnerOrderWire): string | null {
 export function doneLabel(variantId: PartnerOrderVariantId, index: number): string {
   const variant = CABINET_VARIANTS[variantId];
   return variant.done?.[index] ?? variant.path[index] ?? "";
+}
+
+export type PartnerOrderNextFoot = {
+  /** Текст строки «Дальше» (с префиксом или статус ожидания). */
+  line: string;
+  /** Есть действие продвижения шага (как кнопка в карточке прототипа). */
+  actionable: boolean;
+};
+
+/** Подпись нижней строки карточки заказа в списке и на главной. */
+export function partnerOrderNextFoot(order: PartnerOrderWire, variant: CabinetVariant): PartnerOrderNextFoot {
+  if (order.closedAt) {
+    return { line: "Закрыт", actionable: false };
+  }
+  if (order.waitingCustomer) {
+    const wait = waitHint(order);
+    return { line: wait ?? "Ждём ответа", actionable: false };
+  }
+  if (!canAdvanceStage(order)) {
+    return { line: "Закрыт", actionable: false };
+  }
+  const raw = variant.done?.[order.stageIndex] ?? currentTodoLabel(order);
+  const lower = raw ? `${raw.charAt(0).toLowerCase()}${raw.slice(1)}` : "следующий шаг";
+  return { line: `Дальше: ${lower}`, actionable: true };
 }
