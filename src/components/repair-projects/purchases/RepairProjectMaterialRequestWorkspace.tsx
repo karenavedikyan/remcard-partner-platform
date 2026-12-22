@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { RepairProjectMaterialRequestRemcardSellers } from "@/components/repair-projects/purchases/RepairProjectMaterialRequestRemcardSellers";
 import { RepairProjectMaterialRequestSheet } from "@/components/repair-projects/purchases/RepairProjectMaterialRequestSheet";
 import { RtButton } from "@/components/repair-projects/RtButton";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
@@ -21,9 +22,15 @@ import {
   purchaseApiMessage,
   purchaseRowSubtitle,
 } from "@/lib/repair-projects/purchase-logic";
-import type { MaterialRequestDto, PurchaseRow } from "@/lib/repair-projects/purchase-types";
+import type { MaterialRequestSellersLoadState } from "@/lib/repair-projects/material-request-sellers-ui";
+import type {
+  MaterialRequestDto,
+  MaterialRequestSellerOption,
+  PurchaseRow,
+} from "@/lib/repair-projects/purchase-types";
 import {
   fetchRepairProjectMaterialRequest,
+  fetchRepairProjectMaterialRequestSellers,
   patchRepairProjectMaterialRequest,
   postRepairProjectMaterialRequestBought,
   postRepairProjectMaterialRequestChoose,
@@ -69,12 +76,20 @@ export function RepairProjectMaterialRequestWorkspace({
   const [publicUrl, setPublicUrl] = useState("");
   const [view, setView] = useState<"form" | "replies">(initialView);
   const [pickEditing, setPickEditing] = useState(false);
+  const [remcardSellers, setRemcardSellers] = useState<MaterialRequestSellerOption[]>([]);
+  const [sellersLoadState, setSellersLoadState] =
+    useState<MaterialRequestSellersLoadState>("loading");
+  const [pickedSellerIds, setPickedSellerIds] = useState<Set<string>>(() => new Set());
+  const [dispatchedSellerIds, setDispatchedSellerIds] = useState<Set<string>>(() => new Set());
 
   const load = useCallback(async () => {
     if (!stage) return;
     try {
       const res = await fetchRepairProjectMaterialRequest(projectId, stage.id);
       setRequest(res.request);
+      const sent = new Set(res.request.sentSellerIds);
+      setPickedSellerIds(sent);
+      setDispatchedSellerIds(sent);
       const open = res.purchases.items.filter((i) => !i.bought);
       setOpenItems(open);
       setItemsByKey(new Map(res.purchases.items.map((i) => [i.key, i])));
@@ -92,6 +107,20 @@ export function RepairProjectMaterialRequestWorkspace({
     window.scrollTo(0, 0);
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!canEdit) return;
+    setSellersLoadState("loading");
+    void fetchRepairProjectMaterialRequestSellers(projectId)
+      .then((res) => {
+        setRemcardSellers(res.sellers);
+        setSellersLoadState("ready");
+      })
+      .catch(() => {
+        setRemcardSellers([]);
+        setSellersLoadState("error");
+      });
+  }, [projectId, canEdit]);
 
   useEffect(() => {
     setView(initialView);
@@ -130,11 +159,47 @@ export function RepairProjectMaterialRequestWorkspace({
     });
   };
 
+  const toggleSeller = (sellerId: string, on: boolean) => {
+    if (!stage || !canEdit || locked) return;
+    if (dispatchedSellerIds.has(sellerId)) return;
+    const next = new Set(pickedSellerIds);
+    if (on) next.add(sellerId);
+    else next.delete(sellerId);
+    setPickedSellerIds(next);
+  };
+
+  const onSendRemcardSellers = async () => {
+    if (!stage || !canEdit || locked) return;
+    const chosen = [...pickedSellerIds];
+    if (!chosen.length) {
+      setSay("Отметьте продавцов, которым отправить заявку.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await postRepairProjectMaterialRequestSend(projectId, stage.id, {
+        sellerIds: chosen,
+      });
+      setRequest(res.request);
+      const sent = new Set(res.request.sentSellerIds);
+      setPickedSellerIds(sent);
+      setDispatchedSellerIds(sent);
+      if (res.request.publicToken && !res.request.linkRevoked) {
+        setPublicUrl(materialRequestPublicUrl(res.request.publicToken));
+      }
+      setSay(null);
+    } catch (caught) {
+      setSay(purchaseApiMessage(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const ensureSend = async (): Promise<string | null> => {
     if (!stage) return null;
     setBusy(true);
     try {
-      const res = await postRepairProjectMaterialRequestSend(projectId, stage.id);
+      const res = await postRepairProjectMaterialRequestSend(projectId, stage.id, {});
       setRequest(res.request);
       const url = res.request.publicToken
         ? materialRequestPublicUrl(res.request.publicToken)
@@ -418,6 +483,19 @@ export function RepairProjectMaterialRequestWorkspace({
             </div>
 
             <div className="rt-send">
+              {canEdit && req ? (
+                <RepairProjectMaterialRequestRemcardSellers
+                  sellers={remcardSellers}
+                  sellersLoadState={sellersLoadState}
+                  request={req}
+                  pickedSellerIds={pickedSellerIds}
+                  dispatchedSellerIds={dispatchedSellerIds}
+                  canEdit={!locked}
+                  busy={busy}
+                  onToggleSeller={toggleSeller}
+                  onSendSellers={() => void onSendRemcardSellers()}
+                />
+              ) : null}
               <div className="rt-send-row is-col">
                 <span className="rt-ico">
                   <RtIconByName name="link" />
