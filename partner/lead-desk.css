@@ -1,0 +1,72 @@
+/* Общий кабинет магазина и компании: плитки разделов на главной и вкладки раздела «Клиенты». Цвета и отступы — общие токены кабинета. */
+.ld-home{display:grid;gap:var(--s4);margin-bottom:var(--s6)}
+.ld-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s4)}
+.ld-tile{display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.ld-tile:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));box-shadow:0 8px 24px #0000000a}
+.ld-tile--wide{grid-column:1/-1}
+.ld-tile-main{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:var(--s4);flex:1;width:100%;min-height:96px;padding:var(--s5);border:0;background:none;text-align:left;cursor:pointer}
+.ld-tile-main:focus-visible,.ld-mini:focus-visible,.ld-chip:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ld-ico{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--tint);color:var(--accent)}
+.ld-ico svg{width:24px;height:24px}
+.ld-tile-text{display:grid;gap:2px;min-width:0}
+.ld-tile-text strong{font-size:var(--text-lg);font-weight:800;line-height:1.25}
+.ld-tile-text small{color:var(--muted);font-size:var(--text-sm);line-height:1.35}
+.ld-num{display:grid;justify-items:end;text-align:right}
+.ld-num b{font-size:1.75rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ld-num small{color:var(--muted);font-size:var(--text-xs);white-space:nowrap}
+.ld-go{display:grid;place-items:center;color:var(--muted)}
+.ld-go svg{width:18px;height:18px}
+.ld-tile:hover .ld-go{color:var(--accent)}
+.ld-chips{display:flex;flex-wrap:wrap;gap:var(--s2);padding:var(--s3) var(--s5);border-top:1px solid var(--line);background:color-mix(in srgb,var(--offset) 45%,var(--surface))}
+.ld-chip{display:inline-flex;align-items:center;gap:var(--s2);min-height:36px;padding:0 var(--s3);border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:var(--text-sm);font-weight:700;cursor:pointer}
+.ld-chip:hover{border-color:var(--accent);color:var(--accent)}
+.ld-chip em,.ld-mini em,.ld-tab-n{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--offset);color:var(--muted);font-style:normal;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+.ld-chip.is-hot em,.ld-tab-n{background:var(--accent);color:var(--onaccent,#fff)}
+.ld-rest{display:grid;grid-template-columns:repeat(var(--ld-cols,4),minmax(0,1fr));gap:var(--s3)}
+.ld-mini{display:flex;align-items:center;gap:var(--s3);min-height:52px;padding:0 var(--s4);border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:var(--text-sm);font-weight:700;text-align:left;cursor:pointer;min-width:0}
+.ld-mini svg{width:18px;height:18px;flex-shrink:0;color:var(--muted)}
+.ld-mini span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ld-mini:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.ld-mini:hover svg{color:var(--accent)}
+
+.ld-clients{display:grid;gap:var(--s4);min-width:0}
+.ld-clients>*{min-width:0}
+.ld-tabrow{display:flex;align-items:center;gap:var(--s4);border-bottom:1px solid var(--line)}
+.ld-tabs{flex:1;min-width:0;border-bottom:0;margin-bottom:0}
+.ld-tabs .or-tab{display:inline-flex;align-items:center;gap:var(--s2)}
+.ld-calc{flex-shrink:0;display:inline-flex;align-items:center;gap:var(--s2);min-height:40px;margin-bottom:var(--s1)}
+.ld-calc svg{width:16px;height:16px}
+/* Выбор калькулятора: кнопка и список под ней. */
+.ld-pick{position:relative;flex-shrink:0}
+.ld-pick summary{list-style:none;cursor:pointer;user-select:none}
+.ld-pick summary::-webkit-details-marker{display:none}
+.ld-pick-arrow{display:inline-grid;margin-left:-2px;transition:transform .15s}
+.ld-pick-arrow svg{width:14px;height:14px}
+.ld-pick[open] .ld-pick-arrow{transform:rotate(180deg)}
+.ld-pick-menu{scroll-margin:16px 0 104px;position:absolute;z-index:30;top:calc(100% + 6px);right:0;display:grid;gap:2px;min-width:240px;padding:var(--s2);border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:0 16px 40px #00000024}
+.ld-pick-menu button{display:flex;align-items:center;gap:var(--s2);min-height:44px;padding:0 var(--s3);border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;font-size:var(--text-sm);font-weight:700;text-align:left;cursor:pointer}
+.ld-pick-menu button:hover,.ld-pick-menu button:focus-visible{background:var(--offset);outline:0}
+.ld-pick-menu .ld-pick-all{margin-top:2px;border-top:1px solid var(--line);border-radius:0 0 10px 10px;color:var(--muted)}
+.ld-pick-menu .ld-pick-all svg{width:16px;height:16px}
+.pc-tabrow .ld-calc{min-height:44px;margin-bottom:0}
+.pc-tabrow .ld-pick,.pc-tabrow>.ld-calc{margin-left:auto}
+
+@media(max-width:1000px){.ld-tile-main{grid-template-columns:auto minmax(0,1fr) auto}.ld-go{display:none}.ld-rest{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:680px){
+  .ld-grid{grid-template-columns:1fr;gap:var(--s3)}
+  .ld-tile-main{min-height:80px;padding:var(--s4);gap:var(--s3)}
+  .ld-ico{width:42px;height:42px;border-radius:12px}
+  .ld-num b{font-size:1.4rem}
+  .ld-chips{padding:var(--s3) var(--s4)}
+  .ld-rest{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
+  .ld-mini{padding:0 var(--s3)}
+  .ld-tabrow{flex-direction:column-reverse;align-items:stretch;gap:var(--s2);border-bottom:0}
+  .ld-tabs{border-bottom:1px solid var(--line)}
+  .ld-tabs{gap:2px}
+  .ld-tabs .or-tab{flex:0 0 auto;padding-inline:6px;font-size:13px}
+  .ld-calc{align-self:flex-end;margin-bottom:0}
+  .ld-tabrow .ld-pick{align-self:flex-end}
+}
+/* Журнал расчётов внутри «Клиентов»: фильтры переносятся на новую строку, а не уезжают за край экрана. */
+.ch--embed .ch-filters{flex-wrap:wrap;overflow:visible}
+@media(max-width:700px){.pc-tabrow .ld-pick,.pc-tabrow>.ld-calc{width:100%}.pc-tabrow .ld-pick summary{width:100%;justify-content:center}.pc-tabrow .ld-pick-menu{left:0}}

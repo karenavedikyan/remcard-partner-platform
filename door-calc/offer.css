@@ -1,0 +1,103 @@
+:root{--brand:#c12b2f;--brand-soft:#fbeeee;--ink:#252923;--muted:#6c706a;--line:#e5e5df;--green:#35684b;--green-soft:#edf4ee}
+*{box-sizing:border-box}
+body{margin:0;font-family:Manrope,system-ui,sans-serif;color:var(--ink);background:#eceae6;font-size:13px;line-height:1.4}
+.screen{position:fixed;left:0;top:0;bottom:0;width:300px;background:#fff;border-right:1px solid var(--line);overflow:auto;padding:0 0 24px}
+.screen__bar{display:flex;flex-direction:column;gap:10px;padding:16px;border-bottom:1px solid var(--line)}
+.back{color:var(--brand);font-weight:700;text-decoration:none}
+.demo{font-size:12px;font-weight:700;color:#8a5a12;background:#fbf3e3;padding:5px 11px;border-radius:99px;align-self:flex-start}
+.btn{font:inherit;font-weight:800;border-radius:10px;padding:10px 16px;border:1px solid var(--brand);background:var(--brand);color:#fff;cursor:pointer}
+.edit{padding:16px;display:flex;flex-direction:column;gap:10px}
+.edit h2{margin:0;font-size:17px}.note{font-size:12px;color:var(--muted);margin:0}
+.edit label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--muted)}
+.edit input,.edit textarea{font:inherit;font-size:13px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;color:var(--ink)}
+main{margin-left:300px;padding:24px;display:flex;justify-content:center}
+.page{width:210mm;min-height:297mm;background:#fff;padding:10mm 12mm 8mm;box-shadow:0 8px 40px #0002;display:flex;flex-direction:column}
+.hd{display:flex;align-items:center;gap:14px;padding-bottom:12px;border-bottom:3px solid var(--brand)}
+.logo{width:64px;height:64px;border-radius:12px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800;font-size:24px;overflow:hidden;flex-shrink:0}
+.logo img{width:100%;height:100%;object-fit:contain;background:#fff}
+.hd__c b{font-size:19px;display:block}.hd__c span{color:var(--muted);font-size:12px}
+.hd__r{margin-left:auto;text-align:right;font-size:11px;color:var(--muted)}
+.rc{display:inline-flex;align-items:center;gap:6px;font-weight:800;color:var(--ink);font-size:14px}
+.rc i{width:20px;height:20px;border-radius:6px;background:var(--brand);display:grid;place-items:center}
+.rc b span{color:var(--brand)}
+h1{font-size:21px;margin:12px 0 2px}
+.meta{color:var(--muted);font-size:12px;margin-bottom:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.box small{display:block;color:var(--muted);font-weight:700;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+.box b{display:block}
+h3{font-size:13px;margin:10px 0 5px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:4px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:12px}
+th{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;background:#faf9f7}
+td.r,th.r{text-align:right;white-space:nowrap}
+tr{break-inside:avoid}
+.tot{margin-left:auto;margin-top:8px;width:260px}
+.tot div{display:flex;justify-content:space-between;padding:4px 0;font-size:13px}
+.tot .big{border-top:2px solid var(--ink);margin-top:4px;padding-top:8px;font-size:18px;font-weight:800;color:var(--brand)}
+.save{margin-top:8px;background:var(--green-soft);color:var(--green);border-radius:10px;padding:9px 12px;font-weight:800;display:flex;justify-content:space-between}
+.na{color:#8a5a12;font-weight:700}
+.ct{margin-top:auto;padding-top:10px}
+.ct__in{border-top:1px solid var(--line);padding-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;font-size:12px}
+.ct__in b{font-size:13px;grid-column:1/-1}
+.ct__in span em{font-style:normal;color:var(--muted)}
+.ft{margin-top:10px;font-size:10px;color:var(--muted);display:flex;justify-content:space-between}
+@page{size:A4;margin:0}
+.rcb{display:inline-flex;align-items:center;gap:8px;text-align:left}.rcb__t{display:grid;line-height:1.1}.rcb__t b{font-size:17px;font-weight:800;letter-spacing:-.03em;color:var(--ink)}.rcb__t b span{color:var(--brand)}.rcb__t small{font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.01em}
+.sign{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:18px;font-size:12px;color:var(--muted)}
+@media print{html,body{background:#fff;height:296mm;overflow:hidden}.screen{display:none}main{margin:0;padding:0;display:block}.page{box-shadow:none;width:auto;min-height:auto;height:296mm;overflow:hidden}}
+@media(max-width:900px){.screen{position:static;width:auto}main{margin-left:0;padding:8px;overflow:auto;justify-content:flex-start}}
+@media screen and (max-width:900px){.page{zoom:var(--fit,1)}}
+
+/* Общий просмотр документов (doc-view.js): панель и кнопки даёт сам просмотр. */
+html.framed .screen{display:none}
+html.framed main{margin-left:0;justify-content:center}
+html.framed .proto-page-badge,html.framed .proto-page-toc-btn,html.framed .proto-page-flow,html.framed .proto-pages-toggle{display:none!important}
+
+@media print{.page[data-doc=sheet],.page[data-doc=blank],.page[data-doc=kp]{height:auto;overflow:visible}}
+
+/* Разделы панели: «Заказчик» и «Ваши данные». Строка раздела показывает текущее значение, поля раскрываются по нажатию. */
+.eg summary{display:flex;align-items:center;gap:12px;list-style:none;cursor:pointer;font-size:17px;font-weight:800}
+.eg summary::-webkit-details-marker{display:none}
+.eg__v{display:none}
+.eg__c{width:18px;height:18px;margin-left:auto;flex:none;color:var(--muted);transition:transform .15s}
+.eg[open] .eg__c{transform:rotate(180deg)}
+.eg__b{display:flex;flex-direction:column;gap:10px;padding-top:10px}
+.lg{display:flex;align-items:center;gap:12px}
+.lg__p{width:46px;height:46px;border-radius:10px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800;font-size:16px;overflow:hidden;flex:none}
+.lg__p img{width:100%;height:100%;object-fit:contain;background:#fff}
+.lg__b,.lg__x{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.edit .lg__b{flex-direction:row;gap:0;font-size:14px;color:var(--ink)}
+.lg__b input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.lg__x{border-color:transparent;background:none;color:var(--muted);padding:0 8px}
+.lg__x[hidden]{display:none}
+
+/* Просмотр из раздела «Калькулятор» (edit=1): над документом панель в стиле кабинета (те же цвета, поля и тёмная тема), лист остаётся белым. */
+@media screen{
+html.edit-on{--e-bg:#f6f5f3;--e-surface:#fff;--e-offset:#efeeeb;--e-ink:#242623;--e-muted:#61645f;--e-line:#dedfd9;--e-accent:#bb3035}
+html.edit-on[data-theme=dark]{--e-bg:#181a19;--e-surface:#222523;--e-offset:#2b2f2c;--e-ink:#f1f0eb;--e-muted:#b5b9b2;--e-line:#454b45;--e-accent:#f49391}
+html.edit-on[data-theme=dark]{color-scheme:dark}
+html.framed.edit-on body{background:var(--e-bg)}
+html.framed.edit-on .screen{display:block;position:static;width:auto;overflow:visible;border:0;border-bottom:1px solid var(--e-line);padding:0;background:var(--e-surface);color:var(--e-ink)}
+html.framed.edit-on .screen__bar{display:none}
+html.framed.edit-on .edit{display:block;padding:0 20px}
+html.framed.edit-on .eg+.eg{border-top:1px solid var(--e-line)}
+html.framed.edit-on .eg summary{min-height:52px;font-size:14px;font-weight:700;border-radius:8px}
+html.framed.edit-on .eg summary:focus-visible,html.framed.edit-on .lg__b:focus-within,html.framed.edit-on .lg__x:focus-visible{outline:2px solid var(--e-accent);outline-offset:1px}
+html.framed.edit-on .eg__v{display:block;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400;color:var(--e-muted)}
+html.framed.edit-on .eg[open] .eg__v{visibility:hidden}
+html.framed.edit-on .eg__c{color:var(--e-muted)}
+html.framed.edit-on .eg__b{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 16px;padding:0 0 20px}
+html.framed.edit-on .eg__b .note,html.framed.edit-on .eg__b .lg,html.framed.edit-on .eg__b .wide{grid-column:1/-1}
+html.framed.edit-on .note{font-size:14px;color:var(--e-muted)}
+html.framed.edit-on .edit label:not(.lg__b){gap:4px;font-size:12px;font-weight:700;color:var(--e-muted);min-width:0}
+html.framed.edit-on .edit input:not([type=file]),html.framed.edit-on .edit textarea{width:100%;min-width:0;min-height:46px;padding:12px;border:1px solid var(--e-line);border-radius:10px;background:var(--e-surface);color:var(--e-ink);font-size:16px;font-weight:400;line-height:1.4}
+html.framed.edit-on .edit textarea{resize:vertical;display:block}
+html.framed.edit-on .edit input:focus,html.framed.edit-on .edit textarea:focus{outline:2px solid var(--e-accent);outline-offset:1px}
+html.framed.edit-on .lg__b{border-color:var(--e-line);background:var(--e-surface);color:var(--e-ink)}
+html.framed.edit-on .lg__b:hover{background:var(--e-offset)}
+html.framed.edit-on .lg__x{color:var(--e-muted)}
+html.framed.edit-on main{margin-left:0;padding:16px;overflow:auto;justify-content:center}
+html.framed.edit-on .page{zoom:var(--fit,1);box-shadow:0 2px 12px rgba(0,0,0,.12)}
+}
+@media screen and (max-width:600px){html.framed.edit-on .edit{padding:0 16px}html.framed.edit-on main{padding:8px}}

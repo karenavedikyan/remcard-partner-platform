@@ -1,0 +1,189 @@
+/* Кабинеты по специализациям: общий каркас главной. Основа — те же блоки, что на главной прораба (rt-hm-*). */
+.cv-stage{display:inline-flex;align-items:center;flex-shrink:0;padding:2px 8px;border-radius:999px;background:var(--tint);color:var(--accent);font-size:11px;font-weight:700;line-height:1.5;white-space:nowrap}
+.cv-stage.is-wait{background:var(--offset);color:var(--muted)}
+.cv-stage.is-closed{background:color-mix(in srgb,var(--good) 14%,transparent);color:var(--good)}
+.rt-hm-row-text small .cv-stage{margin-right:6px}
+.cv-time{min-width:44px;font-size:var(--text-sm);font-weight:800;font-variant-numeric:tabular-nums}
+.cv-week{margin-bottom:calc(var(--s2)*-1)}
+.cv-week .or-wd{cursor:pointer}
+.cv-none{margin:0;padding:var(--s3) 0}
+.cv-hero-acts{flex-wrap:wrap;gap:var(--s2)}
+.cv-hero-acts .btn svg{width:16px;height:16px}
+.cv-pin{border-style:dashed;color:var(--muted)}
+.cv-pin .rt-ico{background:var(--offset);color:var(--muted)}
+.cv-item .rt-hm-route-top{align-items:center}
+.cv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3)}
+.cv-section .or-pipe-head .btn{flex-shrink:0}
+.cv-card-who,.cv-card-where{margin:0}
+.cv-card-where{font-size:var(--text-sm)}
+.cv-path{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s4);margin:0;padding:var(--s3) 0;list-style:none;border-block:1px solid var(--line)}
+.cv-path li{display:flex;align-items:center;gap:var(--s2);font-size:var(--text-sm);color:var(--muted)}
+.cv-path li>span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--offset);font-size:12px;font-weight:800}
+.cv-path li>span svg{width:14px;height:14px}
+.cv-path li.is-done{color:var(--ink)}
+.cv-path li.is-done>span{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
+.cv-path li.is-now{color:var(--ink);font-weight:800}
+.cv-path li.is-now>span{background:var(--accent);color:var(--onaccent,#fff)}
+.cv-card-wait{display:flex;align-items:center;gap:var(--s2);margin:0;font-size:var(--text-sm);color:var(--muted)}
+.cv-card-wait svg{width:16px;height:16px}
+.cv-card-sum{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5);margin:0;font-size:var(--text-sm);font-variant-numeric:tabular-nums}
+.cv-card-acts,.cv-form-acts{flex-wrap:wrap;gap:var(--s2)}
+.cv-card-acts .btn svg{width:16px;height:16px}
+.cv-form-acts{justify-content:flex-end}
+.cv-form .or-f select{min-height:46px}
+.cv-err{margin:0;font-size:var(--text-sm);color:var(--accent)}
+.cv-pins h3{margin:0;font-size:var(--text-base)}
+.cv-pins .muted{margin:0;font-size:var(--text-sm)}
+.cv-pin-list{display:grid;gap:var(--s1)}
+.cv-pin-list .check{min-height:44px;margin:0}
+.cv-pin-nav{padding-top:var(--s4);border-top:1px solid var(--line);justify-items:start}
+@media(max-width:860px){.cv-grid{grid-template-columns:1fr}}
+@media(max-width:680px){
+  .cv-hero-acts .btn{flex:1 1 auto}
+  .cv-form-acts .btn,.cv-card-acts .btn{flex:1 1 auto}
+  .cv-section .or-pipe-head .btn{width:100%}
+}
+/* На телефоне имя и телефон — друг под другом: в две колонки подсказки в полях обрезаются. */
+@media(max-width:480px){.cv-f-who{grid-template-columns:1fr}}
+.or-home+.cv-quick{margin-top:var(--s5)}
+/* К-4: ответственный сотрудник и загрузка сотрудников. */
+.cv-ava{display:grid;place-items:center;flex-shrink:0;width:36px;height:36px;border-radius:50%;background:var(--offset);color:var(--ink);font-size:12px;font-weight:800}
+.cv-emp-n{flex-shrink:0;min-width:28px;padding:2px 8px;border-radius:999px;background:var(--tint);color:var(--accent);font-size:var(--text-sm);font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.cv-emps{margin-top:calc(var(--s2)*-1)}
+.cv-card-emp select{min-height:46px}
+.cv-emp{grid-template-columns:auto minmax(0,1fr) auto auto}
+
+/* ───────── С-4, К-4: заказ-объект ───────── */
+/* Объект рисует общий компонент object-view.js. Его токены (kp.css) приводятся к токенам кабинета. */
+.ob-embed,.ob-scope{--paper:var(--surface);--panel:var(--offset);--soft:var(--tint);--on-accent:var(--onaccent,#fff);--xs:var(--text-xs);--sm:var(--text-sm);--base:var(--text-base);--lg:var(--text-lg);--xl:var(--text-xl);--hover:var(--accent);--focus:var(--accent);--shadow:none}
+.ob-scope{color:var(--ink);font:inherit}
+.cv-hot{background:color-mix(in srgb,var(--accent) 14%,transparent)!important;color:var(--accent)!important}
+/* Карточка заказа: обложка, шаг, что сейчас, сколько согласовано. */
+.cv-ocard{grid-template-columns:96px minmax(0,1fr);gap:var(--s3);align-items:stretch;padding:var(--s3)}
+.cv-ocard-pic{display:grid;place-items:center;min-height:96px;border-radius:10px;background:var(--offset);color:var(--muted);overflow:hidden}
+.cv-ocard-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.cv-ocard-pic svg{width:28px;height:28px}
+.cv-ocard-b{display:grid;gap:6px;align-content:start;min-width:0}
+.cv-ocard-b>small{color:var(--muted);font-size:var(--text-xs)}
+.cv-ocard-do,.cv-ws-do{display:flex;align-items:flex-start;gap:var(--s2);margin:0;font-size:var(--text-sm);font-weight:700;line-height:1.35}
+.cv-ocard-do svg,.cv-ws-do svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--accent)}
+.cv-ocard-do.is-wait,.cv-ws-do.is-wait{color:var(--muted);font-weight:600}
+.cv-ocard-do.is-wait svg,.cv-ws-do.is-wait svg{color:var(--muted)}
+.cv-ocard-do.is-note,.cv-ws-do.is-note{color:var(--accent)}
+.cv-ws-do.is-ok svg{color:var(--good)}
+.cv-ocard-ok{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--s3)}
+.cv-ocard-ok small{color:var(--muted);font-size:var(--text-xs);white-space:nowrap}
+/* Рабочее место заказа. */
+.cv-ws{gap:var(--s4)}
+.cv-ws-top{gap:var(--s3)}
+.cv-ws-top .cv-path{padding-top:0;border-top:0}
+.cv-ws-do{font-size:var(--text-base)}
+.cv-ws-do svg{width:18px;height:18px}
+.cv-ws-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s5);font-size:var(--text-sm);color:var(--muted);font-variant-numeric:tabular-nums}
+.cv-ws-meta>span{display:inline-flex;align-items:center;gap:var(--s2);min-width:0}
+.cv-ws-meta svg{flex:none;width:16px;height:16px}
+.cv-ws-emp{display:inline-flex;align-items:center;gap:var(--s2);margin-left:auto}
+.cv-ws-emp select{min-height:40px;max-width:16rem}
+.cv-ws .ob-root{min-width:0}
+.cv-ws-share .rc-share{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.cv-ws-share .rc-share__row .btn{flex:0 0 auto}
+/* Клиенты. */
+.cv-client{grid-template-columns:auto minmax(0,1fr) auto auto}
+.cv-note-n{flex-shrink:0;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);font-size:var(--text-xs);font-weight:800;white-space:nowrap}
+.cv-clients h2{margin:0;font-size:var(--text-lg)}
+.cv-clients .or-pipe-head{justify-content:space-between}
+@media(max-width:680px){
+  .cv-ocard{grid-template-columns:72px minmax(0,1fr)}
+  .cv-ocard-pic{min-height:72px}
+  .cv-ws-share .rc-share{grid-template-columns:1fr}
+  .cv-ws-share .rc-share__row .btn{flex:1 1 140px}
+  .cv-ws-emp{margin-left:0;width:100%}
+  .cv-ws-emp select{flex:1;max-width:none}
+  .cv-client{grid-template-columns:auto minmax(0,1fr) auto}
+  .cv-client .cv-note-n{grid-column:2;justify-self:start}
+  .cv-client>svg:last-child{grid-row:1;grid-column:3}
+  .cv-clients .or-pipe-head .btn{width:100%}
+}
+
+/* Главная С-4 и К-4: главное дело с картинкой и остальные дела в одной строке, заказы сеткой во всю ширину. */
+.cv-fc-top,.cv-fc-low{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:var(--s5);align-items:stretch}
+/* Компания: справа загрузка сотрудников и деньги, колонка той же высоты, что заказы. */
+.cv-fc-side{display:flex;flex-direction:column;gap:var(--s4);min-width:0}
+.cv-fc-side>.panel{flex:1 1 auto}
+.cv-fc-hero{grid-template-columns:minmax(220px,46%) minmax(0,1fr);align-items:stretch;gap:var(--s5);padding:var(--s4)}
+.cv-fc-hero.no-pic{grid-template-columns:1fr;padding:var(--s6)}
+.cv-fc-pic{display:block;min-height:240px;border-radius:12px;overflow:hidden;background:var(--offset)}
+.cv-fc-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.cv-fc-hero .rt-hm-hero-main{align-content:center;padding:var(--s2) var(--s2) var(--s2) 0}
+.cv-fc-hero h2{max-width:none}
+.cv-fc-quote{margin:0;padding:var(--s3) var(--s4);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;background:var(--surface);font-size:var(--text-base);line-height:1.45}
+.cv-fc-quote small{display:block;margin-top:4px;color:var(--muted);font-size:var(--text-xs)}
+.cv-fc-n{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 var(--s2);border-radius:999px;background:var(--offset);font-size:var(--text-sm);font-weight:700}
+.cv-fc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:var(--s3)}
+.cv-focus .rt-hm-wait[open] summary{min-height:36px}
+.cv-fc-grid .rt-hm-route-top strong{overflow-wrap:break-word;text-wrap:balance}
+.cv-fc-low .cv-ocard{grid-template-columns:64px minmax(0,1fr)}
+.cv-fc-grid .rt-hm-route-top{flex-direction:column-reverse;align-items:flex-start;gap:4px}
+/* Главная кнопка встаёт в строку заголовка: под ним не остаётся пустой полосы. */
+@media (min-width:821px){
+  .content:has(.cv-focus) .spec-main{justify-content:flex-end;margin:-64px 0 var(--s4);pointer-events:none}
+  .content:has(.cv-focus) .spec-main .btn{pointer-events:auto}
+}
+.content:has(.cv-focus) .spec-main .btn{white-space:nowrap}
+.content:has([data-testid="cv-hero-new"]) .spec-main{display:none}
+@media (max-width:1100px){
+  .cv-fc-top,.cv-fc-low{grid-template-columns:1fr}
+}
+@media (max-width:680px){
+  .cv-fc-hero{grid-template-columns:1fr;gap:var(--s4)}
+  .cv-fc-pic{min-height:0;aspect-ratio:16/9}
+  .cv-fc-hero .rt-hm-hero-main{padding:0 var(--s1) var(--s1)}
+  .cv-fc-grid{grid-template-columns:1fr}
+  .cv-fc-grid>.cv-item:nth-child(n+4){display:none}
+}
+
+/* ───────── Путь проекта дизайнера: этапы, анкета, КП, оплаты ───────── */
+.cv-path li em{font-style:normal}
+.cv-path--long{gap:var(--s2) var(--s3)}
+.df-panel textarea,.cv-form textarea{width:100%;resize:vertical;font:inherit}
+.df-f>span{font-size:var(--text-sm);color:var(--muted)}
+.df-f{gap:var(--s2)}
+.df-quote{margin:0;padding:var(--s2) var(--s4);border-left:3px solid var(--accent);font-size:var(--text-base)}
+.df-quote small{display:block;margin-top:4px;color:var(--muted)}
+.df-kp{display:grid}
+.df-kp-row{display:grid;grid-template-columns:minmax(0,1fr) 80px 110px 130px;gap:var(--s3);align-items:center;padding:var(--s2) 0;border-bottom:1px solid var(--line)}
+.df-kp-row.is-view{grid-template-columns:minmax(0,1fr) 80px 130px}
+.df-kp-row strong{text-align:right}
+.df-kp-row input[inputmode]{width:100%;min-width:0}
+.df-kp-row.is-off>small,.df-kp-row.is-off>strong,.df-kp-row.is-off>input{opacity:.4}
+.df-total{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:flex-end;gap:var(--s2) var(--s3);margin:0}
+.df-total strong{font-size:var(--text-xl,1.4rem)}
+.df-total small{flex-basis:100%;text-align:right;color:var(--muted)}
+.df-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s5);align-items:start}
+.df-pays{display:grid}
+.df-pay{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);padding:var(--s2) 0;border-bottom:1px solid var(--line)}
+.df-pay>span{display:grid;min-width:0}
+.df-pay small,.df-toggle small{color:var(--muted)}
+.df-pay .btn{white-space:nowrap}
+.df-pay .btn.is-paid{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,transparent)}
+.df-toggle{align-items:flex-start}
+.df-toggle span{display:grid}
+.df-visit{display:flex;gap:var(--s3);align-items:flex-end}
+.df-visit .or-f{flex:1}
+.df-past summary{cursor:pointer;font-weight:800}
+.df-past[open] summary{margin-bottom:var(--s3)}
+.df-past p{margin:0}
+.df-as{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center;justify-content:space-between;padding:var(--s3) var(--s4);border-radius:14px;background:var(--offset)}
+@media (max-width:1100px){.df-two{grid-template-columns:1fr}}
+@media (max-width:680px){
+  .cv-path--long{gap:var(--s2)}
+  .cv-path--long li:not(.is-now) em{display:none}
+  .df-kp-row{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}
+  .df-kp-row>:first-child{grid-column:1/-1}
+  .df-kp-row.is-view{grid-template-columns:minmax(0,1fr) auto}
+  .df-kp-row input[inputmode]{max-width:120px;justify-self:end}
+  .df-kp-row>:nth-child(3):not(strong){justify-self:end}
+  .df-kp-row:not(.is-view)>strong{grid-column:2;justify-self:end}
+  .df-visit{flex-direction:column;align-items:stretch}
+}
+@media (min-width:761px){.or-pipe-head.df-filter{flex-wrap:wrap}.or-pipe-head.df-filter>.or-filter{flex-wrap:wrap;overflow:visible;min-width:0;flex:1 1 100%}.or-pipe-head.df-filter>.btn{margin-left:auto}}
