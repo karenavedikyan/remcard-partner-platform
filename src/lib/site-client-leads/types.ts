@@ -1,9 +1,11 @@
 export type SiteClientLeadAssignmentStatus =
+  | "NEW"
   | "SENT"
   | "ACCEPTED"
   | "IN_PROGRESS"
   | "SOLD"
-  | "REFUSED";
+  | "REFUSED"
+  | "THINKING";
 
 export type SiteClientLeadPatchStatus = "ACCEPTED" | "IN_PROGRESS" | "SOLD" | "REFUSED";
 

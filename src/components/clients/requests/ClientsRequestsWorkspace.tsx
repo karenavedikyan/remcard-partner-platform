@@ -18,6 +18,7 @@ import { mergeClientsRequestRows } from "@/lib/site-client-leads/list-merge";
 import type { SiteClientLeadAssignmentRow } from "@/lib/site-client-leads/types";
 import {
   countFreshSiteClientLeads,
+  isFreshSiteClientLeadStatus,
   siteClientLeadClientDisplayName,
   siteClientLeadStatusLabel,
   siteClientLeadStatusTone,
@@ -186,7 +187,7 @@ export function ClientsRequestsWorkspace({
         if (row.kind === "site-lead") {
           const { assignment } = row;
           const lead = assignment.lead;
-          const fresh = assignment.status === "SENT";
+          const fresh = isFreshSiteClientLeadStatus(assignment.status);
           const clientName = siteClientLeadClientDisplayName(lead);
           return (
             <article

@@ -39,7 +39,7 @@ function statusActions(
   onPatch: (next: SiteClientLeadPatchStatus) => void,
   onRefuseClick: () => void,
 ): ReactNode {
-  if (status === "SENT") {
+  if (status === "SENT" || status === "NEW") {
     return (
       <div className="row">
         <Button type="button" disabled={busy} onClick={() => onPatch("ACCEPTED")} data-testid="site-lead-accept">
@@ -63,7 +63,7 @@ function statusActions(
       </div>
     );
   }
-  if (status === "IN_PROGRESS") {
+  if (status === "IN_PROGRESS" || status === "THINKING") {
     return (
       <div className="row">
         <Button type="button" disabled={busy} onClick={() => onPatch("SOLD")} data-testid="site-lead-sold">

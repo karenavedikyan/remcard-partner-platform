@@ -1,5 +1,6 @@
 import type {
   SiteClientLeadAssignmentRow,
+  SiteClientLeadAssignmentStatus,
   SiteClientLeadRepliesResponse,
   SiteClientLeadsListResponse,
 } from "@/lib/site-client-leads/types";
@@ -21,10 +22,13 @@ function parseClientUser(raw: unknown): { displayName: string } | null {
   if (raw == null) return null;
   if (typeof raw !== "object") throw new Error("INVALID_SITE_CLIENT_LEAD:clientUser");
   const displayName = (raw as { displayName?: unknown }).displayName;
-  if (typeof displayName !== "string" || !displayName.trim()) {
+  if (displayName == null) return null;
+  if (typeof displayName !== "string") {
     throw new Error("INVALID_SITE_CLIENT_LEAD:clientUser.displayName");
   }
-  return { displayName: displayName.trim() };
+  const trimmed = displayName.trim();
+  if (!trimmed) return null;
+  return { displayName: trimmed };
 }
 
 function parseLead(raw: unknown): SiteClientLeadAssignmentRow["lead"] {
@@ -47,18 +51,21 @@ function parseAssignment(raw: unknown): SiteClientLeadAssignmentRow {
   if (!raw || typeof raw !== "object") throw new Error("INVALID_SITE_CLIENT_LEAD:assignment");
   const o = raw as Record<string, unknown>;
   const status = o.status;
-  if (
-    status !== "SENT" &&
-    status !== "ACCEPTED" &&
-    status !== "IN_PROGRESS" &&
-    status !== "SOLD" &&
-    status !== "REFUSED"
-  ) {
+  const ALLOWED_STATUSES = new Set([
+    "NEW",
+    "SENT",
+    "ACCEPTED",
+    "IN_PROGRESS",
+    "SOLD",
+    "REFUSED",
+    "THINKING",
+  ]);
+  if (typeof status !== "string" || !ALLOWED_STATUSES.has(status)) {
     throw new Error("INVALID_SITE_CLIENT_LEAD:assignment.status");
   }
   return {
     id: assertString(o.id, "assignment.id"),
-    status,
+    status: status as SiteClientLeadAssignmentStatus,
     refuseReason: assertNullableString(o.refuseReason),
     createdAt: assertString(o.createdAt, "assignment.createdAt"),
     lead: parseLead(o.lead),
