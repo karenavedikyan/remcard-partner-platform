@@ -57,4 +57,5 @@ export {
   cabinetVariantMainActionHref,
   cabinetVariantNavItem,
   cabinetVariantLinkHrefs,
+  cabinetVariantNavMoreLeadKeys,
 } from "./nav-keys";

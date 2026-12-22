@@ -1,4 +1,7 @@
 import type { NavIconKey } from "@/components/layout/NavIcons";
+import { COMPANY_TEAM_NAV_HREF } from "@/lib/business-nav/sections";
+import { DOORS_CALCULATOR_HREF } from "@/lib/door-calculator/access";
+import { PARTNER_1C_CATALOG_HREF } from "@/lib/partner-1c-catalog/gate";
 import type { CabinetVariant } from "./types";
 import { REPAIR_PROJECTS_HREF, REPAIR_PROJECTS_RATES_HREF } from "@/lib/repair-projects/routes";
 import { repairProjectNewWizardPath } from "@/lib/repair-projects/routes";
@@ -24,6 +27,8 @@ export type CabinetVariantNavKey =
   | "partner"
   | "new"
   | "mat"
+  | "goods"
+  | "team"
   | "profile";
 
 export type CabinetVariantNavItem = {
@@ -38,6 +43,10 @@ const STAGE_ORDERS_ROUTES_VARIANTS = new Set(["c2", "c3", "c4", "c5"]);
 
 function routesLabel(variant: CabinetVariant): string {
   return variant.section;
+}
+
+function companyProjectsNavItem(key: "routes"): CabinetVariantNavItem {
+  return { key, href: REPAIR_PROJECTS_HREF, label: "Проекты", icon: "route" };
 }
 
 function routesNavHref(variant: CabinetVariant): string {
@@ -59,6 +68,9 @@ export function cabinetVariantNavItem(
     case "home":
       return { key, href: "/", label: "Главная", icon: "home" };
     case "routes":
+      if (variant.role === "company" && variant.sectionKey === "install") {
+        return companyProjectsNavItem(key);
+      }
       return {
         key,
         href: routesNavHref(variant),
@@ -66,6 +78,14 @@ export function cabinetVariantNavItem(
         icon: sectionOrdersIcon(variant),
       };
     case "calc":
+      if (variant.role === "store" || variant.role === "company") {
+        return {
+          key,
+          href: DOORS_CALCULATOR_HREF,
+          label: "Калькулятор дверей",
+          icon: "doors",
+        };
+      }
       return {
         key,
         href: REPAIR_PROJECTS_RATES_HREF,
@@ -113,6 +133,10 @@ export function cabinetVariantNavItem(
         label: "Материалы",
         icon: "catalog",
       };
+    case "goods":
+      return { key, href: PARTNER_1C_CATALOG_HREF, label: "Каталог", icon: "catalog" };
+    case "team":
+      return { key, href: COMPANY_TEAM_NAV_HREF, label: "Сотрудники", icon: "team" };
     case "profile":
       return { key, href: "/profile", label: "Профиль", icon: "profile" };
     default: {
@@ -143,13 +167,53 @@ export function cabinetVariantMainActionHref(variant: CabinetVariant): string {
   return PARTNER_STAGE_ORDERS_NEW_HREF;
 }
 
+/** Prototype `NAV_MORE_LEAD` keys that exist in the live app (partner/cab-variants.js `cabNav`). */
+const NAV_MORE_LEAD_PROTOTYPE_KEYS = [
+  "clients",
+  "goods",
+  "scanner",
+  "recommendations",
+  "partners",
+  "team",
+  "routes",
+  "profile",
+] as const;
+
+const PROTOTYPE_MORE_KEY_TO_NAV: Record<
+  (typeof NAV_MORE_LEAD_PROTOTYPE_KEYS)[number],
+  CabinetVariantNavKey
+> = {
+  clients: "clients",
+  goods: "goods",
+  scanner: "scan",
+  recommendations: "cert",
+  partners: "partner",
+  team: "team",
+  routes: "routes",
+  profile: "profile",
+};
+
+/** Keys for the «Ещё» list when `CAB.navMore === "lead"` (prototype `cabNav`). */
+export function cabinetVariantNavMoreLeadKeys(variant: CabinetVariant): CabinetVariantNavKey[] {
+  if (variant.navMore !== "lead") return [];
+  const inMainNav = new Set(variant.nav);
+  const keys: CabinetVariantNavKey[] = [];
+  for (const protoKey of NAV_MORE_LEAD_PROTOTYPE_KEYS) {
+    if (variant.role === "store" && (protoKey === "team" || protoKey === "routes")) continue;
+    const navKey = PROTOTYPE_MORE_KEY_TO_NAV[protoKey];
+    if (inMainNav.has(navKey)) continue;
+    keys.push(navKey);
+  }
+  return keys;
+}
+
 /** Hrefs from main CTA, bottom nav, pins, «Ещё» and navMore — for route coverage tests. */
 export function cabinetVariantLinkHrefs(variant: CabinetVariant): string[] {
   const keys = new Set<CabinetVariantNavKey>();
   for (const key of variant.nav) keys.add(key as CabinetVariantNavKey);
   for (const key of variant.pins) keys.add(key as CabinetVariantNavKey);
   for (const key of variant.more) keys.add(key as CabinetVariantNavKey);
-  if (variant.navMore) keys.add(variant.navMore as CabinetVariantNavKey);
+  for (const key of cabinetVariantNavMoreLeadKeys(variant)) keys.add(key);
   const hrefs = [...keys].map((key) => cabinetVariantNavItem(key, variant).href);
   hrefs.push(cabinetVariantMainActionHref(variant));
   return [...new Set(hrefs)];
