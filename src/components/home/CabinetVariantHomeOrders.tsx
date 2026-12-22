@@ -163,16 +163,14 @@ export function CabinetVariantHomeOrders({
         <p className={styles.cvHomeMuted} data-testid="cabinet-home-today-muted">
           {loading && !previewMode ? "Загрузка…" : partnerHomeTodayMuted(variant, todayCount)}
         </p>
-        {!emptyHome ? (
-          <Link
-            href={mainHref}
-            className={styles.cvHomeMainBtn}
-            data-testid="cabinet-variant-home-main"
-          >
-            <MainActionIcon name={mainIcon} />
-            <span>{mainLabel}</span>
-          </Link>
-        ) : null}
+        <Link
+          href={mainHref}
+          className={styles.cvHomeMainBtn}
+          data-testid="cabinet-variant-home-main"
+        >
+          <MainActionIcon name={mainIcon} />
+          <span>{mainLabel}</span>
+        </Link>
       </header>
 
       {loading && !previewMode && !emptyHome ? (

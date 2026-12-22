@@ -38,7 +38,8 @@ export function CabinetVariantHomeQuickPins({ variant }: Props) {
     >
       {pinKeys.map((key) => {
         const item = cabinetVariantNavItem(key, variant);
-        const title = PIN_ACTION_LABELS[key] ?? item.label;
+        const title =
+          (PIN_ACTION_LABELS as Partial<Record<CabinetVariantNavKey, string>>)[key] ?? item.label;
         return (
           <Link
             key={key}

@@ -1,5 +1,6 @@
 import type { CabinetVariant } from "@/lib/cabinet-variants/types";
-import type { CabinetVariantNavKey } from "@/lib/cabinet-variants";
+import { PARTNER_STAGE_ORDERS_NEW_HREF } from "@/lib/cabinet-variants/routes";
+import { REPAIR_PROJECTS_RATES_HREF } from "@/lib/repair-projects/routes";
 import { isPartnerOrderVariantId, type PartnerOrderVariantId, type PartnerOrderWire } from "@/lib/partner-orders/types";
 import { openPartnerOrders } from "@/lib/partner-orders/home-select";
 import { isSameVisitDay } from "@/lib/partner-orders/calendar";
@@ -22,7 +23,6 @@ function visitOnDay(order: PartnerOrderWire, day: Date): boolean {
   return isSameVisitDay(visit, day);
 }
 
-/** Заказы с выездом / визитом в выбранный день (для строки «сегодня» и карточки ближайшего). */
 export function partnerHomeVisitsOnDay(
   items: readonly PartnerOrderWire[],
   reference: Date,
@@ -37,15 +37,16 @@ export function partnerHomeVisitsOnDay(
   return rows;
 }
 
-export function partnerHomeTodayCount(variant: CabinetVariant, items: readonly PartnerOrderWire[], reference: Date): number {
+export function partnerHomeTodayCount(
+  variant: CabinetVariant,
+  items: readonly PartnerOrderWire[],
+  reference: Date,
+): number {
   if (!isPartnerOrderCabinetHome(variant)) return 0;
   return partnerHomeVisitsOnDay(items, reference).length;
 }
 
-export function partnerHomeTodayMuted(
-  variant: CabinetVariant,
-  count: number,
-): string {
+export function partnerHomeTodayMuted(variant: CabinetVariant, count: number): string {
   if (count > 0) {
     return variant.id === "c5" ? `Выездов сегодня: ${count}` : `Заказов сегодня: ${count}`;
   }
@@ -74,60 +75,27 @@ export function stripKrasnodarPrefix(address: string): string {
 
 export type PartnerHomeEmptyStep = {
   label: string;
-  hint?: string;
-  navKey?: CabinetVariantNavKey;
+  hint: string;
 };
+
+export type PartnerHomeEmptyAction = {
+  label: string;
+  href: string;
+  primary?: boolean;
+  testId?: string;
+};
+
+export type PartnerHomeEmptyKind = "start" | "today-quiet" | "intro-only";
 
 export type PartnerHomeEmptyModel = {
+  kind: PartnerHomeEmptyKind;
   eyebrow: string;
   title: string;
-  intro: string;
+  intro?: string;
   steps: PartnerHomeEmptyStep[];
-  /** Шаги из прототипа без отдельного экрана в кабинете (для отчёта). */
+  actions: PartnerHomeEmptyAction[];
   skippedStepLabels: string[];
 };
-
-const PATH_STEP_NAV: Partial<Record<string, CabinetVariantNavKey>> = {
-  Замер: "new",
-  Заявка: "new",
-  Заказ: "new",
-  "Новый заказ": "new",
-  Расчёт: "calc",
-  КП: "routes",
-  Материалы: "mat",
-  Монтаж: "routes",
-  Установка: "routes",
-  Выезд: "routes",
-  Отчёт: "routes",
-  Оплата: "wallet",
-  Задание: "new",
-  Договор: "routes",
-  Документ: "routes",
-  Правки: "routes",
-  Сдача: "routes",
-  Исполнитель: "routes",
-  "Оплата исполнителю": "wallet",
-};
-
-function stepsFromPath(
-  labels: readonly string[],
-  take: number,
-): { steps: PartnerHomeEmptyStep[]; skipped: string[] } {
-  const steps: PartnerHomeEmptyStep[] = [];
-  const skipped: string[] = [];
-  for (const label of labels.slice(0, take)) {
-    const navKey = PATH_STEP_NAV[label];
-    if (navKey) {
-      steps.push({ label, navKey });
-    } else {
-      skipped.push(label);
-    }
-  }
-  for (const label of labels.slice(take)) {
-    skipped.push(label);
-  }
-  return { steps, skipped };
-}
 
 export function partnerHomeEmptyModel(variant: CabinetVariant): PartnerHomeEmptyModel | null {
   if (!isPartnerOrderCabinetHome(variant)) return null;
@@ -135,93 +103,117 @@ export function partnerHomeEmptyModel(variant: CabinetVariant): PartnerHomeEmpty
   switch (variant.id) {
     case "c2":
       return {
-        eyebrow: "С чего начать",
-        title: "Добавьте первый заказ",
-        intro:
-          "Заказ начинается с замера. Дальше расчёт, монтаж и оплата: каждый шаг подсказывает следующий.",
-        steps: [
-          {
-            label: "Замер",
-            hint: "Проёмы и размеры по каждому.",
-            navKey: "new",
-          },
-          {
-            label: "Расчёт",
-            hint: "Только услуги или двери вместе с установкой. Клиент получает КП одной ссылкой.",
-            navKey: "calc",
-          },
-          {
-            label: "Монтаж",
-            hint: "Дата в календаре, лист установщика, фото.",
-            navKey: "routes",
-          },
-        ],
-        skippedStepLabels: ["Оплата"],
-      };
-    case "c3": {
-      const { steps, skipped } = stepsFromPath(variant.path, 3);
-      return {
+        kind: "start",
         eyebrow: "С чего начать",
         title: "Добавьте первый заказ",
         intro:
           "Заказ — это клиент, адрес и дата. Остальное допишете позже: замер, расчёт, оплату.",
-        steps:
-          steps.length >= 3
-            ? steps.slice(0, 3)
-            : [
-                { label: "Расчёт", navKey: "calc" as const },
-                { label: "КП", navKey: "routes" as const },
-                { label: "Материалы", navKey: "mat" as const },
-              ],
-        skippedStepLabels: skipped,
+        steps: [
+          {
+            label: "Добавьте заказ",
+            hint: "Он появится в календаре, а накануне вы увидите его на главной.",
+          },
+          {
+            label: "Впишите свои цены на установку",
+            hint: "Один раз. Дальше расчёт собирается сам по замеру.",
+          },
+          {
+            label: "Найдите магазины-партнёров",
+            hint: "Они смогут поручать вам заказы, а расчёты с ними будут в кошельке.",
+          },
+        ],
+        actions: [
+          {
+            label: "Добавить заказ",
+            href: PARTNER_STAGE_ORDERS_NEW_HREF,
+            primary: true,
+            testId: "cabinet-home-empty-new",
+          },
+          {
+            label: "Мои цены",
+            href: REPAIR_PROJECTS_RATES_HREF,
+            testId: "cabinet-home-empty-rates",
+          },
+          {
+            label: "Найти магазины",
+            href: "/partners",
+            testId: "cabinet-home-empty-partners",
+          },
+        ],
+        skippedStepLabels: [],
       };
-    }
+    case "c3":
+      return {
+        kind: "today-quiet",
+        eyebrow: "Сегодня",
+        title: "Срочных дел нет",
+        intro: "Можно принять новый заказ.",
+        steps: [],
+        actions: [],
+        skippedStepLabels: [],
+      };
     case "c4":
       return {
+        kind: "intro-only",
         eyebrow: "С чего начать",
-        title: "Создайте первый заказ",
-        intro:
-          "Задание, договор, помещения и согласование с заказчиком будут в одном месте.",
-        steps: [
-          { label: "Задание", navKey: "new" },
-          { label: "Договор", navKey: "routes" },
-          { label: "Документ", navKey: "routes" },
-        ],
-        skippedStepLabels: ["Правки", "Сдача"],
+        title: "Добавьте первое обращение",
+        intro: "Замер, КП, договор, помещения и согласования будут в одном проекте.",
+        steps: [],
+        actions: [],
+        skippedStepLabels: [],
       };
-    case "c5": {
-      const { steps, skipped } = stepsFromPath(variant.path, 3);
-      const tail = variant.path.slice(3);
-      const skippedStepLabels = [...skipped, ...tail.filter((label) => !skipped.includes(label))];
+    case "c5":
       return {
-        eyebrow: "С чего начать",
-        title: "Добавьте первый заказ",
-        intro:
-          "Заказ — это клиент, адрес и дата. Остальное допишете позже: замер, расчёт, оплату.",
-        steps: steps.length ? steps : [{ label: "Новый выезд", navKey: "new" }],
-        skippedStepLabels,
+        kind: "today-quiet",
+        eyebrow: "Сегодня",
+        title: "Срочных дел нет",
+        intro: "Можно принять новый выезд.",
+        steps: [],
+        actions: [],
+        skippedStepLabels: [],
       };
-    }
     case "m3":
     case "k2":
-    case "k3": {
-      const labels = variant.path.slice(0, 3);
-      const { steps, skipped } = stepsFromPath(labels, 3);
+    case "k3":
       return {
+        kind: "start",
         eyebrow: "С чего начать",
-        title: "Добавьте первый заказ",
-        intro: "Каждый шаг подсказывает следующий.",
-        steps,
-        skippedStepLabels: skipped.concat(variant.path.slice(3)),
+        title: "Настройте службу сервиса",
+        intro:
+          "Три шага, и заказы на установку можно вести здесь: от расчёта до оплаты исполнителю.",
+        steps: [
+          {
+            label: "Впишите цены на услуги",
+            hint: "Один раз. Дальше расчёт собирается сам по замеру.",
+          },
+          {
+            label: "Добавьте исполнителей",
+            hint: "Своих сотрудников и партнёров-монтажников.",
+          },
+          {
+            label: "Создайте первый заказ",
+            hint: "Клиент, адрес и дата. Потом расчёт и поручение исполнителю.",
+          },
+        ],
+        actions: [
+          {
+            label: "Добавить заказ",
+            href: PARTNER_STAGE_ORDERS_NEW_HREF,
+            primary: true,
+            testId: "cabinet-home-empty-new",
+          },
+        ],
+        skippedStepLabels: [
+          "Впишите цены на услуги",
+          "Добавьте исполнителей",
+        ],
       };
-    }
     default:
       return null;
   }
 }
 
-/** Подписи быстрых плиток как в прототипе `ACTIONS`. */
-export const PIN_ACTION_LABELS: Partial<Record<CabinetVariantNavKey, string>> = {
+export const PIN_ACTION_LABELS = {
   calc: "Расчёт",
   cert: "Создать сертификат",
   scan: "Принять сертификат",
@@ -229,4 +221,4 @@ export const PIN_ACTION_LABELS: Partial<Record<CabinetVariantNavKey, string>> = 
   partner: "Найти партнёра",
   new: "Новый заказ",
   mat: "Заявка на материалы",
-};
+} as const;
