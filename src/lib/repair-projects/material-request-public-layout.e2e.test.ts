@@ -10,7 +10,9 @@ import path from "node:path";
 const PORT = 3198;
 const BASE = `http://127.0.0.1:${PORT}`;
 const TOKEN = "e2e-mr-layout-token";
-const VIEWPORTS = [390, 1386] as const;
+const VIEWPORTS = [390, 900, 1386] as const;
+const LONG_SENDER =
+  "Очень длинное название отправителя для переноса строки в шапке листа заявки";
 
 const fixture = JSON.parse(
   readFileSync(
@@ -31,6 +33,48 @@ async function waitForServer(timeoutMs = 180_000) {
     await new Promise((r) => setTimeout(r, 400));
   }
   throw new Error(`next start on :${PORT} did not become ready`);
+}
+
+async function measureSheetHeader(page: Page) {
+  return page.evaluate(() => {
+    const sheet = document.querySelector('[data-testid="rt-mr-sheet"]');
+    if (!sheet) throw new Error("sheet missing");
+    const brand = sheet.querySelector("[data-testid='rt-kp-brand']") as HTMLElement | null;
+    const meta = sheet.querySelector(".rt-kp-meta") as HTMLElement | null;
+    const logo = sheet.querySelector(".rt-kp-logo:not(.is-file)") as HTMLElement | null;
+    if (!brand || !meta) throw new Error("header blocks missing");
+    const br = brand.getBoundingClientRect();
+    const mr = meta.getBoundingClientRect();
+    const overlap = (a: DOMRect, b: DOMRect) =>
+      a.left < b.right - 1 &&
+      b.left < a.right - 1 &&
+      a.top < b.bottom - 1 &&
+      b.top < a.bottom - 1;
+    let logoOpaque = true;
+    if (logo) {
+      const bg = getComputedStyle(logo).backgroundColor;
+      logoOpaque = bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent";
+    }
+    return {
+      brandMetaOverlap: overlap(br, mr),
+      logoOpaque,
+    };
+  });
+}
+
+async function measureStockField(page: Page, index = 0) {
+  return page.evaluate((rowIndex) => {
+    const stock = document.querySelector(
+      `[data-testid="rt-mr-stock-${rowIndex}"]`,
+    ) as HTMLSelectElement | null;
+    if (!stock) throw new Error("stock select missing");
+    const option = stock.selectedOptions[0];
+    const label = option?.textContent?.trim() ?? "";
+    return {
+      label,
+      fits: stock.scrollWidth <= stock.clientWidth + 2,
+    };
+  }, index);
 }
 
 async function measureReplyRow(page: Page, index = 0) {
@@ -88,11 +132,18 @@ describe("material request public page browser layout", () => {
   });
 
   async function mockApi(page: Page) {
+    const body = {
+      ...fixture,
+      sheet: {
+        ...fixture.sheet,
+        sender: { name: LONG_SENDER, logoUrl: null },
+      },
+    };
     await page.route("**/api/remcard/api/public/repair-material-requests/**", async (route) => {
       if (route.request().method() === "GET") {
         await route.fulfill({
           contentType: "application/json",
-          body: JSON.stringify(fixture),
+          body: JSON.stringify(body),
         });
         return;
       }
@@ -113,6 +164,12 @@ describe("material request public page browser layout", () => {
             document.documentElement.setAttribute("data-theme", t);
           }, theme);
           await page.waitForTimeout(80);
+          const header = await measureSheetHeader(page);
+          expect(header.brandMetaOverlap, "sheet header overlap").toBe(false);
+          expect(header.logoOpaque, "initials logo background").toBe(true);
+          const stock = await measureStockField(page, 0);
+          expect(stock.label).toBe("В наличии");
+          expect(stock.fits, "stock select text fits").toBe(true);
           const m = await measureReplyRow(page, 0);
           expect(m.nameAboveFields, "name block above fields").toBe(true);
           expect(m.priceStockOverlap, "price/stock horizontal overlap").toBe(false);

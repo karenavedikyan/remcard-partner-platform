@@ -14,7 +14,7 @@ import { OFFER_BRAND_SNAP_LOGO_DATA_URL } from "@/components/repair-projects/off
 import type { MaterialRequestDto, PurchaseRow } from "@/lib/repair-projects/purchase-types";
 import "@/components/repair-projects/repair-projects.global.css";
 
-const VIEWPORTS = [390, 1386] as const;
+const VIEWPORTS = [390, 900, 1386] as const;
 const THEMES = ["light", "dark"] as const;
 
 const RT_CSS = readFileSync(
@@ -160,10 +160,38 @@ describe("material request sender header snapshots", () => {
             writeFileSync(file, pageHtml(inner, theme), "utf8");
             const page = await browser.newPage({ viewport: { width, height: 900 } });
             await page.goto(`file://${file}`);
-            const overflow = await page.evaluate(
-              () => document.documentElement.scrollWidth - window.innerWidth,
-            );
-            expect(overflow).toBe(0);
+            const layout = await page.evaluate(() => {
+              const brand = document.querySelector("[data-testid='rt-kp-brand']");
+              const meta = document.querySelector(".rt-kp-meta");
+              const logo = document.querySelector(".rt-kp-logo:not(.is-file)") as HTMLElement | null;
+              const overlap = (a: DOMRect, b: DOMRect) =>
+                a.left < b.right - 1 &&
+                b.left < a.right - 1 &&
+                a.top < b.bottom - 1 &&
+                b.top < a.bottom - 1;
+              let brandMetaOverlap = false;
+              if (brand && meta) {
+                brandMetaOverlap = overlap(
+                  brand.getBoundingClientRect(),
+                  meta.getBoundingClientRect(),
+                );
+              }
+              let logoOpaque = true;
+              if (logo) {
+                const bg = getComputedStyle(logo).backgroundColor;
+                logoOpaque = bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent";
+              }
+              return {
+                overflow: document.documentElement.scrollWidth - window.innerWidth,
+                brandMetaOverlap,
+                logoOpaque,
+              };
+            });
+            expect(layout.overflow).toBe(0);
+            expect(layout.brandMetaOverlap).toBe(false);
+            if (variant.id === "initials") {
+              expect(layout.logoOpaque).toBe(true);
+            }
             const brand = page.locator("[data-testid='rt-kp-brand']");
             await brand.screenshot({
               path: path.join(

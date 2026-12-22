@@ -23,6 +23,12 @@ describe("material request public page layout CSS", () => {
     );
   });
 
+  it("scopes kp tokens and container queries on public sheet and reply form", () => {
+    expect(css).toMatch(/\.rt-mr-sheet\.panel\.stack\{[^}]*--kp-ink:#1f2421/);
+    expect(css).toMatch(/container-name:rt-mr-sheet-host/);
+    expect(css).toMatch(/@container rt-mr-form-host \(max-width:640px\)\{\.rt-mr-fields\{grid-template-columns:minmax\(0,1fr\)\}/);
+  });
+
   it("aligns specialist sheet to start and tightens definition list pairs", () => {
     expect(css).toMatch(/\.rt-mr-public-grid\{[^}]*align-items:start/);
     expect(css).toMatch(/\.rt-mr-dl>div\{[^}]*grid-template-columns:minmax\(100px,9rem\) minmax\(0,1fr\)/);
