@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useState } from "react";
 import type { CabinetVariant } from "@/lib/cabinet-variants/types";
 import type { CreatePartnerOrderBody, PartnerOrderVariantId } from "@/lib/partner-orders/types";
@@ -9,6 +10,8 @@ type PartnerOrderCreateFormProps = {
   variant: CabinetVariant;
   variantId: PartnerOrderVariantId;
   onBack: () => void;
+  /** Если задан, «К списку» ведёт на этот маршрут (например /orders с /orders/new). */
+  backHref?: string;
   onSubmit: (body: CreatePartnerOrderBody) => Promise<void>;
 };
 
@@ -16,6 +19,7 @@ export function PartnerOrderCreateForm({
   variant,
   variantId,
   onBack,
+  backHref,
   onSubmit,
 }: PartnerOrderCreateFormProps) {
   const [title, setTitle] = useState("");
@@ -64,9 +68,15 @@ export function PartnerOrderCreateForm({
   return (
     <form className={styles.panel} onSubmit={handleSubmit} data-testid="partner-order-create">
       <div className={styles.backRow}>
-        <button type="button" className={styles.backBtn} onClick={onBack}>
-          ← К списку
-        </button>
+        {backHref ? (
+          <Link href={backHref} className={styles.backBtn} data-testid="partner-order-create-back">
+            ← К списку
+          </Link>
+        ) : (
+          <button type="button" className={styles.backBtn} onClick={onBack}>
+            ← К списку
+          </button>
+        )}
       </div>
       <h2 data-step-heading tabIndex={-1}>
         {variant.main[1]}

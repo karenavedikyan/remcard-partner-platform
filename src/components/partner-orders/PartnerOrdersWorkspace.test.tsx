@@ -45,6 +45,18 @@ describe("PartnerOrdersWorkspace", () => {
     expect(screen.getByTestId("partner-order-stepper")).toBeInTheDocument();
   });
 
+  it("открывает форму создания с initialScreen=create", () => {
+    render(
+      <PartnerOrdersWorkspace
+        variant={variant}
+        variantId="c2"
+        previewItems={[]}
+        initialScreen="create"
+      />,
+    );
+    expect(screen.getByTestId("partner-order-create")).toBeInTheDocument();
+  });
+
   it("создаёт заказ из формы (превью)", async () => {
     render(<PartnerOrdersWorkspace variant={variant} variantId="c2" previewItems={[]} />);
     fireEvent.click(screen.getByTestId("partner-orders-create"));

@@ -29,15 +29,20 @@ type PartnerOrdersWorkspaceProps = {
   variantId: PartnerOrderVariantId;
   /** Превью / layout-тесты без сети. */
   previewItems?: PartnerOrderWire[];
+  initialScreen?: PartnerOrdersScreen;
+  /** При создании с /orders/new «К списку» ведёт на этот URL (например /orders). */
+  createListHref?: string;
 };
 
 export function PartnerOrdersWorkspace({
   variant,
   variantId,
   previewItems,
+  initialScreen = "list",
+  createListHref,
 }: PartnerOrdersWorkspaceProps) {
   const previewMode = previewItems != null;
-  const [screen, setScreen] = useState<PartnerOrdersScreen>("list");
+  const [screen, setScreen] = useState<PartnerOrdersScreen>(initialScreen);
   const [items, setItems] = useState<PartnerOrderWire[]>(previewItems ?? []);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<PartnerOrderListFilter>("open");
@@ -217,6 +222,7 @@ export function PartnerOrdersWorkspace({
             variant={variant}
             variantId={variantId}
             onBack={backToList}
+            backHref={createListHref}
             onSubmit={handleCreate}
           />
         ) : null}
