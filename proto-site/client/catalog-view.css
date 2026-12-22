@@ -1,0 +1,167 @@
+/* RemCard — вид списка товаров (п. 15): единый переключатель «Крупнее / Мельче» и режим «На весь экран». */
+.vsw{display:inline-flex;gap:2px;min-height:34px;padding:2px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--offset);flex:none}
+.vsw button{display:grid;place-items:center;width:36px;padding:0;border:0;border-radius:calc(var(--r-md) - 4px);background:none;color:var(--muted);cursor:pointer}
+.vsw button:hover{color:var(--ink)}
+.vsw button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-sm)}
+.vsw button:focus-visible,.vfull:focus-visible{outline:3px solid var(--primary);outline-offset:1px}
+.vsw .i{width:16px;height:16px}
+.vfull{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:34px;padding:0 .7rem;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--ink);font-size:var(--text-sm);font-weight:700;white-space:nowrap;cursor:pointer;flex:none}
+.vfull:hover{border-color:var(--ink)}
+.vfull[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.vfull .i{width:16px;height:16px}
+.vfound{white-space:nowrap}
+.sf-bar{grid-template-columns:minmax(0,1fr) auto auto auto auto}
+.sf-bar .vsw,.sf-bar .vfull{min-height:46px}
+.sf-bar .vsw button{width:40px}
+.sf-bar .vsw .i,.sf-bar .vfull .i{width:18px;height:18px}
+
+/* Единые сетки на обоих экранах */
+.shop .shop-main .goods:not(.goods--svc):not(.goods--dense),.shop .ptab-body .goods:not(.goods--svc):not(.goods--dense){grid-template-columns:repeat(4,minmax(0,1fr))}
+.shop .shop-main .goods.goods--dense,.shop .ptab-body .goods.goods--dense{grid-template-columns:repeat(5,minmax(0,1fr));gap:.6rem}
+/* В общем каталоге в «Мельче» строка продавца остаётся: по ней видно, чей товар и сколько продавцов. */
+.shop-main .goods--dense .good__meta{flex-direction:column;align-items:flex-start;gap:.1rem}
+.shop-main .goods--dense .good__seller{display:inline-flex;max-width:100%;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Режим «На весь экран» */
+body.rc-full #header{display:none}
+body.rc-full .section--tight{padding:0 0 1.25rem}
+.shop.shop--full{max-width:none;padding:0 .75rem}
+.shop--full .shop-body{margin-top:0}
+.shop--full .shop-body.has-side{grid-template-columns:minmax(0,1fr)}
+.shop--full .shop-bar,.shop--full .sf-bar{position:sticky;top:0;z-index:40;margin:0 -.75rem .6rem;padding:.5rem .75rem;background:var(--bg);border-bottom:1px solid var(--line)}
+.shop--full .shop-h{display:none}
+.shop--full .shop-sec{margin-top:0}
+.shop--full .fbtn{display:inline-flex}
+.shop--full .sf{gap:.5rem}
+.shop--full .sf-bar{margin-bottom:0}
+/* Страница продавца: разделы в одну прокручиваемую строку, быстрый отбор уходит в панель «Фильтры», строка «Найдено» без плашки. */
+.shop--full .sf-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.shop--full .sf-row::-webkit-scrollbar{display:none}
+.shop--full .sf-row .chip{flex:none}
+.shop--full .sf-row--quick{display:none}
+.shop--full .sf-found{padding:0 .1rem;background:none}
+.shop.shop--full .shop-main .goods:not(.goods--svc):not(.goods--dense),.shop.shop--full .ptab-body .goods:not(.goods--svc):not(.goods--dense){grid-template-columns:repeat(5,minmax(0,1fr))}
+.shop.shop--full .shop-main .goods.goods--dense,.shop.shop--full .ptab-body .goods.goods--dense{grid-template-columns:repeat(7,minmax(0,1fr))}
+@media (min-width:901px){
+  /* Фильтры общего каталога: панель справа во всю высоту, как на странице продавца */
+  .shop--full .fside{position:fixed;inset:0 0 0 auto;top:0;z-index:60;width:min(380px,100%);max-height:none;height:100%;border-radius:0;transform:translateX(105%);visibility:hidden;transition:transform .2s,visibility .2s;box-shadow:var(--shadow)}
+  .shop--full .fside.is-open{transform:none;visibility:visible}
+  .shop--full .fside__h .iconb{display:grid}
+  .shop--full .fside__f{display:flex}
+  body.rc-full.fside-open{overflow:hidden}
+  body.rc-full.fside-open::after{content:'';position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:55}
+}
+@media (min-width:1440px){
+  .shop .shop-main .goods.goods--dense,.shop .ptab-body .goods.goods--dense{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .shop.shop--full .shop-main .goods:not(.goods--svc):not(.goods--dense),.shop.shop--full .ptab-body .goods:not(.goods--svc):not(.goods--dense){grid-template-columns:repeat(6,minmax(0,1fr))}
+  .shop.shop--full .shop-main .goods.goods--dense,.shop.shop--full .ptab-body .goods.goods--dense{grid-template-columns:repeat(8,minmax(0,1fr))}
+}
+@media (max-width:1000px){
+  .shop--full .vfound,.shop--full .shop-bar .achips{display:none}
+  .shop--full .shop-bar{flex-wrap:nowrap}
+  .shop--full .shop-bar__r{flex:1;min-width:0;flex-wrap:nowrap;justify-content:flex-end}
+  .shop--full .shop-bar__r #shop-sort{flex:0 1 260px;min-width:0;width:auto}
+  .shop .shop-main .goods:not(.goods--svc):not(.goods--dense),.shop .ptab-body .goods:not(.goods--svc):not(.goods--dense){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .shop .shop-main .goods.goods--dense,.shop .ptab-body .goods.goods--dense{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .shop.shop--full .shop-main .goods:not(.goods--svc):not(.goods--dense),.shop.shop--full .ptab-body .goods:not(.goods--svc):not(.goods--dense){grid-template-columns:repeat(4,minmax(0,1fr))}
+  .shop.shop--full .shop-main .goods.goods--dense,.shop.shop--full .ptab-body .goods.goods--dense{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media (max-width:760px){
+  .vsw,.sf-bar .vsw{min-height:46px;padding:0;overflow:hidden}
+  .vsw button,.sf-bar .vsw button{width:44px;border-radius:0}
+  .vfull{width:46px;min-height:46px;padding:0}
+  .vfull span{display:none}
+  .shop-bar__r > .vsw{margin-left:auto}
+  .sf-bar{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto}
+  .sf-search{grid-column:1/-1}
+  .sf-open,.sf-sort{width:100%}
+  .sf-bar .vfull{min-height:46px}
+  .shop .shop-main .goods:not(.goods--svc):not(.goods--dense),.shop .ptab-body .goods:not(.goods--svc):not(.goods--dense),
+  .shop.shop--full .shop-main .goods:not(.goods--svc):not(.goods--dense),.shop.shop--full .ptab-body .goods:not(.goods--svc):not(.goods--dense){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .shop .shop-main .goods.goods--dense,.shop .ptab-body .goods.goods--dense,
+  .shop.shop--full .shop-main .goods.goods--dense,.shop.shop--full .ptab-body .goods.goods--dense{grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
+  /* На телефоне в режиме «На весь экран» одна строка: фильтры, сортировка, размер, «Свернуть». Поиск возвращается после выхода. */
+  .shop.shop--full{padding:0 .5rem}
+  .shop--full .shop-bar,.shop--full .sf-bar{margin:0 -.5rem .5rem;padding:.4rem .5rem}
+  .shop--full .shop-bar{flex-wrap:nowrap}
+  .shop--full .shop-bar .achips,.shop--full .shop-bar [data-testid="stock-chip"],.shop--full .vfound{display:none}
+  .shop--full .shop-bar .fbtn{position:relative;width:46px;min-height:46px;padding:0;gap:0;justify-content:center;font-size:0;flex:none}
+  .shop--full .shop-bar .fbtn .i{width:18px;height:18px}
+  .shop--full .shop-bar .fbtn b{position:absolute;top:-5px;right:-5px;margin:0;font-size:11px}
+  .shop--full .sf-open{position:relative;width:46px;padding:0;gap:0;justify-content:center;font-size:0}
+  .shop--full .sf-open .i{width:18px;height:18px}
+  .shop--full .sf-open em{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 .25rem;font-size:11px}
+  .shop--full .shop-bar__r{flex:1;min-width:0;width:auto;flex-wrap:nowrap;justify-content:flex-start}
+  .shop--full .shop-bar__r #shop-sort{order:0;flex:1 1 auto;width:auto;min-width:0;min-height:46px}
+  .shop--full .shop-bar__r > .vsw{margin-left:0}
+  .shop--full .sf-bar{grid-template-columns:auto minmax(0,1fr) auto auto;margin-bottom:0}
+  .shop--full .sf-search{display:none}
+}
+
+/* Вопрос 3 по дизайну (30.11): название в карточке товара и услуги не больше двух строк везде.
+   Полное название: всплывающая подсказка и страница товара. Место под две строки занято всегда, цена прижата к низу, поэтому в ряду цены стоят на одной линии. */
+.good__name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;min-height:2.5em}
+.goods--dense .good__name{min-height:2.4em}
+.good:not(.good--svc) .good__body{display:flex;flex-direction:column;gap:.2rem}
+.good:not(.good--svc) .good__price{margin-top:auto;padding-top:.4rem}
+
+/* Вопрос 4 по дизайну (30.11): один размер текста во всех карточках каталога.
+   Название 15,7 px и цена 16,8 px, на телефоне 14,4 и 15,2 px — как у товара и услуги. */
+.mcard__name{font-size:.98rem;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.mcard__price{font-size:1.05rem;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+@media (max-width:760px){
+  .mcard__name{font-size:.9rem}
+  .mcard__price{font-size:.95rem}
+  /* Цена всегда отдельной строкой под районом: карточки в ряду одной высоты */
+  .mcard__row--bottom{flex-direction:column;align-items:flex-start;gap:.2rem}
+}
+
+/* Вопрос 5 по дизайну (30.11): на широких экранах больше товаров в ряд.
+   «Крупнее»: от 1600 px 5, от 1900 px 6. «Мельче»: 7 и 8. «На весь экран»: «Крупнее» 7 и 8, «Мельче» 9 и 10. */
+@media (min-width:1600px){
+  .shop .shop-main .goods:not(.goods--svc):not(.goods--dense),.shop .ptab-body .goods:not(.goods--svc):not(.goods--dense){grid-template-columns:repeat(5,minmax(0,1fr))}
+  .shop .shop-main .goods.goods--dense,.shop .ptab-body .goods.goods--dense{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .shop.shop--full .shop-main .goods:not(.goods--svc):not(.goods--dense),.shop.shop--full .ptab-body .goods:not(.goods--svc):not(.goods--dense){grid-template-columns:repeat(7,minmax(0,1fr))}
+  .shop.shop--full .shop-main .goods.goods--dense,.shop.shop--full .ptab-body .goods.goods--dense{grid-template-columns:repeat(9,minmax(0,1fr))}
+}
+@media (min-width:1900px){
+  .shop .shop-main .goods:not(.goods--svc):not(.goods--dense),.shop .ptab-body .goods:not(.goods--svc):not(.goods--dense){grid-template-columns:repeat(6,minmax(0,1fr))}
+  .shop .shop-main .goods.goods--dense,.shop .ptab-body .goods.goods--dense{grid-template-columns:repeat(8,minmax(0,1fr))}
+  .shop.shop--full .shop-main .goods:not(.goods--svc):not(.goods--dense),.shop.shop--full .ptab-body .goods:not(.goods--svc):not(.goods--dense){grid-template-columns:repeat(8,minmax(0,1fr))}
+  .shop.shop--full .shop-main .goods.goods--dense,.shop.shop--full .ptab-body .goods.goods--dense{grid-template-columns:repeat(10,minmax(0,1fr))}
+}
+
+/* Партнёр без фото (30.11): вместо пустой картинки блок с первой буквой названия, цвет по типу партнёра
+   (как у существующего .avatar: специалист тёмный, магазин зелёный, компания синяя). */
+.noph{display:flex;align-items:center;justify-content:center;flex:none;background:var(--ink);color:var(--on-ink);font-weight:800;line-height:1;user-select:none}
+.noph--store{background:var(--green);color:#fff}
+.noph--company{background:var(--blue);color:#fff}
+.mcard__img>.noph{position:absolute;inset:0;font-size:3.4rem}
+.mapitem__ph.noph{width:48px;height:48px;border-radius:10px;font-size:1.15rem}
+.seller__ph.noph{font-size:1.15rem}
+.phero__av.noph{font-size:2.8rem}
+.phero--noph{background:#39424a}
+.phero--noph .phero__av{margin-top:0}
+@media (max-width:760px){
+  .mcard__img>.noph{font-size:2.6rem}
+  .phero__av.noph{font-size:1.8rem}
+}
+
+/* Метки на фото мастера и магазина (30.11): не наезжают друг на друга и не выходят за фото.
+   На телефоне «Проверен» остаётся значком (текст доступен программам чтения и во всплывающей подсказке),
+   а тип партнёра занимает не больше свободного места слева от значка. */
+.mcard__kind,.mcard__disc{max-width:calc(100% - 1.2rem);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mcard__disc .i{flex:none}
+@media (max-width:760px){
+  .mcard__ver{padding:.2rem;gap:0}
+  .mcard__ver .i{width:16px;height:16px}
+  .mcard__ver-t{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .mcard__kind{max-width:calc(100% - 1.2rem - 30px)}
+}
+/* Скидка на фото магазина: на телефоне помещается целиком (без обрезки процента). */
+@media (max-width:760px){
+  .mcard__disc{left:.4rem;bottom:.4rem;max-width:calc(100% - .8rem);padding:.25rem .5rem;gap:.25rem}
+}
+@media (max-width:380px){
+  .mcard__disc .i{display:none}
+}

@@ -1,0 +1,48 @@
+/* Кабинеты по специализациям: общий каркас главной. Основа — те же блоки, что на главной прораба (rt-hm-*). */
+.cv-stage{display:inline-flex;align-items:center;flex-shrink:0;padding:2px 8px;border-radius:999px;background:var(--tint);color:var(--accent);font-size:11px;font-weight:700;line-height:1.5;white-space:nowrap}
+.cv-stage.is-wait{background:var(--offset);color:var(--muted)}
+.cv-stage.is-closed{background:color-mix(in srgb,var(--good) 14%,transparent);color:var(--good)}
+.rt-hm-row-text small .cv-stage{margin-right:6px}
+.cv-time{min-width:44px;font-size:var(--text-sm);font-weight:800;font-variant-numeric:tabular-nums}
+.cv-week{margin-bottom:calc(var(--s2)*-1)}
+.cv-week .or-wd{cursor:pointer}
+.cv-none{margin:0;padding:var(--s3) 0}
+.cv-hero-acts{flex-wrap:wrap;gap:var(--s2)}
+.cv-hero-acts .btn svg{width:16px;height:16px}
+.cv-pin{border-style:dashed;color:var(--muted)}
+.cv-pin .rt-ico{background:var(--offset);color:var(--muted)}
+.cv-item .rt-hm-route-top{align-items:center}
+.cv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3)}
+.cv-section .or-pipe-head .btn{flex-shrink:0}
+.cv-card-who,.cv-card-where{margin:0}
+.cv-card-where{font-size:var(--text-sm)}
+.cv-path{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s4);margin:0;padding:var(--s3) 0;list-style:none;border-block:1px solid var(--line)}
+.cv-path li{display:flex;align-items:center;gap:var(--s2);font-size:var(--text-sm);color:var(--muted)}
+.cv-path li>span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--offset);font-size:12px;font-weight:800}
+.cv-path li>span svg{width:14px;height:14px}
+.cv-path li.is-done{color:var(--ink)}
+.cv-path li.is-done>span{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
+.cv-path li.is-now{color:var(--ink);font-weight:800}
+.cv-path li.is-now>span{background:var(--accent);color:var(--onaccent,#fff)}
+.cv-card-wait{display:flex;align-items:center;gap:var(--s2);margin:0;font-size:var(--text-sm);color:var(--muted)}
+.cv-card-wait svg{width:16px;height:16px}
+.cv-card-sum{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5);margin:0;font-size:var(--text-sm);font-variant-numeric:tabular-nums}
+.cv-card-acts,.cv-form-acts{flex-wrap:wrap;gap:var(--s2)}
+.cv-card-acts .btn svg{width:16px;height:16px}
+.cv-form-acts{justify-content:flex-end}
+.cv-form .or-f select{min-height:46px}
+.cv-err{margin:0;font-size:var(--text-sm);color:var(--accent)}
+.cv-pins h3{margin:0;font-size:var(--text-base)}
+.cv-pins .muted{margin:0;font-size:var(--text-sm)}
+.cv-pin-list{display:grid;gap:var(--s1)}
+.cv-pin-list .check{min-height:44px;margin:0}
+.cv-pin-nav{padding-top:var(--s4);border-top:1px solid var(--line);justify-items:start}
+@media(max-width:860px){.cv-grid{grid-template-columns:1fr}}
+@media(max-width:680px){
+  .cv-hero-acts .btn{flex:1 1 auto}
+  .cv-form-acts .btn,.cv-card-acts .btn{flex:1 1 auto}
+  .cv-section .or-pipe-head .btn{width:100%}
+}
+/* На телефоне имя и телефон — друг под другом: в две колонки подсказки в полях обрезаются. */
+@media(max-width:480px){.cv-f-who{grid-template-columns:1fr}}
+.or-home+.cv-quick{margin-top:var(--s5)}

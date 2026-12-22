@@ -1,0 +1,46 @@
+/* Акт сверки взаимных расчётов: лист А4. Документ всегда светлый, как остальные документы прототипа.
+   В таблице только горизонтальные линии: файл PDF режется на страницы по пустым светлым строкам. */
+:root{--ink:#252923;--muted:#6c706a;--line:#dcdcd6;--brand:#84272b;--soft:#f6f5f2}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Manrope,system-ui,sans-serif;color:var(--ink);background:#eceae6;font-size:13px;line-height:1.45}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#fff;border-bottom:1px solid var(--line)}
+.btn{font:inherit;font-weight:800;min-height:44px;border-radius:10px;padding:0 16px;border:1px solid var(--brand);background:var(--brand);color:#fff;cursor:pointer}
+.btn:disabled{opacity:.75;cursor:progress}
+html.framed .bar{display:none}
+main{display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px 8px 32px}
+.warn{width:210mm;max-width:100%;margin:0;padding:10px 14px;border:1px solid #ecd9a8;border-radius:10px;background:#fff8e6;color:#6b4b00;font-size:13px}
+.page{width:210mm;min-height:297mm;background:#fff;padding:15mm 14mm 12mm;box-shadow:0 8px 40px #0002;font-size:11px;display:flex;flex-direction:column}
+.act-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding-bottom:10px;border-bottom:2px solid var(--brand)}
+.act-top h1{margin:0;font-size:19px;line-height:1.2;font-weight:800}
+.act-top p{margin:4px 0 0;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.act-mark{flex:none;font-size:12px;font-weight:800;color:var(--brand);letter-spacing:.02em}
+.act-parties{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0 0}
+.act-party{padding:9px 12px;border-radius:8px;background:var(--soft)}
+.act-party small{display:block;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.act-party b{display:block;margin-top:2px;font-size:12.5px;overflow-wrap:anywhere}
+.act-party span{display:block;margin-top:1px;font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.act-lead{margin:12px 0 8px}
+.act-table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+.act-table col.c-date{width:23mm}.act-table col.c-sum{width:23mm}.act-table col.c-gap{width:5mm}
+.act-table th,.act-table td{padding:5px 6px;text-align:right;vertical-align:top;overflow-wrap:anywhere}
+.act-table th:nth-child(1),.act-table td:nth-child(1),.act-table .l{text-align:left}
+.act-table tbody td:first-child{white-space:nowrap}
+.act-table thead th{font-size:10px;font-weight:700;color:var(--muted);vertical-align:bottom}
+.act-table thead tr:first-child th.grp{padding-bottom:3px;color:var(--ink);text-align:center;border-bottom:1px solid var(--line)}
+.act-table thead tr:last-child th{border-bottom:1.5px solid var(--ink)}
+.act-table thead th.gap,.act-table td.gap{border:0!important;padding:0}
+.act-table tbody td{border-bottom:1px solid var(--line)}
+.act-table tr.sum td{font-weight:700;background:var(--soft)}
+.act-table tr.end td{font-weight:800;border-bottom:1.5px solid var(--ink)}
+.act-table td.z{color:#a9aca6;font-weight:400}
+.act-result{margin:12px 0 0;padding:10px 12px;border-left:3px solid var(--brand);background:var(--soft);font-size:12px;font-weight:600}
+.act-sign{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:22px}
+.act-sign b{display:block;font-size:11.5px;overflow-wrap:anywhere}
+.act-sign .ln{display:grid;grid-template-columns:1fr 1.3fr;gap:10px;margin-top:26px}
+.act-sign .ln i{display:block;border-top:1px solid var(--ink);padding-top:2px;font-style:normal;font-size:9px;color:var(--muted);text-align:center}
+.act-sign .mp{margin-top:10px;font-size:10px;color:var(--muted)}
+.act-foot{margin:auto 0 0;padding-top:18px;font-size:9.5px;color:var(--muted)}
+@page{size:A4;margin:0}
+@media screen and (max-width:900px){.page{zoom:var(--fit,1)}main{padding:8px 8px 24px}}
+@media print{html,body{background:#fff}.bar,.warn{display:none}main{display:block;padding:0}.page{box-shadow:none;width:auto;min-height:0;display:block}.act-foot{margin-top:0}.page+.page{break-before:page}}

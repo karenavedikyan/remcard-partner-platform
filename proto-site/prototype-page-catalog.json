@@ -1,0 +1,1881 @@
+{
+  "version": 2,
+  "pageCount": 222,
+  "pages": [
+    {
+      "n": 1,
+      "id": "hub",
+      "title": "Общий вход прототипа",
+      "zone": "hub",
+      "r2": false,
+      "status": "na",
+      "statusNote": "Вход в прототип, в продукте такой страницы нет"
+    },
+    {
+      "n": 2,
+      "id": "client:home",
+      "title": "Клиент · главная",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 3,
+      "id": "client:concierge",
+      "title": "Клиент · консьерж",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 4,
+      "id": "client:login",
+      "title": "Клиент · вход",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 5,
+      "id": "client:me",
+      "title": "Клиент · кабинет",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 6,
+      "id": "client:me-purchases",
+      "title": "Клиент · покупки",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 7,
+      "id": "client:me-card",
+      "title": "Клиент · карта",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 8,
+      "id": "client:me-reviews",
+      "title": "Клиент · отзывы",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 9,
+      "id": "client:me-favorites",
+      "title": "Клиент · избранное",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 10,
+      "id": "client:me-notices",
+      "title": "Клиент · уведомления",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 11,
+      "id": "client:me-profile",
+      "title": "Клиент · профиль",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 12,
+      "id": "client:me-privacy",
+      "title": "Клиент · приватность",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 13,
+      "id": "client:me-enquiry",
+      "title": "Клиент · обращение",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 14,
+      "id": "client:calc",
+      "title": "Клиент · калькулятор",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 15,
+      "id": "client:estimate",
+      "title": "Клиент · смета",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 16,
+      "id": "client:calc-materials",
+      "title": "Клиент · материалы калькулятора",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 17,
+      "id": "client:calc-materials-detail",
+      "title": "Клиент · материал (объект)",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 18,
+      "id": "client:catalog",
+      "title": "Клиент · каталог",
+      "zone": "client",
+      "r2": false,
+      "status": "change",
+      "statusNote": "П. 14 и 15 плана: общий каталог товаров всех продавцов, фильтры «Только в наличии» и «Продавец»; формат работы у мастеров и компаний: переключатель «Все · Под ключ · Отдельные работы», метка в карточке и на странице партнёра (согласуется в прототипе)"
+    },
+    {
+      "n": 19,
+      "id": "client:catalog-product",
+      "title": "Клиент · товар каталога",
+      "zone": "client",
+      "r2": false,
+      "status": "change",
+      "statusNote": "П. 15 плана: «Где купить» по всем продавцам; заявка продавцу (этап 2)"
+    },
+    {
+      "n": 20,
+      "id": "client:catalog-service",
+      "title": "Клиент · услуга каталога",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 21,
+      "id": "client:catalog-kit",
+      "title": "Клиент · комплект (R2)",
+      "zone": "client",
+      "r2": true,
+      "status": "todo",
+      "statusNote": "Релиз 2: в коде нет"
+    },
+    {
+      "n": 22,
+      "id": "client:catalog-list",
+      "title": "Клиент · список каталога",
+      "zone": "client",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Этап 2 каталога: «Отправить продавцам» и заявки"
+    },
+    {
+      "n": 23,
+      "id": "client:catalog-detail",
+      "title": "Клиент · карточка каталога",
+      "zone": "client",
+      "r2": false,
+      "status": "change",
+      "statusNote": "П. 15 и 18 плана: собственные фильтры продавца, ссылка на каталог продавца"
+    },
+    {
+      "n": 24,
+      "id": "client:releases",
+      "title": "Клиент · релизы",
+      "zone": "client",
+      "r2": false,
+      "status": "na",
+      "statusNote": "Справочная страница прототипа"
+    },
+    {
+      "n": 25,
+      "id": "client:care",
+      "title": "Клиент · забота (R2)",
+      "zone": "client",
+      "r2": true,
+      "status": "todo",
+      "statusNote": "Релиз 2: в коде нет"
+    },
+    {
+      "n": 26,
+      "id": "client:care-detail",
+      "title": "Клиент · услуга заботы (R2)",
+      "zone": "client",
+      "r2": true,
+      "status": "todo",
+      "statusNote": "Релиз 2: в коде нет"
+    },
+    {
+      "n": 27,
+      "id": "client:navigator",
+      "title": "Клиент · навигатор",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 28,
+      "id": "client:projects-calculations",
+      "title": "Клиент · расчёты проектов",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 29,
+      "id": "client:cert",
+      "title": "Клиент · сертификат",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 30,
+      "id": "client:cert-code",
+      "title": "Клиент · сертификат по коду",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 31,
+      "id": "client:legal-privacy",
+      "title": "Клиент · legal privacy",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 32,
+      "id": "client:legal-terms",
+      "title": "Клиент · legal terms",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 33,
+      "id": "client:legal-cookies",
+      "title": "Клиент · legal cookies",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 34,
+      "id": "client:about",
+      "title": "Клиент · о проекте",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 35,
+      "id": "client:contacts",
+      "title": "Клиент · контакты",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 36,
+      "id": "client:vacancies",
+      "title": "Книга §36 · зарезервировано",
+      "zone": "client",
+      "r2": false,
+      "status": "na",
+      "statusNote": "Номер зарезервирован"
+    },
+    {
+      "n": 37,
+      "id": "client:install",
+      "title": "Клиент · установка PWA",
+      "zone": "client",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 38,
+      "id": "admin:overview",
+      "title": "Админ · обзор",
+      "zone": "admin",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 39,
+      "id": "admin:partners",
+      "title": "Админ · партнёры",
+      "zone": "admin",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 40,
+      "id": "admin:clients",
+      "title": "Админ · клиенты",
+      "zone": "admin",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 41,
+      "id": "admin:team",
+      "title": "Админ · команда",
+      "zone": "admin",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 42,
+      "id": "admin:tasks",
+      "title": "Админ · задачи",
+      "zone": "admin",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Релиз 2: в кабинете администратора на проде раздела нет"
+    },
+    {
+      "n": 43,
+      "id": "admin:analytics",
+      "title": "Админ · аналитика",
+      "zone": "admin",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 44,
+      "id": "admin:results",
+      "title": "Админ · результаты",
+      "zone": "admin",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "В кабинете администратора на проде раздела нет"
+    },
+    {
+      "n": 45,
+      "id": "admin:notifications",
+      "title": "Админ · уведомления",
+      "zone": "admin",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 46,
+      "id": "admin:settings",
+      "title": "Админ · настройки",
+      "zone": "admin",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 47,
+      "id": "partner:registration",
+      "title": "Партнёр · регистрация и вход",
+      "zone": "partner",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Сервис установки, решение 11.12.2026: у специалиста шаг «Чем вы занимаетесь?» — выбор формата «Ремонт под ключ — от А до Я» и/или «Отдельные виды работ». Согласуется в прототипе"
+    },
+    {
+      "n": 48,
+      "id": "partner:specialist:home",
+      "title": "С-1 · Кабинет специалиста · объект под ключ · главная",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Новая главная специалиста: ваш ход, сегодня, деньги по проектам, мои проекты, обращения. На проде прежняя; выпуск вместе с Проектами (М1). Сверка агента RemCard 15.12.2026: в коде кабинета на 58633038 главная прежняя, о проектах в ней ничего нет"
+    },
+    {
+      "n": 49,
+      "id": "partner:specialist:partners",
+      "title": "Кабинет специалиста · партнёры",
+      "zone": "partner",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Формат работы в витрине партнёров: метка «Под ключ · от А до Я», фильтр «Формат работы», поиск по работам, входящим в «под ключ», строка «Как работает» в профиле. Согласуется в прототипе"
+    },
+    {
+      "n": 50,
+      "id": "partner:specialist:recommendations",
+      "title": "Кабинет специалиста · сертификаты",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 51,
+      "id": "partner:specialist:procurement",
+      "title": "Кабинет специалиста · закупки (R2)",
+      "zone": "partner",
+      "r2": true,
+      "status": "todo",
+      "statusNote": "Релиз 2: в коде нет"
+    },
+    {
+      "n": 52,
+      "id": "partner:specialist:care",
+      "title": "Кабинет специалиста · забота (R2)",
+      "zone": "partner",
+      "r2": true,
+      "status": "todo",
+      "statusNote": "Релиз 2: в коде нет"
+    },
+    {
+      "n": 53,
+      "id": "partner:specialist:profile",
+      "title": "Кабинет специалиста · профиль",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 54,
+      "id": "partner:store:home",
+      "title": "Кабинет магазина · главная",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 55,
+      "id": "partner:store:recommendations",
+      "title": "Кабинет магазина · сертификаты",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 56,
+      "id": "partner:store:partners",
+      "title": "Кабинет магазина · партнёры",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 57,
+      "id": "partner:store:procurement",
+      "title": "Кабинет магазина · закупки (R2)",
+      "zone": "partner",
+      "r2": true,
+      "status": "todo",
+      "statusNote": "Релиз 2: в коде нет"
+    },
+    {
+      "n": 58,
+      "id": "partner:store:care",
+      "title": "Кабинет магазина · забота (R2)",
+      "zone": "partner",
+      "r2": true,
+      "status": "todo",
+      "statusNote": "Релиз 2: в коде нет"
+    },
+    {
+      "n": 59,
+      "id": "partner:store:profile",
+      "title": "Кабинет магазина · профиль",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 60,
+      "id": "partner:company:home",
+      "title": "Кабинет компании · главная",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 61,
+      "id": "partner:company:recommendations",
+      "title": "Кабинет компании · сертификаты",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 62,
+      "id": "partner:company:partners",
+      "title": "Кабинет компании · партнёры",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 63,
+      "id": "partner:company:team",
+      "title": "Кабинет компании · сотрудники",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 64,
+      "id": "partner:company:procurement",
+      "title": "Кабинет компании · закупки (R2)",
+      "zone": "partner",
+      "r2": true,
+      "status": "todo",
+      "statusNote": "Релиз 2: в коде нет"
+    },
+    {
+      "n": 65,
+      "id": "partner:company:care",
+      "title": "Кабинет компании · забота (R2)",
+      "zone": "partner",
+      "r2": true,
+      "status": "todo",
+      "statusNote": "Релиз 2: в коде нет"
+    },
+    {
+      "n": 66,
+      "id": "partner:company:profile",
+      "title": "Кабинет компании · профиль",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 67,
+      "id": "partner:agent:home",
+      "title": "Кабинет агента · главная",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 68,
+      "id": "partner:agent:partners",
+      "title": "Кабинет агента · партнёры",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 69,
+      "id": "partner:agent:recommendations",
+      "title": "Кабинет агента · сертификаты",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 70,
+      "id": "partner:agent:procurement",
+      "title": "Кабинет агента · закупки (R2)",
+      "zone": "partner",
+      "r2": true,
+      "status": "todo",
+      "statusNote": "Релиз 2: в коде нет"
+    },
+    {
+      "n": 71,
+      "id": "partner:agent:care",
+      "title": "Кабинет агента · забота (R2)",
+      "zone": "partner",
+      "r2": true,
+      "status": "todo",
+      "statusNote": "Релиз 2: в коде нет"
+    },
+    {
+      "n": 72,
+      "id": "partner:agent:profile",
+      "title": "Кабинет агента · профиль",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 73,
+      "id": "partner:employee:home",
+      "title": "Кабинет сотрудника · главная",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 74,
+      "id": "partner:employee:partners",
+      "title": "Кабинет сотрудника · партнёры",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 75,
+      "id": "partner:employee:team",
+      "title": "Кабинет сотрудника · сотрудники",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 76,
+      "id": "partner:employee:procurement",
+      "title": "Кабинет сотрудника · закупки (R2)",
+      "zone": "partner",
+      "r2": true,
+      "status": "todo",
+      "statusNote": "Релиз 2: в коде нет"
+    },
+    {
+      "n": 77,
+      "id": "partner:employee:care",
+      "title": "Кабинет сотрудника · забота (R2)",
+      "zone": "partner",
+      "r2": true,
+      "status": "todo",
+      "statusNote": "Релиз 2: в коде нет"
+    },
+    {
+      "n": 78,
+      "id": "partner:employee:profile",
+      "title": "Кабинет сотрудника · профиль",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 79,
+      "id": "partner:specialist:clients-list",
+      "title": "Кабинет специалиста · Клиенты",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 80,
+      "id": "partner:specialist:clients-detail",
+      "title": "Кабинет специалиста · Обращение",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 81,
+      "id": "partner:specialist:clients-scan",
+      "title": "Кабинет специалиста · Сканировать сертификат",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 82,
+      "id": "partner:specialist:clients-manual",
+      "title": "Кабинет специалиста · Добавить клиента",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 83,
+      "id": "partner:specialist:clients-settings",
+      "title": "Кабинет специалиста · Этапы и причины",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 84,
+      "id": "partner:specialist:clients-purchase",
+      "title": "Кабинет специалиста · Покупка",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 85,
+      "id": "partner:specialist:clients-analytics",
+      "title": "Кабинет специалиста · Аналитика",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 86,
+      "id": "partner:specialist:clients-observer-partner",
+      "title": "Кабинет специалиста · Клиенты у партнёра",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 87,
+      "id": "partner:specialist:clients-observer-client",
+      "title": "Кабинет специалиста · Статус направления",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 88,
+      "id": "partner:store:clients-list",
+      "title": "Кабинет магазина · Клиенты",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 89,
+      "id": "partner:store:clients-detail",
+      "title": "Кабинет магазина · Обращение",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 90,
+      "id": "partner:store:clients-scan",
+      "title": "Кабинет магазина · Сканировать сертификат",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 91,
+      "id": "partner:store:clients-manual",
+      "title": "Кабинет магазина · Добавить клиента",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 92,
+      "id": "partner:store:clients-settings",
+      "title": "Кабинет магазина · Этапы и причины",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 93,
+      "id": "partner:store:clients-purchase",
+      "title": "Кабинет магазина · Покупка",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 94,
+      "id": "partner:store:clients-analytics",
+      "title": "Кабинет магазина · Аналитика",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 95,
+      "id": "partner:store:clients-observer-partner",
+      "title": "Кабинет магазина · Клиенты у партнёра",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 96,
+      "id": "partner:store:clients-observer-client",
+      "title": "Кабинет магазина · Статус направления",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 97,
+      "id": "partner:company:clients-list",
+      "title": "Кабинет компании · Клиенты",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 98,
+      "id": "partner:company:clients-detail",
+      "title": "Кабинет компании · Обращение",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 99,
+      "id": "partner:company:clients-scan",
+      "title": "Кабинет компании · Сканировать сертификат",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 100,
+      "id": "partner:company:clients-manual",
+      "title": "Кабинет компании · Добавить клиента",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 101,
+      "id": "partner:company:clients-settings",
+      "title": "Кабинет компании · Этапы и причины",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 102,
+      "id": "partner:company:clients-purchase",
+      "title": "Кабинет компании · Покупка",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 103,
+      "id": "partner:company:clients-analytics",
+      "title": "Кабинет компании · Аналитика",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 104,
+      "id": "partner:company:clients-observer-partner",
+      "title": "Кабинет компании · Клиенты у партнёра",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 105,
+      "id": "partner:company:clients-observer-client",
+      "title": "Кабинет компании · Статус направления",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 106,
+      "id": "partner:agent:clients-list",
+      "title": "Кабинет агента · Мои клиенты у партнёров",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 107,
+      "id": "partner:agent:clients-detail",
+      "title": "Кабинет агента · Обращение",
+      "zone": "partner",
+      "r2": false,
+      "status": "na",
+      "statusNote": "У агента раздел недоступен, отдельной страницы нет"
+    },
+    {
+      "n": 108,
+      "id": "partner:agent:clients-scan",
+      "title": "Кабинет агента · Сканировать сертификат",
+      "zone": "partner",
+      "r2": false,
+      "status": "na",
+      "statusNote": "У агента раздел недоступен, отдельной страницы нет"
+    },
+    {
+      "n": 109,
+      "id": "partner:agent:clients-manual",
+      "title": "Кабинет агента · Добавить клиента",
+      "zone": "partner",
+      "r2": false,
+      "status": "na",
+      "statusNote": "У агента раздел недоступен, отдельной страницы нет"
+    },
+    {
+      "n": 110,
+      "id": "partner:agent:clients-settings",
+      "title": "Кабинет агента · Этапы и причины",
+      "zone": "partner",
+      "r2": false,
+      "status": "na",
+      "statusNote": "У агента раздел недоступен, отдельной страницы нет"
+    },
+    {
+      "n": 111,
+      "id": "partner:agent:clients-purchase",
+      "title": "Кабинет агента · Покупка",
+      "zone": "partner",
+      "r2": false,
+      "status": "na",
+      "statusNote": "У агента раздел недоступен, отдельной страницы нет"
+    },
+    {
+      "n": 112,
+      "id": "partner:agent:clients-analytics",
+      "title": "Кабинет агента · Аналитика",
+      "zone": "partner",
+      "r2": false,
+      "status": "na",
+      "statusNote": "У агента раздел недоступен, отдельной страницы нет"
+    },
+    {
+      "n": 113,
+      "id": "partner:agent:clients-observer-partner",
+      "title": "Кабинет агента · Клиенты у партнёра",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 114,
+      "id": "partner:agent:clients-observer-client",
+      "title": "Кабинет агента · Статус направления",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 115,
+      "id": "partner:employee:clients-list",
+      "title": "Кабинет сотрудника · Клиенты",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 116,
+      "id": "partner:employee:clients-detail",
+      "title": "Кабинет сотрудника · Обращение",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 117,
+      "id": "partner:employee:clients-scan",
+      "title": "Кабинет сотрудника · Сканировать сертификат",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 118,
+      "id": "partner:employee:clients-manual",
+      "title": "Кабинет сотрудника · Добавить клиента",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 119,
+      "id": "partner:employee:clients-settings",
+      "title": "Кабинет сотрудника · Этапы и причины",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 120,
+      "id": "partner:employee:clients-purchase",
+      "title": "Кабинет сотрудника · Покупка",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 121,
+      "id": "partner:employee:clients-analytics",
+      "title": "Кабинет сотрудника · Аналитика",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 122,
+      "id": "partner:employee:clients-observer-partner",
+      "title": "Кабинет сотрудника · Клиенты у партнёра",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 123,
+      "id": "partner:employee:clients-observer-client",
+      "title": "Кабинет сотрудника · Статус направления",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 124,
+      "id": "partner:store:settlements-accruals",
+      "title": "Кабинет магазина · кошелёк · Взаиморасчёты (обзор)",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 125,
+      "id": "partner:store:settlements-requisites",
+      "title": "Кабинет магазина · кошелёк · Реквизиты",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 126,
+      "id": "partner:store:settlements-master-ledger",
+      "title": "Кабинет магазина · кошелёк · Реестр и сверка",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 127,
+      "id": "partner:company:settlements-accruals",
+      "title": "Кабинет компании · кошелёк · Взаиморасчёты (обзор)",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 128,
+      "id": "partner:company:settlements-requisites",
+      "title": "Кабинет компании · кошелёк · Реквизиты",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 129,
+      "id": "partner:company:settlements-master-ledger",
+      "title": "Кабинет компании · кошелёк · Реестр и сверка",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 130,
+      "id": "partner:employee:settlements-accruals",
+      "title": "Кабинет сотрудника · кошелёк · Взаиморасчёты (обзор)",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 131,
+      "id": "partner:employee:settlements-requisites",
+      "title": "Кабинет сотрудника · кошелёк · Реквизиты",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 132,
+      "id": "partner:employee:settlements-master-ledger",
+      "title": "Кабинет сотрудника · кошелёк · Реестр и сверка",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 133,
+      "id": "partner:agent:bonus-accruals",
+      "title": "Кабинет агента · кошелёк · Взаиморасчёты (обзор)",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 134,
+      "id": "partner:agent:bonus-requisites",
+      "title": "Кабинет агента · кошелёк · Реквизиты",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 135,
+      "id": "partner:agent:bonus-agent-registry",
+      "title": "Кабинет агента · кошелёк · Реестр начислений агента",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 136,
+      "id": "partner:specialist:bonus-accruals",
+      "title": "Кабинет специалиста · кошелёк · Взаиморасчёты (обзор)",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 137,
+      "id": "partner:specialist:bonus-requisites",
+      "title": "Кабинет специалиста · кошелёк · Реквизиты",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 138,
+      "id": "partner:legacy",
+      "title": "Партнёр · legacy",
+      "zone": "standalone",
+      "r2": false,
+      "status": "na",
+      "statusNote": "Прежняя версия кабинета в прототипе"
+    },
+    {
+      "n": 139,
+      "id": "partner:certificate-guest",
+      "title": "Гостевой сертификат",
+      "zone": "standalone",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 140,
+      "id": "partner:recommendation-guest",
+      "title": "Гостевая рекомендация",
+      "zone": "standalone",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 141,
+      "id": "partner:assignment-guest",
+      "title": "Поручение исполнителю",
+      "zone": "standalone",
+      "r2": true,
+      "status": "todo",
+      "statusNote": "Релиз 2: в коде нет"
+    },
+    {
+      "n": 142,
+      "id": "partner:observer-guest",
+      "title": "Наблюдение за объектом",
+      "zone": "standalone",
+      "r2": true,
+      "status": "todo",
+      "statusNote": "Релиз 2: в коде нет"
+    },
+    {
+      "n": 143,
+      "id": "partner:cooperation-detail",
+      "title": "Деталь сотрудничества",
+      "zone": "standalone",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 144,
+      "id": "partner:purchase-detail",
+      "title": "Деталь покупки",
+      "zone": "standalone",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 145,
+      "id": "partner:reward-receipt",
+      "title": "Квитанция вознаграждения",
+      "zone": "standalone",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 146,
+      "id": "partner:scan-transaction",
+      "title": "Сканер · эталон",
+      "zone": "standalone",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 147,
+      "id": "partner:wallet-history",
+      "title": "История кошелька",
+      "zone": "standalone",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 148,
+      "id": "partner:invitation-links",
+      "title": "Партнёры · ссылки-приглашения",
+      "zone": "standalone",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 149,
+      "id": "partner:client-appeal-edit",
+      "title": "Клиенты · редактирование обращений",
+      "zone": "standalone",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 150,
+      "id": "mini:home",
+      "title": "Мини-кабинет в ботах · главная",
+      "zone": "standalone",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 151,
+      "id": "mini:branch-pick",
+      "title": "Мини-кабинет в ботах · выбор филиала",
+      "zone": "standalone",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 152,
+      "id": "mini:scan",
+      "title": "Мини-кабинет в ботах · проверка QR",
+      "zone": "standalone",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 153,
+      "id": "mini:cert-create",
+      "title": "Мини-кабинет в ботах · создание сертификата",
+      "zone": "standalone",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 154,
+      "id": "mini:cert-ready",
+      "title": "Мини-кабинет в ботах · сертификат готов",
+      "zone": "standalone",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 155,
+      "id": "mini:invite",
+      "title": "Мини-кабинет в ботах · приглашение партнёра по ссылке",
+      "zone": "standalone",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 156,
+      "id": "mini:wallet",
+      "title": "Мини-кабинет в ботах · кошелёк: мне должны / я должен",
+      "zone": "standalone",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 157,
+      "id": "mini:full-cabinet",
+      "title": "Мини-кабинет в ботах · переход в полный кабинет",
+      "zone": "standalone",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 158,
+      "id": "client:catalog-orders",
+      "title": "Клиент · мои заявки продавцам",
+      "zone": "client",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Этап 2 каталога, заявки клиентов: в коде нет"
+    },
+    {
+      "n": 159,
+      "id": "partner:store:goods",
+      "title": "Кабинет магазина · каталог товаров из 1С",
+      "zone": "partner",
+      "r2": false,
+      "status": "change",
+      "statusNote": "П. 8, 9 и 15 плана: маркер «ниже закупки», счётчики и фильтры по признакам, собственные фильтры"
+    },
+    {
+      "n": 160,
+      "id": "partner:company:goods",
+      "title": "Кабинет компании · каталог · товары из 1С",
+      "zone": "partner",
+      "r2": false,
+      "status": "change",
+      "statusNote": "П. 8, 9 и 15 плана: маркер «ниже закупки», счётчики и фильтры по признакам, собственные фильтры"
+    },
+    {
+      "n": 161,
+      "id": "partner:company:goods-model",
+      "title": "Кабинет компании · каталог · карточка модели",
+      "zone": "partner",
+      "r2": false,
+      "status": "done"
+    },
+    {
+      "n": 162,
+      "id": "partner:company:goods-orders",
+      "title": "Кабинет компании · каталог · заявки клиентов",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Этап 2 каталога, заявки клиентов: в коде нет"
+    },
+    {
+      "n": 163,
+      "id": "partner:company:goods-order",
+      "title": "Кабинет компании · каталог · заявка",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Этап 2 каталога, заявки клиентов: в коде нет"
+    },
+    {
+      "n": 164,
+      "id": "partner:company:goods-exchange",
+      "title": "Кабинет компании · каталог · обмен с 1С",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Обмен с 1С: вкладки в кабинете на проде нет"
+    },
+    {
+      "n": 165,
+      "id": "partner:employee:goods",
+      "title": "Кабинет сотрудника · каталог товаров",
+      "zone": "partner",
+      "r2": false,
+      "status": "change",
+      "statusNote": "П. 9 плана: счётчики и фильтры по признакам"
+    },
+    {
+      "n": 166,
+      "id": "partner:company:goods-site",
+      "title": "Кабинет компании · каталог · вид на сайте",
+      "zone": "partner",
+      "r2": false,
+      "status": "change",
+      "statusNote": "П. 17 и 18 плана: сейчас демо, нужна настоящая страница каталога продавца"
+    },
+    {
+      "n": 167,
+      "id": "partner:company:goods-suppliers",
+      "title": "Кабинет компании · каталог · поставщики",
+      "zone": "partner",
+      "r2": false,
+      "status": "wip",
+      "statusNote": "П. 16 плана: бэкенд пишет Cursor (не принят), экраны не начаты"
+    },
+    {
+      "n": 168,
+      "id": "partner:company:goods-supplier",
+      "title": "Кабинет компании · каталог · каталог поставщика",
+      "zone": "partner",
+      "r2": false,
+      "status": "wip",
+      "statusNote": "П. 16 плана: бэкенд пишет Cursor (не принят), экраны не начаты"
+    },
+    {
+      "n": 169,
+      "id": "partner:company:goods-supplier-apply",
+      "title": "Кабинет компании · каталог · заявка на статус поставщика",
+      "zone": "partner",
+      "r2": false,
+      "status": "wip",
+      "statusNote": "П. 16 плана: бэкенд пишет Cursor (не принят), экраны не начаты"
+    },
+    {
+      "n": 170,
+      "id": "admin:suppliers",
+      "title": "Админ · поставщики",
+      "zone": "admin",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Поставщики: в коде есть /admin/suppliers; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"
+    },
+    {
+      "n": 171,
+      "id": "partner:specialist:routes",
+      "title": "Кабинет специалиста · Проекты",
+      "zone": "partner",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Проекты: в коде есть /projects, список; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"
+    },
+    {
+      "n": 172,
+      "id": "partner:specialist:routes-new",
+      "title": "Кабинет специалиста · Проекты · новый проект",
+      "zone": "partner",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Проекты: в коде есть /projects/new; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"
+    },
+    {
+      "n": 173,
+      "id": "partner:specialist:routes-overview",
+      "title": "Кабинет специалиста · Проект · обзор",
+      "zone": "partner",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Проекты: в коде есть /projects/[id], вкладка «Обзор»; полнота не сверена. Известный хвост: PDF «для заказчика», когда участник ведёт только часть этапов. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"
+    },
+    {
+      "n": 174,
+      "id": "partner:specialist:routes-stages",
+      "title": "Кабинет специалиста · Проект · мои этапы",
+      "zone": "partner",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Проекты: в коде есть /projects/[id], вкладка «Мои этапы»; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"
+    },
+    {
+      "n": 175,
+      "id": "partner:specialist:routes-stage",
+      "title": "Кабинет специалиста · Проект · этап",
+      "zone": "partner",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Проекты: в коде есть /projects/[id]/stages/[stageL1Id]; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"
+    },
+    {
+      "n": 176,
+      "id": "partner:specialist:routes-calcs",
+      "title": "Кабинет специалиста · Проект · расчёты и смета",
+      "zone": "partner",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Проекты: в коде есть /projects/[id], вкладка «Расчёты и смета»; не хватает входа «Добавить расчёт» в раздел «Калькулятор» (прототип 15.12.2026). Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"
+    },
+    {
+      "n": 177,
+      "id": "partner:specialist:routes-calc",
+      "title": "Кабинет специалиста · Проект · расчёт (калькулятор и свой расчёт)",
+      "zone": "partner",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Проекты: в коде есть /projects/[id]/calcs/[calcId]; по прототипу 15.12.2026 расчёт открывается через раздел «Калькулятор» с возвратом итога, в коде этого нет. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"
+    },
+    {
+      "n": 178,
+      "id": "partner:specialist:routes-team",
+      "title": "Кабинет специалиста · Проект · команда",
+      "zone": "partner",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Проекты: в коде это вкладка «Команда» в /projects/[id], отдельного адреса нет; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"
+    },
+    {
+      "n": 179,
+      "id": "partner:specialist:routes-money",
+      "title": "Кабинет специалиста · Проект · деньги и фонд оплаты",
+      "zone": "partner",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Проекты: в коде это вкладка «Деньги» в /projects/[id], отдельного адреса нет; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"
+    },
+    {
+      "n": 180,
+      "id": "partner:specialist:routes-files",
+      "title": "Кабинет специалиста · Проект · файлы",
+      "zone": "partner",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Проекты: в коде это вкладка «Файлы» в /projects/[id], отдельного адреса нет; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"
+    },
+    {
+      "n": 181,
+      "id": "partner:specialist:routes-tasks",
+      "title": "Кабинет специалиста · Проекты · мои задачи",
+      "zone": "partner",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Проекты: в коде есть /projects/tasks; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"
+    },
+    {
+      "n": 182,
+      "id": "partner:specialist:routes-rates",
+      "title": "Кабинет специалиста · Проекты · мои расценки",
+      "zone": "partner",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Проекты: в коде есть /projects/rates; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"
+    },
+    {
+      "n": 183,
+      "id": "partner:company:routes",
+      "title": "Кабинет компании · Проекты",
+      "zone": "partner",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Проекты: в коде раздел «Проекты» открыт и компании; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"
+    },
+    {
+      "n": 184,
+      "id": "partner:specialist:routes-offer",
+      "title": "Кабинет специалиста · Проект · коммерческое предложение",
+      "zone": "partner",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Проекты: в коде есть /projects/[id]/offer; в прототипе ушли вперёд поле «Кому» и номер «КП № КП-014». Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"
+    },
+    {
+      "n": 185,
+      "id": "partner:specialist:routes-request",
+      "title": "Кабинет специалиста · Проект · заявка на материалы",
+      "zone": "partner",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Проекты: в коде есть /projects/[id]/stages/[stageL1Id]/request; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"
+    },
+    {
+      "n": 186,
+      "id": "partner:specialist:routes-buy",
+      "title": "Кабинет специалиста · Проект · покупки",
+      "zone": "partner",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Проекты: в коде это вкладка «Покупки» в /projects/[id], отдельного адреса нет; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"
+    },
+    {
+      "n": 187,
+      "id": "partner:specialist:routes-buys",
+      "title": "Кабинет специалиста · Проекты · покупки по всем проектам",
+      "zone": "partner",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Проекты: в коде есть /projects/purchases; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"
+    },
+    {
+      "n": 188,
+      "id": "partner:specialist:routes-replies",
+      "title": "Кабинет специалиста · Проект · ответы продавцов на заявку",
+      "zone": "partner",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Проекты: в коде это вид «ответы» внутри заявки на материалы (кнопка «Сравнить ответы»), отдельного адреса нет; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"
+    },
+    {
+      "n": 189,
+      "id": "partner:store:goods-mr",
+      "title": "Кабинет магазина · каталог · заявка на материалы от специалиста",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Проекты: новый раздел, на проде нет. Согласуется в прототипе, выпуск этапами М1–М5. Сверка агента RemCard 15.12.2026: в кабинете нет; продавец отвечает по ссылке /m/[token]"
+    },
+    {
+      "n": 190,
+      "id": "site:kp-public",
+      "title": "Сайт · коммерческое предложение по ссылке (для заказчика)",
+      "zone": "standalone",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Проекты: публичная страница КП /kp/[token] в коде есть; полнота с прототипом не сверена, в прототипе ушли вперёд поле «Кому» и номер «КП № КП-014». Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038"
+    },
+    {
+      "n": 191,
+      "id": "site:project-public",
+      "title": "Сайт · ход ремонта по ссылке (для заказчика): принять этап, доп. работы",
+      "zone": "standalone",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Проекты: страница «Ход ремонта по ссылке» /p/[token] в коде есть; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038"
+    },
+    {
+      "n": 192,
+      "id": "site:project-master",
+      "title": "Сайт · мои задачи по ссылке (для мастера без регистрации)",
+      "zone": "standalone",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Проекты: страница «Мои задачи по ссылке» /w/[token] в коде есть; полнота с прототипом не сверена. Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038"
+    },
+    {
+      "n": 193,
+      "id": "partner:specialist:orders-home",
+      "title": "С-2 · Кабинет специалиста · замер и монтаж изделия · главная (календарь заказов)",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Сервис установки: новый раздел, на проде нет. Согласуется в прототипе (блок 1 «Заказы»)"
+    },
+    {
+      "n": 194,
+      "id": "partner:specialist:orders-new",
+      "title": "Кабинет специалиста · Заказы · новый заказ",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Сервис установки: новый раздел, на проде нет. Согласуется в прототипе (блок 1 «Заказы»)"
+    },
+    {
+      "n": 195,
+      "id": "partner:specialist:orders-order",
+      "title": "Кабинет специалиста · Заказы · карточка заказа",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Сервис установки: новый раздел, на проде нет. Согласуется в прототипе (блок 1 «Заказы»)"
+    },
+    {
+      "n": 196,
+      "id": "partner:specialist:orders-totals",
+      "title": "Кабинет специалиста · Заказы · итоги (получил, отдал, осталось себе)",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Сервис установки: новый раздел, на проде нет. Согласуется в прототипе (блок 1 «Заказы»)"
+    },
+    {
+      "n": 197,
+      "id": "partner:specialist:orders-mode",
+      "title": "Кабинет специалиста · Заказы · вопрос «Как вы работаете?»",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Сервис установки: тот же выбор, что на шаге регистрации «Чем вы занимаетесь?» (стр. 47); на проде нет. Согласуется в прототипе"
+    },
+    {
+      "n": 198,
+      "id": "partner:specialist:orders-assign",
+      "title": "Кабинет специалиста · Заказы · входящее поручение от партнёра",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Сервис установки: новый раздел, на проде нет. Согласуется в прототипе (блок 1 «Заказы»)"
+    },
+    {
+      "n": 199,
+      "id": "door-calc:measure",
+      "title": "Калькулятор дверей · шаг «Замер»: вид двери и поля для установки",
+      "zone": "standalone",
+      "rel": "door-calc/wizard.html",
+      "status": "todo",
+      "statusNote": "Сервис установки: услуги в калькуляторе дверей, на проде нет. Согласуется в прототипе (блок 2 «Калькулятор дверей»)"
+    },
+    {
+      "n": 200,
+      "id": "door-calc:calc",
+      "title": "Калькулятор дверей · шаг «Расчёт»: товары, услуги, исполнитель и оплата",
+      "zone": "standalone",
+      "rel": "door-calc/wizard.html",
+      "status": "todo",
+      "statusNote": "Сервис установки: услуги в калькуляторе дверей, на проде нет. Согласуется в прототипе (блок 2 «Калькулятор дверей»)"
+    },
+    {
+      "n": 201,
+      "id": "door-calc:sheet",
+      "title": "Калькулятор дверей · лист установщика (документ для исполнителя)",
+      "zone": "standalone",
+      "rel": "door-calc/sheet.html",
+      "status": "todo",
+      "statusNote": "Сервис установки: услуги в калькуляторе дверей, на проде нет. Согласуется в прототипе (блок 2 «Калькулятор дверей»)"
+    },
+    {
+      "n": 203,
+      "id": "partner:store:install-rates",
+      "title": "Кабинет магазина · Установка · расценки на услуги (набор «Установка дверей»)",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Сервис установки: служба сервиса магазина и компании, на проде нет. Согласуется в прототипе (блок 3 «Служба сервиса»)"
+    },
+    {
+      "n": 204,
+      "id": "partner:store:install-team",
+      "title": "Кабинет магазина · Установка · служба сервиса: исполнители и загрузка",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Сервис установки: служба сервиса магазина и компании, на проде нет. Согласуется в прототипе (блок 3 «Служба сервиса»)"
+    },
+    {
+      "n": 205,
+      "id": "partner:store:install-orders",
+      "title": "Кабинет магазина · Установка · заказы: календарь и фильтр по исполнителю",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Сервис установки: служба сервиса магазина и компании, на проде нет. Согласуется в прототипе (блок 3 «Служба сервиса»)"
+    },
+    {
+      "n": 206,
+      "id": "partner:store:install-does",
+      "title": "Кабинет магазина · вопрос «Что вы делаете?»",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Сервис установки: служба сервиса магазина и компании, на проде нет. Согласуется в прототипе (блок 3 «Служба сервиса»)"
+    },
+    {
+      "n": 207,
+      "id": "partner:employee:install-assign",
+      "title": "Кабинет сотрудника · поручение на установку и своя оплата",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Сервис установки: служба сервиса магазина и компании, на проде нет. Согласуется в прототипе (блок 3 «Служба сервиса»)"
+    },
+    {
+      "n": 208,
+      "id": "partner:store:install-order",
+      "title": "Кабинет магазина · Установка · карточка заказа: исполнитель и поручение",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Сервис установки: служба сервиса магазина и компании, на проде нет. Согласуется в прототипе (блок 3 «Служба сервиса»)"
+    },
+    {
+      "n": 209,
+      "id": "partner:specialist:orders-pipe",
+      "title": "Кабинет специалиста · Проекты мастера по дверям: заказы от замера до оплаты",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Сервис установки: «Проекты» мастера по дверям — его заказы по цепочке «замер → расчёт → монтаж → оплата»; на проде нет. Согласуется в прототипе"
+    },
+    {
+      "n": 210,
+      "id": "admin:taxonomy",
+      "title": "Админ · справочник: заявки на свои варианты",
+      "zone": "admin",
+      "r2": false,
+      "status": "change",
+      "statusNote": "Свои варианты видов работ: в коде есть /admin/taxonomy с действиями «подтвердить, исправить, отклонить»; полнота с прототипом не сверена (в прототипе ещё «заменить на существующий пункт» и уведомления). Сверка агента RemCard 15.12.2026: кабинет на проде на 58633038, бэкенд на 82dc52ac"
+    },
+    {
+      "n": 211,
+      "id": "client:calc-ceiling",
+      "title": "Клиент · калькулятор натяжных потолков",
+      "zone": "client",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Натяжные потолки, 15.12.2026: новый калькулятор (чертёж комнат, виды сметы, позиции из каталога поставщиков). В коде и на проде нет. Согласуется в прототипе"
+    },
+    {
+      "n": 212,
+      "id": "partner:specialist:calc",
+      "title": "Кабинет специалиста · Калькулятор",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Раздел «Калькулятор» в кабинете партнёра, 15.12.2026: тот же калькулятор, что на сайте, в режиме мастера; лента «Мои / Все», виды «Клиенту / Закупка / Монтажникам / Прибыль», кнопки «Клиенту», «Коллеге», «В проект», журнал «Мои расчёты». В коде и на проде нет. Согласуется в прототипе"
+    },
+    {
+      "n": 213,
+      "id": "partner:specialist:calc-journal",
+      "title": "Кабинет специалиста · Калькулятор · мои расчёты",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Раздел «Калькулятор» в кабинете партнёра, 15.12.2026: тот же калькулятор, что на сайте, в режиме мастера; лента «Мои / Все», виды «Клиенту / Закупка / Монтажникам / Прибыль», кнопки «Клиенту», «Коллеге», «В проект», журнал «Мои расчёты». В коде и на проде нет. Согласуется в прототипе"
+    },
+    {
+      "n": 214,
+      "id": "partner:company:calc",
+      "title": "Кабинет компании · Калькулятор",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Раздел «Калькулятор» в кабинете партнёра, 15.12.2026: тот же калькулятор, что на сайте, в режиме мастера; лента «Мои / Все», виды «Клиенту / Закупка / Монтажникам / Прибыль», кнопки «Клиенту», «Коллеге», «В проект», журнал «Мои расчёты». В коде и на проде нет. Согласуется в прототипе"
+    },
+    {
+      "n": 215,
+      "id": "partner:store:calc",
+      "title": "Кабинет магазина · Калькулятор",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Раздел «Калькулятор» в кабинете партнёра, 15.12.2026: тот же калькулятор, что на сайте, в режиме мастера; лента «Мои / Все», виды «Клиенту / Закупка / Монтажникам / Прибыль», кнопки «Клиенту», «Коллеге», «В проект», журнал «Мои расчёты». В коде и на проде нет. Согласуется в прототипе"
+    },
+    {
+      "n": 216,
+      "id": "partner:agent:calc",
+      "title": "Кабинет агента · Калькулятор",
+      "zone": "partner",
+      "r2": false,
+      "status": "na",
+      "statusNote": "У агента раздела «Калькулятор» на этом этапе нет (решение 15.12.2026), отдельной страницы нет"
+    },
+    {
+      "n": 217,
+      "id": "partner:employee:calc",
+      "title": "Кабинет сотрудника · Калькулятор",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Раздел «Калькулятор» в кабинете партнёра, 15.12.2026: тот же калькулятор, что на сайте, в режиме мастера; лента «Мои / Все», виды «Клиенту / Закупка / Монтажникам / Прибыль», кнопки «Клиенту», «Коллеге», «В проект», журнал «Мои расчёты». В коде и на проде нет. Согласуется в прототипе"
+    },
+    {
+      "n": 218,
+      "id": "partner:specialist:cab-c3",
+      "title": "С-3 · Кабинет специалиста · работы на объекте · главная",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Кабинеты по специализациям, 16.12.2026: общий каркас главной («Сегодня», главный список, быстрые действия, деньги), наполнение и меню зависят от варианта. В коде и на проде нет. Согласуется в прототипе по коду варианта"
+    },
+    {
+      "n": 219,
+      "id": "partner:specialist:cab-c4",
+      "title": "С-4 · Кабинет специалиста · проект и документы · главная",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Кабинеты по специализациям, 16.12.2026: общий каркас главной («Сегодня», главный список, быстрые действия, деньги), наполнение и меню зависят от варианта. В коде и на проде нет. Согласуется в прототипе по коду варианта"
+    },
+    {
+      "n": 220,
+      "id": "partner:specialist:cab-c5",
+      "title": "С-5 · Кабинет специалиста · выезды и разовые услуги · главная",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Кабинеты по специализациям, 16.12.2026: общий каркас главной («Сегодня», главный список, быстрые действия, деньги), наполнение и меню зависят от варианта. В коде и на проде нет. Согласуется в прототипе по коду варианта"
+    },
+    {
+      "n": 222,
+      "id": "partner:company:cab-k2",
+      "title": "К-2 · Кабинет компании · монтаж и сервис · служба установки дверей",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Кабинеты по специализациям, 16.12.2026: кабинет магазина и компании на заказах, исполнителях и расценках раздела «Установка». Нарисован для дверей. В коде и на проде нет. Согласуется в прототипе по коду варианта"
+    },
+    {
+      "n": 223,
+      "id": "partner:company:cab-k3",
+      "title": "К-3 · Кабинет компании · производство на заказ · производство дверей",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Кабинеты по специализациям, 16.12.2026: кабинет магазина и компании на заказах, исполнителях и расценках раздела «Установка». Нарисован для дверей. В коде и на проде нет. Согласуется в прототипе по коду варианта"
+    },
+    {
+      "n": 227,
+      "id": "partner:store:cab-m3",
+      "title": "М-3 · Кабинет магазина · под размер и под заказ · салон дверей",
+      "zone": "partner",
+      "r2": false,
+      "status": "todo",
+      "statusNote": "Кабинеты по специализациям, 16.12.2026: кабинет магазина и компании на заказах, исполнителях и расценках раздела «Установка». Нарисован для дверей. В коде и на проде нет. Согласуется в прототипе по коду варианта"
+    }
+  ],
+  "statusDate": "30.11.2026"
+}

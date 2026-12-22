@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>RemCard · Чем вы занимаетесь: путь ремонта</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./role-map.css?v=17">
+<link rel="stylesheet" href="./partner/work-mode.css?v=wm9">
+<style>
+:root{--bg:#f6f6f5;--surface:#fff;--offset:#f0f1f0;--ink:#222927;--muted:#68716e;--line:rgba(29,46,38,.11);--primary:#cf382f;--primary-hover:#b52e26}
+[data-theme=dark]{--bg:#131917;--surface:#1c2421;--offset:#25312b;--ink:#eaf0ec;--muted:#a6b5ac;--line:rgba(210,236,220,.14);--primary:#f3786d;--primary-hover:#ff9288}
+*{box-sizing:border-box}body{margin:0;font-family:'Manrope',system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;font-size:16px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}.top__in{max-width:1240px;margin:0 auto;padding:.6rem 1rem;display:flex;align-items:center;gap:.75rem}
+.back{font-weight:700;font-size:.875rem;text-decoration:none;color:inherit;min-height:40px;display:inline-flex;align-items:center}
+.th{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;cursor:pointer}
+main{max-width:1240px;margin:0 auto;padding:1rem 1rem 2rem}
+.eyebrow{margin:0 0 .25rem;font-size:.75rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
+h1{margin:0 0 .2rem;font-size:clamp(1.5rem,1.2rem + 1.4vw,2.1rem);letter-spacing:-.02em;line-height:1.15}
+.lead{margin:0 0 1rem;color:var(--muted);max-width:620px}
+.who{display:inline-flex;gap:2px;margin:0 0 .9rem;padding:3px;border-radius:12px;background:var(--offset)}.who a{display:flex;align-items:center;min-height:40px;padding:0 14px;border-radius:9px;color:var(--muted);font-size:.875rem;font-weight:700;text-decoration:none}.who a[aria-current="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 5px rgba(20,30,26,.16)}
+.note{margin:1.25rem 0 0;color:var(--muted);font-size:.8125rem}
+</style></head><body>
+<div class="top"><div class="top__in"><a class="back" href="./index.html">К общему входу</a><button class="th" id="th" type="button" aria-label="День или ночь"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button></div></div>
+<main>
+<nav class="who" aria-label="Кто регистрируется"><a href="?who=specialist" data-who="specialist">Специалист</a><a href="?who=store" data-who="store">Магазин</a><a href="?who=company" data-who="company">Компания</a></nav>
+<p class="eyebrow" id="eb">Регистрация · Специалист</p>
+<h1>Чем вы занимаетесь?</h1>
+<div id="rm" data-testid="role-map-pick" style="--rm-top:64px"></div>
+<p class="note">Согласовано 13.12.2026. Один общий блок для регистрации и профиля специалиста, магазина и компании. Своя специальность сразу попадает в профиль с меткой «на проверке» и уходит администратору в «Справочник». В коде и на проде блока пока нет.</p>
+</main>
+<script src="./roles-data.js?v=4"></script>
+<script src="./role-map.js?v=10"></script>
+<script type="module">
+import {OWN_PENDING,OWN_ADDED_NOTE} from "./partner/direction-options.js";
+var who=new URLSearchParams(location.search).get("who"),spec=who!=="store"&&who!=="company";if(spec)who="specialist";
+document.querySelectorAll("[data-who]").forEach(function(a){a.setAttribute("aria-current",a.getAttribute("data-who")===who)});
+document.getElementById("eb").textContent="Регистрация · "+{specialist:"Специалист",store:"Магазин",company:"Компания"}[who];
+/* Магазин начинает с товаров, компания — с услуг; специалист выбирает только специальности. */
+var map=RCRoleMap.mount(document.getElementById("rm"),{mode:"pick",exclude:RCRoles.business,sets:spec?null:who==="company"?["services","products"]:["products","services"],ownMark:OWN_PENDING,ownNote:OWN_ADDED_NOTE,note:spec?function(ids){return ids.indexOf(7)>=0?"режим: ремонт под ключ":""}:null,actionLabel:"Продолжить",onAction:function(s){map.say("Готово: "+s.names.join(", ")+(spec&&s.roles.indexOf(7)>=0?". Включён режим «Ремонт под ключ»":"")+". В прототипе шаг заканчивается здесь, дальше идёт подтверждение.")}});
+document.getElementById("th").addEventListener("click",function(){var h=document.documentElement;h.setAttribute("data-theme",h.getAttribute("data-theme")==="dark"?"light":"dark")});
+</script></body></html>
