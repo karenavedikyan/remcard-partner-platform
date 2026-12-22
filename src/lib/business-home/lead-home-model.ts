@@ -37,8 +37,10 @@ export type LeadHomeTileMetrics = {
   appeals: ReceivingAppealListRow[] | null;
   /** False when the appeals API returned another page — do not show a partial clients count. */
   appealsListComplete: boolean;
-  /** Store: new material requests for «Клиенты» tile deep-link. */
+  /** Store: new material requests (combined with site leads in desk badge). */
   materialRequestsNewCount: number | null;
+  /** Shop / company: new site client leads (SENT). */
+  siteClientLeadsNewCount: number | null;
 };
 
 export function russianPlural(
@@ -154,11 +156,10 @@ export function buildLeadHomeSections(params: {
       }
     }
     let href = item.href;
-    if (
-      key === "clients" &&
-      partnerType === "STORE" &&
-      (tileMetrics.materialRequestsNewCount ?? 0) > 0
-    ) {
+    const requestsNew =
+      (tileMetrics.siteClientLeadsNewCount ?? 0) +
+      (partnerType === "STORE" ? tileMetrics.materialRequestsNewCount ?? 0 : 0);
+    if (key === "clients" && (partnerType === "STORE" || partnerType === "COMPANY") && requestsNew > 0) {
       href = "/clients?desk=requests";
     }
     tiles.push({

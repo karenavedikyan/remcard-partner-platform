@@ -36,6 +36,10 @@ vi.mock("@/lib/organization-material-requests/api", () => ({
   fetchOrganizationMaterialRequestsNewCount: vi.fn().mockResolvedValue({ newCount: 1 }),
 }));
 
+vi.mock("@/lib/site-client-leads/api", () => ({
+  fetchSiteClientLeads: vi.fn().mockResolvedValue({ assignments: [], total: 0 }),
+}));
+
 vi.mock("@/components/clients/receiving/ReceivingAppealsWorkspace", () => ({
   ReceivingAppealsWorkspace: () => <div data-testid="mock-appeals-panel" />,
 }));
@@ -44,8 +48,8 @@ vi.mock("@/components/clients/observer/ObserverPartnersWorkspace", () => ({
   ObserverPartnersWorkspace: () => <div data-testid="mock-partners-panel" />,
 }));
 
-vi.mock("@/components/clients/material-requests/StoreMaterialRequestsWorkspace", () => ({
-  StoreMaterialRequestsWorkspace: ({
+vi.mock("@/components/clients/requests/ClientsRequestsWorkspace", () => ({
+  ClientsRequestsWorkspace: ({
     onListEmptyChange,
   }: {
     onListEmptyChange?: (empty: boolean) => void;

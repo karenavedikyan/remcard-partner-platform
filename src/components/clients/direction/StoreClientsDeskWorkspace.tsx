@@ -5,7 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import type { OwnerClientsAccessMode } from "@/components/clients/OwnerClientsModeContext";
 import { ReceivingAppealsWorkspace } from "@/components/clients/receiving/ReceivingAppealsWorkspace";
 import { ObserverPartnersWorkspace } from "@/components/clients/observer/ObserverPartnersWorkspace";
-import { StoreMaterialRequestsWorkspace } from "@/components/clients/material-requests/StoreMaterialRequestsWorkspace";
+import { ClientsRequestsWorkspace } from "@/components/clients/requests/ClientsRequestsWorkspace";
+import { fetchSiteClientLeads } from "@/lib/site-client-leads/api";
+import { countFreshSiteClientLeads } from "@/lib/site-client-leads/status";
 import {
   StoreClientsDeskTabs,
   type StoreClientsDeskTab,
@@ -35,6 +37,9 @@ type Props = {
   atPartnersMode?: "always" | "probe";
   initialAppealId?: string | null;
   initialPartnerId?: string | null;
+  /** Store: material requests + site leads; company: site leads only. */
+  includeMaterialRequests?: boolean;
+  initialSiteLeadId?: string | null;
 };
 
 export function StoreClientsDeskWorkspace({
@@ -42,13 +47,15 @@ export function StoreClientsDeskWorkspace({
   atPartnersMode = "always",
   initialAppealId,
   initialPartnerId = null,
+  includeMaterialRequests = true,
+  initialSiteLeadId = null,
 }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const chrome = useClientsPageChrome();
   const initialDesk = parseDeskTab(searchParams?.get("desk") ?? null);
   const [desk, setDesk] = useState<StoreClientsDeskTab>(
-    initialPartnerId ? "partners" : initialDesk,
+    initialPartnerId ? "partners" : initialSiteLeadId ? "requests" : initialDesk,
   );
   const [appealsNewCount, setAppealsNewCount] = useState(0);
   const [requestsNewCount, setRequestsNewCount] = useState(0);
@@ -99,17 +106,29 @@ export function StoreClientsDeskWorkspace({
       ).length;
       setAppealsNewCount(fresh);
     });
-    void fetchOrganizationMaterialRequestsNewCount()
-      .then((res) => {
-        if (!cancelled) setRequestsNewCount(res.newCount);
-      })
-      .catch(() => {
-        /* badge optional */
-      });
+    const loadRequestsBadge = async () => {
+      let total = 0;
+      try {
+        const leads = await fetchSiteClientLeads();
+        total += countFreshSiteClientLeads(leads.assignments);
+      } catch {
+        /* optional */
+      }
+      if (includeMaterialRequests) {
+        try {
+          const mr = await fetchOrganizationMaterialRequestsNewCount();
+          total += mr.newCount;
+        } catch {
+          /* optional */
+        }
+      }
+      if (!cancelled) setRequestsNewCount(total);
+    };
+    void loadRequestsBadge();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [includeMaterialRequests]);
 
   useEffect(() => {
     if (!setAtPartnersProbe && atPartnersMode !== "probe") return;
@@ -171,7 +190,9 @@ export function StoreClientsDeskWorkspace({
         <ReceivingAppealsWorkspace initialAppealId={initialAppealId} directionProbe="incoming" />
       </div>
       <div hidden={activeDesk !== "requests"} data-testid="ld-panel-requests">
-        <StoreMaterialRequestsWorkspace
+        <ClientsRequestsWorkspace
+          includeMaterialRequests={includeMaterialRequests}
+          initialSiteLeadId={initialSiteLeadId}
           onCountsChange={setRequestsNewCount}
           onListEmptyChange={setRequestsListEmpty}
         />

@@ -85,6 +85,8 @@ export default defineConfig({
       "src/lib/business-home/common-cabinet-home.contract.test.tsx",
       "src/lib/organization-material-requests/**/*.test.tsx",
       "src/lib/organization-material-requests/**/*.vitest.ts",
+      "src/lib/site-client-leads/**/*.test.ts",
+      "src/components/clients/requests/**/*.test.tsx",
       "src/components/home/common-cabinet-home-layout.vitest.ts",
       "src/components/home/repair-projects-home-today-task-list.layout.vitest.ts",
       "src/lib/mini-app/**/*.test.ts",

@@ -31,6 +31,8 @@ import {
   receivingListHasMore,
 } from "@/lib/clients-parity/receiving-appeals-api";
 import { fetchOrganizationMaterialRequestsNewCount } from "@/lib/organization-material-requests/api";
+import { fetchSiteClientLeads } from "@/lib/site-client-leads/api";
+import { countFreshSiteClientLeads } from "@/lib/site-client-leads/status";
 import { fetchPartnerCatalogListClient } from "@/lib/partner-1c-catalog/api";
 import { defaultPartnerCatalogListQuery } from "@/lib/partner-1c-catalog/list-query";
 import { fetchRepairProjects } from "@/lib/repair-projects/api";
@@ -85,6 +87,7 @@ type Props = {
 };
 
 const EMPTY_TILE_METRICS: LeadHomeTileMetrics = {
+  siteClientLeadsNewCount: null,
   activeProjects: null,
   catalogPositions: null,
   appeals: null,
@@ -439,6 +442,19 @@ export function BusinessOwnerHomeDashboard({
         }
       } catch {
         /* tile stays without number */
+      }
+      try {
+        if (
+          (partnerType === "STORE" || partnerType === "COMPANY") &&
+          navKeys.has("clients")
+        ) {
+          const leads = await fetchSiteClientLeads();
+          if (!cancelled && generation === tileMetricsGenerationRef.current) {
+            next.siteClientLeadsNewCount = countFreshSiteClientLeads(leads.assignments);
+          }
+        }
+      } catch {
+        /* tile stays without deep-link */
       }
       try {
         if (partnerType === "STORE" && navKeys.has("clients")) {
