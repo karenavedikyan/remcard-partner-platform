@@ -536,3 +536,13 @@ html[data-theme="dark"] .proto-st-chip--done[aria-pressed="true"] {
   border-color: #17603a;
   color: #fff;
 }
+
+.proto-st--done {
+  background: #e4f4e8;
+  color: #17672f;
+}
+
+html[data-theme="dark"] .proto-st--done {
+  background: #16361f;
+  color: #8fdca4;
+}

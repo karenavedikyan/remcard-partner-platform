@@ -45,7 +45,7 @@ main{max-width:1320px;margin:0 auto;padding:1.2rem 1.1rem 3rem}h1{font-size:clam
 <p class="note">Только в прототипе. В коде и на проде привязки специальности к варианту кабинета нет. Полный справочник по этапам: <a href="./roles-map-new.html">Карта ремонта</a>.</p></main>
 <script src="./roles-data.js?v=4"></script>
 <script type="module">
-import { cabMatrix } from "./partner/cab-variants.js?v=cv4";
+import { cabMatrix } from "./partner/cab-variants.js?v=cv13";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const $ = (id) => document.getElementById(id);

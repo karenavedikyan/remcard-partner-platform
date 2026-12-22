@@ -57,7 +57,7 @@ import {
 } from "./direction-options.js";
 import { directionsPickerHtml, directionSets, directionsRead } from "./work-mode.js?v=wm7";
 import { hydrateMobileNavigation, openMobileNavEditor } from "./mobile-navigation.js?v=cab-1";
-import { cabSpecOf, cabSetSpec, cabParamId, cabInfo, cabNav, cabSpecControl, cabMainButton, cabQuick, cabTitle, cabMuted, cabAddFromCalc, cabHasCalc, renderCabHome, renderCabList, hydrateCab } from "./cab-variants.js?v=cv8";
+import { cabSpecOf, cabSetSpec, cabParamId, cabInfo, cabNav, cabSpecControl, cabMainButton, cabQuick, cabTitle, cabMuted, cabBack, cabOpenOrder, cabClientsTab, cabAddFromCalc, cabHasCalc, renderCabHome, renderCabList, renderCabClients, hydrateCab } from "./cab-variants.js?v=cv14";
 import { renderCareSection, careHomeTeaser, hydrateCareServices } from "./care-services.js?v=care2";
 import { renderProcurementSection, procurementHomeTeaser, hydrateProcurement } from "./procurement.js?v=proc5";
 import { renderProductCatalog, hydrateProductCatalog, productCatalogNewOrders, productCatalogPositions, productCatalogRequestOpen, productCatalogCloseRequest, productCatalogTakeRequests, renderCatalogRequests } from "./product-catalog.js?v=sa19";
@@ -111,6 +111,10 @@ function cabNow() {
 }
 const cabOverlay = () => { const c = cabNow(); return c && !c.live ? c : null; };
 const cabConfig = (c) => ({ ...careConfig(), cab: c, empty: emptyStateActive("routes"), certs: i.records.length });
+/* С-4 и К-4: «Клиенты» — заказчики со своими заказами; прежние обращения по сертификатам — вторая вкладка раздела. */
+const cabClients = () => (i.page === "clients" && cabOverlay()?.v.objPage ? cabOverlay() : null);
+/* Шапку страницы рисует раздел клиентов; открытое обращение по сертификату сохраняет свою шапку и кнопку «назад». */
+const cabClientsHead = () => !!cabClients() && !(cabClientsTab(careConfig().key) === "appeals" && !clientAppealsOnList(clientAppealsConfig()));
 const cabQuickHtml = () => { const c = cabNow(); return c ? cabQuick(careConfig().key, c) : ""; };
 /* Главная кнопка: у варианта кабинета — одна, общая; у смешанных типов специалиста — прежняя. */
 function cabMainAction() {
@@ -175,9 +179,9 @@ function leadHomeTiles() {
 }
 function applyLeadCab(value, quiet) {
   if (!leadRole()) return;
-  const key = careConfig().key, c = value ? cabInfo(value) : null, ok = !!c && c.v.role === i.role && c.live === "install";
+  const key = careConfig().key, c = value ? cabInfo(value) : null, ok = !!c && c.v.role === i.role;
   cabSetSpec(key, ok ? c.id : 0);
-  setInstallCab(key, ok ? c.v.id : "");
+  setInstallCab(key, ok && c.live === "install" ? c.v.id : ""); /* К-4 — кабинет на своих заказах: раздел «Установка» ему не нужен */
   if (quiet) return;
   i.page = "home";
   i.notice = "";
@@ -4394,6 +4398,7 @@ function La() {
       return legacyLa();
     }
     if (i.page === "clients" && leadDesk()) return leadClients();
+    if (cabClients()) return renderCabClients({ ...cabConfig(cabClients()), appeals: () => renderClientAppeals(clientAppealsConfig()), onList: clientAppealsOnList(clientAppealsConfig()) });
     return renderClientAppeals(clientAppealsConfig());
   }
   if (i.page === "goods") {
@@ -4667,10 +4672,10 @@ window.__protoApplyInstallPage = (page) => {
   if (page.installView && i.role === "employee") i.invite = "valid";
   if (!installRole()) return;
   let dropped = false;
-  /* Страницы 222, 223, 227: кабинет по специализации. Остальные страницы магазина и компании возвращают общий кабинет. */
+  /* Страницы 222, 223, 224, 227: кабинет по специализации. Остальные страницы магазина и компании возвращают общий кабинет. */
   if (leadRole()) {
     if (page.cabCode) { if (cabNow()?.v.id !== page.cabCode) applyLeadCab(cabParamId(page.cabCode)); return; }
-    if (leadCab()) { applyLeadCab("", true); dropped = true; }
+    if (cabNow()) { applyLeadCab("", true); dropped = true; }
   }
   const key = careConfig().key, was = installOn(key) || i.page === "install";
   if (!page.installView && !was) { if (dropped) R(); return; }
@@ -4805,7 +4810,7 @@ function Ia() {
   }
   return (
     e.includes(i.page) || (i.page === "install" && installRole() && !k()) || (i.page = "home"),
-    `<div class="shell"><aside class="sidebar"><div class="workspace"><span class="eyebrow">${k() ? "Рабочее пространство" : "Ваше пространство"}</span><strong>${k() ? (J() ? r($e()) : "Ожидает приглашения") : ["store", "company"].includes(i.role) ? r($e()) : r(ke())}</strong><small>${k() ? (J() ? Se[i.preset].name : "Сотрудник") : ot()}</small></div><nav aria-label="Рабочие разделы">${pa(e)}</nav><div class="bottom"><small>Основное под рукой.<br>Дополнительные разделы в \xABЕщё\xBB.</small></div></aside><main id="main" class="content" tabindex="-1"><div class="page-header">${["clients", "scanner"].includes(i.page) && !leadClientsOwnTitle() ? clientAppealsSubpageBack(clientAppealsConfig()) : ""}<div><span class="eyebrow">${k() ? (J() ? r($e()) : "Вход в команду") : ot()}</span><h1>${i.page === "home" ? (k() ? "Ваш рабочий день" : i.role === "agent" ? "Сертификаты" : i.role === "specialist" ? (cabOverlay() ? cabTitle(cabOverlay(), "home", ke()) : ordersHome() ? ordersTitle(ordersConfig()) : routesHomeHello(careConfig())) : leadCab() ? ordersTitle(ordersConfig()) : cabOverlay() ? cabTitle(cabOverlay(), "home", ke()) : "Ваш кабинет") : i.page === "routes" && cabOverlay() ? cabTitle(cabOverlay(), "routes") : i.page === "doorcalc" || i.page === "install" || (i.page === "routes" && doorMaster()) ? ordersTitle(ordersConfig()) : i.page === "care" ? "Забота RemCard" : i.page === "procurement" ? "Закупки" : leadClientsOwnTitle() ? "Клиенты" : ["clients", "scanner"].includes(i.page) ? `${clientAppealsPageTitle(clientAppealsConfig())}${clientAppealsHeaderPill(clientAppealsConfig()) ? `<span class="ca-title-pill">${clientAppealsHeaderPill(clientAppealsConfig())}</span>` : ""}` : rt(i.page)}</h1><p class="muted">${["home", "routes"].includes(i.page) && cabOverlay() ? r(cabMuted(careConfig().key, cabOverlay(), i.page, emptyStateActive("routes"))) : i.page === "calc" ? "Расчёт для клиента, закупка и прибыль — в одном месте." : i.page === "install" || (i.page === "home" && leadCab()) ? ordersMuted(ordersConfig()) : i.page === "care" ? "Сервисы для клиентов и консалтинг для вас." : i.page === "procurement" ? "Поставщики, свободные ниши и заказы для вашего бизнеса." : i.page === "goods" ? (leadDesk() ? "Ваши товары из 1С на сайте RemCard." : "Ваши товары из 1С на сайте RemCard и заявки клиентов.") : leadClientsOwnTitle() ? (leadDeskOrders() ? "Обращения, заказы и заявки — в одном месте." : "Обращения и заявки — в одном месте.") : i.page === "routes" ? (doorMaster() ? ordersMuted(ordersConfig()) : routesOwnIds() ? "Ваши этапы в проектах: задачи, расчёты и деньги." : "Ремонт объекта от старта до финиша: этапы, расчёты, команда и деньги.") : ["clients", "scanner"].includes(i.page) ? clientAppealsPageMuted(clientAppealsConfig()) : k() ? (J() ? Se[i.preset].name : "Остался один шаг до работы в команде") : i.role === "agent" ? "Рекомендуйте. Делитесь. Получайте бонусы." : ((i.page === "home" && ordersHome()) || (i.page === "doorcalc" && ordersActive())) ? ordersMuted(ordersConfig()) : i.page === "home" && i.role === "specialist" ? routesHomeDay() : "Начните с того, что нужно вам сегодня."}</p></div>${emptyHeaderPill(emptyStates_page()) || '<span class="pill">Демо</span>'}</div>${cabMainAction()}${ka()}${i.notice ? `<p class="notice accent" role="status" style="margin-bottom:24px">${r(i.notice)}</p>` : ""}${La()}</main></div>`
+    `<div class="shell"><aside class="sidebar"><div class="workspace"><span class="eyebrow">${k() ? "Рабочее пространство" : "Ваше пространство"}</span><strong>${k() ? (J() ? r($e()) : "Ожидает приглашения") : ["store", "company"].includes(i.role) ? r($e()) : r(ke())}</strong><small>${k() ? (J() ? Se[i.preset].name : "Сотрудник") : ot()}</small></div><nav aria-label="Рабочие разделы">${pa(e)}</nav><div class="bottom"><small>Основное под рукой.<br>Дополнительные разделы в \xABЕщё\xBB.</small></div></aside><main id="main" class="content" tabindex="-1"><div class="page-header">${cabOverlay() && ["routes", "clients"].includes(i.page) ? cabBack(careConfig().key, cabOverlay(), i.page, emptyStateActive("routes")) : ""}${["clients", "scanner"].includes(i.page) && !leadClientsOwnTitle() && !cabClientsHead() ? clientAppealsSubpageBack(clientAppealsConfig()) : ""}<div><span class="eyebrow">${k() ? (J() ? r($e()) : "Вход в команду") : ot()}</span><h1>${i.page === "home" ? (k() ? "Ваш рабочий день" : i.role === "agent" ? "Сертификаты" : i.role === "specialist" ? (cabOverlay() ? cabTitle(cabOverlay(), "home", ke()) : ordersHome() ? ordersTitle(ordersConfig()) : routesHomeHello(careConfig())) : leadCab() ? ordersTitle(ordersConfig()) : cabOverlay() ? cabTitle(cabOverlay(), "home", ke()) : "Ваш кабинет") : (i.page === "routes" && cabOverlay()) || cabClientsHead() ? cabTitle(cabOverlay(), i.page, "", careConfig().key, emptyStateActive("routes")) : i.page === "doorcalc" || i.page === "install" || (i.page === "routes" && doorMaster()) ? ordersTitle(ordersConfig()) : i.page === "care" ? "Забота RemCard" : i.page === "procurement" ? "Закупки" : leadClientsOwnTitle() ? "Клиенты" : ["clients", "scanner"].includes(i.page) ? `${clientAppealsPageTitle(clientAppealsConfig())}${clientAppealsHeaderPill(clientAppealsConfig()) ? `<span class="ca-title-pill">${clientAppealsHeaderPill(clientAppealsConfig())}</span>` : ""}` : rt(i.page)}</h1><p class="muted">${(["home", "routes"].includes(i.page) && cabOverlay()) || cabClientsHead() ? r(cabMuted(careConfig().key, cabOverlay(), i.page, emptyStateActive("routes"))) : i.page === "calc" ? "Расчёт для клиента, закупка и прибыль — в одном месте." : i.page === "install" || (i.page === "home" && leadCab()) ? ordersMuted(ordersConfig()) : i.page === "care" ? "Сервисы для клиентов и консалтинг для вас." : i.page === "procurement" ? "Поставщики, свободные ниши и заказы для вашего бизнеса." : i.page === "goods" ? (leadDesk() ? "Ваши товары из 1С на сайте RemCard." : "Ваши товары из 1С на сайте RemCard и заявки клиентов.") : leadClientsOwnTitle() ? (leadDeskOrders() ? "Обращения, заказы и заявки — в одном месте." : "Обращения и заявки — в одном месте.") : i.page === "routes" ? (doorMaster() ? ordersMuted(ordersConfig()) : routesOwnIds() ? "Ваши этапы в проектах: задачи, расчёты и деньги." : "Ремонт объекта от старта до финиша: этапы, расчёты, команда и деньги.") : ["clients", "scanner"].includes(i.page) ? clientAppealsPageMuted(clientAppealsConfig()) : k() ? (J() ? Se[i.preset].name : "Остался один шаг до работы в команде") : i.role === "agent" ? "Рекомендуйте. Делитесь. Получайте бонусы." : ((i.page === "home" && ordersHome()) || (i.page === "doorcalc" && ordersActive())) ? ordersMuted(ordersConfig()) : i.page === "home" && i.role === "specialist" ? routesHomeDay() : "Начните с того, что нужно вам сегодня."}</p></div>${emptyHeaderPill(emptyStates_page()) || '<span class="pill">Демо</span>'}</div>${cabMainAction()}${ka()}${i.notice ? `<p class="notice accent" role="status" style="margin-bottom:24px">${r(i.notice)}</p>` : ""}${La()}</main></div>`
   );
 }
 function Ea() {
@@ -5383,7 +5388,7 @@ function R() {
       header.insertAdjacentHTML("beforeend", `<div class="record-card-actions">${recordActionToolbar("clients", client, "clients", k() && !O("clients"))}</div>`);
     }
     const muted = z.querySelector(".page-header .muted");
-    if (muted && !leadClientsOwnTitle()) muted.textContent = clientAppealsPageMuted(clientAppealsConfig());
+    if (muted && !leadClientsOwnTitle() && !cabClientsHead()) muted.textContent = clientAppealsPageMuted(clientAppealsConfig());
   }
   hydrateEntry({ root: z, state: i, directions: Le, render: () => {
     if (["store", "company"].includes(i.role)) Y = i.role;
@@ -5451,7 +5456,7 @@ function syncCabAddress() {
   if (cabinetAddress === null || i.screen !== "cabinet") return;
   const q = new URLSearchParams(location.search);
   if (q.has("proto_standalone") || q.get("cabinet_embed") === "1") return;
-  const id = i.role === "specialist" && !k() ? cabSpecOf(careConfig().key) : leadCab() ? leadCab().id : 0;
+  const id = i.role === "specialist" && !k() ? cabSpecOf(careConfig().key) : leadRole() ? cabNow()?.id || 0 : 0;
   if ((id || 0) === cabParamId(q.get("cab"))) return;
   if (id) q.set("cab", id); else q.delete("cab");
   q.delete("proto_page"); /* номер страницы относился к прежнему варианту */
@@ -6732,6 +6737,8 @@ if (["store", "company"].includes(i.role)) Y = i.role;
     const cab = cabInfo(cabSetSpec("specialist:self", cabParamId(q.get("cab"))));
     i.workMode = [cab.live === "orders" ? "doors" : "renovation"];
   }
+  /* order=i1: заказ открывается сразу (С-4, К-4). */
+  if (q.get("order") && cabParamId(q.get("cab"))) cabOpenOrder(careConfig().key, q.get("order"));
   if (q.get("inst") === "1" && ["store", "company", "specialist"].includes(i.role)) {
     if (i.role === "specialist") primeOrdersView(careConfig().key, "home");
     else primeInstall(careConfig().key, "home");
