@@ -69,7 +69,10 @@ export function StoreClientsDeskWorkspace({
   const appealsEmpty = chrome?.incoming === "proven_empty";
   const partnersEmpty = !atPartnersAllowed || chrome?.atPartners === "proven_empty";
   const allSectionsEmpty = appealsEmpty && partnersEmpty && requestsListEmpty;
-  const showDeskTabs = !subviewOpen && !allSectionsEmpty;
+  const resolvedDesk: StoreClientsDeskTab =
+    desk === "partners" && !atPartnersAllowed ? "appeals" : desk;
+  const showDeskTabs =
+    !subviewOpen && (resolvedDesk !== "appeals" || !allSectionsEmpty);
 
   const setDeskTab = useCallback(
     (next: StoreClientsDeskTab) => {
@@ -172,8 +175,7 @@ export function StoreClientsDeskWorkspace({
     return out;
   }, [appealsNewCount, requestsNewCount, atPartnersAllowed]);
 
-  const activeDesk: StoreClientsDeskTab =
-    desk === "partners" && !atPartnersAllowed ? "appeals" : desk;
+  const activeDesk: StoreClientsDeskTab = resolvedDesk;
 
   return (
     <div
