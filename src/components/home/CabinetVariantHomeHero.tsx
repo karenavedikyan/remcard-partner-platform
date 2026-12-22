@@ -7,6 +7,7 @@ import {
 } from "@/lib/cabinet-variants";
 import { IconArrowUpRight } from "@/components/layout/ThemeIcons";
 import { NAV_ICONS } from "@/components/layout/NavIcons";
+import { isPartnerOrderCabinetHome } from "./cabinet-variant-partner-home";
 import styles from "./SpecialistHomeDashboard.module.css";
 
 type Props = {
@@ -33,7 +34,12 @@ function MainActionIcon({ name }: { name: string }) {
   );
 }
 
+/** Верх главной для вариантов с заказами рендерится в `CabinetVariantHomeOrders`. */
 export function CabinetVariantHomeHero({ variant }: Props) {
+  if (isPartnerOrderCabinetHome(variant)) {
+    return null;
+  }
+
   const [mainIcon, mainLabel] = variant.main;
   const href = cabinetVariantMainActionHref(variant);
   const pinKeys = variant.pins as readonly CabinetVariantNavKey[];

@@ -15,7 +15,6 @@ import {
   partnerOrderFixtureK3,
   partnerOrderFixtureM3,
 } from "@/lib/partner-orders/fixtures";
-import { CabinetVariantHomeHero } from "@/components/home/CabinetVariantHomeHero";
 import { CabinetVariantHomeOrders } from "@/components/home/CabinetVariantHomeOrders";
 import poCssModule from "@/components/partner-orders/partner-orders.module.css";
 import homeCssModule from "@/components/home/SpecialistHomeDashboard.module.css";
@@ -73,15 +72,16 @@ body{background:var(--bg,#f6f5f3);padding:16px;max-width:var(--content-max,81.87
 type LayoutVariantId = "c2" | "c5" | "m3" | "k3";
 
 function previewItemsFor(variantId: LayoutVariantId) {
+  const todayVisit = "2026-12-22T10:00:00.000Z";
   switch (variantId) {
     case "c2":
-      return [partnerOrderFixtureC2()];
+      return [partnerOrderFixtureC2({ visitAt: todayVisit })];
     case "c5":
-      return [partnerOrderFixtureC5()];
+      return [partnerOrderFixtureC5({ visitAt: todayVisit })];
     case "m3":
-      return [partnerOrderFixtureM3()];
+      return [partnerOrderFixtureM3({ visitAt: todayVisit })];
     case "k3":
-      return [partnerOrderFixtureK3()];
+      return [partnerOrderFixtureK3({ visitAt: todayVisit })];
   }
 }
 
@@ -89,15 +89,11 @@ function renderVariantHome(variantId: LayoutVariantId) {
   const variant = CABINET_VARIANTS[variantId];
   const items = previewItemsFor(variantId);
   return renderToStaticMarkup(
-    createElement("div", null, [
-      createElement(CabinetVariantHomeHero, { variant, key: "hero" }),
-      createElement(CabinetVariantHomeOrders, {
-        variant,
-        variantId,
-        previewItems: items,
-        key: "orders",
-      }),
-    ]),
+    createElement(CabinetVariantHomeOrders, {
+      variant,
+      variantId,
+      previewItems: items,
+    }),
   );
 }
 
@@ -112,22 +108,46 @@ describe("cabinet variant home orders layout", () => {
     await browser?.close();
   });
 
+  async function shotHome(
+    body: string,
+  theme: "light" | "dark",
+    vp: (typeof VIEWPORTS)[number],
+    fileName: string,
+  ) {
+    const html = htmlShell(body, theme);
+    const page = await browser!.newPage({ viewport: { width: vp.width, height: 900 } });
+    await page.setContent(html, { waitUntil: "load" });
+    const outDir = path.join(process.cwd(), "artifacts/cabinet-home-orders-layout");
+    mkdirSync(outDir, { recursive: true });
+    const file = path.join(outDir, fileName);
+    await page.screenshot({ path: file, fullPage: true });
+    await page.close();
+    expect(readFileSync(file).byteLength).toBeGreaterThan(1000);
+  }
+
   for (const theme of ["light", "dark"] as const) {
     for (const vp of VIEWPORTS) {
       for (const variantId of ["c2", "c5", "m3", "k3"] as const) {
         it(`${variantId} · ${vp.label}px · ${theme}`, async () => {
-          const body = renderVariantHome(variantId);
-          const html = htmlShell(body, theme);
-          const page = await browser!.newPage({ viewport: { width: vp.width, height: 900 } });
-          await page.setContent(html, { waitUntil: "load" });
-          const outDir = path.join(process.cwd(), "artifacts/cabinet-home-orders-layout");
-          mkdirSync(outDir, { recursive: true });
-          const file = path.join(outDir, `${variantId}-${vp.label}-${theme}.png`);
-          await page.screenshot({ path: file, fullPage: true });
-          await page.close();
-          expect(readFileSync(file).byteLength).toBeGreaterThan(1000);
+          await shotHome(renderVariantHome(variantId), theme, vp, `${variantId}-${vp.label}-${theme}.png`);
         });
       }
+    }
+  }
+
+  for (const theme of ["light", "dark"] as const) {
+    for (const vp of VIEWPORTS) {
+      it(`c2 empty · ${vp.label}px · ${theme}`, async () => {
+        const variant = CABINET_VARIANTS.c2;
+        const body = renderToStaticMarkup(
+          createElement(CabinetVariantHomeOrders, {
+            variant,
+            variantId: "c2",
+            previewItems: [],
+          }),
+        );
+        await shotHome(body, theme, vp, `c2-empty-${vp.label}-${theme}.png`);
+      });
     }
   }
 });
