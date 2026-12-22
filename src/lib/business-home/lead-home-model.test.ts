@@ -15,6 +15,7 @@ describe("buildLeadHomeSections", () => {
         catalogPositions: 12,
         appeals: [],
         appealsListComplete: true,
+        materialRequestsNewCount: null,
       },
     });
     expect(tiles.map((t) => t.key)).toEqual(["clients", "goods", "wallet"]);
@@ -42,6 +43,7 @@ describe("buildLeadHomeSections", () => {
           { id: "b", stageId: "sys_work" } as never,
         ],
         appealsListComplete: true,
+        materialRequestsNewCount: null,
       },
     });
     expect(tiles.map((t) => t.key)).toEqual(["routes", "clients", "goods", "wallet"]);
@@ -59,9 +61,26 @@ describe("buildLeadHomeSections", () => {
         catalogPositions: null,
         appeals: [{ id: "a", stageId: RECEIVING_SYSTEM_STAGE.NEW } as never],
         appealsListComplete: false,
+        materialRequestsNewCount: null,
       },
     });
     expect(tiles.find((t) => t.key === "clients")?.value).toBeUndefined();
+  });
+
+  it("store clients tile links to requests when there are new material requests", () => {
+    const { tiles } = buildLeadHomeSections({
+      partnerType: "STORE",
+      visibleNav: STORE_DESKTOP_NAV,
+      metricsPrimary: { state: "empty" },
+      tileMetrics: {
+        activeProjects: null,
+        catalogPositions: null,
+        appeals: [],
+        appealsListComplete: true,
+        materialRequestsNewCount: 2,
+      },
+    });
+    expect(tiles.find((t) => t.key === "clients")?.href).toBe("/clients?desk=requests");
   });
 
   it("uses catalog live count only for the goods tile caption", () => {
@@ -74,6 +93,7 @@ describe("buildLeadHomeSections", () => {
         catalogPositions: 7,
         appeals: [],
         appealsListComplete: true,
+        materialRequestsNewCount: null,
       },
     });
     const goods = tiles.find((t) => t.key === "goods");
@@ -88,6 +108,7 @@ describe("buildLeadHomeSections", () => {
       appeals: [] as never[],
       appealsListComplete: true,
       activeProjects: null,
+      materialRequestsNewCount: null as number | null,
     };
     const oneGoods = buildLeadHomeSections({
       ...base,

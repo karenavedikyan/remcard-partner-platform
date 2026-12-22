@@ -838,6 +838,22 @@ describe("remcard proxy transport checks", () => {
       true,
     );
     assert.equal(isAllowedProxyRoute("DELETE", "/api/pro/repair-projects"), false);
+    assert.equal(isAllowedProxyRoute("GET", "/api/pro/organization/material-requests"), true);
+    assert.equal(
+      isAllowedProxyRoute("GET", "/api/pro/organization/material-requests/new-count"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("GET", "/api/pro/organization/material-requests/mr-abc123"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute(
+        "POST",
+        "/api/pro/organization/material-requests/mr-abc123/reply",
+      ),
+      true,
+    );
     assert.equal(
       isAllowedProxyRoute("GET", "/api/pro/organization/partner-products/access"),
       true,

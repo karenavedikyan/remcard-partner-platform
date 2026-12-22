@@ -152,6 +152,37 @@ export type PublicMaterialReplyBody =
       note?: string | null;
     };
 
+export const MATERIAL_REPLY_ALL_NO_MESSAGE =
+  "Все позиции отмечены «Нет». Если поставить не можете — нажмите «Не можем поставить».";
+
+export const MATERIAL_REPLY_PRICE_MISS_MESSAGE =
+  "Укажите цену по каждой позиции или отметьте «Нет» в наличии.";
+
+export function lineDraftPriceNumber(price: string): number {
+  return Math.round(Number(price.replace(/\s/g, "").replace(",", ".")) || 0);
+}
+
+export function validateMaterialReplyLines(
+  lines: PublicReplyLineDraft[],
+): { ok: true } | { ok: false; missIndices: number[]; message: string } {
+  if (lines.length > 0 && lines.every((l) => l.stock === "no")) {
+    return { ok: false, missIndices: [], message: MATERIAL_REPLY_ALL_NO_MESSAGE };
+  }
+  const missIndices: number[] = [];
+  lines.forEach((l, i) => {
+    if (l.stock === "no") return;
+    if (!(lineDraftPriceNumber(l.price) > 0)) missIndices.push(i);
+  });
+  if (missIndices.length) {
+    return { ok: false, missIndices, message: MATERIAL_REPLY_PRICE_MISS_MESSAGE };
+  }
+  const hasPriced = lines.some((l) => l.stock !== "no");
+  if (!hasPriced) {
+    return { ok: false, missIndices: [], message: MATERIAL_REPLY_ALL_NO_MESSAGE };
+  }
+  return { ok: true };
+}
+
 export function buildPublicMaterialReplyBody(input: {
   sellerName: string;
   via: "link" | "remcard";
@@ -176,20 +207,17 @@ export function buildPublicMaterialReplyBody(input: {
     };
   }
 
-  const lines = input.lines
-    .filter((l) => l.stock !== "no")
-    .map((l) => {
-      const price = Math.round(Number(l.price.replace(/\s/g, "").replace(",", ".")) || 0);
-      return {
-        key: l.key,
-        price,
-        stock: l.stock,
-        sub: l.stock === "sub" ? l.sub.trim() || null : null,
-      };
-    })
-    .filter((l) => l.price > 0 || l.stock === "no");
+  const lines = input.lines.map((l) => {
+    const price = l.stock === "no" ? 0 : lineDraftPriceNumber(l.price);
+    return {
+      key: l.key,
+      price,
+      stock: l.stock,
+      sub: l.stock === "sub" ? l.sub.trim() || null : null,
+    };
+  });
 
-  const allNo = input.lines.length > 0 && input.lines.every((l) => l.stock === "no");
+  const allNo = lines.length > 0 && lines.every((l) => l.stock === "no");
   if (allNo) {
     return {
       sellerName,
@@ -208,7 +236,7 @@ export function buildPublicMaterialReplyBody(input: {
   return {
     sellerName,
     via,
-    lines: lines.filter((l) => l.stock !== "no"),
+    lines,
     delivery,
     deliveryRub: delivery,
     days,

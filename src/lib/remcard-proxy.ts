@@ -916,6 +916,19 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
       pattern: /^\/api\/catalog\/org\/[\w-]+\/partner-products\/[\w.-]+$/,
     },
     { methods: new Set(["GET", "PATCH"]), pattern: branchByIdPath() },
+    { methods: new Set(["GET"]), pattern: /^\/api\/pro\/organization\/material-requests$/ },
+    {
+      methods: new Set(["GET"]),
+      pattern: /^\/api\/pro\/organization\/material-requests\/new-count$/,
+    },
+    {
+      methods: new Set(["GET"]),
+      pattern: /^\/api\/pro\/organization\/material-requests\/[\w-]+$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/organization\/material-requests\/[\w-]+\/reply$/,
+    },
     { methods: new Set(["GET"]), pattern: /^\/api\/pro\/organization\/employees-overview$/ },
     { methods: new Set(["GET"]), pattern: /^\/api\/pro\/business-home\/metrics$/ },
     { methods: new Set(["POST"]), pattern: /^\/api\/pro\/mini-app\/session$/ },

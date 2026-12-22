@@ -1,0 +1,190 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import type { OwnerClientsAccessMode } from "@/components/clients/OwnerClientsModeContext";
+import { ReceivingAppealsWorkspace } from "@/components/clients/receiving/ReceivingAppealsWorkspace";
+import { ObserverPartnersWorkspace } from "@/components/clients/observer/ObserverPartnersWorkspace";
+import { StoreMaterialRequestsWorkspace } from "@/components/clients/material-requests/StoreMaterialRequestsWorkspace";
+import {
+  StoreClientsDeskTabs,
+  type StoreClientsDeskTab,
+} from "@/components/clients/direction/StoreClientsDeskTabs";
+import {
+  fetchReceivingAppealsWorkspace,
+  isReceivingAppealActive,
+  RECEIVING_SYSTEM_STAGE,
+  receivingListHasMore,
+} from "@/lib/clients-parity/receiving-appeals-api";
+import { fetchObserverReferredAppeals } from "@/lib/clients-parity/fetch-observer-appeals";
+import { isObserverDirectionIntroEligible } from "@/components/clients/new-partner-empty/clientsEmptyEligibility";
+import {
+  useClientsDirectionProbeSetter,
+  useClientsPageChrome,
+} from "@/components/clients/new-partner-empty/clientsPageChrome";
+import { fetchOrganizationMaterialRequestsNewCount } from "@/lib/organization-material-requests/api";
+import receivingStyles from "@/components/clients/receiving/receiving.module.css";
+
+function parseDeskTab(raw: string | null): StoreClientsDeskTab {
+  if (raw === "requests" || raw === "partners") return raw;
+  return "appeals";
+}
+
+type Props = {
+  accessMode: OwnerClientsAccessMode;
+  atPartnersMode?: "always" | "probe";
+  initialAppealId?: string | null;
+  initialPartnerId?: string | null;
+};
+
+export function StoreClientsDeskWorkspace({
+  accessMode,
+  atPartnersMode = "always",
+  initialAppealId,
+  initialPartnerId = null,
+}: Props) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const chrome = useClientsPageChrome();
+  const initialDesk = parseDeskTab(searchParams?.get("desk") ?? null);
+  const [desk, setDesk] = useState<StoreClientsDeskTab>(
+    initialPartnerId ? "partners" : initialDesk,
+  );
+  const [appealsNewCount, setAppealsNewCount] = useState(0);
+  const [requestsNewCount, setRequestsNewCount] = useState(0);
+  const [requestsListEmpty, setRequestsListEmpty] = useState(false);
+  const [atPartnersMounted, setAtPartnersMounted] = useState(Boolean(initialPartnerId));
+  const [probedAtPartners, setProbedAtPartners] = useState<boolean | null>(null);
+  const atPartnersAllowed = atPartnersMode === "always" ? true : probedAtPartners === true;
+  const setAtPartnersProbe = useClientsDirectionProbeSetter("at-partners");
+  const subviewOpen = chrome?.subviewOpen ?? false;
+
+  const appealsEmpty = chrome?.incoming === "proven_empty";
+  const partnersEmpty = !atPartnersAllowed || chrome?.atPartners === "proven_empty";
+  const allSectionsEmpty = appealsEmpty && partnersEmpty && requestsListEmpty;
+  const showDeskTabs = !subviewOpen && !allSectionsEmpty;
+
+  const setDeskTab = useCallback(
+    (next: StoreClientsDeskTab) => {
+      setDesk(next);
+      chrome?.setActiveDirection(next === "partners" ? "at-partners" : "incoming");
+      if (next === "partners") setAtPartnersMounted(true);
+      const params = new URLSearchParams(searchParams?.toString() ?? "");
+      if (next === "appeals") params.delete("desk");
+      else params.set("desk", next);
+      const qs = params.toString();
+      router.replace(qs ? `/clients?${qs}` : "/clients", { scroll: false });
+    },
+    [chrome, router, searchParams],
+  );
+
+  useEffect(() => {
+    if (initialPartnerId && atPartnersAllowed) {
+      setDesk("partners");
+      chrome?.setActiveDirection("at-partners");
+    }
+  }, [initialPartnerId, atPartnersAllowed, chrome]);
+
+  useEffect(() => {
+    const fromUrl = parseDeskTab(searchParams?.get("desk") ?? null);
+    if (!initialPartnerId) setDesk(fromUrl);
+  }, [searchParams, initialPartnerId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchReceivingAppealsWorkspace({ bucket: "active" }).then((res) => {
+      if (cancelled || !res.ok || receivingListHasMore(res.data)) return;
+      const fresh = (res.data.appeals ?? []).filter(
+        (a) => isReceivingAppealActive(a) && a.stageId === RECEIVING_SYSTEM_STAGE.NEW,
+      ).length;
+      setAppealsNewCount(fresh);
+    });
+    void fetchOrganizationMaterialRequestsNewCount()
+      .then((res) => {
+        if (!cancelled) setRequestsNewCount(res.newCount);
+      })
+      .catch(() => {
+        /* badge optional */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!setAtPartnersProbe && atPartnersMode !== "probe") return;
+    const controller = new AbortController();
+    let cancelled = false;
+    setAtPartnersProbe?.("loading");
+    void fetchObserverReferredAppeals({ signal: controller.signal }).then((res) => {
+      if (cancelled) return;
+      if (!res.ok) {
+        setProbedAtPartners(false);
+        setAtPartnersProbe?.(res.code === "BLOCKED_CONTRACT" ? "blocked" : "error");
+        return;
+      }
+      setProbedAtPartners(true);
+      const eligible = isObserverDirectionIntroEligible({
+        loadState: "ready",
+        dataContract: { status: "ready" },
+        appealsLength: res.appeals.length,
+        filters: { q: "", period: "all", bucket: "active" },
+      });
+      setAtPartnersProbe?.(eligible ? "proven_empty" : "not_empty");
+    }).catch(() => {});
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [setAtPartnersProbe, atPartnersMode]);
+
+  const tabs = useMemo((): Array<{
+    id: StoreClientsDeskTab;
+    label: string;
+    count?: number;
+  }> => {
+    const out: Array<{ id: StoreClientsDeskTab; label: string; count?: number }> = [
+      { id: "appeals", label: "Обращения", count: appealsNewCount },
+      { id: "requests", label: "Заявки", count: requestsNewCount },
+    ];
+    if (atPartnersAllowed) {
+      out.push({ id: "partners", label: "У партнёров" });
+    }
+    return out;
+  }, [appealsNewCount, requestsNewCount, atPartnersAllowed]);
+
+  const activeDesk: StoreClientsDeskTab =
+    desk === "partners" && !atPartnersAllowed ? "appeals" : desk;
+
+  return (
+    <div
+      className={receivingStyles.clientsScope}
+      data-testid="clients-direction-workspace"
+      data-ca-clients-direction-mode={accessMode}
+      data-ca-store-desk="true"
+      data-ld-desk-tabs={showDeskTabs ? "visible" : "hidden"}
+    >
+      {showDeskTabs ? (
+        <StoreClientsDeskTabs tabs={tabs} active={activeDesk} onChange={setDeskTab} />
+      ) : null}
+      <div hidden={activeDesk !== "appeals"} data-testid="ld-panel-appeals">
+        <ReceivingAppealsWorkspace initialAppealId={initialAppealId} directionProbe="incoming" />
+      </div>
+      <div hidden={activeDesk !== "requests"} data-testid="ld-panel-requests">
+        <StoreMaterialRequestsWorkspace
+          onCountsChange={setRequestsNewCount}
+          onListEmptyChange={setRequestsListEmpty}
+        />
+      </div>
+      {atPartnersMounted && atPartnersAllowed ? (
+        <div hidden={activeDesk !== "partners"} data-testid="ld-panel-partners">
+          <ObserverPartnersWorkspace
+            showHeading={false}
+            directionProbe="at-partners"
+            initialPartnerId={initialPartnerId}
+          />
+        </div>
+      ) : null}
+    </div>
+  );
+}

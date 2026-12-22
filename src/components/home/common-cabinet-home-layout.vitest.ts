@@ -69,6 +69,7 @@ describe("common cabinet lead home layout", () => {
         catalogPositions: 120,
         appeals: [],
         appealsListComplete: true,
+        materialRequestsNewCount: null,
       },
     });
     const body = renderToStaticMarkup(

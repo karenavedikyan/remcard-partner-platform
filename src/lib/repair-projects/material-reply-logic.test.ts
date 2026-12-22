@@ -3,8 +3,10 @@ import {
   buildPublicMaterialReplyBody,
   compareReplies,
   formatDeclinedMaterialReplyLine,
+  MATERIAL_REPLY_PRICE_MISS_MESSAGE,
   materialRequestRepliesTabLabel,
   replyCheapest,
+  validateMaterialReplyLines,
 } from "@/lib/repair-projects/material-reply-logic";
 import type { MaterialRequestReplyDto } from "@/lib/repair-projects/purchase-types";
 
@@ -113,5 +115,51 @@ describe("buildPublicMaterialReplyBody", () => {
       days: 2,
       note: "До обеда",
     });
+  });
+
+  it("keeps stock no lines in the POST body", () => {
+    const body = buildPublicMaterialReplyBody({
+      sellerName: "A",
+      via: "remcard",
+      decline: false,
+      declineReason: "",
+      lines: [
+        { key: "a", price: "100", stock: "yes", sub: "" },
+        { key: "b", price: "", stock: "no", sub: "" },
+      ],
+      delivery: "",
+      days: "1",
+      note: "",
+      fulfillment: "pickup",
+    });
+    expect(body).toMatchObject({
+      lines: [
+        { key: "a", price: 100, stock: "yes", sub: null },
+        { key: "b", price: 0, stock: "no", sub: null },
+      ],
+    });
+  });
+});
+
+describe("validateMaterialReplyLines", () => {
+  it("flags missing prices", () => {
+    const res = validateMaterialReplyLines([
+      { key: "a", price: "10", stock: "yes", sub: "" },
+      { key: "b", price: "", stock: "yes", sub: "" },
+    ]);
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.message).toBe(MATERIAL_REPLY_PRICE_MISS_MESSAGE);
+      expect(res.missIndices).toEqual([1]);
+    }
+  });
+
+  it("accepts stock no without price", () => {
+    expect(
+      validateMaterialReplyLines([
+        { key: "a", price: "10", stock: "yes", sub: "" },
+        { key: "b", price: "", stock: "no", sub: "" },
+      ]).ok,
+    ).toBe(true);
   });
 });

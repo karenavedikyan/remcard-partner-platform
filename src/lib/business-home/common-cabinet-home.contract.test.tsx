@@ -146,6 +146,7 @@ describe("common cabinet step 1 — nav contract", () => {
         catalogPositions: 5,
         appeals: [],
         appealsListComplete: true,
+        materialRequestsNewCount: null,
       },
     });
     for (const tile of tiles) {

@@ -37,6 +37,8 @@ export type LeadHomeTileMetrics = {
   appeals: ReceivingAppealListRow[] | null;
   /** False when the appeals API returned another page — do not show a partial clients count. */
   appealsListComplete: boolean;
+  /** Store: new material requests for «Клиенты» tile deep-link. */
+  materialRequestsNewCount: number | null;
 };
 
 export function russianPlural(
@@ -151,9 +153,17 @@ export function buildLeadHomeSections(params: {
         unit = fig.unit;
       }
     }
+    let href = item.href;
+    if (
+      key === "clients" &&
+      partnerType === "STORE" &&
+      (tileMetrics.materialRequestsNewCount ?? 0) > 0
+    ) {
+      href = "/clients?desk=requests";
+    }
     tiles.push({
       key,
-      href: item.href,
+      href,
       title: item.label,
       note,
       icon: item.icon,

@@ -9,7 +9,7 @@ const CSS_PATH = join(
 );
 const VIEW_PATH = join(
   process.cwd(),
-  "src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx",
+  "src/components/repair-projects/purchases/MaterialRequestReplyForm.tsx",
 );
 
 describe("material request public page layout CSS", () => {
