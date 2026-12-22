@@ -637,6 +637,10 @@ describe("remcard proxy transport checks", () => {
     assert.equal(isAllowedProxyRoute("DELETE", `${rpPurchases}/pur-1`), true);
     assert.equal(isAllowedProxyRoute("GET", "/api/pro/repair-projects/purchases"), true);
     assert.equal(isAllowedProxyRoute("GET", "/api/pro/repair-projects/pr-abc123/purchases"), true);
+    assert.equal(
+      isAllowedProxyRoute("GET", "/api/pro/repair-projects/pr-abc123/material-request/sellers"),
+      true,
+    );
     const rpMr = "/api/pro/repair-projects/pr-abc123/stages/st-1/material-request";
     assert.equal(isAllowedProxyRoute("GET", rpMr), true);
     assert.equal(isAllowedProxyRoute("PATCH", rpMr), true);
@@ -838,6 +842,22 @@ describe("remcard proxy transport checks", () => {
       true,
     );
     assert.equal(isAllowedProxyRoute("DELETE", "/api/pro/repair-projects"), false);
+    assert.equal(isAllowedProxyRoute("GET", "/api/pro/organization/material-requests"), true);
+    assert.equal(
+      isAllowedProxyRoute("GET", "/api/pro/organization/material-requests/new-count"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("GET", "/api/pro/organization/material-requests/mr-abc123"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute(
+        "POST",
+        "/api/pro/organization/material-requests/mr-abc123/reply",
+      ),
+      true,
+    );
     assert.equal(
       isAllowedProxyRoute("GET", "/api/pro/organization/partner-products/access"),
       true,

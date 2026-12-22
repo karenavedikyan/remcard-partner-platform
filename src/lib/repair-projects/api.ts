@@ -43,6 +43,7 @@ import type {
 import type { PublicMaterialReplyBody } from "@/lib/repair-projects/material-reply-logic";
 import type {
   MaterialRequestScreenResponse,
+  MaterialRequestSellersResponse,
   PostMaterialRequestSendResponse,
   PostPublicMaterialReplyResponse,
   PublicMaterialRequestResponse,
@@ -1082,6 +1083,14 @@ export async function fetchRepairProjectMaterialRequest(
   );
 }
 
+export async function fetchRepairProjectMaterialRequestSellers(
+  projectId: string,
+): Promise<MaterialRequestSellersResponse> {
+  return remcardFetch(
+    `/api/pro/repair-projects/${encodeURIComponent(projectId)}/material-request/sellers`,
+  );
+}
+
 export type PatchMaterialRequestBody = {
   fulfillment?: "delivery" | "pickup";
   needDate?: string | null;
@@ -1104,10 +1113,11 @@ export async function patchRepairProjectMaterialRequest(
 export async function postRepairProjectMaterialRequestSend(
   projectId: string,
   stageId: string,
+  body?: { sellerIds?: string[] },
 ): Promise<PostMaterialRequestSendResponse> {
   return remcardFetch<PostMaterialRequestSendResponse>(
     `${stageBasePath(projectId, stageId)}/material-request/send`,
-    { method: "POST", body: {} },
+    { method: "POST", body: body ?? {} },
   );
 }
 

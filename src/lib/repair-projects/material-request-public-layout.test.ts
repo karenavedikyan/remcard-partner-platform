@@ -9,7 +9,7 @@ const CSS_PATH = join(
 );
 const VIEW_PATH = join(
   process.cwd(),
-  "src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx",
+  "src/components/repair-projects/purchases/MaterialRequestReplyForm.tsx",
 );
 
 describe("material request public page layout CSS", () => {
@@ -21,6 +21,26 @@ describe("material request public page layout CSS", () => {
     expect(css).not.toMatch(
       /\.rt-mr-row\{[^}]*grid-template-columns:minmax\(0,1\.4fr\) repeat\(3,minmax\(0,1fr\)\)/,
     );
+  });
+
+  it("scopes kp tokens and container queries on public sheet and reply form", () => {
+    expect(css).toMatch(/\.rt-mr-sheet\.panel\.stack\{[^}]*--kp-ink:var\(--ink\)/);
+    expect(css).toMatch(/\.rt-mr-sheet \.rt-kp-logo:not\(\.is-file\)\{background:var\(--kp-ink\);color:var\(--surface\)/);
+    expect(css).not.toMatch(/\.rt-worker-public[^{]*\{[^}]*--ink:var\(--text\)/);
+    expect(css).toMatch(/container-name:rt-mr-sheet-host/);
+    expect(css).toMatch(/@container rt-mr-form-host \(max-width:640px\)\{\.rt-mr-fields\{grid-template-columns:minmax\(0,1fr\)\}/);
+  });
+
+  it("keeps public sheet qty on one line and page title number tied to №", () => {
+    expect(css).toMatch(
+      /\.rt-mr-sheet \.rt-req-table tr:not\(\.rt-req-group\) td:last-child\{[^}]*white-space:nowrap/,
+    );
+    const viewPath = join(
+      process.cwd(),
+      "src/components/repair-projects/purchases/RepairProjectMaterialRequestPublicView.tsx",
+    );
+    const view = readFileSync(viewPath, "utf8");
+    expect(view).toMatch(/Заявка на материалы №\{"\\u00a0"\}/);
   });
 
   it("aligns specialist sheet to start and tightens definition list pairs", () => {

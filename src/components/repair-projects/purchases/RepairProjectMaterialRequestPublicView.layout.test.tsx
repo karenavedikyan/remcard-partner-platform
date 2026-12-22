@@ -53,6 +53,12 @@ describe("RepairProjectMaterialRequestPublicView layout markup", () => {
     expect(sheet.querySelector(".rt-mr-dl dt")?.textContent).toBe("Специалист");
   });
 
+  it("ties page title number to № with a non-breaking space", async () => {
+    render(<RepairProjectMaterialRequestPublicView token="layout-test" />);
+    const h1 = await screen.findByRole("heading", { level: 1 });
+    expect(h1.textContent).toBe(`Заявка на материалы №\u00a0${snapshot.sheet.number}`);
+  });
+
   it("shows sender brand in the sheet header", async () => {
     render(<RepairProjectMaterialRequestPublicView token="layout-test" />);
     const sheet = await screen.findByTestId("rt-mr-sheet");

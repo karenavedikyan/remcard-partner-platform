@@ -108,6 +108,18 @@ export type MaterialRequestSender = {
   logoUrl: string | null;
 };
 
+export type MaterialRequestSellerOption = {
+  id: string;
+  name: string;
+  city: string | null;
+  about: string | null;
+  logoUrl: string | null;
+};
+
+export type MaterialRequestSellersResponse = {
+  sellers: MaterialRequestSellerOption[];
+};
+
 export type MaterialRequestPublicSheetPosition = {
   key: string;
   group: string;

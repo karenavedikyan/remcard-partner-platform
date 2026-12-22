@@ -6,6 +6,8 @@ import { useCabinetPresentation } from "@/components/layout/CabinetPresentationC
 import { isPartnerAssistantContext } from "@/lib/business-clients/assistant";
 import { shouldPreferBusinessWorkplaceDispatch } from "@/lib/cabinet-presentation/resolve";
 import type { OwnerClientsAccessMode } from "@/components/clients/OwnerClientsModeContext";
+import { useOwnerClientsBusinessPartnerType } from "@/components/clients/OwnerClientsModeContext";
+import { StoreClientsDeskWorkspace } from "@/components/clients/direction/StoreClientsDeskWorkspace";
 import { AgentClientsList } from "@/components/agent-r03/AgentClientsList";
 import type { ClientsParityDirection } from "@/lib/clients-parity/types";
 import { ClientsDirectionTabs } from "./ClientsDirectionTabs";
@@ -147,10 +149,14 @@ function ClientsDirectionTabbedPane({
 export function ClientsDirectionWorkspace({ accessMode }: Props) {
   const searchParams = useSearchParams();
   const presentation = useCabinetPresentation();
+  const businessPartnerType = useOwnerClientsBusinessPartnerType();
   const receivingReturn = searchParams?.get("direction") === "receiving";
   const initialAppealId = receivingReturn ? searchParams?.get("appealId")?.trim() || null : null;
   const initialPartnerId =
     searchParams?.get("direction") === "at-partners" ? searchParams?.get("partnerId")?.trim() || null : null;
+
+  const storeDesk =
+    accessMode === "business" && businessPartnerType === "STORE";
 
   // Employees and assistants get the same pair of directions as an owner, but the «у партнёров» one only
   // when the server confirms access (`referred-appeals` 200). A denial hides it silently.
@@ -164,6 +170,17 @@ export function ClientsDirectionWorkspace({ accessMode }: Props) {
       })) ||
     (accessMode === "specialist" && isPartnerAssistantContext(presentation?.proContext));
   if (employeePane && (accessMode === "business" || accessMode === "specialist")) {
+    if (storeDesk && accessMode === "business") {
+      return (
+        <StoreClientsDeskWorkspace
+          key="business:store:employee"
+          accessMode={accessMode}
+          atPartnersMode="probe"
+          initialAppealId={initialAppealId}
+          initialPartnerId={initialPartnerId}
+        />
+      );
+    }
     return (
       <ClientsDirectionTabbedPane
         key={`${accessMode}:employee`}
@@ -189,6 +206,17 @@ export function ClientsDirectionWorkspace({ accessMode }: Props) {
 
   if (!atPartnersTabEnabled(accessMode)) {
     return <AgentClientsList accessMode={accessMode} />;
+  }
+
+  if (storeDesk) {
+    return (
+      <StoreClientsDeskWorkspace
+        key="business:store"
+        accessMode={accessMode}
+        initialAppealId={initialAppealId}
+        initialPartnerId={initialPartnerId}
+      />
+    );
   }
 
   return (
