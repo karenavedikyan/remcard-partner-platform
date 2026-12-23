@@ -157,3 +157,34 @@
   color: var(--muted);
   font-weight: 400;
 }
+
+.messageLog {
+  display: grid;
+  gap: var(--s3, 12px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.messageLog li {
+  padding: var(--s3, 12px);
+  border-radius: var(--radius-md, 10px);
+  border: 1px solid var(--line);
+  background: var(--soft);
+}
+
+.messageMine {
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--line));
+}
+
+.messageClient {
+  border-color: var(--line);
+}
+
+.messageLog p {
+  margin: 0 0 4px;
+}
+
+.messageLog small {
+  color: var(--muted);
+}

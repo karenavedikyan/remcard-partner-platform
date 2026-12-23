@@ -155,8 +155,10 @@ export function ClientsDirectionWorkspace({ accessMode }: Props) {
   const initialPartnerId =
     searchParams?.get("direction") === "at-partners" ? searchParams?.get("partnerId")?.trim() || null : null;
 
-  const storeDesk =
-    accessMode === "business" && businessPartnerType === "STORE";
+  const leadClientsDesk =
+    accessMode === "business" &&
+    (businessPartnerType === "STORE" || businessPartnerType === "COMPANY");
+  const initialSiteLeadId = searchParams?.get("lead")?.trim() || null;
 
   // Employees and assistants get the same pair of directions as an owner, but the «у партнёров» one only
   // when the server confirms access (`referred-appeals` 200). A denial hides it silently.
@@ -170,14 +172,16 @@ export function ClientsDirectionWorkspace({ accessMode }: Props) {
       })) ||
     (accessMode === "specialist" && isPartnerAssistantContext(presentation?.proContext));
   if (employeePane && (accessMode === "business" || accessMode === "specialist")) {
-    if (storeDesk && accessMode === "business") {
+    if (leadClientsDesk && accessMode === "business") {
       return (
         <StoreClientsDeskWorkspace
-          key="business:store:employee"
+          key={`business:${businessPartnerType ?? "lead"}:employee`}
           accessMode={accessMode}
           atPartnersMode="probe"
           initialAppealId={initialAppealId}
           initialPartnerId={initialPartnerId}
+          includeMaterialRequests={businessPartnerType === "STORE"}
+          initialSiteLeadId={initialSiteLeadId}
         />
       );
     }
@@ -208,13 +212,15 @@ export function ClientsDirectionWorkspace({ accessMode }: Props) {
     return <AgentClientsList accessMode={accessMode} />;
   }
 
-  if (storeDesk) {
+  if (leadClientsDesk) {
     return (
       <StoreClientsDeskWorkspace
-        key="business:store"
+        key={`business:${businessPartnerType ?? "lead"}`}
         accessMode={accessMode}
         initialAppealId={initialAppealId}
         initialPartnerId={initialPartnerId}
+        includeMaterialRequests={businessPartnerType === "STORE"}
+        initialSiteLeadId={initialSiteLeadId}
       />
     );
   }

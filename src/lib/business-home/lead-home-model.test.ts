@@ -16,6 +16,7 @@ describe("buildLeadHomeSections", () => {
         appeals: [],
         appealsListComplete: true,
         materialRequestsNewCount: null,
+        siteClientLeadsNewCount: null,
       },
     });
     expect(tiles.map((t) => t.key)).toEqual(["clients", "goods", "wallet"]);
@@ -44,6 +45,7 @@ describe("buildLeadHomeSections", () => {
         ],
         appealsListComplete: true,
         materialRequestsNewCount: null,
+        siteClientLeadsNewCount: null,
       },
     });
     expect(tiles.map((t) => t.key)).toEqual(["routes", "clients", "goods", "wallet"]);
@@ -62,9 +64,27 @@ describe("buildLeadHomeSections", () => {
         appeals: [{ id: "a", stageId: RECEIVING_SYSTEM_STAGE.NEW } as never],
         appealsListComplete: false,
         materialRequestsNewCount: null,
+        siteClientLeadsNewCount: null,
       },
     });
     expect(tiles.find((t) => t.key === "clients")?.value).toBeUndefined();
+  });
+
+  it("company clients tile links to requests when there are new site leads", () => {
+    const { tiles } = buildLeadHomeSections({
+      partnerType: "COMPANY",
+      visibleNav: COMPANY_DESKTOP_NAV,
+      metricsPrimary: { state: "empty" },
+      tileMetrics: {
+        activeProjects: null,
+        catalogPositions: null,
+        appeals: [],
+        appealsListComplete: true,
+        materialRequestsNewCount: null,
+        siteClientLeadsNewCount: 1,
+      },
+    });
+    expect(tiles.find((t) => t.key === "clients")?.href).toBe("/clients?desk=requests");
   });
 
   it("store clients tile links to requests when there are new material requests", () => {
@@ -78,6 +98,7 @@ describe("buildLeadHomeSections", () => {
         appeals: [],
         appealsListComplete: true,
         materialRequestsNewCount: 2,
+        siteClientLeadsNewCount: null,
       },
     });
     expect(tiles.find((t) => t.key === "clients")?.href).toBe("/clients?desk=requests");
@@ -94,6 +115,7 @@ describe("buildLeadHomeSections", () => {
         appeals: [],
         appealsListComplete: true,
         materialRequestsNewCount: null,
+        siteClientLeadsNewCount: null,
       },
     });
     const goods = tiles.find((t) => t.key === "goods");
@@ -109,6 +131,7 @@ describe("buildLeadHomeSections", () => {
       appealsListComplete: true,
       activeProjects: null,
       materialRequestsNewCount: null as number | null,
+      siteClientLeadsNewCount: null as number | null,
     };
     const oneGoods = buildLeadHomeSections({
       ...base,

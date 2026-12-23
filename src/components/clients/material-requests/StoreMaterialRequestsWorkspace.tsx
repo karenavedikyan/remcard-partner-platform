@@ -32,6 +32,9 @@ import "@/components/repair-projects/repair-projects.global.css";
 type Props = {
   onCountsChange?: (newCount: number) => void;
   onListEmptyChange?: (empty: boolean) => void;
+  /** When set from a combined requests list, render only this detail. */
+  detailOnlyId?: string | null;
+  onDetailClose?: () => void;
 };
 
 function draftsFromSheet(positions: { key: string }[]): PublicReplyLineDraft[] {
@@ -60,12 +63,17 @@ function draftsFromReply(
   });
 }
 
-export function StoreMaterialRequestsWorkspace({ onCountsChange, onListEmptyChange }: Props) {
+export function StoreMaterialRequestsWorkspace({
+  onCountsChange,
+  onListEmptyChange,
+  detailOnlyId = null,
+  onDetailClose,
+}: Props) {
   const [listState, setListState] = useState<
     "loading" | "ready" | "error" | "forbidden"
   >("loading");
   const [items, setItems] = useState<OrganizationMaterialRequestListItem[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(detailOnlyId);
   const [detailBusy, setDetailBusy] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [sellerName, setSellerName] = useState("");
@@ -82,7 +90,13 @@ export function StoreMaterialRequestsWorkspace({ onCountsChange, onListEmptyChan
     ReturnType<typeof fetchOrganizationMaterialRequest>
   > | null>(null);
 
-  useReportClientsSubview("incoming", Boolean(selectedId));
+  useEffect(() => {
+    if (detailOnlyId) setSelectedId(detailOnlyId);
+  }, [detailOnlyId]);
+
+  const activeDetailId = selectedId ?? detailOnlyId;
+
+  useReportClientsSubview("incoming", Boolean(activeDetailId));
 
   const reloadList = useCallback(async () => {
     setListState("loading");
@@ -91,7 +105,9 @@ export function StoreMaterialRequestsWorkspace({ onCountsChange, onListEmptyChan
       setItems(res.items);
       onCountsChange?.(res.newCount);
       setListState("ready");
-      onListEmptyChange?.(res.items.length === 0);
+      if (!detailOnlyId) {
+        onListEmptyChange?.(res.items.length === 0);
+      }
     } catch (caught) {
       if (caught instanceof RemcardApiError && caught.status === 403) {
         setListState("forbidden");
@@ -99,14 +115,14 @@ export function StoreMaterialRequestsWorkspace({ onCountsChange, onListEmptyChan
       }
       setListState("error");
     }
-  }, [onCountsChange, onListEmptyChange]);
+  }, [detailOnlyId, onCountsChange, onListEmptyChange]);
 
   useEffect(() => {
     void reloadList();
   }, [reloadList]);
 
   useEffect(() => {
-    if (!selectedId) {
+    if (!activeDetailId) {
       setDetail(null);
       return;
     }
@@ -119,7 +135,7 @@ export function StoreMaterialRequestsWorkspace({ onCountsChange, onListEmptyChan
     void (async () => {
       try {
         const [detailRes, org] = await Promise.all([
-          fetchOrganizationMaterialRequest(selectedId),
+          fetchOrganizationMaterialRequest(activeDetailId),
           remcardFetch<{ organization?: { name?: string } }>("/api/pro/organization").catch(
             () => ({ organization: undefined }),
           ),
@@ -161,14 +177,17 @@ export function StoreMaterialRequestsWorkspace({ onCountsChange, onListEmptyChan
     return () => {
       cancelled = true;
     };
-  }, [selectedId]);
+  }, [activeDetailId]);
 
   const openDetail = (id: string) => setSelectedId(id);
-  const closeDetail = () => setSelectedId(null);
+  const closeDetail = () => {
+    setSelectedId(null);
+    onDetailClose?.();
+  };
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!detail || !selectedId) return;
+    if (!detail || !activeDetailId) return;
     const item = detail.item;
     setSubmitBusy(true);
     setSubmitError(null);
@@ -184,8 +203,8 @@ export function StoreMaterialRequestsWorkspace({ onCountsChange, onListEmptyChan
         note,
         fulfillment: item.sheet.fulfillment,
       });
-      await postOrganizationMaterialRequestReply(selectedId, body);
-      const refreshed = await fetchOrganizationMaterialRequest(selectedId);
+      await postOrganizationMaterialRequestReply(activeDetailId, body);
+      const refreshed = await fetchOrganizationMaterialRequest(activeDetailId);
       setDetail(refreshed);
       setEditing(false);
       setDeclineMode(false);
@@ -201,7 +220,7 @@ export function StoreMaterialRequestsWorkspace({ onCountsChange, onListEmptyChan
     }
   };
 
-  if (selectedId) {
+  if (activeDetailId) {
     const item = detail?.item;
     const sheet = item?.sheet;
     return (
