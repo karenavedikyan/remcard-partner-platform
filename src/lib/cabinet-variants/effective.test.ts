@@ -34,6 +34,23 @@ describe("resolveEffectiveCabinetVariantId", () => {
       }),
     ).toBe("c2");
   });
+
+  it("auto-resolves store m3 and company k2 when override is null", () => {
+    expect(
+      resolveEffectiveCabinetVariantId({
+        partnerType: "STORE",
+        specializations: ["windows"],
+        override: null,
+      }),
+    ).toBe("m3");
+    expect(
+      resolveEffectiveCabinetVariantId({
+        partnerType: "COMPANY",
+        specializations: ["climate"],
+        override: null,
+      }),
+    ).toBe("k2");
+  });
 });
 
 describe("normalizeCabinetVariantOverride", () => {

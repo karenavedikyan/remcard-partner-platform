@@ -2,6 +2,7 @@ import type { MasterNavItem } from "@/lib/master-nav/sections";
 import type { CabinetVariant } from "./types";
 import {
   cabinetVariantNavItem,
+  cabinetVariantNavMoreLeadKeys,
   type CabinetVariantNavKey,
 } from "./nav-keys";
 
@@ -56,12 +57,19 @@ export function cabinetVariantNavModel(variant: CabinetVariant): CabinetVariantN
   const pinKeys = variant.pins as readonly CabinetVariantNavKey[];
   const moreKeys = variant.more as readonly CabinetVariantNavKey[];
 
+  const navMoreLeadKeys =
+    variant.navMore === "lead"
+      ? cabinetVariantNavMoreLeadKeys(variant)
+      : navMoreKey
+        ? [navMoreKey]
+        : [];
+
   const desktopKeys = dedupeKeys([
     ...mobileBottomKeys,
-    ...(navMoreKey ? [navMoreKey] : []),
+    ...navMoreLeadKeys,
     ...pinKeys,
     ...moreKeys,
-    "profile",
+    ...(navMoreLeadKeys.includes("profile") ? [] : (["profile"] as const)),
   ]);
 
   const desktop = dedupeByHref(
