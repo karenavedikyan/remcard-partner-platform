@@ -23,7 +23,8 @@ import {
   syncProfileWizardSavedData,
   primeProfileWizardLogo,
   focusProfileWizardLogo,
-} from "./profile-wizard.js?v=ph5";
+} from "./profile-wizard.js?v=ph6";
+import { renderStaffList, staffRightAllowed, applyRightRules, hideMoney } from "./staff-rights.js?v=sr1";
 import {
   ensureCabinetPreviewDrafts,
   enterCabinetPreviewDrafts,
@@ -61,7 +62,7 @@ import { cabSpecOf, cabSetSpec, cabParamId, cabInfo, cabNav, cabSpecControl, cab
 import { renderCareSection, careHomeTeaser, hydrateCareServices } from "./care-services.js?v=care2";
 import { renderProcurementSection, procurementHomeTeaser, hydrateProcurement } from "./procurement.js?v=proc5";
 import { renderProductCatalog, hydrateProductCatalog, productCatalogNewOrders, productCatalogPositions, productCatalogRequestOpen, productCatalogCloseRequest, productCatalogTakeRequests, renderCatalogRequests } from "./product-catalog.js?v=sa19";
-import { renderRoutes, hydrateRoutes, routesHomeToday, routesHome, routesHomeHello, routesHomeDay, routesClientBlock, primeRoutesView, renderDoorRates, setRoutesOwnOnly, routesHubTargets, routesHubStage, routesHubAdd, routesHubStageInfo, routesHubWizard, routesHubWizardNew, routesHubWizardOpen, routesBrandReturn, routesBrandReturnClear } from "./routes.js?v=rt78";
+import { renderRoutes, hydrateRoutes, routesHomeToday, routesHome, routesHomeHello, routesHomeDay, routesClientBlock, primeRoutesView, renderDoorRates, setRoutesOwnOnly, routesHubTargets, routesHubStage, routesHubAdd, routesHubStageInfo, routesHubWizard, routesHubWizardNew, routesHubWizardOpen, routesBrandReturn, routesBrandReturnClear, setRoutesStaffRights } from "./routes.js?v=rt79";
 import { renderCalcHub, hydrateCalcHub, primeCalcHub, renderCalcJournal, calcJournalCount, calcHubPicks } from "./calc-hub.js?v=ch25";
 import { LEAD_NAV_MAIN, LEAD_NAV_MORE, plural as ldPlural, deskTab, setDeskTab, leadHomeHtml, leadClientsHtml, hydrateLeadDesk, calcPickerHtml } from "./lead-desk.js?v=ld3";
 const routesRoleOn = () => ["specialist", "company"].includes(i.role);
@@ -128,8 +129,17 @@ const leadCab = () => { const c = leadRole() ? cabNow() : null; return c && c.li
    «Заказы» (расчёты и КП по номенклатуре) — у кабинета без «Проектов»: у компании с услугами ремонта расчёты уходят в проект. */
 const leadDesk = () => leadRole() && i.screen === "cabinet" && !cabNow();
 const leadDeskOrders = () => !routesRoleOn();
+/* Сотрудник с правом «Заказы» или «Заявки»: те же вкладки «Клиентов», что у партнёра, только разрешённые. */
+const empEmployer = () => employeeEmployerRole() || Y;
+const empDesk = () => k() && J() && i.screen === "cabinet" && (i.permissions.has("orders") || (i.permissions.has("requests") && empEmployer() !== "specialist"));
 const leadCalcPicker = (accent) => calcPickerHtml({ icon: D, calcs: calcHubPicks(careConfig().key, calcHubDefaults()), accent, tid: accent ? "pc-calc" : "ld-calc" });
-const leadDeskTab = () => { const t = deskTab(careConfig().key); return t === "orders" && !leadDeskOrders() ? "" : t; };
+const leadDeskTab = () => {
+  const t = deskTab(careConfig().key);
+  if (!k()) return t === "orders" && !leadDeskOrders() ? "" : t;
+  const own = [i.permissions.has("orders") ? "orders" : "", i.permissions.has("requests") ? "requests" : ""].filter(Boolean);
+  if (own.includes(t)) return t;
+  return i.permissions.has("clients") ? "" : own[0] || "";
+};
 function leadDeskOpen(tab, top) {
   const cfg = clientAppealsConfig(), key = careConfig().key;
   if (i.page !== "clients" || !clientAppealsOnList(cfg)) resetClientAppealsNav(cfg);
@@ -146,16 +156,17 @@ function leadClients() {
   const active = tab || (clientsDirection(cfg) === "at-partners" ? "partners" : "appeals");
   const items = [
     { id: "appeals", label: "Обращения" },
-    leadDeskOrders() ? { id: "orders", label: "Заказы" } : null,
-    { id: "requests", label: "Заявки", count: fresh },
-    clientsDirectionsOn(cfg) ? { id: "partners", label: "У партнёров" } : null,
-  ].filter(Boolean);
-  const body = tab === "orders" ? renderCalcJournal(key, { empty: emptyStateActive("calc") || empty })
+    (k() ? i.permissions.has("orders") : leadDeskOrders()) ? { id: "orders", label: "Заказы" } : null,
+    !k() || (i.permissions.has("requests") && empEmployer() !== "specialist") ? { id: "requests", label: "Заявки", count: fresh } : null,
+    clientsDirectionsOn(cfg) && (!k() || i.permissions.has("clients")) ? { id: "partners", label: "У партнёров" } : null,
+  ].filter((x) => x && (x.id !== "appeals" || !k() || i.permissions.has("clients")));
+  const journal = () => { const h = renderCalcJournal(key, { empty: emptyStateActive("calc") || empty }); return k() && !i.permissions.has("quotes") ? hideMoney(h) : h; };
+  const body = tab === "orders" ? journal()
     : tab === "requests" ? renderCatalogRequests({ ...careConfig(), empty: emptyStateActive("goods") })
     : renderClientAppeals(cfg);
   return leadClientsHtml({ icon: D, items, active, body, calcs: calcHubPicks(key, calcHubDefaults()), list: !(tab === "requests" && productCatalogRequestOpen(key)) });
 }
-const leadClientsOwnTitle = () => i.page === "clients" && leadDesk() && (!!leadDeskTab() || clientAppealsOnList(clientAppealsConfig()));
+const leadClientsOwnTitle = () => i.page === "clients" && (leadDesk() || empDesk()) && (!!leadDeskTab() || clientAppealsOnList(clientAppealsConfig()));
 /* Плитки главной: цифры берутся из самих разделов. */
 function leadHomeTiles() {
   const keys = Te(), key = careConfig().key, cfg = clientAppealsConfig();
@@ -1882,6 +1893,7 @@ function xt(e) {
         }) + f;
     }
     if (p === "team" && qe()) f += employeeInvitationsPanel();
+    if (p === "team" && ["company", "store"].includes(o())) f = renderStaffList({ get: () => i.permissions, employer: o, refresh: R }) + f;
     return `<div class="profile-guide production-profile" data-profile-tab="${p}"><nav class="production-profile-nav" aria-label="Разделы профиля"><div role="tablist">${u()
       .map(
         ([w, L]) =>
@@ -2180,6 +2192,11 @@ var z = document.querySelector("#app"),
   },
   ht = {
     clients: "Клиенты и сертификаты",
+    requests: "Заявки",
+    orders: "Заказы",
+    quotes: "Цены и КП",
+    projects: "Создавать проекты",
+    projectsAll: "Все проекты компании",
     scan: "Сканирование",
     sale: "Продажа и начисление",
     own: "Свои операции",
@@ -2199,6 +2216,9 @@ var z = document.querySelector("#app"),
       name: "Управляющий магазина",
       keys: [
         "clients",
+        "requests",
+        "orders",
+        "quotes",
         "scan",
         "sale",
         "own",
@@ -2622,6 +2642,7 @@ function Te() {
     (["clients", "scan", "sale", "terms"].some((a) => e.has(a)) &&
       t.push("partners"),
       e.has("clients") && t.push("clients", "recommendations"),
+      !e.has("clients") && empDesk() && t.push("clients"),
       (O("scan") || O("sale")) && t.push("scanner"),
       e.has("own") && t.push("history"),
       ["ledger", "cash", "transfer"].some((a) => e.has(a)) &&
@@ -4397,7 +4418,7 @@ function La() {
       i.page = "home";
       return legacyLa();
     }
-    if (i.page === "clients" && leadDesk()) return leadClients();
+    if (i.page === "clients" && (leadDesk() || empDesk())) return leadClients();
     if (cabClients()) return renderCabClients({ ...cabConfig(cabClients()), appeals: () => renderClientAppeals(clientAppealsConfig()), onList: clientAppealsOnList(clientAppealsConfig()) });
     return renderClientAppeals(clientAppealsConfig());
   }
@@ -4421,7 +4442,9 @@ function La() {
     }
     if (cabOverlay()) return renderCabList(cabConfig(cabOverlay()));
     if (doorMaster()) return renderOrders({ ...ordersConfig(), empty: emptyStateActive("routes") });
-    return renderRoutes({ ...careConfig(), empty: emptyStateActive("routes"), install: ordersActive() });
+    if (k()) setRoutesStaffRights(careConfig().key, { create: i.permissions.has("projects"), all: i.permissions.has("projectsAll") });
+    const projectsHtml = renderRoutes({ ...careConfig(), empty: emptyStateActive("routes"), install: ordersActive() });
+    return k() && !i.permissions.has("quotes") ? hideMoney(projectsHtml) : projectsHtml;
   }
   if (
     i.screen === "cabinet" &&
@@ -4708,7 +4731,7 @@ function clientAppealsConfig() {
     key: `${i.role}:${i.role === "employee" ? employeeEmployerRole() || Y : "self"}`,
     role: i.role,
     icon: D,
-    deskTabs: leadDesk(),
+    deskTabs: leadDesk() || empDesk(),
     routesBlock: (clientName) => (routesRoleOn() && !emptyStateActive("routes") ? routesClientBlock(careConfig(), clientName) : ""),
     readOnly: k() && !O("clients"),
     employeeAssignedScope: () => (k() ? i.scope : "all"),
@@ -4847,6 +4870,7 @@ function Ea() {
     )}</select></label><label class="field">Назначенная область<select data-control="scope" data-testid="assigned-scope">${e.map(([t, a]) => `<option value="${t}" ${i.scope === t ? "selected" : ""}>${a}</option>`).join("")}</select></label></div><div class="review-perms"><h3>Права независимы от названия должности</h3><div class="permissions" style="margin-top:16px">${Object.entries(
     ht,
   )
+    .filter(([t]) => staffRightAllowed(employeeEmployerRole() || Y, t))
     .map(
       ([t, a]) =>
         `<label class="check"><input type="checkbox" data-permission="${t}" data-testid="permission-${t}" ${i.permissions.has(t) ? "checked" : ""}>${a}</label>`,
@@ -5278,7 +5302,7 @@ function R() {
     }),
     hydrateCalcHub(calcHubConfig()),
     hydrateLeadDesk({
-      tab: (id) => leadDesk() && leadDeskOpen(id, i.page !== "clients"),
+      tab: (id) => (leadDesk() || empDesk()) && leadDeskOpen(id, i.page !== "clients"),
       calc: (id) => { primeCalcHub(careConfig().key, { calc: id, tab: "calc" }); i.page = "calc"; i.screen = "cabinet"; i.notice = ""; T(); },
     }),
     hydrateRoutes({
@@ -5796,13 +5820,7 @@ document.addEventListener("change", (e) => {
     a &&
       ((i.role = "employee"),
       (i.invite = "valid"),
-      e.target.checked ? i.permissions.add(a) : i.permissions.delete(a),
-      e.target.checked &&
-        ["cash", "transfer"].includes(a) &&
-        i.permissions.add("ledger"),
-      a === "ledger" &&
-        !e.target.checked &&
-        (i.permissions.delete("cash"), i.permissions.delete("transfer")),
+      applyRightRules(i.permissions, a, e.target.checked),
       (i.notice = ""),
       R()));
 });
