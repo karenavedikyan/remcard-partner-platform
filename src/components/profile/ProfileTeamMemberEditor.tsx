@@ -18,6 +18,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/FormField";
 import { ProfileTeamPermissionMatrix } from "./ProfileTeamPermissionMatrix";
+import type { StaffRightsEmployer } from "@/lib/prof-i-staff-rights";
 import { TeamBonusIllustration } from "./TeamBonusIllustration";
 import formStyles from "./ProfileEditor.module.css";
 import styles from "./ProfileTeamPermissions.module.css";
@@ -25,13 +26,20 @@ import styles from "./ProfileTeamPermissions.module.css";
 type Props = {
   member: TeamMemberRow;
   overview: EmployeesOverviewResponse;
+  staffRightsEmployer?: StaffRightsEmployer;
   onClose: () => void;
   onSaved: (successMessage: string, removedUserId?: string) => void;
 };
 
 const STEP_LABELS = ["Должность и права", "Подразделения", "Проверка"] as const;
 
-export function ProfileTeamMemberEditor({ member, overview, onClose, onSaved }: Props) {
+export function ProfileTeamMemberEditor({
+  member,
+  overview,
+  staffRightsEmployer = "company",
+  onClose,
+  onSaved,
+}: Props) {
   const isOrgOwner = overview.viewer.isOrgOwner;
   const manageable = useMemo(
     () => manageableBranchAccess(overview, member),
@@ -251,6 +259,7 @@ export function ProfileTeamMemberEditor({ member, overview, onClose, onSaved }: 
           <div className={styles.wizardBody}>
             <ProfileTeamPermissionMatrix
               value={scopeFlags}
+              employer={staffRightsEmployer}
               onChange={(next) => {
                 setDirty(true);
                 setPermissionsMixed(true);
@@ -310,6 +319,7 @@ export function ProfileTeamMemberEditor({ member, overview, onClose, onSaved }: 
           <div className={styles.editorGrid}>
             <ProfileTeamPermissionMatrix
               value={defaultPermissions}
+              employer={staffRightsEmployer}
               onChange={(next) => {
                 setDirty(true);
                 setDefaultPermissions(next);

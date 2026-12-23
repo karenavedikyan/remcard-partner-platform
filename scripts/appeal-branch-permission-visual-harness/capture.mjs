@@ -22,8 +22,8 @@ const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage();
 
 await page.goto(`${base}/?scene=matrix`, { waitUntil: "networkidle" });
-await page.waitForSelector('[data-testid="team-perm-appeal-branch"]');
-await page.locator('[data-testid="team-perm-appeal-branch"]').scrollIntoViewIfNeeded();
+await page.waitForSelector('[data-testid="staff-right-appeal-branch"]');
+await page.locator('[data-testid="staff-right-appeal-branch"]').scrollIntoViewIfNeeded();
 await shot(page, "perm-toggle", 390);
 await shot(page, "perm-toggle", 1280);
 

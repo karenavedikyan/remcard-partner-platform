@@ -16,6 +16,7 @@ import { effectiveActionIdsForBranch } from "@/lib/prof-i-member-permissions";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/FormField";
 import { ProfileTeamPermissionMatrix } from "./ProfileTeamPermissionMatrix";
+import type { StaffRightsEmployer } from "@/lib/prof-i-staff-rights";
 import { TeamBonusIllustration } from "./TeamBonusIllustration";
 import styles from "./ProfileTeamPermissions.module.css";
 import formStyles from "./ProfileEditor.module.css";
@@ -26,6 +27,7 @@ type Props = {
   overview: EmployeesOverviewResponse;
   initialScope?: InviteWizardScope;
   initialBranchId?: string;
+  staffRightsEmployer?: StaffRightsEmployer;
   onClose: () => void;
   onCreated: (url: string) => void;
 };
@@ -102,6 +104,7 @@ export function ProfileTeamInviteWizard({
   overview,
   initialScope,
   initialBranchId,
+  staffRightsEmployer = "company",
   onClose,
   onCreated,
 }: Props) {
@@ -314,6 +317,7 @@ export function ProfileTeamInviteWizard({
             </p>
             <ProfileTeamPermissionMatrix
               value={scopeFlags}
+              employer={staffRightsEmployer}
               onChange={(next) =>
                 patch({
                   branchPermissions: {
@@ -413,6 +417,7 @@ export function ProfileTeamInviteWizard({
         <div className={styles.editorGrid}>
           <ProfileTeamPermissionMatrix
             value={draft.defaultPermissions}
+            employer={staffRightsEmployer}
             onChange={(next) => patch({ defaultPermissions: next })}
           />
           <TeamBonusIllustration />

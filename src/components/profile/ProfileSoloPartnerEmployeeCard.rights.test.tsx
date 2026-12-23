@@ -40,12 +40,12 @@ describe("ProfileSoloPartnerEmployeeCard: persisted rights editing", () => {
     expect(screen.getByText(/Права ещё не заданы/)).toBeVisible();
     expect(screen.getByTestId("team-permission-matrix")).toBeVisible();
     const boxes = screen.getAllByRole("checkbox") as HTMLInputElement[];
-    expect(boxes.filter((b) => b.checked && b.dataset.testid !== "team-perm-own")).toHaveLength(0);
+    expect(boxes.filter((b) => b.checked && b.dataset.testid !== "staff-right-own")).toHaveLength(0);
   });
 
   it("saves the role together with the explicitly chosen rights through the existing employees route", async () => {
     const onChanged = await open(employee({ permissions: { canManageCertificates: false } }));
-    await userEvent.click(screen.getByTestId("team-perm-scan"));
+    await userEvent.click(screen.getByTestId("staff-right-scan"));
     await userEvent.click(screen.getByRole("button", { name: "Сохранить роль и права" }));
     await waitFor(() => expect(remcardFetch).toHaveBeenCalledTimes(1));
     const [path, init] = vi.mocked(remcardFetch).mock.calls[0] as [string, { method: string; body: Record<string, unknown> }];
@@ -58,16 +58,16 @@ describe("ProfileSoloPartnerEmployeeCard: persisted rights editing", () => {
 
   it("an explicitly saved false flag stays unchecked after reopening", async () => {
     await open(employee({ permissions: { canManageCertificates: false, canViewWallet: true } }));
-    expect(screen.getByTestId("team-perm-scan")).not.toBeChecked();
-    expect(screen.getByTestId("team-perm-ledger")).toBeChecked();
+    expect(screen.getByTestId("staff-right-scan")).not.toBeChecked();
+    expect(screen.getByTestId("staff-right-ledger")).toBeChecked();
   });
 
   it("saves and re-reads canChangeAppealBranch («Менять филиал у обращений»)", async () => {
     const onChanged = await open(
       employee({ permissions: { canChangeAppealBranch: false, canManageLeads: true } }),
     );
-    expect(screen.getByTestId("team-perm-appeal-branch")).not.toBeChecked();
-    await userEvent.click(screen.getByTestId("team-perm-appeal-branch"));
+    expect(screen.getByTestId("staff-right-appeal-branch")).not.toBeChecked();
+    await userEvent.click(screen.getByTestId("staff-right-appeal-branch"));
     await userEvent.click(screen.getByRole("button", { name: "Сохранить роль и права" }));
     await waitFor(() => expect(remcardFetch).toHaveBeenCalledTimes(1));
     const [, init] = vi.mocked(remcardFetch).mock.calls[0] as [

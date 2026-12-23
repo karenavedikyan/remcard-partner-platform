@@ -1,6 +1,6 @@
-/** Client mirror of navigator `prof-i-permissions.ts` (contract 2026-10-14.1). */
+/** Client mirror of navigator `prof-i-permissions.ts` (contract 2026-12-23.1). */
 
-export const PROF_I_PERMISSIONS_CONTRACT_VERSION = "2026-10-14.1";
+export const PROF_I_PERMISSIONS_CONTRACT_VERSION = "2026-12-23.1";
 
 export type ProfIActionId =
   | "clients"
@@ -13,7 +13,12 @@ export type ProfIActionId =
   | "transfer"
   | "catalog"
   | "terms"
-  | "team";
+  | "team"
+  | "projects"
+  | "projectsAll"
+  | "orders"
+  | "requests"
+  | "quotes";
 
 export type ProfIPermissionFlags = {
   canManageLeads: boolean;
@@ -28,6 +33,11 @@ export type ProfIPermissionFlags = {
   canManagePartnerships: boolean;
   canManageEmployees: boolean;
   canManageCrossRequests: boolean;
+  canCreateProjects: boolean;
+  canViewAllProjects: boolean;
+  canManageOrders: boolean;
+  canManageRequests: boolean;
+  canViewQuotes: boolean;
 };
 
 const ALL_FLAG_KEYS: (keyof ProfIPermissionFlags)[] = [
@@ -43,6 +53,11 @@ const ALL_FLAG_KEYS: (keyof ProfIPermissionFlags)[] = [
   "canManagePartnerships",
   "canManageEmployees",
   "canManageCrossRequests",
+  "canCreateProjects",
+  "canViewAllProjects",
+  "canManageOrders",
+  "canManageRequests",
+  "canViewQuotes",
 ];
 
 export const PROF_I_ACTION_TO_FLAG: Record<ProfIActionId, keyof ProfIPermissionFlags> = {
@@ -57,6 +72,11 @@ export const PROF_I_ACTION_TO_FLAG: Record<ProfIActionId, keyof ProfIPermissionF
   catalog: "canManageCatalog",
   terms: "canManagePartnerships",
   team: "canManageEmployees",
+  projects: "canCreateProjects",
+  projectsAll: "canViewAllProjects",
+  orders: "canManageOrders",
+  requests: "canManageRequests",
+  quotes: "canViewQuotes",
 };
 
 export const PROF_I_TEMPLATE_PRESETS: Record<
@@ -89,6 +109,11 @@ function emptyFlags(): ProfIPermissionFlags {
     canManagePartnerships: false,
     canManageEmployees: false,
     canManageCrossRequests: false,
+    canCreateProjects: false,
+    canViewAllProjects: false,
+    canManageOrders: false,
+    canManageRequests: false,
+    canViewQuotes: false,
   };
 }
 
@@ -125,8 +150,38 @@ export function permissionLabelsFromFlags(flags: ProfIPermissionFlags): string[]
     catalog: "Каталог",
     terms: "Условия партнёрств",
     team: "Управление командой",
+    projects: "Создавать проекты",
+    projectsAll: "Все проекты компании",
+    orders: "Заказы",
+    requests: "Заявки",
+    quotes: "Цены и КП",
   };
   return actionIdsFromFlags(flags).map((id) => labels[id]);
+}
+
+export function permissionKeysPresentInJson(raw: unknown): Set<keyof ProfIPermissionFlags> {
+  const keys = new Set<keyof ProfIPermissionFlags>();
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return keys;
+  const obj = raw as Record<string, unknown>;
+  for (const key of ALL_FLAG_KEYS) {
+    if (typeof obj[key] === "boolean") keys.add(key);
+  }
+  return keys;
+}
+
+export function applyClientPermissionPayload(
+  existing: ProfIPermissionFlags,
+  raw: unknown,
+): ProfIPermissionFlags | null {
+  if (raw == null || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const present = permissionKeysPresentInJson(raw);
+  if (present.size === 0) return null;
+  const normalized = normalizePermissionFlags(raw as Partial<ProfIPermissionFlags>);
+  const out = normalizePermissionFlags(existing);
+  for (const key of ALL_FLAG_KEYS) {
+    if (present.has(key)) out[key] = normalized[key];
+  }
+  return normalizePermissionFlags(out);
 }
 
 export function normalizePermissionFlags(

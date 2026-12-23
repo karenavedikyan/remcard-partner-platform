@@ -48,8 +48,8 @@ describe("ProfileTeamMemberEditor: member without a Branch shows the PERSISTED r
         onSaved={() => {}}
       />,
     );
-    expect(screen.getByTestId("team-perm-ledger")).toBeChecked();
-    expect(screen.getByTestId("team-perm-scan")).not.toBeChecked();
+    expect(screen.getByTestId("staff-right-ledger")).toBeChecked();
+    expect(screen.getByTestId("staff-right-scan")).not.toBeChecked();
   });
 
   it("never-saved member (permissions null) shows no certificate or wallet grant", () => {
@@ -61,7 +61,7 @@ describe("ProfileTeamMemberEditor: member without a Branch shows the PERSISTED r
         onSaved={() => {}}
       />,
     );
-    expect(screen.getByTestId("team-perm-ledger")).not.toBeChecked();
-    expect(screen.getByTestId("team-perm-scan")).not.toBeChecked();
+    expect(screen.getByTestId("staff-right-ledger")).not.toBeChecked();
+    expect(screen.getByTestId("staff-right-scan")).not.toBeChecked();
   });
 });

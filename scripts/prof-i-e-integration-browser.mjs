@@ -322,10 +322,10 @@ async function ownerInviteWizard(page) {
   await page.getByTestId("team-open-invite-wizard").click();
   await page.getByLabel(/Должность в вашей организации/i).fill("Старший визуализатор");
   for (const id of ["clients", "sale", "own", "ledger", "cash", "transfer", "catalog", "terms", "team"]) {
-    const box = page.getByTestId(`team-perm-${id}`);
+    const box = page.getByTestId(`staff-right-${id}`);
     if (await box.isChecked().catch(() => false)) await box.uncheck();
   }
-  await page.getByTestId("team-perm-scan").check();
+  await page.getByTestId("staff-right-scan").check();
   await page.getByTestId("team-wizard-next").click();
   await page.getByTestId(`team-invite-branch-${fixturesPublic.branchAId}`).check();
   await page.getByTestId("team-wizard-next").click();
