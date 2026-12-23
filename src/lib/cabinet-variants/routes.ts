@@ -3,5 +3,5 @@ export const PARTNER_STAGE_ORDERS_HREF = "/orders";
 
 export const PARTNER_STAGE_ORDERS_NEW_HREF = "/orders/new";
 
-/** Incoming leads / заявки (wave A). */
-export const PARTNER_LEADS_HREF = "/leads";
+/** Incoming leads / заявки — вкладка «Заявки» в разделе клиентов. */
+export const PARTNER_LEADS_HREF = "/clients?desk=requests";

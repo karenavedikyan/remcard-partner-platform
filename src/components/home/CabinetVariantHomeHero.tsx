@@ -15,7 +15,7 @@ type Props = {
 
 function MainActionIcon({ name }: { name: string }) {
   if (name === "calculator") {
-    const Icon = NAV_ICONS.route;
+    const Icon = NAV_ICONS.calculator;
     return <Icon width={20} height={20} />;
   }
   return (

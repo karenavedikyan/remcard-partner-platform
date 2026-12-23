@@ -49,4 +49,5 @@ export type { CabinetVariantNavKey, CabinetVariantNavItem } from "./nav-keys";
 export {
   cabinetVariantMainActionHref,
   cabinetVariantNavItem,
+  cabinetVariantLinkHrefs,
 } from "./nav-keys";
