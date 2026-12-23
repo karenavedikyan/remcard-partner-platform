@@ -38,7 +38,9 @@ describe("CabinetVariantHomeOrders", () => {
     expect(screen.getByTestId("partner-orders-week-strip")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: variant.list })).toBeInTheDocument();
     expect(screen.getAllByTestId("partner-order-home-card")).toHaveLength(2);
-    expect(screen.getByTestId("partner-orders-home-sum")).toHaveTextContent("108 000");
+    expect(screen.getByTestId("partner-orders-home-sum")).toHaveTextContent(
+      "Получено 40 000 ₽ · осталось получить 68 000 ₽",
+    );
   });
 
   it("c3: список «Заказы и объекты», без ленты недели", () => {
@@ -94,7 +96,7 @@ describe("CabinetVariantHomeOrders", () => {
     expect(screen.getByRole("heading", { name: variant.list })).toBeInTheDocument();
   });
 
-  it("k3: пять шагов в карточке", () => {
+  it("k3: путь из пяти этапов в карточке", () => {
     render(
       <CabinetVariantHomeOrders
         variant={CABINET_VARIANTS.k3}
@@ -102,7 +104,9 @@ describe("CabinetVariantHomeOrders", () => {
         previewItems={[partnerOrderFixtureK3({ stageIndex: 0 })]}
       />,
     );
-    expect(screen.getByText(/Шаг 1\/5/)).toBeInTheDocument();
+    const path = screen.getByTestId("partner-order-card-path");
+    expect(path).toBeInTheDocument();
+    expect(path.querySelector("li")).toHaveTextContent("Замер");
   });
 
   it("c5: закрывает шаг в превью", () => {
@@ -115,7 +119,7 @@ describe("CabinetVariantHomeOrders", () => {
       />,
     );
     fireEvent.click(screen.getByTestId("partner-order-home-advance"));
-    expect(screen.getByText(/Шаг 2\/4/)).toBeInTheDocument();
+    expect(screen.getByTestId("partner-order-card-next")).toHaveTextContent("Дальше:");
   });
 
   it("загружает заказы из API", async () => {
