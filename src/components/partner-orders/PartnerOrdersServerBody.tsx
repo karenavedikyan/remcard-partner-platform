@@ -4,10 +4,8 @@ import {
   PartnerOrdersWorkspace,
   type PartnerOrdersScreen,
 } from "@/components/partner-orders/PartnerOrdersWorkspace";
-import { resolvePartnerOrdersCabinetVariant } from "@/lib/partner-orders/resolve-variant";
-import { isPartnerOrderVariantId } from "@/lib/partner-orders/types";
-import { fetchRemcardUpstream } from "@/lib/remcard-server";
-import type { ProProfileResponse } from "@/lib/types";
+import { fetchCabinetPresentationServer } from "@/lib/cabinet-presentation/server";
+import { partnerOrdersCabinetVariantFromEffective } from "@/lib/partner-orders/resolve-variant";
 import type { AuthUser } from "@/lib/types";
 
 type PartnerOrdersServerBodyProps = {
@@ -22,20 +20,10 @@ export async function PartnerOrdersServerBody({
   createListHref,
 }: PartnerOrdersServerBodyProps) {
   const cookieHeader = (await headers()).get("cookie");
-  const profileResult = await fetchRemcardUpstream<ProProfileResponse>("/api/pro/profile", {
-    headers: cookieHeader ? { cookie: cookieHeader } : undefined,
-  });
-  const specializations = profileResult.ok ? profileResult.data.user.specializations : [];
-  const partnerType = profileResult.ok
-    ? profileResult.data.user.partnerType
-    : (user.partnerType ?? null);
+  const { presentation } = await fetchCabinetPresentationServer({ user, cookieHeader });
+  const variant = partnerOrdersCabinetVariantFromEffective(presentation.cabinetVariant);
 
-  const variant = resolvePartnerOrdersCabinetVariant({
-    partnerType,
-    specializations,
-  });
-
-  if (!variant || !isPartnerOrderVariantId(variant.id)) {
+  if (!variant) {
     return <PartnerOrdersUnavailable />;
   }
 

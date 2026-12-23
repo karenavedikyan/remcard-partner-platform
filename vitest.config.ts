@@ -39,6 +39,7 @@ export default defineConfig({
       "src/lib/working-profile-patch.test.ts",
       "src/lib/work-mode-core.test.ts",
       "src/lib/cabinet-variants/**/*.test.ts",
+      "src/lib/cabinet-presentation/**/*.vitest.ts",
       "src/lib/partner-orders/**/*.vitest.ts",
       "src/components/partner-orders/**/*.test.tsx",
       "src/lib/work-mode-picker.test.ts",

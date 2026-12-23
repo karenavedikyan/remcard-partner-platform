@@ -1,6 +1,15 @@
 import { resolveCabinetVariant } from "@/lib/cabinet-variants/resolve";
 import type { CabinetVariant } from "@/lib/cabinet-variants/types";
-import { isPartnerOrderVariantId } from "@/lib/partner-orders/types";
+import { isPartnerOrderVariantId, type PartnerOrderVariantId } from "@/lib/partner-orders/types";
+
+export type PartnerOrdersCabinetVariant = CabinetVariant & { id: PartnerOrderVariantId };
+
+export function partnerOrdersCabinetVariantFromEffective(
+  cabinetVariant: CabinetVariant | null | undefined,
+): PartnerOrdersCabinetVariant | null {
+  if (!cabinetVariant || !isPartnerOrderVariantId(cabinetVariant.id)) return null;
+  return cabinetVariant as PartnerOrdersCabinetVariant;
+}
 
 export function resolvePartnerOrdersCabinetVariant(input: {
   partnerType: string | null;
@@ -10,6 +19,5 @@ export function resolvePartnerOrdersCabinetVariant(input: {
     partnerType: input.partnerType,
     specializations: [...input.specializations],
   });
-  if (!resolved || !isPartnerOrderVariantId(resolved.id)) return null;
-  return resolved;
+  return partnerOrdersCabinetVariantFromEffective(resolved);
 }
