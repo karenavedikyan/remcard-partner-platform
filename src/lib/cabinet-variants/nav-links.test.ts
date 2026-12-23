@@ -6,6 +6,7 @@ import {
   cabinetVariantMainActionHref,
   cabinetVariantNavItem,
 } from "./nav-keys";
+import { DOORS_CALCULATOR_HREF } from "@/lib/door-calculator/access";
 import { pathnameHasAppPage } from "./app-page-routes";
 import { PARTNER_LEADS_HREF, PARTNER_STAGE_ORDERS_NEW_HREF } from "./routes";
 
@@ -30,6 +31,15 @@ describe("cabinet variant nav hrefs", () => {
     expect(cabinetVariantNavItem("lead", CABINET_VARIANTS.m3).href).toBe(PARTNER_LEADS_HREF);
     expect(PARTNER_LEADS_HREF).toBe("/clients?desk=requests");
   });
+
+  it.each(["m3", "k2"] as const)(
+    "%s calc nav label matches prototype (href stays doors calculator)",
+    (id) => {
+      const calc = cabinetVariantNavItem("calc", CABINET_VARIANTS[id]);
+      expect(calc.label).toBe("Калькулятор");
+      expect(calc.href).toBe(DOORS_CALCULATOR_HREF);
+    },
+  );
 
   it("calc label and icons match prototype", () => {
     const calc = cabinetVariantNavItem("calc", CABINET_VARIANTS.c2);

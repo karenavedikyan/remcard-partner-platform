@@ -82,7 +82,7 @@ export function cabinetVariantNavItem(
         return {
           key,
           href: DOORS_CALCULATOR_HREF,
-          label: "Калькулятор дверей",
+          label: "Калькулятор",
           icon: "doors",
         };
       }
