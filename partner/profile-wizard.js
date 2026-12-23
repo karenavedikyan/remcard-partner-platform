@@ -1,3 +1,4 @@
+import { staffRightLabels as rightLabels, staffRightsFields, applyRightRules } from "./staff-rights.js?v=sr1";
 // Editable profile UI for the ZIP copy. No network calls or browser storage.
 import {
   normalizeContact,
@@ -31,11 +32,6 @@ export function employeeEmployerRole() {
   return sessions.get("employee")?.assignment?.ownerRole || null;
 }
 const employerLookups = new Map();
-const rightLabels = {
-  scanner: "Сканер и оформление покупок",
-  recommendations: "Работа с рекомендациями",
-  partners: "Просмотр партнёров",
-};
 const roles = {
   specialist: {
     label: "Специалист",
@@ -837,14 +833,7 @@ export function renderEmployerIdLookup(config) {
           : `<form data-id-add novalidate>
       <div class="pw-field"><label for="pw-id-unit">Куда добавить</label><select id="pw-id-unit" data-testid="pw-id-unit">${["Вся организация", ...config.branches, "Офис · демо"].map((unit) => `<option ${state.unit === unit ? "selected" : ""}>${esc(unit)}</option>`).join("")}</select></div>
       <div class="pw-field"><label for="pw-id-position">Должность <span class="pw-required">*</span></label><input id="pw-id-position" data-testid="pw-id-position" value="${esc(state.position)}" placeholder="Например, менеджер" required></div>
-      <fieldset class="pw-rights"><legend>Права доступа</legend><p class="pw-muted">Отметьте только нужное. Без выбранных прав рабочие действия недоступны.</p>${Object.entries(
-        rightLabels,
-      )
-        .map(
-          ([key, label]) =>
-            `<label class="pw-choice"><input type="checkbox" data-id-right="${key}" ${state.rights.includes(key) ? "checked" : ""} data-testid="pw-right-${key}"><span>${label}</span></label>`,
-        )
-        .join("")}</fieldset>
+      <fieldset class="pw-rights"><legend>Права доступа</legend><p class="pw-muted">Отметьте только нужное. Без выбранных прав рабочие действия недоступны.</p><div class="stack">${staffRightsFields(state.rights, state.config.role, "data-id-right")}</div></fieldset>
       <button type="submit" class="pw-btn primary" data-testid="pw-add-by-id">Добавить сотрудника в макете</button></form>`
       }</div>`
         : ""
@@ -884,6 +873,13 @@ function hydrateEmployerLookups() {
         }
         state.config.refresh();
       });
+    root.querySelector("[data-id-add]")?.addEventListener("change", (event) => {
+      const key = event.target.dataset.idRight;
+      if (!key) return;
+      const next = applyRightRules(new Set([...root.querySelectorAll("[data-id-right]:checked")].map((el) => el.dataset.idRight)), key, event.target.checked);
+      root.querySelectorAll("[data-id-right]").forEach((el) => (el.checked = next.has(el.dataset.idRight)));
+      state.rights = [...next];
+    });
     root.querySelector("[data-id-add]")?.addEventListener("submit", (event) => {
       event.preventDefault();
       event.stopPropagation();

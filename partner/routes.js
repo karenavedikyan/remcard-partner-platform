@@ -252,12 +252,20 @@ const ownWizardKind = () => (!ownNow ? "foreman" : ownNow.includes("doors") ? "d
 /* Сотрудник специалиста или компании: в «Проектах» только то, что ему поручил ведущий. Экран тот же, что у исполнителя с кабинетом;
    своих проектов он не создаёт, расценок не ведёт. Что ему открыто в проекте, решает ведущий («Что видит исполнитель»). */
 const isEmp = (key) => String(key).split(":")[0] === "employee";
+/* Права сотрудника: create — «Создавать проекты», all — «Все проекты компании». Удаляет и передаёт проект только владелец. */
+const staffRights = new Map();
+let empNow = false, createNow = false;
+export function setRoutesStaffRights(key, rights) { staffRights.set(key, { create: !!rights.create, all: !!rights.all }); }
+const companySeed = () => seedRoutes().map((r) => (r.lead !== ME ? { ...r, incoming: null } : { ...r, incoming: null, editTeam: true, stages: r.stages.map((st) => ({ ...st, tasks: st.tasks.map((t) => ({ ...t, who: !t.who || t.who === ME ? "Алексей К." : t.who })), resp: Object.fromEntries(st.works.map((w) => [w, !st.resp[w] || st.resp[w] === ME ? "Алексей К." : st.resp[w]])) })) }));
 function ws(key, empty) {
   ownNow = ownKinds.get(key) || null;
-  const k = `${key}:${empty ? "empty" : "demo"}${ownNow ? ":own" : ""}`, emp = isEmp(key);
-  if (!stores.has(k)) stores.set(k, { emp, top: "routes", view: "list", filter: "all", routeId: null, tab: "overview", stageId: null, stageTab: "tasks", calcId: null, wizard: null, taskFilter: "mine", hintLib: [], hintLikes: {}, hintForm: null, routes: empty ? [] : emp ? seedRoutes().filter((r) => r.lead !== ME).map((r) => ({ ...r, incoming: null })) : ownNow ? seedRoutes().filter((r) => r.scope === "part") : seedRoutes(), rates: empty || emp ? [] : seedRates() });
+  const emp = isEmp(key), may = emp ? staffRights.get(key) || {} : {};
+  empNow = emp; createNow = !!may.create;
+  const k = `${key}:${empty ? "empty" : "demo"}${ownNow ? ":own" : ""}${may.all ? ":all" : ""}`;
+  if (!stores.has(k)) stores.set(k, { emp, top: "routes", view: "list", filter: "all", routeId: null, tab: "overview", stageId: null, stageTab: "tasks", calcId: null, wizard: null, taskFilter: "mine", hintLib: [], hintLikes: {}, hintForm: null, routes: empty ? [] : may.all ? companySeed() : emp ? seedRoutes().filter((r) => r.lead !== ME).map((r) => ({ ...r, incoming: null })) : ownNow ? seedRoutes().filter((r) => r.scope === "part") : seedRoutes(), rates: empty || emp ? [] : seedRates() });
   /* Демо: в списке сразу виден черновик проекта — мастер начат и не завершён (в кабинете то же самое после выхода из «Создать проект»). */
   if (!empty && !emp && !ownNow) { const st = stores.get(k); if (st.draft === undefined) { const w = newWizard(); w.obj = { ...w.obj, objectType: "apartment-new", area: 60, rooms: 2, stage: "bare", segment: "comfort" }; w.step = 2; st.draft = w; } }
+  stores.get(k).all = !!may.all;
   return stores.get(k);
 }
 
@@ -384,7 +392,7 @@ function renderOnboarding() {
 function headActs(r) {
   const item = (icon, label, act, tid) => `<button type="button" data-rt-action="${act}" data-testid="${tid}">${ic(icon)} ${label}</button>`;
   const own = r.lead === ME && !r.deleted;
-  const more = own ? [
+  const more = own && !empNow ? [
     !r.archived ? item("copy", "Создать копию", `copy-ask:${r.id}`, "rt-copy") : "",
     !r.archived && r.pendingTransfer?.kind === "link" ? item("link", "Ссылка для передачи", `xfer-link:${r.id}`, "rt-xfer-link-open") : "",
     !r.archived ? (r.pendingTransfer ? item("undo-2", "Отменить передачу", `xfer-cancel:${r.id}`, "rt-xfer-cancel") : item("send", "Передать проект", `xfer-ask:${r.id}`, "rt-xfer")) : "",
@@ -405,19 +413,19 @@ function draftRow(w) {
   return `<div class="notice rt-note rt-draft" data-testid="rt-draft-row">${ic("file-pen-line")}<span><b>Черновик: ${esc(name)}</b> · не завершён${o ? ` · КП № ${esc(o.num)}, ${esc(OFFER_STATUS[o.status][0].toLowerCase())}` : ""}${ln ? ` · ссылки мастерам: ${ln}` : ""}. Продолжите с шага «${esc(["Объект", "Расчёт", "Мои этапы", "Заказчик"][Math.max(0, Math.min(3, w.step - 1))])}».</span><span class="row">${btn("Продолжить", "draft-resume", "primary rt-btn-sm", 'data-testid="rt-draft-resume"')}${btn("Удалить черновик", "draft-del", "rt-btn-sm ghost", 'data-testid="rt-draft-del"')}</span></div>`;
 }
 function renderList(s) {
-  if (!s.routes.length) return s.emp ? `<section class="panel stack" data-testid="rt-emp-empty"><h3>Поручений пока нет</h3><p class="muted">Когда ведущий поручит вам этап или работу, проект появится здесь.</p></section>` : `${s.draft ? draftRow(s.draft) : ""}${renderOnboarding()}`;
+  if (!s.routes.length) return s.emp ? `<section class="panel stack" data-testid="rt-emp-empty"><h3>Поручений пока нет</h3><p class="muted">Когда ведущий поручит вам этап или работу, проект появится здесь.</p>${createNow ? `<div>${btn(`${ic("plus")} Создать проект`, "new", "primary", 'data-testid="rt-new"')}</div>` : ""}</section>` : `${s.draft ? draftRow(s.draft) : ""}${renderOnboarding()}`;
   const myMove = (r) => r.state !== "done" && routeActions(r).some((x) => !x.wait);
   const live = s.routes.filter((r) => !r.archived && !r.deleted), arch = s.routes.filter((r) => r.archived && !r.deleted), bin = s.routes.filter((r) => r.deleted);
   const counts = { all: live.length, action: live.filter(myMove).length, active: live.filter((r) => r.state !== "done").length, done: live.filter((r) => r.state === "done").length, archive: arch.length, trash: bin.length };
   const shown = s.filter === "trash" ? bin : s.filter === "archive" ? arch : live.filter((r) => s.filter === "all" || (s.filter === "active" && r.state !== "done") || (s.filter === "action" && myMove(r)) || (s.filter === "done" && r.state === "done"));
-  return `${s.selMode || s.filter === "trash" || s.filter === "archive" ? "" : transferCards(s)}<div class="rt-toolbar rt-listbar"><div class="rt-chips" role="group" aria-label="Фильтр проектов">${[["all", "Все"], ["action", "Ваш ход"], ["active", "В работе"], ["done", "Сданы"], ...(s.emp ? [] : [["archive", "Архив"], ["trash", "Корзина"]])].map(([k, l]) => `<button type="button" class="rt-chip" aria-pressed="${s.filter === k}" data-rt-action="filter:${k}">${l} <b>${counts[k]}</b></button>`).join("")}</div>
-    ${s.emp ? "" : `<div class="row">${s.filter === "trash" ? "" : btn(s.selMode ? `${ic("check")} Готово` : ic("pencil"), "sel-mode", s.selMode ? "rt-selmode is-on" : "icon", `data-testid="rt-sel-mode" aria-pressed="${!!s.selMode}" title="Выбрать проекты" aria-label="Выбрать проекты"`)}${s.filter === "trash" ? "" : btn(ic("upload"), "import-ask", "icon", 'data-testid="rt-import" title="Загрузить проект из файла" aria-label="Загрузить проект из файла"')}${btn(`${ic("plus")} Создать проект`, "new", "primary", 'data-testid="rt-new"')}</div>`}</div>
+  return `${s.emp || s.selMode || s.filter === "trash" || s.filter === "archive" ? "" : transferCards(s)}<div class="rt-toolbar rt-listbar"><div class="rt-chips" role="group" aria-label="Фильтр проектов">${[["all", "Все"], ["action", "Ваш ход"], ["active", "В работе"], ["done", "Сданы"], ...(s.emp ? [] : [["archive", "Архив"], ["trash", "Корзина"]])].map(([k, l]) => `<button type="button" class="rt-chip" aria-pressed="${s.filter === k}" data-rt-action="filter:${k}">${l} <b>${counts[k]}</b></button>`).join("")}</div>
+    ${s.emp ? (createNow ? `<div class="row">${btn(`${ic("plus")} Создать проект`, "new", "primary", 'data-testid="rt-new"')}</div>` : "") : `<div class="row">${s.filter === "trash" ? "" : btn(s.selMode ? `${ic("check")} Готово` : ic("pencil"), "sel-mode", s.selMode ? "rt-selmode is-on" : "icon", `data-testid="rt-sel-mode" aria-pressed="${!!s.selMode}" title="Выбрать проекты" aria-label="Выбрать проекты"`)}${s.filter === "trash" ? "" : btn(ic("upload"), "import-ask", "icon", 'data-testid="rt-import" title="Загрузить проект из файла" aria-label="Загрузить проект из файла"')}${btn(`${ic("plus")} Создать проект`, "new", "primary", 'data-testid="rt-new"')}</div>`}</div>
   ${s.draft && !s.selMode && s.filter !== "trash" && s.filter !== "archive" ? draftRow(s.draft) : ""}
-  ${s.selMode || s.filter === "trash" || s.filter === "archive" ? "" : live.filter((r) => r.incoming).map((r) => `<div class="notice rt-note rt-incoming" data-testid="rt-incoming-${r.id}">${ic("send")}<span><b>${esc(r.incoming.from)} передаёт вам проект «${esc(r.name)}».</b> Вы станете ведущим, когда примете его.</span>${btn("Посмотреть", `xfer-in:${r.id}`, "rt-btn-sm", 'data-testid="rt-incoming-open"')}</div>`).join("")}
+  ${s.emp || s.selMode || s.filter === "trash" || s.filter === "archive" ? "" : live.filter((r) => r.incoming).map((r) => `<div class="notice rt-note rt-incoming" data-testid="rt-incoming-${r.id}">${ic("send")}<span><b>${esc(r.incoming.from)} передаёт вам проект «${esc(r.name)}».</b> Вы станете ведущим, когда примете его.</span>${btn("Посмотреть", `xfer-in:${r.id}`, "rt-btn-sm", 'data-testid="rt-incoming-open"')}</div>`).join("")}
   ${s.selMode || s.filter === "trash" ? selBar(s, shown) : ""}
   <div class="rt-list rt-list--rows" data-testid="rt-list">${(() => { const card = (r) => routeCard(r, s.selMode || s.filter === "trash" ? new Set(s.sel || []) : null), given = shown.filter(allGiven), mine = shown.filter((r) => !allGiven(r));
-    return given.length ? `${mine.length ? `<h3 class="rt-list-h" data-testid="rt-list-mine">Делаю я · ${mine.length}</h3>${mine.map(card).join("")}` : ""}<h3 class="rt-list-h" data-testid="rt-list-team">Делают другие · ${given.length}</h3><p class="rt-list-sub">Вы создали проект и всё поручили. Здесь вы смотрите за ходом работ.</p>${given.map(card).join("")}` : shown.map(card).join(""); })() || '<p class="muted">${s.filter === "trash" ? "Корзина пуста. Удалённые проекты лежат здесь 7 дней, затем удаляются безвозвратно." : s.filter === "archive" ? "В архиве пока пусто. Архивные проекты не показываются в списках, задачах и покупках; их можно вернуть." : "В этом фильтре проектов нет."}</p>'}</div>
-  <p class="rt-listnote" data-testid="rt-listnote">${s.emp ? "Здесь проекты, в которых вам поручили этап или работу. Что вам открыто в проекте, решает ведущий." : "В чужом проекте вы видите только свою часть."}</p>`;
+    return given.length ? `${mine.length ? `<h3 class="rt-list-h" data-testid="rt-list-mine">Делаю я · ${mine.length}</h3>${mine.map(card).join("")}` : ""}<h3 class="rt-list-h" data-testid="rt-list-team">Делают другие · ${given.length}</h3><p class="rt-list-sub">${s.all ? "Проекты компании: работы делают другие, вы видите и ведёте ход работ." : "Вы создали проект и всё поручили. Здесь вы смотрите за ходом работ."}</p>${given.map(card).join("")}` : shown.map(card).join(""); })() || '<p class="muted">${s.filter === "trash" ? "Корзина пуста. Удалённые проекты лежат здесь 7 дней, затем удаляются безвозвратно." : s.filter === "archive" ? "В архиве пока пусто. Архивные проекты не показываются в списках, задачах и покупках; их можно вернуть." : "В этом фильтре проектов нет."}</p>'}</div>
+  <p class="rt-listnote" data-testid="rt-listnote">${s.emp ? (s.all ? "Здесь все проекты компании." : createNow ? "Здесь ваши проекты и те, где вам поручили работу." : "Здесь проекты, в которых вам поручили этап или работу. Что вам открыто в проекте, решает ведущий.") : "В чужом проекте вы видите только свою часть."}</p>`;
 }
 
 /* ───────── Расчёт «Весь ремонт» ─────────
