@@ -1,8 +1,4 @@
-import {
-  cabinetVariantProfileFromProfileResponse,
-  normalizeCabinetVariantOverride,
-  resolveEffectiveCabinetVariant,
-} from "@/lib/cabinet-variants";
+import { resolveCabinetVariantFromProfileResponse } from "@/lib/cabinet-presentation/cabinet-variant-from-profile";
 import { fetchRemcardUpstream } from "@/lib/remcard-server";
 import type { ProContextSnapshot } from "@/lib/profile-cabinet-access";
 import type { AuthUser, ProProfileResponse } from "@/lib/types";
@@ -43,22 +39,15 @@ export async function fetchCabinetPresentationServer(input: {
   let cabinetVariantOverride: CabinetPresentationSnapshot["cabinetVariantOverride"] = null;
 
   if (profileResult.ok && profileResult.data) {
-    const slice = cabinetVariantProfileFromProfileResponse({
+    const resolved = resolveCabinetVariantFromProfileResponse({
       user: input.user,
       workplacePartnerType: presentation.workplacePartnerType,
       profile: profileResult.data,
     });
-    cabinetVariantPartnerType = slice.partnerType;
-    cabinetVariantSpecializations = slice.specializations;
-    cabinetVariantOverride = normalizeCabinetVariantOverride(
-      slice.partnerType,
-      profileResult.data.user?.cabinetVariantOverride ?? null,
-    );
-    cabinetVariant = resolveEffectiveCabinetVariant({
-      partnerType: slice.partnerType,
-      specializations: slice.specializations,
-      override: cabinetVariantOverride,
-    });
+    cabinetVariant = resolved.cabinetVariant;
+    cabinetVariantPartnerType = resolved.cabinetVariantPartnerType;
+    cabinetVariantSpecializations = resolved.cabinetVariantSpecializations;
+    cabinetVariantOverride = resolved.cabinetVariantOverride;
   }
 
   return {
