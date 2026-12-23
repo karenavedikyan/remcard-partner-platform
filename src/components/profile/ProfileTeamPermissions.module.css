@@ -179,6 +179,19 @@
   color: var(--accent-emphasis);
 }
 
+.freshTag {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.35rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  border: 1px solid var(--border, #e5e7eb);
+  color: var(--muted, #6b7280);
+  vertical-align: middle;
+}
+
 .asideNote {
   padding: 1rem;
   background: var(--offset, #f9fafb);
