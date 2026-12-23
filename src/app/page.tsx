@@ -31,6 +31,7 @@ import { CabinetPresentationBlockView } from "@/components/layout/CabinetPresent
 import { resolveBusinessHomeSurfaceMode } from "@/lib/business-home/access";
 import { shouldDeferPersonalSpecialistHome } from "@/lib/business-home/home-dispatch";
 import { doorCalculatorFeatureVisible } from "@/lib/door-calculator/access";
+import { shouldOmitGenericHomePageHeading } from "@/lib/home/partner-order-home-page";
 
 export const dynamic = "force-dynamic";
 
@@ -133,13 +134,16 @@ export default async function HomePage(
   if (businessOwnerHome && businessPartnerType) {
     const eyebrow = businessPartnerType === "STORE" ? "Магазин" : "Компания";
     const homeSurface = resolveBusinessHomeSurfaceMode(presentation);
+    const omitGenericHeading = shouldOmitGenericHomePageHeading(presentation.cabinetVariant);
     return (
       <CabinetShell returnTo="/">
-        <PageHeading
-          eyebrow={eyebrow}
-          title="Ваш кабинет"
-          description="Начните с того, что нужно вам сегодня."
-        />
+        {omitGenericHeading ? null : (
+          <PageHeading
+            eyebrow={eyebrow}
+            title="Ваш кабинет"
+            description="Начните с того, что нужно вам сегодня."
+          />
+        )}
         <BusinessOwnerHomeDashboard
           partnerType={businessPartnerType}
           showDoorCalculatorEntry={doorCalculatorFeatureVisible(presentation)}
@@ -182,13 +186,16 @@ export default async function HomePage(
     shouldRenderSpecialistHome(user, specialistR06Gate, { isAgentCabinet });
 
   if (specialistHome) {
+    const omitGenericHeading = shouldOmitGenericHomePageHeading(presentation.cabinetVariant);
     return (
       <CabinetShell returnTo="/">
-        <PageHeading
-          eyebrow="Специалист"
-          title="Ваш кабинет"
-          description="Начните с того, что нужно вам сегодня."
-        />
+        {omitGenericHeading ? null : (
+          <PageHeading
+            eyebrow="Специалист"
+            title="Ваш кабинет"
+            description="Начните с того, что нужно вам сегодня."
+          />
+        )}
         <SpecialistHomeDashboard
           needsProfileCompletion={readiness.needsProfileCompletion}
           catalogStatus={readiness.catalogStatus ?? user.catalogStatus}
