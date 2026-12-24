@@ -184,8 +184,9 @@ function loadFrame() {
   if (frame.el && frame.el.isConnected && frame.app === app) { if (frame.ready) sendOpen(); return; }
   const file = app === "doors" ? "../door-calc/wizard.html" : "../client/index.html";
   const cfg = app === "doors"
-    ? { search: `?ctx=lk&as=inst&mode=both&calc_hub=1&hub_theme=${theme()}`, hash: "", embed: false }
+    ? { search: `?ctx=lk&as=inst&mode=both&calc_hub=1&hub_theme=${theme()}${s.demo ? `&demo=1&step=${s.demo}` : ""}`, hash: "", embed: false }
     : { search: `?cabinet_embed=1&calc_hub=1&hub_theme=${theme()}&rc_demo_release=2`, hash: "#/calc/materials", embed: true };
+  s.demo = 0; /* пример с готовыми проёмами открывается один раз, дальше расчёт живёт в памяти раздела */
   box.innerHTML = `<iframe class="ch-iframe" scrolling="no" title="Калькулятор" data-testid="ch-frame"></iframe>`;
   const el = box.firstElementChild;
   frame.el = el; frame.app = app; frame.ready = false;
@@ -208,8 +209,13 @@ function loadFrame() {
   start(true);
 }
 const send = (m) => { try { frame.el?.contentWindow?.postMessage(m, "*"); } catch (_) { /* рамка ещё не готова */ } };
-/* Дверь, выбранная в каталоге кабинета, уходит в калькулятор дверей один раз — вместе с открытием расчёта. */
-function sendOpen() { const s = S(), door = s.cur === "doors" ? s.preDoor || "" : ""; s.preDoor = ""; send({ rcHubCmd: "open", calcId: s.cur, state: s.states[s.cur] || null, door }); viewport(); }
+/* Дверь, выбранная в каталоге кабинета, уходит в калькулятор дверей один раз — вместе с открытием расчёта:
+   door — модель из карточки каталога («Рассчитать с этой дверью»), pick — дверь, выбранная в каталоге для проёма.
+   catalog — есть ли у партнёра раздел «Каталог»: тогда дверь для проёма выбирают в нём, а не во встроенном списке. */
+function sendOpen() {
+  const s = S(), doors = s.cur === "doors", door = doors ? s.preDoor || "" : "", pick = doors ? s.pickRes || null : null, ask = doors && !!s.ask; s.preDoor = ""; s.pickRes = null; s.ask = false;
+  send({ rcHubCmd: "open", calcId: s.cur, state: s.states[s.cur] || null, door, pick, ask, catalog: doors && !!cfg.catalog?.() }); viewport();
+}
 function viewport() {
   if (!frame.el || !frame.el.isConnected) return;
   const r = frame.el.getBoundingClientRect(), top = Math.max(0, -r.top);
@@ -366,13 +372,24 @@ export function renderCalcHub() {
   return `<div class="ch" data-ch-root data-testid="calc-hub"></div>`;
 }
 /* Открыть раздел из другого места кабинета: calc — какой калькулятор, ctx — куда вернуть итог. */
-export function primeCalcHub(key, { calc = "", ctx = null, tab = "calc", view = "", door = "" } = {}) {
+export function primeCalcHub(key, { calc = "", ctx = null, tab = "calc", view = "", door = "", demo = 0, ask = false } = {}) {
   const was = cfg; cfg = { ...(cfg || {}), key: () => key }; const s = S(); cfg = was;
   s.tab = tab === "journal" ? "journal" : "calc"; s.ctx = ctx;
   if (calc) { s.cur = calc; if (calc !== "index" && !s.recent.includes(calc)) s.recent.push(calc); }
   s.view = view && VIEWS.some((v) => v[0] === view) ? view : "client";
   if (ctx && ctx.fresh && calc) { delete s.states[calc]; delete s.sums[calc]; delete s.drafts[calc]; }
   s.preDoor = calc === "doors" ? door : "";
+  /* Пример для страницы прототипа: калькулятор дверей открывается с готовыми проёмами на нужном шаге. */
+  s.demo = calc === "doors" && demo ? Math.min(Math.max(Math.round(demo), 1), 4) : 0;
+  if (s.demo) { delete s.states.doors; delete s.sums.doors; delete s.drafts.doors; }
+  s.pickRes = null; s.ask = !!s.demo && !!ask; /* ask — сразу открыть каталог для выбора двери в первый проём */
+}
+/* Возврат из каталога в расчёт дверей: res — выбранная дверь ({ op, pid, color, size } или { op, manual: true }), null — выбор отменён.
+   Расчёт, вид и место, куда уходит итог, остаются как были. */
+export function calcHubDoorPick(key, res) {
+  const was = cfg; cfg = { ...(cfg || {}), key: () => key }; const s = S(); cfg = was;
+  s.pickRes = res || null; s.cur = "doors"; s.tab = "calc"; s.view = "client";
+  if (!s.recent.includes("doors")) s.recent.push("doors");
 }
 /* Старые входы «Расчёт» в заказах и проектах ведут сюда же: тот же калькулятор, итог возвращается туда, откуда открыли. */
 const DIR_CALC = { tiles: "tile", wallpaper: "wallpaper" };
@@ -398,8 +415,10 @@ export function hydrateCalcHub(config) {
       try { modal = !!frame.el.contentDocument?.querySelector(".modal.is-open, .docs, #rcDocView"); } catch (_) { modal = false; }
       if (root()?.classList.toggle("is-modal", modal) !== frame.modal) { frame.modal = modal; viewport(); }
       if (m.type === "ready") { frame.ready = true; return sendOpen(); }
-      if (m.type === "size") { if (m.h > 40) { frame.el.style.height = `${m.h}px`; viewport(); } return; }
+      if (m.type === "size") { if (m.h > 40) { frame.el.style.height = `${m.h}px`; viewport(); } window.dispatchEvent(new Event("proto-embed-change")); return; }
       if (m.type === "pick") return setCur(m.calcId);
+      /* Калькулятор дверей просит выбрать дверь для проёма в каталоге кабинета: расчёт запоминается, открывается «Каталог» в режиме выбора. */
+      if (m.type === "door-pick") { if (!cfg.pickDoor || !m.req) return; s.states.doors = m.state; return cfg.pickDoor(m.req); }
       if (m.type !== "render" || !m.calcId) return;
       const id = m.calcId, moved = id !== s.cur;
       if (id !== "index") { s.states[id] = m.state; s.sums[id] = m.summary || null; const t = m.title || m.summary?.title; if (t && !NAMES[id]) s.names[id] = t; draft(s, id); }

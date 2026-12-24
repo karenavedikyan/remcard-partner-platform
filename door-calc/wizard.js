@@ -138,7 +138,15 @@
   if (PRJ && QP.get("addr")) S.obj.address = QP.get("addr");
   S.mode = CTX === "lk" && /^(both|goods|svc)$/.test(QP.get("mode") || "") ? QP.get("mode") : WHO === "inst" ? "svc" : SVC ? "both" : "goods";
   var SV = window.RCDoorSvc({ S: S, esc: esc, rub: rub, ic: ic, plural: plural, dobEff: dobEff, who: WHO });
-  var DC = window.RCDoorCat({ S: S, esc: esc, rub: rub, ic: ic, plural: plural, bladeOf: bladeOf, opById: opById, doorMini: doorMini, render: function (keep) { render(keep); } });
+  var DC = window.RCDoorCat({ S: S, esc: esc, rub: rub, ic: ic, plural: plural, bladeOf: bladeOf, opById: opById, doorMini: doorMini, render: function (keep) { render(keep); },
+    /* В кабинете с разделом «Каталог» дверь выбирают в каталоге: мастер передаёт проём и своё состояние, кабинет открывает каталог в режиме выбора. */
+    pickExt: function (o) { return pickExt(o); } });
+  function pickExt(o) {
+    if (!HUBM || !hubCat) return false;
+    var st = null; try { st = JSON.parse(JSON.stringify(S)); } catch (e) { return false; }
+    try { window.parent.postMessage({ rcHub: 1, type: "door-pick", calcId: "doors", state: st, req: DC.pickReq(o) }, "*"); } catch (e) { return false; }
+    return true;
+  }
   /* Дверь выбрана в каталоге кабинета (door=<id>): расчёт начинается с неё. */
   if (CTX === "lk" && DC.byId(QP.get("door") || "")) { S.pre = QP.get("door"); if (S.mode === "svc") S.mode = "both"; }
   if (CTX === "lk" && QP.get("demo")) {
@@ -147,7 +155,7 @@
     Object.assign(S.ops[1], { kind: "double", w: "1300", h: "2060", depth: "200", w1: "600", w2: "600", side: "right" });
     Object.assign(S.ops[2], { kind: "hidden", w: "780", h: "2050", depth: "120", nalF: false, nalB: false, dobor: false, floor: "screed" });
     S.obj = { client: QP.get("client") || "Олег Петров", phone: "+7 918 222 33 44", address: (PRJ && QP.get("addr")) || "Краснодар, ул. Северная, 255, кв. 12" };
-    if (S.mode !== "svc" && !S.pre && DC.first("inter")) S.ops.forEach(function (o) { o.door = { pid: DC.first("inter").id, color: DC.first("inter").colors[0] }; });
+    if (S.mode !== "svc" && !S.pre && !HUBM && DC.first("inter")) S.ops.forEach(function (o) { o.door = { pid: DC.first("inter").id, color: DC.first("inter").colors[0] }; });
     S.step = Math.min(Math.max(+QP.get("step") || 1, 1), 4); if (S.step === 3 && S.mode === "svc") S.step = 4;
   }
   function svcOn() { return S.mode !== "goods"; }
@@ -454,7 +462,7 @@
     if (HUBM) hubPost(key !== hubKey); hubKey = key;
   }
   /* ---------- связь с разделом «Калькулятор» кабинета ---------- */
-  var hubKey = null, hubReady = false;
+  var hubKey = null, hubReady = false, hubCat = false;
   function hubSummary() {
     if (S.step !== 4) return null;
     var res = calc(), t = totals(res), st = svcOn() ? SV.totals() : null, lines = [], works = [], n = S.ops.length, m = DC.summary();
@@ -480,6 +488,11 @@
       if (d.state && d.state.ops && d.state.ops.length) { try { Object.assign(S, JSON.parse(JSON.stringify(d.state))); S.ops.forEach(function (o) { if (o.id > uid) uid = o.id; if (o.door === undefined) o.door = null; }); } catch (err) {} }
       /* Дверь из каталога кабинета: расчёт открывается на шаге «Двери», если проёмы уже измерены. */
       if (d.door && DC.byId(d.door)) { S.pre = d.door; S.pk = null; S.flash = null; if (S.mode === "svc") S.mode = "both"; S.step = S.ops.some(function (o) { return o.w && o.h; }) ? 3 : 1; }
+      /* Есть ли в кабинете раздел «Каталог»; дверь, выбранная в нём для проёма, возвращается сюда же, на шаг «Двери». */
+      hubCat = !!d.catalog;
+      if (d.pick && S.mode !== "svc") { S.step = 3; S.pk = null; S.flash = null; DC.applyPick(d.pick); }
+      /* Страница прототипа «выбор двери в каталоге»: сразу открываем каталог для первого проёма без двери. */
+      if (d.ask && hubCat && S.step === 3 && S.ops.length) { pickExt(S.ops.filter(function (o) { return !o.door; })[0] || S.ops[0]); }
       hubReady = true; document.documentElement.setAttribute("data-hub-ready", "1"); render(false);
     });
     document.addEventListener("input", function () { setTimeout(function () { hubPost(false); }, 0); });

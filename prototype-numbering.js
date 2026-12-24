@@ -385,9 +385,10 @@ const PAGE_DEFS = [
   { n: 228, id: "partner:specialist:routes-people", title: "Кабинет специалиста · Проекты · команда: у кого какие проекты", zone: "partner", r2: false, partnerRole: "specialist", partnerSection: "routes", routesView: "people" },
   { n: 229, id: "partner:employee:routes", title: "Кабинет сотрудника · Проекты: порученные этапы", zone: "partner", r2: false, partnerRole: "employee", partnerSection: "routes", routesView: "list" },
   { n: 230, id: "site:object-public", title: "Сайт · страница объекта для заказчика (С-4, К-4): помещения, чертежи, комплектация, согласование", zone: "standalone", rel: "object/index.html" },
-  { n: 231, id: "door-calc:doors", title: "Калькулятор дверей · шаг «Двери»: выбор из каталога по проёмам", zone: "standalone", rel: "door-calc/wizard.html", query: "?ctx=lk&demo=1&step=3" },
+  { n: 231, id: "door-calc:doors", title: "Кабинет компании · Калькулятор дверей · шаг «Двери»: проёмы и двери из каталога", zone: "partner", r2: false, partnerRole: "company", partnerSection: "calc", calcTab: "calc", calcId: "doors", calcDemo: 3 },
+  { n: 232, id: "partner:company:goods-pick", title: "Кабинет компании · каталог · выбор двери для расчёта", zone: "partner", r2: false, partnerRole: "company", partnerSection: "calc", calcTab: "calc", calcId: "doors", calcDemo: 3, calcAsk: true },
 ];
-// TOTAL 228 (номера 1–231; номер 202 снят: экран «Расчёт» убран 12.12.2026; 221 и 226 сняты: К-1 и М-2 — общий кабинет роли, 22.12.2026)
+// TOTAL 229 (номера 1–232; номер 202 снят: экран «Расчёт» убран 12.12.2026; 221 и 226 сняты: К-1 и М-2 — общий кабинет роли, 22.12.2026)
 // 216 — служебная: у агента раздела «Калькулятор» на этом этапе нет (решение 15.12.2026)
 
 /**
@@ -396,7 +397,7 @@ const PAGE_DEFS = [
  * change: на проде есть, но прототип ушёл вперёд, нужна доработка.
  * na: служебная страница прототипа, в продукте её нет. Без записи: раздел есть на проде.
  */
-const PAGE_STATUS_DATE = "23.12.2026";
+const PAGE_STATUS_DATE = "24.12.2026";
 const PAGE_STATUS_DEFS = {
   todo: { label: "Нужно сделать", tag: "Сделать" },
   wip: { label: "В работе", tag: "В работе" },
@@ -453,7 +454,7 @@ const PAGE_STATUS = {
   158: ["todo", ORDERS_NOTE],
   159: ["change", "П. 8, 9 и 15 плана: маркер «ниже закупки», счётчики и фильтры по признакам, собственные фильтры"],
   160: ["change", "П. 8, 9 и 15 плана: маркер «ниже закупки», счётчики и фильтры по признакам, собственные фильтры"],
-  161: ["change", "В прототипе в карточке двери добавлена кнопка «Рассчитать с этой дверью»: дверь попадает в калькулятор дверей. На проде кнопки нет, 24.12.2026."],
+  161: ["change", "В прототипе в карточке двери есть кнопка «Рассчитать с этой дверью», а при выборе двери для расчёта — выбор цвета и размера под проём. На проде этого нет, 24.12.2026."],
   162: ["todo", ORDERS_NOTE],
   163: ["todo", ORDERS_NOTE],
   164: ["todo", "Обмен с 1С: вкладки в кабинете на проде нет"],
@@ -524,7 +525,8 @@ const PAGE_STATUS = {
   66: ["change", "В прототипе добавлены новые права сотрудников (проекты, заказы, заявки, цены и КП). На проде их нет, ждёт согласования"],
   229: ["change", "В прототипе добавлены новые права сотрудников (проекты, заказы, заявки, цены и КП). На проде их нет, ждёт согласования"],
   230: ["todo", "С-4 и К-4, 22.12.2026: страница объекта по ссылке для заказчика. Помещения с визуализациями и чертежами, комплектация со сметой, файлы; заказчик согласует или пишет замечание. Наполняет страницу исполнитель в кабинете (С-4, К-4), в заказе. В коде и на проде нет. Нарисована в прототипе, ждёт согласования."],
-  231: ["todo", "Двери выбираются из каталога по проёмам: поиск, фильтры, фото, цена по размеру, погонаж в цвет двери, входная дверь, переход из каталога кабинета. На проде на этом шаге 12 учебных моделей без фото. Нарисовано в прототипе 24.12.2026, ждёт согласования"],
+  231: ["todo", "Дверь для проёма выбирают в разделе «Каталог» кабинета: те же карточки, поиск и фильтры, фото в полный рост; расчёт берёт из каталога цену по размеру, цвет и погонаж в цвет двери. На проде на этом шаге 12 учебных моделей без фото. Нарисовано в прототипе 24.12.2026, ждёт согласования"],
+  232: ["todo", "Каталог в режиме выбора двери для расчёта: отбор по размеру проёма, «Выбрать» в строке, цвет и размер в карточке модели, «Нет в каталоге», «Вернуться в расчёт». На проде такого режима нет. Нарисовано в прототипе 24.12.2026, ждёт согласования"],
 };
 for (const p of PAGE_DEFS) {
   const st = PAGE_STATUS[p.n];
@@ -740,6 +742,7 @@ for (const p of PAGE_DEFS) {
 
   /** Раздел «Каталог» партнёра: подстраница по открытому экрану (см. partner/product-catalog.js). */
   function readGoodsView() {
+    if (document.querySelector('[data-testid="pc-pick-bar"]')) return "pick";
     if (document.querySelector('[data-testid="pc-model-view"]')) return "model";
     if (document.querySelector('[data-testid="pc-mr-view"]')) return "mr";
     if (document.querySelector('[data-testid="pc-order-view"]')) return "order";
@@ -785,6 +788,10 @@ for (const p of PAGE_DEFS) {
     }
     if (section === "calc") {
       const tab = document.querySelector("[data-ch-root]")?.getAttribute("data-ch-tab");
+      /* Калькулятор дверей внутри раздела: шаг «Двери» — отдельная страница (см. door-calc/wizard.js, класс wz--3). */
+      let doorsStep = false;
+      try { doorsStep = tab !== "journal" && !!document.querySelector('[data-testid="ch-frame"]')?.contentDocument?.querySelector(".wz--3"); } catch (_) { doorsStep = false; }
+      if (doorsStep) return byId.get("door-calc:doors");
       return (tab === "journal" && byId.get(`partner:${role}:calc-journal`)) || byId.get(`partner:${role}:calc`) || byId.get("partner:specialist:calc");
     }
     if (section === "home") {
@@ -815,7 +822,7 @@ for (const p of PAGE_DEFS) {
     }
     if (section === "goods") {
       const view = readGoodsView();
-      return (view && byId.get(`partner:${role}:goods-${view}`)) || (view === "mr" && byId.get("partner:store:goods-mr")) || byId.get(`partner:${role}:goods`) || byId.get(`partner:${role}:home`);
+      return (view && byId.get(`partner:${role}:goods-${view}`)) || (view === "pick" && byId.get("partner:company:goods-pick")) || (view === "mr" && byId.get("partner:store:goods-mr")) || byId.get(`partner:${role}:goods`) || byId.get(`partner:${role}:home`);
     }
     return byId.get(`partner:${role}:${section}`) || byId.get(`partner:${role}:home`);
   }
@@ -943,6 +950,9 @@ for (const p of PAGE_DEFS) {
         params.set("open", "calc");
         params.set("dataset", "demo");
         if (page.calcTab === "journal") params.set("ch_tab", "journal");
+        if (page.calcId) params.set("ch_calc", page.calcId);
+        if (page.calcDemo) params.set("ch_demo", String(page.calcDemo));
+        if (page.calcAsk) params.set("ch_ask", "1");
         params.set("proto_page", String(page.n));
       } else if (page.ordersView) {
         params.set("open", "orders");

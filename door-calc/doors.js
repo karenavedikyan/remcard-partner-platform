@@ -1,7 +1,10 @@
 /* Калькулятор дверей: двери из каталога продавца по проёмам (прототип).
    Модели, варианты (размер × цвет), цены и остатки берутся из общего слоя client/catalog-lk.js —
    того же, что в разделе «Каталог» кабинета и на сайте. Форма фильтра тоже общая (RCLk.mount).
-   Правило выбора: первая выбранная дверь встаёт на все похожие проёмы без двери, любую можно заменить. */
+   Правило выбора: первая выбранная дверь встаёт на все похожие проёмы без двери, любую можно заменить.
+   В кабинете с разделом «Каталог» дверь выбирают в самом каталоге (режим выбора, partner/product-catalog.js):
+   мастер передаёт туда проём (pickReq) и получает модель, цвет и размер (applyPick). Встроенный список ниже остаётся
+   там, где раздела «Каталог» нет: на сайте для клиентов и в кабинете без каталога. */
 window.RCDoorCat = function (env) {
   "use strict";
   var S = env.S, esc = env.esc, rub = env.rub, ic = env.ic, plural = env.plural, bladeOf = env.bladeOf, opById = env.opById;
@@ -189,7 +192,7 @@ window.RCDoorCat = function (env) {
     }
     return '<div class="drow' + (dr ? "" : " is-empty") + '" data-testid="door-row"><div class="drow__o"><span class="pr__n">' + (i + 1) + '</span><span><b>' + esc(opName(o)) + '</b><small>' + typeName(o) + ' · ' + esc(sizeText(o)) + '</small></span></div>' + body + btn + '</div>';
   }
-  function flashHtml() { var f = S.flash; S.flash = null; return f ? '<div class="flash' + (f.ok ? "" : " flash--warn") + '" data-testid="door-flash">' + ic(f.ok ? "check" : "info") + '<span>' + esc(f.text) + '</span></div>' : ""; }
+  function flashHtml() { var f = S.flash; S.flash = null; return f ? '<div class="flash' + (f.ok ? "" : " flash--warn") + '" data-testid="door-flash">' + ic(f.ok ? "check" : "info") + '<span>' + esc(f.text) + '</span>' + (f.all ? '<button class="btn btn--ghost btn--sm flash__btn" data-act="pkall" data-v="' + f.all.op + '" data-testid="door-flash-all">Поставить во все ' + f.all.n + ' ' + plural(f.all.n, "проём", "проёма", "проёмов") + '</button>' : "") + '</div>' : ""; }
   function stepHtml(eyebrow) {
     if (S.pre) applyPre();
     var n = left();
@@ -198,7 +201,7 @@ window.RCDoorCat = function (env) {
   }
 
   /* ---------- каталог для проёма ---------- */
-  function pkOpen(o) { var dr = o.door && !o.door.manual ? doorOf(o) : null; S.pk = { op: o.id, view: "list", pid: "", color: "", size: "", shot: 0, q: "", fit: true, f: LK.blank(), fopen: false, mname: o.door && o.door.manual ? o.door.name || "" : "", mmaker: o.door && o.door.manual ? o.door.maker || "" : "", cur: dr ? dr.d.id : "" }; }
+  function pkOpen(o) { var dr = o.door && !o.door.manual ? doorOf(o) : null; S.pk = { op: o.id, ext: false, view: "list", pid: "", color: "", size: "", shot: 0, q: "", fit: true, f: LK.blank(), fopen: false, mname: o.door && o.door.manual ? o.door.name || "" : "", mmaker: o.door && o.door.manual ? o.door.maker || "" : "", cur: dr ? dr.d.id : "" }; }
   function pkList(o) { var g = group(o); return ALL.filter(function (d) { return d.entry === (g === "entry"); }); }
   function pkRows(o) {
     var pk = S.pk, list = pkList(o), st = LK.copy(Object.assign({}, pk.f, { q: pk.q, section: "", group: "" }));
@@ -260,6 +263,39 @@ window.RCDoorCat = function (env) {
       : '<button class="btn btn--primary btn--lg bar__next" data-act="pkset" data-v="one" data-testid="door-set"><span>Заменить в этом проёме</span></button>' + (others.length ? '<button class="btn btn--ghost btn--lg" data-act="pkset" data-v="all"><span>Во всех ' + (others.length + 1) + '</span></button>' : "");
     return { html: '<section class="scr scr--narrow pk" data-testid="door-manual-form">' + eyebrow + '<h1>Модель вне каталога</h1><p class="lead">Для проёма «' + esc(opName(o)) + '». Цены полотна и погонажа введёте вручную в расчёте.</p><div class="card manual"><div class="g2"><label class="f">Название модели<input data-pkm="mname" value="' + esc(pk.mname) + '" placeholder="Например, Престиж 7"></label><label class="f">Производитель<input data-pkm="mmaker" value="' + esc(pk.mmaker) + '" placeholder="Необязательно"></label></div><p class="note">Без цены позиция считается только по количеству.</p></div></section>', bar: bar };
   }
+  /* ---------- выбор в каталоге кабинета ---------- */
+  function opSub(o) {
+    if (o.type === "arch") return "Проём без двери: добор и наличники подбираются в цвет выбранной модели";
+    var f = o.type === "entry" ? "" : o.kind === "double" ? (+o.w1 && +o.w2 ? " · полотна " + (+o.w1) + " и " + (+o.w2) + " мм" : "") : bladeOf(o).w ? " · полотно " + bladeOf(o).w + " мм" : "";
+    return typeName(o) + " · проём " + (o.w || "?") + " × " + (o.h || "?") + " мм" + f;
+  }
+  /* Что каталогу нужно знать о проёме: тип, подписи, какая дверь стоит сейчас и какие модели подходят по размеру. */
+  function pickReq(o) {
+    var arch = o.type === "arch", fits = {}, i = S.ops.indexOf(o);
+    pkList(o).forEach(function (d) { var f = fit(o, d); fits[d.id] = { st: f.st, text: f.text || "", size: f.size || "", ws: f.ws || null }; });
+    var cur = o.door && !o.door.manual ? doorOf(o) : null;
+    var fillN = arch || o.door ? 0 : S.ops.filter(function (x) { return x !== o && x.type !== "arch" && group(x) === group(o) && !x.door; }).length;
+    return { op: o.id, arch: arch, entry: o.type === "entry", dbl: o.type === "inter" && o.kind === "double", eyebrow: "Калькулятор дверей · проём " + (i + 1) + " из " + S.ops.length,
+      title: (arch ? "Погонаж для проёма" : "Дверь для проёма") + " «" + opName(o) + "»", sub: opSub(o), fit: fits,
+      cur: cur ? { pid: cur.d.id, color: cur.color, size: cur.d.entry ? cur.size || entrySize(o, cur.d) || "" : o.kind === "double" ? "" : String(bladeOf(o).w || "") } : null,
+      hint: fillN ? "Дверь встанет и на другие проёмы без двери, где подходит по размеру. Любую можно заменить." : "" };
+  }
+  /* Каталог вернул выбор: { op, pid, color, size } или { op, manual: true } («Нет в каталоге»). */
+  function applyPick(p) {
+    var o = opById(p && p.op); if (!o) return;
+    if (p.manual) { pkOpen(o); S.pk.view = "manual"; S.pk.ext = true; return; }
+    var d = byId(p.pid); if (!d) return;
+    var had = !!o.door, arch = o.type === "arch";
+    choose(o, { pid: d.id, color: d.colors.indexOf(p.color) >= 0 ? p.color : d.colors[0] }, "one", arch || (!d.entry && o.kind === "double") ? "" : d.entry ? p.size || "" : p.size || fit(o, d).size || "");
+    if (had && !arch) { var n = S.ops.filter(function (x) { return x !== o && x.type !== "arch" && group(x) === group(o) && canFill(x, d); }).length; if (n && S.flash) S.flash.all = { op: o.id, n: n + 1 }; }
+  }
+  /* «Поставить во все N»: дверь проёма встаёт на остальные похожие проёмы, где подходит. */
+  function fillAll(o) {
+    if (!o.door) return;
+    var d = o.door.manual ? null : byId(o.door.pid), n = 1, door = d ? { pid: o.door.pid, color: o.door.color } : Object.assign({}, o.door);
+    S.ops.forEach(function (x) { if (x === o || x.type === "arch" || group(x) !== group(o)) return; if (!d || canFill(x, d)) { setDoor(x, Object.assign({}, door)); n++; } });
+    S.flash = { ok: true, text: "«" + (d ? d.name : o.door.name || "Модель вне каталога") + "» стоит в " + n + " " + plural(n, "проёме", "проёмах", "проёмах") + ". Любую дверь можно заменить." };
+  }
   function pickHtml(eyebrow) {
     var o = opById(S.pk.op); if (!o) { S.pk = null; return null; }
     return S.pk.view === "door" && byId(S.pk.pid) ? doorHtml(o, eyebrow) : S.pk.view === "manual" ? manualHtml(o, eyebrow) : listHtml(o, eyebrow);
@@ -277,7 +313,8 @@ window.RCDoorCat = function (env) {
   /* Нажатия внутри каталога. Возвращает true, если действие обработано. */
   function click(a, v) {
     var pk = S.pk, o = pk ? opById(pk.op) : null;
-    if (a === "pkopen") { var t = opById(v); if (!t) return true; pkOpen(t); env.render(false); return true; }
+    if (a === "pkopen") { var t = opById(v); if (!t) return true; if (env.pickExt && env.pickExt(t)) return true; pkOpen(t); env.render(false); return true; }
+    if (a === "pkall") { var src = opById(v); if (src) { fillAll(src); env.render(true); } return true; }
     if (!pk || !o) return false;
     if (a === "pkdoor") { var d = byId(v); if (!d) return true; var own = o.door && !o.door.manual && o.door.pid === d.id; pk.view = "door"; pk.pid = v; pk.color = own ? o.door.color : d.colors[0]; pk.size = own && d.entry ? o.door.size || "" : ""; pk.shot = 0; env.render(false); return true; }
     if (a === "pkmanual") { pk.view = "manual"; env.render(false); return true; }
@@ -295,7 +332,7 @@ window.RCDoorCat = function (env) {
     }
     return false;
   }
-  function back() { var pk = S.pk; if (!pk) return false; if (pk.view !== "list") { pk.view = "list"; pk.cur = pk.pid || pk.cur; } else S.pk = null; env.render(false); return true; }
+  function back() { var pk = S.pk; if (!pk) return false; if (pk.view !== "list" && !pk.ext) { pk.view = "list"; pk.cur = pk.pid || pk.cur; } else S.pk = null; env.render(false); return true; }
   function input(t) {
     if (!S.pk) return false;
     if (t.hasAttribute("data-pkq")) { S.pk.q = t.value; if (form) form.set(Object.assign({}, S.pk.f, { q: S.pk.q })); gridSync(); return true; }
@@ -304,5 +341,5 @@ window.RCDoorCat = function (env) {
   }
   function key() { var pk = S.pk; return pk ? "pk:" + pk.op + ":" + pk.view + ":" + (pk.view === "door" ? pk.pid : "") : ""; }
   return { on: !!(C && LK && ALL.length), byId: byId, doorOf: doorOf, trimRow: trimRow, hwRow: hwRow, bladeRow: bladeRow, entryRow: entryRow, trimKey: function (o) { return trimOf(o).k; }, doorLine: doorLine, fit: fit, allSet: allSet, summary: summary, leaf: leaf,
-    preHtml: preHtml, stepHtml: stepHtml, pickHtml: pickHtml, after: after, click: click, back: back, input: input, key: key, first: function (g) { return ALL.filter(function (d) { return d.entry === (g === "entry"); })[0] || null; } };
+    preHtml: preHtml, stepHtml: stepHtml, pickHtml: pickHtml, pickReq: pickReq, applyPick: applyPick, after: after, click: click, back: back, input: input, key: key, first: function (g) { return ALL.filter(function (d) { return d.entry === (g === "entry"); })[0] || null; } };
 };

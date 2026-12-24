@@ -498,7 +498,15 @@ html:not([data-hub-ready]) .is-hub #view,html:not([data-hub-ready]) .is-hub #bar
 .prebox{display:flex;align-items:center;gap:12px;padding:10px 14px 10px 10px;margin:4px 0 14px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface)}
 .prebox__pic{flex:none;width:45px;height:60px;border-radius:var(--r-sm);background:var(--offset);overflow:hidden;display:flex;align-items:center;justify-content:center}
 .prebox__pic,.drow__pic,.dcard__pic,.dv__main,.dv__th button,.vcard__pic{position:relative}
-.prebox__pic img,.drow__pic img,.dcard__pic img,.dv__main img,.dv__th img,.vcard__pic img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+/* Фото двери показывается целиком, в полный рост, на белой подложке — как в каталоге кабинета. */
+body .prebox__pic:has(>img),body .drow__pic:has(>img),body .dcard__pic:has(>img),body .dv__main:has(>img),body .dv__th button:has(>img),body .vcard__pic:has(>img){background:#fff}
+.prebox__pic img,.drow__pic img,.dcard__pic img,.dv__main img,.dv__th img,.vcard__pic img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
+.dcard__pic img{inset:10px;width:calc(100% - 20px);height:calc(100% - 20px)}
+.dv__main img{inset:16px;width:calc(100% - 32px);height:calc(100% - 32px)}
+body .prebox__pic:has(>img),body .drow__pic:has(>img),body .vcard__pic:has(>img){border:1px solid var(--line)}
+.tg[data-act=pkfit]{white-space:nowrap}
+.flash__btn{flex:none;margin:-4px 0 -4px auto;background:var(--surface);color:var(--ink)}
+@media(max-width:560px){.flash{flex-wrap:wrap}.flash>span{flex:1 1 0;min-width:0}.flash__btn{margin:4px 0 0 28px;flex:1 1 100%}}
 .prebox b{display:block;font-size:.9375rem;font-weight:800;line-height:1.25}
 .prebox small{display:block;color:var(--muted);font-size:.8125rem;font-weight:600}
 .flash{display:flex;align-items:flex-start;gap:10px;margin-top:18px;padding:12px 14px;border-radius:var(--r-md);background:var(--green-soft);color:var(--green);font-size:.875rem;font-weight:700}
@@ -595,3 +603,7 @@ html:not([data-hub-ready]) .is-hub #view,html:not([data-hub-ready]) .is-hub #bar
  .dv__pics{max-width:220px;margin:0 auto;width:100%}
  .pk__f{height:min(520px,72vh)}
 }
+/* Две кнопки в нижней панели выбора двери помещаются на узком экране: основная сжимается, вторая не переносится. */
+.bar__in>.bar__next{min-width:0}
+.bar__in>[data-testid=door-set-all]{flex:none;white-space:nowrap}
+@media(max-width:560px){.bar__in>[data-testid=door-set],.bar__in>[data-testid=door-set-all]{padding-left:14px;padding-right:14px;font-size:15px}}

@@ -215,7 +215,7 @@ function ws(key) {
       /* закупка и наценка: показываются только партнёру, можно скрыть (например, при клиенте) */
       manage: true, showCost: true,
       /* филиалы: где товара нет (id → филиалы), своя цена товара в филиале (id → {филиал: цена}), правило цены филиала в % к цене 1С */
-      branchOff: new Map(), branchPrice: new Map(), branchPct: BRANCHES.map(() => 0), brTarget: [], hidden: new Set(), phOn: new Set(), view: "", shot: 0, order: "", ofilter: "", selected: new Set(), layout: "list", full: false, draft: "", device: "desktop",
+      branchOff: new Map(), branchPrice: new Map(), branchPct: BRANCHES.map(() => 0), brTarget: [], hidden: new Set(), phOn: new Set(), view: "", shot: 0, order: "", ofilter: "", selected: new Set(), layout: "list", full: false, draft: "", device: "desktop", pick: null,
       orders: INCOMING ? [{ ...INCOMING, history: [...INCOMING.history], chat: INCOMING.chat.map((m) => ({ ...m })) }, ...orders] : orders,
       priceType: "РРЦ Тандор", stockMode: "status", autoPublish: true, syncing: false,
       log: [
@@ -239,7 +239,68 @@ function ws(key) {
 /* Поиск, раздел и фильтр «как в ЛК» считает общий слой; статус показа, филиал и наценка — только в кабинете. */
 const filterState = (s) => ({ ...s.f, q: s.q, ...LK.parseSection(s.section) });
 const setFilter = (s, st) => { s.section = LK.sectionValue(st); s.f = { ...LK.copy(st), q: "", section: "", group: "" }; };
-const inScope = (s, m) => (!s.status || modelStatus(s, m) === s.status) && (s.branch === "" || !s.branchOff.get(m.id)?.has(Number(s.branch))) && (!s.low || !s.manage || isLow(s, m)) && (!s.onlySup || !!m.supplier);
+const inScope = (s, m) => (!s.status || modelStatus(s, m) === s.status) && (s.branch === "" || !s.branchOff.get(m.id)?.has(Number(s.branch))) && (!s.low || !s.manage || isLow(s, m)) && (!s.onlySup || !!m.supplier)
+  && (!s.pick || (pickable(s, m) && (!s.pick.onlyFit || s.pick.req.arch || pickFits(s, m))));
+
+/* ---------- Режим выбора: дверь для проёма из калькулятора дверей ---------- */
+/* Калькулятор дверей открывает этот же каталог, чтобы выбрать дверь для проёма: список и карточки, поиск, все фильтры,
+   «на весь экран» работают как обычно. Калькулятор передаёт проём (s.pick.req: подписи, какие модели подходят по размеру,
+   какая дверь стоит сейчас) и получает обратно модель, цвет и размер — цены и остатки он берёт из тех же данных каталога. */
+const PICK_KEEP = ["tab", "view", "shot", "order", "q", "section", "status", "branch", "low", "onlySup", "f", "layout", "full", "selected", "draft"];
+const pickable = (s, m) => !m.supplier && !!s.pick.req.fit[m.id];
+const pickFit = (s, m) => s.pick.req.fit[m.id] || { st: "unk", text: "", size: "", ws: null };
+const pickFits = (s, m) => { const st = pickFit(s, m).st; return st === "ok" || st === "unk"; };
+const colorsOf = (m) => [...new Set(m.skus.map((k) => k.color))];
+const skuOf = (m, color, size) => m.skus.find((k) => k.color === color && k.size === String(size)) || null;
+/* Что получит проём, если выбрать модель в этом цвете: размер по проёму и цена. miss — нужного размера в этом цвете нет. */
+function pickOptions(s, m) {
+  const req = s.pick.req, f = pickFit(s, m);
+  return colorsOf(m).map((color) => {
+    if (req.arch) return { color, size: "", price: null, note: "", miss: false };
+    if (req.dbl) {
+      const ks = (f.ws || []).map((w) => skuOf(m, color, w)), ok = ks.length === 2 && ks.every((k) => k && k.price != null);
+      return { color, size: "", price: ok ? ks[0].price + ks[1].price : null, note: f.ws ? `${f.ws[0]} и ${f.ws[1]} мм` : "", miss: !!f.ws && !ok };
+    }
+    const size = f.st === "unk" ? "" : f.size || "", k = size ? skuOf(m, color, size) : null;
+    return { color, size: k ? size : "", price: k ? k.price : null, note: k ? (req.entry ? size : `${size} мм`) : "", miss: !!size && !k };
+  });
+}
+const pickUnit = (req) => (req.dbl ? "за два полотна" : req.entry ? "за дверь" : "за полотно");
+/* Цена модели для проёма: вариант нужного размера; если размер не определён — цена модели «от». */
+function pickPrice(s, m) {
+  const ps = pickOptions(s, m).filter((o) => !o.miss && o.price != null).map((o) => o.price);
+  if (!ps.length) return { v: m.price, from: true };
+  return { v: Math.min(...ps), from: Math.min(...ps) !== Math.max(...ps) };
+}
+const pickFitCount = (s) => { const was = s.pick.onlyFit; s.pick.onlyFit = false; const n = filteredRows(s).filter((r) => pickFits(s, r.m)).length; s.pick.onlyFit = was; return n; };
+const pickTone = (st) => (st === "ok" ? "good" : st === "unk" ? "" : "accent");
+const pickIsCur = (s, m) => s.pick.req.cur?.pid === m.id;
+/* Кнопка выбора в списке и на карточке: один цвет и размер по проёму — выбор сразу; несколько цветов или нет размера — карточка модели. */
+function pickButton(s, m) {
+  const opts = pickOptions(s, m), ok = opts.filter((o) => !o.miss);
+  if (opts.length === 1 && ok.length === 1) return `<button type="button" class="btn primary pc-btn-sm" data-pc-action="pick:${m.id}" data-pc-color="${esc(ok[0].color)}" data-pc-size="${esc(ok[0].size)}" data-testid="pc-pick-${m.id}">Выбрать</button>`;
+  return `<button type="button" class="btn ${ok.length ? "primary" : ""} pc-btn-sm" data-pc-action="open:${m.id}" data-testid="pc-pick-${m.id}">${ok.length ? "Выбрать цвет" : "Другой размер"}</button>`;
+}
+const pickNote = (s, m) => { const f = pickFit(s, m); return `${pickIsCur(s, m) ? `<small class="pc-pickfit is-cur">Сейчас в расчёте</small>` : ""}${f.text ? `<small class="pc-pickfit is-${f.st}">${esc(f.text)}</small>` : ""}`; };
+const pickBar = (s, icon) => { const r = s.pick.req; return `<div class="pc-pickbar" data-testid="pc-pick-bar"><div class="pc-pickbar-text"><span class="eyebrow">${esc(r.eyebrow)}</span><strong>${esc(r.title)}</strong><small>${esc(r.sub)}</small>${r.hint ? `<small>${esc(r.hint)}</small>` : ""}</div><div class="pc-pickbar-acts"><button type="button" class="btn pc-btn-sm" data-pc-action="pick-manual" data-testid="pc-pick-manual">Нет в каталоге</button><button type="button" class="btn pc-btn-sm" data-pc-action="pick-cancel" data-testid="pc-pick-cancel">${icon("arrow-left")}<span>Вернуться в расчёт</span></button></div></div>`; };
+/* Блок выбора в карточке модели: кнопка на каждый цвет с размером по проёму и ценой. */
+function pickBox(s, icon, m) {
+  const req = s.pick.req, f = pickFit(s, m), opts = pickOptions(s, m), ok = opts.filter((o) => !o.miss), table = !req.arch && !req.dbl;
+  const warn = f.st === "size" || f.st === "height" ? `<p class="notice accent">${esc(f.text)}. ${table ? "Можно выбрать другой размер в таблице вариантов ниже или другую модель." : "Выберите другую модель."}</p>` : f.st === "unk" ? `<p class="small">${esc(f.text)}.</p>` : "";
+  const label = (o) => [opts.length > 1 ? o.color : req.arch ? "Взять погонаж этой модели" : "Выбрать эту дверь", o.note, o.price != null ? rub(o.price) : ""].filter(Boolean).join(" · ");
+  return `<section class="pc-pickbox" data-testid="pc-pick-box"><div class="pc-pickbox-head"><strong>${esc(req.title)}</strong><small>${esc(req.sub)}</small></div>${warn}
+    ${ok.length ? `${opts.length > 1 ? `<span class="pc-flabel">${req.arch ? "Цвет погонажа" : "Выберите цвет"}</span>` : ""}<div class="pc-pickbox-opts">${ok.map((o) => `<button type="button" class="btn ${opts.length === 1 || (req.cur?.pid === m.id && req.cur.color === o.color) ? "primary" : ""}" data-pc-action="pick:${m.id}" data-pc-color="${esc(o.color)}" data-pc-size="${esc(o.size)}" data-testid="pc-pick-opt">${esc(label(o))}</button>`).join("")}</div>${req.arch ? "" : `<small class="pc-pickbox-note">Цена ${pickUnit(req)}. Погонаж и фурнитура посчитаются в расчёте.</small>`}` : ""}
+  </section>`;
+}
+/* Открыть каталог для выбора двери: прежний вид каталога запоминается и возвращается после выбора или отмены. */
+export function primeProductCatalogPick(key, req) {
+  const s = ws(key);
+  if (s.pick) endPick(s);
+  const saved = {}; PICK_KEEP.forEach((k) => { saved[k] = s[k]; });
+  Object.assign(s, { tab: "items", view: "", shot: 0, order: "", q: "", section: req.entry ? "Входные двери" : "Межкомнатные двери", status: "", branch: "", low: false, onlySup: false, f: LK.blank(), layout: "cards", full: false, selected: new Set(), draft: "" });
+  s.pick = { req, onlyFit: !req.arch, saved };
+}
+function endPick(s) { if (!s.pick) return; Object.assign(s, s.pick.saved); s.pick = null; }
 /* Значения в фильтре считаются по тем же моделям, что и список: с выбранным статусом показа и филиалом. */
 const poolOf = (s) => models().filter((m) => inScope(s, m)).map((m) => m.item);
 function filteredRows(s) {
@@ -265,10 +326,10 @@ function renderItems(s, icon) {
   const chips = [s.q.trim() ? { id: "q", text: `Поиск: ${s.q.trim()}` } : null, ...LK.chips(st, "partner"), s.status ? { id: "status", text: `Статус: ${MODEL_STATUS[s.status][0]}` } : null,
     s.branch !== "" ? { id: "branch", text: `Филиал: ${BRANCH_SHORT[Number(s.branch)]}` } : null, s.low && s.manage ? { id: "low", text: `Наценка ниже ${LOW_MARKUP} %` } : null, s.onlySup ? { id: "sup", text: "От поставщиков" } : null,
     st.sort ? { id: "sort", text: `Сортировка: ${(LK.SORTS.find((x) => x[0] === st.sort) || [])[1].toLowerCase()}` } : null].filter(Boolean);
-  const quick = [...LK.MARKS.map(([code, , short]) => ({ id: `marks:${code}`, text: short === "Хит" ? "Хит продаж" : short, on: st.marks.includes(code), n: opts.marks.find((x) => x.value === code)?.count ?? 0 })),
+  const quick = [s.pick && !s.pick.req.arch ? { id: "fit", text: "Подходят по размеру", on: s.pick.onlyFit, n: pickFitCount(s) } : null, ...LK.MARKS.map(([code, , short]) => ({ id: `marks:${code}`, text: short === "Хит" ? "Хит продаж" : short, on: st.marks.includes(code), n: opts.marks.find((x) => x.value === code)?.count ?? 0 })),
     { id: "avail:in", text: "В наличии", on: st.avail.includes("in"), n: opts.avail.find((x) => x.value === "in")?.count ?? 0 },
     money ? { id: "low", text: `Наценка ниже ${LOW_MARKUP} %`, on: s.low, n: list.filter((m) => isLow(s, m)).length } : null,
-    supModels().length || s.onlySup ? { id: "sup", text: "От поставщиков", on: s.onlySup, n: s.onlySup ? list.length : list.filter((m) => m.supplier).length } : null].filter(Boolean);
+    !s.pick && (supModels().length || s.onlySup) ? { id: "sup", text: "От поставщиков", on: s.onlySup, n: s.onlySup ? list.length : list.filter((m) => m.supplier).length } : null].filter(Boolean);
   const supFlag = (m) => (m.supplier ? `<small class="pc-row-sup" data-testid="pc-sup-flag-${m.id}">${icon("factory")}${esc(m.supplier.name)} · под заказ</small>` : "");
   const picked = list.filter((m) => s.selected.has(m.id));
   const allPicked = list.length > 0 && picked.length === list.length;
@@ -277,10 +338,11 @@ function renderItems(s, icon) {
   const canPhOn = picked.filter((m) => modelStatus(s, m) === "nophoto" && canPlaceholder(m)).length;
   const canPhOff = picked.filter((m) => modelStatus(s, m) === "placeholder").length;
   const models_ = (n) => `${n} ${plural(n, "модель", "модели", "моделей")}`;
-  const pick = (m) => `<label class="pc-pick"><input type="checkbox" data-pc-action="sel:${m.id}" data-testid="pc-select-${m.id}" ${s.selected.has(m.id) ? "checked" : ""} aria-label="Выбрать: ${esc(m.name)}"></label>`;
-  const action = (m, code) => (code === "live" || code === "hidden" ? `<button type="button" class="btn pc-btn-sm" data-pc-action="toggle:${m.id}">${code === "live" ? "Скрыть" : "Показать"}</button>` : code === "placeholder" ? `<button type="button" class="btn pc-btn-sm" data-pc-action="phoff:${m.id}" data-testid="pc-ph-off-${m.id}">Убрать с сайта</button>` : `<button type="button" class="btn pc-btn-sm" data-pc-action="open:${m.id}">Что исправить</button>`);
+  const pick = (m, card) => s.pick ? (card ? "" : '<span class="pc-pick" aria-hidden="true"></span>') : `<label class="pc-pick"><input type="checkbox" data-pc-action="sel:${m.id}" data-testid="pc-select-${m.id}" ${s.selected.has(m.id) ? "checked" : ""} aria-label="Выбрать: ${esc(m.name)}"></label>`;
+  const action = (m, code) => (s.pick ? pickButton(s, m) : code === "live" || code === "hidden" ? `<button type="button" class="btn pc-btn-sm" data-pc-action="toggle:${m.id}">${code === "live" ? "Скрыть" : "Показать"}</button>` : code === "placeholder" ? `<button type="button" class="btn pc-btn-sm" data-pc-action="phoff:${m.id}" data-testid="pc-ph-off-${m.id}">Убрать с сайта</button>` : `<button type="button" class="btn pc-btn-sm" data-pc-action="open:${m.id}">Что исправить</button>`);
   const price = (m) => {
     if (m.price == null) return '<span class="muted">не задана</span>';
+    if (s.pick && !s.pick.req.arch) { const pp = pickPrice(s, m); return `<strong>${pp.from ? "от " : ""}${rub(pp.v)}</strong><small>${pickUnit(s.pick.req)}</small>`; }
     const p = priceIn(s, m); const range = s.branch === "" ? branchRange(s, m) : null;
     return `<strong>${rub(p)}</strong>${money ? `<small>${m.cost == null ? "закупки нет в 1С" : `${m.supplier ? "дилерская" : "закупка"} ${rub(m.cost)}`}</small>` : ""}${range ? `<small class="pc-brnote">в филиалах ${num(range.lo)}–${num(range.hi)} ₽</small>` : s.branch !== "" && p !== m.price ? `<small class="pc-brnote">в 1С ${rub(m.price)}</small>` : ""}`;
   };
@@ -288,9 +350,9 @@ function renderItems(s, icon) {
   const brCell = (m) => { const n = presentIn(s, m).length; return s.manage ? `<button type="button" class="pc-brbtn ${n < BRANCHES.length ? "is-part" : ""}" data-pc-action="branches:${m.id}" data-testid="pc-branches-${m.id}" aria-label="Филиалы: ${branchesText(n).toLowerCase()}. Изменить">${icon("map-pin")}<span>${branchesText(n)}</span></button>` : `<span>${branchesText(n)}</span>`; };
   const rows = list.map((m) => {
     const code = modelStatus(s, m); const stock = stockOf(m);
-    return `<article class="pc-row ${s.selected.has(m.id) ? "is-picked" : ""}" data-testid="pc-model-${m.id}">
+    return `<article class="pc-row ${s.selected.has(m.id) || (s.pick && pickIsCur(s, m)) ? "is-picked" : ""}" data-testid="pc-model-${m.id}">
       ${pick(m)}
-      <button type="button" class="pc-row-main" data-pc-action="open:${m.id}" aria-label="Открыть: ${esc(m.name)}">${thumb(m, icon)}<span class="pc-row-title"><strong>${esc(m.name)}</strong><small>${esc(m.variant)}</small><small class="pc-row-var">${variants(m)}</small>${supFlag(m)}${code === "live" ? "" : `<small class="pc-row-flag${code === "placeholder" ? " is-good" : ""}">${MODEL_STATUS[code][0]}</small>`}</span></button>
+      <button type="button" class="pc-row-main" data-pc-action="open:${m.id}" aria-label="Открыть: ${esc(m.name)}">${thumb(m, icon)}<span class="pc-row-title"><strong>${esc(m.name)}</strong><small>${esc(m.variant)}</small><small class="pc-row-var">${variants(m)}</small>${s.pick ? pickNote(s, m) : ""}${supFlag(m)}${code === "live" ? "" : `<small class="pc-row-flag${code === "placeholder" ? " is-good" : ""}">${MODEL_STATUS[code][0]}</small>`}</span></button>
       <span class="pc-cell pc-cell--price" data-label="Цена">${price(m)}</span>
       ${money ? `<span class="pc-cell pc-cell--mk" data-label="Наценка">${mkCell(m)}</span>` : ""}
       <span class="pc-cell pc-cell--stock" data-label="Остаток"><span>${esc(stock.text)}</span><small class="pc-stock-sub">${esc(stock.sub)}</small><small class="pc-stock-br">${presentIn(s, m).length === BRANCHES.length ? "все филиалы" : `филиалов: ${presentIn(s, m).length} из ${BRANCHES.length}`}</small></span>
@@ -301,13 +363,14 @@ function renderItems(s, icon) {
   }).join("");
   const cards = list.map((m) => {
     const code = modelStatus(s, m); const stock = stockOf(m); const mk = markup(priceIn(s, m), m.cost); const n = presentIn(s, m).length;
-    return `<article class="pc-card ${s.selected.has(m.id) ? "is-picked" : ""}" data-testid="pc-model-${m.id}">
-      ${pick(m)}
+    return `<article class="pc-card ${s.selected.has(m.id) || (s.pick && pickIsCur(s, m)) ? "is-picked" : ""}" data-testid="pc-model-${m.id}">
+      ${pick(m, true)}
       <button type="button" class="pc-card-photo" data-pc-action="open:${m.id}" aria-label="Открыть: ${esc(m.name)}">${m.imgs[0] ? `<img src="${esc(m.imgs[0])}" alt="" loading="lazy">` : `<span class="pc-card-nophoto">${icon("image-off")}Фото из 1С не пришло</span>`}</button>
       <div class="pc-card-body">
         <button type="button" class="pc-card-title" data-pc-action="open:${m.id}"><strong>${esc(m.name)}</strong><small>${esc(m.variant)} · ${variants(m)}</small></button>
         ${supFlag(m)}
-        <div class="pc-card-nums">${m.price == null ? '<span class="muted">не задана</span>' : `<strong>${rub(priceIn(s, m))}</strong>`}<span>${esc(stock.text)}</span></div>
+        <div class="pc-card-nums">${m.price == null ? '<span class="muted">не задана</span>' : s.pick && !s.pick.req.arch ? `<strong>${pickPrice(s, m).from ? "от " : ""}${rub(pickPrice(s, m).v)}</strong>` : `<strong>${rub(priceIn(s, m))}</strong>`}<span>${esc(stock.text)}</span></div>
+        ${s.pick ? pickNote(s, m) : ""}
         ${money && m.price != null ? `<div class="pc-card-mk">${mk ? `<span>${m.supplier ? "дилерская" : "закупка"} ${rub(m.cost)}</span><b class="pc-mk pc-mk--${mkTone(mk)}">${mkPct(mk)}</b>` : "<span>закупки нет в 1С</span>"}</div>` : ""}
         <div class="pc-card-br">${icon("map-pin")}${n === BRANCHES.length ? "во всех филиалах" : `в ${n} из ${BRANCHES.length} филиалов`}</div>
         <div class="pc-card-foot">${statusPill(code, icon)}${action(m, code)}</div>
@@ -315,7 +378,7 @@ function renderItems(s, icon) {
     </article>`;
   }).join("");
   const toolbar = `<div class="pc-toolbar ${picked.length ? "is-bulk" : ""}" data-testid="pc-toolbar">
-      <label class="pc-pick pc-pick--all"><input type="checkbox" data-pc-action="selall" data-testid="pc-select-all" data-pc-partial="${picked.length > 0 && !allPicked}" ${allPicked ? "checked" : ""} ${list.length ? "" : "disabled"}><span>${picked.length ? `Выбрано ${picked.length} из ${list.length}` : `Выбрать все · ${models_(list.length)}`}</span></label>
+      ${s.pick ? `<span class="pc-pick pc-pick--all" data-testid="pc-pick-count">${models_(list.length)}</span>` : `<label class="pc-pick pc-pick--all"><input type="checkbox" data-pc-action="selall" data-testid="pc-select-all" data-pc-partial="${picked.length > 0 && !allPicked}" ${allPicked ? "checked" : ""} ${list.length ? "" : "disabled"}><span>${picked.length ? `Выбрано ${picked.length} из ${list.length}` : `Выбрать все · ${models_(list.length)}`}</span></label>`}
       ${picked.length ? `<div class="pc-bulk" data-testid="pc-bulk-bar"><button type="button" class="btn pc-btn-sm" data-pc-action="bulk:hide" data-testid="pc-bulk-hide" ${canHide ? "" : "disabled"}>${icon("eye-off")} Скрыть с сайта${canHide ? ` · ${canHide}` : ""}</button><button type="button" class="btn pc-btn-sm" data-pc-action="bulk:show" data-testid="pc-bulk-show" ${canShow ? "" : "disabled"}>${icon("eye")} Показать на сайте${canShow ? ` · ${canShow}` : ""}</button>${canPhOn || canPhOff ? `<button type="button" class="btn pc-btn-sm" data-pc-action="bulk:phon" data-testid="pc-bulk-phon" ${canPhOn ? "" : "disabled"}>${icon("image-off")} Показать без фото${canPhOn ? ` · ${canPhOn}` : ""}</button><button type="button" class="btn pc-btn-sm" data-pc-action="bulk:phoff" data-testid="pc-bulk-phoff" ${canPhOff ? "" : "disabled"}>${icon("eye-off")} Убрать без фото${canPhOff ? ` · ${canPhOff}` : ""}</button>` : ""}${s.manage ? `<button type="button" class="btn pc-btn-sm" data-pc-action="branches:" data-testid="pc-bulk-branches">${icon("map-pin")} Филиалы</button>` : ""}<button type="button" class="linkbtn pc-bulk-clear" data-pc-action="bulk:clear" data-testid="pc-bulk-clear">Снять выбор</button></div>` : ""}
       <div class="pc-view">
         ${s.manage ? `<button type="button" class="btn pc-btn-sm pc-cost-btn ${s.showCost ? "is-on" : ""}" data-pc-action="cost" data-testid="pc-cost-toggle" aria-pressed="${s.showCost}" title="${s.showCost ? "Скрыть закупку и наценку, например при клиенте" : "Показать закупку и наценку"}">${icon(s.showCost ? "eye" : "eye-off")}<span>Закупка и наценка</span></button>` : ""}
@@ -323,18 +386,19 @@ function renderItems(s, icon) {
         <button type="button" class="btn pc-btn-sm pc-full-btn" data-pc-action="full" data-testid="pc-fullscreen" aria-pressed="${s.full}">${icon(s.full ? "minimize-2" : "maximize-2")}<span>${s.full ? "Свернуть" : "На весь экран"}</span></button>
       </div>
     </div>`;
-  const body = !list.length ? `<div class="panel empty" data-testid="pc-empty"><h3>Ничего не найдено</h3><p class="muted">Проверьте написание модели или снимите часть фильтров.</p><button type="button" class="btn" data-pc-action="reset">Сбросить фильтры</button></div>`
+  const body = !list.length && s.pick && s.pick.onlyFit && !s.pick.req.arch ? `<div class="panel empty" data-testid="pc-empty"><h3>По размеру проёма ничего не подошло</h3><p class="muted">Отключите «Подходят по размеру», чтобы увидеть остальные модели, или измените поиск и фильтры.</p><button type="button" class="btn" data-pc-action="quick:fit">Показать все модели</button></div>`
+    : !list.length ? `<div class="panel empty" data-testid="pc-empty"><h3>Ничего не найдено</h3><p class="muted">Проверьте написание модели или снимите часть фильтров.</p><button type="button" class="btn" data-pc-action="reset">Сбросить фильтры</button></div>`
     : s.layout === "cards" ? `<section class="pc-cards" aria-label="Товары каталога">${cards}</section>`
       : `<section class="pc-list ${money ? "pc-list--money" : ""}" aria-label="Товары каталога" data-testid="pc-list"><div class="pc-row pc-row--head" aria-hidden="true"><span></span><span>Модель</span><span>Цена${money ? " · закупка" : ""}</span>${money ? '<span class="pc-cell--mk">Наценка</span>' : ""}<span class="pc-cell--stock">Остаток</span><span class="pc-cell--br">Филиалы</span><span class="pc-cell--status">Статус</span><span></span></div>${rows}</section>`;
   const priced = all.filter((m) => markup(m.price, m.cost));
   const avg = priced.length ? { pct: Math.round(priced.reduce((a, m) => a + markup(m.price, m.cost).pct, 0) / priced.length), rub: Math.round(priced.reduce((a, m) => a + (m.price - m.cost), 0) / priced.length) } : null;
   const supN = supModels().length;
-  return `<div class="stats pc-stats ${money && avg ? "pc-stats--4" : ""}">
+  return `${s.pick ? "" : `<div class="stats pc-stats ${money && avg ? "pc-stats--4" : ""}">
       <div class="stat" data-testid="pc-stat-models"><span class="small">${supN ? "Моделей в каталоге" : "Моделей из 1С"}</span><strong>${all.length}</strong><small>${supN ? `${all.length - supN} из вашей 1С · ${supN} от поставщика` : `${all.reduce((a, m) => a + m.skus.length, 0)} вариантов · демо-выборка`}</small></div>
       <div class="stat"><span class="small">На сайте remcard.ru</span><strong>${count("live") + count("placeholder")}</strong><small>видят клиенты</small></div>
       <div class="stat"><span class="small">Требуют внимания</span><strong>${attention}</strong><small>${attention ? "нет фото или цены — на сайт не выходят" : "всё в порядке"}</small></div>
       ${money && avg ? `<div class="stat" data-testid="pc-stat-markup"><span class="small">Средняя наценка</span><strong>${avg.pct} %</strong><small>в среднем ${signed(avg.rub)} ₽ с единицы · видно только вам</small></div>` : ""}
-    </div>
+    </div>`}
     ${s.full ? `<div class="pc-full-title"><strong>Товары из 1С</strong><span>«${SELLER_NAME}» · на сайте ${count("live") + count("placeholder")} из ${all.length}</span></div>` : ""}
     <div class="panel pc-filters">
       <label class="field pc-search"><span class="pc-flabel">Поиск</span><input type="search" data-pc-input="q" value="${esc(s.q)}" maxlength="160" placeholder="Модель, цвет или артикул" data-testid="pc-search"></label>
@@ -393,8 +457,14 @@ function renderModel(s, icon, m) {
       <div class="pc-brlist">${BRANCH_IDS.map(branchRow).join("")}</div>
       <p class="small">${s.manage ? sup ? "Товар поставщика продаётся под заказ: клиент может получить его в любом отмеченном филиале. Снимите отметку, если филиал с ним не работает, или укажите свою цену для филиала — пустое поле означает цену по правилу филиала. Изменения демонстрационные." : "По умолчанию товар представлен во всех филиалах по цене из 1С. Снимите отметку, если в филиале его нет, или укажите свою цену для филиала — пустое поле означает цену по правилу филиала. Изменения демонстрационные и в 1С не передаются." : "Филиалы и цены настраивает владелец кабинета."}</p>
     </section>`;
+  /* Режим выбора двери для калькулятора: вместо «Рассчитать с этой дверью» — выбор цвета и размера для проёма. */
+  const pk = s.pick && pickable(s, m) ? s.pick.req : null, pkTable = !!pk && !pk.arch && !pk.dbl, pkFit = pk ? pickFit(s, m) : null;
+  const pkCell = (k) => { if (!pkTable) return ""; const cur = pk.cur?.pid === m.id && pk.cur.color === k.color && pk.cur.size === k.size;
+    return `<td class="pc-table-pick">${k.price == null ? "" : `<button type="button" class="btn pc-btn-sm ${cur ? "primary" : ""}" data-pc-action="pick:${m.id}" data-pc-color="${esc(k.color)}" data-pc-size="${esc(k.size)}" data-testid="pc-pick-sku">${cur ? "В расчёте" : "Выбрать"}</button>`}</td>`; };
+  const pkMark = (k) => (pkTable && pkFit.st !== "unk" && pkFit.size && k.size === pkFit.size ? ' <span class="pc-outside pc-byfit">по проёму</span>' : "");
   return `<div class="stack pc-section" data-testid="pc-model-view">
-    <button type="button" class="linkbtn pc-back" data-pc-action="back">${icon("arrow-left")} Ко всем товарам</button>
+    ${s.pick ? pickBar(s, icon) : ""}
+    <button type="button" class="linkbtn pc-back" data-pc-action="back">${icon("arrow-left")} ${s.pick ? "К списку моделей" : "Ко всем товарам"}</button>
     <section class="panel pc-model">
       <div class="pc-gallery">${m.imgs.length ? `<button type="button" class="pc-shot-btn" data-pc-action="zoom" data-testid="pc-shot-zoom" aria-label="Увеличить фото"><img class="pc-shot" src="${esc(m.imgs[shot])}" alt="${esc(m.name)}"><span class="pc-shot-zoom">${icon("zoom-in")}</span></button>${m.imgs.length > 1 ? `<div class="pc-shots">${m.imgs.map((src, i) => `<button type="button" class="${i === shot ? "selected" : ""}" data-pc-action="shot:${i}" aria-label="Фото ${i + 1}"><img src="${esc(src)}" alt=""></button>`).join("")}</div>` : ""}` : `<div class="pc-shot pc-shot--none">${icon("image-off")}<span>Фото из 1С не пришло</span></div>`}</div>
       <div class="stack pc-model-info">
@@ -404,7 +474,7 @@ function renderModel(s, icon, m) {
         ${issues.map((code) => `<p class="notice accent">${issueText[code]}</p>`).join("")}
         ${canPlaceholder(m) ? `<div class="notice pc-ph-box" data-testid="pc-ph-box"><span><strong>${st === "placeholder" ? "Модель на сайте с заглушкой." : "Можно показать без фото."}</strong> Клиенты увидят серую заглушку «Фото скоро появится», цену и наличие. Решаете вы.</span><button type="button" class="btn ${st === "placeholder" ? "" : "primary"}" data-pc-action="${st === "placeholder" ? "phoff" : "phon"}:${m.id}" data-testid="pc-ph-toggle">${st === "placeholder" ? "Убрать с сайта" : "Показывать без фото"}</button></div>` : ""}
         ${issues.length ? "" : `<div class="row">${st === "live" ? `<button type="button" class="btn" data-pc-action="toggle:${m.id}">${icon("eye-off")} Скрыть с сайта</button><a class="btn" href="${clientHref}" target="_blank" rel="noopener" data-testid="pc-model-client-link">${icon("external-link")} Как видит клиент</a>` : `<button type="button" class="btn primary" data-pc-action="toggle:${m.id}">${icon("eye")} Показать на сайте</button>`}</div>`}
-        ${m.cat === "doors" && !sup && m.price != null ? `<div class="row"><a class="btn primary" href="../door-calc/wizard.html?ctx=lk&as=inst&door=${esc(m.id)}" data-testid="pc-model-calc">${icon("calculator")} Рассчитать с этой дверью</a></div>` : ""}
+        ${pk ? pickBox(s, icon, m) : s.pick ? "" : m.cat === "doors" && !sup && m.price != null ? `<div class="row"><a class="btn primary" href="../door-calc/wizard.html?ctx=lk&as=inst&door=${esc(m.id)}" data-testid="pc-model-calc">${icon("calculator")} Рассчитать с этой дверью</a></div>` : ""}
         ${m.desc ? `<p class="small">${esc(m.desc)}</p>` : ""}
       </div>
     </section>
@@ -412,7 +482,7 @@ function renderModel(s, icon, m) {
     ${moneyPanel}
     ${branchPanel}
     <section class="panel stack"><div class="row between"><h3>${sup ? "Варианты поставщика" : "Варианты из 1С"}</h3><span class="small">одна модель на сайте — несколько позиций номенклатуры</span></div>
-      <div class="pc-table-wrap"><table class="pc-table"><thead><tr><th>${sup ? "Позиция у поставщика" : "Позиция в 1С"}</th><th>Размер</th><th>Цвет</th><th>Цена</th>${money ? "<th>Закупка</th><th>Наценка</th>" : ""}<th>Остаток</th></tr></thead><tbody>${m.skus.map((k) => { const c = skuCost(m, k); return `<tr class="${outside(k) ? "is-outside" : ""}"><td>${esc(k.name1c)}${outside(k) ? ' <span class="pc-outside">вне фильтра</span>' : ""}<small>Арт. ${esc(k.art)} · GUID …${esc(k.guid)}</small></td><td data-l="Размер">${esc(k.size || "—")}</td><td data-l="Цвет">${esc(k.color || "—")}</td><td data-l="Цена">${k.price == null ? "—" : rub(k.price)}</td>${money ? `<td data-l="Закупка">${c == null ? "—" : rub(c)}</td><td data-l="Наценка">${mkSpan(markup(k.price, c))}</td>` : ""}<td data-l="Остаток">${sup ? "под заказ" : skuStock(k)}</td></tr>`; }).join("")}</tbody></table></div>
+      <div class="pc-table-wrap"><table class="pc-table"><thead><tr><th>${sup ? "Позиция у поставщика" : "Позиция в 1С"}</th><th>Размер</th><th>Цвет</th><th>Цена</th>${money ? "<th>Закупка</th><th>Наценка</th>" : ""}<th>Остаток</th>${pkTable ? "<th></th>" : ""}</tr></thead><tbody>${m.skus.map((k) => { const c = skuCost(m, k); return `<tr class="${outside(k) ? "is-outside" : ""}"><td>${esc(k.name1c)}${pkMark(k)}${outside(k) ? ' <span class="pc-outside">вне фильтра</span>' : ""}<small>Арт. ${esc(k.art)} · GUID …${esc(k.guid)}</small></td><td data-l="Размер">${esc(k.size || "—")}</td><td data-l="Цвет">${esc(k.color || "—")}</td><td data-l="Цена">${k.price == null ? "—" : rub(k.price)}</td>${money ? `<td data-l="Закупка">${c == null ? "—" : rub(c)}</td><td data-l="Наценка">${mkSpan(markup(k.price, c))}</td>` : ""}<td data-l="Остаток">${sup ? "под заказ" : skuStock(k)}</td>${pkCell(k)}</tr>`; }).join("")}</tbody></table></div>
       <p class="small">${sup ? `Клиент выбирает размер и цвет на сайте — в заявку и в заказ поставщику попадает конкретная позиция. Остаток ведёт поставщик.` : "Клиент выбирает размер и цвет на сайте — в заявку попадает конкретная позиция 1С. «Нет данных» по остатку не означает ноль: такой вариант показывается как «Под заказ»."}</p>
     </section>
     <section class="panel stack" data-testid="pc-model-props"><div class="row between"><h3>${sup ? "Свойства от поставщика" : "Свойства из 1С"}</h3><span class="small">по ним товар находят в фильтрах — в кабинете и на сайте</span></div><dl class="pc-specs">${props.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl><p class="small">Названия и значения свойств приходят из ${sup ? "каталога поставщика" : "1С"} и здесь не редактируются. Пустое свойство в фильтр не попадает и не считается значением «нет».</p></section>
@@ -716,6 +786,8 @@ export function renderProductCatalog(config) {
   /* «Филиалы и цены» и «Поставщики» — только у владельца кабинета. */
   if (!s.manage && (s.tab === "branches" || s.tab === "suppliers" || s.tab === "filters")) s.tab = "items";
   if (s.view && modelById(s.view)) return renderModel(s, icon, modelById(s.view));
+  /* Выбор двери для калькулятора: тот же список товаров со всеми фильтрами, без вкладок управления каталогом. */
+  if (s.pick) return `<div class="stack pc-section is-pick ${s.full ? "is-full" : ""}" data-testid="product-catalog-section">${pickBar(s, icon)}${renderItems(s, icon)}</div>`;
   const order = s.order && s.orders.find((o) => o.id === s.order);
   if (order) return renderOrder(s, icon, order);
   if (s.tab === "suppliers" && s.manage && SME.page) return supApplyPage(s, icon);
@@ -819,6 +891,13 @@ export function hydrateProductCatalog(config) {
     cur().full = false;
     rerender("pc-fullscreen");
   });
+  /* Переход в другой раздел кабинета отменяет выбор двери: каталог возвращается к прежнему виду. */
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest?.('[data-action^="nav:"]')) return;
+    const s = cur(); if (!s.pick) return;
+    endPick(s); closePanel(false);
+    setTimeout(() => { if (document.querySelector('[data-testid="pc-pick-bar"]')) config.refresh(); }, 0);
+  }, true);
   document.addEventListener("click", (e) => {
     const el = e.target.closest("[data-pc-action]");
     if (!el) return;
@@ -832,6 +911,14 @@ export function hydrateProductCatalog(config) {
     if (handleOwnFilterAction({ s, config, rerender, models }, kind, id)) return;
     if (handleMrAction({ order, config, rerender, stamp }, kind)) return;
     if (handleCertAction({ s, order, config, rerender, modelById, stamp }, kind)) return;
+    /* Выбор двери для калькулятора: выбранная модель, «Нет в каталоге» или отмена — каталог возвращается к прежнему виду, расчёт открывается снова. */
+    if (kind === "pick" || kind === "pick-manual" || kind === "pick-cancel") {
+      if (!s.pick) return;
+      const op = s.pick.req.op;
+      const res = kind === "pick-cancel" ? null : kind === "pick-manual" ? { op, manual: true } : { op, pid: id, color: el.dataset.pcColor || "", size: el.dataset.pcSize || "" };
+      endPick(s); closePanel(false); config.pickDone?.(res);
+      return;
+    }
     if (kind === "tab") { SME.page = false; s.tab = id; s.view = ""; s.order = ""; s.full = false; s.draft = ""; }
     if (kind === "open") {
       s.view = id; s.shot = 0;
@@ -919,7 +1006,8 @@ export function hydrateProductCatalog(config) {
     if (kind === "filters") { if (panel) closePanel(true); else openPanel(s); return; }
     if (kind === "filters-close") { closePanel(true); return; }
     if (kind === "quick") {
-      if (id === "low") s.low = !s.low;
+      if (id === "fit") { if (s.pick) s.pick.onlyFit = !s.pick.onlyFit; }
+      else if (id === "low") s.low = !s.low;
       else if (id === "sup") s.onlySup = !s.onlySup;
       else { const [field, value] = id.split(":"); setFilter(s, LK.toggle(filterState(s), field, value)); }
       prune(s); rerender(el.dataset.testid); return;

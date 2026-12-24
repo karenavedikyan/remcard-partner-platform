@@ -61,9 +61,9 @@ import { hydrateMobileNavigation, openMobileNavEditor } from "./mobile-navigatio
 import { cabSpecOf, cabSetSpec, cabParamId, cabInfo, cabNav, cabSpecControl, cabMainButton, cabQuick, cabTitle, cabMuted, cabBack, cabOpenOrder, cabClientsTab, cabAddFromCalc, cabHasCalc, renderCabHome, renderCabList, renderCabClients, hydrateCab } from "./cab-variants.js?v=cv14";
 import { renderCareSection, careHomeTeaser, hydrateCareServices } from "./care-services.js?v=care2";
 import { renderProcurementSection, procurementHomeTeaser, hydrateProcurement } from "./procurement.js?v=proc5";
-import { renderProductCatalog, hydrateProductCatalog, productCatalogNewOrders, productCatalogPositions, productCatalogRequestOpen, productCatalogCloseRequest, productCatalogTakeRequests, renderCatalogRequests } from "./product-catalog.js?v=sa20";
+import { renderProductCatalog, hydrateProductCatalog, productCatalogNewOrders, productCatalogPositions, productCatalogRequestOpen, productCatalogCloseRequest, productCatalogTakeRequests, renderCatalogRequests, primeProductCatalogPick } from "./product-catalog.js?v=sa21";
 import { renderRoutes, hydrateRoutes, routesHomeToday, routesHome, routesHomeHello, routesHomeDay, routesClientBlock, primeRoutesView, renderDoorRates, setRoutesOwnOnly, routesHubTargets, routesHubStage, routesHubAdd, routesHubStageInfo, routesHubWizard, routesHubWizardNew, routesHubWizardOpen, routesBrandReturn, routesBrandReturnClear, setRoutesStaffRights } from "./routes.js?v=rt79";
-import { renderCalcHub, hydrateCalcHub, primeCalcHub, renderCalcJournal, calcJournalCount, calcHubPicks } from "./calc-hub.js?v=ch26";
+import { renderCalcHub, hydrateCalcHub, primeCalcHub, renderCalcJournal, calcJournalCount, calcHubPicks, calcHubDoorPick } from "./calc-hub.js?v=ch27";
 import { LEAD_NAV_MAIN, LEAD_NAV_MORE, plural as ldPlural, deskTab, setDeskTab, leadHomeHtml, leadClientsHtml, hydrateLeadDesk, calcPickerHtml } from "./lead-desk.js?v=ld3";
 const routesRoleOn = () => ["specialist", "company"].includes(i.role);
 /* Сотрудник специалиста или ремонтной компании видит в «Проектах» то, что ему поручил ведущий (стр. 229). Своих проектов не создаёт. */
@@ -4660,10 +4660,13 @@ const calcHubConfig = () => ({
   wizardNew: () => routesHubWizardNew(careConfig().key), wizardOpen: () => routesHubWizardOpen(careConfig().key),
   routes: () => { i.page = "routes"; i.screen = "cabinet"; i.notice = ""; T(); window.scrollTo(0, 0); },
   stageFor: routesHubStage, stageInfo: routesHubStageInfo, place: calcHubPlace,
+  /* Дверь для проёма выбирают в разделе «Каталог», если он есть у партнёра и в нём есть товары: каталог открывается в режиме выбора. */
+  catalog: () => Te().includes("goods") && !emptyStateActive("goods"),
+  pickDoor: (req) => { primeProductCatalogPick(careConfig().key, req); i.page = "goods"; i.screen = "cabinet"; i.notice = ""; T(); window.scrollTo(0, 0); },
 });
 window.__protoApplyCalcPage = (page) => {
   if (page?.partnerSection !== "calc" || i.role !== page.partnerRole || i.screen !== "cabinet") return;
-  primeCalcHub(careConfig().key, { calc: page.calcId || "", tab: page.calcTab || "calc", view: page.calcView || "" });
+  primeCalcHub(careConfig().key, { calc: page.calcId || "", tab: page.calcTab || "calc", view: page.calcView || "", demo: page.calcDemo || 0, ask: !!page.calcAsk });
   i.page = "calc";
   R();
 };
@@ -5260,7 +5263,9 @@ function R() {
     }),
     hydrateCareServices({ key: () => careConfig().key, refresh: R, notify: (m) => U(m, "success") }),
     hydrateProcurement({ key: () => careConfig().key, refresh: R, notify: (m, t) => U(m, t || "success"), openDialog: E, closeDialog: _ }),
-    hydrateProductCatalog({ key: () => careConfig().key, icon: D, refresh: R, notify: (m, t) => U(m, t || "success"), openDialog: E, closeDialog: _ }),
+    hydrateProductCatalog({ key: () => careConfig().key, icon: D, refresh: R, notify: (m, t) => U(m, t || "success"), openDialog: E, closeDialog: _,
+      /* Дверь выбрана в каталоге для проёма (или выбор отменён): возвращаемся в расчёт дверей на шаг «Двери». */
+      pickDone: (res) => { calcHubDoorPick(careConfig().key, res); calcHubConfig().go(); } }),
     hydrateOrders({
       key: () => careConfig().key,
       refresh: R,
@@ -5463,7 +5468,7 @@ function R() {
    так возвращает калькулятор дверей и так работает оглавление страниц. Раньше адрес оставался прежним, когда пользователь
    переходил в другой раздел, и обновление страницы возвращало на экран из ссылки (например, «Расчёт» после калькулятора).
    Пока раздел тот же, адрес не меняется; при переходе в другой раздел адрес описывает уже его. */
-const ADDRESS_LINK_PARAMS = ["ch_calc", "ch_tab", "ch_view", "or_view", "or_id", "or_calc", "or_host", "in_view", "rt_view", "rt_stage", "rt_calc", "rt_tr_pay", "inst", "w_open", "proto_page", "door_order", "door_sent", "policy_tab", "q_calc", "or_tab"];
+const ADDRESS_LINK_PARAMS = ["ch_calc", "ch_tab", "ch_view", "ch_demo", "ch_ask", "or_view", "or_id", "or_calc", "or_host", "in_view", "rt_view", "rt_stage", "rt_calc", "rt_tr_pay", "inst", "w_open", "proto_page", "door_order", "door_sent", "policy_tab", "q_calc", "or_tab"];
 let cabinetAddress = null;
 const cabinetAddressKey = () => `${i.role}|${i.page}`;
 function syncSpecAddress() {
@@ -6804,7 +6809,7 @@ if (["store", "company"].includes(i.role)) Y = i.role;
     enterCabinetPreviewDrafts(i, { employerKey: Y, registering: false });
     syncPreviewProfileWizards(i.role);
     if (i.role === "specialist" && specTypeIds(q.get("spec")).length) i.workMode = specTypeIds(q.get("spec"));
-    primeCalcHub(careConfig().key, { calc: q.get("ch_calc") || "", tab: q.get("ch_tab") || "calc", view: q.get("ch_view") || "" });
+    primeCalcHub(careConfig().key, { calc: q.get("ch_calc") || "", tab: q.get("ch_tab") || "calc", view: q.get("ch_view") || "", demo: Number(q.get("ch_demo")) || 0, ask: q.get("ch_ask") === "1" });
     return;
   }
   if (open === "install") {
