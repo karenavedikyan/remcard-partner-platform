@@ -74,7 +74,7 @@ function ExtraRow({
 }) {
   const [edit, setEdit] = useState(false);
   const [title, setTitle] = useState(extra.title);
-  const [sumRaw, setSumRaw] = useState(String(extra.sum));
+  const [sumRaw, setSumRaw] = useState(String(extra.sum ?? ""));
   const [label, tone] = extraStatusPill(extra.status);
   const editable = canEditExtra(extra);
 

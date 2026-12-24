@@ -58,10 +58,6 @@ export function repairProjectSumLine(project: RepairProjectCard): string | null 
   return "Без расчёта";
 }
 
-export function repairProjectCardShowsSumColumn(project: Pick<RepairProjectCard, "canViewQuotes">): boolean {
-  return project.canViewQuotes;
-}
-
 export function repairProjectDeadlineLine(project: RepairProjectCard): string {
   if (project.state === "done") {
     const done = formatIsoDateRu(project.doneAt);

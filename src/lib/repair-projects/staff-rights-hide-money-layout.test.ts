@@ -3,6 +3,7 @@
  * Права сотрудника-ведущего на контракте DETAIL_FIXTURE_ACTIVE: три набора флагов.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -30,7 +31,7 @@ const RT_CSS = readFileSync(
 );
 const GLOBALS_CSS = readFileSync(path.join(process.cwd(), "src/app/globals.css"), "utf8");
 
-const ARTIFACT_DIR = "/opt/cursor/artifacts/staff-rights-hide-money";
+const ARTIFACT_DIR = path.join(tmpdir(), "staff-rights-hide-money");
 
 type Scenario = {
   id: string;
@@ -157,7 +158,7 @@ describe("staff rights hide money layout", () => {
             expect(labels.some((l) => l.includes("Расчёты"))).toBe(true);
           } else {
             expect(labels.some((l) => l.includes("Расчёты"))).toBe(false);
-            expect(await page.locator(".rt-rr-sum").count()).toBe(0);
+            expect(await page.locator(".rt-rr-sum strong").count()).toBe(0);
           }
           if (scenario.viewer.canSeeMoney) {
             expect(labels.some((l) => l.includes("Деньги"))).toBe(true);
