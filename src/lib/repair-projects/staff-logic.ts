@@ -8,6 +8,12 @@ export function repairProjectListStaffMode(
   return data?.viewerMode === "staff";
 }
 
+export function repairProjectStaffCanCreateProjects(
+  data: Pick<RepairProjectListResponse, "viewerMode" | "canCreateProjects"> | null | undefined,
+): boolean {
+  return repairProjectListStaffMode(data) && data?.canCreateProjects === true;
+}
+
 /** Подпись «{должность} · сотрудник» в списках сотрудников и в «Кто делает». */
 export function repairProjectStaffSubLabel(roleLabel?: string | null): string {
   const role = roleLabel?.trim();

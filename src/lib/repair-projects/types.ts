@@ -53,6 +53,8 @@ export type RepairProjectListViewerMode = "lead" | "staff";
 
 export type RepairProjectListResponse = {
   viewerMode?: RepairProjectListViewerMode;
+  /** Для сотрудника: право «Создавать проекты»; у ведущего всегда true в ответе списка. */
+  canCreateProjects?: boolean;
   projects: RepairProjectCard[];
   drafts?: RepairProjectDraftListItem[];
   counts: {

@@ -43,7 +43,10 @@ import { Panel } from "@/components/ui/Panel";
 import { REPAIR_PROJECTS_ONBOARDING_DEMO_LIST } from "@/lib/repair-projects/fixtures/onboarding-demo-list";
 import { repairProjectsShowPeopleTab } from "@/lib/repair-projects/people-logic";
 import { publishRepairProjectsListMeta } from "@/lib/repair-projects/repair-projects-viewer-mode";
-import { repairProjectListStaffMode } from "@/lib/repair-projects/staff-logic";
+import {
+  repairProjectListStaffMode,
+  repairProjectStaffCanCreateProjects,
+} from "@/lib/repair-projects/staff-logic";
 
 const LEAD_FILTER_LABELS: Array<{ key: RepairProjectListFilter; label: string }> = [
   { key: "all", label: "Все" },
@@ -125,6 +128,7 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
   }, [load, listScope, demoPreview]);
 
   const staffMode = repairProjectListStaffMode(data);
+  const staffCanCreate = repairProjectStaffCanCreateProjects(data);
   const filterLabels = staffMode ? STAFF_FILTER_LABELS : LEAD_FILTER_LABELS;
 
   const applyFilter = (next: RepairProjectListFilter) => {
@@ -148,7 +152,7 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
 
   const selectionActive = !staffMode && (selMode || filter === "trash");
   const showDraftRows =
-    !staffMode &&
+    (!staffMode || staffCanCreate) &&
     !demoPreview &&
     !selectionActive &&
     filter !== "archive" &&
@@ -165,7 +169,11 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
     projects.length === 0 &&
     listScope === "active";
   const emptyStaff =
-    loadState === "loaded" && !demoPreview && staffMode && projects.length === 0;
+    loadState === "loaded" &&
+    !demoPreview &&
+    staffMode &&
+    !staffCanCreate &&
+    projects.length === 0;
   const showListChrome =
     loadState === "loaded" && (showDemoList || (!emptyAll && !emptyStaff));
   const showDraftsAboveEmpty =
@@ -351,9 +359,9 @@ export function RepairProjectsListWorkspace({ pageEyebrow }: Props) {
                 </button>
               ))}
             </div>
-            {!staffMode ? (
+            {!staffMode || staffCanCreate ? (
               <div className="row">
-                {filter !== "trash" ? (
+                {!staffMode && filter !== "trash" ? (
                   <>
                     <RtButton
                       type="button"

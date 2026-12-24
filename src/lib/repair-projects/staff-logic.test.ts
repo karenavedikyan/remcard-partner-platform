@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   repairProjectListStaffMode,
+  repairProjectStaffCanCreateProjects,
   staffCandidatesForAssign,
   staffRowSubLabel,
 } from "@/lib/repair-projects/staff-logic";
@@ -12,6 +13,18 @@ describe("staff-logic", () => {
     expect(repairProjectListStaffMode({ viewerMode: "staff" })).toBe(true);
     expect(repairProjectListStaffMode({ viewerMode: "lead" })).toBe(false);
     expect(repairProjectListStaffMode(null)).toBe(false);
+  });
+
+  it("staff canCreateProjects only when viewerMode staff and flag true", () => {
+    expect(
+      repairProjectStaffCanCreateProjects({ viewerMode: "staff", canCreateProjects: true }),
+    ).toBe(true);
+    expect(
+      repairProjectStaffCanCreateProjects({ viewerMode: "staff", canCreateProjects: false }),
+    ).toBe(false);
+    expect(repairProjectStaffCanCreateProjects({ viewerMode: "lead", canCreateProjects: true })).toBe(
+      false,
+    );
   });
 
   it("formats staff sublabel with and without role", () => {

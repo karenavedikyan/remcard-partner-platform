@@ -283,6 +283,7 @@ describe("RepairProjectsListWorkspace", () => {
   it("staff mode with projects shows four filters and staff footnote", async () => {
     fetchRepairProjects.mockResolvedValue({
       viewerMode: "staff",
+      canCreateProjects: false,
       ...demoList(),
     });
     renderWorkspace();
@@ -293,6 +294,42 @@ describe("RepairProjectsListWorkspace", () => {
     expect(screen.queryByRole("button", { name: /Архив/i })).toBeNull();
     expect(screen.queryByRole("button", { name: /Корзина/i })).toBeNull();
     expect(screen.queryByTestId("rt-new")).toBeNull();
+  });
+
+  it("staff with canCreateProjects sees create button and own drafts", async () => {
+    fetchRepairProjects.mockResolvedValue({
+      viewerMode: "staff",
+      canCreateProjects: true,
+      projects: [],
+      counts: { all: 0, action: 0, active: 0, done: 0, archive: 0, trash: 0 },
+      drafts: [
+        {
+          id: "dr-staff",
+          title: "Черновик сотрудника",
+          offerId: "off-s",
+          wizard: { step: 2 },
+          updatedAt: "2026-12-20T10:00:00.000Z",
+        },
+      ],
+    });
+    renderWorkspace();
+    expect(await screen.findByTestId("rt-new")).toBeTruthy();
+    expect(screen.getByTestId("rt-draft-row")).toBeTruthy();
+    expect(screen.queryByTestId("rt-emp-empty")).toBeNull();
+    expect(screen.queryByTestId("rt-sel-mode")).toBeNull();
+  });
+
+  it("staff with canCreateProjects and no drafts shows list chrome with create", async () => {
+    fetchRepairProjects.mockResolvedValue({
+      viewerMode: "staff",
+      canCreateProjects: true,
+      projects: [],
+      counts: { all: 0, action: 0, active: 0, done: 0, archive: 0, trash: 0 },
+    });
+    renderWorkspace();
+    expect(await screen.findByTestId("rt-new")).toBeTruthy();
+    expect(screen.queryByTestId("rt-emp-empty")).toBeNull();
+    expect(screen.getByTestId("rt-list")).toBeTruthy();
   });
 
   it("shows empty filter message", async () => {

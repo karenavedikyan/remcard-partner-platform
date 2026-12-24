@@ -26,6 +26,7 @@ export default defineConfig({
       "src/lib/repair-projects/worker-public-layout.e2e.test.ts",
       "src/lib/repair-projects/wizard-draft-worker-link-layout.e2e.test.ts",
       "src/lib/repair-projects/staff-cabinet-layout.e2e.test.tsx",
+      "src/lib/repair-projects/staff-create-projects-layout.e2e.test.tsx",
     ],
     exclude: [],
     environment: "node",
