@@ -152,3 +152,28 @@ summary.ch-step .ch-step-ico,.ch-step.is-own .ch-step-ico{color:var(--accent)}
 .rt-hubdone .rt-wizard-foot { justify-content: center; }
 .rt-hubdone p { max-width: 48ch; margin: 0 auto; text-align: center; }
 .rt-hubdone h3 { text-align: center; }
+
+/* ---------- Калькулятор в одно окно ---------- */
+/* До расчёта над калькулятором только одна строка: вкладки и лента калькуляторов. Шапка с видами и панель итога появляются вместе с итогом. */
+.ch{scroll-margin-top:12px}
+.ch-head:empty{display:none}
+.ch-strip .ch-pin{flex:none;width:40px;padding:0;justify-content:center;margin-left:auto}
+.ch-strip .ch-pin+.ch-chip--all{margin-left:0}
+main:has(>[data-ch-root]) > .page-header{display:none}
+@media(min-width:901px){
+  .ch{grid-template-columns:auto minmax(0,1fr);column-gap:var(--s5);row-gap:var(--s3)}
+  .ch>*{grid-column:1/-1}
+  .ch>.ch-tabs{grid-column:1;grid-row:1;border-bottom:0;margin:0;align-self:center}
+  .ch>[data-ch-pane="calc"]:not([hidden]){display:contents}
+  .ch>[data-ch-pane="calc"]>*{grid-column:1/-1}
+  .ch>[data-ch-pane="calc"]>.ch-strip{grid-column:2;grid-row:1;align-self:center;padding-bottom:0}
+  .ch>[data-ch-part="ctx"]:empty{display:none}
+  .ch-bar{margin-top:0}
+  .ch-head{min-height:44px}
+}
+/* В режиме «одно окно» служебная плашка макета уходит под меню слева и не закрывает кнопки расчёта. */
+@media(min-width:901px){
+  body:has(.ch.is-fit)>.proto-page-flow{left:8px;right:auto;max-width:226px;flex-wrap:wrap;justify-content:flex-start}
+  body:has(.ch.is-fit)>.proto-page-flow .proto-page-badge{max-width:100%}
+  body:has(.ch.is-fit) .sidebar{padding-bottom:56px}
+}

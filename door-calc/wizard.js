@@ -301,6 +301,7 @@
       '<label class="hin hin--h"><span>Высота</span><input data-k="h" type="number" inputmode="numeric" value="' + esc(o.h) + '" placeholder="2050"></label>' +
       '<label class="hin hin--d"><span>Глубина стены, мм</span><input data-k="depth" type="number" inputmode="numeric" value="' + esc(o.depth) + '" placeholder="250"></label></div></div>';
   }
+  var FITH = 0;
   function fit() {
     var compact = !HUBM && window.innerWidth > 860 && window.innerHeight < 861 && S.step === 2 && !svcOn();
     document.body.classList.toggle("is-compact2", compact);
@@ -309,7 +310,10 @@
       if (g) {
         var scw = 400;
         if (window.innerWidth > 860) {
-          if (compact) {
+          if (FITH) { /* одно окно в кабинете: рисунок проёма занимает всю высоту под шапкой мастера */
+            var wz = document.querySelector(".wz"), ah = wz ? wz.clientHeight : 0;
+            scw = Math.max(240, Math.min(400, Math.floor((ah - 50) * 390 / 612), Math.round(g.clientWidth * 0.38))); /* 46 — строка «Копировать проём / Удалить» под рисунком */
+          } else if (compact) {
             g.style.setProperty("--scw", "300px"); /* верх сцены не зависит от её ширины */
             var top = b.getBoundingClientRect().top + window.scrollY;
             scw = Math.round((window.innerHeight - top - 12) * 390 / 612);
@@ -317,9 +321,12 @@
           } else scw = Math.max(300, Math.min(400, Math.round((window.innerHeight - 340) * 390 / 612)));
         }
         g.style.setProperty("--scw", scw + "px");
+        g.style.setProperty("--sch", Math.round(scw * 612 / 390) + "px");
       }
       var k = b.clientWidth / 390; b.firstChild.style.transform = "scale(" + k + ")"; b.style.height = Math.round(612 * k) + "px";
     });
+    cmpPlace();
+    if (FITH) document.querySelectorAll(".res__pane details.pl").forEach(function (d) { d.open = true; }); /* в одном окне данные заказчика раскрыты сразу, это отдельная вкладка */
     var bar = document.getElementById("bar");
     if (bar) {
       var more = document.querySelector(".s2__more"), bb = bar.firstChild;
@@ -334,11 +341,13 @@
   }
 
   /* ---------- экраны ---------- */
-  function top() {
+  /* Сверху рядом с «Назад» та же кнопка «Далее», что и внизу: одно действие data-act="next", доступность повторяет нижнюю кнопку. */
+  function top(bar) {
+    var nx = /data-act="next"( disabled)?/.exec(bar || ""), nextTop = nx ? '<button class="backbtn nextbtn" data-act="next" data-testid="wz-next-top"' + (nx[1] ? " disabled" : "") + '><span>Далее</span>' + ic("right") + '</button>' : "";
     var sn = stepNo(), seg = STEPS.slice(0, stepN()).map(function (n, i) { return '<i class="' + (i + 1 < sn ? "done" : i + 1 === sn ? "on" : "") + '"></i>'; }).join("");
     var exit = CTX === "site" ? "../client/index.html#/calc/materials" : WHO === "inst" || SVC ? backHref() : "../partner/index.html?role=company&dataset=demo";
     var backBtn = S.step === 1 ? HUBM ? "" : '<a class="backbtn" href="' + exit + '" data-testid="wz-exit">' + ic("left") + '<span>' + exitLabel() + '</span></a>' : '<button class="backbtn" data-act="back" data-testid="wz-back">' + ic("left") + '<span>Назад</span></button>';
-    return '<div class="wtop">' + backBtn + '<div class="wprog" role="progressbar" aria-valuemin="1" aria-valuemax="' + stepN() + '" aria-valuenow="' + stepNo() + '" aria-label="Шаг ' + stepNo() + ' из ' + stepN() + '">' + seg + '</div>' + (S.step === 1 || HUBM ? "" : '<a class="iconbtn" href="' + exit + '" aria-label="Закрыть калькулятор">' + ic("x") + '</a>') + '</div>';
+    return '<div class="wtop">' + backBtn + '<div class="wprog" role="progressbar" aria-valuemin="1" aria-valuemax="' + stepN() + '" aria-valuenow="' + stepNo() + '" aria-label="Шаг ' + stepNo() + ' из ' + stepN() + '">' + seg + '</div>' + nextTop + (S.step === 1 || HUBM ? "" : '<a class="iconbtn" href="' + exit + '" aria-label="Закрыть калькулятор">' + ic("x") + '</a>') + '</div>';
   }
   function eyebrow(extra) { return '<span class="eyebrow">Шаг ' + stepNo() + ' из ' + stepN() + ' · ' + stepName() + (extra || "") + '</span>'; }
   function barHtml(nextHtml, hint) {
@@ -416,7 +425,7 @@
     var cards = d.map(function (x) {
       var on = x.i === S.vi, m = x.m;
       var tag = x.t.none ? '<span class="pill pill--warn">Не все цены заданы</span>' : best == null ? "" : x.t.total === best ? '<span class="pill pill--ok">Самая выгодная</span>' : '<span class="pill pill--more">+ ' + rub(x.t.total - best) + '</span>';
-      return '<div class="vcard' + (on ? " is-on" : "") + '"><button class="vcard__m" data-act="var" data-v="' + x.i + '" aria-pressed="' + on + '"><span class="vcard__pic">' + pic(m) + '</span><span class="vcard__t">' + (on ? '<span class="vcard__on">Расчёт ниже</span>' : "") + '<b>' + esc(m.name) + '</b><small>' + esc(m.maker) + '</small><span class="vcard__sum">' + rub(x.t.total) + '</span>' + tag + '</span></button><button class="vcard__x" data-act="delvar" data-v="' + x.i + '" aria-label="Убрать из сравнения: ' + esc(m.name) + '">' + ic("x") + '</button></div>';
+      return '<div class="vcard' + (on ? " is-on" : "") + '"><button class="vcard__m" data-act="var" data-v="' + x.i + '" aria-pressed="' + on + '"><span class="vcard__pic">' + pic(m) + '</span><span class="vcard__t">' + (on ? '<span class="vcard__on">' + (FITH ? "В расчёте" : "Расчёт ниже") + '</span>' : "") + '<b>' + esc(m.name) + '</b><small>' + esc(m.maker) + '</small><span class="vcard__sum">' + rub(x.t.total) + '</span>' + tag + '</span></button><button class="vcard__x" data-act="delvar" data-v="' + x.i + '" aria-label="Убрать из сравнения: ' + esc(m.name) + '">' + ic("x") + '</button></div>';
     }).join("");
     if (S.vars.length < MAXV) cards += '<button class="vcard vcard--add" data-act="addvar">' + ic("plus") + '<span>Добавить вариант</span></button>';
     var cols = "minmax(104px,1.1fr) repeat(" + d.length + ",minmax(104px,1fr))";
@@ -430,12 +439,20 @@
       (d.some(function (x) { return x.t.none; }) ? '<p class="note">* Цена задана не для всех позиций, сумма посчитана без них.</p>' : "") + '</details>';
     return '<div class="cmp__h"><h2>Сравнение вариантов</h2><small>' + d.length + ' ' + plural(d.length, "вариант", "варианта", "вариантов") + ' · скидка общая</small></div><div class="vrow">' + cards + '</div>' + tbl;
   }
+  /* Сравнение вариантов: в одном окне это первая вкладка расчёта, в остальных случаях блок стоит над расчётом. Блок один, меняется только место. */
+  function cmpPlace() {
+    var c = $("#cmp"), r = document.querySelector(".res"), p = document.querySelector('.res__pane[data-pane="cmp"]');
+    if (!c || !r) return;
+    if (FITH && p) { if (c.parentNode !== p) p.appendChild(c); }
+    else if (c.parentNode !== r.parentNode) r.parentNode.insertBefore(c, r);
+  }
   function cmpRefresh() { var c = $("#cmp"); if (c) c.innerHTML = cmpHtml(); }
   function s4() {
     var res = calc(), m = DC.summary(), n = S.ops.length, many = S.vars.length > 1, g = goodsOn(), sv = svcOn();
     var lead = (g && m.n ? esc(m.name) + (m.maker ? " · " + esc(m.maker) : "") + ' · ' : "") + n + ' ' + plural(n, "проём", "проёма", "проёмов") + (sv && !g ? " · только установка" : "");
     var side = '<aside class="res__side"><div class="sumc"><span class="eyebrow">Итого</span><div id="tot">' + totHtml(res) + '</div>' + (g ? '<label class="sumc__disc"><span>' + (sv ? "Скидка на товары, %" : "Скидка, %") + '</span><span class="unit"><input data-disc type="number" inputmode="decimal" min="0" max="100" value="' + esc(S.disc) + '" placeholder="0"><i>%</i></span></label>' : "") + '</div>' +
-      '<div class="res__edit"><button class="btn btn--ghost btn--sm' + (g ? "" : " res__add") + '" data-act="goto" data-v="2">' + ic("pencil") + (sv ? ' Изменить замер' : ' Изменить проёмы') + '</button>' + (g ? '<button class="btn btn--ghost btn--sm" data-act="goto" data-v="3">' + ic("door") +  ' Изменить двери</button>' + (many ? "" : '<button class="btn btn--ghost btn--sm res__add" data-act="addvar">' + ic("plus") +  ' Добавить вариант для сравнения</button>') : "") + '</div></aside>';
+      '<div class="res__edit"><button class="btn btn--ghost btn--sm' + (g ? "" : " res__add") + '" data-act="goto" data-v="2">' + ic("pencil") + (sv ? ' Изменить замер' : ' Изменить проёмы') + '</button>' + (g ? '<button class="btn btn--ghost btn--sm" data-act="goto" data-v="3">' + ic("door") +  ' Изменить двери</button>' + (many ? "" : '<button class="btn btn--ghost btn--sm res__add" data-act="addvar">' + ic("plus") +  ' Добавить вариант для сравнения</button>') : "") + '</div>' +
+      (HUBM && sv ? '<button class="btn btn--ghost res__docs" data-act="docs" data-testid="docs-side">' + ic("file") + '<span>Документы</span></button>' : "") + '</aside>';
     var spec = g ? '<div class="card"><div class="card__h"><h2>' + (sv ? "Товары" : "Спецификация") + '</h2><small>Количество по заказу, округлено вверх</small></div><div class="shead"><span>Позиция</span><span>Цена за шт.</span><span>Сумма</span></div><div id="spec">' + specHtml(res) + '</div>' +
       '<label class="chk"><input type="checkbox" data-share' + (S.share ? " checked" : "") + '><span>Делить добор между проёмами</span></label></div>' : "";
     var svc = sv ? '<div id="gapsBox">' + SV.gapsHtml() + '</div>' + SV.cardHtml(WHO === "inst" ? INST_L + "&open=routes&rt_view=rates" : SVC ? SVC_L + "&open=install&in_view=rates" : "../partner/index.html?role=company&dataset=demo") + SV.execHtml() : "";
@@ -445,24 +462,46 @@
       : docs + (WHO === "inst" || SVC ? '<button class="btn btn--primary btn--lg bar__next" data-save data-testid="save"' + (ok ? "" : " disabled title=\"Укажите цены\"") + '><span>' + (PRJ ? "Сохранить в проект" : QUOTE ? "Готово, к просчётам" : "Сохранить в заказ") + '</span>' + ic("right") + '</button>'
         : ORDER ? '<button class="btn btn--primary btn--lg bar__next" data-send' + (ok ? "" : " disabled title=\"Укажите цены\"") + '><span>Отправить клиенту</span>' + ic("right") + '</button>'
         : '<a class="btn btn--primary btn--lg bar__next" target="_blank" rel="noopener" href="#" data-offer><span>КП клиенту</span>' + ic("right") + '</a>');
+    /* Части расчёта. В кабинете на широком экране (одно окно) видна одна часть, переключают вкладками; в остальных случаях все части идут подряд. */
+    var who = '<details class="card pl"><summary><span><b>' + (CTX === "lk" ? "Данные заказчика" : "Ваши данные") + '</b><small>Попадут в ' + (sv ? "документы" : "предложение") + ', необязательно</small></span>' + ic("chev") + '</summary><div class="g2" style="margin-top:14px"><label class="f">' + (CTX === "lk" ? "Заказчик" : "Имя") + '<input data-o="client" value="' + esc(S.obj.client) + '"></label><label class="f">Телефон<input data-o="phone" inputmode="tel" value="' + esc(S.obj.phone) + '"></label><label class="f f--wide">Адрес объекта<input data-o="address" value="' + esc(S.obj.address) + '"></label></div></details>';
+    var panes = [];
+    if (g && many) panes.push(["cmp", "Сравнение", ""]);
+    if (g) panes.push(["goods", sv ? "Товары" : "Спецификация", spec]);
+    if (sv) panes.push(["svc", "Услуги", svc]);
+    panes.push(["per", "По проёмам", '<div class="card"><div class="card__h"><h2>По проёмам</h2></div><div id="per">' + perHtml(res) + '</div></div>']);
+    panes.push(["who", CTX === "lk" ? "Заказчик" : "Ваши данные", who]);
+    if (!panes.some(function (x) { return x[0] === tab4; })) tab4 = panes[0][0];
+    var tabs = '<div class="res__tabs" role="group" aria-label="Части расчёта" data-testid="res-tabs">' + panes.map(function (x) { return '<button data-act="tab4" data-v="' + x[0] + '" class="' + (x[0] === tab4 ? "is-on" : "") + '" aria-pressed="' + (x[0] === tab4) + '">' + x[1] + '</button>'; }).join("") + '</div>';
     return { html: '<section class="scr">' + eyebrow() + '<h1>Расчёт готов</h1><p class="lead">' + lead + '</p>' + (g ? '<div class="cmp" id="cmp">' + cmpHtml() + '</div>' : "") + '<div class="res">' + side +
-      '<div class="res__main">' + (sv && !g ? svc : spec + svc) +
-      '<div class="card"><div class="card__h"><h2>По проёмам</h2></div><div id="per">' + perHtml(res) + '</div></div>' +
-      '<details class="card pl"><summary><span><b>' + (CTX === "lk" ? "Данные заказчика" : "Ваши данные") + '</b><small>Попадут в ' + (sv ? "документы" : "предложение") + ', необязательно</small></span>' + ic("chev") + '</summary><div class="g2" style="margin-top:14px"><label class="f">' + (CTX === "lk" ? "Заказчик" : "Имя") + '<input data-o="client" value="' + esc(S.obj.client) + '"></label><label class="f">Телефон<input data-o="phone" inputmode="tel" value="' + esc(S.obj.phone) + '"></label><label class="f f--wide">Адрес объекта<input data-o="address" value="' + esc(S.obj.address) + '"></label></div></details></div>' +
+      '<div class="res__main">' + tabs + panes.map(function (x) { return '<div class="res__pane' + (x[0] === tab4 ? " is-on" : "") + '" data-pane="' + x[0] + '">' + x[2] + '</div>'; }).join("") + '</div>' +
       '</div></section>', bar: barHtml(bar) };
+  }
+  var tab4 = "";
+  function tab4Set(v) {
+    tab4 = v;
+    document.querySelectorAll(".res__tabs button").forEach(function (b) { var on = b.getAttribute("data-v") === v; b.classList.toggle("is-on", on); b.setAttribute("aria-pressed", on); });
+    document.querySelectorAll(".res__pane").forEach(function (x) { var on = x.getAttribute("data-pane") === v; x.classList.toggle("is-on", on); if (on) { x.scrollTop = 0; x.querySelectorAll("details.pl").forEach(function (d) { d.open = true; }); } });
   }
   var lastKey = "";
   function render(keep) {
     if (S.step !== 3) S.pk = null;
     if (S.step === 4) { S.adding = false; save(); }
     var v = S.step === 1 ? s1() : S.step === 2 ? s2() : S.step === 3 ? s3() : s4(), key = S.step + ":" + (S.step === 2 ? S.cur : S.step === 3 ? DC.key() : 0), y = keep && key === lastKey ? window.scrollY : 0;
-    $("#view").innerHTML = top() + '<div class="wz wz--' + S.step + (S.step === 3 && S.pk ? " wz--pk" : "") + (key !== lastKey ? " enter" : "") + '">' + v.html + '</div>'; $("#bar").innerHTML = v.bar; lastKey = key;
+    $("#view").innerHTML = top(v.bar) + '<div class="wz wz--' + S.step + (S.step === 3 && S.pk ? " wz--pk" : "") + (key !== lastKey ? " enter" : "") + '">' + v.html + '</div>'; $("#bar").innerHTML = v.bar; lastKey = key;
+    document.body.setAttribute("data-step", S.step + (S.step === 3 && S.pk ? "pk" : ""));
     if (S.step === 3) DC.after();
     fit(); window.scrollTo(0, y);
     if (HUBM) hubPost(key !== hubKey); hubKey = key;
   }
   /* ---------- связь с разделом «Калькулятор» кабинета ---------- */
   var hubKey = null, hubReady = false, hubCat = false;
+  /* «Одно окно»: кабинет сообщает высоту, в которую мастер должен уложиться целиком (0 — обычная лента вниз). */
+  function fitSet(h) {
+    FITH = h > 0 ? Math.round(h) : 0;
+    document.body.classList.toggle("is-fit", !!FITH);
+    document.documentElement.style.setProperty("--fit", FITH + "px");
+    fit(); hubSize();
+  }
   function hubSummary() {
     if (S.step !== 4) return null;
     var res = calc(), t = totals(res), st = svcOn() ? SV.totals() : null, lines = [], works = [], n = S.ops.length, m = DC.summary();
@@ -484,6 +523,7 @@
       var d = e.data; if (!d || d.rcHubCmd == null) return;
       if (d.rcHubCmd === "offer") { try { window.parent.postMessage({ rcHub: 1, type: "offer", href: offerHref("kp") }, "*"); } catch (e) {} return; }
       if (d.rcHubCmd === "theme") { document.documentElement.setAttribute("data-theme", d.theme); return; }
+      if (d.rcHubCmd === "fit") { fitSet(d.h); return; }
       if (d.rcHubCmd !== "open") return;
       if (d.state && d.state.ops && d.state.ops.length) { try { Object.assign(S, JSON.parse(JSON.stringify(d.state))); S.ops.forEach(function (o) { if (o.id > uid) uid = o.id; if (o.door === undefined) o.door = null; }); if (!S.main) S.main = { inter: null, entry: null }; } catch (err) {} }
       /* Дверь из каталога кабинета: расчёт открывается на шаге «Двери», если проёмы уже измерены. */
@@ -552,13 +592,14 @@
     else if (a === "setn") { var n = +v2; while (S.ops.length < n) S.ops.push(newOp()); while (S.ops.length > n) S.ops.pop(); }
     else if (a === "mode") { S.mode = v2; }
     else if (a === "docs") { openDocs(); return; }
+    else if (a === "tab4") { tab4Set(v2); return; }
     else if (a === "blank") { if (HUBM) openOffer(offerHref("sheet"), DOCS.sheet[0]); else if (WHO === "inst" || SVC) location.href = backHref(orderData(true)); else openOffer(offerHref("sheet"), DOCS.sheet[0]); return; }
     else if (a === "goop2") { S.cur = +v2; go(2); return; }
     else if (a === "next") {
       if (S.step === 2 && S.cur < S.ops.length - 1) { var nx = S.ops[S.cur + 1]; if (CTX === "lk" && !nx.inh && !nx.w && !nx.h) { nx.type = o.type; nx.kind = o.kind; nx.floor = o.floor; nx.nalF = o.nalF; nx.nalB = o.nalB; if (o.kind === "hidden" && o.type === "inter") nx.dobor = false; nx.inh = true; } S.cur++; render(false); return; }
       if (S.step === 1) S.cur = 0; go(S.step === 2 && !goodsOn() ? 4 : S.step + 1); return;
     }
-    else if (a === "addvar") { if (S.vars.length >= MAXV) return; save(); S.prevVi = S.vi; S.vi = S.vars.length; S.adding = true; S.prices = {}; S.pk = null; S.flash = null; S.main = { inter: null, entry: null }; S.ops.forEach(function (x) { x.blade = ""; x.door = null; }); go(3); return; }
+    else if (a === "addvar") { if (S.vars.length >= MAXV) return; save(); S.prevVi = S.vi; S.vi = S.vars.length; S.adding = true; tab4 = "cmp"; S.prices = {}; S.pk = null; S.flash = null; S.main = { inter: null, entry: null }; S.ops.forEach(function (x) { x.blade = ""; x.door = null; }); go(3); return; }
     else if (a === "var") { if (+v2 === S.vi) return; save(); S.vi = +v2; load(S.vars[S.vi]); render(true); return; }
     else if (a === "delvar") { if (S.vars.length < 2) return; save(); S.vars.splice(+v2, 1); if (S.vi > +v2) S.vi--; else if (S.vi === +v2) S.vi = Math.min(+v2, S.vars.length - 1); load(S.vars[S.vi]); render(true); return; }
     else if (a === "back") { if (S.step === 1) return; if (S.step === 3 && DC.back()) return; if (S.step === 3 && S.adding) { S.adding = false; S.vi = S.prevVi; load(S.vars[S.vi]); go(4); return; } if (S.step === 2 && S.cur > 0) { S.cur--; render(false); return; } if (S.step === 3 || (S.step === 4 && !goodsOn())) S.cur = S.ops.length - 1; go(S.step === 4 && !goodsOn() ? 2 : S.step - 1); return; }

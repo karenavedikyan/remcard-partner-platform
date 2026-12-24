@@ -63,7 +63,7 @@ import { renderCareSection, careHomeTeaser, hydrateCareServices } from "./care-s
 import { renderProcurementSection, procurementHomeTeaser, hydrateProcurement } from "./procurement.js?v=proc5";
 import { renderProductCatalog, hydrateProductCatalog, productCatalogNewOrders, productCatalogPositions, productCatalogRequestOpen, productCatalogCloseRequest, productCatalogTakeRequests, renderCatalogRequests, primeProductCatalogPick } from "./product-catalog.js?v=sa24";
 import { renderRoutes, hydrateRoutes, routesHomeToday, routesHome, routesHomeHello, routesHomeDay, routesClientBlock, primeRoutesView, renderDoorRates, setRoutesOwnOnly, routesHubTargets, routesHubStage, routesHubAdd, routesHubStageInfo, routesHubWizard, routesHubWizardNew, routesHubWizardOpen, routesBrandReturn, routesBrandReturnClear, setRoutesStaffRights } from "./routes.js?v=rt79";
-import { renderCalcHub, hydrateCalcHub, primeCalcHub, renderCalcJournal, calcJournalCount, calcHubPicks, calcHubDoorPick } from "./calc-hub.js?v=ch27";
+import { renderCalcHub, hydrateCalcHub, primeCalcHub, renderCalcJournal, calcJournalCount, calcHubPicks, calcHubDoorPick } from "./calc-hub.js?v=ch28";
 import { LEAD_NAV_MAIN, LEAD_NAV_MORE, plural as ldPlural, deskTab, setDeskTab, leadHomeHtml, leadClientsHtml, hydrateLeadDesk, calcPickerHtml } from "./lead-desk.js?v=ld3";
 const routesRoleOn = () => ["specialist", "company"].includes(i.role);
 /* Сотрудник специалиста или ремонтной компании видит в «Проектах» то, что ему поручил ведущий (стр. 229). Своих проектов не создаёт. */

@@ -75,16 +75,18 @@ function ctxHtml(s) {
 }
 function stripHtml(s) {
   const chip = (id) => `<button type="button" class="ch-chip ${s.cur === id ? "is-on" : ""}" data-ch-action="open:${id}" data-testid="ch-chip-${id}" aria-pressed="${s.cur === id}">${s.pinned.includes(id) ? ic("pin") : ""}<span>${esc(short(s, id))}</span></button>`;
-  return `${mine(s).map(chip).join("")}<button type="button" class="ch-chip ch-chip--all ${s.cur === "index" ? "is-on" : ""}" data-ch-action="open:index" data-testid="ch-chip-index" aria-pressed="${s.cur === "index"}">${ic("layout-grid")}<span>Все</span></button>`;
+  const on = s.pinned.includes(s.cur);
+  /* «Закрепить» стоит в ленте калькуляторов: шапка над расчётом появляется только вместе с итогом. */
+  const pin = s.cur === "index" ? "" : `<button type="button" class="ch-pin ${on ? "is-on" : ""}" data-ch-action="pin" data-testid="ch-pin" aria-pressed="${on}" aria-label="${on ? "Открепить расчёт" : "Закрепить расчёт"}" title="${on ? "Открепить" : "Закрепить: раздел будет открываться с этого расчёта"}">${ic(on ? "pin-off" : "pin")}</button>`;
+  return `${mine(s).map(chip).join("")}${pin}<button type="button" class="ch-chip ch-chip--all ${s.cur === "index" ? "is-on" : ""}" data-ch-action="open:index" data-testid="ch-chip-index" aria-pressed="${s.cur === "index"}">${ic("layout-grid")}<span>Все</span></button>`;
 }
 function headHtml(s) {
   if (s.cur === "index") return `<div class="ch-title"><h2>Все калькуляторы</h2><small>Выберите расчёт — он появится в ленте «Мои»</small></div>`;
-  const sum = sumOf(s), on = s.pinned.includes(s.cur);
-  const views = `<div class="ch-seg" role="group" aria-label="Вид расчёта">${VIEWS.map(([id, label, icon]) => `<button type="button" class="${s.view === id ? "is-on" : ""}" data-ch-action="view:${id}" data-testid="ch-view-${id}" aria-pressed="${s.view === id}" ${sum || id === "client" ? "" : "disabled"}>${ic(icon)}<span>${label}</span></button>`).join("")}</div>`;
-  if (hubAll()) { const on = s.pinned.includes(s.cur); return `<div class="ch-title"><h2>${esc(full(s, s.cur))}</h2><small>Полный расчёт для проекта: этапы, условия, срок. Готовый расчёт сохраняется проектом.</small></div>
-    <button type="button" class="ch-pin ${on ? "is-on" : ""}" data-ch-action="pin" data-testid="ch-pin" aria-pressed="${on}" title="${on ? "Открепить" : "Закрепить: раздел будет открываться с этого расчёта"}">${ic(on ? "pin-off" : "pin")}<span>${on ? "Закреплён" : "Закрепить"}</span></button>`; }
-  return `<div class="ch-title"><h2>${esc(full(s, s.cur))}</h2><small>${sum ? esc(sum.meta || "") : "Заполните расчёт — появятся закупка и прибыль"}</small></div>
-    <button type="button" class="ch-pin ${on ? "is-on" : ""}" data-ch-action="pin" data-testid="ch-pin" aria-pressed="${on}" title="${on ? "Открепить" : "Закрепить: раздел будет открываться с этого расчёта"}">${ic(on ? "pin-off" : "pin")}<span>${on ? "Закреплён" : "Закрепить"}</span></button>${views}`;
+  if (hubAll()) return `<div class="ch-title"><h2>${esc(full(s, s.cur))}</h2><small>Полный расчёт для проекта: этапы, условия, срок. Готовый расчёт сохраняется проектом.</small></div>`;
+  /* Пока расчёт не готов, над калькулятором ничего нет: виды «Закупка», «Монтажникам», «Прибыль» появляются вместе с итогом. */
+  const sum = sumOf(s); if (!sum) return "";
+  const views = `<div class="ch-seg" role="group" aria-label="Вид расчёта">${VIEWS.map(([id, label, icon]) => `<button type="button" class="${s.view === id ? "is-on" : ""}" data-ch-action="view:${id}" data-testid="ch-view-${id}" aria-pressed="${s.view === id}">${ic(icon)}<span>${label}</span></button>`).join("")}</div>`;
+  return `<div class="ch-title"><h2>${esc(full(s, s.cur))}</h2><small>${esc(sum.meta || "")}</small></div>${views}`;
 }
 function rowsHtml(s, kind, list, head, total, empty) {
   if (!list.length) return `<section class="panel ch-empty"><p class="muted">${empty}</p></section>`;
@@ -104,10 +106,10 @@ function masterHtml(s) {
   return profitHtml(s, sum);
 }
 function barHtml(s) {
-  if (s.cur === "index") return "";
-  const sum = sumOf(s), off = sum ? "" : "disabled", t = cfg.target(), c = s.ctx, back = c && c.kind !== "copy";
+  const sum = sumOf(s); if (s.cur === "index" || !sum) return "";
+  const off = "", t = cfg.target(), c = s.ctx, back = c && c.kind !== "copy";
   const third = t ? `<button type="button" class="btn ${back ? "primary" : ""}" data-ch-action="place" data-testid="ch-place" ${off}>${ic(t === "order" || c?.kind === "order" || c?.kind === "quote" ? "clipboard-check" : "folder-plus")}<span>${back ? (c.kind === "order" ? "Вернуть в заказ" : c.kind === "quote" ? "В просчёты" : "Вернуть в проект") : t === "order" ? "В заказ" : "В проект"}</span></button>` : "";
-  return `<div class="ch-bar-sum">${sum ? `<small>Итого для клиента</small><strong data-testid="ch-total">${rub(sum.total)}</strong><span>${[sum.mat ? `материалы ${num(sum.mat)}` : "", sum.work ? `работы ${num(sum.work)}` : "", sum.days || ""].filter(Boolean).join(" · ")}</span>` : `<small>Итог появится после расчёта</small>`}</div>
+  return `<div class="ch-bar-sum"><small>Итого для клиента</small><strong data-testid="ch-total">${rub(sum.total)}</strong><span>${[sum.mat ? `материалы ${num(sum.mat)}` : "", sum.work ? `работы ${num(sum.work)}` : "", sum.days || ""].filter(Boolean).join(" · ")}</span></div>
     <div class="ch-bar-acts"><button type="button" class="btn ${back ? "" : "primary"}" data-ch-action="client" data-testid="ch-client" ${off}>${ic("send")}<span>Клиенту</span></button><button type="button" class="btn" data-ch-action="peer" data-testid="ch-peer" ${off}>${ic("users")}<span>Коллеге</span></button>${third}</div>`;
 }
 function journalHtml(s, list = s.journal) {
@@ -122,7 +124,7 @@ function tabsHtml(s) {
 }
 
 /* ---------- отрисовка частями: рамка с калькулятором не перезагружается ---------- */
-const frame = { el: null, app: "", ready: false };
+const frame = { el: null, app: "", ready: false, fit: 0 };
 function set(name, html) { const el = part(name); if (el) el.innerHTML = html; }
 function paintAll() {
   const s = S(), r = root(); if (!r) return;
@@ -130,10 +132,11 @@ function paintAll() {
   set("tabs", tabsHtml(s)); set("ctx", ctxHtml(s));
   r.querySelector('[data-ch-pane="calc"]').hidden = s.tab !== "calc";
   const jp = r.querySelector('[data-ch-pane="journal"]'); jp.hidden = s.tab !== "journal"; jp.innerHTML = s.tab === "journal" ? journalHtml(s) : "";
-  set("strip", stripHtml(s)); set("head", headHtml(s)); paintBody(); set("bar", barHtml(s));
-  part("bar").hidden = s.cur === "index" || (s.cur === "all" && !!cfg.wizardOn?.());
-  paint();
+  set("strip", stripHtml(s)); set("head", headHtml(s)); paintBody(); barPaint(s);
+  paint(); fit();
 }
+/* Панель итога появляется вместе с итогом: до расчёта на экране только сам калькулятор. */
+function barPaint(s) { const h = hubAll() ? "" : barHtml(s); set("bar", h); part("bar").hidden = !h; }
 function paintBody() {
   const s = S(), sum = sumOf(s);
   if (!sum && s.view !== "client") s.view = "client";
@@ -142,7 +145,7 @@ function paintBody() {
   if (wz) { wz.hidden = !all; wz.innerHTML = all ? cfg.wizard() : ""; if (all) cfg.icons?.(); }
   part("frame").hidden = master || all; const m = part("master"); m.hidden = !master || all; m.innerHTML = master && !all ? masterHtml(s) : "";
 }
-function paintLive() { const s = S(); set("head", headHtml(s)); paintBody(); set("bar", barHtml(s)); set("tabs", tabsHtml(s)); paint(); }
+function paintLive() { const s = S(); set("head", headHtml(s)); paintBody(); barPaint(s); set("tabs", tabsHtml(s)); paint(); fit(); }
 
 const theme = () => (document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
 /* Калькулятор встраивается не по адресу, а готовым документом (srcdoc), как предпросмотр каталога:
@@ -226,7 +229,26 @@ function viewport() {
   const h = Math.min(floor, r.bottom) - Math.max(0, r.top);
   send({ rcHubCmd: "viewport", top, h });
 }
-function toTop() { const r = root(); if (r && r.getBoundingClientRect().top < 0) r.scrollIntoView({ block: "start" }); }
+/* Калькулятор дверей на широком экране занимает ровно одно окно: раздел считает свободную высоту под своей лентой
+   и сообщает её мастеру, а страница встаёт так, чтобы расчёт был виден целиком. На узком экране мастер идёт обычной лентой вниз. */
+const FIT_MIN = 420, FIT_MAX = 760, FIT_GAP = 12, FIT_W = 900; /* FIT_W — ширина окна расчёта, с которой мастер встаёт в три колонки */
+function fitH() {
+  const s = S(), r = root();
+  if (!r || !frame.el || !frame.el.isConnected || frame.app !== "doors" || s.cur !== "doors" || s.tab !== "calc" || s.view !== "client" || frame.el.clientWidth < FIT_W) return 0;
+  const top = frame.el.getBoundingClientRect().top - r.getBoundingClientRect().top;
+  const bar = part("bar"), bh = bar && !bar.hidden ? bar.getBoundingClientRect().height + FIT_GAP : 0;
+  const h = Math.floor(window.innerHeight - top - bh - 2 * FIT_GAP);
+  return h >= FIT_MIN ? Math.min(h, FIT_MAX) : 0; /* выше FIT_MAX мастеру места не нужно: на высоком экране он не растягивается пустотами */
+}
+function fit(force) {
+  const r = root(); if (!r || (r.classList.contains("is-modal") && !force)) return; /* пока открыто окно калькулятора, высота не меняется */
+  const h = fitH(), was = frame.fit;
+  if (h === was && !force) return;
+  frame.fit = h; r.classList.toggle("is-fit", !!h);
+  if (frame.el && frame.el.isConnected && frame.app === "doors") { send({ rcHubCmd: "fit", h }); if (h) frame.el.style.height = `${h}px`; }
+  if (h && !was) toTop();
+}
+function toTop() { const r = root(); if (!r) return; const t = r.getBoundingClientRect().top; if (frame.fit ? Math.abs(t - FIT_GAP) > 1 : t < 0) r.scrollIntoView({ block: "start" }); }
 function setCur(id, keepView) {
   const s = S(); s.cur = id; s.tab = "calc"; if (!keepView) s.view = "client";
   if (id !== "index" && !s.recent.includes(id)) s.recent.push(id);
@@ -414,8 +436,8 @@ export function hydrateCalcHub(config) {
       let modal = false;
       try { modal = !!frame.el.contentDocument?.querySelector(".modal.is-open, .docs, #rcDocView"); } catch (_) { modal = false; }
       if (root()?.classList.toggle("is-modal", modal) !== frame.modal) { frame.modal = modal; viewport(); }
-      if (m.type === "ready") { frame.ready = true; return sendOpen(); }
-      if (m.type === "size") { if (m.h > 40) { frame.el.style.height = `${m.h}px`; viewport(); } window.dispatchEvent(new Event("proto-embed-change")); return; }
+      if (m.type === "ready") { frame.ready = true; fit(true); return sendOpen(); }
+      if (m.type === "size") { if (m.h > 40) { frame.el.style.height = `${frame.fit || m.h}px`; viewport(); } window.dispatchEvent(new Event("proto-embed-change")); return; }
       if (m.type === "pick") return setCur(m.calcId);
       /* Калькулятор дверей просит выбрать дверь для проёма в каталоге кабинета: расчёт запоминается, открывается «Каталог» в режиме выбора. */
       if (m.type === "door-pick") { if (!cfg.pickDoor || !m.req) return; s.states.doors = m.state; return cfg.pickDoor(m.req); }
@@ -427,7 +449,7 @@ export function hydrateCalcHub(config) {
       if (m.nav || moved) toTop();
     });
     const vp = () => viewport();
-    window.addEventListener("scroll", vp, { passive: true }); window.addEventListener("resize", vp);
+    window.addEventListener("scroll", vp, { passive: true }); window.addEventListener("resize", () => { fit(); vp(); });
     document.addEventListener("input", (e) => {
       const el = e.target.closest?.("[data-ch-cost]"); if (!el || !root()) return;
       const s = S(), [kind, k] = el.dataset.chCost.split(/:(.*)/), sum = sumOf(s); if (!sum) return;
@@ -464,7 +486,7 @@ export function hydrateCalcHub(config) {
         case "reload-frame": framePages.delete(frame.app === "doors" ? "../door-calc/wizard.html" : "../client/index.html"); frame.el = null; frame.ready = false; return loadFrame();
         case "open": return setCur(arg);
         case "view": if (!sum && arg !== "client") return null; s.view = arg; paintLive(); if (arg === "client") viewport(); return null;
-        case "pin": s.pinned = s.pinned.includes(s.cur) ? s.pinned.filter((x) => x !== s.cur) : [s.cur, ...s.pinned].slice(0, 4); set("strip", stripHtml(s)); set("head", headHtml(s)); paint(); return cfg.notify(s.pinned.includes(s.cur) ? "Закреплено: раздел будет открываться с этого расчёта" : "Откреплено");
+        case "pin": s.pinned = s.pinned.includes(s.cur) ? s.pinned.filter((x) => x !== s.cur) : [s.cur, ...s.pinned].slice(0, 4); set("strip", stripHtml(s)); paint(); return cfg.notify(s.pinned.includes(s.cur) ? "Закреплено: раздел будет открываться с этого расчёта" : "Откреплено");
         case "filter": s.filter = arg; return paintAll();
         case "ctx-off": s.ctx = null; return paintAll();
         case "jopen": { const j = s.journal.find((x) => x.id === arg); if (!j) return null; if (j.state) s.states[j.calcId] = j.state; s.ctx = j.status === "incoming" ? { kind: "copy", from: j.who, prices: true } : null; return setCur(j.calcId); }
