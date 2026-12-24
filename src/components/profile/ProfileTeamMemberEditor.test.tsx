@@ -142,7 +142,7 @@ describe("ProfileTeamMemberEditor branch manager", () => {
       "true",
     );
 
-    const scanPerm = screen.getByTestId("team-perm-scan");
+    const scanPerm = screen.getByTestId("staff-right-scan");
     expect(scanPerm).not.toBeChecked();
     await user.click(scanPerm);
     expect(scanPerm).toBeChecked();
@@ -158,10 +158,10 @@ describe("ProfileTeamMemberEditor branch manager", () => {
     );
 
     await user.click(screen.getByTestId("refresh-overview"));
-    expect(screen.queryByTestId("team-perm-scan")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("staff-right-scan")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Назад" }));
     await user.click(screen.getByRole("button", { name: "Назад" }));
-    expect(screen.getByTestId("team-perm-scan")).toBeChecked();
+    expect(screen.getByTestId("staff-right-scan")).toBeChecked();
 
     await user.click(screen.getByTestId("team-member-wizard-next"));
     await user.click(screen.getByTestId("team-member-wizard-next"));

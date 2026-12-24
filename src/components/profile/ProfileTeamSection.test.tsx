@@ -168,7 +168,7 @@ describe("ProfileTeamSection access gates", () => {
     const block = await screen.findByTestId("team-owner-direct-employees");
     expect(vi.mocked(remcardFetch)).toHaveBeenCalledWith("/api/pro/employees");
     await user.click(within(block).getByRole("button", { name: /Прямой сотрудник/ }));
-    await user.click(screen.getByTestId("team-perm-scan"));
+    await user.click(screen.getByTestId("staff-right-scan"));
     await user.click(screen.getByRole("button", { name: "Сохранить роль и права" }));
     await waitFor(() => {
       const call = vi.mocked(remcardFetch).mock.calls.find(([p]) => p === "/api/pro/employees/pe-9");

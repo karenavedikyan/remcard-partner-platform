@@ -8,6 +8,26 @@ import {
 } from "./prof-i-permissions.ts";
 
 describe("prof-i-permissions (client)", () => {
+  it("uses contract version 2026-12-23.1", async () => {
+    const { PROF_I_PERMISSIONS_CONTRACT_VERSION } = await import("./prof-i-permissions.ts");
+    assert.equal(PROF_I_PERMISSIONS_CONTRACT_VERSION, "2026-12-23.1");
+  });
+
+  it("maps five new action ids to flags", () => {
+    const flags = flagsFromActionIds([
+      "requests",
+      "orders",
+      "quotes",
+      "projects",
+      "projectsAll",
+    ]);
+    assert.equal(flags.canManageRequests, true);
+    assert.equal(flags.canManageOrders, true);
+    assert.equal(flags.canViewQuotes, true);
+    assert.equal(flags.canCreateProjects, true);
+    assert.equal(flags.canViewAllProjects, true);
+  });
+
   it("enables ledger when cash is toggled on", () => {
     const flags = flagsFromActionIds(toggleActionInSet([], "cash", true));
     assert.equal(flags.canPayBonusCash, true);

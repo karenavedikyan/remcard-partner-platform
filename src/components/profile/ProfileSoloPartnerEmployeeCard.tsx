@@ -5,6 +5,7 @@ import { RemcardApiError, remcardFetch } from "@/lib/api-client";
 import { Button } from "@/components/ui/Button";
 import { normalizePermissionFlags, type ProfIPermissionFlags } from "@/lib/prof-i-permissions";
 import { ProfileTeamPermissionMatrix } from "./ProfileTeamPermissionMatrix";
+import type { StaffRightsEmployer } from "@/lib/prof-i-staff-rights";
 import styles from "./ProfileEditor.module.css";
 
 const ROLE_OPTIONS = [
@@ -33,9 +34,15 @@ type Props = {
   onChanged: () => Promise<void>;
   /** Owner of an organization: the employee works in the head-office contour, never in a branch. */
   organization?: boolean;
+  staffRightsEmployer?: StaffRightsEmployer;
 };
 
-export function ProfileSoloPartnerEmployeeCard({ employee, onChanged, organization = false }: Props) {
+export function ProfileSoloPartnerEmployeeCard({
+  employee,
+  onChanged,
+  organization = false,
+  staffRightsEmployer = "company",
+}: Props) {
   const [open, setOpen] = useState(false);
   const [role, setRole] = useState(employee.role);
   const [permissions, setPermissions] = useState<ProfIPermissionFlags>(() =>
@@ -117,6 +124,7 @@ export function ProfileSoloPartnerEmployeeCard({ employee, onChanged, organizati
             value={permissions}
             onChange={setPermissions}
             disabled={busy}
+            employer={staffRightsEmployer}
             idPrefix={`solo-emp-${employee.id}`}
           />
           <Button type="button" disabled={busy} onClick={() => void saveRole()}>

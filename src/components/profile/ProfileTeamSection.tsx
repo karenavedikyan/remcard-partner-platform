@@ -41,6 +41,7 @@ import {
   type InviteWizardScope,
 } from "./ProfileTeamInviteWizard";
 import { ProfileTeamPermissionsHelpDialog } from "./ProfileTeamPermissionsHelpDialog";
+import { staffRightsEmployerFromPartnerType } from "@/lib/prof-i-staff-rights";
 import { DEV_FIXTURE_STAFF_INVITES } from "@/lib/dev-profile-fixture-overview";
 import styles from "./ProfileTeamSection.module.css";
 import formStyles from "./ProfileEditor.module.css";
@@ -107,6 +108,7 @@ export function ProfileTeamSection({
   const [manualCopyUrl, setManualCopyUrl] = useState<string | null>(null);
   const [invitesLoadError, setInvitesLoadError] = useState("");
   const contentReady = Boolean(overview) && !loading && !error;
+  const staffRightsEmployer = staffRightsEmployerFromPartnerType(businessPartnerType);
 
   overviewRef.current = overview;
 
@@ -705,7 +707,12 @@ export function ProfileTeamSection({
           {soloEmployees.length > 0 ? (
             <ul className={formStyles.notesList}>
               {soloEmployees.map((emp) => (
-                <ProfileSoloPartnerEmployeeCard key={emp.id} employee={emp} onChanged={load} />
+                <ProfileSoloPartnerEmployeeCard
+                  key={emp.id}
+                  employee={emp}
+                  onChanged={load}
+                  staffRightsEmployer={staffRightsEmployer}
+                />
               ))}
             </ul>
           ) : (
@@ -727,7 +734,13 @@ export function ProfileTeamSection({
           </p>
           <ul className={formStyles.notesList}>
             {soloEmployees.map((emp) => (
-              <ProfileSoloPartnerEmployeeCard key={emp.id} employee={emp} onChanged={load} organization />
+              <ProfileSoloPartnerEmployeeCard
+                key={emp.id}
+                employee={emp}
+                onChanged={load}
+                organization
+                staffRightsEmployer={staffRightsEmployer}
+              />
             ))}
           </ul>
         </div>
@@ -765,6 +778,7 @@ export function ProfileTeamSection({
         <ProfileTeamMemberEditor
           member={editMember}
           overview={overview}
+          staffRightsEmployer={staffRightsEmployer}
           onClose={() => setEditMember(null)}
           onSaved={(successMessage, removedUserId) => {
             setMessage(successMessage);
@@ -782,6 +796,7 @@ export function ProfileTeamSection({
           overview={overview}
           initialScope={wizardScope}
           initialBranchId={wizardBranchId}
+          staffRightsEmployer={staffRightsEmployer}
           onClose={() => setWizardOpen(false)}
           onCreated={(url) => {
             setLastInviteUrl(url);
