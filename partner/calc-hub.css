@@ -141,6 +141,8 @@ summary.ch-step .ch-step-ico,.ch-step.is-own .ch-step-ico{color:var(--accent)}
   .ch-bar-acts .btn{flex:1 1 0;padding:var(--s2);min-width:0;gap:4px}
   .ch-bar-acts .btn svg{display:none}
   .ch-bar-acts--4{display:grid;grid-template-columns:1fr 1fr}
+  /* «Закупки» на телефоне: продавцы и состояния — по одной строке с прокруткой вбок, список сразу под ними. */
+  .ch.ch--embed .ch-filters--line{flex-wrap:nowrap;overflow-x:auto;margin-right:calc(-1 * var(--s4));padding-right:var(--s4)}
   .ch-deal{display:block;padding-bottom:var(--s3)}
   .ch-deal-acts{justify-content:flex-start;min-width:0}
   .ch-deal-acts .btn{flex:1 1 0}

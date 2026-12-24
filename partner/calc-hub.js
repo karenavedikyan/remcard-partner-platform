@@ -31,6 +31,18 @@ const STATUS = { draft: ["Черновик", ""], quote: ["Просчёт", ""],
    Просчёт — расчёт для клиента, который ещё думает: сохранён («В просчёты») или отправлен («Клиенту»). Заказ — просчёт, по которому клиент согласился. */
 const Q_OPEN = ["quote", "client"], Q_ALL = ["quote", "client", "lost"], O_ALL = ["order", "done"];
 const Q_ST = { quote: ["Не отправлен", ""], client: ["Клиент думает", "accent"], lost: ["Отказ", ""], order: ["В работе", "good"], done: ["Выполнен", ""] };
+/* Закупки: заявки продавцам из вида «Закупка». Шаги те же, что у заказа поставщику в каталоге (catalog-suppliers.js):
+   отправлена → счёт выставлен → оплачена → отгружена → получена. Счёт и отгрузку ставит продавец, оплату и получение — покупатель. */
+const B_ST = { draft: ["Не отправлена", ""], sent: ["Ждёт счёта", "accent"], invoiced: ["Счёт выставлен", "accent"], paid: ["Оплачена", ""], shipped: ["Отгружена", ""], received: ["Получена", "good"], off: ["Отменена", ""] };
+const B_NEXT = { sent: "invoiced", invoiced: "paid", paid: "shipped", shipped: "received" };
+const B_OPEN = ["sent", "invoiced", "paid", "shipped"];
+const SEED_BUYS = () => [
+  { id: "b4", calcId: "doors", jid: "jq2", seller: "Двери Юг", title: "Двери и проёмы", n: 8, total: 61200, status: "sent", date: "вчера" },
+  { id: "b3", calcId: "ceiling", jid: "jo2", seller: "СтройДвор", title: "Натяжные потолки", n: 6, total: 38900, status: "invoiced", date: "21.12" },
+  { id: "b2", calcId: "doors", jid: "j2", seller: "Тандор", title: "Двери и проёмы", n: 9, total: 58700, status: "paid", date: "19.12" },
+  { id: "b1", calcId: "doors", jid: "jo1", seller: "Двери Юг", title: "Двери и проёмы", n: 12, total: 96480, status: "received", date: "15.12" },
+];
+const SEED_BUY_IDS = new Set(["b1", "b2", "b3", "b4"]);
 const leadKey = (key) => /^(store|company):|^employee:(store|company)$/.test(String(key));
 const SEED_DEALS = () => [
   { id: "jq2", calcId: "doors", title: "Двери и проёмы", meta: "3 проёма", total: 88525, status: "quote", who: "Дмитрий Орлов", date: "вчера", doc: "" },
@@ -44,6 +56,7 @@ function S() {
   const key = cfg.key();
   if (!mem.has(key)) {
     mem.set(key, { tab: "calc", cur: "", view: "client", pinned: [], recent: [], states: {}, sums: {}, names: {}, costs: {}, drafts: {}, reqs: {}, ctx: null, filter: "all", seq: 4, qFilter: "open", ordSeq: 47,
+      buys: leadKey(key) ? SEED_BUYS() : [], buySeq: 4, bFilter: "all", bSeller: "",
       journal: [
         ...(leadKey(key) ? SEED_DEALS().slice(0, 1) : []),
         { id: "j3", calcId: "ceiling", title: "Натяжные потолки", meta: "15,1 м² · 1 комната", total: 21028, status: "client", who: "Анна Смирнова", date: "сегодня, 10:40", doc: "ссылка" },
@@ -340,6 +353,17 @@ function clientDialog(s, seller) {
     <p class="ch-hint">${ic("lock")}<span>${seller ? "Продавец увидит позиции и количество. Цены и прибыль остаются у вас." : "Клиент увидит только смету. Закупка и прибыль остаются у вас."}</span></p>
     <div class="ch-dfoot"><button type="button" class="btn" data-ch-action="${seller ? "seller-doc" : "client-kp"}" data-testid="${seller ? "ch-req-view" : "ch-offer-view"}">${ic("file-text")}<span>${seller ? "Открыть заявку" : "Открыть КП"}</span></button><button type="button" class="btn primary" data-ch-action="${seller ? "seller-link" : "client-link"}" data-testid="${seller ? "ch-seller-ok" : "ch-client-ok"}">${ic("copy")}<span>Скопировать ссылку</span></button></div></div>`;
 }
+/* Заявка продавцу попадает в «Закупки»: одна заявка на расчёт и продавца, повторная отправка её обновляет. */
+function saveBuy(s, who, sent) {
+  const id = s.cur, sum = s.sums[id]; if (!sum) return;
+  draft(s, id);
+  const jid = s.drafts[id], j = s.journal.find((x) => x.id === jid);
+  if (j && !j.who && sum.client) j.who = sum.client;
+  let b = s.buys.find((x) => x.jid === jid && x.seller === who && !["received", "off"].includes(x.status));
+  if (!b) { b = { id: `b${++s.buySeq}`, calcId: id, jid, seller: who, status: "draft" }; s.buys.unshift(b); }
+  Object.assign(b, { title: sum.title || full(s, id), n: (sum.lines || []).length, total: money(s, sum).buy, date: "сейчас" });
+  if (sent && b.status === "draft") b.status = "sent";
+}
 /* «В просчёты»: клиент известен из расчёта — сохраняется сразу; иначе одно поле «Клиент». */
 function quoteDialog(s) {
   const sum = sumOf(s);
@@ -444,6 +468,26 @@ export function renderCalcOrders(key, { empty = false } = {}) {
   return `<div class="ch ch--embed" data-ch-embed data-testid="calc-orders-embed">${all.length ? `<section class="panel ch-list ch-deals" data-testid="ch-orders">${all.map((j) => dealRow(j, j.status === "order" ? dealBtn("o-done", j.id, "Выполнен") : dealBtn("o-back", j.id, "Вернуть в работу"))).join("")}</section>`
     : `<section class="panel ch-empty" data-testid="ch-o-empty"><p class="muted">Заказ появляется из просчёта: когда клиент согласился, нажмите «В заказ» во вкладке «Просчёты».</p></section>`}</div>`;
 }
+/* Вкладка «Закупки»: все заявки продавцам, отбор по продавцу и по состоянию. Строка открывает расчёт в виде «Закупка». */
+const buysOf = (key, empty) => stateOf(key).buys.filter((b) => !(empty && SEED_BUY_IDS.has(b.id)));
+export const calcBuysCount = (key, empty) => buysOf(key, empty).filter((b) => B_OPEN.includes(b.status)).length;
+export function renderCalcBuys(key, { empty = false } = {}) {
+  const s = stateOf(key), all = buysOf(key, empty);
+  if (!all.length) return `<div class="ch ch--embed" data-ch-embed data-testid="calc-buys-embed"><section class="panel ch-empty" data-testid="ch-b-empty"><p class="muted">Здесь будут заявки продавцам. В калькуляторе откройте вид «Закупка» и нажмите «Заявка продавцу».</p></section></div>`;
+  const name = (b) => b.seller || "Продавец не указан", sellers = [...new Set(all.map(name))];
+  const seller = sellers.includes(s.bSeller) ? s.bSeller : "", bySeller = all.filter((b) => !seller || name(b) === seller);
+  const st = bySeller.some((b) => b.status === s.bFilter) ? s.bFilter : "all", rows = bySeller.filter((b) => st === "all" || b.status === st);
+  const chip = (act, id, label, on, tid) => `<button type="button" class="ch-chip ${on ? "is-on" : ""}" data-ch-action="${act}:${esc(id)}" data-testid="${tid}" aria-pressed="${on}">${esc(label)}</button>`;
+  const who = (b) => { const j = s.journal.find((x) => x.id === b.jid); return j ? (j.no ? `заказ № ${j.no}${j.who ? ` · ${j.who}` : ""}` : j.who || "") : ""; };
+  const acts = (b) => (b.status === "draft" ? dealBtn("b-send", b.id, "Отправить", "primary") : b.status === "sent" ? dealBtn("b-next", b.id, "Счёт (демо)") : b.status === "invoiced" ? dealBtn("b-next", b.id, "Оплачена", "primary") : b.status === "paid" ? dealBtn("b-next", b.id, "Отгрузка (демо)") : b.status === "shipped" ? dealBtn("b-next", b.id, "Получена", "primary") : b.status === "off" ? dealBtn("b-back", b.id, "Вернуть") : "")
+    + (["draft", "sent", "invoiced"].includes(b.status) ? dealBtn("b-off", b.id, "Отменить") : "");
+  const row = (b) => { const [label, tone] = B_ST[b.status];
+    return `<div class="ch-deal" data-testid="ch-buy-${b.id}" data-buy-status="${b.status}"><button type="button" class="ch-row ch-deal-main" data-ch-action="b-open:${b.id}" data-testid="ch-buy-open-${b.id}"><span class="ch-row-main"><strong>${esc(name(b))}</strong><small>${[b.title, `${b.n} ${b.n % 10 === 1 && b.n % 100 !== 11 ? "позиция" : b.n % 10 >= 2 && b.n % 10 <= 4 && (b.n % 100 < 12 || b.n % 100 > 14) ? "позиции" : "позиций"}`, who(b), b.date].filter(Boolean).map(esc).join(" · ")}</small></span><span class="ch-row-side"><b>${rub(b.total)}</b><span class="pill ${tone}">${label}</span></span></button><div class="ch-deal-acts">${acts(b)}</div></div>`; };
+  return `<div class="ch ch--embed" data-ch-embed data-testid="calc-buys-embed">
+    <div class="ch-filters ch-filters--line" data-testid="ch-b-sellers">${chip("bseller", "*", `Все продавцы · ${all.length}`, !seller, "ch-b-seller-all")}${sellers.map((n, k) => chip("bseller", n, `${n} · ${all.filter((b) => name(b) === n).length}`, seller === n, `ch-b-seller-${k}`)).join("")}</div>
+    <div class="ch-filters ch-filters--line" data-testid="ch-b-statuses">${chip("bfilter", "all", `Все · ${bySeller.length}`, st === "all", "ch-b-filter-all")}${Object.keys(B_ST).filter((id) => bySeller.some((b) => b.status === id)).map((id) => chip("bfilter", id, `${B_ST[id][0]} · ${bySeller.filter((b) => b.status === id).length}`, st === id, `ch-b-filter-${id}`)).join("")}</div>
+    <section class="panel ch-list ch-deals" data-testid="ch-buys">${rows.map(row).join("")}</section></div>`;
+}
 export function renderCalcJournal(key, { empty = false } = {}) {
   return `<div class="ch ch--embed" data-ch-embed data-testid="calc-journal-embed">${journalHtml(stateOf(key), journalOf(key, empty))}</div>`;
 }
@@ -540,6 +584,18 @@ export function hydrateCalcHub(config) {
       /* Лента расчётов вне раздела: отбор перерисовывает страницу, расчёт открывается в разделе «Калькулятор». */
       if (embed && act === "filter") { s.filter = arg; return cfg.refresh?.(); }
       if (embed && act === "qfilter") { s.qFilter = arg; return cfg.refresh?.(); }
+      if (embed && act === "bfilter") { s.bFilter = arg; return cfg.refresh?.(); }
+      if (embed && act === "bseller") { s.bSeller = arg === "*" ? "" : arg; return cfg.refresh?.(); }
+      if (embed && ["b-next", "b-send", "b-off", "b-back"].includes(act)) { const b = s.buys.find((x) => x.id === arg); if (!b) return null;
+        if (act === "b-send") { b.status = "sent"; b.date = "сейчас"; copyText(`remcard.ru/r/${b.id}k7z`); cfg.notify("Ссылка на заявку скопирована. Отправьте её продавцу"); }
+        else if (act === "b-off") { b.was = b.status; b.status = "off"; cfg.notify("Заявка отменена"); }
+        else if (act === "b-back") { b.status = b.was || "draft"; cfg.notify("Заявка возвращена в работу"); }
+        else { const next = B_NEXT[b.status]; if (!next) return null; b.status = next;
+          cfg.notify({ invoiced: `Демо: продавец выставил счёт на ${rub(b.total)}`, paid: "Оплата отмечена", shipped: "Демо: продавец отгрузил товар", received: "Товар получен" }[next]); }
+        return cfg.refresh?.(); }
+      if (embed && act === "b-open") { const b = s.buys.find((x) => x.id === arg); if (!b) return null; const j = s.journal.find((x) => x.id === b.jid);
+        if (j?.state) { s.states[j.calcId] = j.state; s.drafts[j.calcId] = j.id; }
+        s.ctx = null; s.cur = b.calcId; s.tab = "calc"; s.view = s.sums[b.calcId] ? "buy" : "client"; if (!s.recent.includes(b.calcId)) s.recent.push(b.calcId); return cfg.go(); }
       if (embed && ["q-order", "q-lost", "q-back", "o-done", "o-back"].includes(act)) { const j = s.journal.find((x) => x.id === arg); if (!j) return null;
         if (act === "q-order") { j.status = "order"; j.no = ++s.ordSeq; j.date = "сейчас"; return cfg.toQuotes?.("orders", `Заказ № ${j.no} создан${j.who ? `: ${j.who}` : ""}`); }
         j.status = act === "q-lost" ? "lost" : act === "q-back" ? (j.doc ? "client" : "quote") : act === "o-done" ? "done" : "order";
@@ -558,8 +614,8 @@ export function hydrateCalcHub(config) {
         case "copy": { const m = money(s, sum), buy = arg === "buy", list = buy ? sum.lines : sum.works; copyText([sum.title, ...list.map((l) => `${l.n}: ${qty(l.qty)} ${l.unit || ""} × ${num(costOf(s, arg, l))} ₽`), `Итого: ${rub(buy ? m.buy : m.crew)}`].join("\n")); return cfg.notify(buy ? "Список закупки скопирован" : "Задание монтажникам скопировано"); }
         case "client": cfg.openDialog("Отправить клиенту", clientDialog(s)); return paint();
         case "seller": cfg.openDialog("Заявка продавцу", clientDialog(s, true)); return paint();
-        case "seller-link": { const who = field("who")?.value.trim() || ""; s.reqs[s.cur] = who; draft(s, s.cur); copyText(`${linkOf(s)}z`); cfg.closeDialog(); paintAll(); return cfg.notify("Ссылка на заявку скопирована. Продавец ответит по ней ценой и наличием"); }
-        case "seller-doc": { const who = field("who")?.value.trim() || ""; s.reqs[s.cur] = who; draft(s, s.cur); cfg.closeDialog(); paintAll(); openOffer(s, who, "req"); return null; }
+        case "seller-link": { const who = field("who")?.value.trim() || ""; s.reqs[s.cur] = who; saveBuy(s, who, true); copyText(`${linkOf(s)}z`); cfg.closeDialog(); paintAll(); return cfg.notify(cfg.buys?.() ? "Ссылка на заявку скопирована. Заявка сохранена в «Закупки»" : "Ссылка на заявку скопирована. Продавец ответит по ней ценой и наличием"); }
+        case "seller-doc": { const who = field("who")?.value.trim() || ""; s.reqs[s.cur] = who; saveBuy(s, who, false); cfg.closeDialog(); paintAll(); openOffer(s, who, "req"); return null; }
         case "all-new": cfg.wizardNew(); return paintAll();
         case "all-open": cfg.wizardOpen(); return cfg.routes();
         case "peer": cfg.openDialog("Передать коллеге", peerDialog(s)); return paint();

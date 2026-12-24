@@ -7,10 +7,10 @@ export const LEAD_NAV_MORE = ["scanner", "recommendations", "partners", "calc", 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 export const plural = (n, one, few, many) => { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b >= 2 && b <= 4 ? few : many; };
 
-/* Вкладка раздела «Клиенты», которую ведёт не список обращений: "" (обращения), "quotes" (просчёты), "orders" (заказы), "requests" (заявки). */
+/* Вкладка раздела «Клиенты», которую ведёт не список обращений: "" (обращения), "quotes" (просчёты), "orders" (заказы), "buys" (закупки), "requests" (заявки). */
 const tabs = new Map();
 export const deskTab = (key) => tabs.get(key) || "";
-export const setDeskTab = (key, tab) => { tabs.set(key, ["quotes", "orders", "requests"].includes(tab) ? tab : ""); };
+export const setDeskTab = (key, tab) => { tabs.set(key, ["quotes", "orders", "buys", "requests"].includes(tab) ? tab : ""); };
 
 /* Главная: крупные плитки главных разделов (цифра и входы внутрь раздела) и ряд остальных разделов.
    tiles: [{ key, icon, title, note, value, unit, chips: [{ id, label, count, hot }] }]; rest: [{ key, icon, title, count }]. */
