@@ -35,10 +35,11 @@ vi.mock("@/lib/clients-parity/receiving-appeals-api", async (importOriginal) => 
 });
 
 const mockPush = vi.fn();
+const mockReplace = vi.fn();
 let mockSearchParams = new URLSearchParams();
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace }),
   useSearchParams: () => mockSearchParams,
 }));
 
@@ -256,6 +257,7 @@ describe("RepairProjectsNewWorkspace", () => {
     resetRepairProjectsListMetaForTests();
     mockSearchParams = new URLSearchParams();
     mockPush.mockReset();
+    mockReplace.mockReset();
     fetchRepairProjectWizardDraft.mockReset();
     fetchCalculatorRef.mockReset();
     fetchNavigatorRef.mockReset();
@@ -1175,6 +1177,30 @@ describe("RepairProjectsNewWorkspace", () => {
     await user.click(screen.getByTestId("rt-wiz-create"));
     await waitFor(() => expect(createRepairProject).toHaveBeenCalledTimes(1));
     expect(putRepairProjectWizardDraft).not.toHaveBeenCalled();
+  });
+
+  it("redirects staff without canCreateProjects away from wizard", async () => {
+    fetchRepairProjects.mockResolvedValue({
+      viewerMode: "staff",
+      canCreateProjects: false,
+      projects: [],
+      counts: { all: 0, action: 0, active: 0, done: 0, archive: 0, trash: 0 },
+    });
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/projects"));
+    expect(screen.queryByTestId("rt-wizard")).toBeNull();
+  });
+
+  it("opens wizard for staff with canCreateProjects", async () => {
+    fetchRepairProjects.mockResolvedValue({
+      viewerMode: "staff",
+      canCreateProjects: true,
+      projects: [],
+      counts: { all: 0, action: 0, active: 0, done: 0, archive: 0, trash: 0 },
+    });
+    render(<RepairProjectsNewWorkspace pageEyebrow="Специалист" />);
+    expect(await screen.findByTestId("rt-wizard")).toBeTruthy();
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
 });

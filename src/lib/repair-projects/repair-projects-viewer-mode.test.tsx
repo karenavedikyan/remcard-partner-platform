@@ -72,4 +72,16 @@ describe("useRepairProjectsStaffGate", () => {
     await waitFor(() => expect(result.current).toBe("redirecting"));
     expect(replace).toHaveBeenCalledWith("/projects");
   });
+
+  it("allows staff with canCreateProjects on wizard pages", async () => {
+    fetchRepairProjects.mockResolvedValue({
+      ...listMeta("staff"),
+      canCreateProjects: true,
+    });
+
+    const { result } = renderHook(() => useRepairProjectsStaffGate());
+
+    await waitFor(() => expect(result.current).toBe("allowed"));
+    expect(replace).not.toHaveBeenCalled();
+  });
 });

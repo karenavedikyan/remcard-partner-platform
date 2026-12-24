@@ -4,7 +4,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { fetchRepairProjects } from "@/lib/repair-projects/api";
 import { REPAIR_PROJECTS_HREF } from "@/lib/repair-projects/routes";
-import { repairProjectListStaffMode } from "@/lib/repair-projects/staff-logic";
+import {
+  repairProjectListStaffMode,
+  repairProjectStaffCanCreateProjects,
+} from "@/lib/repair-projects/staff-logic";
 import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
 
 /** Подсказка режима для вкладок между переходами (не для ворот доступа). */
@@ -47,7 +50,10 @@ type StaffGateOptions = {
 };
 
 function gateFromListMeta(listMeta: RepairProjectListResponse): RepairProjectsStaffGate {
-  return repairProjectListStaffMode(listMeta) ? "redirecting" : "allowed";
+  if (repairProjectListStaffMode(listMeta) && !repairProjectStaffCanCreateProjects(listMeta)) {
+    return "redirecting";
+  }
+  return "allowed";
 }
 
 function useRepairProjectsStaffGateState(options?: StaffGateOptions): RepairProjectsStaffGate {
