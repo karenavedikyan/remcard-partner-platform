@@ -35,6 +35,11 @@ import type {
 } from "@/lib/repair-projects/detail-types";
 import { repairProjectTabFromParam } from "@/lib/repair-projects/project-route-logic";
 import {
+  repairProjectDetailTabAllowed,
+  repairProjectShowCalcsTab,
+  repairProjectShowMoneyTab,
+} from "@/lib/repair-projects/repair-project-viewer-rights";
+import {
   repairProjectCustomerReturnTab,
   repairProjectCustomerViewPath,
   repairProjectNewWizardPath,
@@ -155,8 +160,8 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
       router.replace(repairProjectPath(projectId, "team"), { scroll: false });
       return;
     }
-    if (!data.viewer.isLead) {
-      router.replace(repairProjectPath(projectId, tab), { scroll: false });
+    if (!data.viewer.isLead || !data.viewer.canViewQuotes) {
+      router.replace(repairProjectPath(projectId, "overview"), { scroll: false });
     }
   }, [viewParam, data, projectId, tab, router]);
 
@@ -168,7 +173,7 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
   }, [sayParam, projectId, tab, router]);
 
   const setTab = (next: RepairProjectDetailTab) => {
-    if (next === "calcs" && data && !data.viewer.isLead) {
+    if (data && !repairProjectDetailTabAllowed(next, data.viewer)) {
       router.replace(repairProjectPath(projectId, "overview"), { scroll: false });
       return;
     }
@@ -177,7 +182,7 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
   };
 
   useEffect(() => {
-    if (tab === "calcs" && data && !data.viewer.isLead) {
+    if (data && !repairProjectDetailTabAllowed(tab, data.viewer)) {
       router.replace(repairProjectPath(projectId, "overview"), { scroll: false });
     }
   }, [tab, data, projectId, router]);
@@ -217,7 +222,11 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
 
   const showSkeleton = initialLoad && !data;
   const showCustomerView =
-    viewParam === "cust" && !!data?.viewer.isLead && !data.r.customer && !!calc;
+    viewParam === "cust" &&
+    !!data?.viewer.isLead &&
+    !!data?.viewer.canViewQuotes &&
+    !data?.r.customer &&
+    !!calc;
 
   const closeCustomerView = () => {
     router.replace(repairProjectPath(projectId, customerReturnTab), { scroll: false });
@@ -237,7 +246,10 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
             r={data.r}
             calc={calc}
             leadCustomerAdd={
-              data.viewer.isLead && !data.r.customer && !showCustomerView ? (
+              data.viewer.isLead &&
+              data.viewer.canViewQuotes &&
+              !data.r.customer &&
+              !showCustomerView ? (
                 <Link
                   href={repairProjectCustomerViewPath(projectId, tab)}
                   className="btn rt-btn-sm"
@@ -275,14 +287,15 @@ export function RepairProjectDetailWorkspace({ projectId }: Props) {
           <RepairProjectDetailTabs
             tab={tab}
             onTab={setTab}
-            showCalcs={data.viewer.isLead}
+            showCalcs={repairProjectShowCalcsTab(data.viewer)}
+            showMoney={repairProjectShowMoneyTab(data.viewer)}
             showPurchases={data.r.showPurchasesTab !== false && data.r.state !== "done"}
           />
           {tab === "overview" ? (
             <div className="stack rt-tabbody" data-testid="rt-tab-body-overview">
               <RepairProjectRouteNow r={data.r} viewer={data.viewer} navigator={navigator} />
               <RepairProjectRouteMap r={data.r} viewer={data.viewer} navigator={navigator} />
-              <RepairProjectRouteActions r={data.r} />
+              <RepairProjectRouteActions r={data.r} viewer={data.viewer} />
               <RepairProjectRoutePlanFact
                 projectId={projectId}
                 r={data.r}

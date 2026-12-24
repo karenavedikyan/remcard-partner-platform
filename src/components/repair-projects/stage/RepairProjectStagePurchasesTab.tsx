@@ -52,6 +52,7 @@ export function RepairProjectStagePurchasesTab({
   const [memoOpen, setMemoOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
+  const showQuoteAmounts = viewer.canViewQuotes;
   const locked = stage.status === "done" || purchases?.locked === true;
   const canMutate = canMutatePurchasesOnStage(viewer, stage) && !hideActions;
   const canReq = canEditMaterialRequest(viewer);
@@ -172,13 +173,11 @@ export function RepairProjectStagePurchasesTab({
             : "Список пока пуст"}
         </span>
         <span>
-          {summary.calcMaterialSum ? (
+          {showQuoteAmounts && summary.calcMaterialSum ? (
             <>
               Материалы по расчётам: <strong>{formatRub(summary.calcMaterialSum)}</strong>
             </>
-          ) : (
-            ""
-          )}
+          ) : null}
         </span>
       </div>
 

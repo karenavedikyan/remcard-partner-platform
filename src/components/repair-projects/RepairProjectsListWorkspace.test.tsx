@@ -63,6 +63,8 @@ function demoList(): RepairProjectListResponse {
         myMoves: 2,
         plan: 1_250_000,
         spent: 420_000,
+        canSeeMoney: true,
+        canViewQuotes: true,
       },
       {
         id: "pr-foreign",
@@ -84,6 +86,8 @@ function demoList(): RepairProjectListResponse {
         myMoves: 0,
         plan: 0,
         spent: 0,
+        canSeeMoney: true,
+        canViewQuotes: true,
       },
       {
         id: "pr-done",
@@ -105,6 +109,8 @@ function demoList(): RepairProjectListResponse {
         myMoves: 0,
         plan: 640_000,
         spent: 640_000,
+        canSeeMoney: true,
+        canViewQuotes: true,
       },
       {
         id: "pr-estimate",
@@ -126,6 +132,8 @@ function demoList(): RepairProjectListResponse {
         myMoves: 0,
         plan: 210_000,
         spent: 0,
+        canSeeMoney: true,
+        canViewQuotes: true,
       },
     ],
   };

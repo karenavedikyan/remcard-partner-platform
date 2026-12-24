@@ -43,6 +43,7 @@ export function RepairProjectStageExpensesTab({
   onSetPlan,
 }: Props) {
   const expenses = stage.expenses ?? [];
+  const showMoneyAmounts = viewer.canSeeMoney;
   const canAdd = canMutateStageExtras(viewer, stage);
   const showForm = canAdd && stage.status !== "done";
 
@@ -76,7 +77,7 @@ export function RepairProjectStageExpensesTab({
                   {e.hasBill ? " · чек приложен" : ""}
                 </small>
               </div>
-              <strong className="rt-sum">{formatRub(e.sum)}</strong>
+              {showMoneyAmounts ? <strong className="rt-sum">{formatRub(e.sum)}</strong> : null}
               {viewer.isLead ? (
                 <RtShowToggle
                   checked={e.showToCustomer}

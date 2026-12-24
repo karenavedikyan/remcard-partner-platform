@@ -124,6 +124,7 @@ type ExportProps = {
   open: boolean;
   projectName: string;
   viewerRole: RepairProjectViewerRole;
+  canExportFull?: boolean;
   busy?: boolean;
   onClose: () => void;
   onDownload: (body: { version: RepairProjectExportVersion; format: RepairProjectExportFormat }) => void;
@@ -133,13 +134,15 @@ export function RepairProjectExportDialog({
   open,
   projectName,
   viewerRole,
+  canExportFull,
   busy,
   onClose,
   onDownload,
 }: ExportProps) {
   const [version, setVersion] = useState<RepairProjectExportVersion>("customer");
   const [format, setFormat] = useState<RepairProjectExportFormat>("pdf");
-  const canFull = repairProjectCanDownloadFull(viewerRole);
+  const canFull =
+    canExportFull !== undefined ? canExportFull : repairProjectCanDownloadFull(viewerRole);
   const client = version === "customer";
   const zip = format === "zip";
 

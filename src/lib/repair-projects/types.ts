@@ -36,6 +36,8 @@ export type RepairProjectCard = {
   downloadForWorkers?: boolean;
   pendingTransfer?: import("@/lib/repair-projects/transfer-types").RepairProjectPendingTransfer | null;
   ownStages?: RepairProjectCardOwnStages | null;
+  canSeeMoney: boolean;
+  canViewQuotes: boolean;
 };
 
 export type RepairProjectDraftListItem = {

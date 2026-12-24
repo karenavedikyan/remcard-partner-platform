@@ -832,7 +832,7 @@ export function RepairProjectStageWorkspace({ projectId, stageL1Id }: Props) {
         memberName={memberName}
         initialWorkKey={assignWorkKey}
         busy={busy}
-        showFundSum={data.viewer.isLead}
+        showFundSum={data.viewer.isLead && data.viewer.canSeeMoney}
         scopeWhole={data.r.scope === "whole"}
         onClose={() => setAssignOpen(false)}
         onSubmit={submitAssign}

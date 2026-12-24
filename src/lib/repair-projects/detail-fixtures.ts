@@ -2,6 +2,12 @@ import type {
   RepairProjectDetailResponse,
   RepairProjectRouteTask,
 } from "@/lib/repair-projects/detail-types";
+
+/** Флаги прав на контрактных фикстурах (бэкенд всегда отдаёт boolean). */
+export const REPAIR_PROJECT_VIEWER_RIGHTS_ON = {
+  canSeeMoney: true,
+  canViewQuotes: true,
+} as const;
 import type { RepairNavigatorRef } from "@/lib/repair-projects/wizard-types";
 
 const taskBase = (
@@ -25,6 +31,8 @@ export const DETAIL_FIXTURE_ACTIVE: RepairProjectDetailResponse = {
     memberId: "cmxdibkpf0003215rx8uyizh3",
     role: "lead",
     isLead: true,
+    canSeeMoney: true,
+    canViewQuotes: true,
   },
   r: {
     id: "cmxdibkpf0001215rfxcu1sfv",
@@ -667,6 +675,8 @@ export const DETAIL_FIXTURE_OWN_EXECUTOR: RepairProjectDetailResponse = {
     memberId: PAVEL_MEMBER_ID,
     role: "executor",
     isLead: false,
+    canSeeMoney: true,
+    canViewQuotes: true,
   },
   r: {
     ...DETAIL_FIXTURE_OWN_SHARED.r,

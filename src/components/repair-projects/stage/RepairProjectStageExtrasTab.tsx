@@ -32,7 +32,8 @@ export function RepairProjectStageExtrasTab({
   onRevoke,
 }: Props) {
   const extras = stage.extras ?? [];
-  const totals = extrasTotalsLine(extras);
+  const showMoneyAmounts = viewer.canSeeMoney;
+  const totals = showMoneyAmounts ? extrasTotalsLine(extras) : null;
   const canAdd = viewer.role !== "observer" && stage.status !== "done" && stage.status !== "review";
 
   return (
@@ -42,6 +43,7 @@ export function RepairProjectStageExtrasTab({
         <ExtraRow
           key={x.id}
           extra={x}
+          showMoneyAmounts={showMoneyAmounts}
           busy={busy}
           onPatch={onPatch}
           onRevoke={onRevoke}
@@ -59,11 +61,13 @@ export function RepairProjectStageExtrasTab({
 
 function ExtraRow({
   extra,
+  showMoneyAmounts = true,
   busy,
   onPatch,
   onRevoke,
 }: {
   extra: RepairStageExtraWork;
+  showMoneyAmounts?: boolean;
   busy?: boolean;
   onPatch: (id: string, title: string, sum: number) => Promise<boolean>;
   onRevoke: (id: string) => Promise<boolean>;
@@ -111,7 +115,7 @@ function ExtraRow({
         <strong>{extra.title}</strong>
         <small>Дополнительно к смете</small>
       </div>
-      <strong className="rt-sum">{formatRub(extra.sum)}</strong>
+      {showMoneyAmounts ? <strong className="rt-sum">{formatRub(extra.sum)}</strong> : null}
       <RtPill tone={tone}>{label}</RtPill>
       {editable ? (
         <div className="row">

@@ -14,6 +14,7 @@ import {
   repairProjectShowsYourMove,
   repairProjectStageLine,
   repairProjectStatePill,
+  repairProjectCardShowsSumColumn,
   repairProjectSumLine,
 } from "@/lib/repair-projects/card-copy";
 import type { RepairProjectCard as RepairProjectCardModel } from "@/lib/repair-projects/types";
@@ -36,6 +37,8 @@ export function RepairProjectCard({
   const showMove = !lifecyclePill && repairProjectShowsYourMove(project);
   const statePill = lifecyclePill ?? repairProjectStatePill(project);
   const href = `/projects/${encodeURIComponent(project.id)}`;
+  const showSumCol = repairProjectCardShowsSumColumn(project);
+  const sumLine = repairProjectSumLine(project);
   const planFactLine = repairProjectPlanFactLine(project);
   const given = repairProjectCardGivenParts(project.ownStages);
 
@@ -81,13 +84,13 @@ export function RepairProjectCard({
         </div>
         <RtProgressBar percent={project.progress} />
       </div>
-      <div className="rt-rr-sum">
-        <strong>{repairProjectSumLine(project)}</strong>
-        <small>
-          {planFactLine ?? repairProjectDeadlineLine(project)}
-        </small>
-        {planFactLine ? <small>{repairProjectDeadlineLine(project)}</small> : null}
-      </div>
+      {showSumCol && sumLine ? (
+        <div className="rt-rr-sum">
+          <strong>{sumLine}</strong>
+          <small>{planFactLine ?? repairProjectDeadlineLine(project)}</small>
+          {planFactLine ? <small>{repairProjectDeadlineLine(project)}</small> : null}
+        </div>
+      ) : null}
       <div className="rt-rr-state">
         {showMove ? (
           <RtPill tone="accent" testId="rt-card-act">

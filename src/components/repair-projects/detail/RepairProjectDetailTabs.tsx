@@ -6,6 +6,7 @@ type Props = {
   tab: RepairProjectDetailTab;
   onTab: (tab: RepairProjectDetailTab) => void;
   showCalcs?: boolean;
+  showMoney?: boolean;
   showPurchases?: boolean;
 };
 
@@ -14,7 +15,13 @@ const BASE_TABS: Array<{ key: RepairProjectDetailTab; label: string; testId: str
   { key: "stages", label: "Мои этапы", testId: "rt-tab-stages" },
 ];
 
-export function RepairProjectDetailTabs({ tab, onTab, showCalcs, showPurchases }: Props) {
+export function RepairProjectDetailTabs({
+  tab,
+  onTab,
+  showCalcs,
+  showMoney = true,
+  showPurchases,
+}: Props) {
   let tabs = [...BASE_TABS];
   if (showCalcs) {
     tabs = [...tabs, { key: "calcs" as const, label: "Расчёты и смета", testId: "rt-tab-calcs" }];
@@ -22,12 +29,11 @@ export function RepairProjectDetailTabs({ tab, onTab, showCalcs, showPurchases }
   if (showPurchases) {
     tabs = [...tabs, { key: "buy" as const, label: "Покупки", testId: "rt-tab-buy" }];
   }
-  tabs = [
-    ...tabs,
-    { key: "team" as const, label: "Команда", testId: "rt-tab-team" },
-    { key: "money" as const, label: "Деньги", testId: "rt-tab-money" },
-    { key: "files" as const, label: "Файлы", testId: "rt-tab-files" },
-  ];
+  tabs = [...tabs, { key: "team" as const, label: "Команда", testId: "rt-tab-team" }];
+  if (showMoney) {
+    tabs = [...tabs, { key: "money" as const, label: "Деньги", testId: "rt-tab-money" }];
+  }
+  tabs = [...tabs, { key: "files" as const, label: "Файлы", testId: "rt-tab-files" }];
   return (
     <div className="rt-tabwrap">
       <div className="tabs proc-tabs rt-tabs" role="tablist">
