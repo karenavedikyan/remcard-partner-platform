@@ -359,9 +359,8 @@ window.RCDoorCat = function (env) {
       var f = fit(o, d), nt = fitNote(o, d), ws = f.st === "unk" || !okSt(f.st) ? [] : f.ws && f.ws.length ? f.ws.map(String) : f.size ? [String(f.size)] : [];
       fits[d.id] = { st: f.st, text: f.text || "", ws: ws, auto: nt.auto, warn: nt.warn };
     });
-    return { op: o.id, arch: arch, entry: group(o) === "entry", eyebrow: "Калькулятор дверей" + pkTag(o), title: pkTitle(o), sub: opSub(o), fit: fits,
-      cur: cw ? { pid: cw.d.id, color: cw.color } : null, pickLabel: arch ? "Взять погонаж этой модели" : multi ? "Выбрать на весь объект" : "Выбрать эту дверь",
-      hint: arch ? "" : (multi ? "Модель встанет во все проёмы, где у неё есть размер из замера. " : "") + "Размеры берутся из замера: модель без нужного размера выбрать нельзя." };
+    return { op: o.id, arch: arch, entry: group(o) === "entry", title: pkTitle(o), sub: opSub(o), fit: fits,
+      cur: cw ? { pid: cw.d.id, color: cw.color } : null, pickLabel: arch ? "Взять погонаж этой модели" : multi ? "Выбрать на весь объект" : "Выбрать эту дверь" };
   }
   /* Каталог вернул выбор: { op, pid, color } или { op, manual: true } («Нет в каталоге»). */
   function applyPick(p) {
