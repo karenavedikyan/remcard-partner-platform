@@ -140,12 +140,14 @@ window.RCDoorCat = function (env) {
     good.forEach(function (r) { if (r.f.ws) ws = ws.concat(r.f.ws.map(String)); else if (r.f.size) ws.push(String(r.f.size)); });
     var res = { ws: unk ? [] : ws, n: n, good: good.length, auto: good.filter(function (r) { return r.f.st === "ok"; }).map(function (r) { return (n > 1 ? "«" + opName(r.o) + "» — " : "") + low1(r.f.text); }).join("; ") };
     if (n === 1) { res.st = fs[0].f.st; res.text = fs[0].f.text; return res; }
-    if (!good.length) { res.st = "size"; res.text = "Нет нужных размеров"; res.why = uniq(bad.map(function (r) { return low1(r.f.text); })).join(", "); return res; }
-    if (bad.length) { res.st = "part"; res.text = "Подходит " + good.length + " из " + n + " проёмов"; res.why = bad.map(function (r) { return low1(r.f.text) + " для проёма «" + opName(r.o) + "»"; }).join("; "); return res; }
+    if (!good.length) { res.st = "size"; res.text = "Нет размера ни для одного проёма"; res.why = uniq(bad.map(function (r) { return low1(r.f.text); })).join(", "); return res; }
+    if (bad.length) { res.st = "part"; res.text = bad.length > 2 ? "Нет размера для " + bad.length + " проёмов из " + n : "Нет размера для " + (bad.length > 1 ? "проёмов " : "проёма ") + bad.map(function (r) { return "«" + opName(r.o) + "»"; }).join(" и "); res.why = bad.map(function (r) { return low1(r.f.text) + " для проёма «" + opName(r.o) + "»"; }).join("; "); return res; }
     res.st = good.every(function (r) { return r.f.st === "unk"; }) ? "unk" : "ok";
     res.text = res.st === "unk" ? "Размеры уточните в расчёте" : n === 2 ? "Подходит обоим проёмам" : "Подходит всем " + n + " проёмам"; return res;
   }
   function fit(o, d) { return o.grp ? fitG(o, d) : fitOne(o, d); }
+  /* Порядок в списке моделей: сначала те, где размер есть для всех проёмов; затем серым — где размера нет для части проёмов или для всех. */
+  function fitRank(o, d) { if (o.type === "arch") return 0; var st = fit(o, d).st; return st === "ok" || st === "unk" ? 0 : st === "part" ? 1 : 2; }
   function canFill(o, d) { return okSt(fit(o, d).st); }
   /* Подписи к модели при выборе: какие размеры подставятся из замера и почему модель выбрать нельзя. */
   function fitNote(o, d) {
@@ -273,29 +275,32 @@ window.RCDoorCat = function (env) {
   }
 
   /* ---------- каталог для проёма ---------- */
-  function pkOpen(o) { var cur = rawDoor(o), dr = cur && !cur.manual ? wrap(cur, true) : null; S.pk = { op: o.id, ext: false, view: "list", pid: "", color: "", shot: 0, q: "", fit: true, f: LK.blank(), fopen: false, mname: cur && cur.manual ? cur.name || "" : "", mmaker: cur && cur.manual ? cur.maker || "" : "", cur: dr ? dr.d.id : "" }; }
+  function pkOpen(o) { var cur = rawDoor(o), dr = cur && !cur.manual ? wrap(cur, true) : null; S.pk = { op: o.id, ext: false, view: "list", pid: "", color: "", shot: 0, q: "", f: LK.blank(), fopen: false, mname: cur && cur.manual ? cur.name || "" : "", mmaker: cur && cur.manual ? cur.maker || "" : "", cur: dr ? dr.d.id : "" }; }
   function pkList(o) { var g = group(o); return ALL.filter(function (d) { return d.entry === (g === "entry"); }); }
   function pkRows(o) {
     var pk = S.pk, list = pkList(o), st = LK.copy(Object.assign({}, pk.f, { q: pk.q, section: "", group: "" }));
     var rows = LK.apply(list.map(function (d) { return d.item; }), st).map(function (r) { return byId(r.item.id); });
-    var fits = rows.filter(function (d) { return canFill(o, d); });
-    return { all: list.length, rows: pk.fit && o.type !== "arch" ? fits : rows, found: rows.length, fits: fits.length };
+    var rk = {}; rows.forEach(function (d) { rk[d.id] = fitRank(o, d); });
+    var good = rows.filter(function (d) { return !rk[d.id]; }), off = rows.filter(function (d) { return rk[d.id] === 1; }).concat(rows.filter(function (d) { return rk[d.id] === 2; }));
+    return { all: list.length, rows: good.concat(off), good: good, off: off, found: rows.length, fits: good.length };
   }
   function cardHtml(o, d) {
     var f = fit(o, d), arch = o.type === "arch", color = d.colors[0], on = S.pk.cur === d.id, p = arch ? null : priceFor(o, d, color);
-    return '<button class="mcard dcard' + (on ? " is-on" : "") + (arch || okSt(f.st) ? "" : " is-off") + '" data-act="pkdoor" data-v="' + d.id + '" data-testid="door-card"><span class="mcard__pic dcard__pic">' + (d.imgs[0] ? '<img src="' + esc(d.imgs[0]) + '" alt="">' : ic("door")) + '</span><b>' + esc(d.name) + '</b><small>' + esc(d.variant) + (d.colors.length > 1 ? " · " + d.colors.length + " цвета" : "") + '</small>' +
-      (arch ? '<span class="mcard__p">' + esc(d.trim) + '</span>' : '<span class="mcard__p">' + priceText(p) + (p.n > 1 ? ' <small>' + unitText(d, p) + '</small>' : "") + '</span>' + (f.text ? '<span class="pill ' + (f.st === "ok" ? "pill--ok" : f.st === "unk" ? "pill--more" : "pill--warn") + '">' + esc(f.text) + '</span>' : "") + '<small class="dcard__st">' + stockText(d, color, oneSize(f)) + '</small>') +
+    return '<button class="mcard dcard' + (on ? " is-on" : "") + (fitRank(o, d) ? " is-off" : "") + '" data-act="pkdoor" data-v="' + d.id + '" data-testid="door-card"><span class="mcard__pic dcard__pic">' + (d.imgs[0] ? '<img src="' + esc(d.imgs[0]) + '" alt="">' : ic("door")) + '</span><b>' + esc(d.name) + '</b><small>' + esc(d.variant) + (d.colors.length > 1 ? " · " + d.colors.length + " цвета" : "") + '</small>' +
+      (arch ? '<span class="mcard__p">' + esc(d.trim) + '</span>' : '<span class="mcard__p">' + priceText(p) + (p.n > 1 ? ' <small>' + unitText(d, p) + '</small>' : "") + '</span>' + (f.text ? '<span class="pill ' + (f.st === "ok" ? "pill--ok" : f.st === "unk" ? "pill--more" : "pill--off") + '">' + esc(f.text) + '</span>' : "") + '<small class="dcard__st">' + stockText(d, color, oneSize(f)) + '</small>') +
       (on ? '<span class="mcard__ok">' + ic("check") + '</span>' : "") + '</button>';
   }
   function gridHtml(o) {
     var r = pkRows(o), pk = S.pk, own = '<button class="mcard mcard--own" data-act="pkmanual" data-testid="door-manual"><span class="mcard__pic dcard__pic">' + env.doorMini("", false, true) + '</span><b>Вне каталога</b><small>Своя модель, цены вручную</small></button>';
-    var none = !r.rows.length ? '<p class="note pk__none" data-testid="door-none">' + (r.found && pk.fit ? "По размеру проёма ничего не подошло. Отключите «Подходят по размеру», чтобы увидеть остальные модели." : "По этим условиям моделей нет. Измените поиск или фильтры.") + '</p>' : "";
-    return '<div class="pk__n" data-testid="door-count">' + r.rows.length + " " + plural(r.rows.length, "модель", "модели", "моделей") + " из " + r.all + (o.type !== "arch" && !pk.fit && r.found ? " · по размеру подходит " + r.fits : "") + '</div>' + none + '<div class="mgrid">' + r.rows.map(function (d) { return cardHtml(o, d); }).join("") + own + '</div>';
+    var none = !r.rows.length ? '<p class="note pk__none" data-testid="door-none">По этим условиям моделей нет. Измените поиск или фильтры.</p>' : "";
+    var cnt = o.type === "arch" ? r.rows.length + " " + plural(r.rows.length, "модель", "модели", "моделей") : r.good.length ? r.good.length + " " + plural(r.good.length, "модель", "модели", "моделей") + " " + plural(r.good.length, "подходит", "подходят", "подходят") + " по размеру" : r.off.length ? "По размеру ничего не подошло" : "";
+    var cards = function (l) { return l.map(function (d) { return cardHtml(o, d); }).join(""); };
+    return (cnt ? '<div class="pk__n" data-testid="door-count">' + cnt + '</div>' : "") + none + '<div class="mgrid">' + cards(r.good) + own + '</div>' +
+      (r.off.length ? '<div class="pk__n pk__n--off" data-testid="door-off">Нет нужного размера · ' + r.off.length + '</div><div class="mgrid">' + cards(r.off) + '</div>' : "");
   }
   function chipsHtml(o) {
     var pk = S.pk, n = LK.activeCount(LK.copy(pk.f));
-    return (o.type === "arch" ? "" : '<button class="tg' + (pk.fit ? " is-on" : "") + '" data-act="pkfit" aria-pressed="' + pk.fit + '" data-testid="door-fit">' + ic("check") + '<span>Подходят по размеру</span></button>') +
-      LK.chips(LK.copy(pk.f), "partner").filter(function (c) { return c.id !== "section"; }).map(function (c) { return '<button class="tg tg--x" data-act="pkchip" data-v="' + esc(c.id) + '"><span>' + esc(c.text) + '</span>' + ic("x") + '</button>'; }).join("") +
+    return LK.chips(LK.copy(pk.f), "partner").filter(function (c) { return c.id !== "section"; }).map(function (c) { return '<button class="tg tg--x" data-act="pkchip" data-v="' + esc(c.id) + '"><span>' + esc(c.text) + '</span>' + ic("x") + '</button>'; }).join("") +
       (n ? '<button class="tg tg--reset" data-act="pkreset">Сбросить</button>' : "");
   }
   function listHtml(o, eyebrow) {
@@ -357,7 +362,7 @@ window.RCDoorCat = function (env) {
     var arch = o.type === "arch", fits = {}, multi = !!o.grp && !one(o), cur = rawDoor(o), cw = cur && !cur.manual ? wrap(cur, true) : null;
     pkList(o).forEach(function (d) {
       var f = fit(o, d), nt = fitNote(o, d), ws = f.st === "unk" || !okSt(f.st) ? [] : f.ws && f.ws.length ? f.ws.map(String) : f.size ? [String(f.size)] : [];
-      fits[d.id] = { st: f.st, text: f.text || "", ws: ws, auto: nt.auto, warn: nt.warn };
+      fits[d.id] = { st: f.st, text: f.text || "", ws: ws, auto: nt.auto, warn: nt.warn, rank: fitRank(o, d), good: f.good || 0, n: f.n || 0 };
     });
     return { op: o.id, arch: arch, entry: group(o) === "entry", title: pkTitle(o), sub: opSub(o), fit: fits,
       cur: cw ? { pid: cw.d.id, color: cw.color } : null, pickLabel: arch ? "Взять погонаж этой модели" : multi ? "Выбрать на весь объект" : "Выбрать эту дверь" };
@@ -400,7 +405,6 @@ window.RCDoorCat = function (env) {
     if (a === "pkmanual") { pk.view = "manual"; env.render(false); return true; }
     if (a === "pkcolor") { pk.color = v; env.render(true); return true; }
     if (a === "pkshot") { pk.shot = +v; env.render(true); return true; }
-    if (a === "pkfit") { pk.fit = !pk.fit; gridSync(); return true; }
     if (a === "pkf") { pk.fopen = !pk.fopen; env.render(true); return true; }
     if (a === "pkchip") { pk.f = LK.removeChip(LK.copy(pk.f), v); if (form) form.set(Object.assign({}, pk.f, { q: pk.q })); gridSync(); return true; }
     if (a === "pkreset") { pk.f = LK.blank(); if (form) form.set(Object.assign({}, pk.f, { q: pk.q })); gridSync(); return true; }

@@ -626,8 +626,13 @@ body .prebox__pic:has(>img),body .drow__pic:has(>img),body .vcard__pic:has(>img)
 .dchk__box .i{width:14px;height:14px}
 .dchk:hover .dchk__box{border-color:var(--ink)}
 .dchk.is-on .dchk__box{border-color:var(--primary);background:var(--primary);color:#fff}
-.dcard.is-off{opacity:.62}
-.dcard.is-off:hover{opacity:1}
+/* Модель без нужного размера: видна, но серая — на часть проёмов или на все размера нет. */
+.dcard.is-off{background:var(--offset);border-style:dashed;box-shadow:none}
+.dcard.is-off .dcard__pic img,.dcard.is-off .dcard__pic svg{filter:grayscale(1);opacity:.55}
+.dcard.is-off b,.dcard.is-off .mcard__p,.dcard.is-off small{color:var(--muted)}
+.pill--off{background:none;color:var(--muted);padding-left:0;padding-right:0;white-space:normal;text-align:left}
+.pk__n--off{margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+.pk__n+.mgrid{margin-top:10px}
 .mcard__p small{font-size:.75rem;font-weight:600;color:var(--muted)}
 .bar__in>.bar__next{min-width:0}
 @media(max-width:860px){

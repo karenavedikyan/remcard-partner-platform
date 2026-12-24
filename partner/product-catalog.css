@@ -831,6 +831,13 @@ html:has(.pc-section.is-full){overflow:hidden}
 .pc-pickfind .pc-pickfind-q{flex:1 1 auto;min-width:0;max-width:none;margin:0}
 .pc-pickline{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1,4px) var(--s4);min-height:34px;font-size:var(--text-sm);font-weight:700;font-variant-numeric:tabular-nums}
 .pc-pickline .linkbtn{min-height:34px}
+/* Модель без нужного размера: видна, но серая — на часть проёмов или на все размера нет. */
+.pc-pickoff{margin:var(--s3) 0 0;padding-top:var(--s4);border-top:1px solid var(--line);font-size:var(--text-sm);font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.pc-card.is-nofit{background:var(--offset);border-style:dashed}
+.pc-card.is-nofit .pc-card-photo{background:var(--offset)}
+.pc-card.is-nofit .pc-card-photo img{filter:grayscale(1);opacity:.5}
+.pc-card.is-nofit .pc-card-title strong,.pc-card.is-nofit .pc-card-nums strong,.pc-card.is-nofit .pc-pickfit{color:var(--muted)}
+.pc-card.is-nofit.is-picked{border-style:solid}
 .pc-pickmanual{margin:0;font-size:var(--text-sm);color:var(--muted)}
 .pc-section.is-pick .pc-card-br,.pc-section.is-pick .pc-card-foot .pc-status{display:none}
 .pc-section.is-pick .pc-card-foot .btn{flex:1 1 100%;justify-content:center;min-height:44px}
