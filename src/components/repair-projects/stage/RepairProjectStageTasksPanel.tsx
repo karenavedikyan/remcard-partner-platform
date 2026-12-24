@@ -513,7 +513,9 @@ function StepGroupBlock({
   const stepId = isOwnBlock ? null : group.isOwn ? group.id : group.id;
   const isNavigatorStep = !group.isOwn && group.id !== "__own__";
   const planPart =
-    group.planSum != null && group.planSum > 0 ? ` · план ${formatRub(group.planSum)}` : "";
+    viewer.canViewQuotes && group.planSum != null && group.planSum > 0
+      ? ` · план ${formatRub(group.planSum)}`
+      : "";
   const desc =
     group.description || group.duration
       ? `${group.description ?? ""}${group.description && group.duration ? " · " : ""}${group.duration ? `обычно ${group.duration}` : ""}`

@@ -15,7 +15,7 @@ type Props = {
 };
 
 export function RepairProjectStagePlanFactPanel({ stage, viewer, onSetPlan }: Props) {
-  if (!showStagePlanFact(stage, viewer)) return null;
+  if (!showStagePlanFact(stage, viewer) || !viewer.canSeeMoney) return null;
   const closed = stage.status === "done" || stage.status === "review";
   const rows = stagePlanFactRows(stage, closed);
   if (!rows) return null;

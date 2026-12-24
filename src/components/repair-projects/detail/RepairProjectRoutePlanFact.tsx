@@ -20,7 +20,7 @@ type Props = {
 
 export function RepairProjectRoutePlanFact({ projectId, r, viewer, navigator }: Props) {
   const [open, setOpen] = useState(false);
-  if (!viewer.isLead || r.state === "done") return null;
+  if (!viewer.isLead || !viewer.canSeeMoney || r.state === "done") return null;
   const total = r.planFactTotal;
   if (!total || (!total.plan && !total.spent)) return null;
 

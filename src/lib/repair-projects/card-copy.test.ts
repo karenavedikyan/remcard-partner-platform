@@ -23,6 +23,8 @@ function card(partial: Partial<RepairProjectCard>): RepairProjectCard {
     myMoves: 0,
     plan: 0,
     spent: 0,
+    canSeeMoney: true,
+    canViewQuotes: true,
     ...partial,
   };
 }

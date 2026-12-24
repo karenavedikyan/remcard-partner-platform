@@ -36,6 +36,7 @@ export function RepairProjectCard({
   const showMove = !lifecyclePill && repairProjectShowsYourMove(project);
   const statePill = lifecyclePill ?? repairProjectStatePill(project);
   const href = `/projects/${encodeURIComponent(project.id)}`;
+  const sumLine = repairProjectSumLine(project);
   const planFactLine = repairProjectPlanFactLine(project);
   const given = repairProjectCardGivenParts(project.ownStages);
 
@@ -82,10 +83,8 @@ export function RepairProjectCard({
         <RtProgressBar percent={project.progress} />
       </div>
       <div className="rt-rr-sum">
-        <strong>{repairProjectSumLine(project)}</strong>
-        <small>
-          {planFactLine ?? repairProjectDeadlineLine(project)}
-        </small>
+        {sumLine ? <strong>{sumLine}</strong> : null}
+        <small>{planFactLine ?? repairProjectDeadlineLine(project)}</small>
         {planFactLine ? <small>{repairProjectDeadlineLine(project)}</small> : null}
       </div>
       <div className="rt-rr-state">

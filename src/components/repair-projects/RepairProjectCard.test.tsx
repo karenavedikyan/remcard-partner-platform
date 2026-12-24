@@ -25,6 +25,8 @@ function card(partial: Partial<CardModel>): CardModel {
     myMoves: 0,
     plan: 0,
     spent: 0,
+    canSeeMoney: true,
+    canViewQuotes: true,
     ...partial,
   };
 }

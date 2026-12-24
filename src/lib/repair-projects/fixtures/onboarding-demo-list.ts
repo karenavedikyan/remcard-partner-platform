@@ -4,6 +4,8 @@ import type { RepairProjectListResponse } from "@/lib/repair-projects/types";
  * Только для кнопки «Посмотреть на примере» на пустом списке (стр. 171):
  * подставляется в UI через `demoPreview`, без повторного запроса к API и не в ответе бэкенда.
  */
+const DEMO_CARD_RIGHTS = { canSeeMoney: true, canViewQuotes: true } as const;
+
 export const REPAIR_PROJECTS_ONBOARDING_DEMO_LIST: RepairProjectListResponse = {
   counts: { all: 4, action: 1, active: 3, done: 1, archive: 0, trash: 0 },
   projects: [
@@ -27,6 +29,7 @@ export const REPAIR_PROJECTS_ONBOARDING_DEMO_LIST: RepairProjectListResponse = {
       myMoves: 2,
       plan: 1_250_000,
       spent: 420_000,
+      ...DEMO_CARD_RIGHTS,
     },
     {
       id: "pr-foreign",
@@ -48,6 +51,7 @@ export const REPAIR_PROJECTS_ONBOARDING_DEMO_LIST: RepairProjectListResponse = {
       myMoves: 0,
       plan: 0,
       spent: 0,
+      ...DEMO_CARD_RIGHTS,
     },
     {
       id: "pr-done",
@@ -69,6 +73,7 @@ export const REPAIR_PROJECTS_ONBOARDING_DEMO_LIST: RepairProjectListResponse = {
       myMoves: 0,
       plan: 640_000,
       spent: 640_000,
+      ...DEMO_CARD_RIGHTS,
     },
     {
       id: "pr-estimate",
@@ -90,6 +95,7 @@ export const REPAIR_PROJECTS_ONBOARDING_DEMO_LIST: RepairProjectListResponse = {
       myMoves: 0,
       plan: 210_000,
       spent: 0,
+      ...DEMO_CARD_RIGHTS,
     },
   ],
 };

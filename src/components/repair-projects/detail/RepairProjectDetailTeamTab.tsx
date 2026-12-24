@@ -306,7 +306,7 @@ export function RepairProjectDetailTeamTab({
         ) : (
           <>
             <p className="muted">Заказчик пока не добавлен.</p>
-            {canManage ? (
+            {canManage && viewer.canViewQuotes ? (
               <Link
                 href={repairProjectCustomerViewPath(projectId, "team")}
                 className="btn rt-btn-sm"
@@ -539,7 +539,7 @@ export function RepairProjectDetailTeamTab({
           memberName={memberName}
           preselectMemberId={assignMemberId}
           busy={busy}
-          showFundSum={viewer.isLead}
+          showFundSum={viewer.isLead && viewer.canSeeMoney}
           scopeWhole={r.scope === "whole"}
           onClose={() => setAssignOpen(false)}
           onSubmit={submitAssign}

@@ -36,12 +36,14 @@ export function repairProjectStageLine(project: RepairProjectCard): string {
 }
 
 export function repairProjectPlanFactLine(project: RepairProjectCard): string | null {
+  if (!project.canSeeMoney) return null;
   if (project.viewerRole !== "lead") return null;
   if (!project.plan && !project.spent) return null;
   return `План ${formatRub(project.plan)} · факт ${formatRub(project.spent)}`;
 }
 
-export function repairProjectSumLine(project: RepairProjectCard): string {
+export function repairProjectSumLine(project: RepairProjectCard): string | null {
+  if (!project.canViewQuotes) return null;
   if (project.total != null && project.total > 0) {
     return formatRub(project.total);
   }

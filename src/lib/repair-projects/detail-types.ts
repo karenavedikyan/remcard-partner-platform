@@ -240,6 +240,10 @@ export type RepairProjectViewer = {
   role: "lead" | "executor" | "observer" | null;
   isLead: boolean;
   sees?: RepairProjectMemberSees | null;
+  /** Вкладка «Деньги», суммы, оплаты, полная выгрузка. */
+  canSeeMoney: boolean;
+  /** «Расчёты и смета», КП, вид заказчика с ценами. */
+  canViewQuotes: boolean;
 };
 
 export type RepairProjectDetailResponse = {

@@ -9,6 +9,8 @@ const viewer: RepairProjectViewer = {
   memberId: "m1",
   role: "lead",
   isLead: true,
+  canSeeMoney: true,
+  canViewQuotes: true,
 };
 
 const stage: RepairProjectRouteStage = {

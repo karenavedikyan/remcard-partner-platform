@@ -18,6 +18,7 @@ import {
 } from "@/lib/repair-projects/api";
 import type { RepairProjectDetailResponse } from "@/lib/repair-projects/detail-types";
 import { repairProjectCanDownload } from "@/lib/repair-projects/lifecycle-logic";
+import { repairProjectExportAllowsFull } from "@/lib/repair-projects/repair-project-viewer-rights";
 import {
   repairProjectArchived,
   repairProjectInTrash,
@@ -309,6 +310,7 @@ export function RepairProjectDetailLifecycleControls({
         open={exportOpen}
         projectName={r.name}
         viewerRole={viewer.role ?? "observer"}
+        canExportFull={repairProjectExportAllowsFull(viewer.role, viewer)}
         busy={busy}
         onClose={() => setExportOpen(false)}
         onDownload={(body) => void downloadExport(body)}
