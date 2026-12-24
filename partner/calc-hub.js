@@ -26,18 +26,30 @@ const NAMES = {
   debris: ["Вывоз мусора", "Мусор"], brick: ["Кирпич и газоблок", "Кладка"], roofing: ["Кровля", "Кровля"], paving: ["Тротуарная плитка", "Мощение"], fence: ["Забор", "Забор"], lawn: ["Газон", "Газон"],
   insulation: ["Утепление", "Утепление"], concrete: ["Бетон и фундамент", "Бетон"], index: ["Все калькуляторы", "Все"],
 };
-const STATUS = { draft: ["Черновик", ""], client: ["Отправлен клиенту", "accent"], peer: ["Отправлен коллеге", "accent"], project: ["В проекте", "good"], order: ["В заказе", "good"], incoming: ["От коллеги", ""] };
+const STATUS = { draft: ["Черновик", ""], quote: ["Просчёт", ""], client: ["Отправлен клиенту", "accent"], peer: ["Отправлен коллеге", "accent"], lost: ["Отказ", ""], project: ["В проекте", "good"], order: ["В заказе", "good"], done: ["Заказ выполнен", ""], incoming: ["От коллеги", ""] };
+/* Просчёты и заказы общего кабинета магазина и компании («Клиенты» → «Просчёты», «Заказы»): те же расчёты из журнала.
+   Просчёт — расчёт для клиента, который ещё думает: сохранён («В просчёты») или отправлен («Клиенту»). Заказ — просчёт, по которому клиент согласился. */
+const Q_OPEN = ["quote", "client"], Q_ALL = ["quote", "client", "lost"], O_ALL = ["order", "done"];
+const Q_ST = { quote: ["Не отправлен", ""], client: ["Клиент думает", "accent"], lost: ["Отказ", ""], order: ["В работе", "good"], done: ["Выполнен", ""] };
+const leadKey = (key) => /^(store|company):|^employee:(store|company)$/.test(String(key));
+const SEED_DEALS = () => [
+  { id: "jq2", calcId: "doors", title: "Двери и проёмы", meta: "3 проёма", total: 88525, status: "quote", who: "Дмитрий Орлов", date: "вчера", doc: "" },
+  { id: "jo2", calcId: "ceiling", title: "Натяжные потолки", meta: "42 м² · 3 комнаты", total: 61400, status: "order", no: 47, who: "Марина Ковалёва", date: "20.12", doc: "" },
+  { id: "jo1", calcId: "doors", title: "Двери и проёмы", meta: "5 проёмов", total: 142300, status: "done", no: 46, who: "Сергей Ильин", date: "14.12", doc: "" },
+];
 const VIEWS = [["client", "Клиенту", "user-round"], ["buy", "Закупка", "shopping-cart"], ["crew", "Монтажникам", "hard-hat"], ["profit", "Прибыль", "trending-up"]];
 
 const mem = new Map();
 function S() {
   const key = cfg.key();
   if (!mem.has(key)) {
-    mem.set(key, { tab: "calc", cur: "", view: "client", pinned: [], recent: [], states: {}, sums: {}, names: {}, costs: {}, drafts: {}, reqs: {}, ctx: null, filter: "all", seq: 4,
+    mem.set(key, { tab: "calc", cur: "", view: "client", pinned: [], recent: [], states: {}, sums: {}, names: {}, costs: {}, drafts: {}, reqs: {}, ctx: null, filter: "all", seq: 4, qFilter: "open", ordSeq: 47,
       journal: [
+        ...(leadKey(key) ? SEED_DEALS().slice(0, 1) : []),
         { id: "j3", calcId: "ceiling", title: "Натяжные потолки", meta: "15,1 м² · 1 комната", total: 21028, status: "client", who: "Анна Смирнова", date: "сегодня, 10:40", doc: "ссылка" },
         { id: "j2", calcId: "doors", title: "Двери и проёмы", meta: "4 проёма", total: 96400, status: "project", who: "Квартира 64 м² · ЖК «Аврора»", date: "вчера", doc: "" },
         { id: "j1", calcId: "tile", title: "Плитка и керамогранит", meta: "38 м²", total: 118300, status: "incoming", who: "Павел Жуков", date: "12.12", doc: "" },
+        ...(leadKey(key) ? SEED_DEALS().slice(1) : []),
       ] });
   }
   return mem.get(key);
@@ -113,12 +125,14 @@ function barHtml(s) {
     <div class="ch-bar-acts"><button type="button" class="btn primary" data-ch-action="seller" data-testid="ch-seller" ${n ? "" : "disabled"}>${ic("truck")}<span>Заявка продавцу</span></button></div>`; }
   const off = "", t = cfg.target(), c = s.ctx, back = c && c.kind !== "copy";
   const third = t ? `<button type="button" class="btn ${back ? "primary" : ""}" data-ch-action="place" data-testid="ch-place" ${off}>${ic(t === "order" || c?.kind === "order" || c?.kind === "quote" ? "clipboard-check" : "folder-plus")}<span>${back ? (c.kind === "order" ? "Вернуть в заказ" : c.kind === "quote" ? "В просчёты" : "Вернуть в проект") : t === "order" ? "В заказ" : "В проект"}</span></button>` : "";
+  /* «В просчёты» — в общем кабинете магазина и компании: расчёт сохраняется для клиента, который ещё думает, и позже становится заказом. */
+  const quote = cfg.quotes?.() && !back ? `<button type="button" class="btn" data-ch-action="quote" data-testid="ch-quote">${ic("clipboard-list")}<span>В просчёты</span></button>` : "";
   return `<div class="ch-bar-sum"><small>Итого для клиента</small><strong data-testid="ch-total">${rub(sum.total)}</strong><span>${[sum.mat ? `материалы ${num(sum.mat)}` : "", sum.work ? `работы ${num(sum.work)}` : "", sum.days || ""].filter(Boolean).join(" · ")}</span></div>
-    <div class="ch-bar-acts"><button type="button" class="btn ${back ? "" : "primary"}" data-ch-action="client" data-testid="ch-client" ${off}>${ic("send")}<span>Клиенту</span></button><button type="button" class="btn" data-ch-action="peer" data-testid="ch-peer" ${off}>${ic("users")}<span>Коллеге</span></button>${third}</div>`;
+    <div class="ch-bar-acts${quote && third ? " ch-bar-acts--4" : ""}"><button type="button" class="btn ${back ? "" : "primary"}" data-ch-action="client" data-testid="ch-client" ${off}>${ic("send")}<span>Клиенту</span></button><button type="button" class="btn" data-ch-action="peer" data-testid="ch-peer" ${off}>${ic("users")}<span>Коллеге</span></button>${quote}${third}</div>`;
 }
 function journalHtml(s, list = s.journal) {
-  const kinds = [["all", "Все"], ["draft", "Черновики"], ["client", "Клиенту"], ["peer", "Коллеге"], ["project", "В работе"], ["incoming", "От коллег"]];
-  const match = (j) => s.filter === "all" || j.status === s.filter || (s.filter === "project" && j.status === "order");
+  const kinds = [["all", "Все"], ["draft", "Черновики"], cfg.quotes?.() ? ["quote", "Просчёты"] : null, ["client", "Клиенту"], ["peer", "Коллеге"], ["project", "В работе"], ["incoming", "От коллег"]].filter(Boolean);
+  const match = (j) => s.filter === "all" || j.status === s.filter || (s.filter === "project" && O_ALL.includes(j.status)) || (s.filter === "quote" && j.status === "lost");
   const rows = list.filter(match);
   return `<div class="ch-filters">${kinds.map(([id, label]) => `<button type="button" class="ch-chip ${s.filter === id ? "is-on" : ""}" data-ch-action="filter:${id}" aria-pressed="${s.filter === id}">${label}</button>`).join("")}</div>
     ${rows.length ? `<section class="panel ch-list" data-testid="ch-journal">${rows.map((j) => { const [label, tone] = STATUS[j.status]; return `<button type="button" class="ch-row" data-ch-action="jopen:${j.id}" data-testid="ch-j-${j.id}"><span class="ch-row-main"><strong>${esc(j.title)}</strong><small>${[j.meta, j.who, j.date].filter(Boolean).map(esc).join(" · ")}</small></span><span class="ch-row-side"><b>${rub(j.total)}</b><span class="pill ${tone}">${label}</span></span></button>`; }).join("")}</section>` : `<section class="panel ch-empty"><p class="muted">Здесь появятся расчёты: черновики и всё, что вы отправили клиенту, коллеге или в работу.</p></section>`}`;
@@ -271,6 +285,8 @@ function draft(s, id) {
 function mark(s, status, who, doc) {
   const id = s.cur, sum = s.sums[id]; draft(s, id);
   const j = s.journal.find((x) => x.id === s.drafts[id]); if (!j) return;
+  /* Заказ остаётся заказом: отправка КП или сохранение его не возвращают в просчёты. */
+  if (O_ALL.includes(j.status)) return void Object.assign(j, { who: who || j.who, doc: doc || j.doc || "", sig: sig(sum) });
   Object.assign(j, { status, who: who || j.who, doc: doc || "", date: "сейчас", sig: sig(sum) });
 }
 
@@ -323,6 +339,21 @@ function clientDialog(s, seller) {
     ${!seller && sum.drawings?.length ? `<label class="ch-check"><input type="checkbox" data-ch-field="draw" checked><span>Приложить чертежи помещений · ${sum.drawings.length}</span></label>` : ""}
     <p class="ch-hint">${ic("lock")}<span>${seller ? "Продавец увидит позиции и количество. Цены и прибыль остаются у вас." : "Клиент увидит только смету. Закупка и прибыль остаются у вас."}</span></p>
     <div class="ch-dfoot"><button type="button" class="btn" data-ch-action="${seller ? "seller-doc" : "client-kp"}" data-testid="${seller ? "ch-req-view" : "ch-offer-view"}">${ic("file-text")}<span>${seller ? "Открыть заявку" : "Открыть КП"}</span></button><button type="button" class="btn primary" data-ch-action="${seller ? "seller-link" : "client-link"}" data-testid="${seller ? "ch-seller-ok" : "ch-client-ok"}">${ic("copy")}<span>Скопировать ссылку</span></button></div></div>`;
+}
+/* «В просчёты»: клиент известен из расчёта — сохраняется сразу; иначе одно поле «Клиент». */
+function quoteDialog(s) {
+  const sum = sumOf(s);
+  return `<div class="stack ch-dialog" data-testid="ch-dialog-quote"><p class="ch-dsum"><strong>${esc(sum.title)}</strong> · ${rub(sum.total)}</p>
+    <label class="or-f"><span>Клиент</span><input data-ch-field="who" value="" placeholder="Имя или телефон"></label>
+    <p class="ch-hint">${ic("info")}<span>Сохранится в «Клиенты» → «Просчёты».</span></p>
+    <div class="ch-dfoot"><button type="button" class="btn primary" data-ch-action="quote-ok" data-testid="ch-quote-ok">${ic("clipboard-list")}<span>Сохранить</span></button></div></div>`;
+}
+function saveQuote(s, who) {
+  mark(s, "quote", who, "");
+  cfg.closeDialog?.();
+  const j = s.journal.find((x) => x.id === s.drafts[s.cur]);
+  if (j && O_ALL.includes(j.status)) return cfg.toQuotes?.("orders", `Этот расчёт уже в заказе № ${j.no}`);
+  cfg.toQuotes?.("quotes", "Расчёт сохранён в «Просчёты»");
 }
 function peerDialog(s) {
   const sum = sumOf(s);
@@ -383,7 +414,7 @@ function place(s) {
 /* ---------- журнал вне раздела ---------- */
 /* Раздел «Клиенты» → «Заказы» в общем кабинете магазина (lead-desk.js): та же лента «Мои расчёты» с теми же действиями.
    Расчёт открывается в калькуляторе, оттуда уходит клиенту (КП) или коллеге. Примеры журнала в пустом кабинете не показываются. */
-const SEED_JOURNAL = new Set(["j1", "j2", "j3"]);
+const SEED_JOURNAL = new Set(["j1", "j2", "j3", "jq2", "jo2", "jo1"]);
 const stateOf = (key) => { const was = cfg; cfg = { ...(cfg || {}), key: () => key }; const s = S(); cfg = was; return s; };
 const journalOf = (key, empty) => stateOf(key).journal.filter((j) => !(empty && SEED_JOURNAL.has(j.id)));
 export const calcJournalCount = (key, empty) => journalOf(key, empty).length;
@@ -393,6 +424,25 @@ export function calcHubPicks(key, defaults = []) {
   const s = S(), list = mine(s).map((id) => ({ id, title: full(s, id) }));
   cfg = was;
   return list;
+}
+/* Одна строка для просчёта и заказа: слева клиент и что считали (открывает расчёт), справа сумма, состояние и действие. */
+const dealRow = (j, acts) => { const [label, tone] = Q_ST[j.status] || STATUS[j.status];
+  return `<div class="ch-deal" data-testid="ch-deal-${j.id}" data-deal-status="${j.status}"><button type="button" class="ch-row ch-deal-main" data-ch-action="jopen:${j.id}" data-testid="ch-deal-open-${j.id}"><span class="ch-row-main"><strong>${j.no ? `№ ${j.no} · ` : ""}${esc(j.who || "Клиент не указан")}</strong><small>${[j.title, j.meta, j.date].filter(Boolean).map(esc).join(" · ")}</small></span><span class="ch-row-side"><b>${rub(j.total)}</b><span class="pill ${tone}">${label}</span></span></button><div class="ch-deal-acts">${acts}</div></div>`; };
+const dealBtn = (act, id, label, cls = "") => `<button type="button" class="btn ${cls}" data-ch-action="${act}:${id}" data-testid="ch-${act}-${id}">${label}</button>`;
+const dealsOf = (key, empty, set) => journalOf(key, empty).filter((j) => set.includes(j.status));
+export const calcDealsCount = (key, empty) => ({ quotes: dealsOf(key, empty, Q_OPEN).length, orders: dealsOf(key, empty, ["order"]).length });
+export function renderCalcQuotes(key, { empty = false } = {}) {
+  const s = stateOf(key), all = dealsOf(key, empty, Q_ALL), f = s.qFilter === "lost" || s.qFilter === "all" ? s.qFilter : "open";
+  if (!all.length) return `<div class="ch ch--embed" data-ch-embed data-testid="calc-quotes-embed"><section class="panel ch-empty" data-testid="ch-q-empty"><p class="muted">Здесь будут расчёты для клиентов, которые ещё думают. Посчитайте в калькуляторе и нажмите «В просчёты». Когда клиент согласится, просчёт станет заказом одной кнопкой.</p></section></div>`;
+  const inF = (j, id) => (id === "open" ? Q_OPEN.includes(j.status) : id === "lost" ? j.status === "lost" : true), rows = all.filter((j) => inF(j, f));
+  const chip = (id, label) => `<button type="button" class="ch-chip ${f === id ? "is-on" : ""}" data-ch-action="qfilter:${id}" data-testid="ch-q-filter-${id}" aria-pressed="${f === id}">${label} · ${all.filter((j) => inF(j, id)).length}</button>`;
+  return `<div class="ch ch--embed" data-ch-embed data-testid="calc-quotes-embed"><div class="ch-filters">${chip("open", "Открытые")}${chip("lost", "Отказ")}${chip("all", "Все")}</div>
+    ${rows.length ? `<section class="panel ch-list ch-deals" data-testid="ch-quotes">${rows.map((j) => dealRow(j, j.status === "lost" ? dealBtn("q-back", j.id, "Вернуть") : `${dealBtn("q-order", j.id, "В заказ", "primary")}${dealBtn("q-lost", j.id, "Отказ")}`)).join("")}</section>` : `<section class="panel ch-empty"><p class="muted">Здесь пусто.</p></section>`}</div>`;
+}
+export function renderCalcOrders(key, { empty = false } = {}) {
+  const all = dealsOf(key, empty, O_ALL).sort((a, b) => (a.status === b.status ? (b.no || 0) - (a.no || 0) : a.status === "order" ? -1 : 1));
+  return `<div class="ch ch--embed" data-ch-embed data-testid="calc-orders-embed">${all.length ? `<section class="panel ch-list ch-deals" data-testid="ch-orders">${all.map((j) => dealRow(j, j.status === "order" ? dealBtn("o-done", j.id, "Выполнен") : dealBtn("o-back", j.id, "Вернуть в работу"))).join("")}</section>`
+    : `<section class="panel ch-empty" data-testid="ch-o-empty"><p class="muted">Заказ появляется из просчёта: когда клиент согласился, нажмите «В заказ» во вкладке «Просчёты».</p></section>`}</div>`;
 }
 export function renderCalcJournal(key, { empty = false } = {}) {
   return `<div class="ch ch--embed" data-ch-embed data-testid="calc-journal-embed">${journalHtml(stateOf(key), journalOf(key, empty))}</div>`;
@@ -489,7 +539,13 @@ export function hydrateCalcHub(config) {
       const s = S(), [act, arg] = el.dataset.chAction.split(/:(.*)/), sum = sumOf(s), embed = !!el.closest("[data-ch-embed]");
       /* Лента расчётов вне раздела: отбор перерисовывает страницу, расчёт открывается в разделе «Калькулятор». */
       if (embed && act === "filter") { s.filter = arg; return cfg.refresh?.(); }
-      if (embed && act === "jopen") { const j = s.journal.find((x) => x.id === arg); if (!j) return null; if (j.state) s.states[j.calcId] = j.state; s.ctx = j.status === "incoming" ? { kind: "copy", from: j.who, prices: true } : null; s.cur = j.calcId; s.tab = "calc"; s.view = "client"; if (!s.recent.includes(j.calcId)) s.recent.push(j.calcId); return cfg.go(); }
+      if (embed && act === "qfilter") { s.qFilter = arg; return cfg.refresh?.(); }
+      if (embed && ["q-order", "q-lost", "q-back", "o-done", "o-back"].includes(act)) { const j = s.journal.find((x) => x.id === arg); if (!j) return null;
+        if (act === "q-order") { j.status = "order"; j.no = ++s.ordSeq; j.date = "сейчас"; return cfg.toQuotes?.("orders", `Заказ № ${j.no} создан${j.who ? `: ${j.who}` : ""}`); }
+        j.status = act === "q-lost" ? "lost" : act === "q-back" ? (j.doc ? "client" : "quote") : act === "o-done" ? "done" : "order";
+        cfg.notify(act === "q-lost" ? "Просчёт отмечен как отказ" : act === "q-back" ? "Просчёт возвращён в работу" : act === "o-done" ? `Заказ № ${j.no} выполнен` : `Заказ № ${j.no} снова в работе`);
+        return cfg.refresh?.(); }
+      if (embed && act === "jopen") { const j = s.journal.find((x) => x.id === arg); if (!j) return null; if (j.state) { s.states[j.calcId] = j.state; s.drafts[j.calcId] = j.id; } s.ctx = j.status === "incoming" ? { kind: "copy", from: j.who, prices: true } : null; s.cur = j.calcId; s.tab = "calc"; s.view = "client"; if (!s.recent.includes(j.calcId)) s.recent.push(j.calcId); return cfg.go(); }
       switch (act) {
         case "tab": s.tab = arg; paintAll(); if (arg === "calc") viewport(); return toTop();
         case "reload-frame": framePages.delete(frame.app === "doors" ? "../door-calc/wizard.html" : "../client/index.html"); frame.el = null; frame.ready = false; return loadFrame();
@@ -498,7 +554,7 @@ export function hydrateCalcHub(config) {
         case "pin": s.pinned = s.pinned.includes(s.cur) ? s.pinned.filter((x) => x !== s.cur) : [s.cur, ...s.pinned].slice(0, 4); set("strip", stripHtml(s)); paint(); return cfg.notify(s.pinned.includes(s.cur) ? "Закреплено: раздел будет открываться с этого расчёта" : "Откреплено");
         case "filter": s.filter = arg; return paintAll();
         case "ctx-off": s.ctx = null; return paintAll();
-        case "jopen": { const j = s.journal.find((x) => x.id === arg); if (!j) return null; if (j.state) s.states[j.calcId] = j.state; s.ctx = j.status === "incoming" ? { kind: "copy", from: j.who, prices: true } : null; return setCur(j.calcId); }
+        case "jopen": { const j = s.journal.find((x) => x.id === arg); if (!j) return null; if (j.state) { s.states[j.calcId] = j.state; s.drafts[j.calcId] = j.id; } s.ctx = j.status === "incoming" ? { kind: "copy", from: j.who, prices: true } : null; return setCur(j.calcId); }
         case "copy": { const m = money(s, sum), buy = arg === "buy", list = buy ? sum.lines : sum.works; copyText([sum.title, ...list.map((l) => `${l.n}: ${qty(l.qty)} ${l.unit || ""} × ${num(costOf(s, arg, l))} ₽`), `Итого: ${rub(buy ? m.buy : m.crew)}`].join("\n")); return cfg.notify(buy ? "Список закупки скопирован" : "Задание монтажникам скопировано"); }
         case "client": cfg.openDialog("Отправить клиенту", clientDialog(s)); return paint();
         case "seller": cfg.openDialog("Заявка продавцу", clientDialog(s, true)); return paint();
@@ -507,8 +563,10 @@ export function hydrateCalcHub(config) {
         case "all-new": cfg.wizardNew(); return paintAll();
         case "all-open": cfg.wizardOpen(); return cfg.routes();
         case "peer": cfg.openDialog("Передать коллеге", peerDialog(s)); return paint();
+        case "quote": { const who = s.ctx?.client || sum?.client || ""; if (!sum) return null; if (who) return saveQuote(s, who); cfg.openDialog("В просчёты", quoteDialog(s)); return paint(); }
+        case "quote-ok": return saveQuote(s, field("who")?.value.trim() || "");
         case "place": return place(s);
-        case "client-link": { const who = field("who")?.value.trim() || ""; mark(s, "client", who, "ссылка"); copyText(linkOf(s)); cfg.closeDialog(); paintAll(); return cfg.notify("Ссылка скопирована. Расчёт сохранён в «Мои расчёты»"); }
+        case "client-link": { const who = field("who")?.value.trim() || ""; mark(s, "client", who, "ссылка"); copyText(linkOf(s)); cfg.closeDialog(); paintAll(); return cfg.notify(cfg.quotes?.() ? "Ссылка скопирована. Расчёт сохранён в «Просчёты»" : "Ссылка скопирована. Расчёт сохранён в «Мои расчёты»"); }
         case "client-kp": { const who = field("who")?.value.trim() || ""; mark(s, "client", who, "КП, PDF"); cfg.closeDialog(); paintAll(); openOffer(s, who); return null; }
         case "peer-ok": copyText(linkOf(s)); mark(s, "peer", "", field("prices")?.checked ? "с ценами" : "без цен"); cfg.closeDialog(); paintAll(); return cfg.notify("Ссылка для коллеги скопирована");
         case "peer-look": { const prices = !!field("prices")?.checked; mark(s, "peer", "", prices ? "с ценами" : "без цен"); cfg.closeDialog(); s.ctx = { kind: "copy", from: cfg.me(), prices }; s.view = "client"; paintAll(); return toTop(); }
