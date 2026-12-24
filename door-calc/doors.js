@@ -286,7 +286,8 @@ window.RCDoorCat = function (env) {
   }
   function cardHtml(o, d) {
     var f = fit(o, d), arch = o.type === "arch", color = d.colors[0], on = S.pk.cur === d.id, p = arch ? null : priceFor(o, d, color);
-    return '<button class="mcard dcard' + (on ? " is-on" : "") + (fitRank(o, d) ? " is-off" : "") + '" data-act="pkdoor" data-v="' + d.id + '" data-testid="door-card"><span class="mcard__pic dcard__pic">' + (d.imgs[0] ? '<img src="' + esc(d.imgs[0]) + '" alt="">' : ic("door")) + '</span><b>' + esc(d.name) + '</b><small>' + esc(d.variant) + (d.colors.length > 1 ? " · " + d.colors.length + " цвета" : "") + '</small>' +
+    /* Нажатие на карточку сразу выбирает модель (один цвет, размер есть); значок на фото открывает карточку с фото в полный рост. */
+    return '<button class="mcard dcard' + (on ? " is-on" : "") + (fitRank(o, d) ? " is-off" : "") + '" data-act="pkdoor" data-v="' + d.id + '" data-testid="door-card"><span class="mcard__pic dcard__pic">' + (d.imgs[0] ? '<img src="' + esc(d.imgs[0]) + '" alt="">' : ic("door")) + '</span><span class="dcard__zoom" data-act="pkview" data-v="' + d.id + '" data-testid="door-card-more" title="Фото и характеристики">' + ic("expand") + '</span><b>' + esc(d.name) + '</b><small>' + esc(d.variant) + (d.colors.length > 1 ? " · " + d.colors.length + " цвета" : "") + '</small>' +
       (arch ? '<span class="mcard__p">' + esc(d.trim) + '</span>' : '<span class="mcard__p">' + priceText(p) + (p.n > 1 ? ' <small>' + unitText(d, p) + '</small>' : "") + '</span>' + (f.text ? '<span class="pill ' + (f.st === "ok" ? "pill--ok" : f.st === "unk" ? "pill--more" : "pill--off") + '">' + esc(f.text) + '</span>' : "") + '<small class="dcard__st">' + stockText(d, color, oneSize(f)) + '</small>') +
       (on ? '<span class="mcard__ok">' + ic("check") + '</span>' : "") + '</button>';
   }
@@ -375,6 +376,8 @@ window.RCDoorCat = function (env) {
     choose(o, { pid: d.id, color: d.colors.indexOf(p.color) >= 0 ? p.color : d.colors[0] });
   }
   /* Страница прототипа «выбор в каталоге»: что выбирать первым — модель на объект, где она ещё не выбрана. */
+  /* Модель на объект, которую ещё не выбрали: с неё выбор начинается сам, без остановки на шаге «Двери». */
+  function pending() { var g = ["inter", "entry"].filter(function (x) { return gOps(x).length && !M()[x]; })[0]; return g ? G(g) : null; }
   function askTarget() { var g = ["inter", "entry"].filter(function (x) { return gOps(x).length && !M()[x]; })[0] || (gOps("inter").length ? "inter" : "entry"); return G(g); }
   function pickHtml(eyebrow) {
     var o = tgt(S.pk.op); if (!o) { S.pk = null; return null; }
@@ -401,7 +404,12 @@ window.RCDoorCat = function (env) {
       if (env.pickExt && env.pickExt(x)) return true; pkOpen(x); env.render(false); return true;
     }
     if (!pk || !o) return false;
-    if (a === "pkdoor") { var d = byId(v); if (!d) return true; var cur = rawDoor(o), own = cur && !cur.manual && cur.pid === d.id; pk.view = "door"; pk.pid = v; pk.color = own ? cur.color : d.colors[0]; pk.shot = 0; env.render(false); return true; }
+    if (a === "pkdoor" || a === "pkview") {
+      var d = byId(v); if (!d) return true; var cur = rawDoor(o), own = cur && !cur.manual && cur.pid === d.id;
+      /* Один цвет и размер из замера есть — модель выбрана одним нажатием. Несколько цветов или размера нет — карточка модели. */
+      if (a === "pkdoor" && d.colors.length === 1 && (o.type === "arch" || canFill(o, d))) { var was0 = allSet(); choose(o, { pid: d.id, color: d.colors[0] }); if (env.picked) env.picked(o.id, was0); env.render(false); return true; }
+      pk.view = "door"; pk.pid = v; pk.color = own ? cur.color : d.colors[0]; pk.shot = 0; env.render(false); return true;
+    }
     if (a === "pkmanual") { pk.view = "manual"; env.render(false); return true; }
     if (a === "pkcolor") { pk.color = v; env.render(true); return true; }
     if (a === "pkshot") { pk.shot = +v; env.render(true); return true; }
@@ -409,8 +417,10 @@ window.RCDoorCat = function (env) {
     if (a === "pkchip") { pk.f = LK.removeChip(LK.copy(pk.f), v); if (form) form.set(Object.assign({}, pk.f, { q: pk.q })); gridSync(); return true; }
     if (a === "pkreset") { pk.f = LK.blank(); if (form) form.set(Object.assign({}, pk.f, { q: pk.q })); gridSync(); return true; }
     if (a === "pkset") {
+      var was = allSet();
       if (pk.view === "manual") choose(o, { manual: true, name: pk.mname.trim(), maker: pk.mmaker.trim() });
       else { var dd = byId(pk.pid); if (!dd) return true; choose(o, { pid: dd.id, color: dd.colors.indexOf(pk.color) >= 0 ? pk.color : dd.colors[0] }); }
+      if (env.picked) env.picked(o.id, was);
       env.render(false); return true;
     }
     return false;
@@ -424,5 +434,5 @@ window.RCDoorCat = function (env) {
   }
   function key() { var pk = S.pk; return pk ? "pk:" + pk.op + ":" + pk.view + ":" + (pk.view === "door" ? pk.pid : "") : ""; }
   return { on: !!(C && LK && ALL.length), byId: byId, doorOf: doorOf, trimRow: trimRow, hwRow: hwRow, bladeRow: bladeRow, entryRow: entryRow, trimKey: function (o) { return trimOf(o).k; }, doorLine: doorLine, fit: fit, allSet: allSet, summary: summary, leaf: leaf,
-    preHtml: preHtml, stepHtml: stepHtml, pickHtml: pickHtml, pickReq: pickReq, applyPick: applyPick, askTarget: askTarget, pkTag: function () { var o = S.pk ? tgt(S.pk.op) : null; return o ? pkTag(o) : ""; }, after: after, click: click, back: back, input: input, key: key, first: function (g) { return ALL.filter(function (d) { return d.entry === (g === "entry"); })[0] || null; } };
+    preHtml: preHtml, stepHtml: stepHtml, pickHtml: pickHtml, pickReq: pickReq, applyPick: applyPick, askTarget: askTarget, pending: pending, open: function (o) { pkOpen(o); }, pkTag: function () { var o = S.pk ? tgt(S.pk.op) : null; return o ? pkTag(o) : ""; }, after: after, click: click, back: back, input: input, key: key, first: function (g) { return ALL.filter(function (d) { return d.entry === (g === "entry"); })[0] || null; } };
 };

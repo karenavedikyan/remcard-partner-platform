@@ -767,3 +767,21 @@ body .prebox__pic:has(>img),body .drow__pic:has(>img),body .vcard__pic:has(>img)
  .drow__c>.btn--primary{flex:1 1 100%}
  .bar__in>[data-testid=door-set]{padding-left:14px;padding-right:14px;font-size:15px}
 }
+/* Карточка в выборе: нажатие выбирает модель сразу; значок на фото открывает карточку модели. */
+.dcard__zoom{position:absolute;top:18px;right:18px;z-index:1;display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.94);color:#1b1b1a;box-shadow:0 0 0 1px rgba(0,0,0,.14)}
+.dcard__zoom .i{width:15px;height:15px}
+.dcard__zoom:hover{box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+@media(pointer:coarse){.dcard__zoom{width:40px;height:40px}}
+/* Одно окно на среднем экране (окно расчёта 820–920 px): колонки шага «Проёмы» и итог справа остаются, подписи и отступы плотнее. */
+@media(max-width:920px){
+  .is-fit .res{grid-template-areas:"main side";grid-template-columns:minmax(0,1fr) 300px;gap:14px}
+  .is-fit .s2__grid{gap:8px 16px;grid-template-columns:var(--scw,330px) minmax(0,1.2fr) minmax(0,1fr)}
+  .is-fit .s2__grid:not(:has(.inst)){gap:10px 24px}
+  .is-fit .s2 .seg button{padding:.35rem .2rem;font-size:.75rem;min-width:0}
+  .is-fit .s2 .seg--kind{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+  .is-fit .s2 .seg--kind button:nth-child(2n){border-right:0}
+  .is-fit .s2 .seg--kind button:nth-child(n+3){border-top:1px solid var(--line)}
+  .is-fit .s2__more>.inst{padding:12px}
+  .is-fit .res__tabs button{font-size:.8125rem}
+  .is-fit .res__edit .btn{font-size:.75rem;padding-inline:.3rem;gap:4px}
+}

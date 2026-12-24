@@ -824,13 +824,57 @@ html:has(.pc-section.is-full){overflow:hidden}
 .pc-card-body>.pc-pickfit{margin-top:-2px}
 /* Экран выбора модели: одно действие — «Выбрать». Шапка раздела и управление каталогом скрыты. */
 .content:has(.pc-section.is-pick) .page-header{display:none}
-.pc-pickhead{display:grid;gap:var(--s1,4px);justify-items:start}
-.pc-pickhead h2{margin:0;font-size:var(--text-xl);line-height:1.15;letter-spacing:-.02em;overflow-wrap:anywhere}
-.pc-pickhead p{margin:0;max-width:72ch}
-.pc-pickfind{display:flex;align-items:stretch;gap:var(--s3)}
-.pc-pickfind .pc-pickfind-q{flex:1 1 auto;min-width:0;max-width:none;margin:0}
-.pc-pickline{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1,4px) var(--s4);min-height:34px;font-size:var(--text-sm);font-weight:700;font-variant-numeric:tabular-nums}
-.pc-pickline .linkbtn{min-height:34px}
+.pc-section.is-pick{gap:var(--s3)}
+.pc-pickhead{display:grid;gap:2px}
+.pc-pickhead-row{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s4)}
+.pc-pickhead .pc-back{min-height:40px;white-space:nowrap}
+.pc-pickhead h2{margin:0;font-size:var(--text-lg);line-height:1.25;letter-spacing:-.01em;overflow-wrap:anywhere}
+.pc-pickhead p{margin:0;max-width:none;font-size:var(--text-sm);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pc-pickfind{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3)}
+.pc-pickfind .pc-pickfind-q{flex:1 1 200px;min-width:0;max-width:none;margin:0}
+.pc-pickfind .pc-pickfind-q input,.pc-pickfind .pc-filter-btn{min-height:42px}
+.pc-picksize{flex:0 0 auto}
+.pc-pickline{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1,4px) var(--s4);min-height:24px;font-size:var(--text-sm);font-weight:700;font-variant-numeric:tabular-nums}
+.pc-pickline .linkbtn{min-height:24px}
+/* Выбор сразу: нажатие на фото, название или кнопку возвращает в расчёт; значок на фото открывает карточку модели. */
+.pc-section.is-pick .pc-card-photo{cursor:pointer}
+.pc-section.is-pick .pc-card:not(.is-nofit):hover{border-color:var(--ink)}
+.pc-card-zoom{position:absolute;top:6px;right:6px;z-index:1;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:9px;background:rgba(255,255,255,.94);color:#1b1b1a;box-shadow:0 0 0 1px rgba(0,0,0,.14);cursor:pointer}
+.pc-card-zoom svg,.pc-card-zoom i{width:15px;height:15px}
+.pc-card-zoom:hover{box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+.pc-pickcolors{display:grid;gap:4px;flex:1 1 100%;min-width:0}
+.pc-section.is-pick .pc-card-foot .pc-pickcolors .btn{min-height:36px;padding-inline:var(--s2);white-space:normal;line-height:1.2;text-align:center}
+/* Мелкие карточки: больше моделей на одном экране. */
+.pc-cards.pc-cards--sm,.pc-section.is-full .pc-cards.pc-cards--sm{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:var(--s2)}
+.pc-cards--sm .pc-card-photo{aspect-ratio:10/11;padding:var(--s2)}
+.pc-cards--sm .pc-card-body{gap:3px;padding:var(--s2)}
+.pc-cards--sm .pc-card-title strong{font-size:var(--text-xs);line-height:1.25}
+.pc-cards--sm .pc-card-title small,.pc-cards--sm .pc-card-nums span:last-child{display:none}
+.pc-cards--sm .pc-card-nums{font-size:var(--text-xs)}
+.pc-cards--sm .pc-pickfit{line-height:1.25}
+/* «Подходит» в мелких карточках не повторяется: это сказано над списком. Остаются предупреждения и «Сейчас в расчёте». */
+.pc-cards--sm .pc-pickfit.is-ok{display:none}
+.pc-cards--sm .pc-card-body>.pc-pickfit{margin-top:0}
+.pc-cards--sm .pc-card-foot{padding-top:3px}
+.pc-section.is-pick .pc-cards--sm .pc-card-foot .btn{min-height:34px;padding-inline:var(--s2);font-size:var(--text-xs);white-space:normal;line-height:1.2}
+.pc-cards--sm .pc-card-zoom{top:4px;right:4px;width:28px;height:28px;border-radius:8px}
+@media(pointer:coarse){
+  .pc-section.is-pick .pc-cards--sm .pc-card-foot .btn,.pc-section.is-pick .pc-card-foot .pc-pickcolors .btn{min-height:44px}
+  .pc-card-zoom,.pc-cards--sm .pc-card-zoom{width:40px;height:40px}
+}
+@media(max-width:560px){
+  /* Телефон: поиск, фильтры и размер карточек в одну строку; мелкие карточки — по три в ряд. */
+  .pc-pickfind{flex-wrap:nowrap;gap:var(--s2)}
+  .pc-pickfind .pc-pickfind-q{flex:1 1 0}
+  .pc-pickfind .pc-filter-btn{padding-inline:var(--s3)}
+  .pc-pickfind .pc-filter-btn span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .pc-cards.pc-cards--sm,.pc-section.is-full .pc-cards.pc-cards--sm{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .pc-cards--sm .pc-card-photo{padding:6px}
+  .pc-cards--sm .pc-card-body{padding:6px}
+  .pc-cards--sm .pc-card-zoom{width:32px;height:32px}
+  .pc-picksize button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .pc-picksize button{min-width:40px;justify-content:center;padding:0 var(--s2)}
+}
 /* Модель без нужного размера: видна, но серая — на часть проёмов или на все размера нет. */
 .pc-pickoff{margin:var(--s3) 0 0;padding-top:var(--s4);border-top:1px solid var(--line);font-size:var(--text-sm);font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
 .pc-card.is-nofit{background:var(--offset);border-style:dashed}

@@ -61,9 +61,9 @@ import { hydrateMobileNavigation, openMobileNavEditor } from "./mobile-navigatio
 import { cabSpecOf, cabSetSpec, cabParamId, cabInfo, cabNav, cabSpecControl, cabMainButton, cabQuick, cabTitle, cabMuted, cabBack, cabOpenOrder, cabClientsTab, cabAddFromCalc, cabHasCalc, renderCabHome, renderCabList, renderCabClients, hydrateCab } from "./cab-variants.js?v=cv14";
 import { renderCareSection, careHomeTeaser, hydrateCareServices } from "./care-services.js?v=care2";
 import { renderProcurementSection, procurementHomeTeaser, hydrateProcurement } from "./procurement.js?v=proc5";
-import { renderProductCatalog, hydrateProductCatalog, productCatalogNewOrders, productCatalogPositions, productCatalogRequestOpen, productCatalogCloseRequest, productCatalogTakeRequests, renderCatalogRequests, primeProductCatalogPick } from "./product-catalog.js?v=sa24";
+import { renderProductCatalog, hydrateProductCatalog, productCatalogNewOrders, productCatalogPositions, productCatalogRequestOpen, productCatalogCloseRequest, productCatalogTakeRequests, renderCatalogRequests, primeProductCatalogPick } from "./product-catalog.js?v=sa25";
 import { renderRoutes, hydrateRoutes, routesHomeToday, routesHome, routesHomeHello, routesHomeDay, routesClientBlock, primeRoutesView, renderDoorRates, setRoutesOwnOnly, routesHubTargets, routesHubStage, routesHubAdd, routesHubStageInfo, routesHubWizard, routesHubWizardNew, routesHubWizardOpen, routesBrandReturn, routesBrandReturnClear, setRoutesStaffRights } from "./routes.js?v=rt79";
-import { renderCalcHub, hydrateCalcHub, primeCalcHub, renderCalcJournal, calcJournalCount, calcHubPicks, calcHubDoorPick } from "./calc-hub.js?v=ch28";
+import { renderCalcHub, hydrateCalcHub, primeCalcHub, renderCalcJournal, calcJournalCount, calcHubPicks, calcHubDoorPick } from "./calc-hub.js?v=ch29";
 import { LEAD_NAV_MAIN, LEAD_NAV_MORE, plural as ldPlural, deskTab, setDeskTab, leadHomeHtml, leadClientsHtml, hydrateLeadDesk, calcPickerHtml } from "./lead-desk.js?v=ld3";
 const routesRoleOn = () => ["specialist", "company"].includes(i.role);
 /* Сотрудник специалиста или ремонтной компании видит в «Проектах» то, что ему поручил ведущий (стр. 229). Своих проектов не создаёт. */
@@ -4662,7 +4662,8 @@ const calcHubConfig = () => ({
   stageFor: routesHubStage, stageInfo: routesHubStageInfo, place: calcHubPlace,
   /* Дверь для проёма выбирают в разделе «Каталог», если он есть у партнёра и в нём есть товары: каталог открывается в режиме выбора. */
   catalog: () => Te().includes("goods") && !emptyStateActive("goods"),
-  pickDoor: (req) => { primeProductCatalogPick(careConfig().key, req); i.page = "goods"; i.screen = "cabinet"; i.notice = ""; T(); window.scrollTo(0, 0); },
+  /* Экран выбора открывается сверху окна: карточки моделей видны сразу, без прокрутки. */
+  pickDoor: (req) => { primeProductCatalogPick(careConfig().key, req); i.page = "goods"; i.screen = "cabinet"; i.notice = ""; T(); const sec = document.querySelector(".pc-section.is-pick"); window.scrollTo(0, sec ? Math.max(0, sec.getBoundingClientRect().top + window.scrollY - 12) : 0); },
 });
 window.__protoApplyCalcPage = (page) => {
   if (page?.partnerSection !== "calc" || i.role !== page.partnerRole || i.screen !== "cabinet") return;

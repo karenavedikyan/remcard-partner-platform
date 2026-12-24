@@ -140,12 +140,28 @@
   var SV = window.RCDoorSvc({ S: S, esc: esc, rub: rub, ic: ic, plural: plural, dobEff: dobEff, who: WHO });
   var DC = window.RCDoorCat({ S: S, esc: esc, rub: rub, ic: ic, plural: plural, bladeOf: bladeOf, opById: opById, doorMini: doorMini, render: function (keep) { render(keep); },
     /* В кабинете с разделом «Каталог» дверь выбирают в каталоге: мастер передаёт проём и своё состояние, кабинет открывает каталог в режиме выбора. */
-    pickExt: function (o) { return pickExt(o); } });
+    pickExt: function (o) { return pickExt(o); }, picked: function (id, was) { afterPick(id, was); } });
   function pickExt(o) {
     if (!HUBM || !hubCat) return false;
     var st = null; try { st = JSON.parse(JSON.stringify(S)); } catch (e) { return false; }
     try { window.parent.postMessage({ rcHub: 1, type: "door-pick", calcId: "doors", state: st, req: DC.pickReq(o) }, "*"); } catch (e) { return false; }
     return true;
+  }
+  /* Меньше касаний. После замера: двери уже выбраны — сразу расчёт; модель на объект не выбрана — сразу каталог. Шаг «Двери» остаётся для правок: «Назад» из расчёта и «Изменить двери». */
+  function openPick(t) { S.step = 3; S.flash = null; if (!pickExt(t)) DC.open(t); }
+  function toDoors() {
+    if (!goodsOn()) { go(4); return; }
+    if (DC.on && DC.allSet()) { go(4); return; }
+    var t = DC.on ? DC.pending() : null;
+    if (t) { openPick(t); render(false); return; }
+    go(3);
+  }
+  /* После выбора: всё выбрано — сразу расчёт (для модели на объект всегда, для отдельного проёма — если он был последним без двери); у другого вида дверей модели ещё нет — сразу её выбор. */
+  function afterPick(id, was) {
+    if (S.pk || S.step !== 3) return;
+    var main = /^main:/.test(String(id));
+    if (DC.allSet()) { if (main || !was) { S.flash = null; S.step = 4; } return; }
+    var t = main ? DC.pending() : null; if (t) openPick(t);
   }
   /* Дверь выбрана в каталоге кабинета (door=<id>): расчёт начинается с неё. */
   if (CTX === "lk" && DC.byId(QP.get("door") || "")) { S.pre = QP.get("door"); if (S.mode === "svc") S.mode = "both"; }
@@ -209,6 +225,7 @@
     pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
     chev: '<path d="m9 18 6-6-6-6"/>',
     search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    expand: '<path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/>',
     sliders: '<path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/>',
     info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
     lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
@@ -309,10 +326,10 @@
       var g = b.closest(".s2__grid");
       if (g) {
         var scw = 400;
-        if (window.innerWidth > 860) {
+        if (window.innerWidth > 860 || FITH) {
           if (FITH) { /* одно окно в кабинете: рисунок проёма занимает всю высоту под шапкой мастера */
             var wz = document.querySelector(".wz"), ah = wz ? wz.clientHeight : 0;
-            scw = Math.max(240, Math.min(400, Math.floor((ah - 50) * 390 / 612), Math.round(g.clientWidth * 0.38))); /* 46 — строка «Копировать проём / Удалить» под рисунком */
+            scw = Math.max(240, Math.min(400, Math.floor((ah - 50) * 390 / 612), Math.round(g.clientWidth * (g.clientWidth < 920 ? 0.37 : 0.38)))); /* 46 — строка «Копировать проём / Удалить» под рисунком */
           } else if (compact) {
             g.style.setProperty("--scw", "300px"); /* верх сцены не зависит от её ширины */
             var top = b.getBoundingClientRect().top + window.scrollY;
@@ -521,7 +538,7 @@
   if (HUBM) {
     window.addEventListener("message", function (e) {
       var d = e.data; if (!d || d.rcHubCmd == null) return;
-      if (d.rcHubCmd === "offer") { try { window.parent.postMessage({ rcHub: 1, type: "offer", href: offerHref("kp") }, "*"); } catch (e) {} return; }
+      if (d.rcHubCmd === "offer") { try { window.parent.postMessage({ rcHub: 1, type: "offer", href: offerHref(d.doc === "req" ? "req" : "kp") }, "*"); } catch (e) {} return; }
       if (d.rcHubCmd === "theme") { document.documentElement.setAttribute("data-theme", d.theme); return; }
       if (d.rcHubCmd === "fit") { fitSet(d.h); return; }
       if (d.rcHubCmd !== "open") return;
@@ -530,7 +547,7 @@
       if (d.door && DC.byId(d.door)) { S.pre = d.door; S.pk = null; S.flash = null; if (S.mode === "svc") S.mode = "both"; S.step = S.ops.some(function (o) { return o.w && o.h; }) ? 3 : 1; }
       /* Есть ли в кабинете раздел «Каталог»; дверь, выбранная в нём для проёма, возвращается сюда же, на шаг «Двери». */
       hubCat = !!d.catalog;
-      if (d.pick && S.mode !== "svc") { S.step = 3; S.pk = null; S.flash = null; DC.applyPick(d.pick); }
+      if (d.pick && S.mode !== "svc") { S.step = 3; S.pk = null; S.flash = null; var wasSet = DC.allSet(); DC.applyPick(d.pick); afterPick(d.pick.op, wasSet); }
       /* Страница прототипа «выбор двери в каталоге»: сразу открываем каталог для выбора модели на объект. */
       if (d.ask && hubCat && S.step === 3 && S.ops.length) { pickExt(DC.askTarget()); }
       hubReady = true; document.documentElement.setAttribute("data-hub-ready", "1"); render(false);
@@ -597,9 +614,9 @@
     else if (a === "goop2") { S.cur = +v2; go(2); return; }
     else if (a === "next") {
       if (S.step === 2 && S.cur < S.ops.length - 1) { var nx = S.ops[S.cur + 1]; if (CTX === "lk" && !nx.inh && !nx.w && !nx.h) { nx.type = o.type; nx.kind = o.kind; nx.floor = o.floor; nx.nalF = o.nalF; nx.nalB = o.nalB; if (o.kind === "hidden" && o.type === "inter") nx.dobor = false; nx.inh = true; } S.cur++; render(false); return; }
-      if (S.step === 1) S.cur = 0; go(S.step === 2 && !goodsOn() ? 4 : S.step + 1); return;
+      if (S.step === 1) S.cur = 0; if (S.step === 2) { toDoors(); return; } go(S.step + 1); return;
     }
-    else if (a === "addvar") { if (S.vars.length >= MAXV) return; save(); S.prevVi = S.vi; S.vi = S.vars.length; S.adding = true; tab4 = "cmp"; S.prices = {}; S.pk = null; S.flash = null; S.main = { inter: null, entry: null }; S.ops.forEach(function (x) { x.blade = ""; x.door = null; }); go(3); return; }
+    else if (a === "addvar") { if (S.vars.length >= MAXV) return; save(); S.prevVi = S.vi; S.vi = S.vars.length; S.adding = true; tab4 = "cmp"; S.prices = {}; S.pk = null; S.flash = null; S.main = { inter: null, entry: null }; S.ops.forEach(function (x) { x.blade = ""; x.door = null; }); var pt = DC.on ? DC.pending() : null; if (pt) { openPick(pt); render(false); } else go(3); return; }
     else if (a === "var") { if (+v2 === S.vi) return; save(); S.vi = +v2; load(S.vars[S.vi]); render(true); return; }
     else if (a === "delvar") { if (S.vars.length < 2) return; save(); S.vars.splice(+v2, 1); if (S.vi > +v2) S.vi--; else if (S.vi === +v2) S.vi = Math.min(+v2, S.vars.length - 1); load(S.vars[S.vi]); render(true); return; }
     else if (a === "back") { if (S.step === 1) return; if (S.step === 3 && DC.back()) return; if (S.step === 3 && S.adding) { S.adding = false; S.vi = S.prevVi; load(S.vars[S.vi]); go(4); return; } if (S.step === 2 && S.cur > 0) { S.cur--; render(false); return; } if (S.step === 3 || (S.step === 4 && !goodsOn())) S.cur = S.ops.length - 1; go(S.step === 4 && !goodsOn() ? 2 : S.step - 1); return; }

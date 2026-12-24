@@ -272,17 +272,24 @@ function pickPrice(s, m) {
 /* Порядок в выборе: сначала модели, где размер есть для всех проёмов (0); затем серым — где размера нет для части проёмов (1) или для всех (2). */
 const pickRank = (s, m) => (s.pick.req.arch ? 0 : pickFit(s, m).rank || 0);
 const pickIsCur = (s, m) => s.pick.req.cur?.pid === m.id;
-/* Кнопка выбора в списке и на карточке: один цвет — выбор сразу; несколько цветов — карточка модели; нужного размера нет — выбрать нельзя. */
+/* Кнопка выбора в списке и на карточке: нажатие сразу возвращает в расчёт. Несколько цветов — кнопка на каждый цвет; нужного размера нет — выбрать нельзя. */
+const PICK_COLORS = 3;
 function pickButton(s, m) {
   const opts = pickOptions(s, m), ok = opts.filter((o) => !o.miss);
   if (!ok.length) return `<button type="button" class="btn pc-btn-sm" disabled data-testid="pc-pick-${m.id}">Нет размера</button>`;
   const f = pickFit(s, m), part = pickRank(s, m) === 1, cls = part ? "btn pc-btn-sm" : "btn primary pc-btn-sm";
   if (opts.length === 1) return `<button type="button" class="${cls}" data-pc-action="pick:${m.id}" data-pc-color="${esc(ok[0].color)}" data-testid="pc-pick-${m.id}">${part && f.n ? `Выбрать для ${f.good} из ${f.n}` : "Выбрать"}</button>`;
-  return `<button type="button" class="${cls}" data-pc-action="open:${m.id}" data-testid="pc-pick-${m.id}">Выбрать цвет</button>`;
+  const cur = s.pick.req.cur, show = ok.length > PICK_COLORS + 1 ? ok.slice(0, PICK_COLORS) : ok, diff = new Set(ok.map((o) => o.price)).size > 1;
+  return `<div class="pc-pickcolors" role="group" aria-label="Выбрать цвет" data-testid="pc-pick-${m.id}">${show.map((o) => `<button type="button" class="btn pc-btn-sm ${cur?.pid === m.id && cur.color === o.color ? "primary" : ""}" data-pc-action="pick:${m.id}" data-pc-color="${esc(o.color)}" data-testid="pc-pick-color">${esc(o.color)}${diff && o.price != null ? ` · ${rub(o.price)}` : ""}</button>`).join("")}${ok.length > show.length ? `<button type="button" class="btn pc-btn-sm" data-pc-action="open:${m.id}" data-testid="pc-pick-colors-more">Ещё ${ok.length - show.length}</button>` : ""}</div>`;
+}
+/* Нажатие на фото и название в выборе: один цвет и размер есть — модель выбрана сразу; иначе открывается карточка модели. */
+function pickTap(s, m) {
+  const opts = pickOptions(s, m), ok = opts.filter((o) => !o.miss);
+  return opts.length === 1 && ok.length === 1 ? `data-pc-action="pick:${m.id}" data-pc-color="${esc(ok[0].color)}"` : `data-pc-action="open:${m.id}"`;
 }
 const pickNote = (s, m) => { const f = pickFit(s, m); return `${pickIsCur(s, m) ? `<small class="pc-pickfit is-cur">Сейчас в расчёте</small>` : ""}${f.text ? `<small class="pc-pickfit is-${f.st}">${esc(f.text)}</small>` : ""}`; };
-/* Шапка выбора: что выбираем и откуда размеры. На экране одно действие — выбрать модель; назад в расчёт ведёт ссылка. */
-const pickBar = (s, icon) => { const r = s.pick.req; return `<div class="pc-pickhead" data-testid="pc-pick-bar"><button type="button" class="linkbtn pc-back" data-pc-action="pick-cancel" data-testid="pc-pick-cancel">${icon("arrow-left")} Вернуться в расчёт</button><h2>${esc(r.title)}</h2><p class="muted">${esc(r.sub)}</p></div>`; };
+/* Шапка выбора: что выбираем и откуда размеры — в одну строку, чтобы карточки начинались выше. На экране одно действие — выбрать модель; назад в расчёт ведёт ссылка. */
+const pickBar = (s, icon) => { const r = s.pick.req; return `<div class="pc-pickhead" data-testid="pc-pick-bar"><div class="pc-pickhead-row"><button type="button" class="linkbtn pc-back" data-pc-action="pick-cancel" data-testid="pc-pick-cancel">${icon("arrow-left")} Вернуться в расчёт</button><h2>${esc(r.title)}</h2></div><p class="muted">${esc(r.sub)}</p></div>`; };
 /* Блок выбора в карточке модели: размеры из замера, предупреждение, если размера нет, и кнопка на каждый цвет с ценой. */
 function pickBox(s, icon, m) {
   const req = s.pick.req, f = pickFit(s, m), opts = pickOptions(s, m), ok = opts.filter((o) => !o.miss);
@@ -365,7 +372,18 @@ function renderItems(s, icon) {
   }).join("");
   const cardOf = (m) => {
     const code = modelStatus(s, m); const stock = stockOf(m); const mk = markup(priceIn(s, m), m.cost); const n = presentIn(s, m).length;
-    return `<article class="pc-card ${s.selected.has(m.id) || (s.pick && pickIsCur(s, m)) ? "is-picked" : ""} ${s.pick && pickRank(s, m) ? "is-nofit" : ""}" data-testid="pc-model-${m.id}">
+    /* Выбор для расчёта: нажатие на фото, название или кнопку сразу выбирает модель; значок на фото открывает карточку с фото в полный рост. */
+    if (s.pick) return `<article class="pc-card ${pickIsCur(s, m) ? "is-picked" : ""} ${pickRank(s, m) ? "is-nofit" : ""}" data-testid="pc-model-${m.id}">
+      <button type="button" class="pc-card-photo" ${pickTap(s, m)} data-testid="pc-pick-photo-${m.id}" aria-label="${/pick:/.test(pickTap(s, m)) ? "Выбрать" : "Открыть"}: ${esc(m.name)}">${m.imgs[0] ? `<img src="${esc(m.imgs[0])}" alt="" loading="lazy">` : `<span class="pc-card-nophoto">${icon("image-off")}Фото из 1С не пришло</span>`}</button>
+      <button type="button" class="pc-card-zoom" data-pc-action="open:${m.id}" data-testid="pc-pick-more-${m.id}" aria-label="Фото и характеристики: ${esc(m.name)}" title="Фото и характеристики">${icon("maximize-2")}</button>
+      <div class="pc-card-body">
+        <button type="button" class="pc-card-title" ${pickTap(s, m)}><strong>${esc(m.name)}</strong><small>${esc(m.variant)} · ${variants(m)}</small></button>
+        <div class="pc-card-nums">${m.price == null ? '<span class="muted">не задана</span>' : !s.pick.req.arch ? `<strong>${pickPrice(s, m).from ? "от " : ""}${rub(pickPrice(s, m).v)}</strong>` : `<strong>${rub(priceIn(s, m))}</strong>`}<span>${esc(stock.text)}</span></div>
+        ${pickNote(s, m)}
+        <div class="pc-card-foot">${pickButton(s, m)}</div>
+      </div>
+    </article>`;
+    return `<article class="pc-card ${s.selected.has(m.id) ? "is-picked" : ""}" data-testid="pc-model-${m.id}">
       ${pick(m, true)}
       <button type="button" class="pc-card-photo" data-pc-action="open:${m.id}" aria-label="Открыть: ${esc(m.name)}">${m.imgs[0] ? `<img src="${esc(m.imgs[0])}" alt="" loading="lazy">` : `<span class="pc-card-nophoto">${icon("image-off")}Фото из 1С не пришло</span>`}</button>
       <div class="pc-card-body">
@@ -399,12 +417,16 @@ function renderItems(s, icon) {
     const nf = Math.max(0, active - (st.section ? 1 : 0));
     const line = `<span data-testid="pc-pick-count">${arch ? models_(list.length) : good.length ? `${models_(good.length)} ${plural(good.length, "подходит", "подходят", "подходят")} по размеру` : "По размеру ничего не подошло"}</span>`;
     /* Подходящие модели сверху; без нужного размера — ниже и серым, с подписью, для какого проёма размера нет. */
-    const grid = (l) => `<section class="pc-cards" aria-label="Товары каталога">${l.map(cardOf).join("")}</section>`;
+    const small = s.pickSize !== "lg";
+    const grid = (l) => `<section class="pc-cards ${small ? "pc-cards--sm" : ""}" aria-label="Товары каталога">${l.map(cardOf).join("")}</section>`;
+    /* Размер карточек: мелкие (по умолчанию) — на экране больше моделей; крупные — лучше видно фото. */
+    const sizeSeg = `<div class="pc-seg pc-picksize" role="group" aria-label="Размер карточек"><button type="button" class="${small ? "selected" : ""}" data-pc-action="psize:sm" data-testid="pc-pick-size-sm" aria-pressed="${small}" title="Больше моделей на экране">${icon("grid-3x3")}<span>Мелко</span></button><button type="button" class="${small ? "" : "selected"}" data-pc-action="psize:lg" data-testid="pc-pick-size-lg" aria-pressed="${!small}" title="Крупные фото">${icon("layout-grid")}<span>Крупно</span></button></div>`;
     const pickBody = list.length ? `${good.length ? grid(good) : ""}${off.length ? `<h3 class="pc-pickoff" data-testid="pc-pick-off">Нет нужного размера · ${off.length}</h3>${grid(off)}` : ""}`
       : `<div class="panel empty" data-testid="pc-empty"><h3>Ничего не найдено</h3><button type="button" class="btn" data-pc-action="reset">Сбросить поиск и фильтры</button></div>`;
     return `<div class="pc-pickfind">
       <label class="field pc-pickfind-q"><span class="sr-only">Поиск модели</span><input type="search" data-pc-input="q" value="${esc(s.q)}" maxlength="160" placeholder="Модель или цвет" data-testid="pc-search"></label>
       <button type="button" class="btn pc-filter-btn ${nf ? "is-on" : ""} ${panel ? "is-open" : ""}" data-pc-action="filters" data-testid="pc-filters-open" aria-expanded="${!!panel}" aria-controls="pc-fpanel">${icon("sliders-horizontal")}<span>Фильтры</span>${nf ? `<em>${nf}</em>` : ""}</button>
+      ${sizeSeg}
     </div>
     ${list.length ? `<div class="pc-pickline">${line}${userChips.length ? `<button type="button" class="linkbtn" data-pc-action="reset" data-testid="pc-reset">Сбросить фильтры</button>` : ""}</div>` : ""}
     ${pickBody}
@@ -981,6 +1003,7 @@ export function hydrateProductCatalog(config) {
       config.notify(`${id === "hide" ? `Скрыто с сайта: ${n}.` : `Снова на сайте: ${n}.`}${skipped ? ` Пропущено ${skipped}: нет фото или цены.` : ""} В 1С товары не меняются (демо).`);
       rerender("pc-select-all"); return;
     }
+    if (kind === "psize") { s.pickSize = id === "lg" ? "lg" : "sm"; rerender(el.dataset.testid); return; }
     if (kind === "layout") { s.layout = id === "cards" ? "cards" : "list"; rerender(el.dataset.testid); return; }
     if (kind === "full") { s.full = !s.full; rerender("pc-fullscreen"); const box = document.querySelector(".pc-section.is-full"); if (box) box.scrollTop = 0; return; }
     if (kind === "cost") { if (!s.manage) return; s.showCost = !s.showCost; if (!s.showCost) s.low = false; prune(s); rerender("pc-cost-toggle"); return; }
