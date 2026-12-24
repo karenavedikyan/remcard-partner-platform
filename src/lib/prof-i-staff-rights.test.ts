@@ -19,7 +19,8 @@ describe("prof-i-staff-rights", () => {
   it("hides project rights for store employer", () => {
     assert.equal(staffRightAllowed("store", "projects"), false);
     assert.equal(staffRightAllowed("store", "projectsAll"), false);
-    assert.equal(staffRightAllowed("store", "orders"), true);
+    assert.equal(staffRightAllowed("store", "quotes"), false);
+    assert.equal(staffRightAllowed("company", "quotes"), true);
     assert.equal(
       visibleStaffRightGroups("store").some(([title]) => title === "Проекты"),
       false,
@@ -29,6 +30,13 @@ describe("prof-i-staff-rights", () => {
   it("shows project rights for company employer", () => {
     const titles = visibleStaffRightGroups("company").map(([title]) => title);
     assert.ok(titles.includes("Проекты"));
+  });
+
+  it("does not offer rights the server does not enforce yet", () => {
+    for (const employer of ["company", "store"] as const) {
+      assert.equal(staffRightAllowed(employer, "orders"), false);
+      assert.equal(staffRightAllowed(employer, "requests"), false);
+    }
   });
 
   it("marks five new rights as fresh in the checklist", () => {

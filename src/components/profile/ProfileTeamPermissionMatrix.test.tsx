@@ -64,20 +64,35 @@ describe("ProfileTeamPermissionMatrix", () => {
       );
     }
     render(<Harness />);
-    for (const id of ["requests", "orders", "quotes", "projects", "projectsAll"] as const) {
+    for (const id of ["quotes", "projects", "projectsAll"] as const) {
       await user.click(screen.getByTestId(`staff-right-${id}`));
       expect(screen.getByTestId(`staff-right-${id}`)).toBeChecked();
     }
     const saved = normalizePermissionFlags(latest);
-    expect(saved.canManageRequests).toBe(true);
-    expect(saved.canManageOrders).toBe(true);
     expect(saved.canViewQuotes).toBe(true);
     expect(saved.canCreateProjects).toBe(true);
     expect(saved.canViewAllProjects).toBe(true);
 
-    await user.click(screen.getByTestId("staff-right-requests"));
-    expect(screen.getByTestId("staff-right-requests")).not.toBeChecked();
-    expect(latest.canManageRequests).toBe(false);
+    await user.click(screen.getByTestId("staff-right-quotes"));
+    expect(screen.getByTestId("staff-right-quotes")).not.toBeChecked();
+    expect(latest.canViewQuotes).toBe(false);
+  });
+
+  it("hides orders and requests but keeps their saved values", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <ProfileTeamPermissionMatrix
+        value={flagsFromActionIds(["orders", "requests"])}
+        onChange={onChange}
+      />,
+    );
+    expect(screen.queryByTestId("staff-right-orders")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("staff-right-requests")).not.toBeInTheDocument();
+    await user.click(screen.getByTestId("staff-right-projects"));
+    const last = onChange.mock.calls.at(-1)?.[0];
+    expect(last.canManageOrders).toBe(true);
+    expect(last.canManageRequests).toBe(true);
   });
 
   it("shows Новое on fresh rights", () => {
@@ -87,7 +102,7 @@ describe("ProfileTeamPermissionMatrix", () => {
         onChange={() => {}}
       />,
     );
-    expect(screen.getAllByText("Новое").length).toBeGreaterThanOrEqual(5);
+    expect(screen.getAllByText("Новое").length).toBe(3);
   });
 
   it("omits the projects group for store employer", () => {
@@ -100,6 +115,6 @@ describe("ProfileTeamPermissionMatrix", () => {
     );
     expect(screen.queryByText("Проекты")).not.toBeInTheDocument();
     expect(screen.queryByTestId("staff-right-projects")).not.toBeInTheDocument();
-    expect(screen.getByTestId("staff-right-requests")).toBeInTheDocument();
+    expect(screen.queryByTestId("staff-right-quotes")).not.toBeInTheDocument();
   });
 });

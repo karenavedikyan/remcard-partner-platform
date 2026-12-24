@@ -30,7 +30,7 @@ export const STAFF_RIGHT_GROUPS: ReadonlyArray<readonly [string, readonly StaffR
       {
         id: "quotes",
         label: "Цены и КП",
-        hint: "Видеть суммы в заказах и проектах, составлять и отправлять КП",
+        hint: "Видеть суммы в проектах, составлять и отправлять КП",
         fresh: true,
       },
       { id: "scan", label: "Сканирование" },
@@ -82,7 +82,11 @@ export const STAFF_RIGHT_LABELS: Record<string, string> = Object.fromEntries(
   STAFF_RIGHT_GROUPS.flatMap(([, list]) => list.map((row) => [row.id, row.label])),
 );
 
-const HIDDEN_FOR_STORE = new Set<ProfIActionId>(["projects", "projectsAll"]);
+/** Server does not enforce these yet — do not offer them. Saved values are kept. */
+const NOT_ENFORCED_YET = new Set<ProfIActionId>(["requests", "orders"]);
+
+/** Stores have no projects, and «Цены и КП» only works inside projects for now. */
+const HIDDEN_FOR_STORE = new Set<ProfIActionId>(["projects", "projectsAll", "quotes"]);
 
 export function staffRightsEmployerFromPartnerType(
   partnerType?: "STORE" | "COMPANY" | "MASTER" | string | null,
@@ -91,6 +95,7 @@ export function staffRightsEmployerFromPartnerType(
 }
 
 export function staffRightAllowed(employer: StaffRightsEmployer, actionId: ProfIActionId): boolean {
+  if (NOT_ENFORCED_YET.has(actionId)) return false;
   return employer !== "store" || !HIDDEN_FOR_STORE.has(actionId);
 }
 
