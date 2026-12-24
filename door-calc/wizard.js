@@ -3,54 +3,46 @@
   /* Кабинет встраивает калькулятор готовым документом (srcdoc): параметры приходят в window.__RC_HUB_BOOT__, а не в адресе. */
   var LS = (window.__RC_HUB_BOOT__ && String(window.__RC_HUB_BOOT__.search || "")) || location.search;
   var BOX = 65;
-  var CATALOG = [
-    { id: "m1", name: "Скандинавия 01", maker: "Фабрика «Север»", color: "#e9e4da", price: 9800, blades: [{ w: 600, from: 720, to: 790 }, { w: 700, from: 791, to: 850 }, { w: 800, from: 851, to: 940 }, { w: 900, from: 941, to: 1040 }] },
-    { id: "m2", name: "Лофт 2", maker: "Вега", color: "#8d8a86", price: 11400, blades: [{ w: 600, from: 700, to: 770 }, { w: 700, from: 771, to: 840 }, { w: 800, from: 841, to: 930 }, { w: 900, from: 931, to: 1020 }] },
-    { id: "m3", name: "Классика Н", maker: "Вега", color: "#c9a77c", price: 8600, blades: null, dobors: [100, 150] },
-    { id: "m4", name: "Модерн 5 стекло", maker: "Фабрика «Север»", color: "#f1f1ef", price: 12900, blades: [{ w: 700, from: 791, to: 850 }, { w: 800, from: 851, to: 940 }] },
-    { id: "m5", name: "Эко 10", maker: "Дом дверей", color: "#b9b3a8", price: 6900, blades: null },
-    { id: "m6", name: "Тоскана", maker: "Дом дверей", color: "#6b5b4b", price: 14200, blades: [{ w: 600, from: 705, to: 775 }, { w: 700, from: 776, to: 845 }, { w: 800, from: 846, to: 935 }] }
-  ];
   var STD = [{ w: 600, from: 700, to: 790 }, { w: 700, from: 791, to: 850 }, { w: 800, from: 851, to: 940 }, { w: 900, from: 941, to: 1040 }];
-  var DEF = { box: .16, d100: .12, d150: .17, d200: .22, planka: .08, nal: .06, hinge: .045, handle: .12, lock: .08, zav: .06, sill: .1 };
   var uid = 0;
-  function newOp(room) { return { id: ++uid, room: room || "", type: "inter", w: "", h: "", depth: "", side: "left", nalF: true, nalB: true, dobor: null, zav: false, hinge: true, handle: true, lock: true, sill: false, blade: "", note: "", kind: "swing", rev: false, push: "pull", w1: "", w2: "", main: "left", quarter: false, floor: "fin", jobs: {}, photos: 0, inh: false }; }
-  var S = { obj: { client: (/[?&]ctx=lk/.test(LS) && new URLSearchParams(LS).get("client")) || "", phone: "", address: "" }, ops: [newOp("")], step: 1, cur: 0, modelId: null, manual: { on: false, name: "", maker: "" }, prices: {}, pricesFor: null, disc: "", share: true, vars: [], vi: 0, adding: false, prevVi: 0, cmpOpen: window.innerWidth > 860 };
+  function newOp(room) { return { id: ++uid, room: room || "", type: "inter", w: "", h: "", depth: "", side: "left", nalF: true, nalB: true, dobor: null, zav: false, hinge: true, handle: true, lock: true, sill: false, blade: "", note: "", kind: "swing", rev: false, push: "pull", w1: "", w2: "", main: "left", quarter: false, floor: "fin", jobs: {}, photos: 0, inh: false, door: null }; }
+  var S = { obj: { client: (/[?&]ctx=lk/.test(LS) && new URLSearchParams(LS).get("client")) || "", phone: "", address: "" }, ops: [newOp("")], step: 1, cur: 0, prices: {}, pk: null, pre: "", flash: null, disc: "", share: true, vars: [], vi: 0, adding: false, prevVi: 0, cmpOpen: window.innerWidth > 860 };
   var MAXV = 4;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function rub(n) { return Math.round(n).toLocaleString("ru-RU") + " ₽"; }
-  function curModel() {
-    if (S.manual.on) return { id: "manual", manual: true, name: S.manual.name || "Модель вне каталога", maker: S.manual.maker || "Производитель не указан", blades: null };
-    return CATALOG.filter(function (x) { return x.id === S.modelId; })[0] || null;
-  }
-  function bladeOf(m, o) {
+  /* Ширина полотна по проёму: стандартная сетка; на шаге «Расчёт» её можно задать вручную. */
+  function bladeOf(o) {
     if (o.blade) return { w: +o.blade, src: "manual" };
     var w = parseInt(o.w, 10); if (!w) return { w: null, src: "nowidth" };
-    var std = !m || !m.blades; var tb = std ? STD : m.blades;
-    var b = tb.filter(function (x) { return w >= x.from && (!x.to || w <= x.to); })[0];
-    return b ? { w: b.w, src: std ? "std" : "auto" } : { w: null, src: "out" };
+    var b = STD.filter(function (x) { return w >= x.from && (!x.to || w <= x.to); })[0];
+    return b ? { w: b.w, src: "std" } : { w: null, src: "out" };
   }
   function dobEff(o) { if (o.dobor !== null) return o.dobor; var d = parseInt(o.depth, 10); return !!d && d - BOX > 10; }
 
+  /* Спецификация собирается по дверям проёмов: у каждой двери своё полотно, а коробка, добор и наличник — в её цвет и тип погонажа.
+     Цена по умолчанию приходит из каталога (r.cat); изменённая в расчёте хранится в S.prices по ключу строки. */
+  var RANK = ["blade", "entry", "box", "d", "planka", "slide", "nal", "hinge", "handle", "lock", "zav", "sill"];
   function calc() {
-    var m = curModel(), rows = {}, order = [], per = [], sizes = (m && m.dobors) || [100, 150, 200], box = 0, groups = {};
-    function add(k, name, q) { if (!rows[k]) { rows[k] = { k: k, name: name, q: 0 }; order.push(k); } rows[k].q += q; }
+    var rows = {}, order = [], per = [], sizes = [100, 150, 200], groups = {};
+    function add(r, q, g, det) { if (!rows[r.k]) { rows[r.k] = { k: r.k, g: g, t: r.t, s: r.s || "", name: r.t + (r.s ? ", " + r.s : ""), cat: r.cat == null ? null : r.cat, det: det || r.det || "", q: 0 }; order.push(r.k); } rows[r.k].q += q; }
     S.ops.forEach(function (o, i) {
-      var inter = o.type === "inter", info = { i: i, o: o, lines: [] }; per.push(info);
+      var inter = o.type === "inter", info = { i: i, o: o, lines: [], tg: DC.trimKey(o) }, dl = DC.doorLine(o); per.push(info);
       if (o.type === "arch") info.lines.push("Без двери: облагораживание");
+      if (dl) info.lines.push(dl);
+      if (o.type === "entry") add(DC.entryRow(o), 1, "entry");
       if (inter) {
-        var p = bladeOf(m, o), kd = o.kind || "swing", dbl = kd === "double";
+        var p = bladeOf(o), kd = o.kind || "swing", dbl = kd === "double";
         if (kd !== "swing") info.lines.push(SV.kindName(o));
-        if (dbl && +o.w1 && +o.w2) { [+o.w1, +o.w2].forEach(function (bw) { add("blade" + bw, "Полотно " + bw + " мм", 1); }); info.lines.push("Полотна " + (+o.w1) + " и " + (+o.w2) + " мм"); }
-        else if (dbl) { add("blade?", "Полотно (ширина не определена)", 2); info.lines.push("Два полотна: ширина не указана"); }
-        else if (p.w) { add("blade" + p.w, "Полотно " + p.w + " мм", 1); info.lines.push("Полотно " + p.w + " мм"); } else { add("blade?", "Полотно (ширина не определена)", 1); info.lines.push("Полотно: ширина не определена"); }
-        if (kd === "hidden") info.lines.push("Скрытый короб в комплекте"); else if (kd === "slide") { add("slide", "Механизм купе", 1); info.lines.push("Механизм купе"); } else { box += 2.5; info.lines.push("Коробка"); }
-        if (o.hinge && kd !== "slide") add("hinge", "Петли", dbl ? 4 : 2); if (o.handle) add("handle", "Ручка", dbl ? 2 : 1); if (o.lock) add("lock", "Замок", 1); if (o.zav) { add("zav", "Завёртка", 1); info.lines.push("Завёртка"); }
+        if (dbl && +o.w1 && +o.w2) { [+o.w1, +o.w2].forEach(function (bw) { add(DC.bladeRow(o, bw), 1, "blade"); }); info.lines.push("Полотна " + (+o.w1) + " и " + (+o.w2) + " мм"); }
+        else if (dbl) { add(DC.bladeRow(o, 0), 2, "blade"); info.lines.push("Два полотна: ширина не указана"); }
+        else if (p.w) { add(DC.bladeRow(o, p.w), 1, "blade"); info.lines.push("Полотно " + p.w + " мм"); } else { add(DC.bladeRow(o, 0), 1, "blade"); info.lines.push("Полотно: ширина не определена"); }
+        if (kd === "hidden") info.lines.push("Скрытый короб в комплекте"); else if (kd === "slide") { add(DC.hwRow("slide"), 1, "slide"); info.lines.push("Механизм купе"); } else { add(DC.trimRow(o, "box"), 2.5, "box"); info.lines.push("Коробка"); }
+        if (o.hinge && kd !== "slide") add(DC.hwRow("hinge"), dbl ? 4 : 2, "hinge"); if (o.handle) add(DC.hwRow("handle"), dbl ? 2 : 1, "handle"); if (o.lock) add(DC.hwRow("lock"), 1, "lock"); if (o.zav) { add(DC.hwRow("zav"), 1, "zav"); info.lines.push("Завёртка"); }
       }
-      if (o.sill) { add("sill", "Порог", 1); info.lines.push("Порог"); }
+      if (o.sill) { add(DC.hwRow("sill"), 1, "sill"); info.lines.push("Порог"); }
       var hid = inter && o.kind === "hidden", nq = hid ? 0 : (o.nalF ? 2.5 : 0) + (o.nalB ? 2.5 : 0);
-      if (nq) { add("nal", "Наличник", nq); info.lines.push("Наличник " + String(nq).replace(".", ",") + " шт"); }
+      if (nq) { add(DC.trimRow(o, "nal"), nq, "nal"); info.lines.push("Наличник " + String(nq).replace(".", ",") + " шт"); }
       var d = parseInt(o.depth, 10);
       if (hid) return;
       if (!dobEff(o)) { info.lines.push(d ? "Добор не нужен" : "Добор: глубина не указана"); return; }
@@ -60,47 +52,39 @@
       var single = sizes.filter(function (z) { return r <= z + 10; })[0];
       if (single) {
         info.dob = { size: single, sets: 1, planks: 0 };
+        /* Общий комплект добора делят только проёмы с одинаковым погонажем. */
         var sh = o.type !== "entry" && S.share ? sizes.filter(function (z) { return r <= z / 2 - 5; })[0] : null;
-        if (sh) (groups[sh] = groups[sh] || []).push(info);
+        if (sh) (groups[info.tg + "~" + sh] = groups[info.tg + "~" + sh] || []).push(info);
       } else {
         for (var k = 2; k <= 4 && !info.dob; k++) { var z = sizes.filter(function (zz) { return r / k <= zz + 10; })[0]; if (z) info.dob = { size: z, sets: k, planks: k - 1, split: true }; }
         if (!info.dob) info.lines.push("Остаток " + r + " мм: добор вручную");
       }
     });
-    Object.keys(groups).forEach(function (z) {
-      var g = groups[z]; if (g.length < 2) return;
-      g.forEach(function (inf, idx) { inf.dob = { size: +z, sets: 0, shared: true, mate: g[idx % 2 ? idx - 1 : Math.min(idx + 1, g.length - 1)].i + 1 }; });
+    Object.keys(groups).forEach(function (gk) {
+      var g = groups[gk], z = +gk.split("~").pop(); if (g.length < 2) return;
+      g.forEach(function (inf, idx) { inf.dob = { size: z, sets: 0, shared: true, mate: g[idx % 2 ? idx - 1 : Math.min(idx + 1, g.length - 1)].i + 1 }; });
       for (var j = 0; j < g.length; j += 2) g[j].dob.sets = 1;
     });
-    var dq = {}, pl = 0;
     per.forEach(function (inf) {
       var b = inf.dob; if (!b) return;
       if (b.shared) inf.lines.push("Добор " + b.size + (b.sets ? ": общий комплект с проёмом " + b.mate : ": на комплекте проёма " + b.mate));
       else if (b.split) inf.lines.push("Остаток " + inf.R + " мм: " + b.sets + " комплекта добора " + b.size + " и стыковочная планка");
       else inf.lines.push("Добор " + b.size + ", остаток " + inf.R + " мм");
-      dq[b.size] = (dq[b.size] || 0) + b.sets * 2.5; if (b.planks) pl += 2.5 * b.planks;
+      if (b.sets) add(DC.trimRow(inf.o, "d" + b.size), b.sets * 2.5, "d", b.size);
+      if (b.planks) add(DC.trimRow(inf.o, "planka"), 2.5 * b.planks, "planka");
     });
-    var out = [];
-    order.forEach(function (k) { if (/^blade/.test(k)) out.push(rows[k]); });
-    if (box) out.push({ k: "box", name: "Коробка", q: box });
-    Object.keys(dq).sort().forEach(function (z) { out.push({ k: "d" + z, name: "Добор " + z + " мм", q: dq[z] }); });
-    if (pl) out.push({ k: "planka", name: "Стыковочная планка", q: pl });
-    ["slide", "nal", "hinge", "handle", "lock", "zav", "sill"].forEach(function (k) { if (rows[k]) out.push(rows[k]); });
-    out.forEach(function (r) { r.q = Math.ceil(r.q - 1e-9); r.pk = /^blade/.test(r.k) ? "blade" : r.k; });
+    var out = order.map(function (k) { return rows[k]; });
+    out.forEach(function (r, i) { r.q = Math.ceil(r.q - 1e-9); r.i = i; });
+    out.sort(function (a, b) { return RANK.indexOf(a.g) - RANK.indexOf(b.g) || (a.g === "d" ? a.det - b.det : 0) || a.i - b.i; });
     return { per: per, rows: out };
   }
-  function initPrices() {
-    var m = curModel(), key = m ? m.id : "none";
-    if (S.pricesFor === key) return; S.pricesFor = key; S.prices = {};
-    if (m && !m.manual) { S.prices.blade = m.price; Object.keys(DEF).forEach(function (k) { S.prices[k] = Math.round(m.price * DEF[k] / 10) * 10; }); }
-  }
-  function priceOf(r) { var v = S.prices[r.pk]; return v === "" || v == null ? null : +v; }
+  function priceOf(r) { var v = S.prices[r.k]; if (v === undefined) return r.cat; return v === "" || v == null ? null : +v; }
+  function priceVal(r) { var v = S.prices[r.k]; return v === undefined ? (r.cat == null ? "" : r.cat) : v == null ? "" : v; }
   function totals(res) {
     var sum = 0, none = 0; res.rows.forEach(function (r) { var p = priceOf(r); if (p == null) none++; else sum += p * r.q; });
     var dp = Math.min(Math.max(parseFloat(String(S.disc).replace(",", ".")) || 0, 0), 100), dsc = Math.round(sum * dp / 100);
     return { sum: sum, none: none, dp: dp, dsc: dsc, total: sum - dsc };
   }
-  var PL = [["blade", "Полотно"], ["box", "Коробка"], ["d100", "Добор 100"], ["d150", "Добор 150"], ["d200", "Добор 200"], ["planka", "Стыковочная планка"], ["nal", "Наличник"], ["sill", "Порог"], ["hinge", "Петля"], ["handle", "Ручка"], ["lock", "Замок"], ["zav", "Завёртка"]];
   var DOCS = { blank: ["Бланк замера", "Проёмы, размеры, комплектация и заметки. Без цен и оплаты.", "Бланк замера"], kp: ["КП клиенту", "Товары и услуги. Оплату исполнителя клиент не видит.", "Так предложение выглядит в PDF"], req: ["Заявка продавцу", "Только размеры и товары, без цен и услуг.", "Заявка продавцу"], sheet: ["Лист установщика", "Замер, комплектация, работы и оплата исполнителя. Без цен товара.", "Лист установщика"] };
   function openDocs() {
     var old = document.getElementById("docsOv"); if (old) old.remove();
@@ -110,29 +94,28 @@
   }
   /* Документ открывает общий просмотр (doc-view.js): одна кнопка «Скачать PDF», закрытие возвращает к расчёту. */
   function openOffer(href, title) { window.rcDocView.open(href, title || DOCS.kp[0]); }
-  function perLines(inf) { return goodsOn() ? inf.lines : inf.lines.filter(function (l) { return !/^Полотн|^Два полотна|^Коробка/.test(l); }); }
+  function perLines(inf) { return goodsOn() ? inf.lines : inf.lines.filter(function (l) { return !/^Дверь|^Погонаж|^Полотн|^Два полотна|^Коробка/.test(l); }); }
   function offerHref(doc) {
-    var res = calc(), t = totals(res), m = curModel(), lk = CTX === "lk";
-    var pl = { obj: S.obj, model: { name: m ? m.name : "Модель не выбрана", maker: m ? m.maker : "" }, disc: t.dp,
+    var res = calc(), t = totals(res), m = DC.summary(), lk = CTX === "lk";
+    var pl = { obj: S.obj, model: { name: m.n ? m.name : "Модель не выбрана", maker: m.maker }, disc: t.dp,
       per: res.per.map(function (inf) { var o = inf.o; return { n: inf.i + 1, room: o.room, type: o.type === "entry" ? "Входная" : o.type === "arch" ? "Без двери (облагораживание)" : lk && o.kind && o.kind !== "swing" ? "Межкомнатная, " + SV.kindName(o).toLowerCase() : "Межкомнатная", size: (o.w || "?") + " × " + (o.h || "?") + (o.depth ? ", стена " + o.depth : ""), lines: perLines(inf), inst: lk ? SV.instLines(o) : null, note: o.note, photos: o.photos }; }),
       rows: res.rows.map(function (r) { var p = priceOf(r); return [r.name, r.q, p]; }) };
     if (!lk) pl.cx = "site";
     if (lk) { pl.doc = doc || "kp"; pl.goods = goodsOn(); pl.svc = svcOn() ? SV.docData() : null; pl.order = QP.get("no") || ORDER; if (WHO === "inst") pl.by = "inst"; }
     return (doc === "sheet" || doc === "blank" ? "./sheet.html#" : "./offer.html#") + btoa(unescape(encodeURIComponent(JSON.stringify(pl))));
   }
-  /* ---------- сравнение моделей: проёмы общие, у каждого варианта своя модель, цены и ширины полотен ---------- */
-  function snap() { var bl = {}; S.ops.forEach(function (o) { bl[o.id] = o.blade; }); return { modelId: S.modelId, manual: Object.assign({}, S.manual), prices: Object.assign({}, S.prices), pricesFor: S.pricesFor, bl: bl }; }
-  function load(v) { S.modelId = v.modelId; S.manual = Object.assign({}, v.manual); S.prices = Object.assign({}, v.prices); S.pricesFor = v.pricesFor; S.ops.forEach(function (o) { o.blade = v.bl[o.id] || ""; }); }
+  /* ---------- сравнение вариантов: проёмы общие, у каждого варианта свои двери по проёмам, цены и ширины полотен ---------- */
+  function snap() { var bl = {}, dr = {}; S.ops.forEach(function (o) { bl[o.id] = o.blade; dr[o.id] = o.door ? Object.assign({}, o.door) : null; }); return { doors: dr, prices: Object.assign({}, S.prices), bl: bl }; }
+  function load(v) { S.prices = Object.assign({}, v.prices); S.ops.forEach(function (o) { o.blade = v.bl[o.id] || ""; o.door = v.doors && v.doors[o.id] ? Object.assign({}, v.doors[o.id]) : null; }); }
   function save() { S.vars[S.vi] = snap(); }
   function eachVar(fn) { save(); var out = S.vars.map(function (v, i) { load(v); return fn(i); }); load(S.vars[S.vi]); return out; }
-  function takenIds() { return S.vars.filter(function (v, i) { return i !== S.vi && !v.manual.on && v.modelId; }).map(function (v) { return v.modelId; }); }
-  var CG = [["Полотна", /^blade/], ["Коробка", /^box$/], ["Добор", /^d\d/], ["Стыковочная планка", /^planka$/], ["Наличник", /^nal$/], ["Петли", /^hinge$/], ["Ручки", /^handle$/], ["Замки", /^lock$/], ["Завёртки", /^zav$/], ["Порог", /^sill$/]];
+  var CG = [["Полотна", "blade"], ["Входная дверь", "entry"], ["Коробка", "box"], ["Добор", "d"], ["Стыковочная планка", "planka"], ["Механизм купе", "slide"], ["Наличник", "nal"], ["Петли", "hinge"], ["Ручки", "handle"], ["Замки", "lock"], ["Завёртки", "zav"], ["Порог", "sill"]];
   function cmpData() {
     return eachVar(function (i) {
-      var m = curModel() || { name: "Модель не выбрана", maker: "" }, res = calc(), t = totals(res);
+      var m = DC.summary(), res = calc(), t = totals(res);
       var g = CG.map(function (c) {
-        var rs = res.rows.filter(function (r) { return c[1].test(r.k); }), q = 0, sum = 0, none = 0, det = [];
-        rs.forEach(function (r) { var pr = priceOf(r); q += r.q; if (pr == null) none++; else sum += pr * r.q; var z = /(\d+) мм/.exec(r.name); if (z) det.push(z[1]); });
+        var rs = res.rows.filter(function (r) { return r.g === c[1]; }), q = 0, sum = 0, none = 0, det = [];
+        rs.forEach(function (r) { var pr = priceOf(r); q += r.q; if (pr == null) none++; else sum += pr * r.q; if (r.det && det.indexOf(String(r.det)) < 0) det.push(String(r.det)); });
         return { n: rs.length, q: q, sum: sum, none: none, det: det };
       });
       return { i: i, m: m, t: t, g: g };
@@ -155,13 +138,16 @@
   if (PRJ && QP.get("addr")) S.obj.address = QP.get("addr");
   S.mode = CTX === "lk" && /^(both|goods|svc)$/.test(QP.get("mode") || "") ? QP.get("mode") : WHO === "inst" ? "svc" : SVC ? "both" : "goods";
   var SV = window.RCDoorSvc({ S: S, esc: esc, rub: rub, ic: ic, plural: plural, dobEff: dobEff, who: WHO });
+  var DC = window.RCDoorCat({ S: S, esc: esc, rub: rub, ic: ic, plural: plural, bladeOf: bladeOf, opById: opById, doorMini: doorMini, render: function (keep) { render(keep); } });
+  /* Дверь выбрана в каталоге кабинета (door=<id>): расчёт начинается с неё. */
+  if (CTX === "lk" && DC.byId(QP.get("door") || "")) { S.pre = QP.get("door"); if (S.mode === "svc") S.mode = "both"; }
   if (CTX === "lk" && QP.get("demo")) {
     S.ops = [newOp("Спальня"), newOp("Гостиная"), newOp("Кладовая")];
     Object.assign(S.ops[0], { w: "880", h: "2120", depth: "160", jobs: { demont: true }, photos: 2, note: "Стена из газоблока, проводка слева." });
-    Object.assign(S.ops[1], { kind: "double", w: "1300", h: "2060", depth: "200", w1: "650", w2: "650", side: "right" });
+    Object.assign(S.ops[1], { kind: "double", w: "1300", h: "2060", depth: "200", w1: "600", w2: "600", side: "right" });
     Object.assign(S.ops[2], { kind: "hidden", w: "780", h: "2050", depth: "120", nalF: false, nalB: false, dobor: false, floor: "screed" });
     S.obj = { client: QP.get("client") || "Олег Петров", phone: "+7 918 222 33 44", address: (PRJ && QP.get("addr")) || "Краснодар, ул. Северная, 255, кв. 12" };
-    if (S.mode !== "svc") S.modelId = CATALOG[0].id;
+    if (S.mode !== "svc" && !S.pre && DC.first("inter")) S.ops.forEach(function (o) { o.door = { pid: DC.first("inter").id, color: DC.first("inter").colors[0] }; });
     S.step = Math.min(Math.max(+QP.get("step") || 1, 1), 4); if (S.step === 3 && S.mode === "svc") S.step = 4;
   }
   function svcOn() { return S.mode !== "goods"; }
@@ -194,7 +180,7 @@
     var js = sent ? JSON.stringify(sent) : PREV;
     return base + (js ? "&door_sent=" + encodeURIComponent(js) : "");
   }
-  var STEPS = ["Проёмы", "Размеры", "Модель", "Расчёт"];
+  var STEPS = ["Проёмы", "Размеры", "Двери", "Расчёт"];
   var IC = {
     left: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>', right: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>', x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
     plus: '<path d="M5 12h14"/><path d="M12 5v14"/>', minus: '<path d="M5 12h14"/>', check: '<path d="M20 6 9 17l-5-5"/>',
@@ -214,6 +200,8 @@
     wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
     pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
     chev: '<path d="m9 18 6-6-6-6"/>',
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    sliders: '<path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/>',
     info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
     lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
     calc: '<rect width="16" height="20" x="4" y="2" rx="2"/><path d="M8 6h8"/><path d="M16 14v4"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/>'
@@ -244,7 +232,7 @@
   /* ---------- рисунок проёма ---------- */
   var FX1 = 114, FX2 = 362, FY1 = 100, FY2 = 512, VP = [238, 306];
   function sceneSvg(o) {
-    var entry = o.type === "entry", arch = o.type === "arch", m = curModel(), dEff = dobEff(o), left = o.side === "left";
+    var entry = o.type === "entry", arch = o.type === "arch", m = goodsOn() ? DC.leaf(o) : null, dEff = dobEff(o), left = o.side === "left";
     var d = parseInt(o.depth, 10) || 0, sc = d ? .94 - Math.min(d, 500) / 500 * .16 : .9;
     var P = function (x, y) { return [VP[0] + (x - VP[0]) * sc, VP[1] + (y - VP[1]) * sc]; };
     var bl = P(FX1, FY2), br = P(FX2, FY2), tl = P(FX1, FY1), tr = P(FX2, FY1);
@@ -253,7 +241,7 @@
     var frame = function (x1, y1, x2, c) { return '<path fill-rule="evenodd" d="M' + x1 + ' ' + y1 + 'H' + x2 + 'V' + FY2 + 'H' + x1 + 'ZM' + FX1 + ' ' + FY1 + 'H' + FX2 + 'V' + FY2 + 'H' + FX1 + 'Z" fill="' + c + '" stroke="#0000002b" stroke-width="1"/>'; };
     var Ftl = [FX1, FY1], Ftr = [FX2, FY1], Fbl = [FX1, FY2], Fbr = [FX2, FY2];
     var cT = dEff ? "#dcc097" : "#d8d4c9", cL = dEff ? "#cdaa78" : "#cfcabf", cR = dEff ? "#bd9259" : "#c4bfb3";
-    var leaf = entry ? "#5e4f41" : (m && m.color) || "#e9e4da";
+    var leaf = (m && m.color) || (entry ? "#5e4f41" : "#e9e4da");
     var x1 = tl[0], y1 = tl[1], w = br[0] - x1, h = br[1] - y1, x2 = x1 + w;
     var s = '<svg viewBox="0 0 390 612" width="390" height="612" aria-hidden="true"><defs><linearGradient id="lf" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#000" stop-opacity=".07"/></linearGradient></defs>' +
       '<rect width="390" height="612" style="fill:var(--sc-wall)"/><rect y="' + FY2 + '" width="390" height="100" style="fill:var(--sc-floor)"/><path d="M0 ' + FY2 + 'H390" stroke="#00000020"/>' +
@@ -269,7 +257,7 @@
         [.2, .4, .6, .8].forEach(function (k) { s += '<path d="M' + (x1 + 14) + ' ' + (y1 + h * k) + 'H' + (x2 - 14) + '" stroke="#00000030" stroke-width="2"/>'; });
         s += '<circle cx="' + (x1 + w / 2) + '" cy="' + (y1 + h * .3) + '" r="4" fill="#d8c9a8"/><rect x="' + (left ? x2 - 24 : x1 + 16) + '" y="' + (y1 + h * .42) + '" width="8" height="' + (h * .16) + '" rx="4" fill="#d8c9a8"/>';
       } else {
-        var glass = m && /стекл/i.test(m.name), px = x1 + w * .16, pw = w * .68;
+        var glass = m && m.glass, px = x1 + w * .16, pw = w * .68;
         s += '<rect x="' + px + '" y="' + (y1 + h * .07) + '" width="' + pw + '" height="' + (h * .4) + '" rx="2" fill="' + (glass ? "#cfe3ea" : "#ffffff14") + '" stroke="#00000022"/><rect x="' + px + '" y="' + (y1 + h * .53) + '" width="' + pw + '" height="' + (h * .4) + '" rx="2" fill="#ffffff14" stroke="#00000022"/>';
       }
       s += '<rect x="' + x1 + '" y="' + y1 + '" width="' + w + '" height="' + h + '" fill="url(#lf)" stroke="#00000040" stroke-width="1.2"/>';
@@ -353,7 +341,7 @@
     var n = S.ops.length, doors = "";
     for (var i = 0; i < Math.min(n, 12); i++) doors += '<i></i>';
     var mode = CTX === "lk" ? '<div class="fld mode" data-testid="mode"><span class="fld__l">Что считаем?</span><div class="seg seg--full seg--mode">' + [["both", "Двери и установка"], ["goods", "Только двери"], ["svc", "Только установка"]].map(function (x) { return '<button data-act="mode" data-v="' + x[0] + '" class="' + (S.mode === x[0] ? "is-on" : "") + '" aria-pressed="' + (S.mode === x[0]) + '">' + x[1] + '</button>'; }).join("") + '</div></div>' : "";
-    return { html: '<section class="scr scr--narrow">' + eyebrow() + mode + '<h1>Сколько проёмов?</h1><p class="lead">' + (svcOn() ? "Замер каждого проёма заполним на следующем шаге." : "Размеры и комплектацию каждого проёма укажем на следующем шаге.") + '</p>' +
+    return { html: '<section class="scr scr--narrow">' + eyebrow() + mode + '<h1>Сколько проёмов?</h1>' + (goodsOn() ? DC.preHtml() : "") + '<p class="lead">' + (svcOn() ? "Замер каждого проёма заполним на следующем шаге." : "Размеры и комплектацию каждого проёма укажем на следующем шаге.") + '</p>' +
       '<div class="count"><button class="count__b" data-act="minus" aria-label="Меньше"' + (n < 2 ? " disabled" : "") + '>' + ic("minus") + '</button><div class="count__n"><b>' + n + '</b><span>' + plural(n, "проём", "проёма", "проёмов") + '</span></div><button class="count__b" data-act="plus" aria-label="Больше">' + ic("plus") + '</button></div>' +
       '<div class="doors" aria-hidden="true">' + doors + (n > 12 ? '<span>+' + (n - 12) + '</span>' : "") + '</div>' +
       '<div class="quick" role="group" aria-label="Быстрый выбор">' + [1, 2, 3, 4, 5, 6].map(function (k) { return '<button data-act="setn" data-v="' + k + '" class="' + (n === k ? "on" : "") + '">' + k + '</button>'; }).join("") + '</div></section>',
@@ -375,23 +363,15 @@
       '<div class="s2__more">' +
       (arch ? "" : slide ? '<div class="fld"><span class="fld__l">Сдвиг полотна</span><div class="seg seg--full">' + seg("side", "left", o.side === "left", "Влево") + seg("side", "right", o.side === "right", "Вправо") + '</div></div>' : '<div class="fld"><span class="fld__l">Петли</span><div class="seg seg--full">' + seg("side", "left", o.side === "left", "Слева") + seg("side", "right", o.side === "right", "Справа") + '</div>' + (svcOn() ? '<small class="fld__h">Смотрим с той стороны, куда дверь открывается на себя: петли слева, значит левая.</small>' : "") + '</div>') +
       (svcOn() ? SV.instHtml(o) : "") +
-      '<div class="sumbox"><span class="eyebrow">Состав проёма</span><ul id="sum2">' + sumLines(S.cur) + '</ul><small>' + (arch ? "Облагораживание без двери: добор, наличники." : entry ? "Входная дверь считается в общем заказе: добор, наличники и порог." : goodsOn() ? "Отмечайте нужное прямо на проёме. Ширина полотна уточнится после выбора модели." : "Отмечайте на проёме то, что нужно установить: из этого соберутся услуги.") + '</small></div>' +
+      '<div class="sumbox"><span class="eyebrow">Состав проёма</span><ul id="sum2">' + sumLines(S.cur) + '</ul><small>' + (arch ? "Облагораживание без двери: добор, наличники." : entry ? (goodsOn() ? "Входную дверь выберете из каталога на следующем шаге. Здесь добор, наличники и порог." : "Входная дверь считается в общем заказе: добор, наличники и порог.") : goodsOn() ? "Отмечайте нужное прямо на проёме. Дверь выберете из каталога на следующем шаге." : "Отмечайте на проёме то, что нужно установить: из этого соберутся услуги.") + '</small></div>' +
       '<div class="rowbtns"><button class="btn btn--ghost btn--sm" data-act="dup">' + ic("copy") + ' Копировать проём</button><button class="btn btn--text btn--sm" data-act="del"' + (n < 2 ? " disabled" : "") + '>' + ic("trash") + ' Удалить</button></div>' + fin + '</div>' +
-      '</div></section>', bar: barHtml(nextBtn(last ? (goodsOn() ? "Далее: модель" : "Далее: расчёт") : "Далее: проём " + (S.cur + 2), true)) };
+      '</div></section>', bar: barHtml(nextBtn(last ? (goodsOn() ? "Далее: двери" : "Далее: расчёт") : "Далее: проём " + (S.cur + 2), true)) };
   }
+  /* Шаг «Двери»: список проёмов; каталог для проёма открывается отдельным экраном (S.pk) и возвращает сюда же. */
   function s3() {
-    var m = curModel(), ok = !!m, taken = takenIds();
-    var own = '<button class="mcard mcard--own' + (S.manual.on ? " is-on" : "") + '" data-pick="manual"><span class="mcard__pic">' + doorMini("", false, true) + '</span><b>Вне каталога</b><small>Своя модель и цены вручную</small>' + (S.manual.on ? '<span class="mcard__ok">' + ic("check") + '</span>' : "") + '</button>';
-    var cards = CATALOG.map(function (x) {
-      var on = !S.manual.on && S.modelId === x.id, tk = taken.indexOf(x.id) >= 0;
-      if (tk) return '<button class="mcard is-taken" disabled><span class="mcard__pic">' + doorMini(x.color, /стекл/i.test(x.name)) + '</span><b>' + esc(x.name) + '</b><small>' + esc(x.maker) + '</small><span class="mcard__p">от ' + rub(x.price) + '</span><span class="pill pill--more">Уже в сравнении</span></button>';
-      return '<button class="mcard' + (on ? " is-on" : "") + '" data-pick="' + x.id + '"><span class="mcard__pic">' + doorMini(x.color, /стекл/i.test(x.name)) + '</span><b>' + esc(x.name) + '</b><small>' + esc(x.maker) + '</small><span class="mcard__p">от ' + rub(x.price) + '</span>' + (x.blades ? '<span class="pill pill--ok">Размеры в каталоге</span>' : '<span class="pill pill--warn">Стандартные размеры</span>') + (on ? '<span class="mcard__ok">' + ic("check") + '</span>' : "") + '</button>';
-    }).join("");
-    var body = "";
-    if (S.manual.on) body = '<div class="card manual"><h2>Своя модель</h2><div class="g2"><label class="f">Название модели<input data-m="name" value="' + esc(S.manual.name) + '" placeholder="Например, Престиж 7"></label><label class="f">Производитель<input data-m="maker" value="' + esc(S.manual.maker) + '" placeholder="Необязательно"></label></div><p class="note">Цены необязательны: без цены позиция считается только по количеству.</p></div>';
-    var prices = ok ? '<details class="card pl"' + (S.manual.on ? " open" : "") + '><summary><span><b>Цены за штуку</b><small>' + (S.manual.on ? "Введите вручную" : "Подставлены из каталога, можно изменить") + '</small></span>' + ic("chev") + '</summary><div class="prg">' + PL.map(function (x) { return '<label class="f">' + x[1] + '<span class="unit"><input data-pr="' + x[0] + '" type="number" inputmode="numeric" value="' + esc(S.prices[x[0]] == null ? "" : S.prices[x[0]]) + '" placeholder="не задана"><i>₽</i></span></label>'; }).join("") + '</div></details>' : "";
-    return { html: '<section class="scr">' + eyebrow(S.adding ? " · сравнение" : "") + '<h1>' + (S.adding ? "Ещё одна модель" : "Какая модель?") + '</h1><p class="lead">' + (S.adding ? "Проёмы и комплектация те же. Выберите модель, расчёт по ней встанет рядом для сравнения." : "Выберите дверь из каталога «Оптовика» или внесите свою модель и цены вручную.") + '</p><div class="mgrid">' + own + cards + '</div>' + body + prices + '</section>',
-      bar: barHtml(nextBtn(S.adding ? "Добавить к сравнению" : "Рассчитать", ok), ok ? "" : S.adding ? "Выберите модель для сравнения" : "Выберите модель, чтобы получить расчёт") };
+    if (S.pk) { var pv = DC.pickHtml(eyebrow(' · проём ' + (S.ops.indexOf(opById(S.pk.op)) + 1) + ' из ' + S.ops.length)); if (pv) return { html: pv.html, bar: pv.bar ? barHtml(pv.bar, pv.hint) : "" }; }
+    var v = DC.stepHtml(eyebrow(S.adding ? " · сравнение" : ""));
+    return { html: v.html, bar: barHtml(nextBtn(S.adding ? "Добавить к сравнению" : "Рассчитать", v.ok), v.hint) };
   }
   function totHtml(res) {
     var t = totals(res);
@@ -410,45 +390,44 @@
   function sumCell(r) { var p = priceOf(r); return p == null ? '<span class="pill pill--warn">нет цены</span>' : rub(p * r.q); }
   function specHtml(res) {
     return res.rows.map(function (r) {
-      return '<div class="srow" data-rk="' + r.k + '"><div class="srow__n"><b>' + esc(r.name) + '</b><small>' + r.q + ' шт</small></div><span class="unit"><input data-pr="' + r.pk + '" type="number" inputmode="numeric" aria-label="Цена за штуку: ' + esc(r.name) + '" value="' + esc(S.prices[r.pk] == null ? "" : S.prices[r.pk]) + '" placeholder="цена"><i>₽</i></span><div class="srow__s" data-sum>' + sumCell(r) + '</div></div>';
+      return '<div class="srow" data-rk="' + esc(r.k) + '"><div class="srow__n"><b>' + esc(r.t) + '</b><small>' + (r.s ? esc(r.s) + ' · ' : "") + r.q + ' шт</small></div><span class="unit"><input data-pr="' + esc(r.k) + '" type="number" inputmode="numeric" aria-label="Цена за штуку: ' + esc(r.name) + '" value="' + esc(priceVal(r)) + '" placeholder="цена"><i>₽</i></span><div class="srow__s" data-sum>' + sumCell(r) + '</div></div>';
     }).join("");
   }
   function perHtml(res) {
-    var m = curModel();
     return res.per.map(function (inf) {
-      var o = inf.o, bl = bladeOf(m, o), ask = o.type === "inter" && o.kind !== "double" && (bl.src === "std" || bl.src === "manual" || bl.src === "out" || bl.src === "nowidth");
-      var opts = [600, 700, 800, 900].concat([600, 700, 800, 900].indexOf(+o.blade) < 0 && o.blade ? [+o.blade] : []);
+      var o = inf.o, bl = bladeOf(o), ask = o.type === "inter" && o.kind !== "double", dr = DC.doorOf(o);
+      var std = dr && dr.d ? dr.d.sizes.map(Number) : [600, 700, 800, 900], opts = std.concat(std.indexOf(+o.blade) < 0 && o.blade ? [+o.blade] : []);
       return '<div class="pr" data-id="' + o.id + '"><div class="pr__h"><span class="pr__n">' + (inf.i + 1) + '</span><b>' + esc(o.room || "Проём " + (inf.i + 1)) + '</b><small>' + (o.w || "?") + " × " + (o.h || "?") + (o.depth ? " · стена " + o.depth : "") + '</small></div><ul>' + perLines(inf).filter(function (l) { return !(svcOn() && /^Полотна /.test(l)); }).concat(svcOn() ? SV.instLines(o) : []).map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + '</ul>' + (svcOn() && o.note ? '<p class="pr__note">' + esc(o.note) + '</p>' : "") +
-        (ask && goodsOn() ? '<label class="f f--inline">Ширина полотна' + (bl.src === "std" ? " · по стандартной сетке" : bl.src === "out" ? " · проём вне диапазона" : "") + '<select data-k="blade">' + (bl.w ? "" : '<option value="" selected>выберите</option>') + opts.map(function (x) { return '<option value="' + x + '"' + (bl.w === x ? " selected" : "") + ">" + x + " мм</option>"; }).join("") + '</select></label>' : "") + '</div>';
+        (ask && goodsOn() ? '<label class="f f--inline">Ширина полотна' + (bl.src === "std" ? " · по проёму" : bl.src === "out" ? " · проём вне диапазона" : "") + '<select data-k="blade">' + (bl.w ? "" : '<option value="" selected>выберите</option>') + opts.map(function (x) { return '<option value="' + x + '"' + (bl.w === x ? " selected" : "") + ">" + x + " мм</option>"; }).join("") + '</select></label>' : "") + '</div>';
     }).join("");
   }
   function cmpHtml() {
     if (S.vars.length < 2) return "";
     var d = cmpData(), full = d.filter(function (x) { return !x.t.none; }), best = full.length > 1 ? Math.min.apply(null, full.map(function (x) { return x.t.total; })) : null;
-    var pic = function (m) { return m.manual || !m.color ? doorMini("#d9d4ca") : doorMini(m.color, /стекл/i.test(m.name)); };
+    var pic = function (m) { return m.img ? '<img src="' + esc(m.img) + '" alt="">' : doorMini("#d9d4ca"); };
     var cards = d.map(function (x) {
       var on = x.i === S.vi, m = x.m;
       var tag = x.t.none ? '<span class="pill pill--warn">Не все цены заданы</span>' : best == null ? "" : x.t.total === best ? '<span class="pill pill--ok">Самая выгодная</span>' : '<span class="pill pill--more">+ ' + rub(x.t.total - best) + '</span>';
       return '<div class="vcard' + (on ? " is-on" : "") + '"><button class="vcard__m" data-act="var" data-v="' + x.i + '" aria-pressed="' + on + '"><span class="vcard__pic">' + pic(m) + '</span><span class="vcard__t">' + (on ? '<span class="vcard__on">Расчёт ниже</span>' : "") + '<b>' + esc(m.name) + '</b><small>' + esc(m.maker) + '</small><span class="vcard__sum">' + rub(x.t.total) + '</span>' + tag + '</span></button><button class="vcard__x" data-act="delvar" data-v="' + x.i + '" aria-label="Убрать из сравнения: ' + esc(m.name) + '">' + ic("x") + '</button></div>';
     }).join("");
-    if (S.vars.length < MAXV) cards += '<button class="vcard vcard--add" data-act="addvar">' + ic("plus") + '<span>Добавить модель</span></button>';
+    if (S.vars.length < MAXV) cards += '<button class="vcard vcard--add" data-act="addvar">' + ic("plus") + '<span>Добавить вариант</span></button>';
     var cols = "minmax(104px,1.1fr) repeat(" + d.length + ",minmax(104px,1fr))";
     var cell = function (g) { return !g.n ? '<div class="cc cc--no">—</div>' : '<div class="cc">' + (g.none === g.n ? '<span class="pill pill--warn">нет цены</span>' : '<b>' + rub(g.sum) + (g.none ? " *" : "") + '</b>') + '<small>' + g.q + ' шт' + (g.det.length ? " · " + g.det.join(", ") : "") + '</small></div>'; };
     var rows = CG.map(function (c, k) { return d.some(function (x) { return x.g[k].n; }) ? '<div class="cn">' + c[0] + '</div>' + d.map(function (x) { return cell(x.g[k]); }).join("") : ""; }).join("");
     var line = function (name, f, cls) { return '<div class="cn ' + cls + '">' + name + '</div>' + d.map(function (x) { return '<div class="cc ' + cls + '"><b>' + f(x.t) + '</b></div>'; }).join(""); };
     var dp = d[0].t.dp;
-    var tbl = '<details class="card pl ctbl"' + (S.cmpOpen ? " open" : "") + '><summary><span><b>Сравнение по позициям</b><small>Одинаковые проёмы, цены каждой модели</small></span>' + ic("chev") + '</summary><div class="ctbl__sc"><div class="ctbl__g" style="grid-template-columns:' + cols + ';min-width:' + (108 * (d.length + 1)) + 'px"><div class="ch"></div>' + d.map(function (x) { return '<div class="ch' + (x.i === S.vi ? " on" : "") + '">' + esc(x.m.name) + '</div>'; }).join("") + rows +
+    var tbl = '<details class="card pl ctbl"' + (S.cmpOpen ? " open" : "") + '><summary><span><b>Сравнение по позициям</b><small>Одинаковые проёмы, свои двери и цены</small></span>' + ic("chev") + '</summary><div class="ctbl__sc"><div class="ctbl__g" style="grid-template-columns:' + cols + ';min-width:' + (108 * (d.length + 1)) + 'px"><div class="ch"></div>' + d.map(function (x) { return '<div class="ch' + (x.i === S.vi ? " on" : "") + '">' + esc(x.m.name) + '</div>'; }).join("") + rows +
       (dp ? line("Без скидки", function (t) { return rub(t.sum); }, "cf") + line("Скидка " + String(dp).replace(".", ",") + " %", function (t) { return t.dsc ? "− " + rub(t.dsc) : "—"; }, "cf2") : "") + line("Итого", function (t) { return rub(t.total); }, dp ? "ct" : "cf ct") + '</div></div>' +
-      (d.length > 2 ? '<p class="note ctbl__swipe">Листайте таблицу вправо, чтобы увидеть все модели.</p>' : "") +
+      (d.length > 2 ? '<p class="note ctbl__swipe">Листайте таблицу вправо, чтобы увидеть все варианты.</p>' : "") +
       (d.some(function (x) { return x.t.none; }) ? '<p class="note">* Цена задана не для всех позиций, сумма посчитана без них.</p>' : "") + '</details>';
-    return '<div class="cmp__h"><h2>Сравнение моделей</h2><small>' + d.length + ' ' + plural(d.length, "модель", "модели", "моделей") + ' · скидка общая</small></div><div class="vrow">' + cards + '</div>' + tbl;
+    return '<div class="cmp__h"><h2>Сравнение вариантов</h2><small>' + d.length + ' ' + plural(d.length, "вариант", "варианта", "вариантов") + ' · скидка общая</small></div><div class="vrow">' + cards + '</div>' + tbl;
   }
   function cmpRefresh() { var c = $("#cmp"); if (c) c.innerHTML = cmpHtml(); }
   function s4() {
-    var res = calc(), m = curModel(), n = S.ops.length, many = S.vars.length > 1, g = goodsOn(), sv = svcOn();
-    var lead = (g ? esc(m ? m.name : "") + (m && m.maker ? " · " + esc(m.maker) : "") + ' · ' : "") + n + ' ' + plural(n, "проём", "проёма", "проёмов") + (sv && !g ? " · только установка" : "");
+    var res = calc(), m = DC.summary(), n = S.ops.length, many = S.vars.length > 1, g = goodsOn(), sv = svcOn();
+    var lead = (g && m.n ? esc(m.name) + (m.maker ? " · " + esc(m.maker) : "") + ' · ' : "") + n + ' ' + plural(n, "проём", "проёма", "проёмов") + (sv && !g ? " · только установка" : "");
     var side = '<aside class="res__side"><div class="sumc"><span class="eyebrow">Итого</span><div id="tot">' + totHtml(res) + '</div>' + (g ? '<label class="sumc__disc"><span>' + (sv ? "Скидка на товары, %" : "Скидка, %") + '</span><span class="unit"><input data-disc type="number" inputmode="decimal" min="0" max="100" value="' + esc(S.disc) + '" placeholder="0"><i>%</i></span></label>' : "") + '</div>' +
-      '<div class="res__edit"><button class="btn btn--ghost btn--sm' + (g ? "" : " res__add") + '" data-act="goto" data-v="2">' + ic("pencil") + (sv ? ' Изменить замер' : ' Изменить проёмы') + '</button>' + (g ? '<button class="btn btn--ghost btn--sm" data-act="goto" data-v="3">' + ic("door") + ' Сменить модель</button>' + (many ? "" : '<button class="btn btn--ghost btn--sm res__add" data-act="addvar">' + ic("plus") + ' Добавить модель для сравнения</button>') : "") + '</div></aside>';
+      '<div class="res__edit"><button class="btn btn--ghost btn--sm' + (g ? "" : " res__add") + '" data-act="goto" data-v="2">' + ic("pencil") + (sv ? ' Изменить замер' : ' Изменить проёмы') + '</button>' + (g ? '<button class="btn btn--ghost btn--sm" data-act="goto" data-v="3">' + ic("door") +  ' Изменить двери</button>' + (many ? "" : '<button class="btn btn--ghost btn--sm res__add" data-act="addvar">' + ic("plus") +  ' Добавить вариант для сравнения</button>') : "") + '</div></aside>';
     var spec = g ? '<div class="card"><div class="card__h"><h2>' + (sv ? "Товары" : "Спецификация") + '</h2><small>Количество по заказу, округлено вверх</small></div><div class="shead"><span>Позиция</span><span>Цена за шт.</span><span>Сумма</span></div><div id="spec">' + specHtml(res) + '</div>' +
       '<label class="chk"><input type="checkbox" data-share' + (S.share ? " checked" : "") + '><span>Делить добор между проёмами</span></label></div>' : "";
     var svc = sv ? '<div id="gapsBox">' + SV.gapsHtml() + '</div>' + SV.cardHtml(WHO === "inst" ? INST_L + "&open=routes&rt_view=rates" : SVC ? SVC_L + "&open=install&in_view=rates" : "../partner/index.html?role=company&dataset=demo") + SV.execHtml() : "";
@@ -466,10 +445,11 @@
   }
   var lastKey = "";
   function render(keep) {
-    initPrices();
+    if (S.step !== 3) S.pk = null;
     if (S.step === 4) { S.adding = false; save(); }
-    var v = S.step === 1 ? s1() : S.step === 2 ? s2() : S.step === 3 ? s3() : s4(), key = S.step + ":" + (S.step === 2 ? S.cur : 0), y = keep ? window.scrollY : 0;
-    $("#view").innerHTML = top() + '<div class="wz wz--' + S.step + (key !== lastKey ? " enter" : "") + '">' + v.html + '</div>'; $("#bar").innerHTML = v.bar; lastKey = key;
+    var v = S.step === 1 ? s1() : S.step === 2 ? s2() : S.step === 3 ? s3() : s4(), key = S.step + ":" + (S.step === 2 ? S.cur : S.step === 3 ? DC.key() : 0), y = keep && key === lastKey ? window.scrollY : 0;
+    $("#view").innerHTML = top() + '<div class="wz wz--' + S.step + (S.step === 3 && S.pk ? " wz--pk" : "") + (key !== lastKey ? " enter" : "") + '">' + v.html + '</div>'; $("#bar").innerHTML = v.bar; lastKey = key;
+    if (S.step === 3) DC.after();
     fit(); window.scrollTo(0, y);
     if (HUBM) hubPost(key !== hubKey); hubKey = key;
   }
@@ -477,12 +457,12 @@
   var hubKey = null, hubReady = false;
   function hubSummary() {
     if (S.step !== 4) return null;
-    var res = calc(), t = totals(res), st = svcOn() ? SV.totals() : null, lines = [], works = [], n = S.ops.length, m = curModel();
+    var res = calc(), t = totals(res), st = svcOn() ? SV.totals() : null, lines = [], works = [], n = S.ops.length, m = DC.summary();
     if (goodsOn()) res.rows.forEach(function (r) { var p = priceOf(r); if (p != null) lines.push({ k: "g_" + r.k, n: r.name, qty: r.q, unit: "шт", price: p * (1 - t.dp / 100), sum: p * r.q * (1 - t.dp / 100) }); });
     if (st) { var k = st.sum ? st.total / st.sum : 1; SV.rows().forEach(function (r) { var sm = SV.rowSum(r); if (sm != null) works.push({ k: "s_" + r.k, n: r.name || "Своя строка", qty: r.auto ? 1 : r.q, unit: r.auto ? "" : r.unit, price: (r.auto ? sm : sm / (r.q || 1)) * k, sum: sm * k }); }); }
     var mat = lines.reduce(function (a, l) { return a + l.sum; }, 0), work = works.reduce(function (a, l) { return a + l.sum; }, 0);
     if (!(mat + work)) return null;
-    return { calcId: "doors", title: "Двери и проёмы", meta: n + " " + plural(n, "проём", "проёма", "проёмов") + (goodsOn() && m ? " · " + m.name : ""), total: mat + work, mat: mat, work: work, lines: lines, works: works, client: S.obj.client || "", n: n };
+    return { calcId: "doors", title: "Двери и проёмы", meta: n + " " + plural(n, "проём", "проёма", "проёмов") + (goodsOn() && m.n ? " · " + m.name : ""), total: mat + work, mat: mat, work: work, lines: lines, works: works, client: S.obj.client || "", n: n };
   }
   function hubPost(nav) {
     if (!hubReady) return;
@@ -497,7 +477,9 @@
       if (d.rcHubCmd === "offer") { try { window.parent.postMessage({ rcHub: 1, type: "offer", href: offerHref("kp") }, "*"); } catch (e) {} return; }
       if (d.rcHubCmd === "theme") { document.documentElement.setAttribute("data-theme", d.theme); return; }
       if (d.rcHubCmd !== "open") return;
-      if (d.state && d.state.ops && d.state.ops.length) { try { Object.assign(S, JSON.parse(JSON.stringify(d.state))); S.ops.forEach(function (o) { if (o.id > uid) uid = o.id; }); } catch (err) {} }
+      if (d.state && d.state.ops && d.state.ops.length) { try { Object.assign(S, JSON.parse(JSON.stringify(d.state))); S.ops.forEach(function (o) { if (o.id > uid) uid = o.id; if (o.door === undefined) o.door = null; }); } catch (err) {} }
+      /* Дверь из каталога кабинета: расчёт открывается на шаге «Двери», если проёмы уже измерены. */
+      if (d.door && DC.byId(d.door)) { S.pre = d.door; S.pk = null; S.flash = null; if (S.mode === "svc") S.mode = "both"; S.step = S.ops.some(function (o) { return o.w && o.h; }) ? 3 : 1; }
       hubReady = true; document.documentElement.setAttribute("data-hub-ready", "1"); render(false);
     });
     document.addEventListener("input", function () { setTimeout(function () { hubPost(false); }, 0); });
@@ -537,9 +519,9 @@
   document.addEventListener("click", function (e) {
     var snd = e.target.closest("[data-send]");
     if (snd) {
-      var res = calc(), tt = totals(res), m = curModel(), d = new Date();
+      var res = calc(), tt = totals(res), m = DC.summary(), d = new Date();
       var when = "сегодня, " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
-      var sent = { model: m ? m.name : "Модель не выбрана", total: grand(res), disc: tt.dp, rows: res.rows.length, when: when };
+      var sent = { model: m.n ? m.name : "Двери не выбраны", total: grand(res), disc: tt.dp, rows: res.rows.length, when: when };
       location.href = backHref(sent);
       return;
     }
@@ -547,10 +529,9 @@
     var dc = e.target.closest("[data-doc]"); if (dc) { var dk = dc.getAttribute("data-doc"); document.getElementById("docsOv").remove(); openOffer(offerHref(dk), DOCS[dk][0]); return; }
     if (e.target.closest("[data-docs-close]") || e.target.id === "docsOv") { document.getElementById("docsOv").remove(); return; }
     var of = e.target.closest("[data-offer]"); if (of) { e.preventDefault(); of.href = offerHref(); openOffer(of.href); return; }
-    var pk = e.target.closest("[data-pick]");
-    if (pk) { if (pk.disabled) return; var v = pk.getAttribute("data-pick"); if (v === "manual") { S.manual.on = true; S.modelId = null; } else { S.manual.on = false; S.modelId = v; } S.ops.forEach(function (x) { x.blade = ""; }); render(true); return; }
     var b = e.target.closest("[data-act]"); if (!b || b.disabled) return;
     var a = b.getAttribute("data-act"), v2 = b.getAttribute("data-v"), o = S.ops[S.cur];
+    if (DC.click(a, v2)) return;
     if (a === "theme") { var t = theme() === "dark" ? "light" : "dark"; document.documentElement.setAttribute("data-theme", t); mem.set("rc_theme", t); $("#thm").innerHTML = ic(t === "dark" ? "sun" : "moon"); return; }
     if (a === "menu") { var nv = $("#nav"), op = nv.classList.toggle("open"); b.setAttribute("aria-expanded", op ? "true" : "false"); return; }
     if (a === "plus") { if (S.ops.length < 20) S.ops.push(newOp()); }
@@ -564,13 +545,13 @@
       if (S.step === 2 && S.cur < S.ops.length - 1) { var nx = S.ops[S.cur + 1]; if (CTX === "lk" && !nx.inh && !nx.w && !nx.h) { nx.type = o.type; nx.kind = o.kind; nx.floor = o.floor; nx.nalF = o.nalF; nx.nalB = o.nalB; if (o.kind === "hidden" && o.type === "inter") nx.dobor = false; nx.inh = true; } S.cur++; render(false); return; }
       if (S.step === 1) S.cur = 0; go(S.step === 2 && !goodsOn() ? 4 : S.step + 1); return;
     }
-    else if (a === "addvar") { if (S.vars.length >= MAXV) return; save(); S.prevVi = S.vi; S.vi = S.vars.length; S.adding = true; S.modelId = null; S.manual = { on: false, name: "", maker: "" }; S.prices = {}; S.pricesFor = null; S.ops.forEach(function (x) { x.blade = ""; }); go(3); return; }
+    else if (a === "addvar") { if (S.vars.length >= MAXV) return; save(); S.prevVi = S.vi; S.vi = S.vars.length; S.adding = true; S.prices = {}; S.pk = null; S.flash = null; S.ops.forEach(function (x) { x.blade = ""; x.door = null; }); go(3); return; }
     else if (a === "var") { if (+v2 === S.vi) return; save(); S.vi = +v2; load(S.vars[S.vi]); render(true); return; }
     else if (a === "delvar") { if (S.vars.length < 2) return; save(); S.vars.splice(+v2, 1); if (S.vi > +v2) S.vi--; else if (S.vi === +v2) S.vi = Math.min(+v2, S.vars.length - 1); load(S.vars[S.vi]); render(true); return; }
-    else if (a === "back") { if (S.step === 1) return; if (S.step === 3 && S.adding) { S.adding = false; S.vi = S.prevVi; load(S.vars[S.vi]); go(4); return; } if (S.step === 2 && S.cur > 0) { S.cur--; render(false); return; } if (S.step === 3 || (S.step === 4 && !goodsOn())) S.cur = S.ops.length - 1; go(S.step === 4 && !goodsOn() ? 2 : S.step - 1); return; }
+    else if (a === "back") { if (S.step === 1) return; if (S.step === 3 && DC.back()) return; if (S.step === 3 && S.adding) { S.adding = false; S.vi = S.prevVi; load(S.vars[S.vi]); go(4); return; } if (S.step === 2 && S.cur > 0) { S.cur--; render(false); return; } if (S.step === 3 || (S.step === 4 && !goodsOn())) S.cur = S.ops.length - 1; go(S.step === 4 && !goodsOn() ? 2 : S.step - 1); return; }
     else if (a === "goto") { if (+v2 === 2) S.cur = 0; go(+v2); return; }
     else if (a === "goop") { S.cur = +v2; render(false); return; }
-    else if (a === "type") { o.type = v2; o.nalF = true; o.nalB = o.type !== "entry"; if (o.type === "arch") o.sill = false; if (o.type === "inter" && o.kind === "hidden") { o.nalF = false; o.nalB = false; o.dobor = false; } else if (o.dobor === false) o.dobor = null; }
+    else if (a === "type") { if ((o.type === "entry") !== (v2 === "entry")) o.door = null; o.type = v2; o.nalF = true; o.nalB = o.type !== "entry"; if (o.type === "arch") o.sill = false; if (o.type === "inter" && o.kind === "hidden") { o.nalF = false; o.nalB = false; o.dobor = false; } else if (o.dobor === false) o.dobor = null; }
     else if (a === "side") o.side = v2;
     else if (a === "del") { S.ops.splice(S.cur, 1); S.cur = Math.min(S.cur, S.ops.length - 1); }
     else if (/^(kind|rev|push|main|floor|job|photo|extraAdd|extraDel|ownAdd|ownDel|adjKind|execOpen|execWho|execKind)$/.test(a)) {
@@ -578,7 +559,7 @@
       if (how === "svc") { svcSync(true); if (a === "ownAdd") { var ni = document.querySelectorAll("#svcList .srow__name"); if (ni.length) ni[ni.length - 1].focus(); } return; }
       if (how === "exec") { $("#execBody").innerHTML = SV.execBody(); return; }
     }
-    else if (a === "dup") { S.ops.splice(S.cur + 1, 0, Object.assign({}, o, { id: ++uid, jobs: Object.assign({}, o.jobs), inh: true })); S.cur++; render(false); return; }
+    else if (a === "dup") { S.ops.splice(S.cur + 1, 0, Object.assign({}, o, { id: ++uid, jobs: Object.assign({}, o.jobs), inh: true, door: o.door ? Object.assign({}, o.door) : null })); S.cur++; render(false); return; }
     render(true);
   });
   /* Что уходит в заказ монтажника: число проёмов и суммы. Состав расчёта остаётся в калькуляторе. */
@@ -602,7 +583,7 @@
     }
     if (t.hasAttribute("data-o")) { S.obj[t.getAttribute("data-o")] = t.value; return; }
     if (t.hasAttribute("data-share")) { S.share = t.checked; refresh(); return; }
-    if (t.hasAttribute("data-m")) { S.manual[t.getAttribute("data-m")] = t.value; return; }
+    if (DC.input(t)) return;
     var k2 = t.getAttribute("data-k"); if (!k2) return;
     var sc = t.closest("[data-id]"), o = opById(sc.getAttribute("data-id"));
     o[k2] = t.type === "checkbox" ? t.checked : t.value;

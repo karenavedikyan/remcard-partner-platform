@@ -404,6 +404,7 @@ function renderModel(s, icon, m) {
         ${issues.map((code) => `<p class="notice accent">${issueText[code]}</p>`).join("")}
         ${canPlaceholder(m) ? `<div class="notice pc-ph-box" data-testid="pc-ph-box"><span><strong>${st === "placeholder" ? "Модель на сайте с заглушкой." : "Можно показать без фото."}</strong> Клиенты увидят серую заглушку «Фото скоро появится», цену и наличие. Решаете вы.</span><button type="button" class="btn ${st === "placeholder" ? "" : "primary"}" data-pc-action="${st === "placeholder" ? "phoff" : "phon"}:${m.id}" data-testid="pc-ph-toggle">${st === "placeholder" ? "Убрать с сайта" : "Показывать без фото"}</button></div>` : ""}
         ${issues.length ? "" : `<div class="row">${st === "live" ? `<button type="button" class="btn" data-pc-action="toggle:${m.id}">${icon("eye-off")} Скрыть с сайта</button><a class="btn" href="${clientHref}" target="_blank" rel="noopener" data-testid="pc-model-client-link">${icon("external-link")} Как видит клиент</a>` : `<button type="button" class="btn primary" data-pc-action="toggle:${m.id}">${icon("eye")} Показать на сайте</button>`}</div>`}
+        ${m.cat === "doors" && !sup && m.price != null ? `<div class="row"><a class="btn primary" href="../door-calc/wizard.html?ctx=lk&as=inst&door=${esc(m.id)}" data-testid="pc-model-calc">${icon("calculator")} Рассчитать с этой дверью</a></div>` : ""}
         ${m.desc ? `<p class="small">${esc(m.desc)}</p>` : ""}
       </div>
     </section>

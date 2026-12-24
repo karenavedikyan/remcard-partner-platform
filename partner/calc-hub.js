@@ -208,7 +208,8 @@ function loadFrame() {
   start(true);
 }
 const send = (m) => { try { frame.el?.contentWindow?.postMessage(m, "*"); } catch (_) { /* рамка ещё не готова */ } };
-function sendOpen() { const s = S(); send({ rcHubCmd: "open", calcId: s.cur, state: s.states[s.cur] || null }); viewport(); }
+/* Дверь, выбранная в каталоге кабинета, уходит в калькулятор дверей один раз — вместе с открытием расчёта. */
+function sendOpen() { const s = S(), door = s.cur === "doors" ? s.preDoor || "" : ""; s.preDoor = ""; send({ rcHubCmd: "open", calcId: s.cur, state: s.states[s.cur] || null, door }); viewport(); }
 function viewport() {
   if (!frame.el || !frame.el.isConnected) return;
   const r = frame.el.getBoundingClientRect(), top = Math.max(0, -r.top);
@@ -365,12 +366,13 @@ export function renderCalcHub() {
   return `<div class="ch" data-ch-root data-testid="calc-hub"></div>`;
 }
 /* Открыть раздел из другого места кабинета: calc — какой калькулятор, ctx — куда вернуть итог. */
-export function primeCalcHub(key, { calc = "", ctx = null, tab = "calc", view = "" } = {}) {
+export function primeCalcHub(key, { calc = "", ctx = null, tab = "calc", view = "", door = "" } = {}) {
   const was = cfg; cfg = { ...(cfg || {}), key: () => key }; const s = S(); cfg = was;
   s.tab = tab === "journal" ? "journal" : "calc"; s.ctx = ctx;
   if (calc) { s.cur = calc; if (calc !== "index" && !s.recent.includes(calc)) s.recent.push(calc); }
   s.view = view && VIEWS.some((v) => v[0] === view) ? view : "client";
   if (ctx && ctx.fresh && calc) { delete s.states[calc]; delete s.sums[calc]; delete s.drafts[calc]; }
+  s.preDoor = calc === "doors" ? door : "";
 }
 /* Старые входы «Расчёт» в заказах и проектах ведут сюда же: тот же калькулятор, итог возвращается туда, откуда открыли. */
 const DIR_CALC = { tiles: "tile", wallpaper: "wallpaper" };
@@ -380,7 +382,7 @@ function legacyLink(a) {
   const calc = m[1] === "wizard" ? "doors" : DIR_CALC[q.get("dir")]; if (!calc) return null;
   const client = q.get("client") || "", host = q.get("from") === "routes" ? "routes" : "";
   const ctx = q.get("prj") ? { kind: "stage", stage: q.get("prj"), name: "", client } : q.get("order") ? { kind: "order", id: q.get("order"), client, host } : q.get("quote") === "1" ? { kind: "quote", client } : client ? { kind: "order", id: "", client, host } : null;
-  return { calc, ctx };
+  return { calc, ctx, door: m[1] === "wizard" ? q.get("door") || "" : "" };
 }
 
 let bound = false;
@@ -432,7 +434,7 @@ export function hydrateCalcHub(config) {
       const nav = e.target.closest?.('[data-action="nav:calc"]');
       if (nav) { const s = S(); s.tab = "calc"; s.ctx = null; s.view = "client"; if (s.pinned[0]) s.cur = s.pinned[0]; return; }
       const a = e.target.closest?.("a[href]"), old = a && !a.closest("[data-ch-root]") ? legacyLink(a) : null;
-      if (old) { e.preventDefault(); e.stopPropagation(); cfg.closeDialog?.(); primeCalcHub(cfg.key(), { calc: old.calc, ctx: old.ctx ? { ...old.ctx, fresh: !old.ctx.id && old.ctx.kind !== "stage" } : null }); return cfg.go(); }
+      if (old) { e.preventDefault(); e.stopPropagation(); cfg.closeDialog?.(); primeCalcHub(cfg.key(), { calc: old.calc, ctx: old.ctx ? { ...old.ctx, fresh: !old.ctx.id && old.ctx.kind !== "stage" } : null, door: old.door }); return cfg.go(); }
       const el = e.target.closest?.("[data-ch-action]"); if (!el || el.disabled) return;
       const s = S(), [act, arg] = el.dataset.chAction.split(/:(.*)/), sum = sumOf(s), embed = !!el.closest("[data-ch-embed]");
       /* Лента расчётов вне раздела: отбор перерисовывает страницу, расчёт открывается в разделе «Калькулятор». */

@@ -105,13 +105,14 @@
     const sizes = p.sizes?.length ? p.sizes : [''];
     const height = parseInt(p.specs?.Высота, 10) || 2000;
     const out = [];
+    /* sizePrice — цена позиции 1С для отдельного размера, если она отличается от цены модели. */
     colors.forEach((color) => sizes.forEach((size, index) => {
       const tail = !size ? '' : isEntry(p) ? ` ${size.replace('×', '*')}` : ` ${height}*${size}`;
       const key = `${p.id}|${color}|${size}`;
       const h = hash(key);
       const stock = p.avail === 'order' ? null : p.avail === 'soon' ? 0 : 2 + (h % 23);
       out.push({
-        key, name1c: `${p.name} ${color}${tail}`.replace(/\s+/g, ' ').trim(), size, color, price: p.price, stock,
+        key, name1c: `${p.name} ${color}${tail}`.replace(/\s+/g, ' ').trim(), size, color, price: p.price != null && p.sizePrice && p.sizePrice[size] != null ? p.sizePrice[size] : p.price, stock,
         guid: h.toString(16).padStart(8, '0'), art: `ТД-${String(100000 + (h % 900000))}`,
         state: stock == null ? 'unknown' : stock > 0 ? 'in' : 'zero', props: skuProps(p, color, size, index),
       });
