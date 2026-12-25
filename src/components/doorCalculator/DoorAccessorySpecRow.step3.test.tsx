@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DoorAccessoryPriceField } from "./DoorAccessorySpecRow";
 
@@ -9,12 +9,12 @@ const hinges = [
 ];
 
 describe("DoorAccessoryPriceField — шаг 3", () => {
-  it("тап по названию не выбирает первый вариант из каталога", async () => {
+  it("тап по названию не выбирает вариант из каталога", async () => {
     const user = userEvent.setup();
     const onPriceChange = vi.fn();
     const onPick = vi.fn();
 
-    const { rerender } = render(
+    const { container, rerender } = render(
       <DoorAccessoryPriceField
         pk="hinge"
         label="Петля"
@@ -26,8 +26,8 @@ describe("DoorAccessoryPriceField — шаг 3", () => {
       />,
     );
 
-    await user.click(screen.getByText("Выбрать"));
-    await user.click(screen.getByRole("option", { name: /врезная TD100/ }));
+    const select = screen.getByLabelText("Выбрать позицию из каталога");
+    await user.selectOptions(select, "hinge\u001fПетля врезная TD100");
     expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ price: 210 }));
 
     rerender(
@@ -43,9 +43,9 @@ describe("DoorAccessoryPriceField — шаг 3", () => {
       />,
     );
 
-    const title = document.querySelector(".accrow__title > span");
-    expect(title).toBeTruthy();
-    await user.click(title!);
+    const pickName = container.querySelector(".srow__pick-name");
+    expect(pickName?.textContent).toMatch(/врезная TD100/);
+    await user.click(pickName!);
     expect(onPick).toHaveBeenCalledTimes(1);
   });
 });

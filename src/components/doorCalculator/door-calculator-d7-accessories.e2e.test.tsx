@@ -12,6 +12,7 @@ import { chromium, type Browser } from "playwright";
 import { createElement, type ReactNode } from "react";
 import type { DoorAccessoryCatalogItem, DoorCatalogModel } from "@/lib/doorCalculator";
 import { newOpening } from "@/lib/doorCalculator/calc";
+import { buildOfferPayload } from "@/lib/doorCalculator/offer";
 import {
   clearDoorWizardSession,
   writeDoorWizardSession,
@@ -166,10 +167,33 @@ describe("door calculator D-7 accessories (Playwright)", () => {
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await page.goto(`file://${file}`);
 
-        const nalInput = page.locator('[data-rk="nal"] input[data-pr="nal"]');
+        const nalRow = page.locator('[data-rk="nal"]');
+        const nalKind = await nalRow.locator(".srow__n b").innerText();
+        expect(nalKind).toBe("Наличник");
+
+        const nalInput = nalRow.locator('input[data-pr="nal"]');
         expect(await nalInput.inputValue()).toBe("580");
-        const replaceLabel = await page.locator('[data-rk="nal"] summary').innerText();
+
+        const replaceLabel = await nalRow.locator(".srow__pick-act").innerText();
         expect(replaceLabel).toMatch(/Заменить/);
+
+        const pickLine = nalRow.locator(".srow__pick");
+        const rowBox = await nalRow.boundingBox();
+        const pickBox = await pickLine.boundingBox();
+        expect(rowBox && pickBox).toBeTruthy();
+        if (rowBox && pickBox) {
+          expect(Math.abs(pickBox.width - rowBox.width)).toBeLessThan(2);
+        }
+
+        const scrollWide = await page.evaluate(() => {
+          const el = document.documentElement;
+          return el.scrollWidth > el.clientWidth + 1;
+        });
+        expect(scrollWide).toBe(false);
+
+        const pickName = await nalRow.locator(".srow__pick-name").innerText();
+        expect(pickName.length).toBeGreaterThan(0);
+        expect(pickName).not.toBe("Наличник");
 
         const boxWarn = await page.locator('[data-rk="box"] .pill--warn').innerText();
         expect(boxWarn).toMatch(/нет цены/);
@@ -185,13 +209,33 @@ describe("door calculator D-7 accessories (Playwright)", () => {
   it("vitest: цена наличника из каталога и замена в DOM", async () => {
     const user = userEvent.setup();
     await mountStep4Html();
-    const nalInput = screen.getByDisplayValue("580");
+    const nalRow = document.querySelector('[data-rk="nal"]') as HTMLElement;
+    expect(within(nalRow).getByText("Наличник")).toBeTruthy();
+    const nalInput = within(nalRow).getByDisplayValue("580");
     expect(nalInput).toBeTruthy();
-    const nalRow = document.querySelector('[data-rk="nal"]')!;
-    const replace = within(nalRow as HTMLElement).getByText("Заменить");
-    await user.click(replace);
-    await user.click(screen.getByRole("option", { name: /люкс/ }));
-    expect((screen.getByLabelText(/Цена за штуку:.*люкс/i) as HTMLInputElement).value).toBe("810");
+    const select = within(nalRow).getByLabelText("Заменить позицию из каталога");
+    await user.selectOptions(
+      select,
+      "nal\u001fНаличник телескопический Снежно-белый ЭВО ПЭТ люкс",
+    );
+    expect((screen.getByLabelText(/Цена за штуку: Наличник/) as HTMLInputElement).value).toBe(
+      "810",
+    );
+    expect(nalRow.querySelector(".srow__pick-name")?.textContent).toMatch(/люкс/);
+
+    const offer = buildOfferPayload(
+      [{ ...newOpening(1), w: "900", h: "2050", depth: "120" }],
+      model,
+      { nal: 810 },
+      "",
+      true,
+      { client: "", phone: "", address: "" },
+      { nal: "Наличник телескопический Снежно-белый ЭВО ПЭТ люкс" },
+    );
+    const nalRowOffer = offer.rows.find((r) => r[0].includes("люкс"));
+    expect(nalRowOffer?.[0]).toMatch(/люкс/);
+    expect(nalRowOffer?.[2]).toBe(810);
+
     const boxRow = document.querySelector('[data-rk="box"]')!;
     expect(within(boxRow as HTMLElement).getByText("нет цены")).toBeTruthy();
   });

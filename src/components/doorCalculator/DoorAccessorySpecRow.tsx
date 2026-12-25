@@ -1,8 +1,78 @@
 'use client';
 
-import { itemsForPriceKey, priceOfRow } from '@/lib/doorCalculator';
+import { useId } from 'react';
+import { itemsForPriceKey, priceOfRow, PRICE_LABELS } from '@/lib/doorCalculator';
 import type { CalcRow, DoorPrices, PriceKey } from '@/lib/doorCalculator';
 import type { DoorAccessoryCatalogItem } from '@/lib/doorCalculator/door-accessories';
+
+const KIND_LABEL: Record<PriceKey | 'blade', string> = Object.fromEntries(PRICE_LABELS) as Record<
+  PriceKey | 'blade',
+  string
+>;
+
+function optionValue(item: DoorAccessoryCatalogItem): string {
+  return `${item.kind}\u001f${item.name}`;
+}
+
+type PickLineProps = {
+  pk: PriceKey;
+  pickName?: string;
+  items: DoorAccessoryCatalogItem[];
+  onPick: (item: DoorAccessoryCatalogItem) => void;
+  formatRub: (n: number) => string;
+};
+
+export function AccessoryCatalogPickLine({
+  pk,
+  pickName,
+  items,
+  onPick,
+  formatRub,
+}: PickLineProps) {
+  const selectId = useId();
+  const catalogItems = itemsForPriceKey(pk, items);
+
+  if (!catalogItems.length) {
+    return (
+      <div className="srow__pick srow__pick--hint">Нет в каталоге, впишите цену</div>
+    );
+  }
+
+  const hasPick = Boolean(pickName);
+
+  return (
+    <div className="srow__pick">
+      <span className="srow__pick-name">{hasPick ? pickName : 'Позиция не выбрана'}</span>
+      <label className="srow__pick-act" htmlFor={selectId}>
+        {hasPick ? 'Заменить' : 'Выбрать'}
+        <select
+          id={selectId}
+          className="srow__pick-sel"
+          defaultValue=""
+          aria-label={
+            hasPick ? 'Заменить позицию из каталога' : 'Выбрать позицию из каталога'
+          }
+          onChange={(e) => {
+            const v = e.target.value;
+            if (!v) return;
+            const item = catalogItems.find((it) => optionValue(it) === v);
+            if (item) onPick(item);
+            e.target.value = '';
+          }}
+        >
+          <option value="" disabled>
+            …
+          </option>
+          {catalogItems.map((it) => (
+            <option key={optionValue(it)} value={optionValue(it)}>
+              {`${formatRub(it.price)} · ${it.name}`}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+}
 
 type RowProps = {
   row: CalcRow;
@@ -23,6 +93,7 @@ export function DoorSpecRow({
   onPick,
   formatRub,
 }: RowProps) {
+  const kindLabel = KIND_LABEL[row.pk] ?? row.name;
   const p = priceOfRow(prices, row.pk);
   const sum =
     p == null ? (
@@ -34,14 +105,7 @@ export function DoorSpecRow({
   return (
     <div className="srow" data-rk={row.k}>
       <div className="srow__n">
-        <AccessoryTitle
-          pk={row.pk}
-          pickName={pickName}
-          fallbackLabel={row.name}
-          items={items}
-          onPick={onPick}
-          formatRub={formatRub}
-        />
+        <b>{kindLabel}</b>
         <small>{row.q} шт</small>
       </div>
       <span className="unit">
@@ -51,12 +115,21 @@ export function DoorSpecRow({
           inputMode="numeric"
           value={prices[row.pk] ?? ''}
           placeholder="цена"
-          aria-label={`Цена за штуку: ${pickName || row.name}`}
+          aria-label={`Цена за штуку: ${kindLabel}`}
           onChange={(e) => onPriceChange(e.target.value === '' ? '' : +e.target.value)}
         />
         <i>₽</i>
       </span>
       <div className="srow__s">{sum}</div>
+      {row.pk !== 'blade' ? (
+        <AccessoryCatalogPickLine
+          pk={row.pk}
+          pickName={pickName}
+          items={items}
+          onPick={onPick}
+          formatRub={formatRub}
+        />
+      ) : null}
     </div>
   );
 }
@@ -80,101 +153,27 @@ export function DoorAccessoryPriceField({
   onPick: (item: DoorAccessoryCatalogItem) => void;
   formatRub: (n: number) => string;
 }) {
-  const title = pickName || label;
   return (
-    <div className="f accrow">
-      <AccessoryTitle
-        pk={pk}
-        pickName={pickName}
-        fallbackLabel={label}
-        items={items}
-        onPick={onPick}
-        formatRub={formatRub}
-      />
+    <div className="f accrow accrow--prg">
+      <span className="accrow__kind">{label}</span>
       <span className="unit">
         <input
           type="number"
           inputMode="numeric"
           value={price ?? ''}
           placeholder="не задана"
-          aria-label={`Цена за штуку: ${title}`}
+          aria-label={`Цена за штуку: ${label}`}
           onChange={(e) => onPriceChange(e.target.value === '' ? '' : +e.target.value)}
         />
         <i>₽</i>
       </span>
+      <AccessoryCatalogPickLine
+        pk={pk}
+        pickName={pickName}
+        items={items}
+        onPick={onPick}
+        formatRub={formatRub}
+      />
     </div>
-  );
-}
-
-function AccessoryTitle({
-  pk,
-  pickName,
-  fallbackLabel,
-  items,
-  onPick,
-  formatRub,
-}: {
-  pk: PriceKey;
-  pickName?: string;
-  fallbackLabel: string;
-  items: DoorAccessoryCatalogItem[];
-  onPick: (item: DoorAccessoryCatalogItem) => void;
-  formatRub: (n: number) => string;
-}) {
-  const catalogItems = pk === 'blade' ? [] : itemsForPriceKey(pk, items);
-  const hasPick = Boolean(pickName);
-  const title = hasPick ? pickName! : fallbackLabel;
-  const emptyCatalog = pk !== 'blade' && catalogItems.length === 0;
-
-  return (
-    <span className="accrow__title">
-      <span>{title}</span>
-      {pk !== 'blade' && catalogItems.length > 0 ? (
-        <AccessoryPicker
-          items={catalogItems}
-          hasPick={hasPick}
-          formatRub={formatRub}
-          onPick={onPick}
-        />
-      ) : null}
-      {emptyCatalog ? <small className="accrow__hint">Нет в каталоге, впишите цену</small> : null}
-    </span>
-  );
-}
-
-function AccessoryPicker({
-  items,
-  hasPick,
-  formatRub,
-  onPick,
-}: {
-  items: DoorAccessoryCatalogItem[];
-  hasPick: boolean;
-  formatRub: (n: number) => string;
-  onPick: (item: DoorAccessoryCatalogItem) => void;
-}) {
-  return (
-    <details className="accrow__pick">
-      <summary className="btn btn--text btn--sm">{hasPick ? 'Заменить' : 'Выбрать'}</summary>
-      <ul className="accrow__list" role="listbox">
-        {items.map((it) => (
-          <li key={`${it.kind}:${it.name}`}>
-            <button
-              type="button"
-              className="accrow__opt"
-              role="option"
-              onClick={(e) => {
-                onPick(it);
-                const d = e.currentTarget.closest('details') as HTMLDetailsElement | null;
-                if (d) d.open = false;
-              }}
-            >
-              <span>{it.name}</span>
-              <b>{formatRub(it.price)}</b>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </details>
   );
 }
