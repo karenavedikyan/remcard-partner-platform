@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { decodeOfferPayload } from '@/lib/doorCalculator/offer';
 import type { OfferPayload } from '@/lib/doorCalculator/types';
 import type { DoorOfferPartnerFields } from '@/lib/door-calculator/partner-offer';
+import { bindDoorOfferBrowserPrint } from '@/lib/door-calculator/offer-print';
 import './door-offer.css';
 
 const SITE_PARTNER = {
@@ -43,6 +44,12 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
     const h = typeof window !== 'undefined' ? window.location.hash.slice(1) : '';
     if (h) setData(decodeOfferPayload(h));
   }, []);
+
+  useEffect(() => {
+    if (context !== 'lk' || !data) return;
+    const host = document.querySelector('[data-testid="door-offer-page"]');
+    return bindDoorOfferBrowserPrint(host instanceof HTMLElement ? host : null);
+  }, [context, data]);
 
   const totals = useMemo(() => {
     if (!data) return null;

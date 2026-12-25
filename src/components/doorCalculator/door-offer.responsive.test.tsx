@@ -24,6 +24,12 @@ describe('DoorOfferPage — мобильная вёрстка и шапка', ()
       /@media\(max-width:480px\)[\s\S]*\.door-offer \.openings-cards\{display:flex/
     );
     expect(css).toMatch(/@media print[\s\S]*\.door-offer \.openings-cards\{display:none!important\}/);
+    expect(css).toContain(
+      'html.door-offer-printing body>*:not(#door-offer-print){display:none!important}',
+    );
+    expect(css).toContain(
+      '.door-offer .openings-table th,.door-offer .openings-table td{word-break:normal;overflow-wrap:normal;hyphens:none}',
+    );
     expect(css).toContain('.door-offer .rcb{');
     expect(css).toContain('.door-offer .rcb__t small');
   });
