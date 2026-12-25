@@ -165,8 +165,8 @@
 .door-wizard .rowbtns{display:flex;gap:8px;flex-wrap:wrap}
 
 
-.door-wizard .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px;margin-top:26px}
-.door-wizard .mcard{position:relative;text-align:left;display:flex;flex-direction:column;gap:3px;padding:12px 12px 14px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--surface);transition:border-color .15s,box-shadow .15s,transform .15s}
+.door-wizard .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px;margin-top:26px;min-width:0}
+.door-wizard .mcard{position:relative;text-align:left;display:flex;flex-direction:column;gap:3px;min-width:0;padding:12px 12px 14px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--surface);transition:border-color .15s,box-shadow .15s,transform .15s}
 .door-wizard .mcard:hover{border-color:var(--ink);transform:translateY(-2px)}
 .door-wizard .mcard.is-on{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
 .door-wizard .mcard__pic{display:grid;place-items:center;background:var(--offset);border-radius:var(--r-md);height:128px;margin-bottom:8px;position:relative;overflow:hidden}
@@ -176,7 +176,7 @@
 .door-wizard .flash{display:flex;align-items:flex-start;gap:10px;margin-top:18px;padding:12px 14px;border-radius:var(--r-md);background:var(--green-soft);color:var(--green);font-size:.875rem;font-weight:700;flex-wrap:wrap}
 .door-wizard .flash>span{flex:1 1 12rem;min-width:0}
 .door-wizard .flash--warn{background:var(--amber-soft);color:var(--amber)}
-.door-wizard .mcard b{font-size:.9375rem;font-weight:800;line-height:1.25}
+.door-wizard .mcard b{font-size:.9375rem;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
 .door-wizard .mcard small{font-size:.78rem;color:var(--muted)}
 .door-wizard .mcard__p{font-weight:800;font-size:.9375rem;margin-top:4px}
 .door-wizard .mcard--own{border-style:dashed}.door-wizard .mcard--own .mcard__pic{background:none;border:1px dashed var(--line)}
@@ -320,7 +320,7 @@
  .door-wizard .count{padding:16px;margin-top:26px}.door-wizard .count__b{width:56px;height:56px}
  .door-wizard .s2__scene{margin:0 -16px;width:auto;max-width:none}
  .door-wizard .stagebox{border-radius:0;border-left:0;border-right:0}
- .door-wizard .mgrid{grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+ .door-wizard .mgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:20px}
  .door-wizard .mcard__pic{height:108px}.door-wizard .mdoor{height:88px}
  .door-wizard .card{padding:16px;border-radius:var(--r-lg)}
  .door-wizard .g2{grid-template-columns:1fr}

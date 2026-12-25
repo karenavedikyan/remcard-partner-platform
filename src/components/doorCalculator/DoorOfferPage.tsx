@@ -59,7 +59,7 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
 
   if (!data || !totals) {
     return (
-      <OfferShell>
+      <OfferShell context={context}>
         <p>Загрузка предложения… Откройте страницу из калькулятора дверей.</p>
         <Link href={calculatorHref}>К калькулятору</Link>
       </OfferShell>
@@ -70,7 +70,7 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
   const o = data.obj;
 
   return (
-    <OfferShell>
+    <OfferShell context={context}>
       <div className="screen">
         <div className="screen__bar">
           <Link href={calculatorHref} className="back">
@@ -335,9 +335,12 @@ function emptyPartner(): DoorOfferPartnerFields {
   };
 }
 
-function OfferShell({ children }: { children: ReactNode }) {
+function OfferShell({ children, context = 'lk' }: { children: ReactNode; context?: 'site' | 'lk' }) {
   return (
-    <div className="door-offer" data-testid="door-offer-page">
+    <div
+      className={context === 'lk' ? 'door-offer ctx-lk' : 'door-offer'}
+      data-testid="door-offer-page"
+    >
       {children}
     </div>
   );

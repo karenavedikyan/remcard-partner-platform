@@ -21,6 +21,7 @@ import {
   writeDoorWizardSession,
   type DoorWizardSessionPayload,
 } from '@/lib/doorCalculator/wizardSession';
+import { filterDoorCatalogForOpenings } from '@/lib/doorCalculator/partner-door-models';
 
 let uid = 0;
 
@@ -32,7 +33,7 @@ function bumpUidFromOpenings(ops: DoorOpening[]) {
 
 export type WizardObj = { client: string; phone: string; address: string };
 
-type DoorWizardOptions = { persist?: boolean };
+type DoorWizardOptions = { persist?: boolean; catalogSettled?: boolean };
 
 function initialFromSession(): DoorWizardSessionPayload | null {
   if (typeof window === 'undefined') return null;
@@ -86,6 +87,37 @@ export function useDoorWizard(catalog: DoorCatalogModel[], options?: DoorWizardO
     setPricesFor(key);
     setPrices(initPricesFromModel(curModel));
   }, [curModel, pricesFor, manual.on, modelId]);
+
+  const catalogSettled = options?.catalogSettled ?? true;
+
+  useEffect(() => {
+    if (!catalogSettled) return;
+
+    const allowedIds = new Set(
+      filterDoorCatalogForOpenings(catalog, openings).map((m) => m.id),
+    );
+    const catalogHas = (id: string) => catalog.some((m) => m.id === id);
+
+    if (modelId && !manual.on && catalogHas(modelId) && !allowedIds.has(modelId)) {
+      setModelId(null);
+      setPrices({});
+      setPricesFor(null);
+    }
+
+    setVariants((prev) => {
+      const keepVariant = (v: ModelVariantSnapshot) => {
+        if (v.manual.on) return true;
+        if (!v.modelId) return false;
+        if (!catalogHas(v.modelId)) return true;
+        return allowedIds.has(v.modelId);
+      };
+      const next = prev.filter(keepVariant);
+      if (next.length !== prev.length) {
+        setVi((i) => (next.length ? Math.min(i, next.length - 1) : 0));
+      }
+      return next.length === prev.length ? prev : next;
+    });
+  }, [catalog, openings, catalogSettled, modelId, manual.on]);
 
   useEffect(() => {
     if (!options?.persist) return;
