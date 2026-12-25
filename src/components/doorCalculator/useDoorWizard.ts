@@ -118,9 +118,11 @@ export function useDoorWizard(
   const catalogSettled = options?.catalogSettled ?? true;
   const accessoriesSettled = options?.accessoriesSettled ?? true;
 
+  const doorsAndInstallGoods = calcMode === 'doors_and_install';
+
   const calcResult = useMemo(
-    () => calcDoors(openings, curModel, share),
-    [openings, curModel, share],
+    () => calcDoors(openings, curModel, share, doorsAndInstallGoods),
+    [openings, curModel, share, doorsAndInstallGoods],
   );
 
   const calcRowSig = useMemo(
@@ -315,8 +317,16 @@ export function useDoorWizard(
   const compareRows = useMemo(() => {
     if (variants.length < 2) return [];
     const filled = variants.map((v, i) => (i === vi ? snap() : v));
-    return compareVariants(openings, filled, catalog, disc, share, accessories);
-  }, [variants, openings, catalog, disc, share, accessories, vi, snap]);
+    return compareVariants(
+      openings,
+      filled,
+      catalog,
+      disc,
+      share,
+      accessories,
+      doorsAndInstallGoods,
+    );
+  }, [variants, openings, catalog, disc, share, accessories, vi, snap, doorsAndInstallGoods]);
 
   const offerHref = useMemo(() => {
     const payload = buildOfferPayload(
@@ -327,9 +337,10 @@ export function useDoorWizard(
       share,
       obj,
       accessoryPicks,
+      doorsAndInstallGoods,
     );
     return `/doors-calculator/offer#${encodeOfferPayload(payload)}`;
-  }, [openings, curModel, prices, disc, share, obj, accessoryPicks]);
+  }, [openings, curModel, prices, disc, share, obj, accessoryPicks, doorsAndInstallGoods]);
 
   const setPriceKey = useCallback((pk: PriceKey, value: number | '') => {
     if (pk !== 'blade') {

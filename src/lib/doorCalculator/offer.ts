@@ -16,8 +16,9 @@ export function buildOfferPayload(
   shareDobor: boolean,
   obj: { client: string; phone: string; address: string },
   accessoryPicks: DoorAccessoryPicks = {},
+  doorsAndInstallGoods = false,
 ): OfferPayload {
-  const res = calcDoors(openings, model, shareDobor);
+  const res = calcDoors(openings, model, shareDobor, doorsAndInstallGoods);
   const displayRows = applyAccessoryRowNames(res.rows, accessoryPicks);
   const t = totals(displayRows, prices, discount);
   const typeLabel = (type: DoorOpening['type']) =>
