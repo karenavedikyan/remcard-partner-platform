@@ -240,7 +240,7 @@
 .door-wizard .srow__pick--stack{flex-direction:column;align-items:stretch;gap:4px;margin-top:2px}
 .door-wizard .srow__pick--stack .srow__pick-name{flex:none;width:100%;overflow-wrap:break-word;word-break:normal}
 .door-wizard .srow__pick--stack .srow__pick-act{align-self:flex-start}
-.door-wizard .accrow--prg{display:grid;gap:6px;align-items:stretch;min-width:0}
+.door-wizard .accrow--prg{display:grid;gap:6px;align-items:stretch;align-content:start;min-width:0}
 .door-wizard .accrow__kind{font-size:.8125rem;font-weight:700;color:var(--muted)}
 .door-wizard .chk{display:flex;align-items:center;gap:10px;font-weight:700;font-size:.875rem;border-top:1px solid var(--line);padding-top:14px;margin-top:4px;cursor:pointer}
 .door-wizard .chk input{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--primary);flex:none}
