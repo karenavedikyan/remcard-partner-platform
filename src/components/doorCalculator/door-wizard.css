@@ -334,7 +334,7 @@
  .door-wizard .mcard__pic{height:108px}.door-wizard .mdoor{height:88px}
  .door-wizard .card{padding:16px;border-radius:var(--r-lg)}
  .door-wizard .g2{grid-template-columns:1fr}
- .door-wizard .prg{grid-template-columns:repeat(2,minmax(150px,1fr))}
+ .door-wizard .prg{grid-template-columns:repeat(2,minmax(0,1fr))}
  .door-wizard .shead,.door-wizard .srow{grid-template-columns:minmax(0,1fr) 98px 84px;gap:8px}
  .door-wizard .srow__s,.door-wizard .srow__n b{font-size:.875rem}
  .door-wizard .bar{padding:10px 16px calc(10px + env(safe-area-inset-bottom))}

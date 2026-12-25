@@ -165,6 +165,13 @@ describe("door calculator step 3 prices layout (Playwright)", () => {
       });
       expect(actBelow).toBe(true);
 
+      const sticksOut = await page.evaluate(() => {
+        const grid = document.querySelector(".prg")!;
+        const right = grid.getBoundingClientRect().right;
+        return Array.from(grid.children).some((c) => c.getBoundingClientRect().right > right + 1);
+      });
+      expect(sticksOut).toBe(false);
+
       const scrollWide = await page.evaluate(() => {
         const el = document.documentElement;
         return el.scrollWidth > el.clientWidth + 1;
