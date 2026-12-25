@@ -26,17 +26,29 @@ window.RCDoorCat = function (env) {
   function sku(d, color, size) { return d.item.skus.filter(function (k) { return k.color === color && k.size === String(size); })[0] || null; }
   function minPrice(d, color) { var ps = d.item.skus.filter(function (k) { return !color || k.color === color; }).map(function (k) { return k.price; }).filter(function (v) { return v != null; }); return ps.length ? Math.min.apply(null, ps) : null; }
 
-  /* Погонаж к двери и фурнитура. В продукте это позиции каталога продавца, подобранные по типу погонажа, покрытию и цвету двери;
-     здесь цены демонстрационные. Фурнитура — позиции того же каталога (петля, ручка, замок). */
-  var TRIM = { "Обычный погонаж": { box: 1090, nal: 490, d100: 890, d150: 1190, d200: 1490, planka: 390 }, "Телескопический погонаж": { box: 1590, nal: 640, d100: 1150, d150: 1490, d200: 1890, planka: 450 } };
-  var COAT = { "Эмаль": 1.6, "ПЭТ": 1.15 };
-  var ENTRY_TRIM = { nal: 690, d100: 1290, d150: 1590, d200: 1990, planka: 450 };
+  /* Комплектующие берутся из каталога продавца. Погонаж подставляется по цвету и покрытию двери (из подходящих самый дешёвый),
+     фурнитура — позиция магазина по умолчанию. Любую можно заменить в расчёте; нет позиции в каталоге — цену вписывают вручную. */
+  var TC = window.RCTrimCat || {};
+  var TRIM_CODES = ["box", "nal", "d100", "d150", "d200", "planka"];
   var TRIM_NAME = { box: "Коробка", nal: "Наличник", d100: "Добор 100 мм", d150: "Добор 150 мм", d200: "Добор 200 мм", planka: "Стыковочная планка" };
-  function catPrice(id) { var p = (C ? C.products : []).filter(function (x) { return x.id === id; })[0]; return p ? p.price : null; }
   var HW = {
-    hinge: { t: "Петля врезная TD100-4S", cat: catPrice("p020") }, handle: { t: "Ручка FLAT TDAL 301-01", cat: catPrice("p037") }, lock: { t: "Замок под цилиндр TDLB 5085-M", cat: catPrice("p054") },
-    zav: { t: "Завёртка", cat: 450 }, sill: { t: "Порог", cat: 1900 }, slide: { t: "Механизм купе", cat: 6900 }
+    hinge: { t: "Петля", def: /^Петля универсальная|^Петля врезная/ }, handle: { t: "Ручка", def: /^Ручка дверная/ }, lock: { t: "Замок", def: /под цилиндр/ },
+    zav: { t: "Завёртка", def: /^Зав/ }, sill: { t: "Порог", def: /^Порог/ }, slide: { t: "Механизм купе" }
   };
+  /* Подходит ли позиция погонажа двери: тот же цвет в названии и то же покрытие. */
+  function sameLook(name, color, coat) {
+    var n = low(name).replace(/ё/g, "е"), c = low(color).replace(/ё/g, "е");
+    var stem = /бел/.test(c) ? /(^|[\s-])бел(ый|ая|ое)([\s,]|$)/ : /сер/.test(c) ? /(^|\s)сер(ый|ая)(\s|$)/ : null;
+    if (!stem || !stem.test(n)) return false;
+    if (coat === "ПЭТ") return /пэт/.test(n);
+    if (coat === "Эмаль") return /эмал/.test(n);
+    return false;
+  }
+  function posOf(code, rowKey, def) {
+    var list = TC[code] || [], want = (S.pick || {})[rowKey];
+    var i = want == null ? def(list) : list.map(function (x) { return x[0]; }).indexOf(want);
+    return { list: list, pos: i >= 0 ? list[i] || null : null };
+  }
 
   /* ---------- дверь проёма ---------- */
   function M() { return S.main || (S.main = { inter: null, entry: null }); }
@@ -66,16 +78,29 @@ window.RCDoorCat = function (env) {
   }
   /* Группа погонажа: у дверей одного покрытия, цвета и типа погонажа коробка, добор и наличник общие. */
   function trimOfDoor(dr) {
-    if (!dr) return { k: "none", sub: "", pr: null };
-    if (dr.manual) return { k: "man:" + encodeURIComponent(dr.name), sub: dr.name, pr: null };
-    if (dr.d.entry) return { k: "entry:" + dr.color, sub: dr.color + " · для входной двери", pr: ENTRY_TRIM };
-    var base = TRIM[dr.d.trim] || TRIM["Обычный погонаж"], kf = COAT[dr.d.coat] || 1, pr = {};
-    Object.keys(base).forEach(function (k) { pr[k] = Math.round(base[k] * kf / 10) * 10; });
-    return { k: [dr.d.trim, dr.d.coat, dr.color].join(":"), sub: dr.color + " · " + low(dr.d.trim) + (dr.d.coat ? ", " + dr.d.coat : ""), pr: pr };
+    if (!dr) return { k: "none", sub: "" };
+    if (dr.manual) return { k: "man:" + encodeURIComponent(dr.name), sub: dr.name };
+    if (dr.d.entry) return { k: "entry:" + dr.color, sub: dr.color + " · для входной двери", codes: TRIM_CODES.slice(1), color: dr.color, coat: "" };
+    return { k: [dr.d.trim, dr.d.coat, dr.color].join(":"), sub: dr.color + " · " + low(dr.d.trim) + (dr.d.coat ? ", " + dr.d.coat : ""), codes: TRIM_CODES, color: dr.color, coat: dr.d.coat };
   }
   function trimOf(o) { return trimOfDoor(doorOf(o)); }
-  function trimRow(o, code) { var tg = trimOf(o); return { k: code + "|" + tg.k, tg: tg.k, t: TRIM_NAME[code], s: tg.sub, cat: tg.pr ? tg.pr[code] : null }; }
-  function hwRow(code) { return { k: code, t: HW[code].t, s: "", cat: HW[code].cat }; }
+  function row(k, code, title, sub, def) {
+    var r = posOf(code, k, def);
+    return { k: k, t: title, s: sub, cat: r.pos ? r.pos[1] : null, pos: r.pos ? r.pos[0] : "", list: r.list };
+  }
+  function trimPos(tg, code) {
+    return row(code + "|" + tg.k, code, TRIM_NAME[code], tg.sub, function (list) {
+      for (var i = 0; i < list.length; i++) if (code === "planka" || tg.color && sameLook(list[i][0], tg.color, tg.coat)) return i;
+      return -1;
+    });
+  }
+  function trimRow(o, code) { return trimPos(trimOf(o), code); }
+  function hwRow(code) {
+    return row(code, code, HW[code].t, "", function (list) {
+      for (var i = 0; i < list.length; i++) if (HW[code].def && HW[code].def.test(list[i][0])) return i;
+      return -1;
+    });
+  }
   /* Размер входной двери под проём: ширина двери плюс 10–99 мм на монтажный зазор. */
   function entrySize(o, d) {
     var w = parseInt(o.w, 10); if (!w) return "";
@@ -312,8 +337,8 @@ window.RCDoorCat = function (env) {
       '<div class="pk__chips" id="pkChips">' + chipsHtml(o) + '</div><div class="pk__f" id="pkF"' + (pk.fopen ? "" : " hidden") + '></div><div id="pkGrid">' + gridHtml(o) + '</div></section>', bar: "" };
   }
   function kitHtml(tg) {
-    if (!tg.pr) return "";
-    return '<div class="dv__kit"><span class="eyebrow">Погонаж к этой двери</span><dl>' + Object.keys(tg.pr).map(function (k) { return '<div><dt>' + TRIM_NAME[k] + '</dt><dd>' + rub(tg.pr[k]) + '</dd></div>'; }).join("") + '</dl><small>Цена за штуку. Количество посчитается по проёмам.</small></div>';
+    if (!tg.codes) return "";
+    return '<div class="dv__kit"><span class="eyebrow">Погонаж к этой двери</span><dl>' + tg.codes.map(function (c) { var r = trimPos(tg, c); return '<div><dt>' + r.t + (r.pos ? '<small>' + esc(r.pos) + '</small>' : "") + '</dt><dd>' + (r.cat == null ? "цена вручную" : rub(r.cat)) + '</dd></div>'; }).join("") + '</dl><small>Цена за штуку. Количество посчитается по проёмам, позицию можно заменить в расчёте.</small></div>';
   }
   function doorHtml(o, eyebrow) {
     var pk = S.pk, d = byId(pk.pid), arch = o.type === "arch", color = d.colors.indexOf(pk.color) >= 0 ? pk.color : d.colors[0], f = fit(o, d), nt = fitNote(o, d), can = arch || okSt(f.st);

@@ -787,3 +787,12 @@ body .prebox__pic:has(>img),body .drow__pic:has(>img),body .vcard__pic:has(>img)
   .is-fit .res__tabs button{font-size:.8125rem}
   .is-fit .res__edit .btn{font-size:.75rem;padding-inline:.3rem;gap:4px}
 }
+/* Позиция каталога в строке спецификации и в погонаже двери */
+.srow__pick,.srow__no{grid-column:1/-1;margin-top:-4px;font-size:.8125rem;color:var(--muted)}
+.srow__pick{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.srow__pick span{min-width:0;overflow-wrap:anywhere}
+.srow__pick label{position:relative;flex:none;font-weight:700;color:var(--primary);cursor:pointer;padding:4px 0}
+.srow__pick select{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer;font-size:16px}
+.srow__pick label:focus-within{outline:2px solid var(--primary);outline-offset:2px}
+.srow__no{font-style:normal}
+.dv__kit dt small{margin-top:2px;font-weight:500}

@@ -6,7 +6,7 @@
   var STD = [{ w: 600, from: 700, to: 790 }, { w: 700, from: 791, to: 850 }, { w: 800, from: 851, to: 940 }, { w: 900, from: 941, to: 1040 }];
   var uid = 0;
   function newOp(room) { return { id: ++uid, room: room || "", type: "inter", w: "", h: "", depth: "", side: "left", nalF: true, nalB: true, dobor: null, zav: false, hinge: true, handle: true, lock: true, sill: false, blade: "", note: "", kind: "swing", rev: false, push: "pull", w1: "", w2: "", main: "left", quarter: false, floor: "fin", jobs: {}, photos: 0, inh: false, door: null }; }
-  var S = { obj: { client: (/[?&]ctx=lk/.test(LS) && new URLSearchParams(LS).get("client")) || "", phone: "", address: "" }, ops: [newOp("")], step: 1, cur: 0, prices: {}, main: { inter: null, entry: null }, pk: null, pre: "", flash: null, disc: "", share: true, vars: [], vi: 0, adding: false, prevVi: 0, cmpOpen: window.innerWidth > 860 };
+  var S = { obj: { client: (/[?&]ctx=lk/.test(LS) && new URLSearchParams(LS).get("client")) || "", phone: "", address: "" }, ops: [newOp("")], step: 1, cur: 0, prices: {}, pick: {}, main: { inter: null, entry: null }, pk: null, pre: "", flash: null, disc: "", share: true, vars: [], vi: 0, adding: false, prevVi: 0, cmpOpen: window.innerWidth > 860 };
   var MAXV = 4;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -25,7 +25,7 @@
   var RANK = ["blade", "entry", "box", "d", "planka", "slide", "nal", "hinge", "handle", "lock", "zav", "sill"];
   function calc() {
     var rows = {}, order = [], per = [], sizes = [100, 150, 200], groups = {};
-    function add(r, q, g, det) { if (!rows[r.k]) { rows[r.k] = { k: r.k, g: g, t: r.t, s: r.s || "", name: r.t + (r.s ? ", " + r.s : ""), cat: r.cat == null ? null : r.cat, det: det || r.det || "", q: 0 }; order.push(r.k); } rows[r.k].q += q; }
+    function add(r, q, g, det) { if (!rows[r.k]) { rows[r.k] = { k: r.k, g: g, t: r.t, s: r.s || "", name: r.pos || r.t + (r.s ? ", " + r.s : ""), cat: r.cat == null ? null : r.cat, det: det || r.det || "", pos: r.pos || "", list: r.list || null, q: 0 }; order.push(r.k); } rows[r.k].q += q; }
     S.ops.forEach(function (o, i) {
       var inter = o.type === "inter", info = { i: i, o: o, lines: [], tg: DC.trimKey(o) }, dl = DC.doorLine(o); per.push(info);
       if (o.type === "arch") info.lines.push("Без двери: облагораживание");
@@ -105,8 +105,8 @@
     return (doc === "sheet" || doc === "blank" ? "./sheet.html#" : "./offer.html#") + btoa(unescape(encodeURIComponent(JSON.stringify(pl))));
   }
   /* ---------- сравнение вариантов: проёмы общие, у каждого варианта свои двери по проёмам, цены и ширины полотен ---------- */
-  function snap() { var bl = {}, dr = {}; S.ops.forEach(function (o) { bl[o.id] = o.blade; dr[o.id] = o.door ? Object.assign({}, o.door) : null; }); return { doors: dr, main: { inter: S.main.inter ? Object.assign({}, S.main.inter) : null, entry: S.main.entry ? Object.assign({}, S.main.entry) : null }, prices: Object.assign({}, S.prices), bl: bl }; }
-  function load(v) { S.prices = Object.assign({}, v.prices); S.main = { inter: v.main && v.main.inter ? Object.assign({}, v.main.inter) : null, entry: v.main && v.main.entry ? Object.assign({}, v.main.entry) : null }; S.ops.forEach(function (o) { o.blade = v.bl[o.id] || ""; o.door = v.doors && v.doors[o.id] ? Object.assign({}, v.doors[o.id]) : null; }); }
+  function snap() { var bl = {}, dr = {}; S.ops.forEach(function (o) { bl[o.id] = o.blade; dr[o.id] = o.door ? Object.assign({}, o.door) : null; }); return { doors: dr, main: { inter: S.main.inter ? Object.assign({}, S.main.inter) : null, entry: S.main.entry ? Object.assign({}, S.main.entry) : null }, prices: Object.assign({}, S.prices), pick: Object.assign({}, S.pick), bl: bl }; }
+  function load(v) { S.prices = Object.assign({}, v.prices); S.pick = Object.assign({}, v.pick); S.main = { inter: v.main && v.main.inter ? Object.assign({}, v.main.inter) : null, entry: v.main && v.main.entry ? Object.assign({}, v.main.entry) : null }; S.ops.forEach(function (o) { o.blade = v.bl[o.id] || ""; o.door = v.doors && v.doors[o.id] ? Object.assign({}, v.doors[o.id]) : null; }); }
   function save() { S.vars[S.vi] = snap(); }
   function eachVar(fn) { save(); var out = S.vars.map(function (v, i) { load(v); return fn(i); }); load(S.vars[S.vi]); return out; }
   var CG = [["Полотна", "blade"], ["Входная дверь", "entry"], ["Коробка", "box"], ["Добор", "d"], ["Стыковочная планка", "planka"], ["Механизм купе", "slide"], ["Наличник", "nal"], ["Петли", "hinge"], ["Ручки", "handle"], ["Замки", "lock"], ["Завёртки", "zav"], ["Порог", "sill"]];
@@ -422,9 +422,15 @@
       (t.none ? '<div class="sumc__warn">Цена не задана: ' + t.none + ' поз. Сумма посчитана без них.</div>' : "");
   }
   function sumCell(r) { var p = priceOf(r); return p == null ? '<span class="pill pill--warn">нет цены</span>' : rub(p * r.q); }
+  /* Позиция каталога в строке спецификации: видно, что подставлено, и можно заменить. */
+  function pickHtml(r) {
+    if (!r.list || !r.list.length) return r.list && ["box", "d150", "d200"].indexOf(r.k.split("|")[0]) >= 0 ? '<em class="srow__no">Нет в каталоге, впишите цену</em>' : "";
+    return '<div class="srow__pick"><span>' + esc(r.pos || "Позиция не выбрана") + '</span><label>' + (r.pos ? "Заменить" : "Выбрать") + '<select data-pick="' + esc(r.k) + '" aria-label="Позиция каталога: ' + esc(r.t) + '">' + (r.pos ? "" : '<option value="" selected></option>') +
+      r.list.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (x[0] === r.pos ? " selected" : "") + '>' + rub(x[1]) + ' · ' + esc(x[0]) + '</option>'; }).join("") + '</select></label></div>';
+  }
   function specHtml(res) {
     return res.rows.map(function (r) {
-      return '<div class="srow" data-rk="' + esc(r.k) + '"><div class="srow__n"><b>' + esc(r.t) + '</b><small>' + (r.s ? esc(r.s) + ' · ' : "") + r.q + ' шт</small></div><span class="unit"><input data-pr="' + esc(r.k) + '" type="number" inputmode="numeric" aria-label="Цена за штуку: ' + esc(r.name) + '" value="' + esc(priceVal(r)) + '" placeholder="цена"><i>₽</i></span><div class="srow__s" data-sum>' + sumCell(r) + '</div></div>';
+      return '<div class="srow" data-rk="' + esc(r.k) + '"><div class="srow__n"><b>' + esc(r.t) + '</b><small>' + (r.s ? esc(r.s) + ' · ' : "") + r.q + ' шт</small></div><span class="unit"><input data-pr="' + esc(r.k) + '" type="number" inputmode="numeric" aria-label="Цена за штуку: ' + esc(r.name) + '" value="' + esc(priceVal(r)) + '" placeholder="цена"><i>₽</i></span><div class="srow__s" data-sum>' + sumCell(r) + '</div>' + pickHtml(r) + '</div>';
     }).join("");
   }
   function perHtml(res) {
@@ -616,7 +622,7 @@
       if (S.step === 2 && S.cur < S.ops.length - 1) { var nx = S.ops[S.cur + 1]; if (CTX === "lk" && !nx.inh && !nx.w && !nx.h) { nx.type = o.type; nx.kind = o.kind; nx.floor = o.floor; nx.nalF = o.nalF; nx.nalB = o.nalB; if (o.kind === "hidden" && o.type === "inter") nx.dobor = false; nx.inh = true; } S.cur++; render(false); return; }
       if (S.step === 1) S.cur = 0; if (S.step === 2) { toDoors(); return; } go(S.step + 1); return;
     }
-    else if (a === "addvar") { if (S.vars.length >= MAXV) return; save(); S.prevVi = S.vi; S.vi = S.vars.length; S.adding = true; tab4 = "cmp"; S.prices = {}; S.pk = null; S.flash = null; S.main = { inter: null, entry: null }; S.ops.forEach(function (x) { x.blade = ""; x.door = null; }); var pt = DC.on ? DC.pending() : null; if (pt) { openPick(pt); render(false); } else go(3); return; }
+    else if (a === "addvar") { if (S.vars.length >= MAXV) return; save(); S.prevVi = S.vi; S.vi = S.vars.length; S.adding = true; tab4 = "cmp"; S.prices = {}; S.pick = {}; S.pk = null; S.flash = null; S.main = { inter: null, entry: null }; S.ops.forEach(function (x) { x.blade = ""; x.door = null; }); var pt = DC.on ? DC.pending() : null; if (pt) { openPick(pt); render(false); } else go(3); return; }
     else if (a === "var") { if (+v2 === S.vi) return; save(); S.vi = +v2; load(S.vars[S.vi]); render(true); return; }
     else if (a === "delvar") { if (S.vars.length < 2) return; save(); S.vars.splice(+v2, 1); if (S.vi > +v2) S.vi--; else if (S.vi === +v2) S.vi = Math.min(+v2, S.vars.length - 1); load(S.vars[S.vi]); render(true); return; }
     else if (a === "back") { if (S.step === 1) return; if (S.step === 3 && DC.back()) return; if (S.step === 3 && S.adding) { S.adding = false; S.vi = S.prevVi; load(S.vars[S.vi]); go(4); return; } if (S.step === 2 && S.cur > 0) { S.cur--; render(false); return; } if (S.step === 3 || (S.step === 4 && !goodsOn())) S.cur = S.ops.length - 1; go(S.step === 4 && !goodsOn() ? 2 : S.step - 1); return; }
@@ -646,6 +652,8 @@
     setTimeout(syncSend, 0);
     var sk = SV.input(t); if (sk) { svcSync(false); return; }
     if (t.hasAttribute("data-disc")) { S.disc = t.value; $("#tot").innerHTML = totHtml(calc()); cmpRefresh(); return; }
+    /* Замена позиции: цена берётся из каталога заново. */
+    if (t.hasAttribute("data-pick")) { var pk = t.getAttribute("data-pick"); (S.pick || (S.pick = {}))[pk] = t.value; delete S.prices[pk]; refresh(); return; }
     if (t.hasAttribute("data-pr")) {
       var k = t.getAttribute("data-pr"); S.prices[k] = t.value;
       document.querySelectorAll('[data-pr="' + k + '"]').forEach(function (i2) { if (i2 !== t) i2.value = t.value; });
