@@ -29,6 +29,11 @@
   var INST = { company: "Игорь Волков", manager: "Игорь Волков", phone: "+7 918 222 33 44", messenger: "Telegram, MAX: +7 918 222 33 44", email: "volkov@example.ru", site: "установка дверей", address: "г. Краснодар", note: "Расчёт сделан по данным замера." };
   if (EDIT) { Object.assign(P, INST, data.generic ? { site: "" } : data.site ? { site: data.site } : {}); try { if (HOST && HOST.__rcOfferProfile) Object.assign(P, HOST.__rcOfferProfile); } catch (e) { /* профиль не передан */ } }
   if (EDIT) { try { if (HOST && HOST.document.documentElement.getAttribute("data-theme") === "dark") document.documentElement.setAttribute("data-theme", "dark"); } catch (e) { /* тема кабинета недоступна: остаётся светлая */ } }
+  /* Заявка продавцу: данные клиента и свои данные можно убрать из документа — остаётся суть заявки (позиции и количество).
+     Выбор приходит с документом (data.hide), в просмотре из кабинета его помнит кабинет, пока открыта страница. */
+  var HIDE = { client: false, me: false };
+  try { if (data && data.hide) Object.assign(HIDE, data.hide); if (EDIT && HOST && HOST.__rcReqHide) Object.assign(HIDE, HOST.__rcReqHide); } catch (e) { /* выбор не передан */ }
+  function keepHide() { try { if (EDIT && HOST) HOST.__rcReqHide = Object.assign({}, HIDE); } catch (e) { /* кабинет недоступен */ } }
   function keepProfile() { try { if (EDIT && HOST) HOST.__rcOfferProfile = Object.assign({}, P); } catch (e) { /* кабинет недоступен */ } }
   var DOC = { kp: "Коммерческое предложение", req: "Заявка продавцу", sheet: "Лист установщика", blank: "Бланк замера" };
   /* Демо для страницы «Лист установщика», когда данные расчёта не переданы. */
@@ -56,13 +61,14 @@
     var d = new Date(), ds = d.toLocaleDateString("ru-RU");
     var o = data.obj || {}, m = data.model || {};
     var who = sv && sv.exec && sv.exec.who ? sv.exec.who : Q.manager;
-    var gen = !!data.generic;
+    var gen = !!data.generic, hc = req && HIDE.client, hm = req && HIDE.me, addr = hc ? "" : o.address || "";
     var right = gen ? '<div class="box"><small>Расчёт</small><b>' + esc(data.title || "Расчёт") + '</b>' + esc(data.meta || "") + '</div>' : blank ? '<div class="box"><small>Замер выполнил</small><b>' + esc(Q.manager) + '</b>' + esc(Q.phone) + '</div>'
       : sheet ? '<div class="box"><small>Исполнитель</small><b>' + esc(who) + '</b>' + (sv ? (sv.exec.pay != null ? 'Оплата за заказ: <b style="display:inline">' + rub(sv.exec.pay) + '</b>' + (sv.exec.basis ? "<br>" + esc(sv.exec.basis) : "") : "Оплата по договорённости") : "Оплата не указана") + '</div>'
-      : req && data.mat ? '<div class="box"><small>Для клиента</small><b>' + esc(o.client || "Клиент") + '</b>Расходные материалы на работу</div>'
+      : req && data.mat ? (hc ? '<div class="box"><small>Заявка</small><b>Расходные материалы на работу</b></div>' : '<div class="box"><small>Для клиента</small><b>' + esc(o.client || "Клиент") + '</b>Расходные материалы на работу</div>')
       : goods || req ? '<div class="box"><small>' + esc(LB.model || "Модель двери") + '</small><b>' + esc(m.name && goods ? m.name : "Подобрать по размерам") + '</b>' + esc(goods ? m.maker || "" : "") + (kp ? '<br>Менеджер: ' + esc(Q.manager) : "") + '</div>'
       : '<div class="box"><small>Исполнитель</small><b>' + esc(Q.company) + '</b>' + esc(Q.phone) + '</div>';
-    var left = req ? '<div class="box"><small>От кого</small><b>' + esc(Q.company) + '</b>' + esc(Q.phone) + (data.to ? "<br>Кому: " + esc(data.to) : "") + (o.address ? "<br>Объект: " + esc(o.address) : "") + '</div>'
+    var left = req ? (hm ? (data.to ? '<div class="box"><small>Кому</small><b>' + esc(data.to) + '</b>' + (addr ? "Объект: " + esc(addr) : "") + '</div>' : addr ? '<div class="box"><small>Объект</small><b>' + esc(addr) + '</b></div>' : "")
+        : '<div class="box"><small>От кого</small><b>' + esc(Q.company) + '</b>' + esc(Q.phone) + (data.to ? "<br>Кому: " + esc(data.to) : "") + (addr ? "<br>Объект: " + esc(addr) : "") + '</div>')
       : '<div class="box"><small>Заказчик</small><b>' + esc(o.client || o.phone || "Не указан") + '</b>' + esc(o.client ? o.phone || "" : "") + (o.address ? "<br>" + esc(o.address) : "") + '</div>';
     var per = gen || (req && data.mat) ? "" : '<h3>' + esc(LB.per || "Проёмы") + '</h3><table><thead><tr><th>№</th><th>' + esc(LB.c2 || "Проём") + '</th><th>' + esc(LB.c3 || "Размер, мм") + '</th><th>' + (sheet ? esc(LB.c4 || "Комплектация и установка") : "Состав") + '</th>' + (sheet ? "<th>Заметка, фото</th>" : "") + '</tr></thead><tbody>' +
       data.per.map(function (p) { var ln = p.lines.concat(sheet && p.inst ? p.inst : []); return "<tr><td>" + p.n + "</td><td><b>" + esc(p.room || "Проём") + "</b><br>" + esc(p.type) + "</td><td>" + esc(p.size) + "</td><td>" + ln.map(esc).join(", ") + "</td>" + (sheet ? "<td>" + esc(p.note || "") + (p.photos ? (p.note ? "<br>" : "") + "Фото: " + p.photos + " шт" : "") + (!p.note && !p.photos ? "—" : "") + "</td>" : "") + "</tr>"; }).join("") + '</tbody></table>';
@@ -80,14 +86,14 @@
     var sign = kp && sv ? '<div class="sign"><span>Согласовано до начала работ: ____________________</span><span>Работы принял: ____________________</span></div>' : blank ? '<div class="sign"><span>Замер выполнил: ____________________</span><span>С размерами согласен: ____________________</span></div>' : sheet ? '<div class="sign"><span>Работы выполнил: ____________________</span><span>Работы принял: ____________________</span></div>' : "";
     $page.setAttribute("data-doc", doc);
     $page.innerHTML =
-      '<div class="hd"><div class="logo">' + (!SITE && P.logo ? '<img src="' + P.logo + '" alt="">' : esc(initials(Q.company))) + '</div>' +
-      '<div class="hd__c"><b>' + esc(Q.company) + '</b><span>' + esc(Q.phone) + (Q.site ? ' · ' + esc(Q.site) : '') + '</span></div>' +
+      '<div class="hd">' + (hm ? "" : '<div class="logo">' + (!SITE && P.logo ? '<img src="' + P.logo + '" alt="">' : esc(initials(Q.company))) + '</div>' +
+      '<div class="hd__c"><b>' + esc(Q.company) + '</b><span>' + esc(Q.phone) + (Q.site ? ' · ' + esc(Q.site) : '') + '</span></div>') +
       '<div class="hd__r"><span class="rcb"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#c4292f"/><path d="M10 26V12l8-5 8 5v14h-5v-8h-6v8z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></svg><span class="rcb__t"><b>remcard<span>.</span></b><small>калькулятор ремонта</small></span></span></div></div>' +
       '<h1>' + (req && data.mat ? "Заявка на материалы" : DOC[doc]) + '</h1><div class="meta">' + (kp ? "№ КП-0001" : req ? "№ З-0001" : "Заказ № " + esc(data.order || "0001")) + ' от ' + ds + ' · Демо-данные</div>' +
       '<div class="two">' + left + right + '</div>' + per + spec + svc + tot + sign +
-      '<div class="ct"><div style="font-size:11px;color:var(--muted);margin-bottom:8px">' + esc(req ? (data.mat ? "Прошу подтвердить наличие и цену." : "Заявка составлена по данным замера. Прошу подтвердить наличие и цену.") : blank ? (LB.blankNote || "Размеры в миллиметрах, сняты на объекте. Вопросы по замеру задавайте мастеру.") : sheet ? "Лист составлен по данным замера. Вопросы по заказу задавайте автору расчёта." : Q.note) + '</div><div class="ct__in"><b>' + (blank ? "Мастер по замеру" : sheet ? "Автор расчёта" : "Как с нами связаться") + '</b>' +
-      '<span><em>' + (SITE ? "Контакт" : data.by === "inst" ? "Мастер" : "Менеджер") + ':</em> ' + esc(Q.manager) + '</span><span><em>Телефон:</em> ' + esc(Q.phone) + '</span><span><em>Мессенджер:</em> ' + esc(Q.messenger) + '</span><span><em>E-mail:</em> ' + esc(Q.email) + '</span>' + (data.by === "inst" ? "" : '<span><em>Сайт:</em> ' + esc(Q.site) + '</span>') + '<span><em>Адрес:</em> ' + esc(Q.address) + '</span></div>' +
-      '<div class="ft"><span>' + esc(Q.company) + '</span><span>Макет на согласование · демо-данные</span></div></div>';
+      '<div class="ct"><div style="font-size:11px;color:var(--muted);margin-bottom:8px">' + esc(req ? (data.mat ? "Прошу подтвердить наличие и цену." : "Заявка составлена по данным замера. Прошу подтвердить наличие и цену.") : blank ? (LB.blankNote || "Размеры в миллиметрах, сняты на объекте. Вопросы по замеру задавайте мастеру.") : sheet ? "Лист составлен по данным замера. Вопросы по заказу задавайте автору расчёта." : Q.note) + '</div>' + (hm ? "" : '<div class="ct__in"><b>' + (blank ? "Мастер по замеру" : sheet ? "Автор расчёта" : "Как с нами связаться") + '</b>' +
+      '<span><em>' + (SITE ? "Контакт" : data.by === "inst" ? "Мастер" : "Менеджер") + ':</em> ' + esc(Q.manager) + '</span><span><em>Телефон:</em> ' + esc(Q.phone) + '</span><span><em>Мессенджер:</em> ' + esc(Q.messenger) + '</span><span><em>E-mail:</em> ' + esc(Q.email) + '</span>' + (data.by === "inst" ? "" : '<span><em>Сайт:</em> ' + esc(Q.site) + '</span>') + '<span><em>Адрес:</em> ' + esc(Q.address) + '</span></div>') +
+      '<div class="ft"><span>' + (hm ? "" : esc(Q.company)) + '</span><span>Макет на согласование · демо-данные</span></div></div>';
   }
   if (!data) data = demoSheet;
   if (window.__offerDoc === "blank" && data === demoSheet) data = Object.assign({}, demoSheet, { doc: "blank" });
@@ -97,10 +103,16 @@
   document.querySelectorAll("[data-o]").forEach(function (i) { var k = i.getAttribute("data-o"); data.obj = data.obj || {}; i.value = data.obj[k] || ""; i.addEventListener("input", function () { data.obj[k] = i.value; render(); }); });
   /* Панель над документом: строка раздела показывает, что сейчас указано; логотип — своя кнопка и знак-превью. */
   var $logoPrev = document.getElementById("logoPrev"), $logoDel = document.getElementById("logoDel");
+  var REQ = EDIT && data.doc === "req";
+  var EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3 3.9M6.6 6.6A17.2 17.2 0 0 0 2 12s3.5 7 10 7a10.4 10.4 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m3 3 18 18"/></svg>';
+  /* Кнопка стоит в строке раздела и не раскрывает его: одно касание убирает данные из заявки или возвращает их. */
+  document.querySelectorAll("[data-hide]").forEach(function (b) { b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); var k = b.getAttribute("data-hide"); HIDE[k] = !HIDE[k]; keepHide(); panel(); render(); }); });
   var panel = function () {
     var o = data.obj || {}, sc = document.querySelector('[data-sum="client"]'), sm = document.querySelector('[data-sum="me"]');
-    if (sc) sc.textContent = [o.client, o.phone].filter(Boolean).join(" · ") || "не указан";
-    if (sm) sm.textContent = [P.company, P.phone].filter(Boolean).join(" · ");
+    if (sc) sc.textContent = REQ && HIDE.client ? "скрыто в заявке" : [o.client, o.phone].filter(Boolean).join(" · ") || "не указан";
+    if (sm) sm.textContent = REQ && HIDE.me ? "скрыто в заявке" : [P.company, P.phone].filter(Boolean).join(" · ");
+    document.querySelectorAll("[data-hide]").forEach(function (b) { var off = HIDE[b.getAttribute("data-hide")]; b.hidden = !REQ; b.setAttribute("aria-pressed", off ? "true" : "false"); b.innerHTML = (off ? EYE_OFF : EYE) + "<span>" + (off ? "Показать" : "Скрыть") + "</span>"; });
     if ($logoPrev) $logoPrev.innerHTML = P.logo ? '<img src="' + P.logo + '" alt="">' : esc(initials(P.company));
     if ($logoDel) $logoDel.hidden = !P.logo;
   };

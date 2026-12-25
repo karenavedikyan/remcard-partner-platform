@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Коммерческое предложение · макет PDF · RemCard</title>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./offer.css?v=13">
+<link rel="stylesheet" href="./offer.css?v=14">
 </head>
 <body>
 <div class="screen">
   <div class="screen__bar"><a href="./one.html" class="back">← К калькулятору</a><span class="demo">Макет PDF · демо-данные</span><button class="btn pri" id="print">Сохранить как PDF</button></div>
   <aside class="edit">
     <details class="eg" data-eg="client">
-      <summary><span class="eg__t">Заказчик</span><span class="eg__v" data-sum="client"></span><svg class="eg__c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <summary><span class="eg__t">Заказчик</span><span class="eg__v" data-sum="client"></span><button type="button" class="eg__h" data-hide="client" aria-pressed="false" hidden></button><svg class="eg__c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
       <div class="eg__b">
         <label>Имя<input data-o="client" autocomplete="off"></label>
         <label>Телефон<input data-o="phone" inputmode="tel" autocomplete="off"></label>
@@ -20,7 +20,7 @@
       </div>
     </details>
     <details class="eg" data-eg="me">
-      <summary><span class="eg__t">Ваши данные</span><span class="eg__v" data-sum="me"></span><svg class="eg__c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <summary><span class="eg__t">Ваши данные</span><span class="eg__v" data-sum="me"></span><button type="button" class="eg__h" data-hide="me" aria-pressed="false" hidden></button><svg class="eg__c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
       <div class="eg__b">
         <p class="note">Берутся из профиля. Здесь можно изменить для этого предложения.</p>
         <div class="lg"><span class="lg__p" id="logoPrev" aria-hidden="true"></span><label class="lg__b"><input type="file" id="logo" accept="image/*">Загрузить логотип</label><button type="button" class="lg__x" id="logoDel" hidden>Убрать</button></div>
@@ -38,7 +38,7 @@
 </div>
 <main><article class="page" id="page"></article></main>
 <script src="../doc-pdf.js?v=4"></script>
-<script src="./offer.js?v=26"></script>
+<script src="./offer.js?v=27"></script>
 <script data-pplx-inline-edit>
 (function () {
   if (window === window.top) return;

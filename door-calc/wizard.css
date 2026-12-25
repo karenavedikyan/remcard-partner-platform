@@ -494,6 +494,8 @@ textarea::placeholder{color:var(--muted);opacity:.75;font-weight:500}
 .is-hub .bar,.is-hub.ctx-lk .bar{position:static;left:0;background:none;border:0;padding:16px 0 0;backdrop-filter:none;-webkit-backdrop-filter:none}
 html:not([data-hub-ready]) .is-hub #view,html:not([data-hub-ready]) .is-hub #bar{visibility:hidden}
 
+/* В кабинете у страницы мастера нет боковых полей: рисунок проёма на телефоне не выходит за край окна. */
+@media(max-width:560px){.is-hub .s2__scene{margin:0}.is-hub .stagebox{border-radius:var(--r-xl);border:1px solid var(--line)}}
 .is-hub .wz,.is-hub .wz--1{margin:0;max-width:none}.is-hub .bar__in{margin:0}
 .is-hub .proto-page-flow,.is-hub .proto-page-panel{display:none!important}
 

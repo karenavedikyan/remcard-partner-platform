@@ -365,6 +365,8 @@ function clientDialog(s, seller) {
     <p class="ch-hint">${ic("lock")}<span>${seller ? "Продавец увидит позиции и количество. Цены и прибыль остаются у вас." : "Клиент увидит только смету. Закупка и прибыль остаются у вас."}</span></p>
     <div class="ch-dfoot"><button type="button" class="btn" data-ch-action="${seller ? "seller-doc" : "client-kp"}" data-testid="${seller ? "ch-req-view" : "ch-offer-view"}">${ic("file-text")}<span>${seller ? "Открыть заявку" : "Открыть КП"}</span></button><button type="button" class="btn primary" data-ch-action="${seller ? "seller-link" : "client-link"}" data-testid="${seller ? "ch-seller-ok" : "ch-client-ok"}">${ic("copy")}<span>Скопировать ссылку</span></button></div></div>`;
 }
+/* Что скрыто в заявке: выбор делают кнопками «Скрыть» в просмотре документа (door-calc/offer.js), страница продавца по ссылке показывает то же. */
+const reqHide = () => ({ ...(window.__rcReqHide || {}) });
 /* Заявка продавцу попадает в «Закупки»: одна заявка на расчёт и продавца, повторная отправка её обновляет. */
 function saveBuy(s, who, sent) {
   const id = s.cur, sum = s.sums[id]; if (!sum) return;
@@ -375,7 +377,7 @@ function saveBuy(s, who, sent) {
   if (!b) { b = { id: `b${++s.buySeq}`, calcId: id, jid, seller: who, status: "draft" }; s.buys.unshift(b); }
   if (!b.ans) Object.assign(b, { title: sum.title || full(s, id), n: (sum.lines || []).length, total: money(s, sum).buy, date: "сейчас",
     lines: (sum.lines || []).map((l) => ({ k: String(l.k), n: l.n, qty: l.qty, unit: l.unit || "шт", est: costOf(s, "buy", l) })) });
-  if (sent && b.status === "draft") b.status = "sent";
+  if (sent && b.status === "draft") { b.status = "sent"; b.hide = reqHide(); }
 }
 /* ---------- заявка продавцу: карточка у покупателя и страница продавца по ссылке ---------- */
 const buyWho = (s, b) => { const j = s.journal.find((x) => x.id === b.jid); return j ? (j.no ? `заказ № ${j.no}${j.who ? ` · ${j.who}` : ""}` : j.who || "") : ""; };
@@ -648,14 +650,14 @@ export function hydrateCalcHub(config) {
       if (embed && act === "bfilter") { s.bFilter = arg; return cfg.refresh?.(); }
       if (embed && act === "bseller") { s.bSeller = arg === "*" ? "" : arg; return cfg.refresh?.(); }
       if (embed && ["b-next", "b-send", "b-off", "b-back"].includes(act)) { const b = s.buys.find((x) => x.id === arg); if (!b) return null;
-        if (act === "b-send") { if (b.status !== "draft") return null; b.status = "sent"; b.date = "сейчас"; copyText(`remcard.ru/r/${b.id}k7z`); cfg.notify("Ссылка на заявку скопирована. Отправьте её продавцу"); }
+        if (act === "b-send") { if (b.status !== "draft") return null; b.status = "sent"; b.hide = reqHide(); b.date = "сейчас"; copyText(`remcard.ru/r/${b.id}k7z`); cfg.notify("Ссылка на заявку скопирована. Отправьте её продавцу"); }
         else if (act === "b-off") { b.was = b.status; b.status = "off"; cfg.notify("Заявка отменена"); }
         else if (act === "b-back") { b.status = b.was || "draft"; cfg.notify("Заявка возвращена в работу"); }
         else { const next = B_NEXT[b.status]; if (!next) return null; b.status = next; cfg.notify(next === "paid" ? "Оплата отмечена. Продавец увидит её по своей ссылке" : "Товар получен"); }
         cfg.closeDialog?.(); return cfg.refresh?.(); }
       if (embed && act === "b-card") { const b = s.buys.find((x) => x.id === arg); if (!b) return null; cfg.openDialog(`Заявка · ${b.seller || "продавец не указан"}`, buyCard(s, b)); wide(); return paint(); }
       if (embed && act === "b-inv") return cfg.notify("Демо: счёт продавца откроется в PDF. Оплата — по реквизитам продавца, вне RemCard");
-      if (embed && act === "sv-open") { const b = s.buys.find((x) => x.id === arg); if (!b) return null; cfg.openDialog(`Заявка от: ${String(cfg.me() || "покупатель").replace(/\s*·\s*демо$/i, "")}`, sellerView(s, b)); wide(); return paint(); }
+      if (embed && act === "sv-open") { const b = s.buys.find((x) => x.id === arg); if (!b) return null; cfg.openDialog(b.hide?.me ? "Заявка" : `Заявка от: ${String(cfg.me() || "покупатель").replace(/\s*·\s*демо$/i, "")}`, sellerView(s, b)); wide(); return paint(); }
       if (embed && act === "sv-attach") { const no = `Счёт № ${300 + s.buySeq} от ${new Date().toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" })}`, w = el.closest("[data-sv]"); if (!w) return null;
         w.dataset.svInvoice = no; el.outerHTML = `<span class="ch-sv-file" data-testid="ch-sv-file">${ic("file-check")}<span>${no} · PDF</span></span>`; w.querySelector('[data-testid="ch-sv-send"]').disabled = false; return paint(); }
       if (embed && act === "sv-send") { const b = s.buys.find((x) => x.id === arg), w = el.closest("[data-sv]"); if (!b || !w) return null;
