@@ -1,10 +1,9 @@
 import { Suspense } from "react";
 import { SessionGate } from "@/components/auth/SessionGate";
-import { DoorCalculatorWizard } from "@/components/doorCalculator/DoorCalculatorWizard";
+import { DoorCalculatorLkWizard } from "@/components/doorCalculator/DoorCalculatorLkWizard";
 import { DoorCalculatorUnavailable } from "@/components/doorCalculator/DoorCalculatorUnavailable";
 import { CabinetShell } from "@/components/layout/CabinetShell";
 import { doorCalculatorFeatureVisible } from "@/lib/door-calculator/access";
-import { resolveDoorCatalogModels } from "@/lib/doorCalculator/modelSource";
 import { fetchCabinetPresentationServer } from "@/lib/cabinet-presentation/server";
 import { requireProPageUser } from "@/lib/session";
 import { headers } from "next/headers";
@@ -33,7 +32,7 @@ export default async function DoorsCalculatorPage() {
             </p>
           }
         >
-          <DoorCalculatorWizard context="lk" catalog={resolveDoorCatalogModels()} />
+          <DoorCalculatorLkWizard />
         </Suspense>
       ) : (
         <DoorCalculatorUnavailable />

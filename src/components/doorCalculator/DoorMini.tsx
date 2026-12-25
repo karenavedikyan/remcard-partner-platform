@@ -1,3 +1,23 @@
+export function DoorModelThumb({
+  model,
+}: {
+  model: { color?: string; name: string; photoUrl?: string | null };
+}) {
+  const src = model.photoUrl?.trim();
+  if (src) {
+    return (
+      <img
+        className="mdoor-photo"
+        src={src}
+        alt=""
+        loading="lazy"
+        decoding="async"
+      />
+    );
+  }
+  return <DoorMini color={model.color} glass={/стекл/i.test(model.name)} />;
+}
+
 export function DoorMini({
   color = '#d9d4ca',
   glass = false,

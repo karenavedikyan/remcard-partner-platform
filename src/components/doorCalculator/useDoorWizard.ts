@@ -78,11 +78,14 @@ export function useDoorWizard(catalog: DoorCatalogModel[], options?: DoorWizardO
   }, [manual, modelId, catalog]);
 
   useEffect(() => {
+    if (!curModel && !manual.on && modelId) {
+      return;
+    }
     const key = curModel ? curModel.id : 'none';
     if (pricesFor === key) return;
     setPricesFor(key);
     setPrices(initPricesFromModel(curModel));
-  }, [curModel, pricesFor]);
+  }, [curModel, pricesFor, manual.on, modelId]);
 
   useEffect(() => {
     if (!options?.persist) return;
