@@ -74,7 +74,6 @@ describe('buildOfferPayload services', () => {
     const h = payload.services?.rows.find((r) => r.kind === 'height_surcharge');
     expect(h?.name).toBe('Надбавка за высоту');
     expect(h?.qtyLabel).toMatch(/проём 1: \+5 %/);
-    expect(h?.priceOnRequest).toBe(false);
     expect(h?.price).toBeNull();
   });
 });

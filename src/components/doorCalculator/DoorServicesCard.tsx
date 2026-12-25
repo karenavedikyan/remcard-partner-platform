@@ -220,14 +220,10 @@ export function DoorServicesCard({ w, ratesLink, onOpenRates, onRetryRates }: Pr
                   ? `${adjLineLabel} ${w.svcTotals.adjPct} %`
                   : `${adjLineLabel} ${w.svcTotals.adjPct} % · в ценах`}
               </dt>
-              {w.svcAdjShowSeparate ? (
-                <dd>
-                  {w.svcTotals.adjAmount < 0 ? '− ' : w.svcTotals.adjAmount > 0 ? '+ ' : ''}
-                  {w.formatRub(Math.abs(w.svcTotals.adjAmount))}
-                </dd>
-              ) : (
-                <dd />
-              )}
+              <dd>
+                {w.svcTotals.adjAmount < 0 ? '− ' : w.svcTotals.adjAmount > 0 ? '+ ' : ''}
+                {w.formatRub(Math.abs(w.svcTotals.adjAmount))}
+              </dd>
             </div>
           </>
         ) : null}

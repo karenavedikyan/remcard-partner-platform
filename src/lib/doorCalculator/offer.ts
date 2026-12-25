@@ -140,7 +140,6 @@ export function buildOfferPayload(
           qtyLabel: heightDetail || '—',
           price: null,
           sum,
-          priceOnRequest: false,
           kind: 'height_surcharge',
         };
       }
@@ -166,7 +165,6 @@ export function buildOfferPayload(
         row.kind === 'custom'
           ? row.name.trim() || 'Своя строка'
           : row.name;
-      const basePrice = doorServiceUnitPrice(row, rates, servicesInput.overrides);
       return {
         name,
         qty: row.qty,
@@ -174,7 +172,6 @@ export function buildOfferPayload(
         qtyLabel: serviceRowQtyLabel(row, servicesInput.addons),
         price: unit,
         sum,
-        priceOnRequest: basePrice == null,
         kind: row.kind === 'custom' ? 'custom' : 'rate',
       };
     });

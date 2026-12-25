@@ -142,8 +142,6 @@ export type OfferServiceRow = {
   qtyLabel: string;
   price: number | null;
   sum: number | null;
-  /** true — «по запросу»; false при пустой цене (надбавка за высоту) */
-  priceOnRequest?: boolean;
   kind?: 'height_surcharge' | 'custom' | 'rate';
 };
 

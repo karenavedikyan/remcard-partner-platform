@@ -312,32 +312,20 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
                 </thead>
                 <tbody>
                   {data.services.rows.map((r, i) => {
-                    const onRequest = r.priceOnRequest !== false && r.price == null;
-                    const priceEmpty = r.price == null && r.priceOnRequest === false;
                     return (
                       <tr key={`${r.name}-${i}`}>
                         <td>{r.name}</td>
                         <td className="r">{r.qtyLabel}</td>
                         <td className="r">
-                          {onRequest ? (
+                          {r.price != null ? (
+                            rub(r.price)
+                          ) : r.sum == null ? (
                             <span className="na">по запросу</span>
-                          ) : priceEmpty ? (
+                          ) : (
                             ''
-                          ) : (
-                            rub(r.price!)
                           )}
                         </td>
-                        <td className="r">
-                          {r.sum == null ? (
-                            onRequest || r.kind !== 'height_surcharge' ? (
-                              <span className="na">по запросу</span>
-                            ) : (
-                              '—'
-                            )
-                          ) : (
-                            rub(r.sum)
-                          )}
-                        </td>
+                        <td className="r">{r.sum == null ? '—' : rub(r.sum)}</td>
                       </tr>
                     );
                   })}
