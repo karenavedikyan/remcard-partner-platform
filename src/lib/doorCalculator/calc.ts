@@ -1,5 +1,6 @@
 import { BOX_DEPTH_MM, DEFAULT_DOBOR_SIZES, STANDARD_BLADE_GRID } from './constants';
 import { initBladePrice } from './door-accessories';
+import { defaultInstallFields } from './install';
 import type {
   CalcResult,
   CalcRow,
@@ -242,6 +243,7 @@ export function newOpening(id: number, room = ''): DoorOpening {
     sill: false,
     blade: '',
     note: '',
+    ...defaultInstallFields(),
   };
 }
 

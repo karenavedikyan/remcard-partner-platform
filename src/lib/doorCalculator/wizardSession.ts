@@ -1,4 +1,10 @@
-import type { DoorAccessoryPicks, DoorOpening, DoorPrices, ModelVariantSnapshot } from './types';
+import type {
+  DoorAccessoryPicks,
+  DoorCalcMode,
+  DoorOpening,
+  DoorPrices,
+  ModelVariantSnapshot,
+} from './types';
 import type { WizardObj } from '@/components/doorCalculator/useDoorWizard';
 
 export const DOOR_WIZARD_SESSION_KEY = 'remcard.door-wizard.lk.v1';
@@ -18,6 +24,7 @@ export type DoorWizardSessionPayload = {
   obj: WizardObj;
   variants: ModelVariantSnapshot[];
   vi: number;
+  calcMode?: DoorCalcMode;
 };
 
 function storage(): Storage | null {

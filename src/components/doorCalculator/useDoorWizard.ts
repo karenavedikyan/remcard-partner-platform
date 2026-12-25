@@ -17,10 +17,12 @@ import {
   type DoorAccessoryCatalogItem,
   type DoorAccessoryPicks,
   type DoorCatalogModel,
+  type DoorCalcMode,
   type DoorOpening,
   type DoorPrices,
   type ModelVariantSnapshot,
   type PriceKey,
+  normalizeDoorOpening,
 } from '@/lib/doorCalculator';
 import { buildOfferPayload, encodeOfferPayload } from '@/lib/doorCalculator/offer';
 import {
@@ -60,9 +62,13 @@ export function useDoorWizard(
   const saved = options?.persist ? initialFromSession() : null;
   if (saved?.openings?.length) bumpUidFromOpenings(saved.openings);
 
-  const [openings, setOpenings] = useState<DoorOpening[]>(() =>
-    saved?.openings?.length ? saved.openings : [newOpening(++uid)]
-  );
+  const [openings, setOpenings] = useState<DoorOpening[]>(() => {
+    if (saved?.openings?.length) {
+      return saved.openings.map(normalizeDoorOpening);
+    }
+    return [newOpening(++uid)];
+  });
+  const [calcMode, setCalcMode] = useState<DoorCalcMode>(() => saved?.calcMode ?? 'doors_only');
   const [step, setStep] = useState(() => saved?.step ?? 1);
   const [cur, setCur] = useState(() => saved?.cur ?? 0);
   const [modelId, setModelId] = useState<string | null>(() => saved?.modelId ?? null);
@@ -226,6 +232,7 @@ export function useDoorWizard(
       obj,
       variants,
       vi,
+      calcMode,
     });
   }, [
     options?.persist,
@@ -242,7 +249,13 @@ export function useDoorWizard(
     obj,
     variants,
     vi,
+    calcMode,
   ]);
+
+  useEffect(() => {
+    if (calcMode !== 'install_only' || step !== 3) return;
+    setStep(4);
+  }, [calcMode, step]);
 
   const displayRows = useMemo(
     () => applyAccessoryRowNames(calcResult.rows, accessoryPicks),
@@ -351,6 +364,12 @@ export function useDoorWizard(
     });
   };
 
+  const setCalcModeSafe = (mode: DoorCalcMode) => {
+    resetCompareVariants();
+    setCalcMode(mode);
+    if (mode === 'install_only' && step === 3) setStep(4);
+  };
+
   const updateOpening = (id: number, patch: Partial<DoorOpening>) => {
     setOpenings((ops) => ops.map((o) => (o.id === id ? { ...o, ...patch } : o)));
   };
@@ -438,6 +457,10 @@ export function useDoorWizard(
     priceLabels: PRICE_LABELS,
     hasCatalog: catalog.length > 0,
     resetCompareVariants,
+    calcMode,
+    setCalcMode: setCalcModeSafe,
+    installIncluded: calcMode !== 'doors_only',
+    installOnly: calcMode === 'install_only',
   };
 }
 
