@@ -738,6 +738,7 @@ export function DoorCalculatorWizard({
                   const bl = bladeOf(w.curModel, op);
                   const ask =
                     op.type === 'inter' &&
+                    op.interKind !== 'double' &&
                     (bl.src === 'std' || bl.src === 'manual' || bl.src === 'out' || bl.src === 'nowidth');
                   const { opts } = bladeOptionsForOpening(w.curModel, op);
                   const bladeHint =
