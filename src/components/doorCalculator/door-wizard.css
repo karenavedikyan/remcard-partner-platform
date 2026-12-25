@@ -252,6 +252,17 @@
 .door-wizard .pr li{background:var(--offset);border-radius:99px;padding:4px 11px;font-size:.8125rem;font-weight:600}
 .door-wizard .f--inline{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
 .door-wizard .f--inline select{width:140px;min-height:40px;padding:.3rem .7rem}
+.door-wizard .scr--narrow .calc-mode{margin-bottom:14px}
+.door-wizard .install-card{display:grid;gap:12px;padding:14px;margin-bottom:8px}
+.door-wizard .install-card .eyebrow{margin-bottom:2px}
+.door-wizard .install-card .chk{border-top:0;padding-top:0;margin-top:0}
+.door-wizard .install-card textarea{min-height:72px;resize:vertical}
+.door-wizard .install-works{display:flex;flex-direction:column;gap:8px}
+.door-wizard .chip--work{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md);cursor:pointer;font-weight:600;font-size:.8125rem;line-height:1.35}
+.door-wizard .chip--work input{flex:none;margin-top:2px;width:18px;height:18px;min-height:0;padding:0;accent-color:var(--primary)}
+.door-wizard .chip--work.on{border-color:var(--ink);background:var(--offset)}
+.door-wizard .chip--work .chip__t{display:block;overflow-wrap:anywhere}
+.door-wizard .res--install-only .res__main{grid-column:1/-1;max-width:720px;width:100%;margin:0 auto}
 
 
 .door-wizard .bar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--header-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:12px 20px calc(12px + env(safe-area-inset-bottom))}

@@ -1,5 +1,17 @@
 export type DoorOpeningType = 'inter' | 'entry' | 'arch';
 
+export type DoorCalcMode = 'doors_and_install' | 'doors_only' | 'install_only';
+
+export type DoorInterKind = 'swing' | 'double' | 'sliding' | 'hidden';
+
+export type DoorInstallOpening = 'normal' | 'reverse';
+
+export type DoorHiddenSwing = 'toward' | 'away';
+
+export type DoorFloorType = 'finish' | 'screed';
+
+export type DoorInstallWork = 'demount_old' | 'widen' | 'narrow' | 'trim_blade';
+
 export type DoorCatalogSection = 'inter' | 'entry';
 
 export type BladeGridRow = { w: number; from: number; to?: number };
@@ -38,6 +50,15 @@ export type DoorOpening = {
   sill: boolean;
   blade: string;
   note: string;
+  interKind: DoorInterKind;
+  installOpening: DoorInstallOpening;
+  hiddenSwing: DoorHiddenSwing;
+  leftLeafMm: string;
+  rightLeafMm: string;
+  mainLeaf: 'left' | 'right';
+  withQuarter: boolean;
+  floorType: DoorFloorType;
+  installWorks: DoorInstallWork[];
 };
 
 export type PriceKey =

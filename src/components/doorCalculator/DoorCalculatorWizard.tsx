@@ -26,6 +26,17 @@ import { filterDoorCatalogForOpenings } from '@/lib/doorCalculator/partner-door-
 import type { PartnerDoorCatalogStatus } from './usePartnerDoorCatalogModels';
 import type { PartnerDoorAccessoriesStatus } from './usePartnerDoorAccessories';
 import { DoorAccessoryPriceField, DoorSpecRow } from './DoorAccessorySpecRow';
+import {
+  DOOR_CALC_MODE_LABELS,
+  DOOR_INSTALL_WORK_LABELS,
+  DOOR_INTER_KIND_LABELS,
+  formatInstallMeasureSummary,
+  installWorksForOpening,
+  openingHeightInstallSurchargePct,
+  showInstallOpening,
+  type DoorCalcMode,
+  type DoorInstallWork,
+} from '@/lib/doorCalculator';
 import { clearDoorWizardSession } from '@/lib/doorCalculator/wizardSession';
 import { useDoorWizard } from './useDoorWizard';
 import { WizardBar } from './WizardBar';
@@ -75,11 +86,26 @@ export function DoorCalculatorWizard({
     accessories,
     accessoriesSettled: accessoriesLoad?.status !== 'loading',
   });
+  const lkInstall = context === 'lk';
+  const showInstallUi = lkInstall && w.installIncluded;
   const stepCatalog = useMemo(
     () => filterDoorCatalogForOpenings(catalog, w.openings),
     [catalog, w.openings]
   );
   const hasStepCatalog = stepCatalog.length > 0;
+  const step2Label = showInstallUi ? 'Замер' : STEPS[1];
+  const finishOpeningsStep = () => {
+    if (w.cur < w.openings.length - 1) {
+      w.setCur(w.cur + 1);
+      return;
+    }
+    if (w.installOnly) go(4);
+    else go(3);
+  };
+  const backFromResult = () => {
+    if (w.installOnly) go(2);
+    else go(3);
+  };
   const catalogLoading = catalogLoad?.status === 'loading';
   const catalogError =
     catalogLoad?.status === 'error' ? catalogLoad.errorMessage ?? 'Не удалось загрузить модели' : null;
@@ -165,6 +191,11 @@ export function DoorCalculatorWizard({
             w.setCur(w.cur - 1);
             return;
           }
+          if (w.step === 4 && w.installOnly) {
+            w.setCur(w.openings.length - 1);
+            go(2);
+            return;
+          }
           if (w.step === 3) w.setCur(w.openings.length - 1);
           go(w.step - 1);
         }}
@@ -202,8 +233,31 @@ export function DoorCalculatorWizard({
   const step1 = (
     <section className="scr scr--narrow">
       <span className="eyebrow">Шаг 1 из 4 · {STEPS[0]}</span>
+      {lkInstall ? (
+        <div className="fld calc-mode" data-testid="door-calc-mode">
+          <span className="fld__l">Что считаем?</span>
+          <div className="seg seg--full" role="group" aria-label="Что считаем?">
+            {(
+              ['doors_and_install', 'doors_only', 'install_only'] satisfies DoorCalcMode[]
+            ).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                className={w.calcMode === mode ? 'is-on' : ''}
+                onClick={() => w.setCalcMode(mode)}
+              >
+                {DOOR_CALC_MODE_LABELS[mode]}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       <h1>Сколько проёмов?</h1>
-      <p className="lead">Размеры и комплектацию каждого проёма укажем на следующем шаге.</p>
+      <p className="lead">
+        {showInstallUi
+          ? 'Замер каждого проёма заполним на следующем шаге.'
+          : 'Размеры и комплектацию каждого проёма укажем на следующем шаге.'}
+      </p>
       <div className="count">
         <button
           type="button"
@@ -258,7 +312,7 @@ export function DoorCalculatorWizard({
         <div className="s2__head">
           <div className="s2__top">
             <MotionEyebrow
-              text={`Шаг 2 из 4 · ${STEPS[1]} · проём ${w.cur + 1} из ${w.openings.length}`}
+              text={`Шаг 2 из 4 · ${step2Label} · проём ${w.cur + 1} из ${w.openings.length}`}
             />
             {w.openings.length > 1 ? (
               <div className="dots">
@@ -301,11 +355,31 @@ export function DoorCalculatorWizard({
               </button>
             ))}
           </div>
+          {showInstallUi && o.type === 'inter' ? (
+            <div className="fld">
+              <span className="fld__l">Вид</span>
+              <div className="seg seg--full" role="group" aria-label="Вид двери">
+                {(['swing', 'double', 'sliding', 'hidden'] as const).map((kind) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    className={o.interKind === kind ? 'is-on' : ''}
+                    onClick={() => w.updateOpening(o.id, { interKind: kind })}
+                  >
+                    {DOOR_INTER_KIND_LABELS[kind]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
         <div className="s2__scene" ref={stageRef}>
           <OpeningScene opening={o} model={w.curModel} onChange={(p) => w.updateOpening(o.id, p)} />
         </div>
         <div className="s2__more" ref={moreRef}>
+          {showInstallUi ? (
+            <OpeningInstallFields opening={o} onChange={(p) => w.updateOpening(o.id, p)} />
+          ) : null}
           {o.type !== 'arch' ? (
             <div className="fld">
               <span className="fld__l">Петли</span>
@@ -343,7 +417,12 @@ export function DoorCalculatorWizard({
               type="button"
               className="btn btn--ghost btn--sm"
               onClick={() => {
-                const copy = { ...o, id: Date.now(), room: o.room };
+                const copy = {
+                  ...o,
+                  id: Date.now(),
+                  room: o.room,
+                  installWorks: [...(o.installWorks ?? [])],
+                };
                 w.setOpenings((ops) => {
                   const next = [...ops];
                   next.splice(w.cur + 1, 0, copy);
@@ -514,14 +593,15 @@ export function DoorCalculatorWizard({
       <span className="eyebrow">Шаг 4 из 4 · {STEPS[3]}</span>
       <h1>Расчёт готов</h1>
       <p className="lead">
-        {w.curModel?.name ?? ''}
-        {w.curModel?.maker ? ` · ${w.curModel.maker}` : ''} · {w.openings.length}{' '}
-        {plural(w.openings.length, 'проём', 'проёма', 'проёмов')}
+        {w.installOnly
+          ? `${w.openings.length} ${plural(w.openings.length, 'проём', 'проёма', 'проёмов')} · замер для установки`
+          : `${w.curModel?.name ?? ''}${w.curModel?.maker ? ` · ${w.curModel.maker}` : ''} · ${w.openings.length} ${plural(w.openings.length, 'проём', 'проёма', 'проёмов')}`}
       </p>
       <div className="cmp" id="cmp">
-        {w.variants.length > 1 ? <DoorCompareSection w={w} /> : null}
+        {!w.installOnly && w.variants.length > 1 ? <DoorCompareSection w={w} /> : null}
       </div>
-      <div className="res">
+      <div className={`res${w.installOnly ? ' res--install-only' : ''}`}>
+        {!w.installOnly ? (
         <aside className="res__side">
           <div className="sumc">
             <span className="eyebrow">Итого</span>
@@ -567,9 +647,11 @@ export function DoorCalculatorWizard({
             <button type="button" className="btn btn--ghost btn--sm" onClick={() => go(2)}>
               <IcPencil className="i" /> Изменить проёмы
             </button>
-            <button type="button" className="btn btn--ghost btn--sm" onClick={() => go(3)}>
-              <IcDoorOpen className="i" /> Сменить модель
-            </button>
+            {!w.installOnly ? (
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => go(3)}>
+                <IcDoorOpen className="i" /> Сменить модель
+              </button>
+            ) : null}
             {w.variants.length < 2 ? (
               <button
                 type="button"
@@ -588,7 +670,9 @@ export function DoorCalculatorWizard({
             ) : null}
           </div>
         </aside>
+        ) : null}
         <div className="res__main">
+          {!w.installOnly ? (
           <div className="card">
             <div className="card__h">
               <h2>Спецификация</h2>
@@ -622,57 +706,88 @@ export function DoorCalculatorWizard({
               <span>Делить добор между проёмами</span>
             </label>
           </div>
+          ) : null}
           <div className="card">
             <div className="card__h">
               <h2>По проёмам</h2>
+              {w.installOnly ? <small>Услуги и цены появятся следующей задачей</small> : null}
             </div>
-            {w.calcResult.per.map((inf) => {
-              const op = inf.o;
-              const bl = bladeOf(w.curModel, op);
-              const ask =
-                op.type === 'inter' &&
-                (bl.src === 'std' || bl.src === 'manual' || bl.src === 'out' || bl.src === 'nowidth');
-              const { opts } = bladeOptionsForOpening(w.curModel, op);
-              const bladeHint =
-                bl.src === 'std'
-                  ? ' · по стандартной сетке'
-                  : bl.src === 'out'
-                    ? ' · проём вне диапазона'
-                    : '';
-              return (
-                <div key={op.id} className="pr" data-id={op.id}>
-                  <div className="pr__h">
-                    <span className="pr__n">{inf.i + 1}</span>
-                    <b>{op.room || `Проём ${inf.i + 1}`}</b>
-                    <small>
-                      {op.w || '?'} × {op.h || '?'}
-                      {op.depth ? ` · стена ${op.depth}` : ''}
-                    </small>
-                  </div>
-                  <ul>
-                    {inf.lines.map((l) => (
-                      <li key={l}>{l}</li>
-                    ))}
-                  </ul>
-                  {ask ? (
-                    <label className="f f--inline">
-                      Ширина полотна{bladeHint}
-                      <select
-                        value={op.blade || (bl.w ? String(bl.w) : '')}
-                        onChange={(e) => w.updateOpening(op.id, { blade: e.target.value })}
-                      >
-                        {!bl.w ? <option value="">выберите</option> : null}
-                        {opts.map((x) => (
-                          <option key={x} value={x}>
-                            {x} мм
-                          </option>
+            {w.installOnly
+              ? w.openings.map((op, i) => {
+                  const measureLines = formatInstallMeasureSummary(op);
+                  return (
+                    <div key={op.id} className="pr" data-id={op.id}>
+                      <div className="pr__h">
+                        <span className="pr__n">{i + 1}</span>
+                        <b>{op.room || `Проём ${i + 1}`}</b>
+                        <small>
+                          {op.w || '?'} × {op.h || '?'}
+                          {op.depth ? ` · стена ${op.depth}` : ''}
+                        </small>
+                      </div>
+                      {measureLines.length ? (
+                        <ul>
+                          {measureLines.map((l) => (
+                            <li key={l}>{l}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="note">Замер заполнен частично</p>
+                      )}
+                    </div>
+                  );
+                })
+              : w.calcResult.per.map((inf) => {
+                  const op = inf.o;
+                  const bl = bladeOf(w.curModel, op);
+                  const ask =
+                    op.type === 'inter' &&
+                    (bl.src === 'std' || bl.src === 'manual' || bl.src === 'out' || bl.src === 'nowidth');
+                  const { opts } = bladeOptionsForOpening(w.curModel, op);
+                  const bladeHint =
+                    bl.src === 'std'
+                      ? ' · по стандартной сетке'
+                      : bl.src === 'out'
+                        ? ' · проём вне диапазона'
+                        : '';
+                  const installLines = showInstallUi ? formatInstallMeasureSummary(op) : [];
+                  return (
+                    <div key={op.id} className="pr" data-id={op.id}>
+                      <div className="pr__h">
+                        <span className="pr__n">{inf.i + 1}</span>
+                        <b>{op.room || `Проём ${inf.i + 1}`}</b>
+                        <small>
+                          {op.w || '?'} × {op.h || '?'}
+                          {op.depth ? ` · стена ${op.depth}` : ''}
+                        </small>
+                      </div>
+                      <ul>
+                        {inf.lines.map((l) => (
+                          <li key={l}>{l}</li>
                         ))}
-                      </select>
-                    </label>
-                  ) : null}
-                </div>
-              );
-            })}
+                        {installLines.map((l) => (
+                          <li key={`i-${l}`}>{l}</li>
+                        ))}
+                      </ul>
+                      {ask ? (
+                        <label className="f f--inline">
+                          Ширина полотна{bladeHint}
+                          <select
+                            value={op.blade || (bl.w ? String(bl.w) : '')}
+                            onChange={(e) => w.updateOpening(op.id, { blade: e.target.value })}
+                          >
+                            {!bl.w ? <option value="">выберите</option> : null}
+                            {opts.map((x) => (
+                              <option key={x} value={x}>
+                                {x} мм
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      ) : null}
+                    </div>
+                  );
+                })}
           </div>
           <details className="card pl">
             <summary>
@@ -717,7 +832,7 @@ export function DoorCalculatorWizard({
     w.step === 1 ? (
       <WizardBar>
         <BarNextButton
-          label="Далее: размеры"
+          label={showInstallUi ? 'Далее: замер' : 'Далее: размеры'}
           onClick={() => {
             w.setCur(0);
             go(2);
@@ -733,15 +848,11 @@ export function DoorCalculatorWizard({
           label={
             w.cur < w.openings.length - 1
               ? `Далее: проём ${w.cur + 2}`
-              : 'Далее: модель'
+              : w.installOnly
+                ? 'Далее: расчёт'
+                : 'Далее: модель'
           }
-          onClick={() => {
-            if (w.cur < w.openings.length - 1) {
-              w.setCur(w.cur + 1);
-            } else {
-              go(3);
-            }
-          }}
+          onClick={finishOpeningsStep}
         />
       </WizardBar>
     ) : w.step === 3 ? (
@@ -782,17 +893,27 @@ export function DoorCalculatorWizard({
       </WizardBar>
     ) : (
       <WizardBar>
-        <button type="button" className="btn btn--ghost btn--lg bar__back" onClick={() => go(3)}>
+        <button type="button" className="btn btn--ghost btn--lg bar__back" onClick={backFromResult}>
           <IcChevronLeft className="i" /> <span>Назад</span>
         </button>
-        <Link
-          href={w.offerHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="btn btn--primary btn--lg bar__next"
-        >
-          <IcFileText className="i" /> <span>Предложение PDF</span>
-        </Link>
+        {w.installOnly ? (
+          <button
+            type="button"
+            className="btn btn--primary btn--lg bar__next"
+            onClick={() => go(2)}
+          >
+            <IcPencil className="i" /> <span>Изменить замер</span>
+          </button>
+        ) : (
+          <Link
+            href={w.offerHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn--primary btn--lg bar__next"
+          >
+            <IcFileText className="i" /> <span>Предложение PDF</span>
+          </Link>
+        )}
       </WizardBar>
     );
 
@@ -854,6 +975,155 @@ function BarNextButton({
       <span>{label}</span>
       <IcChevronRight className="i" />
     </button>
+  );
+}
+
+function OpeningInstallFields({
+  opening,
+  onChange,
+}: {
+  opening: import('@/lib/doorCalculator').DoorOpening;
+  onChange: (p: Partial<import('@/lib/doorCalculator').DoorOpening>) => void;
+}) {
+  const surcharge = openingHeightInstallSurchargePct(opening.h);
+  const workOptions = installWorksForOpening(opening.type);
+  const toggleWork = (work: DoorInstallWork) => {
+    const set = new Set(opening.installWorks ?? []);
+    if (set.has(work)) set.delete(work);
+    else set.add(work);
+    onChange({ installWorks: [...set] });
+  };
+
+  return (
+    <div className="card install-card" data-testid="door-opening-install">
+      <span className="eyebrow">Для установки</span>
+      {showInstallOpening(opening) ? (
+        <div className="fld">
+          <span className="fld__l">Открывание</span>
+          <div className="seg seg--full" role="group" aria-label="Открывание">
+            {(['normal', 'reverse'] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                className={opening.installOpening === v ? 'is-on' : ''}
+                onClick={() => onChange({ installOpening: v })}
+              >
+                {v === 'normal' ? 'Обычная' : 'Реверс'}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {opening.type === 'inter' && opening.interKind === 'hidden' ? (
+        <div className="fld">
+          <span className="fld__l">Куда открывается</span>
+          <div className="seg seg--full" role="group" aria-label="Куда открывается">
+            {(['toward', 'away'] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                className={opening.hiddenSwing === v ? 'is-on' : ''}
+                onClick={() => onChange({ hiddenSwing: v })}
+              >
+                {v === 'toward' ? 'На себя' : 'От себя'}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {opening.type === 'inter' && opening.interKind === 'double' ? (
+        <>
+          <div className="g2">
+            <label className="f">
+              Левое полотно, мм
+              <input
+                type="number"
+                inputMode="numeric"
+                value={opening.leftLeafMm}
+                placeholder="600"
+                onChange={(e) => onChange({ leftLeafMm: e.target.value })}
+              />
+            </label>
+            <label className="f">
+              Правое полотно, мм
+              <input
+                type="number"
+                inputMode="numeric"
+                value={opening.rightLeafMm}
+                placeholder="600"
+                onChange={(e) => onChange({ rightLeafMm: e.target.value })}
+              />
+            </label>
+          </div>
+          <div className="fld">
+            <span className="fld__l">Главное полотно</span>
+            <div className="seg seg--full" role="group" aria-label="Главное полотно">
+              {(['left', 'right'] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  className={opening.mainLeaf === v ? 'is-on' : ''}
+                  onClick={() => onChange({ mainLeaf: v })}
+                >
+                  {v === 'left' ? 'Левое' : 'Правое'}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="chk">
+            <input
+              type="checkbox"
+              checked={opening.withQuarter}
+              onChange={(e) => onChange({ withQuarter: e.target.checked })}
+            />
+            <span>С четвертью</span>
+          </label>
+        </>
+      ) : null}
+      <div className="fld">
+        <span className="fld__l">Пол</span>
+        <div className="seg seg--full" role="group" aria-label="Пол">
+          {(['finish', 'screed'] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              className={opening.floorType === v ? 'is-on' : ''}
+              onClick={() => onChange({ floorType: v })}
+            >
+              {v === 'finish' ? 'Чистовой' : 'Стяжка'}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="fld">
+        <span className="fld__l">Работы по проёму</span>
+        <div className="install-works" role="group" aria-label="Работы по проёму">
+          {workOptions.map((work) => {
+            const on = (opening.installWorks ?? []).includes(work);
+            return (
+              <label key={work} className={`chip chip--work${on ? ' on' : ''}`}>
+                <input type="checkbox" checked={on} onChange={() => toggleWork(work)} />
+                <span className="chip__t">{DOOR_INSTALL_WORK_LABELS[work]}</span>
+              </label>
+            );
+          })}
+        </div>
+      </div>
+      {surcharge != null ? (
+        <p className="flash flash--warn" role="status">
+          Проём выше 2070 мм (полотно выше 2000): к установке добавится надбавка {surcharge} %.
+        </p>
+      ) : null}
+      <label className="f">
+        Заметка
+        <textarea
+          rows={2}
+          value={opening.note}
+          placeholder="Например: стена из газоблока, проводка слева"
+          onChange={(e) => onChange({ note: e.target.value })}
+        />
+      </label>
+    </div>
   );
 }
 
