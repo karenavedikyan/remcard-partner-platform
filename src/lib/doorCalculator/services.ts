@@ -2,6 +2,7 @@ import { dobEff } from './calc';
 import { openingHeightInstallSurchargePct } from './install';
 import type { DoorInstallWork, DoorOpening } from './types';
 import type { DoorRateItem } from './partner-door-rates';
+import { serviceRowQtyLabel } from './service-labels';
 
 export const HEIGHT_SURCHARGE_ROW_ID = 'height_surcharge';
 
@@ -154,12 +155,12 @@ export function buildDoorServiceRows(
   const orderedCodes: string[] = [];
   const order = [
     'measure',
-    'portal',
-    'inst_entry',
     'inst_swing',
     'inst_double',
     'inst_slide',
     'inst_hidden',
+    'inst_entry',
+    'portal',
     'dobor',
     'nal',
     'hinge',
@@ -173,6 +174,14 @@ export function buildDoorServiceRows(
     'trip',
     'lift',
   ];
+  const INSTALL_CODES = new Set([
+    'inst_swing',
+    'inst_double',
+    'inst_slide',
+    'inst_hidden',
+    'inst_entry',
+    'portal',
+  ]);
   for (const code of order) {
     if (qtyByCode.has(code)) orderedCodes.push(code);
   }
@@ -198,9 +207,11 @@ export function buildDoorServiceRows(
 
   const heightRow = buildHeightSurchargeRow(openings, rates);
   if (heightRow) {
-    const insertAt = rows.findIndex((r) => r.code === 'dobor');
-    if (insertAt >= 0) rows.splice(insertAt, 0, heightRow);
-    else rows.push(heightRow);
+    let insertAfter = -1;
+    rows.forEach((r, i) => {
+      if (INSTALL_CODES.has(r.code)) insertAfter = i;
+    });
+    rows.splice(insertAfter + 1, 0, heightRow);
   }
 
   for (const c of customLines) {
@@ -208,7 +219,7 @@ export function buildDoorServiceRows(
       id: `custom:${c.id}`,
       kind: 'custom',
       code: 'custom',
-      name: c.name.trim() || 'Своя работа',
+      name: c.name.trim() || 'Своя строка',
       unit: 'шт',
       qty: Math.max(1, c.qty),
       removable: true,
@@ -392,6 +403,26 @@ export function doorServicesTotals(
   };
 }
 
+function adjFactor(adjMode: DoorServiceAdjMode, adjPct: number, showSeparate: boolean): number {
+  if (showSeparate || adjPct <= 0) return 1;
+  return adjMode === 'discount' ? 1 - adjPct / 100 : 1 + adjPct / 100;
+}
+
+export function serviceRowDisplayUnitPrice(
+  row: DoorServiceRow,
+  rates: Map<string, DoorRateItem>,
+  overrides: DoorServicePriceOverrides,
+  adjMode: DoorServiceAdjMode,
+  adjPct: number,
+  showSeparate: boolean,
+): number | null {
+  if (row.kind === 'height_surcharge') return null;
+  const unit = doorServiceUnitPrice(row, rates, overrides);
+  if (unit == null) return null;
+  const factor = adjFactor(adjMode, adjPct, showSeparate);
+  return Math.round(unit * factor);
+}
+
 export function serviceRowDisplaySum(
   row: DoorServiceRow,
   openings: DoorOpening[],
@@ -403,9 +434,49 @@ export function serviceRowDisplaySum(
 ): number | null {
   const base = serviceRowBaseSum(row, openings, rates, overrides);
   if (base == null) return null;
-  if (showSeparate || adjPct <= 0) return base;
-  const factor = adjMode === 'discount' ? 1 - adjPct / 100 : 1 + adjPct / 100;
+  const factor = adjFactor(adjMode, adjPct, showSeparate);
   return Math.round(base * factor);
+}
+
+const DOUBLE_LEAF_LINE = /^Полотна \d+ и \d+ мм$/;
+
+export function perOpeningGoodsLinesForUi(lines: string[]): string[] {
+  return lines.filter((l) => !DOUBLE_LEAF_LINE.test(l));
+}
+
+const INSTALL_ONLY_GOODS_LINE =
+  /^(Дверь|Погонаж|Полотно|Полотна |Два полотна|Коробка)/;
+
+export function filterPerLinesForInstallOnly(lines: string[]): string[] {
+  return lines.filter((l) => !INSTALL_ONLY_GOODS_LINE.test(l));
+}
+
+export function offerOpeningTypeLabel(
+  o: DoorOpening,
+  withInterKindSuffix: boolean,
+): string {
+  if (o.type === 'entry') return 'Входная';
+  if (o.type === 'arch') return 'Без двери (облагораживание)';
+  if (o.type === 'inter' && withInterKindSuffix) {
+    switch (o.interKind) {
+      case 'double':
+        return 'Межкомнатная, двустворчатая';
+      case 'sliding':
+        return 'Межкомнатная, купе';
+      case 'hidden':
+        return 'Межкомнатная, скрытая';
+      default:
+        return 'Межкомнатная';
+    }
+  }
+  return 'Межкомнатная';
+}
+
+export function bumpCustomLineUidFromSaved(ids: string[]) {
+  return ids.reduce((max, id) => {
+    const m = /^c(\d+)$/.exec(id);
+    return m ? Math.max(max, parseInt(m[1], 10)) : max;
+  }, 0);
 }
 
 export type OpeningMeasureGap = {
@@ -423,8 +494,9 @@ export function openingMeasureGaps(openings: DoorOpening[]): OpeningMeasureGap[]
     if (!o.h?.trim()) missing.push('высота');
     if (!o.depth?.trim()) missing.push('глубина стены');
     if (o.type === 'inter' && o.interKind === 'double') {
-      if (!o.leftLeafMm?.trim()) missing.push('ширина левого полотна');
-      if (!o.rightLeafMm?.trim()) missing.push('ширина правого полотна');
+      if (!o.leftLeafMm?.trim() || !o.rightLeafMm?.trim()) {
+        missing.push('ширина полотен');
+      }
     }
     if (missing.length) {
       out.push({

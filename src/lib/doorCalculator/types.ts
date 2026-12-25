@@ -138,8 +138,13 @@ export type OfferServiceRow = {
   name: string;
   qty: number;
   unit: string;
+  /** Текст колонки «Кол-во» в предложении */
+  qtyLabel: string;
   price: number | null;
   sum: number | null;
+  /** true — «по запросу»; false при пустой цене (надбавка за высоту) */
+  priceOnRequest?: boolean;
+  kind?: 'height_surcharge' | 'custom' | 'rate';
 };
 
 export type OfferServicesBlock = {

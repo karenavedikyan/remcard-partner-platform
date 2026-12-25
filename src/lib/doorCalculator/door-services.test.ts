@@ -36,7 +36,12 @@ describe('buildDoorServiceRows', () => {
       { measure: false, trip: false, lift: false, liftFloors: 1 },
       [],
     );
-    expect(rows.map((r) => r.code)).toEqual(['portal', 'inst_entry', 'dobor', 'nal']);
+    expect(rows.map((r) => r.code)).toEqual([
+      'inst_entry',
+      'portal',
+      'dobor',
+      'nal',
+    ]);
     expect(rows.find((r) => r.code === 'inst_entry')?.qty).toBe(1);
   });
 
@@ -75,7 +80,7 @@ describe('openingMeasureGaps', () => {
     o.h = '2000';
     o.depth = '120';
     const gaps = openingMeasureGaps([o]);
-    expect(gaps[0]?.missing).toContain('ширина левого полотна');
+    expect(gaps[0]?.missing).toContain('ширина полотен');
   });
 });
 

@@ -16,7 +16,7 @@ import {
   IcTrash2,
   IcX,
 } from '@/components/doorCalculator/DoorWizardIcons';
-import { depthNote, dobEff, bladeOf } from '@/lib/doorCalculator';
+import { depthNote, dobEff, bladeOf, perOpeningGoodsLinesForUi } from '@/lib/doorCalculator';
 import type { DoorAccessoryCatalogItem, DoorCatalogModel } from '@/lib/doorCalculator';
 import { emptyDoorModelSource } from '@/lib/doorCalculator/modelSource';
 import { DoorSceneSvg, bladeOptionsForOpening } from './DoorSceneSvg';
@@ -103,6 +103,8 @@ export function DoorCalculatorWizard({
     accessoriesSettled: accessoriesLoad?.status !== 'loading',
     doorRates: doorRatesProp ?? [],
     doorRatesSettled: doorRatesLoad?.status !== 'loading',
+    doorRatesStatus: doorRatesLoad?.status,
+    doorRatesErrorMessage: doorRatesLoad?.errorMessage,
   });
   const lkInstall = context === 'lk';
   const showInstallUi = lkInstall && w.installIncluded;
@@ -733,7 +735,7 @@ export function DoorCalculatorWizard({
           {!w.installOnly ? (
           <div className="card">
             <div className="card__h">
-              <h2>Товары</h2>
+              <h2>{showInstallUi ? 'Товары' : 'Спецификация'}</h2>
               <small>Количество по заказу, округлено вверх</small>
             </div>
             <div className="shead">
@@ -783,7 +785,7 @@ export function DoorCalculatorWizard({
                     >
                       {g.room}
                     </button>
-                    : не хватает {g.missing.join(', ')}
+                    : {g.missing.join(', ')}
                   </li>
                 ))}
               </ul>
@@ -794,6 +796,7 @@ export function DoorCalculatorWizard({
               w={w}
               ratesLink={context === 'lk'}
               onOpenRates={() => w.setSubView('rates')}
+              onRetryRates={doorRatesLoad?.onRetry}
             />
           ) : null}
           <div className="card">
@@ -851,7 +854,10 @@ export function DoorCalculatorWizard({
                         </small>
                       </div>
                       <ul>
-                        {(showInstallUi && doorsAndInstallGoods ? installLines : inf.lines).map((l) => (
+                        {(doorsAndInstallGoods
+                          ? [...perOpeningGoodsLinesForUi(inf.lines), ...installLines]
+                          : inf.lines
+                        ).map((l) => (
                           <li key={l}>{l}</li>
                         ))}
                       </ul>
@@ -983,7 +989,7 @@ export function DoorCalculatorWizard({
           <IcChevronLeft className="i" /> <span>Назад</span>
         </button>
         {w.installOnly ? (
-          w.grandTotal > 0 ? (
+          w.doorRatesReady && w.grandTotal > 0 ? (
             <Link
               href={w.offerHref}
               target="_blank"
@@ -1002,10 +1008,10 @@ export function DoorCalculatorWizard({
             href={w.offerHref}
             target="_blank"
             rel="noopener noreferrer"
-            className={`btn btn--primary btn--lg bar__next${showInstallUi && w.grandTotal <= 0 ? ' is-disabled' : ''}`}
-            aria-disabled={showInstallUi && w.grandTotal <= 0}
+            className={`btn btn--primary btn--lg bar__next${showInstallUi && (!w.doorRatesReady || w.grandTotal <= 0) ? ' is-disabled' : ''}`}
+            aria-disabled={showInstallUi && (!w.doorRatesReady || w.grandTotal <= 0)}
             onClick={(e) => {
-              if (showInstallUi && w.grandTotal <= 0) e.preventDefault();
+              if (showInstallUi && (!w.doorRatesReady || w.grandTotal <= 0)) e.preventDefault();
             }}
           >
             <IcFileText className="i" /> <span>Предложение PDF</span>

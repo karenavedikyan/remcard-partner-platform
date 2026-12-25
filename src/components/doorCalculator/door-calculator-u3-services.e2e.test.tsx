@@ -104,7 +104,7 @@ describe('door calculator u3 services', () => {
     await user.click(screen.getByRole('button', { name: /Скандинавия/i }));
     await user.click(screen.getByRole('button', { name: 'Рассчитать' }));
     expect(screen.queryByTestId('door-services-card')).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Товары' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Спецификация' })).toBeTruthy();
   });
 
   it('offer total matches screen total with tall opening', async () => {

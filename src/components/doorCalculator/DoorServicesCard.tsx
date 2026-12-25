@@ -2,17 +2,46 @@
 
 import { IcX } from '@/components/doorCalculator/DoorWizardIcons';
 import { HEIGHT_SURCHARGE_ROW_ID } from '@/lib/doorCalculator/services';
+import { serviceRowQtyLabel } from '@/lib/doorCalculator/service-labels';
 import type { DoorWizardState } from './useDoorWizard';
 
 type Props = {
   w: DoorWizardState;
   ratesLink?: boolean;
   onOpenRates?: () => void;
+  onRetryRates?: () => void;
 };
 
-export function DoorServicesCard({ w, ratesLink, onOpenRates }: Props) {
+export function DoorServicesCard({ w, ratesLink, onOpenRates, onRetryRates }: Props) {
   const adjLabel = w.svcAdjMode === 'discount' ? 'скидки' : 'надбавки';
   const adjLineLabel = w.svcAdjMode === 'discount' ? 'Скидка' : 'Надбавка';
+
+  if (w.doorRatesLoading) {
+    return (
+      <div className="card" data-testid="door-services-card">
+        <div className="card__h">
+          <h2>Услуги</h2>
+          <small>Загрузка расценок…</small>
+        </div>
+      </div>
+    );
+  }
+
+  if (w.doorRatesError) {
+    return (
+      <div className="card" data-testid="door-services-card">
+        <div className="card__h">
+          <h2>Услуги</h2>
+          <small className="note--warn">{w.doorRatesError}</small>
+        </div>
+        {onRetryRates ? (
+          <button type="button" className="btn btn--ghost btn--sm" onClick={() => onRetryRates()}>
+            Повторить
+          </button>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div className="card" data-testid="door-services-card">
@@ -31,10 +60,11 @@ export function DoorServicesCard({ w, ratesLink, onOpenRates }: Props) {
         const customId = isCustom ? row.id.slice('custom:'.length) : '';
         const custom = isCustom ? w.svcCustom.find((c) => c.id === customId) : undefined;
         const detail = isHeight ? w.heightSurchargeDetail : undefined;
+        const qtyLabel = isHeight ? null : serviceRowQtyLabel(row, w.svcAddons);
         const override = w.svcOverrides[row.id];
         const defaultPrice = w.doorRates.find((r) => r.code === row.code)?.price;
         const priceValue =
-          override === '' || override === null
+          override === ''
             ? ''
             : override !== undefined
               ? String(override)
@@ -56,6 +86,7 @@ export function DoorServicesCard({ w, ratesLink, onOpenRates }: Props) {
                 <span className="svc-row__name">{row.name}</span>
               )}
               {detail ? <small className="svc-row__detail">{detail}</small> : null}
+              {qtyLabel ? <small className="svc-row__qtyline muted">{qtyLabel}</small> : null}
               {isCustom && custom ? (
                 <label className="svc-row__qty">
                   Кол-во
@@ -81,8 +112,6 @@ export function DoorServicesCard({ w, ratesLink, onOpenRates }: Props) {
                     onChange={(e) => w.setLiftFloors(parseInt(e.target.value, 10) || 1)}
                   />
                 </label>
-              ) : row.qty > 1 ? (
-                <small className="muted">× {row.qty}</small>
               ) : null}
             </div>
             <div className="svc-row__price">
@@ -179,20 +208,28 @@ export function DoorServicesCard({ w, ratesLink, onOpenRates }: Props) {
         </label>
       </div>
       <dl className="svc-totals">
-        <div>
-          <dt>Услуги без {adjLabel}</dt>
-          <dd>{w.formatRub(w.svcTotals.sum)}</dd>
-        </div>
-        {w.svcTotals.adjPct > 0 && w.svcAdjShowSeparate ? (
-          <div>
-            <dt>
-              {adjLineLabel} {w.svcTotals.adjPct} %
-            </dt>
-            <dd>
-              {w.svcTotals.adjAmount < 0 ? '− ' : w.svcTotals.adjAmount > 0 ? '+ ' : ''}
-              {w.formatRub(Math.abs(w.svcTotals.adjAmount))}
-            </dd>
-          </div>
+        {w.svcTotals.adjPct > 0 ? (
+          <>
+            <div>
+              <dt>Услуги без {adjLabel}</dt>
+              <dd>{w.formatRub(w.svcTotals.sum)}</dd>
+            </div>
+            <div>
+              <dt>
+                {w.svcAdjShowSeparate
+                  ? `${adjLineLabel} ${w.svcTotals.adjPct} %`
+                  : `${adjLineLabel} ${w.svcTotals.adjPct} % · в ценах`}
+              </dt>
+              {w.svcAdjShowSeparate ? (
+                <dd>
+                  {w.svcTotals.adjAmount < 0 ? '− ' : w.svcTotals.adjAmount > 0 ? '+ ' : ''}
+                  {w.formatRub(Math.abs(w.svcTotals.adjAmount))}
+                </dd>
+              ) : (
+                <dd />
+              )}
+            </div>
+          </>
         ) : null}
         <div>
           <dt>Итого услуги</dt>

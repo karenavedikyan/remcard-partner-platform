@@ -20,9 +20,8 @@ export function DoorCompareSection({ w }: { w: DoorWizardState }) {
   if (d.length < 2) return null;
 
   const full = d.filter((x) => !x.t.none);
-  const variantGrand = (t: CompareVariantRow['t']) =>
-    t.total + (w.installIncluded ? w.svcTotals.total : 0);
-  const best = full.length > 1 ? Math.min(...full.map((x) => variantGrand(x.t))) : null;
+  const best =
+    full.length > 1 ? Math.min(...full.map((x) => x.t.total)) : null;
 
   const pic = (m: CompareVariantRow['m']) => {
     const manual = 'manual' in m && m.manual;
@@ -80,12 +79,10 @@ export function DoorCompareSection({ w }: { w: DoorWizardState }) {
           const m = x.m;
           const tag = x.t.none ? (
             <span className="pill pill--warn">Не все цены заданы</span>
-          ) : best == null ? null : x.t.total + (w.installIncluded ? w.svcTotals.total : 0) === best ? (
+          ) : best == null ? null : x.t.total === best ? (
             <span className="pill pill--ok">Самая выгодная</span>
           ) : (
-            <span className="pill pill--more">
-              + {w.formatRub(x.t.total + (w.installIncluded ? w.svcTotals.total : 0) - best)}
-            </span>
+            <span className="pill pill--more">+ {w.formatRub(x.t.total - best)}</span>
           );
           return (
             <div key={x.i} className={`vcard${on ? ' is-on' : ''}`}>
@@ -104,9 +101,7 @@ export function DoorCompareSection({ w }: { w: DoorWizardState }) {
                   {on ? <span className="vcard__on">Расчёт ниже</span> : null}
                   <b>{m.name}</b>
                   <small>{m.maker}</small>
-                  <span className="vcard__sum">
-                    {w.formatRub(x.t.total + (w.installIncluded ? w.svcTotals.total : 0))}
-                  </span>
+                  <span className="vcard__sum">{w.formatRub(x.t.total)}</span>
                   {tag}
                 </span>
               </button>

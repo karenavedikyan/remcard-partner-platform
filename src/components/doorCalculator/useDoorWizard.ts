@@ -29,7 +29,8 @@ import {
   applyRatesToOverrides,
   openingMeasureGaps,
   buildHeightSurchargeDetail,
-  serviceRowDisplaySum,
+  serviceRowBaseSum,
+  bumpCustomLineUidFromSaved,
   doorServiceUnitPrice,
   type DoorRateItem,
   type DoorCustomServiceLine,
@@ -70,6 +71,8 @@ type DoorWizardOptions = {
   accessoriesSettled?: boolean;
   doorRates?: DoorRateItem[];
   doorRatesSettled?: boolean;
+  doorRatesStatus?: 'loading' | 'ready' | 'error';
+  doorRatesErrorMessage?: string;
 };
 
 function initialFromSession(): DoorWizardSessionPayload | null {
@@ -84,6 +87,12 @@ export function useDoorWizard(
   const accessories = options?.accessories ?? [];
   const saved = options?.persist ? initialFromSession() : null;
   if (saved?.openings?.length) bumpUidFromOpenings(saved.openings);
+  if (saved?.services?.customLines?.length) {
+    customLineUid = Math.max(
+      customLineUid,
+      bumpCustomLineUidFromSaved(saved.services.customLines.map((c) => c.id)),
+    );
+  }
 
   const [openings, setOpenings] = useState<DoorOpening[]>(() => {
     if (saved?.openings?.length) {
@@ -161,6 +170,10 @@ export function useDoorWizard(
   const accessoriesSettled = options?.accessoriesSettled ?? true;
   const doorRates = options?.doorRates ?? [];
   const doorRatesSettled = options?.doorRatesSettled ?? true;
+  const doorRatesStatus = options?.doorRatesStatus ?? 'ready';
+  const doorRatesErrorMessage = options?.doorRatesErrorMessage;
+  const doorRatesReady =
+    doorRatesSettled && doorRatesStatus === 'ready' && doorRates.length > 0;
 
   const doorsAndInstallGoods = calcMode === 'doors_and_install';
   const installIncluded = calcMode !== 'doors_only';
@@ -335,9 +348,9 @@ export function useDoorWizard(
   const ratesMap = useMemo(() => doorRatesByCode(doorRates), [doorRates]);
 
   const serviceRows = useMemo(() => {
-    if (!installIncluded) return [];
+    if (!installIncluded || !doorRatesReady) return [];
     return buildDoorServiceRows(openings, ratesMap, svcAddons, svcCustom);
-  }, [installIncluded, openings, ratesMap, svcAddons, svcCustom]);
+  }, [installIncluded, doorRatesReady, openings, ratesMap, svcAddons, svcCustom]);
 
   useEffect(() => {
     if (!installIncluded || !doorRatesSettled || !doorRates.length) return;
@@ -451,7 +464,7 @@ export function useDoorWizard(
       doorsAndInstallGoods,
       calcMode === 'install_only',
       doorRates,
-      installIncluded
+      installIncluded && doorRatesReady
         ? {
             addons: svcAddons,
             customLines: svcCustom,
@@ -481,6 +494,7 @@ export function useDoorWizard(
     svcAdjMode,
     svcAdjPct,
     svcAdjShowSeparate,
+    doorRatesReady,
   ]);
 
   const setPriceKey = useCallback((pk: PriceKey, value: number | '') => {
@@ -618,27 +632,10 @@ export function useDoorWizard(
     (rowId: string) => {
       const row = serviceRows.find((r) => r.id === rowId);
       if (!row) return '—';
-      const sum = serviceRowDisplaySum(
-        row,
-        openings,
-        ratesMap,
-        svcOverrides,
-        svcAdjMode,
-        svcTotals.adjPct,
-        svcAdjShowSeparate,
-      );
+      const sum = serviceRowBaseSum(row, openings, ratesMap, svcOverrides);
       return sum == null ? 'нет цены' : formatRub(sum);
     },
-    [
-      serviceRows,
-      openings,
-      ratesMap,
-      svcOverrides,
-      svcAdjMode,
-      svcTotals.adjPct,
-      svcAdjShowSeparate,
-      formatRub,
-    ],
+    [serviceRows, openings, ratesMap, svcOverrides, formatRub],
   );
 
   const serviceUnitLabel = useCallback(
@@ -739,6 +736,12 @@ export function useDoorWizard(
     serviceSumLabel,
     serviceUnitLabel,
     heightSurchargeDetail,
+    doorRatesReady,
+    doorRatesLoading: installIncluded && doorRatesStatus === 'loading',
+    doorRatesError:
+      installIncluded && doorRatesStatus === 'error'
+        ? doorRatesErrorMessage ?? 'Не удалось загрузить расценки'
+        : null,
   };
 }
 

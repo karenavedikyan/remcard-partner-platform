@@ -9,3 +9,4 @@ export * from './partner-door-accessories';
 export * from './install';
 export * from './services';
 export * from './partner-door-rates';
+export * from './service-labels';

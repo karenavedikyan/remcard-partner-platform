@@ -270,7 +270,7 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
           </div>
           {!data.installOnly && data.rows.length ? (
             <>
-              <h3>Товары</h3>
+              <h3>{data.services ? 'Товары' : 'Спецификация'}</h3>
               <table className="spec-table">
                 <thead>
                   <tr>
@@ -312,18 +312,31 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
                 </thead>
                 <tbody>
                   {data.services.rows.map((r, i) => {
-                    const pr = r.price == null;
+                    const onRequest = r.priceOnRequest !== false && r.price == null;
+                    const priceEmpty = r.price == null && r.priceOnRequest === false;
                     return (
                       <tr key={`${r.name}-${i}`}>
                         <td>{r.name}</td>
+                        <td className="r">{r.qtyLabel}</td>
                         <td className="r">
-                          {r.qty} {r.unit}
+                          {onRequest ? (
+                            <span className="na">по запросу</span>
+                          ) : priceEmpty ? (
+                            ''
+                          ) : (
+                            rub(r.price!)
+                          )}
                         </td>
                         <td className="r">
-                          {pr ? <span className="na">по запросу</span> : rub(r.price!)}
-                        </td>
-                        <td className="r">
-                          {r.sum == null ? '—' : rub(r.sum)}
+                          {r.sum == null ? (
+                            onRequest || r.kind !== 'height_surcharge' ? (
+                              <span className="na">по запросу</span>
+                            ) : (
+                              '—'
+                            )
+                          ) : (
+                            rub(r.sum)
+                          )}
                         </td>
                       </tr>
                     );
@@ -377,6 +390,12 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
               <span>Итого</span>
               <span>{rub(totals.grandTotal)}</span>
             </div>
+            {totals.goodsDsc && !totals.hasServices ? (
+              <div className="save">
+                <span>Ваша выгода</span>
+                <span>{rub(totals.goodsDsc)}</span>
+              </div>
+            ) : null}
             {totals.grandNone ? (
               <div style={{ fontSize: 11, color: '#8a5a12' }}>
                 Цена по {totals.grandNone} поз. уточняется, в итог не включена.

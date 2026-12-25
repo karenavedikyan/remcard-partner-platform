@@ -4,13 +4,18 @@ import {
   doorServicesTotals,
   buildDoorServiceRows,
   serviceRowDisplaySum,
+  serviceRowDisplayUnitPrice,
   doorServiceUnitPrice,
+  HEIGHT_SURCHARGE_ROW_ID,
+  buildHeightSurchargeDetail,
+  filterPerLinesForInstallOnly,
+  offerOpeningTypeLabel,
   type DoorCustomServiceLine,
   type DoorServiceAddons,
   type DoorServiceAdjMode,
   type DoorServicePriceOverrides,
-  buildHeightSurchargeDetail,
 } from './services';
+import { serviceRowQtyLabel } from './service-labels';
 import { doorRatesByCode, type DoorRateItem } from './partner-door-rates';
 import type {
   DoorAccessoryPicks,
@@ -47,8 +52,7 @@ export function buildOfferPayload(
   const res = calcDoors(openings, model, shareDobor, doorsAndInstallGoods);
   const displayRows = applyAccessoryRowNames(res.rows, accessoryPicks);
   const goodsT = totals(displayRows, prices, discount);
-  const typeLabel = (type: DoorOpening['type']) =>
-    type === 'entry' ? 'Входная' : type === 'arch' ? 'Без двери (облагораживание)' : 'Межкомнатная';
+  const withInterKind = Boolean(servicesInput && rateItems.length);
 
   const goodsRows: OfferPayload['rows'] = installOnly
     ? []
@@ -66,12 +70,15 @@ export function buildOfferPayload(
     disc: goodsT.dp,
     per: res.per.map((inf) => {
       const o = inf.o;
+      const lines = installOnly
+        ? filterPerLinesForInstallOnly(inf.lines)
+        : inf.lines;
       return {
         n: inf.i + 1,
         room: o.room,
-        type: typeLabel(o.type),
+        type: offerOpeningTypeLabel(o, withInterKind),
         size: `${o.w || '?'} × ${o.h || '?'}` + (o.depth ? `, стена ${o.depth}` : ''),
-        lines: inf.lines,
+        lines,
       };
     }),
     rows: goodsRows,
@@ -109,11 +116,43 @@ export function buildOfferPayload(
       servicesInput.adjShowSeparate,
     );
     const adjPct = svcT.adjPct;
+    const heightDetail = buildHeightSurchargeDetail(
+      openings,
+      rates,
+      servicesInput.overrides,
+    );
+
     const offerSvc: OfferServiceRow[] = svcRows.map((row) => {
-      const unit =
-        row.kind === 'height_surcharge'
-          ? null
-          : doorServiceUnitPrice(row, rates, servicesInput.overrides);
+      if (row.id === HEIGHT_SURCHARGE_ROW_ID) {
+        const sum = serviceRowDisplaySum(
+          row,
+          openings,
+          rates,
+          servicesInput.overrides,
+          servicesInput.adjMode,
+          adjPct,
+          servicesInput.adjShowSeparate,
+        );
+        return {
+          name: 'Надбавка за высоту',
+          qty: 1,
+          unit: '—',
+          qtyLabel: heightDetail || '—',
+          price: null,
+          sum,
+          priceOnRequest: false,
+          kind: 'height_surcharge',
+        };
+      }
+
+      const unit = serviceRowDisplayUnitPrice(
+        row,
+        rates,
+        servicesInput.overrides,
+        servicesInput.adjMode,
+        adjPct,
+        servicesInput.adjShowSeparate,
+      );
       const sum = serviceRowDisplaySum(
         row,
         openings,
@@ -124,18 +163,19 @@ export function buildOfferPayload(
         servicesInput.adjShowSeparate,
       );
       const name =
-        row.kind === 'height_surcharge'
-          ? row.name +
-            (buildHeightSurchargeDetail(openings, rates, servicesInput.overrides)
-              ? ` (${buildHeightSurchargeDetail(openings, rates, servicesInput.overrides)})`
-              : '')
+        row.kind === 'custom'
+          ? row.name.trim() || 'Своя строка'
           : row.name;
+      const basePrice = doorServiceUnitPrice(row, rates, servicesInput.overrides);
       return {
         name,
         qty: row.qty,
         unit: row.unit,
+        qtyLabel: serviceRowQtyLabel(row, servicesInput.addons),
         price: unit,
         sum,
+        priceOnRequest: basePrice == null,
+        kind: row.kind === 'custom' ? 'custom' : 'rate',
       };
     });
 
