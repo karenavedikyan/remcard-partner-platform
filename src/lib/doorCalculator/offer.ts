@@ -116,11 +116,7 @@ export function buildOfferPayload(
       servicesInput.adjShowSeparate,
     );
     const adjPct = svcT.adjPct;
-    const heightDetail = buildHeightSurchargeDetail(
-      openings,
-      rates,
-      servicesInput.overrides,
-    );
+    const heightDetail = buildHeightSurchargeDetail(openings);
 
     const offerSvc: OfferServiceRow[] = svcRows.map((row) => {
       if (row.id === HEIGHT_SURCHARGE_ROW_ID) {

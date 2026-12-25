@@ -2,7 +2,7 @@
 
 import { IcX } from '@/components/doorCalculator/DoorWizardIcons';
 import { HEIGHT_SURCHARGE_ROW_ID } from '@/lib/doorCalculator/services';
-import { serviceRowQtyLabel } from '@/lib/doorCalculator/service-labels';
+import { pluralRu, serviceRowQtyLabel } from '@/lib/doorCalculator/service-labels';
 import type { DoorWizardState } from './useDoorWizard';
 
 type Props = {
@@ -60,7 +60,9 @@ export function DoorServicesCard({ w, ratesLink, onOpenRates, onRetryRates }: Pr
         const customId = isCustom ? row.id.slice('custom:'.length) : '';
         const custom = isCustom ? w.svcCustom.find((c) => c.id === customId) : undefined;
         const detail = isHeight ? w.heightSurchargeDetail : undefined;
-        const qtyLabel = isHeight ? null : serviceRowQtyLabel(row, w.svcAddons);
+        // У своей строки и подъёма количество вводится полем, отдельная подпись не нужна.
+        const qtyLabel =
+          isHeight || isCustom || row.id === 'lift' ? null : serviceRowQtyLabel(row, w.svcAddons);
         const override = w.svcOverrides[row.id];
         const defaultPrice = w.doorRates.find((r) => r.code === row.code)?.price;
         const priceValue =
@@ -89,8 +91,8 @@ export function DoorServicesCard({ w, ratesLink, onOpenRates, onRetryRates }: Pr
               {qtyLabel ? <small className="svc-row__qtyline muted">{qtyLabel}</small> : null}
               {isCustom && custom ? (
                 <label className="svc-row__qty">
-                  Кол-во
                   <input
+                    aria-label="Количество"
                     type="number"
                     min={1}
                     value={custom.qty}
@@ -100,17 +102,19 @@ export function DoorServicesCard({ w, ratesLink, onOpenRates, onRetryRates }: Pr
                       })
                     }
                   />
+                  шт
                 </label>
               ) : row.id === 'lift' ? (
                 <label className="svc-row__qty">
-                  Этажей
                   <input
+                    aria-label="Этажей"
                     type="number"
                     min={1}
                     inputMode="numeric"
                     value={w.svcAddons.liftFloors}
                     onChange={(e) => w.setLiftFloors(parseInt(e.target.value, 10) || 1)}
                   />
+                  {pluralRu(Math.max(1, w.svcAddons.liftFloors), 'этаж', 'этажа', 'этажей').replace(/^\d+ /, '')}
                 </label>
               ) : null}
             </div>

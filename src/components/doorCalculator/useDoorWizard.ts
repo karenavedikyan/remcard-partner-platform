@@ -650,8 +650,8 @@ export function useDoorWizard(
   );
 
   const heightSurchargeDetail = useMemo(
-    () => buildHeightSurchargeDetail(openings, ratesMap, svcOverrides),
-    [openings, ratesMap, svcOverrides],
+    () => buildHeightSurchargeDetail(openings),
+    [openings],
   );
 
   return {

@@ -280,40 +280,15 @@ export function heightSurchargeSum(
   return { sum, parts };
 }
 
-export function buildHeightSurchargeDetail(
-  openings: DoorOpening[],
-  rates: Map<string, DoorRateItem>,
-  overrides: DoorServicePriceOverrides,
-): string {
+export function buildHeightSurchargeDetail(openings: DoorOpening[]): string {
   const tall = openings
     .map((o, i) => ({ o, i, pct: openingHeightInstallSurchargePct(o.h) }))
     .filter((x) => x.pct != null);
   if (!tall.length) return '';
   const parts: string[] = [];
-  for (const { o, i, pct } of tall) {
-    const code = installCode(o);
-    const price = effectiveUnitPrice(
-      {
-        id: code,
-        kind: 'rate',
-        code,
-        name: '',
-        unit: '',
-        qty: 1,
-        removable: false,
-        qtyEditable: false,
-      },
-      rates,
-      overrides,
-    );
-    parts.push(
-      price != null
-        ? `проём ${i + 1}: +${pct} %`
-        : `проём ${i + 1}: +${pct} % (нет цены)`,
-    );
+  for (const { i, pct } of tall) {
+    parts.push(`проём ${i + 1}: +${pct} %`);
   }
-  const { parts: withAmount } = heightSurchargeSum(openings, rates, overrides);
-  if (!withAmount.length && tall.length) return 'нет цены';
   return parts.join(', ');
 }
 
@@ -324,7 +299,7 @@ function buildHeightSurchargeRow(
   const hasTall = openings.some((o) => openingHeightInstallSurchargePct(o.h) != null);
   if (!hasTall) return null;
 
-  const detail = buildHeightSurchargeDetail(openings, rates, {});
+  const detail = buildHeightSurchargeDetail(openings);
 
   return {
     id: HEIGHT_SURCHARGE_ROW_ID,
