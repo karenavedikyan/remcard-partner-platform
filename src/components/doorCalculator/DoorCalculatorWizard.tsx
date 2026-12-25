@@ -40,6 +40,10 @@ import {
 import { clearDoorWizardSession } from '@/lib/doorCalculator/wizardSession';
 import { useDoorWizard } from './useDoorWizard';
 import { WizardBar } from './WizardBar';
+import { DoorServicesCard } from './DoorServicesCard';
+import { DoorOrganizationRates } from './DoorOrganizationRates';
+import type { DoorRateItem } from '@/lib/doorCalculator/partner-door-rates';
+import type { PartnerDoorRatesStatus } from './usePartnerDoorRates';
 import './door-wizard.css';
 
 const STEPS = ['Проёмы', 'Размеры', 'Модель', 'Расчёт'];
@@ -64,18 +68,30 @@ export type DoorAccessoriesLoadProps = {
   onRetry?: () => void;
 };
 
+export type DoorRatesLoadProps = {
+  status: PartnerDoorRatesStatus;
+  canEdit?: boolean;
+  errorMessage?: string;
+  onRetry?: () => void;
+  onRatesSaved?: (items: DoorRateItem[], canEdit: boolean) => void;
+};
+
 export function DoorCalculatorWizard({
   catalog: catalogProp,
   catalogLoad,
   accessories: accessoriesProp,
   accessoriesLoad,
+  doorRates: doorRatesProp,
+  doorRatesLoad,
   context = 'lk',
 }: {
   catalog?: DoorCatalogModel[];
   catalogLoad?: DoorCatalogLoadProps;
   accessories?: DoorAccessoryCatalogItem[];
   accessoriesLoad?: DoorAccessoriesLoadProps;
-  context?: 'site' | 'lk';
+  doorRates?: DoorRateItem[];
+  doorRatesLoad?: DoorRatesLoadProps;
+  context?: 'lk' | 'site';
 } = {}) {
   const closeHref = context === 'lk' ? '/' : '/calculators';
   const catalog = catalogProp ?? emptyDoorModelSource.listModels();
@@ -85,9 +101,12 @@ export function DoorCalculatorWizard({
     catalogSettled: catalogLoad?.status !== 'loading',
     accessories,
     accessoriesSettled: accessoriesLoad?.status !== 'loading',
+    doorRates: doorRatesProp ?? [],
+    doorRatesSettled: doorRatesLoad?.status !== 'loading',
   });
   const lkInstall = context === 'lk';
   const showInstallUi = lkInstall && w.installIncluded;
+  const doorsAndInstallGoods = w.calcMode === 'doors_and_install';
   const stepCatalog = useMemo(
     () => filterDoorCatalogForOpenings(catalog, w.openings),
     [catalog, w.openings]
@@ -584,6 +603,11 @@ export function DoorCalculatorWizard({
     </section>
   );
 
+  const svcAdjNote =
+    w.svcTotals.adjPct > 0
+      ? `, ${w.svcAdjMode === 'discount' ? 'скидка' : 'надбавка'} ${w.svcTotals.adjPct} %`
+      : '';
+
   const step4 = (
     <section className="scr">
       <span className="eyebrow">Шаг 4 из 4 · {STEPS[3]}</span>
@@ -596,82 +620,120 @@ export function DoorCalculatorWizard({
       <div className="cmp" id="cmp">
         {!w.installOnly && w.variants.length > 1 ? <DoorCompareSection w={w} /> : null}
       </div>
-      <div className={`res${w.installOnly ? ' res--install-only' : ''}`}>
-        {!w.installOnly ? (
-        <aside className="res__side">
-          <div className="sumc">
-            <span className="eyebrow">Итого</span>
-            <div className="sumc__total">{w.formatRub(w.calcTotals.total)}</div>
-            <dl className="sumc__rows">
-              <div>
-                <dt>Без скидки</dt>
-                <dd>{w.formatRub(w.calcTotals.sum)}</dd>
+      <div
+        className={`res${w.installOnly ? ' res--install-only' : ''}${showInstallUi ? ' res--with-services' : ''}`}
+      >
+        {showInstallUi || !w.installOnly ? (
+          <aside className="res__side">
+            <div className="sumc">
+              <span className="eyebrow">Итого</span>
+              <div className="sumc__total">
+                {w.formatRub(showInstallUi ? w.grandTotal : w.calcTotals.total)}
               </div>
-              <div>
-                <dt>Скидка {w.calcTotals.dp ? `${w.calcTotals.dp} %` : ''}</dt>
-                <dd>{w.calcTotals.dsc ? `− ${w.formatRub(w.calcTotals.dsc)}` : '—'}</dd>
-              </div>
-            </dl>
-            {w.calcTotals.dsc ? (
-              <div className="sumc__gain">
-                <IcCheck className="i" aria-hidden /> Выгода клиента: {w.formatRub(w.calcTotals.dsc)}
-              </div>
-            ) : null}
-            {w.calcTotals.none ? (
-              <div className="sumc__warn">
-                Цена не задана: {w.calcTotals.none} поз. Сумма посчитана без них.
-              </div>
-            ) : null}
-            <label className="sumc__disc">
-              <span>Скидка, %</span>
-              <span className="unit">
-                <input
-                  data-disc
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  max={100}
-                  value={w.disc}
-                  placeholder="0"
-                  onChange={(e) => w.setDisc(e.target.value)}
-                />
-                <i>%</i>
-              </span>
-            </label>
-          </div>
-          <div className="res__edit">
-            <button type="button" className="btn btn--ghost btn--sm" onClick={() => go(2)}>
-              <IcPencil className="i" /> Изменить проёмы
-            </button>
-            {!w.installOnly ? (
-              <button type="button" className="btn btn--ghost btn--sm" onClick={() => go(3)}>
-                <IcDoorOpen className="i" /> Сменить модель
+              {showInstallUi ? (
+                <dl className="sumc__rows">
+                  {w.installOnly ? (
+                    <div>
+                      <dt>Проёмов</dt>
+                      <dd>{w.openings.length}</dd>
+                    </div>
+                  ) : (
+                    <div>
+                      <dt>
+                        Товары
+                        {w.calcTotals.dp ? `, скидка ${w.calcTotals.dp} %` : ''}
+                      </dt>
+                      <dd>{w.formatRub(w.calcTotals.total)}</dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt>Услуги{svcAdjNote}</dt>
+                    <dd>{w.formatRub(w.svcTotals.total)}</dd>
+                  </div>
+                </dl>
+              ) : (
+                <>
+                  <dl className="sumc__rows">
+                    <div>
+                      <dt>Без скидки</dt>
+                      <dd>{w.formatRub(w.calcTotals.sum)}</dd>
+                    </div>
+                    <div>
+                      <dt>Скидка {w.calcTotals.dp ? `${w.calcTotals.dp} %` : ''}</dt>
+                      <dd>{w.calcTotals.dsc ? `− ${w.formatRub(w.calcTotals.dsc)}` : '—'}</dd>
+                    </div>
+                  </dl>
+                  {w.calcTotals.dsc ? (
+                    <div className="sumc__gain">
+                      <IcCheck className="i" aria-hidden /> Выгода клиента:{' '}
+                      {w.formatRub(w.calcTotals.dsc)}
+                    </div>
+                  ) : null}
+                </>
+              )}
+              {showInstallUi ? (
+                w.grandNone ? (
+                  <div className="sumc__warn">
+                    Цена не задана: {w.grandNone} поз. Сумма посчитана без них.
+                  </div>
+                ) : null
+              ) : w.calcTotals.none ? (
+                <div className="sumc__warn">
+                  Цена не задана: {w.calcTotals.none} поз. Сумма посчитана без них.
+                </div>
+              ) : null}
+              {!w.installOnly ? (
+                <label className="sumc__disc">
+                  <span>{showInstallUi ? 'Скидка на товары, %' : 'Скидка, %'}</span>
+                  <span className="unit">
+                    <input
+                      data-disc
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      max={100}
+                      value={w.disc}
+                      placeholder="0"
+                      onChange={(e) => w.setDisc(e.target.value)}
+                    />
+                    <i>%</i>
+                  </span>
+                </label>
+              ) : null}
+            </div>
+            <div className="res__edit">
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => go(2)}>
+                <IcPencil className="i" /> {showInstallUi ? 'Изменить замер' : 'Изменить проёмы'}
               </button>
-            ) : null}
-            {w.variants.length < 2 ? (
-              <button
-                type="button"
-                className="btn btn--ghost btn--sm res__add"
-                onClick={() => {
-                  w.saveVariant();
-                  w.setPrevVi(w.vi);
-                  w.setVi(w.variants.length);
-                  w.setAdding(true);
-                  w.pickModel('manual');
-                  go(3);
-                }}
-              >
-                <IcPlus className="i" /> Добавить модель для сравнения
-              </button>
-            ) : null}
-          </div>
-        </aside>
+              {!w.installOnly ? (
+                <button type="button" className="btn btn--ghost btn--sm" onClick={() => go(3)}>
+                  <IcDoorOpen className="i" /> Сменить модель
+                </button>
+              ) : null}
+              {!w.installOnly && w.variants.length < 2 ? (
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm res__add"
+                  onClick={() => {
+                    w.saveVariant();
+                    w.setPrevVi(w.vi);
+                    w.setVi(w.variants.length);
+                    w.setAdding(true);
+                    w.pickModel('manual');
+                    go(3);
+                  }}
+                >
+                  <IcPlus className="i" /> Добавить модель для сравнения
+                </button>
+              ) : null}
+            </div>
+          </aside>
         ) : null}
         <div className="res__main">
           {!w.installOnly ? (
           <div className="card">
             <div className="card__h">
-              <h2>Спецификация</h2>
+              <h2>Товары</h2>
               <small>Количество по заказу, округлено вверх</small>
             </div>
             <div className="shead">
@@ -703,10 +765,40 @@ export function DoorCalculatorWizard({
             </label>
           </div>
           ) : null}
+          {showInstallUi && w.measureGaps.length ? (
+            <div className="card measure-gaps">
+              <div className="card__h">
+                <h2>В замере есть пропуски</h2>
+              </div>
+              <ul>
+                {w.measureGaps.map((g) => (
+                  <li key={g.openingId}>
+                    <button
+                      type="button"
+                      className="linkish"
+                      onClick={() => {
+                        w.setCur(g.openingIndex);
+                        go(2);
+                      }}
+                    >
+                      {g.room}
+                    </button>
+                    : не хватает {g.missing.join(', ')}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {showInstallUi ? (
+            <DoorServicesCard
+              w={w}
+              ratesLink={context === 'lk'}
+              onOpenRates={() => w.setSubView('rates')}
+            />
+          ) : null}
           <div className="card">
             <div className="card__h">
               <h2>По проёмам</h2>
-              {w.installOnly ? <small>Услуги и цены появятся следующей задачей</small> : null}
             </div>
             {w.installOnly
               ? w.openings.map((op, i) => {
@@ -759,11 +851,8 @@ export function DoorCalculatorWizard({
                         </small>
                       </div>
                       <ul>
-                        {inf.lines.map((l) => (
+                        {(showInstallUi && doorsAndInstallGoods ? installLines : inf.lines).map((l) => (
                           <li key={l}>{l}</li>
-                        ))}
-                        {installLines.map((l) => (
-                          <li key={`i-${l}`}>{l}</li>
                         ))}
                       </ul>
                       {ask ? (
@@ -894,19 +983,30 @@ export function DoorCalculatorWizard({
           <IcChevronLeft className="i" /> <span>Назад</span>
         </button>
         {w.installOnly ? (
-          <button
-            type="button"
-            className="btn btn--primary btn--lg bar__next"
-            onClick={() => go(2)}
-          >
-            <IcPencil className="i" /> <span>Изменить замер</span>
-          </button>
+          w.grandTotal > 0 ? (
+            <Link
+              href={w.offerHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn--primary btn--lg bar__next"
+            >
+              <IcFileText className="i" /> <span>Предложение PDF</span>
+            </Link>
+          ) : (
+            <button type="button" className="btn btn--primary btn--lg bar__next" disabled>
+              <IcFileText className="i" /> <span>Предложение PDF</span>
+            </button>
+          )
         ) : (
           <Link
             href={w.offerHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn btn--primary btn--lg bar__next"
+            className={`btn btn--primary btn--lg bar__next${showInstallUi && w.grandTotal <= 0 ? ' is-disabled' : ''}`}
+            aria-disabled={showInstallUi && w.grandTotal <= 0}
+            onClick={(e) => {
+              if (showInstallUi && w.grandTotal <= 0) e.preventDefault();
+            }}
           >
             <IcFileText className="i" /> <span>Предложение PDF</span>
           </Link>
@@ -918,6 +1018,31 @@ export function DoorCalculatorWizard({
     context === 'lk'
       ? 'door-wizard ctx-lk embedded-in-cabinet'
       : 'door-wizard ctx-site';
+
+  if (w.subView === 'rates' && context === 'lk') {
+    return (
+      <div ref={rootRef} className={shellClass} data-testid="door-calculator-wizard">
+        <div className="page">
+          <div className="page__in">
+            <nav className="crumbs" aria-label="Раздел">
+              <Link href="/">Кабинет</Link>
+              <IcChevronRight className="i" aria-hidden />
+              <span>Калькулятор дверей</span>
+            </nav>
+            <DoorOrganizationRates
+              items={doorRatesProp ?? []}
+              canEdit={doorRatesLoad?.canEdit ?? false}
+              onBack={() => w.setSubView('calc')}
+              onSaved={(items, canEdit) => {
+                doorRatesLoad?.onRatesSaved?.(items, canEdit);
+                w.setSubView('calc');
+              }}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div ref={rootRef} className={shellClass} data-testid="door-calculator-wizard">

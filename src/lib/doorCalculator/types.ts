@@ -126,6 +126,33 @@ export type ModelVariantSnapshot = {
   bl: Record<number, string>;
 };
 
+export type OfferGoodsBlock = {
+  sum: number;
+  total: number;
+  none: number;
+  disc: number;
+  discAmount: number;
+};
+
+export type OfferServiceRow = {
+  name: string;
+  qty: number;
+  unit: string;
+  price: number | null;
+  sum: number | null;
+};
+
+export type OfferServicesBlock = {
+  rows: OfferServiceRow[];
+  sum: number;
+  total: number;
+  none: number;
+  adjMode: 'discount' | 'surcharge';
+  adjPct: number;
+  adjShowSeparate: boolean;
+  adjAmount: number;
+};
+
 export type OfferPayload = {
   obj: { client: string; phone: string; address: string };
   model: { name: string; maker: string };
@@ -138,6 +165,12 @@ export type OfferPayload = {
     lines: string[];
   }>;
   rows: Array<[string, number, number | null]>;
+  installOnly?: boolean;
+  goods?: OfferGoodsBlock;
+  services?: OfferServicesBlock;
+  grandTotal?: number;
+  grandNone?: number;
+  executor?: { company: string; phone: string };
 };
 
 export type DoorModelSource = {

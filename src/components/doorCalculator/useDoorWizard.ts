@@ -23,6 +23,19 @@ import {
   type ModelVariantSnapshot,
   type PriceKey,
   normalizeDoorOpening,
+  doorRatesByCode,
+  buildDoorServiceRows,
+  doorServicesTotals,
+  applyRatesToOverrides,
+  openingMeasureGaps,
+  buildHeightSurchargeDetail,
+  serviceRowDisplaySum,
+  doorServiceUnitPrice,
+  type DoorRateItem,
+  type DoorCustomServiceLine,
+  type DoorServiceAddons,
+  type DoorServiceAdjMode,
+  type DoorServicePriceOverrides,
 } from '@/lib/doorCalculator';
 import { buildOfferPayload, encodeOfferPayload } from '@/lib/doorCalculator/offer';
 import {
@@ -33,6 +46,14 @@ import {
 import { filterDoorCatalogForOpenings } from '@/lib/doorCalculator/partner-door-models';
 
 let uid = 0;
+let customLineUid = 0;
+
+const defaultServiceAddons = (): DoorServiceAddons => ({
+  measure: false,
+  trip: false,
+  lift: false,
+  liftFloors: 1,
+});
 
 function bumpUidFromOpenings(ops: DoorOpening[]) {
   for (const o of ops) {
@@ -47,6 +68,8 @@ type DoorWizardOptions = {
   catalogSettled?: boolean;
   accessories?: DoorAccessoryCatalogItem[];
   accessoriesSettled?: boolean;
+  doorRates?: DoorRateItem[];
+  doorRatesSettled?: boolean;
 };
 
 function initialFromSession(): DoorWizardSessionPayload | null {
@@ -100,6 +123,25 @@ export function useDoorWizard(
   const [cmpOpen, setCmpOpen] = useState(
     typeof window !== 'undefined' ? window.innerWidth > 860 : true
   );
+  const [subView, setSubView] = useState<'calc' | 'rates'>('calc');
+  const savedSvc = saved?.services;
+  const [svcAddons, setSvcAddons] = useState<DoorServiceAddons>(
+    () => savedSvc?.addons ?? defaultServiceAddons(),
+  );
+  const [svcCustom, setSvcCustom] = useState<DoorCustomServiceLine[]>(
+    () => savedSvc?.customLines ?? [],
+  );
+  const [svcOverrides, setSvcOverrides] = useState<DoorServicePriceOverrides>(
+    () => savedSvc?.priceOverrides ?? {},
+  );
+  const svcTouchedRef = useRef(new Set<string>(savedSvc?.priceTouched ?? []));
+  const [svcAdjMode, setSvcAdjMode] = useState<DoorServiceAdjMode>(
+    () => savedSvc?.adjMode ?? 'discount',
+  );
+  const [svcAdjPct, setSvcAdjPct] = useState(() => savedSvc?.adjPct ?? '');
+  const [svcAdjShowSeparate, setSvcAdjShowSeparate] = useState(
+    () => savedSvc?.adjShowSeparate ?? true,
+  );
 
   const curModel = useMemo((): DoorCatalogModel | null => {
     if (manual.on) {
@@ -117,8 +159,11 @@ export function useDoorWizard(
 
   const catalogSettled = options?.catalogSettled ?? true;
   const accessoriesSettled = options?.accessoriesSettled ?? true;
+  const doorRates = options?.doorRates ?? [];
+  const doorRatesSettled = options?.doorRatesSettled ?? true;
 
   const doorsAndInstallGoods = calcMode === 'doors_and_install';
+  const installIncluded = calcMode !== 'doors_only';
 
   const calcResult = useMemo(
     () => calcDoors(openings, curModel, share, doorsAndInstallGoods),
@@ -235,6 +280,17 @@ export function useDoorWizard(
       variants,
       vi,
       calcMode,
+      services: installIncluded
+        ? {
+            addons: svcAddons,
+            customLines: svcCustom,
+            priceOverrides: svcOverrides,
+            priceTouched: [...svcTouchedRef.current],
+            adjMode: svcAdjMode,
+            adjPct: svcAdjPct,
+            adjShowSeparate: svcAdjShowSeparate,
+          }
+        : undefined,
     });
   }, [
     options?.persist,
@@ -252,6 +308,13 @@ export function useDoorWizard(
     variants,
     vi,
     calcMode,
+    installIncluded,
+    svcAddons,
+    svcCustom,
+    svcOverrides,
+    svcAdjMode,
+    svcAdjPct,
+    svcAdjShowSeparate,
   ]);
 
   useEffect(() => {
@@ -268,6 +331,54 @@ export function useDoorWizard(
     () => totals(displayRows, prices, disc),
     [displayRows, prices, disc],
   );
+
+  const ratesMap = useMemo(() => doorRatesByCode(doorRates), [doorRates]);
+
+  const serviceRows = useMemo(() => {
+    if (!installIncluded) return [];
+    return buildDoorServiceRows(openings, ratesMap, svcAddons, svcCustom);
+  }, [installIncluded, openings, ratesMap, svcAddons, svcCustom]);
+
+  useEffect(() => {
+    if (!installIncluded || !doorRatesSettled || !doorRates.length) return;
+    setSvcOverrides((prev) =>
+      applyRatesToOverrides(serviceRows, ratesMap, prev, svcTouchedRef.current),
+    );
+  }, [doorRates, doorRatesSettled, installIncluded, ratesMap, serviceRows]);
+
+  const svcTotals = useMemo(() => {
+    if (!installIncluded) {
+      return { sum: 0, none: 0, adjPct: 0, adjAmount: 0, total: 0 };
+    }
+    return doorServicesTotals(
+      serviceRows,
+      openings,
+      ratesMap,
+      svcOverrides,
+      svcAdjMode,
+      svcAdjPct,
+      svcAdjShowSeparate,
+    );
+  }, [
+    installIncluded,
+    serviceRows,
+    openings,
+    ratesMap,
+    svcOverrides,
+    svcAdjMode,
+    svcAdjPct,
+    svcAdjShowSeparate,
+  ]);
+
+  const measureGaps = useMemo(
+    () => (installIncluded ? openingMeasureGaps(openings) : []),
+    [installIncluded, openings],
+  );
+
+  const goodsTotalForGrand = calcMode === 'install_only' ? 0 : calcTotals.total;
+  const goodsNoneForGrand = calcMode === 'install_only' ? 0 : calcTotals.none;
+  const grandTotal = goodsTotalForGrand + svcTotals.total;
+  const grandNone = goodsNoneForGrand + svcTotals.none;
 
   const snap = useCallback((): ModelVariantSnapshot => {
     const bl: Record<number, string> = {};
@@ -338,9 +449,39 @@ export function useDoorWizard(
       obj,
       accessoryPicks,
       doorsAndInstallGoods,
+      calcMode === 'install_only',
+      doorRates,
+      installIncluded
+        ? {
+            addons: svcAddons,
+            customLines: svcCustom,
+            overrides: svcOverrides,
+            adjMode: svcAdjMode,
+            adjPct: svcAdjPct,
+            adjShowSeparate: svcAdjShowSeparate,
+          }
+        : null,
     );
     return `/doors-calculator/offer#${encodeOfferPayload(payload)}`;
-  }, [openings, curModel, prices, disc, share, obj, accessoryPicks, doorsAndInstallGoods]);
+  }, [
+    openings,
+    curModel,
+    prices,
+    disc,
+    share,
+    obj,
+    accessoryPicks,
+    doorsAndInstallGoods,
+    calcMode,
+    doorRates,
+    installIncluded,
+    svcAddons,
+    svcCustom,
+    svcOverrides,
+    svcAdjMode,
+    svcAdjPct,
+    svcAdjShowSeparate,
+  ]);
 
   const setPriceKey = useCallback((pk: PriceKey, value: number | '') => {
     if (pk !== 'blade') {
@@ -416,6 +557,106 @@ export function useDoorWizard(
     return p == null ? 'нет цены' : formatRub(p * r.q);
   };
 
+  const setSvcPrice = useCallback((rowId: string, value: number | '') => {
+    svcTouchedRef.current.add(rowId);
+    setSvcOverrides((prev) => ({ ...prev, [rowId]: value }));
+  }, []);
+
+  const addSvcAddon = useCallback((key: 'measure' | 'trip' | 'lift') => {
+    setSvcAddons((prev) => ({
+      ...prev,
+      [key]: true,
+      liftFloors: key === 'lift' ? Math.max(1, prev.liftFloors) : prev.liftFloors,
+    }));
+  }, []);
+
+  const removeSvcRow = useCallback((rowId: string) => {
+    if (rowId === 'measure' || rowId === 'trip' || rowId === 'lift') {
+      setSvcAddons((prev) => ({
+        ...prev,
+        measure: rowId === 'measure' ? false : prev.measure,
+        trip: rowId === 'trip' ? false : prev.trip,
+        lift: rowId === 'lift' ? false : prev.lift,
+      }));
+      svcTouchedRef.current.delete(rowId);
+      setSvcOverrides((prev) => {
+        const next = { ...prev };
+        delete next[rowId];
+        return next;
+      });
+      return;
+    }
+    if (rowId.startsWith('custom:')) {
+      const id = rowId.slice('custom:'.length);
+      setSvcCustom((rows) => rows.filter((r) => r.id !== id));
+      svcTouchedRef.current.delete(rowId);
+      setSvcOverrides((prev) => {
+        const next = { ...prev };
+        delete next[rowId];
+        return next;
+      });
+    }
+  }, []);
+
+  const addCustomSvcLine = useCallback(() => {
+    const id = `c${++customLineUid}`;
+    setSvcCustom((rows) => [...rows, { id, name: '', qty: 1 }]);
+  }, []);
+
+  const updateCustomSvcLine = useCallback(
+    (id: string, patch: Partial<DoorCustomServiceLine>) => {
+      setSvcCustom((rows) => rows.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+    },
+    [],
+  );
+
+  const setLiftFloors = useCallback((floors: number) => {
+    setSvcAddons((prev) => ({ ...prev, liftFloors: Math.max(1, floors) }));
+  }, []);
+
+  const serviceSumLabel = useCallback(
+    (rowId: string) => {
+      const row = serviceRows.find((r) => r.id === rowId);
+      if (!row) return '—';
+      const sum = serviceRowDisplaySum(
+        row,
+        openings,
+        ratesMap,
+        svcOverrides,
+        svcAdjMode,
+        svcTotals.adjPct,
+        svcAdjShowSeparate,
+      );
+      return sum == null ? 'нет цены' : formatRub(sum);
+    },
+    [
+      serviceRows,
+      openings,
+      ratesMap,
+      svcOverrides,
+      svcAdjMode,
+      svcTotals.adjPct,
+      svcAdjShowSeparate,
+      formatRub,
+    ],
+  );
+
+  const serviceUnitLabel = useCallback(
+    (rowId: string) => {
+      const row = serviceRows.find((r) => r.id === rowId);
+      if (!row) return '—';
+      if (row.kind === 'height_surcharge') return row.priceHint ?? '—';
+      const p = doorServiceUnitPrice(row, ratesMap, svcOverrides);
+      return p == null ? 'нет цены' : formatRub(p);
+    },
+    [serviceRows, ratesMap, svcOverrides, formatRub],
+  );
+
+  const heightSurchargeDetail = useMemo(
+    () => buildHeightSurchargeDetail(openings, ratesMap, svcOverrides),
+    [openings, ratesMap, svcOverrides],
+  );
+
   return {
     openings,
     setOpenings,
@@ -470,8 +711,34 @@ export function useDoorWizard(
     resetCompareVariants,
     calcMode,
     setCalcMode: setCalcModeSafe,
-    installIncluded: calcMode !== 'doors_only',
+    installIncluded,
     installOnly: calcMode === 'install_only',
+    subView,
+    setSubView,
+    doorRates,
+    serviceRows,
+    svcTotals,
+    svcAddons,
+    svcCustom,
+    svcAdjMode,
+    setSvcAdjMode,
+    svcAdjPct,
+    setSvcAdjPct,
+    svcAdjShowSeparate,
+    setSvcAdjShowSeparate,
+    svcOverrides,
+    setSvcPrice,
+    addSvcAddon,
+    removeSvcRow,
+    addCustomSvcLine,
+    updateCustomSvcLine,
+    setLiftFloors,
+    measureGaps,
+    grandTotal,
+    grandNone,
+    serviceSumLabel,
+    serviceUnitLabel,
+    heightSurchargeDetail,
   };
 }
 

@@ -213,3 +213,6 @@
   .door-offer .openings-cards{display:flex;flex-direction:column;gap:10px;width:100%;max-width:100%}
   .door-offer table.spec-table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
 }
+.door-offer .offer-signatures{
+  margin-top:20px;display:grid;gap:12px;font-size:12px;color:var(--muted);
+}

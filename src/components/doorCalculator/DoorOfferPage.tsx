@@ -53,6 +53,23 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
 
   const totals = useMemo(() => {
     if (!data) return null;
+    if (data.goods) {
+      const goods = data.goods;
+      const services = data.services;
+      return {
+        goodsSum: goods.sum,
+        goodsTotal: goods.total,
+        goodsNone: goods.none,
+        goodsDisc: goods.disc,
+        goodsDsc: goods.discAmount,
+        servicesSum: services?.sum ?? 0,
+        servicesTotal: services?.total ?? 0,
+        servicesNone: services?.none ?? 0,
+        grandTotal: data.grandTotal ?? goods.total + (services?.total ?? 0),
+        grandNone: data.grandNone ?? goods.none + (services?.none ?? 0),
+        hasServices: Boolean(services),
+      };
+    }
     let sum = 0;
     let none = 0;
     data.rows.forEach((r) => {
@@ -61,7 +78,20 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
     });
     const dp = Math.min(Math.max(+(data.disc || 0), 0), 100);
     const dsc = Math.round((sum * dp) / 100);
-    return { sum, none, dp, dsc, total: sum - dsc };
+    const total = sum - dsc;
+    return {
+      goodsSum: sum,
+      goodsTotal: total,
+      goodsNone: none,
+      goodsDisc: dp,
+      goodsDsc: dsc,
+      servicesSum: 0,
+      servicesTotal: 0,
+      servicesNone: 0,
+      grandTotal: total,
+      grandNone: none,
+      hasServices: false,
+    };
   }, [data]);
 
   if (!data || !totals) {
@@ -174,13 +204,21 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
                 </>
               ) : null}
             </div>
-            <div className="box">
-              <small>Модель двери</small>
-              <b>{data.model.name}</b>
-              {data.model.maker}
-              <br />
-              Менеджер: {partner.manager}
-            </div>
+            {data.installOnly ? (
+              <div className="box">
+                <small>Исполнитель</small>
+                <b>{data.executor?.company || partner.company || '—'}</b>
+                {data.executor?.phone || partner.phone}
+              </div>
+            ) : (
+              <div className="box">
+                <small>Модель двери</small>
+                <b>{data.model.name}</b>
+                {data.model.maker}
+                <br />
+                Менеджер: {partner.manager}
+              </div>
+            )}
           </div>
           <h3>Проёмы</h3>
           <table className="openings-table">
@@ -230,57 +268,127 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
               </article>
             ))}
           </div>
-          <h3>Спецификация</h3>
-          <table className="spec-table">
-            <thead>
-              <tr>
-                <th>Позиция</th>
-                <th className="r">Кол-во</th>
-                <th className="r">Цена за шт.</th>
-                <th className="r">Сумма</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.rows.map((r, i) => {
-                const pr = r[2] == null;
-                return (
-                  <tr key={`${r[0]}-${i}`}>
-                    <td>{r[0]}</td>
-                    <td className="r">{r[1]} шт</td>
-                    <td className="r">{pr ? <span className="na">по запросу</span> : rub(r[2]!)}</td>
-                    <td className="r">{pr ? '—' : rub(r[1] * r[2]!)}</td>
+          {!data.installOnly && data.rows.length ? (
+            <>
+              <h3>Товары</h3>
+              <table className="spec-table">
+                <thead>
+                  <tr>
+                    <th>Позиция</th>
+                    <th className="r">Кол-во</th>
+                    <th className="r">Цена за шт.</th>
+                    <th className="r">Сумма</th>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                </thead>
+                <tbody>
+                  {data.rows.map((r, i) => {
+                    const pr = r[2] == null;
+                    return (
+                      <tr key={`${r[0]}-${i}`}>
+                        <td>{r[0]}</td>
+                        <td className="r">{r[1]} шт</td>
+                        <td className="r">
+                          {pr ? <span className="na">по запросу</span> : rub(r[2]!)}
+                        </td>
+                        <td className="r">{pr ? '—' : rub(r[1] * r[2]!)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </>
+          ) : null}
+          {data.services?.rows.length ? (
+            <>
+              <h3>Услуги</h3>
+              <table className="spec-table">
+                <thead>
+                  <tr>
+                    <th>Работа</th>
+                    <th className="r">Кол-во</th>
+                    <th className="r">Цена</th>
+                    <th className="r">Сумма</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.services.rows.map((r, i) => {
+                    const pr = r.price == null;
+                    return (
+                      <tr key={`${r.name}-${i}`}>
+                        <td>{r.name}</td>
+                        <td className="r">
+                          {r.qty} {r.unit}
+                        </td>
+                        <td className="r">
+                          {pr ? <span className="na">по запросу</span> : rub(r.price!)}
+                        </td>
+                        <td className="r">
+                          {r.sum == null ? '—' : rub(r.sum)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {data.services.adjShowSeparate && data.services.adjPct > 0 ? (
+                    <tr>
+                      <td>
+                        {data.services.adjMode === 'discount' ? 'Скидка' : 'Надбавка'}{' '}
+                        {data.services.adjPct} %
+                      </td>
+                      <td className="r" colSpan={2} />
+                      <td className="r">
+                        {data.services.adjAmount < 0 ? '− ' : data.services.adjAmount > 0 ? '+ ' : ''}
+                        {rub(Math.abs(data.services.adjAmount))}
+                      </td>
+                    </tr>
+                  ) : null}
+                </tbody>
+              </table>
+            </>
+          ) : null}
           <div className="tot">
-            <div>
-              <span>Стоимость без скидки</span>
-              <b>{rub(totals.sum)}</b>
-            </div>
-            {totals.dsc ? (
-              <div>
-                <span>Скидка {totals.dp} %</span>
-                <b>− {rub(totals.dsc)}</b>
-              </div>
-            ) : null}
+            {totals.hasServices ? (
+              <>
+                {!data.installOnly ? (
+                  <div>
+                    <span>Товары</span>
+                    <b>{rub(totals.goodsTotal)}</b>
+                  </div>
+                ) : null}
+                <div>
+                  <span>Услуги</span>
+                  <b>{rub(totals.servicesTotal)}</b>
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <span>Стоимость без скидки</span>
+                  <b>{rub(totals.goodsSum)}</b>
+                </div>
+                {totals.goodsDsc ? (
+                  <div>
+                    <span>Скидка {totals.goodsDisc} %</span>
+                    <b>− {rub(totals.goodsDsc)}</b>
+                  </div>
+                ) : null}
+              </>
+            )}
             <div className="big">
               <span>Итого</span>
-              <span>{rub(totals.total)}</span>
+              <span>{rub(totals.grandTotal)}</span>
             </div>
-            {totals.dsc ? (
-              <div className="save">
-                <span>Ваша выгода</span>
-                <span>{rub(totals.dsc)}</span>
-              </div>
-            ) : null}
-            {totals.none ? (
+            {totals.grandNone ? (
               <div style={{ fontSize: 11, color: '#8a5a12' }}>
-                Цена по {totals.none} поз. уточняется, в итог не включена.
+                Цена по {totals.grandNone} поз. уточняется, в итог не включена.
               </div>
             ) : null}
           </div>
+          {data.services ? (
+            <div className="offer-signatures">
+              <div>Согласовано до начала работ: ______</div>
+              <div>Работы принял: ______</div>
+            </div>
+          ) : null}
           <div className="ct">
             <div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 8 }}>{partner.note}</div>
             <div className="ct__in">

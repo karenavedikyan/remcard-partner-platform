@@ -277,7 +277,33 @@
 .door-wizard .work-pick.is-on .work-pick__i{background:var(--primary);color:#fff}
 .door-wizard .work-pick.is-on .work-pick__i .i:first-child{opacity:1;transform:none}
 .door-wizard .work-pick.is-on .work-pick__i .i:last-child{opacity:0}
-.door-wizard .res--install-only .res__main{grid-column:1/-1;max-width:720px;width:100%;margin:0 auto}
+.door-wizard .res--install-only:not(.res--with-services) .res__main{grid-column:1/-1;max-width:720px;width:100%;margin:0 auto}
+.door-wizard .res--with-services.res--install-only .res__main{grid-column:auto;max-width:none;width:auto;margin:0}
+.door-wizard .svc-head{grid-template-columns:minmax(0,1.4fr) minmax(72px,.9fr) minmax(88px,.95fr)}
+.door-wizard .svc-row{grid-template-columns:minmax(0,1.4fr) minmax(72px,.9fr) minmax(88px,.95fr)}
+.door-wizard .svc-row{display:grid;gap:8px 10px;padding:12px 0;border-top:1px solid var(--line);align-items:start}
+.door-wizard .svc-row__work{display:grid;gap:4px;min-width:0}
+.door-wizard .svc-row__name{font-weight:700;font-size:.9rem}
+.door-wizard .svc-row__detail{display:block;color:var(--muted);font-size:.78rem;line-height:1.35}
+.door-wizard .svc-row__qty{display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted)}
+.door-wizard .svc-row__qty input{width:56px}
+.door-wizard .svc-price-in{width:100%;max-width:120px;text-align:right}
+.door-wizard .svc-row__sum{display:flex;align-items:center;justify-content:flex-end;gap:6px;font-weight:800;font-variant-numeric:tabular-nums}
+.door-wizard .svc-row__rm{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+.door-wizard .svc-row__rm:hover{background:var(--offset);color:var(--ink)}
+.door-wizard .svc-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.door-wizard .svc-adj{display:grid;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.door-wizard .svc-totals{display:grid;gap:6px;margin-top:14px;font-size:.9rem}
+.door-wizard .svc-totals div{display:flex;justify-content:space-between;gap:12px}
+.door-wizard .svc-totals dt{opacity:.75}.door-wizard .svc-totals dd{font-weight:800;font-variant-numeric:tabular-nums}
+.door-wizard .svc-foot{margin-top:12px}
+.door-wizard .svc-custom-name{width:100%;font-weight:700}
+.door-wizard .linkish{background:none;border:0;padding:0;color:var(--primary);font-weight:700;cursor:pointer;text-decoration:underline;font-size:inherit}
+.door-wizard .measure-gaps ul{margin:0;padding-left:1.1rem;font-size:.875rem}
+.door-wizard .rates-head,.door-wizard .rates-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(64px,.6fr) minmax(96px,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:center}
+.door-wizard .rates-head{border-top:0;font-size:.75rem;font-weight:800;color:var(--muted)}
+.door-wizard .rates-bar{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.door-wizard .btn.is-disabled,.door-wizard a.is-disabled{opacity:.45;pointer-events:none}
 
 
 .door-wizard .bar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--header-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:12px 20px calc(12px + env(safe-area-inset-bottom))}

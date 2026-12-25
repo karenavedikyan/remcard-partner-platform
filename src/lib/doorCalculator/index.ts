@@ -7,3 +7,5 @@ export * from './modelSource';
 export * from './door-accessories';
 export * from './partner-door-accessories';
 export * from './install';
+export * from './services';
+export * from './partner-door-rates';
