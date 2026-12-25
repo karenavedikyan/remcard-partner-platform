@@ -73,7 +73,8 @@ export type PriceKey =
   | 'hinge'
   | 'handle'
   | 'lock'
-  | 'zav';
+  | 'zav'
+  | 'coupe';
 
 export type DoorPrices = Partial<Record<PriceKey, number | '' | null>>;
 

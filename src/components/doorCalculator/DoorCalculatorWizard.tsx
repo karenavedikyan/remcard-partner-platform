@@ -375,6 +375,12 @@ export function DoorCalculatorWizard({
             opening={o}
             model={w.curModel}
             hideHingeOnScene={showInstallUi && o.type === 'inter' && o.interKind === 'sliding'}
+            hideNalDoborOnScene={
+              showInstallUi && o.type === 'inter' && o.interKind === 'hidden'
+            }
+            hingeCountLabel={
+              showInstallUi && o.type === 'inter' && o.interKind === 'double' ? '4 шт' : '2 шт'
+            }
             onChange={(p) => w.updateOpening(o.id, p)}
           />
         </div>
@@ -1168,11 +1174,15 @@ function OpeningScene({
   opening,
   model,
   hideHingeOnScene = false,
+  hideNalDoborOnScene = false,
+  hingeCountLabel = '2 шт',
   onChange,
 }: {
   opening: import('@/lib/doorCalculator').DoorOpening;
   model: import('@/lib/doorCalculator').DoorCatalogModel | null;
   hideHingeOnScene?: boolean;
+  hideNalDoborOnScene?: boolean;
+  hingeCountLabel?: string;
   onChange: (p: Partial<import('@/lib/doorCalculator').DoorOpening>) => void;
 }) {
   const entry = opening.type === 'entry';
@@ -1213,10 +1223,20 @@ function OpeningScene({
         <MotionWrap>
           <DoorSceneSvg opening={opening} model={model} />
         </MotionWrap>
-        {chip('nalF', 'Наличник', 'лицевой', opening.nalF, { position: 'absolute', ...css(L, 'top:112px') })}
-        {chip('nalB', 'Наличник', 'обратный', opening.nalB, { position: 'absolute', ...css(R, 'top:112px') })}
+        {!hideNalDoborOnScene
+          ? chip('nalF', 'Наличник', 'лицевой', opening.nalF, {
+              position: 'absolute',
+              ...css(L, 'top:112px'),
+            })
+          : null}
+        {!hideNalDoborOnScene
+          ? chip('nalB', 'Наличник', 'обратный', opening.nalB, {
+              position: 'absolute',
+              ...css(R, 'top:112px'),
+            })
+          : null}
         {!entry && !arch && !hideHingeOnScene
-          ? chip('hinge', 'Петли', '2 шт', opening.hinge, {
+          ? chip('hinge', 'Петли', hingeCountLabel, opening.hinge, {
               position: 'absolute',
               ...css(left ? 'left:138px;' : 'right:52px;', 'top:166px'),
             })
@@ -1239,6 +1259,7 @@ function OpeningScene({
               ...css(os2, 'top:368px'),
             })
           : null}
+        {!hideNalDoborOnScene ? (
         <label
           className={`chip${dobEff(opening) ? ' on' : ''}`}
           style={{
@@ -1260,6 +1281,7 @@ function OpeningScene({
             <small>{depthNote(opening)}</small>
           </span>
         </label>
+        ) : null}
         {!arch
           ? chip('sill', 'Порог', '', opening.sill, {
               position: 'absolute',

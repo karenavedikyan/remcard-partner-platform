@@ -59,10 +59,11 @@ export function enrichVariantSnapshotPricing(
   catalog: DoorCatalogModel[],
   accessories: DoorAccessoryCatalogItem[],
   shareDobor: boolean,
+  doorsAndInstallGoods = false,
 ): ModelVariantSnapshot {
   const m = resolveModel(snapshot, catalog);
   const ops = applyVariantToOpenings(openings, snapshot);
-  const rows = calcDoors(ops, m, shareDobor).rows;
+  const rows = calcDoors(ops, m, shareDobor, doorsAndInstallGoods).rows;
   const built = buildAccessoryDefaults(m, accessories, rows);
   const merged = mergeAccessoryDefaults(
     snapshot.prices,
@@ -80,12 +81,20 @@ export function compareVariants(
   discount: string | number,
   shareDobor: boolean,
   accessories: DoorAccessoryCatalogItem[] = [],
+  doorsAndInstallGoods = false,
 ): CompareVariantRow[] {
   return variants.map((v, i) => {
-    const priced = enrichVariantSnapshotPricing(v, openings, catalog, accessories, shareDobor);
+    const priced = enrichVariantSnapshotPricing(
+      v,
+      openings,
+      catalog,
+      accessories,
+      shareDobor,
+      doorsAndInstallGoods,
+    );
     const m = resolveModel(priced, catalog);
     const ops = applyVariantToOpenings(openings, priced);
-    const res = calcDoors(ops, m, shareDobor);
+    const res = calcDoors(ops, m, shareDobor, doorsAndInstallGoods);
     const t = totals(res.rows, priced.prices, discount);
     const g = COMPARE_ROW_GROUPS.map((c) => groupCell(res, priced.prices, c[1]));
     return { i, m: m || { name: 'Модель не выбрана', maker: '' }, t, g };

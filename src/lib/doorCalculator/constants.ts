@@ -25,6 +25,7 @@ export const PRICE_LABELS: [PriceKey | 'blade', string][] = [
   ['handle', 'Ручка'],
   ['lock', 'Замок'],
   ['zav', 'Завёртка'],
+  ['coupe', 'Механизм купе'],
 ];
 
 export const COMPARE_ROW_GROUPS: [string, RegExp][] = [
@@ -38,6 +39,7 @@ export const COMPARE_ROW_GROUPS: [string, RegExp][] = [
   ['Замки', /^lock$/],
   ['Завёртки', /^zav$/],
   ['Порог', /^sill$/],
+  ['Механизм купе', /^coupe$/],
 ];
 
 export const MAX_COMPARE_VARIANTS = 4;

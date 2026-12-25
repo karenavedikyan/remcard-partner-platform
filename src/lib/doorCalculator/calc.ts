@@ -38,10 +38,12 @@ export function dobEff(opening: DoorOpening): boolean {
 
 type RowAcc = Record<string, { k: string; name: string; q: number }>;
 
+/** Состав по виду двери — только при режиме «Двери и установка». */
 export function calcDoors(
   openings: DoorOpening[],
   model: DoorCatalogModel | null,
-  shareDoborBetweenOpenings: boolean
+  shareDoborBetweenOpenings: boolean,
+  doorsAndInstallGoods = false,
 ): CalcResult {
   const rows: RowAcc = {};
   const order: string[] = [];
@@ -65,20 +67,68 @@ export function calcDoors(
 
     if (o.type === 'arch') info.lines.push('Без двери: облагораживание');
 
+    const interKind =
+      inter && doorsAndInstallGoods ? o.interKind : inter ? 'swing' : null;
+    const skipNalDobor = interKind === 'hidden';
+
     if (inter) {
-      const pick = bladeOf(model, o);
-      if (pick.w) {
-        add(`blade${pick.w}`, `Полотно ${pick.w} мм`, 1);
-        info.lines.push(`Полотно ${pick.w} мм`);
+      if (interKind === 'double') {
+        const left = parseInt(o.leftLeafMm, 10);
+        const right = parseInt(o.rightLeafMm, 10);
+        if (left && right) {
+          add(`blade${left}`, `Полотно ${left} мм`, 1);
+          add(`blade${right}`, `Полотно ${right} мм`, 1);
+          info.lines.push(`Полотна ${left} и ${right} мм`);
+        } else {
+          add('blade?', 'Полотно (ширина не определена)', 2);
+          info.lines.push('Два полотна: ширина не указана');
+        }
+        boxQty += 2.5;
+        info.lines.push('Коробка');
+        if (o.hinge) add('hinge', 'Петли', 4);
+        if (o.handle) add('handle', 'Ручка', 2);
+        if (o.lock) add('lock', 'Замок', 1);
+      } else if (interKind === 'hidden') {
+        const pick = bladeOf(model, o);
+        if (pick.w) {
+          add(`blade${pick.w}`, `Полотно ${pick.w} мм`, 1);
+          info.lines.push(`Полотно ${pick.w} мм`);
+        } else {
+          add('blade?', 'Полотно (ширина не определена)', 1);
+          info.lines.push('Полотно: ширина не определена');
+        }
+        info.lines.push('Скрытый короб в комплекте');
+        if (o.hinge) add('hinge', 'Петли', 2);
+        if (o.handle) add('handle', 'Ручка', 1);
+        if (o.lock) add('lock', 'Замок', 1);
+      } else if (interKind === 'sliding') {
+        const pick = bladeOf(model, o);
+        if (pick.w) {
+          add(`blade${pick.w}`, `Полотно ${pick.w} мм`, 1);
+          info.lines.push(`Полотно ${pick.w} мм`);
+        } else {
+          add('blade?', 'Полотно (ширина не определена)', 1);
+          info.lines.push('Полотно: ширина не определена');
+        }
+        add('coupe', 'Механизм купе', 1);
+        info.lines.push('Механизм купе');
+        if (o.handle) add('handle', 'Ручка', 1);
+        if (o.lock) add('lock', 'Замок', 1);
       } else {
-        add('blade?', 'Полотно (ширина не определена)', 1);
-        info.lines.push('Полотно: ширина не определена');
+        const pick = bladeOf(model, o);
+        if (pick.w) {
+          add(`blade${pick.w}`, `Полотно ${pick.w} мм`, 1);
+          info.lines.push(`Полотно ${pick.w} мм`);
+        } else {
+          add('blade?', 'Полотно (ширина не определена)', 1);
+          info.lines.push('Полотно: ширина не определена');
+        }
+        boxQty += 2.5;
+        info.lines.push('Коробка');
+        if (o.hinge) add('hinge', 'Петли', 2);
+        if (o.handle) add('handle', 'Ручка', 1);
+        if (o.lock) add('lock', 'Замок', 1);
       }
-      boxQty += 2.5;
-      info.lines.push('Коробка');
-      if (o.hinge) add('hinge', 'Петли', 2);
-      if (o.handle) add('handle', 'Ручка', 1);
-      if (o.lock) add('lock', 'Замок', 1);
       if (o.zav) {
         add('zav', 'Завёртка', 1);
         info.lines.push('Завёртка');
@@ -91,10 +141,12 @@ export function calcDoors(
     }
 
     const nalQty = (o.nalF ? 2.5 : 0) + (o.nalB ? 2.5 : 0);
-    if (nalQty) {
+    if (nalQty && !skipNalDobor) {
       add('nal', 'Наличник', nalQty);
       info.lines.push(`Наличник ${String(nalQty).replace('.', ',')} шт`);
     }
+
+    if (skipNalDobor) return;
 
     const d = parseInt(o.depth, 10);
     if (!dobEff(o)) {
@@ -179,7 +231,7 @@ export function calcDoors(
       out.push({ k: `d${z}`, name: `Добор ${z} мм`, q: dq[+z], pk: (`d${z}` as PriceKey) });
     });
   if (plankaQty) out.push({ k: 'planka', name: 'Стыковочная планка', q: plankaQty, pk: 'planka' });
-  (['nal', 'hinge', 'handle', 'lock', 'zav', 'sill'] as const).forEach((k) => {
+  (['nal', 'hinge', 'handle', 'lock', 'zav', 'sill', 'coupe'] as const).forEach((k) => {
     if (rows[k]) out.push(rowWithPk(rows[k]));
   });
   out.forEach((r) => {
