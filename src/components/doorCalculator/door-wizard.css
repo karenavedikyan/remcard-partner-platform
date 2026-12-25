@@ -289,6 +289,7 @@
 .door-wizard .svc-row__qty input{width:56px}
 .door-wizard .svc-price-in{width:100%;max-width:120px;text-align:right}
 .door-wizard .svc-row__sum{display:flex;align-items:center;justify-content:flex-end;gap:6px;font-weight:800;font-variant-numeric:tabular-nums}
+.door-wizard .svc-row__sum span{white-space:nowrap}
 .door-wizard .svc-row__rm{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
 .door-wizard .svc-row__rm:hover{background:var(--offset);color:var(--ink)}
 .door-wizard .svc-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}

@@ -126,7 +126,7 @@ export function DoorServicesCard({ w, ratesLink, onOpenRates, onRetryRates }: Pr
                   type="number"
                   inputMode="decimal"
                   className="svc-price-in"
-                  placeholder="нет цены"
+                  placeholder="цена"
                   value={priceValue}
                   onChange={(e) => {
                     const raw = e.target.value.trim();
