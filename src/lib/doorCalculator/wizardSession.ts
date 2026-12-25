@@ -1,4 +1,4 @@
-import type { DoorOpening, DoorPrices, ModelVariantSnapshot } from './types';
+import type { DoorAccessoryPicks, DoorOpening, DoorPrices, ModelVariantSnapshot } from './types';
 import type { WizardObj } from '@/components/doorCalculator/useDoorWizard';
 
 export const DOOR_WIZARD_SESSION_KEY = 'remcard.door-wizard.lk.v1';
@@ -12,6 +12,7 @@ export type DoorWizardSessionPayload = {
   manual: { on: boolean; name: string; maker: string };
   prices: DoorPrices;
   pricesFor: string | null;
+  accessoryPicks?: DoorAccessoryPicks;
   disc: string;
   share: boolean;
   obj: WizardObj;

@@ -10,6 +10,8 @@ export type DoorCatalogModel = {
   maker: string;
   color?: string;
   colors?: string[];
+  /** Покрытие двери (из каталога), может быть пустым */
+  coat?: string;
   photoUrl?: string | null;
   price: number;
   blades: BladeGridRow[] | null;
@@ -91,11 +93,14 @@ export type Totals = {
   total: number;
 };
 
+export type DoorAccessoryPicks = Partial<Record<Exclude<PriceKey, 'blade'>, string>>;
+
 export type ModelVariantSnapshot = {
   modelId: string | null;
   manual: { on: boolean; name: string; maker: string };
   prices: DoorPrices;
   pricesFor: string | null;
+  accessoryPicks: DoorAccessoryPicks;
   bl: Record<number, string>;
 };
 

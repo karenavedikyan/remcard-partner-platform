@@ -1,9 +1,5 @@
-import {
-  BOX_DEPTH_MM,
-  DEFAULT_DOBOR_SIZES,
-  DEFAULT_PRICE_RATIOS,
-  STANDARD_BLADE_GRID,
-} from './constants';
+import { BOX_DEPTH_MM, DEFAULT_DOBOR_SIZES, STANDARD_BLADE_GRID } from './constants';
+import { initBladePrice } from './door-accessories';
 import type {
   CalcResult,
   CalcRow,
@@ -196,15 +192,9 @@ function rowWithPk(r: { k: string; name: string; q: number }): CalcRow {
   return { ...r, pk };
 }
 
+/** @deprecated use initBladePrice / buildAccessoryDefaults */
 export function initPricesFromModel(model: DoorCatalogModel | null): DoorPrices {
-  const prices: DoorPrices = {};
-  if (model && !model.manual) {
-    prices.blade = model.price;
-    (Object.keys(DEFAULT_PRICE_RATIOS) as Exclude<PriceKey, 'blade'>[]).forEach((k) => {
-      prices[k] = Math.round((model.price * DEFAULT_PRICE_RATIOS[k]) / 10) * 10;
-    });
-  }
-  return prices;
+  return initBladePrice(model);
 }
 
 export function priceOfRow(prices: DoorPrices, pk: CalcRow['pk']): number | null {

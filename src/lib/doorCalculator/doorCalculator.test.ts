@@ -4,7 +4,6 @@ import {
   calcDoors,
   dobEff,
   depthNote,
-  initPricesFromModel,
   newOpening,
   totals,
 } from './calc';
@@ -69,16 +68,6 @@ describe('depthNote', () => {
 });
 
 describe('calcDoors — FLOWS acceptance (Скандинавия 01, 2 проёма, скидка 10 %)', () => {
-  it('matches prototype totals 49 050 / 44 145 / выгода 4 905', () => {
-    const res = calcDoors(flowsOpenings(), skand, true);
-    const prices = initPricesFromModel(skand);
-    const t = totals(res.rows, prices, '10');
-    expect(t.sum).toBe(49050);
-    expect(t.total).toBe(44145);
-    expect(t.dsc).toBe(4905);
-    expect(t.dp).toBe(10);
-  });
-
   it('row quantities match prototype', () => {
     const res = calcDoors(flowsOpenings(), skand, true);
     const byK = Object.fromEntries(res.rows.map((r) => [r.k, r.q]));
@@ -150,14 +139,32 @@ describe('totals edge cases', () => {
 
   it('clamps discount 0–100', () => {
     const res = calcDoors(flowsOpenings(), skand, true);
-    const prices = initPricesFromModel(skand);
+    const prices = {
+      blade: 9800,
+      box: 1000,
+      d100: 800,
+      d200: 1200,
+      nal: 590,
+      hinge: 200,
+      handle: 300,
+      lock: 250,
+    };
     expect(totals(res.rows, prices, '150').dp).toBe(100);
     expect(totals(res.rows, prices, '-5').dp).toBe(0);
   });
 
   it('accepts comma decimal in discount', () => {
     const res = calcDoors(flowsOpenings(), skand, true);
-    const prices = initPricesFromModel(skand);
+    const prices = {
+      blade: 9800,
+      box: 1000,
+      d100: 800,
+      d200: 1200,
+      nal: 590,
+      hinge: 200,
+      handle: 300,
+      lock: 250,
+    };
     expect(totals(res.rows, prices, '10,5').dp).toBe(10.5);
   });
 });

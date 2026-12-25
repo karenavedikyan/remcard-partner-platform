@@ -16,14 +16,16 @@ import {
   IcTrash2,
   IcX,
 } from '@/components/doorCalculator/DoorWizardIcons';
-import { depthNote, dobEff, bladeOf, priceOfRow } from '@/lib/doorCalculator';
-import type { DoorCatalogModel } from '@/lib/doorCalculator';
+import { depthNote, dobEff, bladeOf } from '@/lib/doorCalculator';
+import type { DoorAccessoryCatalogItem, DoorCatalogModel } from '@/lib/doorCalculator';
 import { emptyDoorModelSource } from '@/lib/doorCalculator/modelSource';
 import { DoorSceneSvg, bladeOptionsForOpening } from './DoorSceneSvg';
 import { DoorCompareSection } from './DoorCompareSection';
 import { DoorMini, DoorModelThumb } from './DoorMini';
 import { filterDoorCatalogForOpenings } from '@/lib/doorCalculator/partner-door-models';
 import type { PartnerDoorCatalogStatus } from './usePartnerDoorCatalogModels';
+import type { PartnerDoorAccessoriesStatus } from './usePartnerDoorAccessories';
+import { DoorAccessoryPriceField, DoorSpecRow } from './DoorAccessorySpecRow';
 import { clearDoorWizardSession } from '@/lib/doorCalculator/wizardSession';
 import { useDoorWizard } from './useDoorWizard';
 import { WizardBar } from './WizardBar';
@@ -45,20 +47,33 @@ export type DoorCatalogLoadProps = {
   onRetry?: () => void;
 };
 
+export type DoorAccessoriesLoadProps = {
+  status: PartnerDoorAccessoriesStatus;
+  errorMessage?: string;
+  onRetry?: () => void;
+};
+
 export function DoorCalculatorWizard({
   catalog: catalogProp,
   catalogLoad,
+  accessories: accessoriesProp,
+  accessoriesLoad,
   context = 'lk',
 }: {
   catalog?: DoorCatalogModel[];
   catalogLoad?: DoorCatalogLoadProps;
+  accessories?: DoorAccessoryCatalogItem[];
+  accessoriesLoad?: DoorAccessoriesLoadProps;
   context?: 'site' | 'lk';
 } = {}) {
   const closeHref = context === 'lk' ? '/' : '/calculators';
   const catalog = catalogProp ?? emptyDoorModelSource.listModels();
+  const accessories = accessoriesProp ?? [];
   const w = useDoorWizard(catalog, {
     persist: context === 'lk',
     catalogSettled: catalogLoad?.status !== 'loading',
+    accessories,
+    accessoriesSettled: accessoriesLoad?.status !== 'loading',
   });
   const stepCatalog = useMemo(
     () => filterDoorCatalogForOpenings(catalog, w.openings),
@@ -474,21 +489,19 @@ export function DoorCalculatorWizard({
           </summary>
           <div className="prg">
             {w.priceLabels.map(([key, label]) => (
-              <label key={key} className="f">
-                {label}
-                <span className="unit">
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    value={w.prices[key] ?? ''}
-                    placeholder="не задана"
-                    onChange={(e) =>
-                      w.setPrices({ ...w.prices, [key]: e.target.value === '' ? '' : +e.target.value })
-                    }
-                  />
-                  <i>₽</i>
-                </span>
-              </label>
+              <DoorAccessoryPriceField
+                key={key}
+                pk={key}
+                label={label}
+                pickName={
+                  key === 'blade' ? undefined : w.accessoryPicks[key as Exclude<typeof key, 'blade'>]
+                }
+                price={w.prices[key]}
+                items={w.accessories}
+                formatRub={w.formatRub}
+                onPick={(item) => w.pickAccessory(key, item)}
+                onPriceChange={(v) => w.setPriceKey(key, v)}
+              />
             ))}
           </div>
         </details>
@@ -586,31 +599,19 @@ export function DoorCalculatorWizard({
               <span>Цена за шт.</span>
               <span>Сумма</span>
             </div>
-            {w.calcResult.rows.map((r) => (
-              <div key={r.k} className="srow" data-rk={r.k}>
-                <div className="srow__n">
-                  <b>{r.name}</b>
-                  <small>{r.q} шт</small>
-                </div>
-                <span className="unit">
-                  <input
-                    data-pr={r.pk}
-                    type="number"
-                    value={w.prices[r.pk] ?? ''}
-                    placeholder="цена"
-                    onChange={(e) =>
-                      w.setPrices({
-                        ...w.prices,
-                        [r.pk]: e.target.value === '' ? '' : +e.target.value,
-                      })
-                    }
-                  />
-                  <i>₽</i>
-                </span>
-                <div className="srow__s">
-                  <SumCell row={r} prices={w.prices} formatRub={w.formatRub} />
-                </div>
-              </div>
+            {w.displayRows.map((r) => (
+              <DoorSpecRow
+                key={r.k}
+                row={r}
+                pickName={
+                  r.pk === 'blade' ? undefined : w.accessoryPicks[r.pk as Exclude<typeof r.pk, 'blade'>]
+                }
+                prices={w.prices}
+                items={w.accessories}
+                formatRub={w.formatRub}
+                onPick={(item) => w.pickAccessory(r.pk, item)}
+                onPriceChange={(v) => w.setPriceKey(r.pk, v)}
+              />
             ))}
             <label className="chk">
               <input
@@ -1006,20 +1007,4 @@ function css(...parts: string[]) {
 
 function MotionWrap({ children }: { children: ReactNode }) {
   return <div className="sv">{children}</div>;
-}
-
-function SumCell({
-  row,
-  prices,
-  formatRub,
-}: {
-  row: import('@/lib/doorCalculator').CalcRow;
-  prices: import('@/lib/doorCalculator').DoorPrices;
-  formatRub: (n: number) => string;
-}) {
-  const p = priceOfRow(prices, row.pk);
-  if (p == null) {
-    return <span className="pill pill--warn">нет цены</span>;
-  }
-  return <>{formatRub(p * row.q)}</>;
 }

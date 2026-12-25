@@ -1,0 +1,51 @@
+import { describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { DoorAccessoryPriceField } from "./DoorAccessorySpecRow";
+
+const hinges = [
+  { kind: "hinge" as const, name: "Петля универсальная U1", price: 175 },
+  { kind: "hinge" as const, name: "Петля врезная TD100", price: 210 },
+];
+
+describe("DoorAccessoryPriceField — шаг 3", () => {
+  it("тап по названию не выбирает первый вариант из каталога", async () => {
+    const user = userEvent.setup();
+    const onPriceChange = vi.fn();
+    const onPick = vi.fn();
+
+    const { rerender } = render(
+      <DoorAccessoryPriceField
+        pk="hinge"
+        label="Петля"
+        price=""
+        items={hinges}
+        formatRub={(n) => `${n} ₽`}
+        onPick={onPick}
+        onPriceChange={onPriceChange}
+      />,
+    );
+
+    await user.click(screen.getByText("Выбрать"));
+    await user.click(screen.getByRole("option", { name: /врезная TD100/ }));
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ price: 210 }));
+
+    rerender(
+      <DoorAccessoryPriceField
+        pk="hinge"
+        label="Петля"
+        pickName="Петля врезная TD100"
+        price={210}
+        items={hinges}
+        formatRub={(n) => `${n} ₽`}
+        onPick={onPick}
+        onPriceChange={onPriceChange}
+      />,
+    );
+
+    const title = document.querySelector(".accrow__title > span");
+    expect(title).toBeTruthy();
+    await user.click(title!);
+    expect(onPick).toHaveBeenCalledTimes(1);
+  });
+});

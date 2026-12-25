@@ -1,5 +1,7 @@
 import { COMPARE_ROW_GROUPS } from './constants';
 import { calcDoors, priceOfRow, totals } from './calc';
+import { buildAccessoryDefaults, mergeAccessoryDefaults } from './door-accessories';
+import type { DoorAccessoryCatalogItem } from './door-accessories';
 import type {
   CalcResult,
   DoorCatalogModel,
@@ -51,19 +53,41 @@ export function applyVariantToOpenings(
   }));
 }
 
+export function enrichVariantSnapshotPricing(
+  snapshot: ModelVariantSnapshot,
+  openings: DoorOpening[],
+  catalog: DoorCatalogModel[],
+  accessories: DoorAccessoryCatalogItem[],
+  shareDobor: boolean,
+): ModelVariantSnapshot {
+  const m = resolveModel(snapshot, catalog);
+  const ops = applyVariantToOpenings(openings, snapshot);
+  const rows = calcDoors(ops, m, shareDobor).rows;
+  const built = buildAccessoryDefaults(m, accessories, rows);
+  const merged = mergeAccessoryDefaults(
+    snapshot.prices,
+    snapshot.accessoryPicks ?? {},
+    built,
+    rows,
+  );
+  return { ...snapshot, prices: merged.prices, accessoryPicks: merged.picks };
+}
+
 export function compareVariants(
   openings: DoorOpening[],
   variants: ModelVariantSnapshot[],
   catalog: DoorCatalogModel[],
   discount: string | number,
-  shareDobor: boolean
+  shareDobor: boolean,
+  accessories: DoorAccessoryCatalogItem[] = [],
 ): CompareVariantRow[] {
   return variants.map((v, i) => {
-    const m = resolveModel(v, catalog);
-    const ops = applyVariantToOpenings(openings, v);
+    const priced = enrichVariantSnapshotPricing(v, openings, catalog, accessories, shareDobor);
+    const m = resolveModel(priced, catalog);
+    const ops = applyVariantToOpenings(openings, priced);
     const res = calcDoors(ops, m, shareDobor);
-    const t = totals(res.rows, v.prices, discount);
-    const g = COMPARE_ROW_GROUPS.map((c) => groupCell(res, v.prices, c[1]));
+    const t = totals(res.rows, priced.prices, discount);
+    const g = COMPARE_ROW_GROUPS.map((c) => groupCell(res, priced.prices, c[1]));
     return { i, m: m || { name: 'Модель не выбрана', maker: '' }, t, g };
   });
 }
