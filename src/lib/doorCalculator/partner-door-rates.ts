@@ -60,7 +60,8 @@ export async function savePartnerDoorRates(
 ): Promise<{ canEdit: boolean; items: DoorRateItem[] }> {
   const payload = await remcardFetch<DoorRatesResponse>(PARTNER_DOOR_RATES_PATH, {
     method: "PUT",
-    body: { items },
+    // Контракт бэкенда: { prices: { код: цена | null } }.
+    body: { prices: Object.fromEntries(items.map((i) => [i.code, i.price])) },
   });
   return parseDoorRatesResponse(payload);
 }
