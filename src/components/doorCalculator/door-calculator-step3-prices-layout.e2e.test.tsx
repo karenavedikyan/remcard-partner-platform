@@ -131,6 +131,8 @@ describe("door calculator step 3 prices layout (Playwright)", () => {
       const page = await browser.newPage();
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto(`file://${file}`);
+      // Блок «Цены за штуку» свёрнут: без раскрытия размеры ячеек не измеряются.
+      await page.locator("details.pl summary").first().click();
 
       const blade = page.locator(".accrow--prg", {
         has: page.locator(".accrow__kind", { hasText: "Полотно" }),
