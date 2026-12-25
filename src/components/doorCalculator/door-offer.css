@@ -38,6 +38,40 @@
   position:fixed;left:0;top:0;bottom:0;width:300px;max-width:100%;
   background:var(--offer-surface);border-right:1px solid var(--offer-line);overflow:auto;padding:0 0 24px;
 }
+@media(min-width:901px){
+  .door-offer.ctx-lk .screen{
+    left:var(--sidebar-width,14.875rem);
+    top:var(--topbar-height,4.75rem);
+  }
+  .door-offer.ctx-lk main{
+    margin-left:300px;
+    width:calc(100% - 300px);
+    max-width:calc(100% - 300px);
+    padding:24px;
+    justify-content:center;
+    overflow-x:hidden;
+    box-sizing:border-box;
+  }
+  .door-offer.ctx-lk .page-scale{width:100%;max-width:100%;min-width:0}
+  .door-offer.ctx-lk .page{width:100%;max-width:210mm;min-width:0}
+}
+@media(min-width:901px) and (max-width:1024px){
+  .door-offer.ctx-lk .hd{flex-wrap:wrap;align-items:flex-start}
+  .door-offer.ctx-lk .hd__c{
+    flex:1 1 0;
+    min-width:0;
+    max-width:calc(100% - 78px);
+  }
+  .door-offer.ctx-lk .hd__c b{overflow-wrap:normal;word-break:normal}
+  .door-offer.ctx-lk .hd__r{
+    flex:1 1 100%;
+    margin-left:0;
+    padding-left:78px;
+    max-width:100%;
+    text-align:left;
+    box-sizing:border-box;
+  }
+}
 .door-offer .screen__bar{display:flex;flex-direction:column;gap:10px;padding:16px;border-bottom:1px solid var(--offer-line)}
 .door-offer .back{color:var(--offer-brand);font-weight:700;text-decoration:none}
 .door-offer .btn{
@@ -128,6 +162,12 @@
   .door-offer .screen{display:none}
   .door-offer main{margin:0;padding:0;display:block;overflow:visible;max-width:none}
   .door-offer .page{box-shadow:none;width:auto;min-height:auto;height:296mm;overflow:hidden;max-width:none;transform:none}
+  .door-offer.ctx-lk .hd{flex-wrap:nowrap}
+  .door-offer.ctx-lk .hd__c{max-width:none}
+  .door-offer.ctx-lk .hd__c b{overflow-wrap:anywhere;word-break:break-word}
+  .door-offer.ctx-lk .hd__r{
+    flex:0 0 auto;margin-left:auto;padding-left:0;max-width:42%;text-align:right;
+  }
   .door-offer .openings-cards{display:none!important}
   .door-offer .openings-table{display:table!important;width:100%}
 }

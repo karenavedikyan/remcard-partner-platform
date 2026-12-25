@@ -56,7 +56,10 @@ export function DoorCalculatorWizard({
 } = {}) {
   const closeHref = context === 'lk' ? '/' : '/calculators';
   const catalog = catalogProp ?? emptyDoorModelSource.listModels();
-  const w = useDoorWizard(catalog, { persist: context === 'lk' });
+  const w = useDoorWizard(catalog, {
+    persist: context === 'lk',
+    catalogSettled: catalogLoad?.status !== 'loading',
+  });
   const stepCatalog = useMemo(
     () => filterDoorCatalogForOpenings(catalog, w.openings),
     [catalog, w.openings]

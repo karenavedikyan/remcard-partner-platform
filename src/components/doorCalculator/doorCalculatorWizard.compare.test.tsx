@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
+import type { DoorCatalogModel } from '@/lib/doorCalculator';
 import { useDoorWizard } from './useDoorWizard';
 import { DEMO_DOOR_MODELS } from '@/lib/doorCalculator/modelSource';
 import { MAX_COMPARE_VARIANTS } from '@/lib/doorCalculator';
+
+const COMPARE_INTER_MODELS: DoorCatalogModel[] = [
+  { ...DEMO_DOOR_MODELS[0], section: 'inter' },
+  { ...DEMO_DOOR_MODELS[1], section: 'inter' },
+];
 
 describe('useDoorWizard — сравнение моделей', () => {
   it('сбрасывает варианты при изменении числа проёмов', () => {
@@ -17,7 +23,7 @@ describe('useDoorWizard — сравнение моделей', () => {
   });
 
   it('общая скидка применяется ко всем вариантам сравнения', () => {
-    const { result } = renderHook(() => useDoorWizard(DEMO_DOOR_MODELS));
+    const { result } = renderHook(() => useDoorWizard(COMPARE_INTER_MODELS));
     act(() => {
       result.current.pickModel('m1');
       result.current.updateOpening(result.current.openings[0].id, {
@@ -25,9 +31,13 @@ describe('useDoorWizard — сравнение моделей', () => {
         depth: '250',
       });
       result.current.setDisc('10');
-      const v1 = result.current.snap();
-      result.current.pickModel('m3');
-      const v2 = result.current.snap();
+    });
+    const v1 = result.current.snap();
+    act(() => {
+      result.current.pickModel('m2');
+    });
+    const v2 = result.current.snap();
+    act(() => {
       result.current.setVariants([v1, v2]);
       result.current.setVi(0);
       result.current.load(v1);
@@ -55,12 +65,16 @@ describe('useDoorWizard — сравнение моделей', () => {
   });
 
   it('удаление варианта из сравнения', () => {
-    const { result } = renderHook(() => useDoorWizard(DEMO_DOOR_MODELS));
+    const { result } = renderHook(() => useDoorWizard(COMPARE_INTER_MODELS));
     act(() => {
       result.current.pickModel('m1');
-      const v1 = result.current.snap();
-      result.current.pickModel('m3');
-      const v2 = result.current.snap();
+    });
+    const v1 = result.current.snap();
+    act(() => {
+      result.current.pickModel('m2');
+    });
+    const v2 = result.current.snap();
+    act(() => {
       result.current.setVariants([v1, v2]);
       result.current.setVariants([v1]);
       result.current.setVi(0);
