@@ -63,7 +63,7 @@ import { renderCareSection, careHomeTeaser, hydrateCareServices } from "./care-s
 import { renderProcurementSection, procurementHomeTeaser, hydrateProcurement } from "./procurement.js?v=proc5";
 import { renderProductCatalog, hydrateProductCatalog, productCatalogNewOrders, productCatalogPositions, productCatalogRequestOpen, productCatalogCloseRequest, productCatalogTakeRequests, renderCatalogRequests, primeProductCatalogPick } from "./product-catalog.js?v=sa25";
 import { renderRoutes, hydrateRoutes, routesHomeToday, routesHome, routesHomeHello, routesHomeDay, routesClientBlock, primeRoutesView, renderDoorRates, setRoutesOwnOnly, routesHubTargets, routesHubStage, routesHubAdd, routesHubStageInfo, routesHubWizard, routesHubWizardNew, routesHubWizardOpen, routesBrandReturn, routesBrandReturnClear, setRoutesStaffRights } from "./routes.js?v=rt79";
-import { renderCalcHub, hydrateCalcHub, primeCalcHub, renderCalcQuotes, renderCalcOrders, renderCalcBuys, calcDealsCount, calcBuysCount, calcHubPicks, calcHubDoorPick } from "./calc-hub.js?v=ch31";
+import { renderCalcHub, hydrateCalcHub, primeCalcHub, renderCalcQuotes, renderCalcOrders, renderCalcBuys, calcDealsCount, calcBuysCount, calcHubPicks, calcHubDoorPick } from "./calc-hub.js?v=ch32";
 import { LEAD_NAV_MAIN, LEAD_NAV_MORE, plural as ldPlural, deskTab, setDeskTab, leadHomeHtml, leadClientsHtml, hydrateLeadDesk, calcPickerHtml } from "./lead-desk.js?v=ld5";
 const routesRoleOn = () => ["specialist", "company"].includes(i.role);
 /* Сотрудник специалиста или ремонтной компании видит в «Проектах» то, что ему поручил ведущий (стр. 229). Своих проектов не создаёт. */
@@ -5537,7 +5537,7 @@ function T() {
     window.scrollTo(0, 0));
 }
 function E(e, t) {
-  se.classList.remove("hub-wide", "pr-invite-dialog", "site-cooperation-dialog", "prospect-dialog", "pp-wide", "dp-dialog", "cp-policy-dialog", "invite-preview-dialog");
+  se.classList.remove("hub-wide", "ch-wide", "pr-invite-dialog", "site-cooperation-dialog", "prospect-dialog", "pp-wide", "dp-dialog", "cp-policy-dialog", "invite-preview-dialog");
   ((i.returnFocus = document.activeElement),
     (se.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">${r(e)}</h2>${d(D("x"), "close-dialog", "icon", 'aria-label="Закрыть"')}</div><div class="dialog-body">${t}</div>`),
     be({ icons: ve }),

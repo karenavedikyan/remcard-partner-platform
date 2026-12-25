@@ -34,14 +34,26 @@ const Q_ST = { quote: ["Не отправлен", ""], client: ["Клиент д
 /* Закупки: заявки продавцам из вида «Закупка». Шаги те же, что у заказа поставщику в каталоге (catalog-suppliers.js):
    отправлена → счёт выставлен → оплачена → отгружена → получена. Счёт и отгрузку ставит продавец, оплату и получение — покупатель. */
 const B_ST = { draft: ["Не отправлена", ""], sent: ["Ждёт счёта", "accent"], invoiced: ["Счёт выставлен", "accent"], paid: ["Оплачена", ""], shipped: ["Отгружена", ""], received: ["Получена", "good"], off: ["Отменена", ""] };
-const B_NEXT = { sent: "invoiced", invoiced: "paid", paid: "shipped", shipped: "received" };
+/* Шаги покупателя: оплата и получение. Счёт и отгрузку ставит продавец на своей странице по ссылке (sellerView). */
+const B_NEXT = { invoiced: "paid", shipped: "received" };
+const B_AV = { in: "В наличии", order: "Под заказ", no: "Нет" };
+const posWord = (n) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "позиция" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "позиции" : "позиций"}`;
+/* Позиция заявки: est — закупочная цена из расчёта покупателя, продавцу не показывается (в демо подставляется как пример его цены). */
+const bl = (k, n, qty, est, unit = "шт") => ({ k, n, qty, unit, est });
+/* Ответ продавца: цены и наличие по позициям, срок и счёт. */
+const ansOf = (lines, term, invoice, av = {}) => ({ prices: Object.fromEntries(lines.map((l) => [l.k, l.est])), av: Object.fromEntries(lines.map((l) => [l.k, av[l.k] || "in"])), term, invoice });
+const ansTotal = (b) => Math.round((b.lines || []).reduce((a, l) => a + (b.ans.av[l.k] === "no" ? 0 : l.qty * (b.ans.prices[l.k] || 0)), 0));
+const seedBuy = (o, lines, ans) => { const b = { ...o, lines, n: lines.length, ans: ans || null }; b.total = ans ? ansTotal(b) : Math.round(lines.reduce((a, l) => a + l.qty * l.est, 0)); return b; };
+const doorLines = (a, b2, n) => [bl("d1", "Полотно Шторм-2, Белый · 2000×800", a, 10741), bl("d2", "Полотно Шторм-2, Белый · 2000×600", b2, 10741), bl("d3", "Коробка, Белый · телескопический погонаж", n, 1403), bl("d4", "Добор 100 мм, Белый", n, 1017), bl("d5", "Наличник, Белый", n * 2, 564), bl("d6", "Петля врезная TD100-4S", n * 2, 116), bl("d7", "Ручка FLAT TDAL 301-01", n, 890), bl("d8", "Защёлка магнитная", n, 420)];
 const B_OPEN = ["sent", "invoiced", "paid", "shipped"];
-const SEED_BUYS = () => [
-  { id: "b4", calcId: "doors", jid: "jq2", seller: "Двери Юг", title: "Двери и проёмы", n: 8, total: 61200, status: "sent", date: "вчера" },
-  { id: "b3", calcId: "ceiling", jid: "jo2", seller: "СтройДвор", title: "Натяжные потолки", n: 6, total: 38900, status: "invoiced", date: "21.12" },
-  { id: "b2", calcId: "doors", jid: "j2", seller: "Тандор", title: "Двери и проёмы", n: 9, total: 58700, status: "paid", date: "19.12" },
-  { id: "b1", calcId: "doors", jid: "jo1", seller: "Двери Юг", title: "Двери и проёмы", n: 12, total: 96480, status: "received", date: "15.12" },
-];
+const SEED_BUYS = () => { const ceil = [bl("c1", "Полотно ПВХ матовое", 42, 310, "м²"), bl("c2", "Профиль стеновой", 58, 95, "м"), bl("c3", "Вставка-заглушка", 58, 28, "м"), bl("c4", "Платформа под светильник", 14, 85), bl("c5", "Гарпун", 58, 22, "м"), bl("c6", "Обвод трубы", 4, 60)];
+  const d4 = doorLines(3, 1, 4), d5 = doorLines(3, 2, 5);
+  return [
+    seedBuy({ id: "b4", calcId: "doors", jid: "jq2", seller: "Двери Юг", title: "Двери и проёмы", status: "sent", date: "вчера" }, doorLines(2, 1, 3)),
+    seedBuy({ id: "b3", calcId: "ceiling", jid: "jo2", seller: "СтройДвор", title: "Натяжные потолки", status: "invoiced", date: "21.12" }, ceil, ansOf(ceil, "2 дня", "Счёт № 318 от 21.12", { c6: "order" })),
+    seedBuy({ id: "b2", calcId: "doors", jid: "j2", seller: "Тандор", title: "Двери и проёмы", status: "paid", date: "19.12" }, d4, ansOf(d4, "3–5 дней", "Счёт № Т-2041 от 19.12")),
+    seedBuy({ id: "b1", calcId: "doors", jid: "jo1", seller: "Двери Юг", title: "Двери и проёмы", status: "received", date: "15.12" }, d5, ansOf(d5, "3 дня", "Счёт № 1127 от 15.12", { d8: "no" })),
+  ]; };
 const SEED_BUY_IDS = new Set(["b1", "b2", "b3", "b4"]);
 const leadKey = (key) => /^(store|company):|^employee:(store|company)$/.test(String(key));
 const SEED_DEALS = () => [
@@ -361,8 +373,57 @@ function saveBuy(s, who, sent) {
   if (j && !j.who && sum.client) j.who = sum.client;
   let b = s.buys.find((x) => x.jid === jid && x.seller === who && !["received", "off"].includes(x.status));
   if (!b) { b = { id: `b${++s.buySeq}`, calcId: id, jid, seller: who, status: "draft" }; s.buys.unshift(b); }
-  Object.assign(b, { title: sum.title || full(s, id), n: (sum.lines || []).length, total: money(s, sum).buy, date: "сейчас" });
+  if (!b.ans) Object.assign(b, { title: sum.title || full(s, id), n: (sum.lines || []).length, total: money(s, sum).buy, date: "сейчас",
+    lines: (sum.lines || []).map((l) => ({ k: String(l.k), n: l.n, qty: l.qty, unit: l.unit || "шт", est: costOf(s, "buy", l) })) });
   if (sent && b.status === "draft") b.status = "sent";
+}
+/* ---------- заявка продавцу: карточка у покупателя и страница продавца по ссылке ---------- */
+const buyWho = (s, b) => { const j = s.journal.find((x) => x.id === b.jid); return j ? (j.no ? `заказ № ${j.no}${j.who ? ` · ${j.who}` : ""}` : j.who || "") : ""; };
+const buyMiss = (b) => (b.ans ? (b.lines || []).filter((l) => b.ans.av[l.k] === "no").length : 0);
+/* Таблица позиций. Без ответа — название и количество; с ответом — цена продавца, наличие и сумма. */
+function buyTable(b) {
+  const a = b.ans, lines = b.lines || [];
+  return `<section class="ch-bt ${a ? "" : "ch-bt--q"}" data-testid="ch-bt"><div class="ch-bt-r ch-bt-h"><span>Позиция</span><span>Кол-во</span>${a ? "<span>Цена</span><span>Наличие</span><span>Сумма</span>" : ""}</div>
+    ${lines.map((l) => { const no = a && a.av[l.k] === "no"; return `<div class="ch-bt-r ${no ? "is-no" : ""}"><strong>${esc(l.n)}</strong><span>${qty(l.qty)} ${esc(l.unit)}</span>${a ? `<span>${no ? "—" : rub(a.prices[l.k] || 0)}</span><span>${B_AV[a.av[l.k]] || ""}</span><b>${no ? "—" : rub(l.qty * (a.prices[l.k] || 0))}</b>` : ""}</div>`; }).join("")}
+    ${a ? `<div class="ch-bt-f"><span>Итого</span><strong data-testid="ch-bt-total">${rub(ansTotal(b))}</strong></div>` : ""}</section>`;
+}
+/* Карточка заявки у покупателя: что ответил продавец и одно следующее действие. */
+function buyCard(s, b) {
+  const [label, tone] = B_ST[b.status], a = b.ans, miss = buyMiss(b);
+  const main = b.status === "draft" ? dealBtn("b-send", b.id, `${ic("send")}<span>Отправить</span>`, "primary") : b.status === "invoiced" ? dealBtn("b-next", b.id, `${ic("check")}<span>Оплачена</span>`, "primary") : b.status === "shipped" ? dealBtn("b-next", b.id, `${ic("check")}<span>Получена</span>`, "primary") : "";
+  const wait = { sent: "Ждём ответ продавца по ссылке: цены, наличие и счёт.", paid: "Оплата отмечена. Ждём отгрузку от продавца.", invoiced: "Оплатите по счёту продавца и отметьте оплату.", shipped: "Продавец отгрузил товар. Отметьте получение." }[b.status];
+  return `<div class="stack ch-dialog ch-bc" data-ch-embed data-testid="ch-dialog-buy" data-buy-status="${b.status}"><p class="ch-dsum"><span class="pill ${tone}">${label}</span> <strong>${esc(b.title)}</strong>${[buyWho(s, b), b.date].filter(Boolean).map((x) => ` · ${esc(x)}`).join("")}</p>
+    ${buyTable(b)}
+    ${a ? `<div class="ch-bmeta"><span>Срок поставки: <b>${esc(a.term || "не указан")}</b></span>${miss ? `<span class="ch-bwarn">Нет в наличии: ${miss}</span>` : ""}<button type="button" class="ch-link" data-ch-action="b-inv:${b.id}" data-testid="ch-b-inv">${ic("file-text")} ${esc(a.invoice)}</button></div>` : ""}
+    ${wait ? `<p class="ch-hint">${ic("info")}<span>${wait}</span></p>` : ""}
+    <div class="ch-dfoot">${b.status === "draft" || b.status === "off" ? "" : `<button type="button" class="ch-link" data-ch-action="sv-open:${b.id}" data-testid="ch-sv-open">Как видит продавец (демо)</button>`}<button type="button" class="btn" data-ch-action="b-open:${b.id}" data-testid="ch-b-calc">${ic("calculator")}<span>Открыть расчёт</span></button>${main}</div></div>`;
+}
+/* Страница продавца по ссылке из заявки (в прототипе — окно поверх кабинета). Продавцу не нужен вход: он ставит цену и наличие
+   по каждой позиции, срок, прикладывает счёт и отправляет ответ. После оплаты на той же странице отмечает отгрузку. */
+function sellerView(s, b) {
+  const lines = b.lines || [], head = `<p class="ch-hint" data-testid="ch-sv-note">${ic("eye")}<span>Так заявку видит продавец по ссылке, вход не нужен.${b.status === "sent" ? " Демо: цены подставлены для примера." : ""}</span></p>
+    <p class="ch-dsum"><strong>${esc(b.title)}</strong> · ${posWord(lines.length)}${b.seller ? ` · для: ${esc(b.seller)}` : ""}</p>`;
+  if (b.status !== "sent") { const st = { invoiced: "Ответ отправлен. Ждём оплату от покупателя.", paid: "Покупатель отметил оплату. Отгрузите товар и отметьте отгрузку.", shipped: "Отгрузка отмечена. Ждём, когда покупатель получит товар.", received: "Покупатель получил товар.", off: "Покупатель отменил заявку." }[b.status];
+    return `<div class="stack ch-dialog ch-sv" data-ch-embed data-testid="ch-dialog-sv" data-buy-status="${b.status}">${head}${buyTable(b)}
+      ${b.ans ? `<div class="ch-bmeta"><span>Срок поставки: <b>${esc(b.ans.term || "не указан")}</b></span><span>${ic("file-text")} ${esc(b.ans.invoice)}</span></div>` : ""}
+      <p class="ch-hint">${ic("info")}<span data-testid="ch-sv-state">${st}</span></p>
+      ${b.status === "paid" ? `<div class="ch-dfoot"><button type="button" class="btn primary" data-ch-action="sv-ship:${b.id}" data-testid="ch-sv-ship">${ic("truck")}<span>Отгружено</span></button></div>` : ""}</div>`; }
+  return `<div class="stack ch-dialog ch-sv" data-ch-embed data-sv="${b.id}" data-testid="ch-dialog-sv" data-buy-status="sent">${head}
+    <section class="ch-bt" data-testid="ch-sv-form"><div class="ch-bt-r ch-bt-h"><span>Позиция</span><span>Кол-во</span><span>Цена за ед.</span><span>Наличие</span><span>Сумма</span></div>
+    ${lines.map((l) => `<div class="ch-bt-r" data-sv-row="${esc(l.k)}" data-sv-qty="${l.qty}"><strong>${esc(l.n)}</strong><span>${qty(l.qty)} ${esc(l.unit)}</span><label><input type="number" inputmode="decimal" min="0" step="10" value="${Math.round(l.est || 0)}" data-sv-price aria-label="Цена: ${esc(l.n)}"><i>₽</i></label><select data-sv-av aria-label="Наличие: ${esc(l.n)}">${Object.entries(B_AV).map(([id, t]) => `<option value="${id}">${t}</option>`).join("")}</select><b data-sv-sum>${rub(l.qty * Math.round(l.est || 0))}</b></div>`).join("")}
+    <div class="ch-bt-f"><span>Итого</span><strong data-sv-total data-testid="ch-sv-total">${rub(lines.reduce((a, l) => a + l.qty * Math.round(l.est || 0), 0))}</strong></div></section>
+    <label class="or-f"><span>Срок поставки</span><input data-ch-field="term" value="3–5 дней" placeholder="Например, 3–5 дней"></label>
+    <div class="ch-dfoot"><button type="button" class="btn" data-ch-action="sv-attach:${b.id}" data-testid="ch-sv-attach">${ic("paperclip")}<span>Приложить счёт</span></button><button type="button" class="btn primary" data-ch-action="sv-send:${b.id}" data-testid="ch-sv-send" disabled>${ic("send")}<span>Отправить ответ</span></button></div></div>`;
+}
+/* Окно заявки шире обычного и открывается с начала: общий фокус на первой кнопке не прокручивает таблицу вниз. */
+const wide = () => { const d = document.querySelector("#role-dialog"); if (d) { d.classList.add("ch-wide"); d.scrollTop = 0; } };
+/* Пересчёт суммы на странице продавца при вводе цены и выборе наличия. */
+function svRecalc() {
+  const w = document.querySelector("#role-dialog [data-sv]"); if (!w) return;
+  let t = 0;
+  w.querySelectorAll("[data-sv-row]").forEach((r) => { const no = r.querySelector("[data-sv-av]").value === "no", v = no ? 0 : Number(r.dataset.svQty) * Math.max(0, Number(r.querySelector("[data-sv-price]").value) || 0);
+    t += v; r.querySelector("[data-sv-sum]").textContent = no ? "—" : rub(v); r.classList.toggle("is-no", no); r.querySelector("[data-sv-price]").disabled = no; });
+  w.querySelector("[data-sv-total]").textContent = rub(t);
 }
 /* «В просчёты»: клиент известен из расчёта — сохраняется сразу; иначе одно поле «Клиент». */
 function quoteDialog(s) {
@@ -468,7 +529,7 @@ export function renderCalcOrders(key, { empty = false } = {}) {
   return `<div class="ch ch--embed" data-ch-embed data-testid="calc-orders-embed">${all.length ? `<section class="panel ch-list ch-deals" data-testid="ch-orders">${all.map((j) => dealRow(j, j.status === "order" ? dealBtn("o-done", j.id, "Выполнен") : dealBtn("o-back", j.id, "Вернуть в работу"))).join("")}</section>`
     : `<section class="panel ch-empty" data-testid="ch-o-empty"><p class="muted">Заказ появляется из просчёта: когда клиент согласился, нажмите «В заказ» во вкладке «Просчёты».</p></section>`}</div>`;
 }
-/* Вкладка «Закупки»: все заявки продавцам, отбор по продавцу и по состоянию. Строка открывает расчёт в виде «Закупка». */
+/* Вкладка «Закупки»: все заявки продавцам, отбор по продавцу и по состоянию. Строка открывает карточку заявки (buyCard), из неё — расчёт в виде «Закупка». */
 const buysOf = (key, empty) => stateOf(key).buys.filter((b) => !(empty && SEED_BUY_IDS.has(b.id)));
 export const calcBuysCount = (key, empty) => buysOf(key, empty).filter((b) => B_OPEN.includes(b.status)).length;
 export function renderCalcBuys(key, { empty = false } = {}) {
@@ -478,11 +539,10 @@ export function renderCalcBuys(key, { empty = false } = {}) {
   const seller = sellers.includes(s.bSeller) ? s.bSeller : "", bySeller = all.filter((b) => !seller || name(b) === seller);
   const st = bySeller.some((b) => b.status === s.bFilter) ? s.bFilter : "all", rows = bySeller.filter((b) => st === "all" || b.status === st);
   const chip = (act, id, label, on, tid) => `<button type="button" class="ch-chip ${on ? "is-on" : ""}" data-ch-action="${act}:${esc(id)}" data-testid="${tid}" aria-pressed="${on}">${esc(label)}</button>`;
-  const who = (b) => { const j = s.journal.find((x) => x.id === b.jid); return j ? (j.no ? `заказ № ${j.no}${j.who ? ` · ${j.who}` : ""}` : j.who || "") : ""; };
-  const acts = (b) => (b.status === "draft" ? dealBtn("b-send", b.id, "Отправить", "primary") : b.status === "sent" ? dealBtn("b-next", b.id, "Счёт (демо)") : b.status === "invoiced" ? dealBtn("b-next", b.id, "Оплачена", "primary") : b.status === "paid" ? dealBtn("b-next", b.id, "Отгрузка (демо)") : b.status === "shipped" ? dealBtn("b-next", b.id, "Получена", "primary") : b.status === "off" ? dealBtn("b-back", b.id, "Вернуть") : "")
+  const acts = (b) => (b.status === "draft" ? dealBtn("b-send", b.id, "Отправить", "primary") : b.status === "sent" ? dealBtn("sv-open", b.id, "Ответ (демо)") : b.status === "invoiced" ? dealBtn("b-next", b.id, "Оплачена", "primary") : b.status === "paid" ? dealBtn("sv-open", b.id, "Отгрузка (демо)") : b.status === "shipped" ? dealBtn("b-next", b.id, "Получена", "primary") : b.status === "off" ? dealBtn("b-back", b.id, "Вернуть") : "")
     + (["draft", "sent", "invoiced"].includes(b.status) ? dealBtn("b-off", b.id, "Отменить") : "");
   const row = (b) => { const [label, tone] = B_ST[b.status];
-    return `<div class="ch-deal" data-testid="ch-buy-${b.id}" data-buy-status="${b.status}"><button type="button" class="ch-row ch-deal-main" data-ch-action="b-open:${b.id}" data-testid="ch-buy-open-${b.id}"><span class="ch-row-main"><strong>${esc(name(b))}</strong><small>${[b.title, `${b.n} ${b.n % 10 === 1 && b.n % 100 !== 11 ? "позиция" : b.n % 10 >= 2 && b.n % 10 <= 4 && (b.n % 100 < 12 || b.n % 100 > 14) ? "позиции" : "позиций"}`, who(b), b.date].filter(Boolean).map(esc).join(" · ")}</small></span><span class="ch-row-side"><b>${rub(b.total)}</b><span class="pill ${tone}">${label}</span></span></button><div class="ch-deal-acts">${acts(b)}</div></div>`; };
+    return `<div class="ch-deal" data-testid="ch-buy-${b.id}" data-buy-status="${b.status}"><button type="button" class="ch-row ch-deal-main" data-ch-action="b-card:${b.id}" data-testid="ch-buy-open-${b.id}"><span class="ch-row-main"><strong>${esc(name(b))}</strong><small>${[b.title, posWord(b.n), buyWho(s, b), buyMiss(b) ? `нет в наличии: ${buyMiss(b)}` : "", b.date].filter(Boolean).map(esc).join(" · ")}</small></span><span class="ch-row-side"><b>${rub(b.total)}</b><span class="pill ${tone}">${label}</span></span></button><div class="ch-deal-acts">${acts(b)}</div></div>`; };
   return `<div class="ch ch--embed" data-ch-embed data-testid="calc-buys-embed">
     <div class="ch-filters ch-filters--line" data-testid="ch-b-sellers">${chip("bseller", "*", `Все продавцы · ${all.length}`, !seller, "ch-b-seller-all")}${sellers.map((n, k) => chip("bseller", n, `${n} · ${all.filter((b) => name(b) === n).length}`, seller === n, `ch-b-seller-${k}`)).join("")}</div>
     <div class="ch-filters ch-filters--line" data-testid="ch-b-statuses">${chip("bfilter", "all", `Все · ${bySeller.length}`, st === "all", "ch-b-filter-all")}${Object.keys(B_ST).filter((id) => bySeller.some((b) => b.status === id)).map((id) => chip("bfilter", id, `${B_ST[id][0]} · ${bySeller.filter((b) => b.status === id).length}`, st === id, `ch-b-filter-${id}`)).join("")}</div>
@@ -561,6 +621,7 @@ export function hydrateCalcHub(config) {
       const cell = root().querySelector(`[data-ch-rowsum="${CSS.escape(el.dataset.chCost)}"]`); if (cell && l) cell.textContent = rub(l.qty * costOf(s, kind, l));
       const tot = rub(list.reduce((a, x) => a + x.qty * costOf(s, kind, x), 0)); root().querySelectorAll(`[data-ch-total="${kind}"]`).forEach((x) => { x.textContent = tot; });
     });
+    for (const ev of ["input", "change"]) document.addEventListener(ev, (e) => { if (e.target.closest?.("#role-dialog [data-sv]")) svRecalc(); });
     document.addEventListener("change", (e) => {
       const el = e.target.closest?.('#role-dialog [data-ch-field="route"]'); if (!el) return;
       const p = cfg.projects().find((r) => r.id === el.value), st = field("stage"); if (!p || !st) return;
@@ -587,15 +648,27 @@ export function hydrateCalcHub(config) {
       if (embed && act === "bfilter") { s.bFilter = arg; return cfg.refresh?.(); }
       if (embed && act === "bseller") { s.bSeller = arg === "*" ? "" : arg; return cfg.refresh?.(); }
       if (embed && ["b-next", "b-send", "b-off", "b-back"].includes(act)) { const b = s.buys.find((x) => x.id === arg); if (!b) return null;
-        if (act === "b-send") { b.status = "sent"; b.date = "сейчас"; copyText(`remcard.ru/r/${b.id}k7z`); cfg.notify("Ссылка на заявку скопирована. Отправьте её продавцу"); }
+        if (act === "b-send") { if (b.status !== "draft") return null; b.status = "sent"; b.date = "сейчас"; copyText(`remcard.ru/r/${b.id}k7z`); cfg.notify("Ссылка на заявку скопирована. Отправьте её продавцу"); }
         else if (act === "b-off") { b.was = b.status; b.status = "off"; cfg.notify("Заявка отменена"); }
         else if (act === "b-back") { b.status = b.was || "draft"; cfg.notify("Заявка возвращена в работу"); }
-        else { const next = B_NEXT[b.status]; if (!next) return null; b.status = next;
-          cfg.notify({ invoiced: `Демо: продавец выставил счёт на ${rub(b.total)}`, paid: "Оплата отмечена", shipped: "Демо: продавец отгрузил товар", received: "Товар получен" }[next]); }
-        return cfg.refresh?.(); }
+        else { const next = B_NEXT[b.status]; if (!next) return null; b.status = next; cfg.notify(next === "paid" ? "Оплата отмечена. Продавец увидит её по своей ссылке" : "Товар получен"); }
+        cfg.closeDialog?.(); return cfg.refresh?.(); }
+      if (embed && act === "b-card") { const b = s.buys.find((x) => x.id === arg); if (!b) return null; cfg.openDialog(`Заявка · ${b.seller || "продавец не указан"}`, buyCard(s, b)); wide(); return paint(); }
+      if (embed && act === "b-inv") return cfg.notify("Демо: счёт продавца откроется в PDF. Оплата — по реквизитам продавца, вне RemCard");
+      if (embed && act === "sv-open") { const b = s.buys.find((x) => x.id === arg); if (!b) return null; cfg.openDialog(`Заявка от: ${String(cfg.me() || "покупатель").replace(/\s*·\s*демо$/i, "")}`, sellerView(s, b)); wide(); return paint(); }
+      if (embed && act === "sv-attach") { const no = `Счёт № ${300 + s.buySeq} от ${new Date().toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" })}`, w = el.closest("[data-sv]"); if (!w) return null;
+        w.dataset.svInvoice = no; el.outerHTML = `<span class="ch-sv-file" data-testid="ch-sv-file">${ic("file-check")}<span>${no} · PDF</span></span>`; w.querySelector('[data-testid="ch-sv-send"]').disabled = false; return paint(); }
+      if (embed && act === "sv-send") { const b = s.buys.find((x) => x.id === arg), w = el.closest("[data-sv]"); if (!b || !w) return null;
+        const prices = {}, av = {}; w.querySelectorAll("[data-sv-row]").forEach((r) => { prices[r.dataset.svRow] = Math.max(0, Number(r.querySelector("[data-sv-price]").value) || 0); av[r.dataset.svRow] = r.querySelector("[data-sv-av]").value; });
+        b.ans = { prices, av, term: w.querySelector('[data-ch-field="term"]')?.value.trim() || "", invoice: w.dataset.svInvoice || "Счёт" }; b.total = ansTotal(b); b.status = "invoiced";
+        /* Цены продавца становятся закупочными в расчёте, если в калькуляторе сейчас этот же расчёт. */
+        const same = s.drafts[b.calcId] === b.jid && s.sums[b.calcId];
+        if (same) { const c = ((s.costs[b.calcId] ||= {}).buy ||= {}); (b.lines || []).forEach((l) => { if (av[l.k] !== "no") c[l.k] = prices[l.k]; }); }
+        cfg.closeDialog?.(); cfg.notify(`Демо: продавец ответил, счёт на ${rub(b.total)}${same ? ". Цены закупки в расчёте обновлены" : ""}`); return cfg.refresh?.(); }
+      if (embed && act === "sv-ship") { const b = s.buys.find((x) => x.id === arg); if (!b || b.status !== "paid") return null; b.status = "shipped"; cfg.closeDialog?.(); cfg.notify("Демо: продавец отметил отгрузку"); return cfg.refresh?.(); }
       if (embed && act === "b-open") { const b = s.buys.find((x) => x.id === arg); if (!b) return null; const j = s.journal.find((x) => x.id === b.jid);
         if (j?.state) { s.states[j.calcId] = j.state; s.drafts[j.calcId] = j.id; }
-        s.ctx = null; s.cur = b.calcId; s.tab = "calc"; s.view = s.sums[b.calcId] ? "buy" : "client"; if (!s.recent.includes(b.calcId)) s.recent.push(b.calcId); return cfg.go(); }
+        cfg.closeDialog?.(); s.ctx = null; s.cur = b.calcId; s.tab = "calc"; s.view = s.sums[b.calcId] ? "buy" : "client"; if (!s.recent.includes(b.calcId)) s.recent.push(b.calcId); return cfg.go(); }
       if (embed && ["q-order", "q-lost", "q-back", "o-done", "o-back"].includes(act)) { const j = s.journal.find((x) => x.id === arg); if (!j) return null;
         if (act === "q-order") { j.status = "order"; j.no = ++s.ordSeq; j.date = "сейчас"; return cfg.toQuotes?.("orders", `Заказ № ${j.no} создан${j.who ? `: ${j.who}` : ""}`); }
         j.status = act === "q-lost" ? "lost" : act === "q-back" ? (j.doc ? "client" : "quote") : act === "o-done" ? "done" : "order";
