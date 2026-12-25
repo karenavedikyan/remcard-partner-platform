@@ -53,8 +53,9 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
 
   const totals = useMemo(() => {
     if (!data) return null;
-    if (data.goods) {
-      const goods = data.goods;
+    // В «Только установка» товаров нет, но итоги услуг считаются так же.
+    if (data.goods || data.services) {
+      const goods = data.goods ?? { sum: 0, total: 0, none: 0, disc: 0, discAmount: 0 };
       const services = data.services;
       return {
         goodsSum: goods.sum,

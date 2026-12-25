@@ -49,7 +49,7 @@ export function buildOfferPayload(
   servicesInput: BuildOfferServicesInput | null = null,
   executor?: { company: string; phone: string },
 ): OfferPayload {
-  const res = calcDoors(openings, model, shareDobor, doorsAndInstallGoods);
+  const res = calcDoors(openings, model, shareDobor, doorsAndInstallGoods || installOnly);
   const displayRows = applyAccessoryRowNames(res.rows, accessoryPicks);
   const goodsT = totals(displayRows, prices, discount);
   const withInterKind = Boolean(servicesInput && rateItems.length);

@@ -165,3 +165,39 @@ describe('u3 fixes', () => {
     expect(rows.length).toBe(2);
   });
 });
+
+describe('предложение «Только установка»', () => {
+  it('показывает сумму услуг в итогах, скрытая дверь без наличника и добора', async () => {
+    const o = newOpening(1);
+    o.interKind = 'hidden';
+    o.w = '900';
+    o.h = '2000';
+    o.depth = '120';
+    const payload = buildOfferPayload(
+      [o],
+      null,
+      {},
+      0,
+      true,
+      { client: '', phone: '', address: '' },
+      undefined,
+      false,
+      true,
+      [{ code: 'inst_hidden', name: 'Установка скрытой', unit: 'проём', price: 8000 }],
+      {
+        addons: { measure: false, trip: false, lift: false, liftFloors: 1 },
+        customLines: [],
+        overrides: {},
+        adjMode: 'discount',
+        adjPct: 0,
+        adjShowSeparate: true,
+      },
+    );
+    expect(payload.per[0]!.lines.join()).not.toMatch(/Наличник|Добор/);
+    window.location.hash = encodeOfferPayload(payload);
+    const { container } = render(createElement(DoorOfferPage));
+    await screen.findByText('Услуги', { selector: '.tot span' });
+    expect(container.querySelector('.tot .big')?.textContent?.replace(/\s/g, '')).toBe('Итого8000₽');
+    window.location.hash = '';
+  });
+});
