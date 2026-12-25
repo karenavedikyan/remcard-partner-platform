@@ -48,4 +48,20 @@ describe("DoorAccessoryPriceField — шаг 3", () => {
     await user.click(pickName!);
     expect(onPick).toHaveBeenCalledTimes(1);
   });
+
+  it("у полотна нет строки каталога", () => {
+    const { container } = render(
+      <DoorAccessoryPriceField
+        pk="blade"
+        label="Полотно"
+        price={10_000}
+        items={[]}
+        formatRub={(n) => `${n} ₽`}
+        onPick={vi.fn()}
+        onPriceChange={vi.fn()}
+      />,
+    );
+    expect(container.querySelector(".srow__pick")).toBeNull();
+    expect(screen.queryByText(/Нет в каталоге/i)).toBeNull();
+  });
 });

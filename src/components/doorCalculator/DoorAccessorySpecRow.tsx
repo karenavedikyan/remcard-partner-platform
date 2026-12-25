@@ -15,11 +15,12 @@ function optionValue(item: DoorAccessoryCatalogItem): string {
 }
 
 type PickLineProps = {
-  pk: PriceKey;
+  pk: PriceKey | 'blade';
   pickName?: string;
   items: DoorAccessoryCatalogItem[];
   onPick: (item: DoorAccessoryCatalogItem) => void;
   formatRub: (n: number) => string;
+  layout?: 'inline' | 'stack';
 };
 
 export function AccessoryCatalogPickLine({
@@ -28,8 +29,11 @@ export function AccessoryCatalogPickLine({
   items,
   onPick,
   formatRub,
+  layout = 'inline',
 }: PickLineProps) {
   const selectId = useId();
+  if (pk === 'blade') return null;
+
   const catalogItems = itemsForPriceKey(pk, items);
 
   if (!catalogItems.length) {
@@ -40,8 +44,11 @@ export function AccessoryCatalogPickLine({
 
   const hasPick = Boolean(pickName);
 
+  const pickClass =
+    layout === 'stack' ? 'srow__pick srow__pick--stack' : 'srow__pick';
+
   return (
-    <div className="srow__pick">
+    <div className={pickClass}>
       <span className="srow__pick-name">{hasPick ? pickName : 'Позиция не выбрана'}</span>
       <label className="srow__pick-act" htmlFor={selectId}>
         {hasPick ? 'Заменить' : 'Выбрать'}
@@ -121,15 +128,13 @@ export function DoorSpecRow({
         <i>₽</i>
       </span>
       <div className="srow__s">{sum}</div>
-      {row.pk !== 'blade' ? (
-        <AccessoryCatalogPickLine
-          pk={row.pk}
-          pickName={pickName}
-          items={items}
-          onPick={onPick}
-          formatRub={formatRub}
-        />
-      ) : null}
+      <AccessoryCatalogPickLine
+        pk={row.pk}
+        pickName={pickName}
+        items={items}
+        onPick={onPick}
+        formatRub={formatRub}
+      />
     </div>
   );
 }
@@ -173,6 +178,7 @@ export function DoorAccessoryPriceField({
         items={items}
         onPick={onPick}
         formatRub={formatRub}
+        layout="stack"
       />
     </div>
   );
