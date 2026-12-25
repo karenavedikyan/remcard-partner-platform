@@ -1,5 +1,7 @@
 import { calcDoors, priceOfRow, totals } from './calc';
+import { applyAccessoryRowNames } from './door-accessories';
 import type {
+  DoorAccessoryPicks,
   DoorCatalogModel,
   DoorOpening,
   DoorPrices,
@@ -12,10 +14,12 @@ export function buildOfferPayload(
   prices: DoorPrices,
   discount: string | number,
   shareDobor: boolean,
-  obj: { client: string; phone: string; address: string }
+  obj: { client: string; phone: string; address: string },
+  accessoryPicks: DoorAccessoryPicks = {},
 ): OfferPayload {
   const res = calcDoors(openings, model, shareDobor);
-  const t = totals(res.rows, prices, discount);
+  const displayRows = applyAccessoryRowNames(res.rows, accessoryPicks);
+  const t = totals(displayRows, prices, discount);
   const typeLabel = (type: DoorOpening['type']) =>
     type === 'entry' ? 'Входная' : type === 'arch' ? 'Без двери (облагораживание)' : 'Межкомнатная';
 
@@ -36,7 +40,7 @@ export function buildOfferPayload(
         lines: inf.lines,
       };
     }),
-    rows: res.rows.map((r) => {
+    rows: displayRows.map((r) => {
       const p = priceOfRow(prices, r.pk);
       return [r.name, r.q, p] as [string, number, number | null];
     }),
