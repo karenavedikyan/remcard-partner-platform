@@ -236,7 +236,7 @@ export function DoorCalculatorWizard({
       {lkInstall ? (
         <div className="fld calc-mode" data-testid="door-calc-mode">
           <span className="fld__l">Что считаем?</span>
-          <div className="seg seg--full" role="group" aria-label="Что считаем?">
+          <div className="seg seg--full seg--calc-mode" role="group" aria-label="Что считаем?">
             {(
               ['doors_and_install', 'doors_only', 'install_only'] satisfies DoorCalcMode[]
             ).map((mode) => (
@@ -356,9 +356,7 @@ export function DoorCalculatorWizard({
             ))}
           </div>
           {showInstallUi && o.type === 'inter' ? (
-            <div className="fld">
-              <span className="fld__l">Вид</span>
-              <div className="seg seg--full" role="group" aria-label="Вид двери">
+            <div className="seg seg--full seg--inter-kind" role="group" aria-label="Вид двери">
                 {(['swing', 'double', 'sliding', 'hidden'] as const).map((kind) => (
                   <button
                     key={kind}
@@ -369,33 +367,25 @@ export function DoorCalculatorWizard({
                     {DOOR_INTER_KIND_LABELS[kind]}
                   </button>
                 ))}
-              </div>
             </div>
           ) : null}
         </div>
         <div className="s2__scene" ref={stageRef}>
-          <OpeningScene opening={o} model={w.curModel} onChange={(p) => w.updateOpening(o.id, p)} />
+          <OpeningScene
+            opening={o}
+            model={w.curModel}
+            hideHingeOnScene={showInstallUi && o.type === 'inter' && o.interKind === 'sliding'}
+            onChange={(p) => w.updateOpening(o.id, p)}
+          />
         </div>
         <div className="s2__more" ref={moreRef}>
+          <OpeningSideControl
+            opening={o}
+            showInstallUi={showInstallUi}
+            onChange={(p) => w.updateOpening(o.id, p)}
+          />
           {showInstallUi ? (
             <OpeningInstallFields opening={o} onChange={(p) => w.updateOpening(o.id, p)} />
-          ) : null}
-          {o.type !== 'arch' ? (
-            <div className="fld">
-              <span className="fld__l">Петли</span>
-              <div className="seg seg--full">
-                {(['left', 'right'] as const).map((side) => (
-                  <button
-                    key={side}
-                    type="button"
-                    className={o.side === side ? 'is-on' : ''}
-                    onClick={() => w.updateOpening(o.id, { side })}
-                  >
-                    {side === 'left' ? 'Слева' : 'Справа'}
-                  </button>
-                ))}
-              </div>
-            </div>
           ) : null}
           <div className="sumbox">
             <span className="eyebrow">Состав проёма</span>
@@ -978,6 +968,44 @@ function BarNextButton({
   );
 }
 
+function OpeningSideControl({
+  opening,
+  showInstallUi,
+  onChange,
+}: {
+  opening: import('@/lib/doorCalculator').DoorOpening;
+  showInstallUi: boolean;
+  onChange: (p: Partial<import('@/lib/doorCalculator').DoorOpening>) => void;
+}) {
+  if (opening.type === 'arch') return null;
+  const slidingInstall =
+    showInstallUi && opening.type === 'inter' && opening.interKind === 'sliding';
+  const label = slidingInstall ? 'Сдвиг полотна' : 'Петли';
+  return (
+    <div className="fld" data-testid="door-opening-side">
+      <span className="fld__l">{label}</span>
+      <div className="seg seg--full" role="group" aria-label={label}>
+        {(['left', 'right'] as const).map((side) => (
+          <button
+            key={side}
+            type="button"
+            className={opening.side === side ? 'is-on' : ''}
+            onClick={() => onChange({ side })}
+          >
+            {slidingInstall
+              ? side === 'left'
+                ? 'Влево'
+                : 'Вправо'
+              : side === 'left'
+                ? 'Слева'
+                : 'Справа'}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function OpeningInstallFields({
   opening,
   onChange,
@@ -1101,10 +1129,19 @@ function OpeningInstallFields({
           {workOptions.map((work) => {
             const on = (opening.installWorks ?? []).includes(work);
             return (
-              <label key={work} className={`chip chip--work${on ? ' on' : ''}`}>
-                <input type="checkbox" checked={on} onChange={() => toggleWork(work)} />
-                <span className="chip__t">{DOOR_INSTALL_WORK_LABELS[work]}</span>
-              </label>
+              <button
+                key={work}
+                type="button"
+                className={`work-pick${on ? ' is-on' : ''}`}
+                aria-pressed={on}
+                onClick={() => toggleWork(work)}
+              >
+                <span className="work-pick__i" aria-hidden>
+                  <IcCheck className="i" />
+                  <IcPlus className="i" />
+                </span>
+                <span className="work-pick__t">{DOOR_INSTALL_WORK_LABELS[work]}</span>
+              </button>
             );
           })}
         </div>
@@ -1130,10 +1167,12 @@ function OpeningInstallFields({
 function OpeningScene({
   opening,
   model,
+  hideHingeOnScene = false,
   onChange,
 }: {
   opening: import('@/lib/doorCalculator').DoorOpening;
   model: import('@/lib/doorCalculator').DoorCatalogModel | null;
+  hideHingeOnScene?: boolean;
   onChange: (p: Partial<import('@/lib/doorCalculator').DoorOpening>) => void;
 }) {
   const entry = opening.type === 'entry';
@@ -1176,7 +1215,7 @@ function OpeningScene({
         </MotionWrap>
         {chip('nalF', 'Наличник', 'лицевой', opening.nalF, { position: 'absolute', ...css(L, 'top:112px') })}
         {chip('nalB', 'Наличник', 'обратный', opening.nalB, { position: 'absolute', ...css(R, 'top:112px') })}
-        {!entry && !arch
+        {!entry && !arch && !hideHingeOnScene
           ? chip('hinge', 'Петли', '2 шт', opening.hinge, {
               position: 'absolute',
               ...css(left ? 'left:138px;' : 'right:52px;', 'top:166px'),

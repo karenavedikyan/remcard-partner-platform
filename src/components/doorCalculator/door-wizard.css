@@ -253,15 +253,30 @@
 .door-wizard .f--inline{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
 .door-wizard .f--inline select{width:140px;min-height:40px;padding:.3rem .7rem}
 .door-wizard .scr--narrow .calc-mode{margin-bottom:14px}
+.door-wizard .seg--calc-mode{grid-auto-flow:row;grid-template-columns:minmax(0,1fr);overflow:visible;border-radius:var(--r-md)}
+.door-wizard .seg--calc-mode button{white-space:normal;line-height:1.25;text-align:center;padding:.65rem .75rem;border-right:0;border-bottom:1px solid var(--line);min-height:44px;font-size:.8125rem}
+.door-wizard .seg--calc-mode button:last-child{border-bottom:0}
+@media (min-width:520px){
+ .door-wizard .seg--calc-mode{grid-auto-flow:column;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .door-wizard .seg--calc-mode button{border-right:1px solid var(--line);border-bottom:0;font-size:.875rem}
+ .door-wizard .seg--calc-mode button:last-child{border-right:0}
+}
+.door-wizard .s2__head .seg--inter-kind{margin-top:2px}
 .door-wizard .install-card{display:grid;gap:12px;padding:14px;margin-bottom:8px}
 .door-wizard .install-card .eyebrow{margin-bottom:2px}
 .door-wizard .install-card .chk{border-top:0;padding-top:0;margin-top:0}
 .door-wizard .install-card textarea{min-height:72px;resize:vertical}
-.door-wizard .install-works{display:flex;flex-direction:column;gap:8px}
-.door-wizard .chip--work{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md);cursor:pointer;font-weight:600;font-size:.8125rem;line-height:1.35}
-.door-wizard .chip--work input{flex:none;margin-top:2px;width:18px;height:18px;min-height:0;padding:0;accent-color:var(--primary)}
-.door-wizard .chip--work.on{border-color:var(--ink);background:var(--offset)}
-.door-wizard .chip--work .chip__t{display:block;overflow-wrap:anywhere}
+.door-wizard .install-works{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+.door-wizard .work-pick{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:40px;max-width:100%;padding:8px 12px 8px 8px;border-radius:14px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:.8125rem;font-weight:700;line-height:1.25;color:var(--muted);transition:border-color .15s,color .15s,background .15s;user-select:none;-webkit-user-select:none;text-align:left}
+.door-wizard .work-pick:active{transform:scale(.98)}
+.door-wizard .work-pick__i{flex:0 0 24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--offset);color:var(--muted);transition:.15s}
+.door-wizard .work-pick__i .i{width:14px;height:14px;grid-area:1/1;stroke-width:2.6;transition:opacity .15s,transform .15s}
+.door-wizard .work-pick__i .i:first-child{opacity:0;transform:scale(.5)}
+.door-wizard .work-pick__t{display:block;min-width:0;overflow-wrap:anywhere}
+.door-wizard .work-pick.is-on{border-color:var(--primary);color:var(--ink);background:var(--offset)}
+.door-wizard .work-pick.is-on .work-pick__i{background:var(--primary);color:#fff}
+.door-wizard .work-pick.is-on .work-pick__i .i:first-child{opacity:1;transform:none}
+.door-wizard .work-pick.is-on .work-pick__i .i:last-child{opacity:0}
 .door-wizard .res--install-only .res__main{grid-column:1/-1;max-width:720px;width:100%;margin:0 auto}
 
 
