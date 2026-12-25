@@ -898,3 +898,13 @@ html:has(.pc-section.is-full){overflow:hidden}
 @media(max-width:780px){
   .pc-pickbox-opts .btn{flex:1 1 100%}
 }
+/* Каталог без 1С: товары вручную и из файла */
+.pc-own{display:grid;gap:var(--s3);max-width:640px;width:100%}
+.pc-own>.linkbtn,.pc-own>.btn{justify-self:start}
+.pc-own .field{display:grid;gap:4px;font-size:var(--text-sm)}
+.pc-own-list{list-style:none;margin:0;padding:0}
+.pc-own-list li{display:flex;justify-content:space-between;gap:var(--s3);padding:10px 0;border-top:1px solid var(--line)}
+.pc-own-list span{display:grid;min-width:0;overflow-wrap:anywhere}
+.pc-own-list small{color:var(--muted)}
+.pc-own-price{flex:none;font-weight:700}
+.pc-own-error{color:var(--accent);font-size:var(--text-sm)}

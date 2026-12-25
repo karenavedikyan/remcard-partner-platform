@@ -6,6 +6,7 @@
    Связь с клиентом — переписка по заявке через RemCard (кабинет и боты): телефон клиента не запрашивается и не хранится.
    Кроме своей 1С партнёр может добавить в каталог модели поставщика (вкладка «Поставщики», модуль catalog-suppliers.js):
    они публикуются как товары под заказ, а заказ поставщику отправляется из заявки клиента. */
+import { ownButtons, renderOwnAdd, renderOwnList, handleOwnAction } from "./catalog-own.js?v=1";
 import { supStatusBlock, supApplyPage, supSiteHint, handleSupMeAction, handleSupMeInput, SME } from "./supplier-status.js?v=sa14";
 import { SUP, addedProducts, addedForSite, supplierView, renderSuppliersTab, renderSupplierPage, supplierModelPanel, supplierOrderBlock, lineSupplierTag, supplierOnboarding, handleSupplierAction, handleSupplierInput } from "./catalog-suppliers.js?v=sup2";
 import { renderOwnFilters, handleOwnFilterAction, handleOwnFilterInput } from "./catalog-own-filters.js?v=sa12";
@@ -785,11 +786,11 @@ function renderExchange(s, icon) {
     <section class="panel stack"><h3>Как это работает</h3><ol class="pc-flow"><li><strong>1С</strong><span>Выгрузка каталога по расписанию</span></li><li><strong>Проверка</strong><span>Полнота, цены, фото</span></li><li><strong>Каталог в кабинете</strong><span>Вы решаете, что показывать</span></li><li><strong>Сайт remcard.ru</strong><span>Клиент собирает список</span></li><li><strong>Заявки</strong><span>Приходят сюда, во вкладку «Заявки»</span></li></ol></section>`;
 }
 
-function renderOnboarding(icon, manage) {
+function renderOnboarding(icon, manage, own) {
   const steps = [["plug", "Подключите обмен с 1С", "Команда RemCard настраивает выгрузку номенклатуры, цен, остатков и фото из вашей 1С."], ["list-checks", "Проверьте каталог", "Товары появятся здесь. Позиции без фото или цены на сайт не выходят."], ["globe", "Опубликуйте на remcard.ru", "Клиенты собирают список покупок и отправляют заявки — они приходят в этот раздел."]];
-  return `<div class="stack pc-section" data-testid="product-catalog-section"><section class="panel pc-onboard"><span class="care-badge care-badge--ink">${icon("package")} Каталог товаров</span><h2>Разместите свои товары на сайте RemCard</h2><p class="muted">Ассортимент загружается из вашей 1С и обновляется каждый день. Вручную заполнять карточки не нужно.</p>
+  return `<div class="stack pc-section" data-testid="product-catalog-section">${renderOwnList(own)}<section class="panel pc-onboard"><span class="care-badge care-badge--ink">${icon("package")} Каталог товаров</span><h2>Разместите свои товары на сайте RemCard</h2><p class="muted">Из 1С товары, цены и остатки обновляются каждый день. Нет 1С — загрузите файл или добавьте товары вручную.</p>
     <ol class="pc-steps">${steps.map(([ic, title, text], i) => `<li><span class="pc-step-n">${i + 1}</span>${icon(ic)}<strong>${title}</strong><p class="small">${text}</p></li>`).join("")}</ol>
-    <div class="row"><button type="button" class="btn primary" data-pc-action="connect" data-testid="pc-connect">${icon("plug")} Подключить каталог из 1С</button></div></section>${manage ? supplierOnboarding(icon) : ""}</div>`;
+    <div class="row"><button type="button" class="btn primary" data-pc-action="connect" data-testid="pc-connect">${icon("plug")} Подключить каталог из 1С</button>${ownButtons(icon)}</div></section>${manage ? supplierOnboarding(icon) : ""}</div>`;
 }
 
 /* Открыть раздел сразу на вкладке (кабинет М-1 ведёт на «Заявки»: там продавец указывает цены). */
@@ -818,7 +819,7 @@ export function productCatalogTakeRequests(key) {
 }
 export function renderProductCatalog(config) {
   const icon = config.icon;
-  if (config.empty) return renderOnboarding(icon, config.role !== "employee");
+  if (config.empty) { const own = ws(config.key); return own.add ? renderOwnAdd(own) : renderOnboarding(icon, config.role !== "employee", own); }
   const s = ws(config.key);
   /* Закупку, наценку и цены филиалов видит и меняет партнёр; сотруднику с правом «Каталог» они не показываются. */
   s.manage = config.role !== "employee";
@@ -945,6 +946,7 @@ export function hydrateProductCatalog(config) {
     const s = cur();
     const order = s.orders.find((o) => o.id === s.order);
     /* Поставщики: каталог поставщика, добавление моделей и заказ поставщику — в модуле catalog-suppliers.js. */
+    if (handleOwnAction({ s, config, rerender }, kind)) return;
     if (handleSupMeAction({ s, config, rerender }, kind, id, el)) return;
     if (handleSupplierAction({ s, icon: config.icon, config, rerender, modelById, BRANCHES, stamp }, kind, id, el)) return;
     if (handleOwnFilterAction({ s, config, rerender, models }, kind, id)) return;
