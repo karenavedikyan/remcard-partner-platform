@@ -22,6 +22,12 @@ describe('DoorCalculatorWizard — компактный и мобильный ш
     );
   });
 
+  it('шаг 3: фото модели и предупреждение каталога с кнопкой «Повторить»', () => {
+    expect(wizardCss).toContain('.door-wizard .mcard__pic .mdoor-photo');
+    expect(wizardCss).toContain('.door-wizard .flash--warn');
+    expect(wizardCss).toContain('.door-wizard .flash');
+  });
+
   it('на мобильном шаге 2 скрывает eyebrow и крошки', () => {
     expect(wizardCss).toMatch(
       /@media \(max-width:860px\)[\s\S]*\.door-wizard \.crumbs\{display:none\}/

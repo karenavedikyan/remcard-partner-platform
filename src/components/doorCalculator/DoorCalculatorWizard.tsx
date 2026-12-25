@@ -2,7 +2,7 @@
 
 import type { CSSProperties, ReactNode } from 'react';
 import Link from 'next/link';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import {
   IcCheck,
   IcChevronLeft,
@@ -21,7 +21,9 @@ import type { DoorCatalogModel } from '@/lib/doorCalculator';
 import { emptyDoorModelSource } from '@/lib/doorCalculator/modelSource';
 import { DoorSceneSvg, bladeOptionsForOpening } from './DoorSceneSvg';
 import { DoorCompareSection } from './DoorCompareSection';
-import { DoorMini } from './DoorMini';
+import { DoorMini, DoorModelThumb } from './DoorMini';
+import { filterDoorCatalogForOpenings } from '@/lib/doorCalculator/partner-door-models';
+import type { PartnerDoorCatalogStatus } from './usePartnerDoorCatalogModels';
 import { clearDoorWizardSession } from '@/lib/doorCalculator/wizardSession';
 import { useDoorWizard } from './useDoorWizard';
 import { WizardBar } from './WizardBar';
@@ -37,16 +39,32 @@ function plural(n: number, a: string, b: string, c: string) {
   return c;
 }
 
+export type DoorCatalogLoadProps = {
+  status: PartnerDoorCatalogStatus;
+  errorMessage?: string;
+  onRetry?: () => void;
+};
+
 export function DoorCalculatorWizard({
   catalog: catalogProp,
+  catalogLoad,
   context = 'lk',
 }: {
   catalog?: DoorCatalogModel[];
+  catalogLoad?: DoorCatalogLoadProps;
   context?: 'site' | 'lk';
 } = {}) {
   const closeHref = context === 'lk' ? '/' : '/calculators';
   const catalog = catalogProp ?? emptyDoorModelSource.listModels();
   const w = useDoorWizard(catalog, { persist: context === 'lk' });
+  const stepCatalog = useMemo(
+    () => filterDoorCatalogForOpenings(catalog, w.openings),
+    [catalog, w.openings]
+  );
+  const hasStepCatalog = stepCatalog.length > 0;
+  const catalogLoading = catalogLoad?.status === 'loading';
+  const catalogError =
+    catalogLoad?.status === 'error' ? catalogLoad.errorMessage ?? 'Не удалось загрузить модели' : null;
   const stageRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
@@ -347,12 +365,24 @@ export function DoorCalculatorWizard({
       </span>
       <h1>{w.adding ? 'Ещё одна модель' : 'Какая модель?'}</h1>
       <p className="lead">
-        {w.hasCatalog
-          ? w.adding
-            ? 'Проёмы и комплектация те же. Выберите модель для сравнения.'
-            : 'Выберите дверь из каталога или внесите свою модель и цены вручную.'
-          : 'Каталог пока пуст — введите модель и цены вручную.'}
+        {catalogLoading
+          ? 'Загружаем каталог моделей вашей компании…'
+          : hasStepCatalog
+            ? w.adding
+              ? 'Проёмы и комплектация те же. Выберите модель для сравнения.'
+              : 'Выберите дверь из каталога или внесите свою модель и цены вручную.'
+            : 'Каталог пока пуст — введите модель и цены вручную.'}
       </p>
+      {catalogError ? (
+        <div className="flash flash--warn" role="alert" data-testid="door-catalog-error">
+          <span>{catalogError}</span>
+          {catalogLoad?.onRetry ? (
+            <button type="button" className="btn btn--ghost btn--sm" onClick={catalogLoad.onRetry}>
+              Повторить
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       <div className="mgrid">
         <button
           type="button"
@@ -370,7 +400,7 @@ export function DoorCalculatorWizard({
             </span>
           ) : null}
         </button>
-        {w.catalog.map((x) => {
+        {stepCatalog.map((x) => {
           const tk = taken.includes(x.id);
           const on = !w.manual.on && w.modelId === x.id;
           return (
@@ -382,7 +412,7 @@ export function DoorCalculatorWizard({
               onClick={() => w.pickModel(x.id)}
             >
               <span className="mcard__pic">
-                <DoorMini color={x.color} glass={/стекл/i.test(x.name)} />
+                <DoorModelThumb model={x} />
               </span>
               <b>{x.name}</b>
               <small>{x.maker}</small>

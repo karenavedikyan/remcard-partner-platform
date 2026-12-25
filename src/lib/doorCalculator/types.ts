@@ -1,5 +1,7 @@
 export type DoorOpeningType = 'inter' | 'entry' | 'arch';
 
+export type DoorCatalogSection = 'inter' | 'entry';
+
 export type BladeGridRow = { w: number; from: number; to?: number };
 
 export type DoorCatalogModel = {
@@ -7,9 +9,12 @@ export type DoorCatalogModel = {
   name: string;
   maker: string;
   color?: string;
+  colors?: string[];
+  photoUrl?: string | null;
   price: number;
   blades: BladeGridRow[] | null;
   dobors?: number[];
+  section?: DoorCatalogSection;
   manual?: boolean;
 };
 
