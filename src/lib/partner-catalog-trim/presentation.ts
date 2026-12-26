@@ -1,5 +1,28 @@
-import { plural } from "@/lib/partner-1c-catalog/text";
-import type { TrimCatalogDoorWire, TrimKitSource, TrimKitStatus, TrimKitWire } from "./types";
+import { num, plural } from "@/lib/partner-1c-catalog/text";
+import type {
+  TrimCatalogDoorWire,
+  TrimKitOnecDoorWire,
+  TrimKitSource,
+  TrimKitStatus,
+  TrimKitWire,
+  TrimKitsOnecWire,
+} from "./types";
+
+export function oneCTrimDoorKeys(oneC: TrimKitsOnecWire | undefined): Set<string> {
+  return new Set(oneC?.doors.map((d) => d.key) ?? []);
+}
+
+export function trimOnecDoorTitle(door: TrimKitOnecDoorWire): string {
+  return `${door.name}, ${door.color.toLocaleLowerCase("ru")}`;
+}
+
+export function formatTrimOnecPrice(price: number): string {
+  return `${num(price)} ₽`;
+}
+
+export function trimOnecDoorItemCountLabel(count: number): string {
+  return trimKitPositionCountLabel(count);
+}
 
 export function trimKitPathLabel(path: string[]): string {
   return path.filter(Boolean).join(" › ");
@@ -68,6 +91,13 @@ export function linkedTrimDoorKeys(kits: TrimKitWire[]): Set<string> {
     for (const key of k.doorKeys) out.add(key);
   }
   return out;
+}
+
+export function doorsWithoutOnecTrim(
+  doors: TrimCatalogDoorWire[],
+  oneCKeys: Set<string>,
+): TrimCatalogDoorWire[] {
+  return doors.filter((d) => !oneCKeys.has(d.key));
 }
 
 export function initialTrimKitDoorSelection(kit: TrimKitWire): string[] {

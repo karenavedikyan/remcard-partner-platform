@@ -11,10 +11,12 @@ import type { DoorCatalogModel } from "@/lib/doorCalculator/types";
 export const E2E_LINKED_DOOR_KEY = "e2e-trim-linked";
 export const E2E_FREE_DOOR_KEY = "e2e-trim-free";
 export const E2E_TRIM_KIT_CHECK_ID = "e2e-kit-check";
+export const E2E_ONEC_DOOR_KEY = "e2e-onec-trim";
 
 const fixtureDoors: TrimCatalogDoorWire[] = [
   { key: E2E_LINKED_DOOR_KEY, name: "Деканто", color: "Белый ЭВО ПЭТ" },
   { key: E2E_FREE_DOOR_KEY, name: "Олимп", color: "Белый ЭВО ПЭТ" },
+  { key: E2E_ONEC_DOOR_KEY, name: "Эра", color: "Белый ЭВО ПЭТ" },
   { key: "dek-g", name: "Деканто", color: "Серый ЭВО ПЭТ" },
 ];
 
@@ -78,6 +80,25 @@ export function resetTrimKitFixtures(): void {
   state.kits = initialKits();
 }
 
+function fixtureOnecBlock() {
+  return {
+    doorsTotal: 1000,
+    doorsWithKit: 990,
+    doors: [
+      {
+        key: E2E_ONEC_DOOR_KEY,
+        name: "Эра",
+        color: "Белый ЭВО ПЭТ",
+        items: [
+          { name: "Короб дверной демо 2100", price: 1000 },
+          { name: "Наличник демо 2185", price: 500 },
+          { name: "Добор демо 2070", price: 700 },
+        ],
+      },
+    ],
+  };
+}
+
 export function fixtureTrimKits(): TrimKitsWireResponse {
   return {
     kits: state.kits.map((k) => ({
@@ -88,6 +109,7 @@ export function fixtureTrimKits(): TrimKitsWireResponse {
       path: [...k.path],
     })),
     doors: fixtureDoors.map((d) => ({ ...d })),
+    oneC: fixtureOnecBlock(),
   };
 }
 

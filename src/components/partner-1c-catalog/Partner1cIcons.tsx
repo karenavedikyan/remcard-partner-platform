@@ -183,3 +183,11 @@ export const PcIconPhone = (p: P) => (
     <path d="M12 18h.01" />
   </Ic>
 );
+
+export const PcIconUpload = (p: P) => (
+  <Ic {...p}>
+    <path d="M12 3v12" />
+    <path d="m7 8 5-5 5 5" />
+    <path d="M5 21h14" />
+  </Ic>
+);

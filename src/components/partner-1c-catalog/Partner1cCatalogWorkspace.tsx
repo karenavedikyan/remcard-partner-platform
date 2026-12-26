@@ -26,6 +26,7 @@ import { probePartnerSuppliersTab } from "@/lib/partner-catalog-suppliers/api";
 import { probePartnerTrimTab } from "@/lib/partner-catalog-trim/api";
 import { Partner1cItemsTab, type ItemsUiState } from "./Partner1cItemsTab";
 import { Partner1cSuppliersTab } from "./Partner1cSuppliersTab";
+import { Partner1cCatalog1cUpload } from "./Partner1cCatalog1cUpload";
 import { Partner1cTrimTab } from "./Partner1cTrimTab";
 import { Partner1cSupplierCatalog } from "./Partner1cSupplierCatalog";
 import { Partner1cModelDetail } from "./Partner1cModelDetail";
@@ -35,7 +36,7 @@ import { Partner1cCatalogPageIntro } from "./Partner1cCatalogPageIntro";
 import { PcIconCalc } from "./Partner1cIcons";
 import styles from "./Partner1cCatalog.module.css";
 
-type Tab = "items" | "site" | "suppliers" | "trim";
+type Tab = "items" | "site" | "suppliers" | "trim" | "exchange";
 
 type Props = {
   snapshot: PartnerCatalogSnapshot;
@@ -75,6 +76,7 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
   const [suppliersTabOn, setSuppliersTabOn] = useState(false);
   const [trimTabOn, setTrimTabOn] = useState(false);
   const [trimKitId, setTrimKitId] = useState("");
+  const [catalogRefreshEpoch, setCatalogRefreshEpoch] = useState(0);
   const catalogSectionRef = useRef<HTMLDivElement>(null);
   const skipServerReloadRef = useRef(true);
   const showSuppliersTab = snap.manage && suppliersTabOn;
@@ -106,7 +108,7 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
     return () => {
       cancelled = true;
     };
-  }, [snap.manage]);
+  }, [snap.manage, catalogRefreshEpoch]);
 
   useEffect(() => {
     setSnap(initialSnap);
@@ -208,6 +210,16 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
     },
     [serverPaging, snap.manage, ui],
   );
+
+  const on1cCatalogUploadApplied = useCallback(() => {
+    setCatalogRefreshEpoch((n) => n + 1);
+    if (canReload) {
+      router.refresh();
+    }
+    if (serverPaging) {
+      void reloadFromServer(1, false);
+    }
+  }, [canReload, router, serverPaging, reloadFromServer]);
 
   useEffect(() => {
     if (!serverPaging) return;
@@ -404,6 +416,23 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
                   Погонаж
                 </button>
               ) : null}
+              {snap.manage ? (
+                <button
+                  type="button"
+                  className={tab === "exchange" ? "selected" : ""}
+                  data-testid="pc-tab-exchange"
+                  role="tab"
+                  aria-selected={tab === "exchange"}
+                  onClick={() => {
+                    setTab("exchange");
+                    setViewId("");
+                    setSupplierViewId("");
+                    setTrimKitId("");
+                  }}
+                >
+                  Обмен с 1С
+                </button>
+              ) : null}
             </div>
             <Link className="pc-calcbtn" href={DOORS_CALCULATOR_HREF} data-testid="pc-door-calc-global">
               <PcIconCalc />
@@ -443,7 +472,10 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
               onOpenKit={openTrimKit}
               onCloseKit={closeTrimKit}
               scrollAnchorRef={catalogSectionRef}
+              refreshEpoch={catalogRefreshEpoch}
             />
+          ) : tab === "exchange" && snap.manage ? (
+            <Partner1cCatalog1cUpload onApplied={on1cCatalogUploadApplied} />
           ) : (
             <Partner1cItemsTab
               models={models}
