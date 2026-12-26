@@ -28,6 +28,8 @@ export type PartnerDoorAccessoriesWireItem = {
   color?: string;
   coating?: string;
   trimType?: string;
+  doorKeys?: string[];
+  lengthMm?: number | null;
 };
 
 export type PartnerDoorAccessoriesResponse = {
@@ -44,6 +46,15 @@ export function parsePartnerDoorAccessoriesResponse(
     if (!row || typeof row.name !== 'string' || !row.name.trim()) continue;
     if (!KINDS.has(row.kind as DoorAccessoryKind)) continue;
     if (typeof row.price !== 'number' || !Number.isFinite(row.price)) continue;
+    const doorKeys = Array.isArray(row.doorKeys)
+      ? row.doorKeys.filter((k): k is string => typeof k === 'string' && k.trim().length > 0)
+      : undefined;
+    const lengthMm =
+      row.lengthMm == null
+        ? null
+        : typeof row.lengthMm === 'number' && Number.isFinite(row.lengthMm)
+          ? row.lengthMm
+          : null;
     out.push({
       kind: row.kind as DoorAccessoryKind,
       name: row.name.trim(),
@@ -51,6 +62,8 @@ export function parsePartnerDoorAccessoriesResponse(
       color: typeof row.color === 'string' ? row.color.trim() : undefined,
       coating: typeof row.coating === 'string' ? row.coating.trim() : undefined,
       trimType: typeof row.trimType === 'string' ? row.trimType.trim() : undefined,
+      doorKeys: doorKeys?.length ? doorKeys : undefined,
+      lengthMm,
     });
   }
   return out;

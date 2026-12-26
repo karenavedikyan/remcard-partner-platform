@@ -1,0 +1,245 @@
+/**
+ * @vitest-environment jsdom
+ * П-5: вкладка «Погонаж» и подбор в калькуляторе — Playwright @ 390 / 1386, light/dark.
+ */
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { chromium, type Browser } from "playwright";
+import { createElement, type ReactNode } from "react";
+import { fetchPartnerCatalogSnapshot } from "@/lib/partner-1c-catalog/api";
+import { fixtureOptovikOwnerProContext } from "@/lib/employee-workspace-data/fixtures";
+import {
+  E2E_LINKED_DOOR_KEY,
+  E2E_TRIM_KIT_CHECK_ID,
+  fixtureTrimE2eAccessories,
+  fixtureTrimE2eDoorModels,
+  resetTrimKitFixtures,
+} from "@/lib/partner-catalog-trim/fixtures";
+import { newOpening } from "@/lib/doorCalculator/calc";
+import {
+  clearDoorWizardSession,
+  writeDoorWizardSession,
+} from "@/lib/doorCalculator/wizardSession";
+import { DoorCalculatorWizard } from "@/components/doorCalculator/DoorCalculatorWizard";
+import { Partner1cCatalogWorkspace } from "./Partner1cCatalogWorkspace";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: () => undefined }),
+}));
+
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string;
+    children: ReactNode;
+    [key: string]: unknown;
+  }) => createElement("a", { href, ...rest }, children),
+}));
+
+const VIEWPORTS = [
+  { width: 390, height: 844, label: "390" },
+  { width: 1386, height: 900, label: "1386" },
+] as const;
+
+const THEMES = ["light", "dark"] as const;
+
+const CATALOG_CSS = readFileSync(
+  path.join(process.cwd(), "src/components/partner-1c-catalog/Partner1cCatalog.module.css"),
+  "utf8",
+);
+const GLOBALS_CSS = readFileSync(path.join(process.cwd(), "src/app/globals.css"), "utf8");
+const WIZARD_CSS = readFileSync(
+  path.join(process.cwd(), "src/components/doorCalculator/door-wizard.css"),
+  "utf8",
+);
+
+function catalogPageHtml(inner: string, theme: "light" | "dark"): string {
+  const themeAttr = theme === "dark" ? ' data-theme="dark"' : "";
+  return `<!DOCTYPE html><html lang="ru"${themeAttr}><head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>${GLOBALS_CSS}</style><style>${CATALOG_CSS}</style></head>
+<body>${inner}</body></html>`;
+}
+
+function wizardPageHtml(inner: string, theme: "light" | "dark"): string {
+  const themeAttr = theme === "dark" ? ' data-theme="dark"' : "";
+  return `<!DOCTYPE html><html lang="ru"${themeAttr}><head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>${GLOBALS_CSS}</style><style>${WIZARD_CSS}</style></head>
+<body>${inner}</body></html>`;
+}
+
+function ownerCatalogSnap() {
+  const base = fetchPartnerCatalogSnapshot(fixtureOptovikOwnerProContext());
+  return { ...base, manage: true, source: "real" as const };
+}
+
+async function mountTrimListHtml(): Promise<string> {
+  cleanup();
+  const snap = ownerCatalogSnap();
+  const { container } = render(<Partner1cCatalogWorkspace snapshot={snap} canReload={false} />);
+  const user = userEvent.setup();
+  await waitFor(() => {
+    expect(screen.getByTestId("pc-tab-trim")).toBeTruthy();
+  });
+  await user.click(screen.getByTestId("pc-tab-trim"));
+  await waitFor(() => {
+    expect(screen.getByTestId(`pc-trim-${E2E_TRIM_KIT_CHECK_ID}`)).toBeTruthy();
+  });
+  const section = container.querySelector('[data-testid="pc-trim"]');
+  if (!section) throw new Error("pc-trim missing");
+  return section.outerHTML;
+}
+
+describe("partner catalog trim kits (П-5)", () => {
+  let browser: Browser;
+  let artifactDir = "";
+
+  beforeAll(async () => {
+    artifactDir = mkdtempSync(path.join(os.tmpdir(), "pc-trim-snap-"));
+    mkdirSync(artifactDir, { recursive: true });
+    browser = await chromium.launch();
+  });
+
+  afterAll(async () => {
+    await browser?.close();
+    if (artifactDir) rmSync(artifactDir, { recursive: true, force: true });
+  });
+
+  beforeEach(() => {
+    resetTrimKitFixtures();
+  });
+
+  afterEach(() => {
+    cleanup();
+    clearDoorWizardSession();
+  });
+
+  for (const theme of THEMES) {
+    for (const vp of VIEWPORTS) {
+      it(`список комплектов ${vp.label}px ${theme}`, async () => {
+        const inner = await mountTrimListHtml();
+        const file = path.join(artifactDir, `trim-list-${vp.label}-${theme}.html`);
+        writeFileSync(file, catalogPageHtml(inner, theme));
+
+        const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
+        await page.goto(`file://${file}`);
+
+        const trimRoot = page.locator('[data-testid="pc-trim"]');
+        expect(await trimRoot.locator("h2").innerText()).toBe("Погонаж к дверям");
+        expect(await page.locator(`[data-testid="pc-trim-${E2E_TRIM_KIT_CHECK_ID}"]`).count()).toBe(
+          1,
+        );
+        expect(await page.getByText("Проверьте").count()).toBeGreaterThan(0);
+
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+        );
+        expect(overflow).toBe(false);
+        await page.close();
+      });
+    }
+  }
+
+  it("партнёр подтверждает комплект — в расчёте подставляется позиция, без привязки — нет", async () => {
+    const snap = ownerCatalogSnap();
+    const user = userEvent.setup();
+    render(<Partner1cCatalogWorkspace snapshot={snap} canReload={false} />);
+
+    await waitFor(() => expect(screen.getByTestId("pc-tab-trim")).toBeTruthy());
+    await user.click(screen.getByTestId("pc-tab-trim"));
+    await waitFor(() => expect(screen.getByTestId("pc-trim")).toBeTruthy());
+
+    await user.click(screen.getByTestId(`pc-trim-${E2E_TRIM_KIT_CHECK_ID}`));
+    await waitFor(() => expect(screen.getByTestId("pc-trim-kit")).toBeTruthy());
+
+    const linkedCb = document.querySelector(
+      `[data-trim-door="${E2E_LINKED_DOOR_KEY}"]`,
+    ) as HTMLInputElement;
+    expect(linkedCb.checked).toBe(true);
+
+    await user.click(screen.getByTestId("pc-trim-save"));
+    await waitFor(() => expect(screen.getByTestId("pc-trim-saved-notice")).toBeTruthy());
+
+    const [linkedModel, freeModel] = fixtureTrimE2eDoorModels();
+    const accessories = fixtureTrimE2eAccessories();
+
+    cleanup();
+    clearDoorWizardSession();
+    writeDoorWizardSession({
+      v: 1,
+      openings: [{ ...newOpening(1), w: "900", h: "2050", depth: "250" }],
+      step: 4,
+      cur: 0,
+      modelId: linkedModel!.id,
+      manual: { on: false, name: "", maker: "" },
+      prices: {},
+      pricesFor: null,
+      accessoryPicks: {},
+      disc: "",
+      share: true,
+      obj: { client: "", phone: "", address: "" },
+      variants: [],
+      vi: 0,
+    });
+
+    const wizardMount = render(
+      <DoorCalculatorWizard
+        context="lk"
+        catalog={[linkedModel!, freeModel!]}
+        catalogLoad={{ status: "ready" }}
+        accessories={accessories}
+        accessoriesLoad={{ status: "ready" }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue("2100")).toBeTruthy();
+    });
+
+    const linkedHtml = wizardMount.container.querySelector('[data-testid="door-calculator-wizard"]')
+      ?.outerHTML;
+    expect(linkedHtml).toBeTruthy();
+
+    cleanup();
+    clearDoorWizardSession();
+    writeDoorWizardSession({
+      v: 1,
+      openings: [{ ...newOpening(1), w: "900", h: "2050", depth: "250" }],
+      step: 4,
+      cur: 0,
+      modelId: freeModel!.id,
+      manual: { on: false, name: "", maker: "" },
+      prices: {},
+      pricesFor: null,
+      accessoryPicks: {},
+      disc: "",
+      share: true,
+      obj: { client: "", phone: "", address: "" },
+      variants: [],
+      vi: 0,
+    });
+
+    render(
+      <DoorCalculatorWizard
+        context="lk"
+        catalog={[linkedModel!, freeModel!]}
+        catalogLoad={{ status: "ready" }}
+        accessories={accessories}
+        accessoriesLoad={{ status: "ready" }}
+      />,
+    );
+
+    await waitFor(() => expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeTruthy());
+
+    const boxRow = document.querySelector('[data-rk="box"]') as HTMLElement;
+    expect(within(boxRow).getByText("нет цены")).toBeTruthy();
+  });
+});

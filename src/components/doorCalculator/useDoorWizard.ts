@@ -209,7 +209,7 @@ export function useDoorWizard(
       return;
     }
 
-    const built = buildAccessoryDefaults(curModel, accessories, calcResult.rows);
+    const built = buildAccessoryDefaults(curModel, accessories, calcResult.rows, openings);
     if (modelChanged) {
       accessoryTouchedRef.current = new Set();
       setPricesFor(modelKey);
@@ -243,6 +243,7 @@ export function useDoorWizard(
     accessories,
     calcResult.rows,
     calcRowSig,
+    openings,
   ]);
 
   useEffect(() => {

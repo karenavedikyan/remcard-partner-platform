@@ -64,7 +64,7 @@ export function enrichVariantSnapshotPricing(
   const m = resolveModel(snapshot, catalog);
   const ops = applyVariantToOpenings(openings, snapshot);
   const rows = calcDoors(ops, m, shareDobor, doorsAndInstallGoods).rows;
-  const built = buildAccessoryDefaults(m, accessories, rows);
+  const built = buildAccessoryDefaults(m, accessories, rows, ops);
   const merged = mergeAccessoryDefaults(
     snapshot.prices,
     snapshot.accessoryPicks ?? {},

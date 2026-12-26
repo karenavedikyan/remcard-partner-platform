@@ -46,6 +46,7 @@ const WIZARD_CSS = readFileSync(
 
 const model: DoorCatalogModel = {
   id: "m-d7",
+  doorKey: "m-d7-key",
   name: "М-36",
   maker: "Тандор",
   colors: ["Снежно-белый"],
@@ -60,15 +61,15 @@ const accessories: DoorAccessoryCatalogItem[] = [
     kind: "nal",
     name: "Наличник телескопический Снежно-белый ЭВО ПЭТ",
     price: 580,
-    color: "Снежно-белый",
-    coating: "ЭВО ПЭТ",
+    doorKeys: ["m-d7-key"],
+    lengthMm: 2100,
   },
   {
     kind: "nal",
     name: "Наличник телескопический Снежно-белый ЭВО ПЭТ люкс",
     price: 810,
-    color: "Снежно-белый",
-    coating: "ЭВО ПЭТ",
+    doorKeys: ["m-d7-key"],
+    lengthMm: 2300,
   },
   { kind: "hinge", name: "Петля универсальная U1", price: 175 },
   { kind: "hinge", name: "Петля врезная TD100", price: 210 },
