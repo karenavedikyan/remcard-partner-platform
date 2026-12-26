@@ -18,6 +18,7 @@ import {
   trimKitPositionCountLabel,
   trimKitSourceLabel,
   trimKitStatusPresentation,
+  trimOnecDoorItemCountLabel,
   trimOnecDoorTitle,
 } from "@/lib/partner-catalog-trim/presentation";
 import type {
@@ -33,9 +34,16 @@ type Props = {
   openKitId: string;
   onCloseKit: () => void;
   scrollAnchorRef?: RefObject<HTMLElement | null>;
+  refreshEpoch?: number;
 };
 
-export function Partner1cTrimTab({ onOpenKit, openKitId, onCloseKit, scrollAnchorRef }: Props) {
+export function Partner1cTrimTab({
+  onOpenKit,
+  openKitId,
+  onCloseKit,
+  scrollAnchorRef,
+  refreshEpoch = 0,
+}: Props) {
   const [kits, setKits] = useState<TrimKitWire[]>([]);
   const [doors, setDoors] = useState<TrimCatalogDoorWire[]>([]);
   const [oneC, setOneC] = useState<TrimKitsOnecWire | undefined>();
@@ -72,7 +80,7 @@ export function Partner1cTrimTab({ onOpenKit, openKitId, onCloseKit, scrollAncho
 
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, refreshEpoch]);
 
   const openKit = useMemo(
     () => kits.find((k) => k.id === openKitId) ?? null,
@@ -204,7 +212,7 @@ export function Partner1cTrimTab({ onOpenKit, openKitId, onCloseKit, scrollAncho
   }
 
   const onecDoors = oneC?.doors ?? [];
-  const showManualBlock = kits.length > 0;
+  const showManualBlock = kits.length > 0 || freeDoors.length > 0;
 
   return (
     <>
@@ -230,7 +238,7 @@ export function Partner1cTrimTab({ onOpenKit, openKitId, onCloseKit, scrollAncho
                   >
                     <span>
                       <b>{trimOnecDoorTitle(d)}</b>
-                      <small>{d.items.length} позиций</small>
+                      <small>{trimOnecDoorItemCountLabel(d.items.length)}</small>
                     </span>
                     <span className="pill good">Из 1С</span>
                   </button>

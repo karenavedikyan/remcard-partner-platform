@@ -10,13 +10,8 @@ import {
   proxyRemcardRequest,
   upstreamTimeoutMsForPath,
 } from "./remcard-proxy.ts";
-import {
-  UPLOAD_1C_ARCHIVE_MAX_BYTES,
-  UPLOAD_1C_FILE_MAX_BYTES,
-} from "./partner-catalog-upload/constants.ts";
-
-const ARCHIVE_BYTES = UPLOAD_1C_ARCHIVE_MAX_BYTES;
-const FILE_BYTES = UPLOAD_1C_FILE_MAX_BYTES;
+const ARCHIVE_BYTES = 2 * 1024 * 1024;
+const FILE_BYTES = 30 * 1024 * 1024;
 const archivePayload = Buffer.alloc(ARCHIVE_BYTES, 0x1c);
 const filePayload = Buffer.alloc(FILE_BYTES, 0xab);
 const ARCHIVE_SHA256 = createHash("sha256").update(archivePayload).digest("hex");

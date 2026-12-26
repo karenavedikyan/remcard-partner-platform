@@ -76,6 +76,7 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
   const [suppliersTabOn, setSuppliersTabOn] = useState(false);
   const [trimTabOn, setTrimTabOn] = useState(false);
   const [trimKitId, setTrimKitId] = useState("");
+  const [catalogRefreshEpoch, setCatalogRefreshEpoch] = useState(0);
   const catalogSectionRef = useRef<HTMLDivElement>(null);
   const skipServerReloadRef = useRef(true);
   const showSuppliersTab = snap.manage && suppliersTabOn;
@@ -107,7 +108,7 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
     return () => {
       cancelled = true;
     };
-  }, [snap.manage]);
+  }, [snap.manage, catalogRefreshEpoch]);
 
   useEffect(() => {
     setSnap(initialSnap);
@@ -209,6 +210,16 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
     },
     [serverPaging, snap.manage, ui],
   );
+
+  const on1cCatalogUploadApplied = useCallback(() => {
+    setCatalogRefreshEpoch((n) => n + 1);
+    if (canReload) {
+      router.refresh();
+    }
+    if (serverPaging) {
+      void reloadFromServer(1, false);
+    }
+  }, [canReload, router, serverPaging, reloadFromServer]);
 
   useEffect(() => {
     if (!serverPaging) return;
@@ -461,9 +472,10 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
               onOpenKit={openTrimKit}
               onCloseKit={closeTrimKit}
               scrollAnchorRef={catalogSectionRef}
+              refreshEpoch={catalogRefreshEpoch}
             />
           ) : tab === "exchange" && snap.manage ? (
-            <Partner1cCatalog1cUpload />
+            <Partner1cCatalog1cUpload onApplied={on1cCatalogUploadApplied} />
           ) : (
             <Partner1cItemsTab
               models={models}

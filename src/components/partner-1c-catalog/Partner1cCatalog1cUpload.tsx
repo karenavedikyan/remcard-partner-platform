@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useId, useRef, useState } from "react";
+import { RemcardApiError } from "@/lib/api-client";
 import { postPartnerCatalog1cUpload } from "@/lib/partner-catalog-upload/api";
+import { formatMissingTrimLinksNotice } from "@/lib/partner-catalog-upload/copy";
 import type { PartnerCatalog1cUploadReport } from "@/lib/partner-catalog-upload/types";
 import { num } from "@/lib/partner-1c-catalog/text";
 import { PcIconAlert, PcIconUpload } from "./Partner1cIcons";
@@ -44,12 +46,16 @@ export function Partner1cCatalog1cUpload({ onApplied }: Props) {
       setAppliedNotice("Выгрузка загружена в каталог.");
       reset();
       onApplied?.();
-    } catch {
-      setError(
+    } catch (err) {
+      const generic =
         mode === "check"
           ? "Не удалось проверить файл."
-          : "Не удалось загрузить выгрузку в каталог.",
-      );
+          : "Не удалось загрузить выгрузку в каталог.";
+      if (err instanceof RemcardApiError && err.status === 400 && err.message.trim()) {
+        setError(err.message.trim());
+      } else {
+        setError(generic);
+      }
       setStep(report ? "check" : "pick");
     }
   };
@@ -86,10 +92,7 @@ export function Partner1cCatalog1cUpload({ onApplied }: Props) {
         {report.missingLinks > 0 ? (
           <p className="notice accent">
             <PcIconAlert />
-            <span>
-              {num(report.missingLinks)} связи с погонажем ведут на товары, которых нет в выгрузке.
-              Эти позиции в комплекты не попадут.
-            </span>
+            <span>{formatMissingTrimLinksNotice(report.missingLinks)}</span>
           </p>
         ) : null}
         {error ? (
@@ -105,7 +108,7 @@ export function Partner1cCatalog1cUpload({ onApplied }: Props) {
             disabled={step === "busy"}
             onClick={() => void runUpload("apply")}
           >
-            Загрузить в каталог
+            {step === "busy" ? "Загружаем…" : "Загрузить в каталог"}
           </button>
           <button
             type="button"
@@ -126,8 +129,8 @@ export function Partner1cCatalog1cUpload({ onApplied }: Props) {
       {head}
       {appliedNotice ? <p className="notice">{appliedNotice}</p> : null}
       <p className="muted">
-        Архив или четыре файла: products, products_group, price, stock. Фото в этой выгрузке не
-        передаются.
+        Архив или четыре файла: products.json, products_group.json, price.json, stock.json. Фото в
+        этой выгрузке не передаются.
       </p>
       {error ? (
         <p className="notice accent" role="alert">

@@ -12,7 +12,9 @@ import { chromium, type Browser } from "playwright";
 import { createElement, type ReactNode } from "react";
 import { fetchPartnerCatalogSnapshot } from "@/lib/partner-1c-catalog/api";
 import { fixtureOptovikOwnerProContext } from "@/lib/employee-workspace-data/fixtures";
+import * as uploadConstants from "@/lib/partner-catalog-upload/constants";
 import { E2E_UPLOAD_REPORT } from "@/lib/partner-catalog-upload/fixtures";
+import * as trimApi from "@/lib/partner-catalog-trim/api";
 import {
   E2E_LINKED_DOOR_KEY,
   E2E_ONEC_DOOR_KEY,
@@ -139,6 +141,7 @@ describe("partner catalog 1С upload and trim (П-8)", () => {
   afterEach(() => {
     cleanup();
     clearDoorWizardSession();
+    vi.restoreAllMocks();
   });
 
   for (const theme of THEMES) {
@@ -192,6 +195,59 @@ describe("partner catalog 1С upload and trim (П-8)", () => {
       });
     }
   }
+
+  it("четыре файла вперемешку — поля FormData и обновление вкладок после apply", async () => {
+    vi.spyOn(uploadConstants, "partnerCatalogUploadUseFixtures").mockReturnValue(false);
+    const probeSpy = vi.spyOn(trimApi, "probePartnerTrimTab");
+    const capturedFormData: FormData[] = [];
+    const origFetch = global.fetch.bind(global);
+    vi.spyOn(global, "fetch").mockImplementation(async (input, init) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (url.includes("upload-1c") && init?.body instanceof FormData) {
+        capturedFormData.push(init.body);
+        const mode = String(init.body.get("mode") ?? "check");
+        return new Response(
+          JSON.stringify({ ok: true, mode, report: E2E_UPLOAD_REPORT }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return origFetch(input, init);
+    });
+
+    const snap = { ...ownerCatalogSnap(), source: "demo" as const };
+    const user = userEvent.setup();
+    render(<Partner1cCatalogWorkspace snapshot={snap} canReload={false} />);
+    await waitFor(() => expect(screen.getByTestId("pc-tab-exchange")).toBeTruthy());
+    await waitFor(() => expect(probeSpy.mock.calls.length).toBeGreaterThanOrEqual(1));
+    const probesBeforeApply = probeSpy.mock.calls.length;
+
+    await user.click(screen.getByTestId("pc-tab-exchange"));
+    const input = screen.getByTestId("pc-upload-input");
+    const four = [
+      new File(["p"], "products.json", { type: "application/json" }),
+      new File(["g"], "products_group.json", { type: "application/json" }),
+      new File(["r"], "price.json", { type: "application/json" }),
+      new File(["s"], "stock.json", { type: "application/json" }),
+    ];
+    await user.upload(input, [four[2]!, four[3]!, four[0]!, four[1]!]);
+
+    await waitFor(() => expect(screen.getByTestId("pc-upload-apply")).toBeTruthy());
+    expect(capturedFormData.length).toBeGreaterThanOrEqual(1);
+    const checkFd = capturedFormData[0]!;
+    expect(checkFd.get("mode")).toBe("check");
+    expect(checkFd.get("products.json")).toBeTruthy();
+    expect(checkFd.get("products_group.json")).toBeTruthy();
+    expect(checkFd.get("price.json")).toBeTruthy();
+    expect(checkFd.get("stock.json")).toBeTruthy();
+    expect(checkFd.get("file")).toBeNull();
+
+    await user.click(screen.getByTestId("pc-upload-apply"));
+    await waitFor(() => expect(screen.getByText("Выгрузка загружена в каталог.")).toBeTruthy());
+    const applyFd = capturedFormData.find((fd) => fd.get("mode") === "apply");
+    expect(applyFd).toBeTruthy();
+    expect(applyFd!.get("stock.json")).toBeTruthy();
+    await waitFor(() => expect(probeSpy.mock.calls.length).toBeGreaterThan(probesBeforeApply));
+  });
 
   it("открывает комплект двери из 1С (только чтение)", async () => {
     const snap = ownerCatalogSnap();

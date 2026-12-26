@@ -7,6 +7,3 @@ export const PARTNER_CATALOG_UPLOAD_1C_PATH =
 export function partnerCatalogUploadUseFixtures(): boolean {
   return partnerTrimUseFixtures();
 }
-
-export const UPLOAD_1C_ARCHIVE_MAX_BYTES = 2 * 1024 * 1024;
-export const UPLOAD_1C_FILE_MAX_BYTES = 30 * 1024 * 1024;

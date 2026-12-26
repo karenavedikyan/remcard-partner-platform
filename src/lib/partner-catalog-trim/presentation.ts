@@ -20,6 +20,10 @@ export function formatTrimOnecPrice(price: number): string {
   return `${num(price)} ₽`;
 }
 
+export function trimOnecDoorItemCountLabel(count: number): string {
+  return trimKitPositionCountLabel(count);
+}
+
 export function trimKitPathLabel(path: string[]): string {
   return path.filter(Boolean).join(" › ");
 }
