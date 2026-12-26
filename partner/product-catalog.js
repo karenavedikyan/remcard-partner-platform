@@ -7,6 +7,7 @@
    Кроме своей 1С партнёр может добавить в каталог модели поставщика (вкладка «Поставщики», модуль catalog-suppliers.js):
    они публикуются как товары под заказ, а заказ поставщику отправляется из заявки клиента. */
 import { ownButtons, renderOwnAdd, renderOwnList, handleOwnAction } from "./catalog-own.js?v=1";
+import { renderTrimTab, handleTrimAction } from "./catalog-trim.js?v=1";
 import { supStatusBlock, supApplyPage, supSiteHint, handleSupMeAction, handleSupMeInput, SME } from "./supplier-status.js?v=sa14";
 import { SUP, addedProducts, addedForSite, supplierView, renderSuppliersTab, renderSupplierPage, supplierModelPanel, supplierOrderBlock, lineSupplierTag, supplierOnboarding, handleSupplierAction, handleSupplierInput } from "./catalog-suppliers.js?v=sup2";
 import { renderOwnFilters, handleOwnFilterAction, handleOwnFilterInput } from "./catalog-own-filters.js?v=sa12";
@@ -833,9 +834,9 @@ export function renderProductCatalog(config) {
   if (s.tab === "suppliers" && s.manage && SME.page) return supApplyPage(s, icon);
   if (s.tab === "suppliers" && supplierView(s)) return renderSupplierPage(s, icon);
   const fresh = s.orders.filter((o) => o.status === "new").length;
-  const tabs = [["items", "Товары"], config.noOrders ? null : ["orders", `Заявки${fresh ? ` · ${fresh} ${plural(fresh, "новая", "новые", "новых")}` : ""}`], s.manage ? ["branches", "Филиалы и цены"] : null, s.manage ? ["suppliers", "Поставщики"] : null, s.manage ? ["filters", "Фильтры"] : null, ["exchange", "Обмен с 1С"], ["site", "Вид на сайте"]].filter(Boolean);
+  const tabs = [["items", "Товары"], config.noOrders ? null : ["orders", `Заявки${fresh ? ` · ${fresh} ${plural(fresh, "новая", "новые", "новых")}` : ""}`], s.manage ? ["branches", "Филиалы и цены"] : null, s.manage ? ["suppliers", "Поставщики"] : null, s.manage ? ["trim", "Погонаж"] : null, s.manage ? ["filters", "Фильтры"] : null, ["exchange", "Обмен с 1С"], ["site", "Вид на сайте"]].filter(Boolean);
   const full = s.full && s.tab === "items";
-  const body = s.tab === "orders" ? renderOrders(s, icon) : s.tab === "exchange" ? renderExchange(s, icon) : s.tab === "site" ? supSiteHint(s, icon) + renderSite(s, icon) : s.tab === "branches" ? renderBranches(s, icon) : s.tab === "filters" ? renderOwnFilters(s, icon, models()) : s.tab === "suppliers" ? supStatusBlock(s, icon) + renderSuppliersTab(s, icon) : renderItems(s, icon);
+  const body = s.tab === "orders" ? renderOrders(s, icon) : s.tab === "exchange" ? renderExchange(s, icon) : s.tab === "site" ? supSiteHint(s, icon) + renderSite(s, icon) : s.tab === "branches" ? renderBranches(s, icon) : s.tab === "trim" ? renderTrimTab(s, icon) : s.tab === "filters" ? renderOwnFilters(s, icon, models()) : s.tab === "suppliers" ? supStatusBlock(s, icon) + renderSuppliersTab(s, icon) : renderItems(s, icon);
   return `<div class="stack pc-section ${full ? "is-full" : ""}" data-testid="product-catalog-section">
     <p class="notice pc-demo">${icon("info")}<span>Пример: каталог партнёра «${SELLER_NAME}» из 1С. В прототипе показана выборка из ${num(FULL.positions)} позиций; данные демонстрационные.</span></p>
     <div class="pc-tabrow"><div class="tabs proc-tabs pc-tabs" role="tablist">${tabs.map(([id, label]) => `<button type="button" class="${s.tab === id ? "selected" : ""}" data-pc-action="tab:${id}" data-testid="pc-tab-${id}" role="tab" aria-selected="${s.tab === id}">${label}</button>`).join("")}</div>${config.calcPicker || `<a class="pc-calcbtn" href="../door-calc/wizard.html?ctx=lk" data-testid="pc-door-calc-global"><svg class="lucide lucide-calculator" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01"/></svg><span>Калькулятор дверей</span></a>`}</div>
@@ -947,6 +948,7 @@ export function hydrateProductCatalog(config) {
     const order = s.orders.find((o) => o.id === s.order);
     /* Поставщики: каталог поставщика, добавление моделей и заказ поставщику — в модуле catalog-suppliers.js. */
     if (handleOwnAction({ s, config, rerender }, kind)) return;
+    if (handleTrimAction({ s, config, rerender }, kind, rest.join(":"))) return;
     if (handleSupMeAction({ s, config, rerender }, kind, id, el)) return;
     if (handleSupplierAction({ s, icon: config.icon, config, rerender, modelById, BRANCHES, stamp }, kind, id, el)) return;
     if (handleOwnFilterAction({ s, config, rerender, models }, kind, id)) return;
