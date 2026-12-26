@@ -7,7 +7,7 @@
    Кроме своей 1С партнёр может добавить в каталог модели поставщика (вкладка «Поставщики», модуль catalog-suppliers.js):
    они публикуются как товары под заказ, а заказ поставщику отправляется из заявки клиента. */
 import { ownButtons, renderOwnAdd, renderOwnList, handleOwnAction } from "./catalog-own.js?v=1";
-import { renderTrimTab, handleTrimAction } from "./catalog-trim.js?v=1";
+import { renderTrimTab, handleTrimAction, renderUpload } from "./catalog-trim.js?v=2";
 import { supStatusBlock, supApplyPage, supSiteHint, handleSupMeAction, handleSupMeInput, SME } from "./supplier-status.js?v=sa14";
 import { SUP, addedProducts, addedForSite, supplierView, renderSuppliersTab, renderSupplierPage, supplierModelPanel, supplierOrderBlock, lineSupplierTag, supplierOnboarding, handleSupplierAction, handleSupplierInput } from "./catalog-suppliers.js?v=sup2";
 import { renderOwnFilters, handleOwnFilterAction, handleOwnFilterInput } from "./catalog-own-filters.js?v=sa12";
@@ -773,6 +773,7 @@ function renderExchange(s, icon) {
         <div class="row"><button type="button" class="btn primary" data-pc-action="sync" data-testid="pc-sync" ${s.syncing ? "disabled" : ""}>${icon("refresh-cw")} ${s.syncing ? "Обновляем…" : "Обновить из 1С"}</button><span class="small">Снимок ${FULL.snapshot}…</span></div></div>
       <div class="pc-sync-nums"><div><strong>${num(FULL.positions)}</strong><span>позиций в выгрузке 1С</span></div><div><strong>${num(FULL.photos)}</strong><span>фото товаров</span></div><div><strong>${all.length}</strong><span>моделей в демо-выборке</span></div></div>
     </section>
+    ${s.manage ? renderUpload(s, icon) : ""}
     ${attn ? `<button type="button" class="notice accent pc-attn" data-pc-action="attention">${icon("circle-alert")}<span><strong>${attn} ${plural(attn, "модель требует", "модели требуют", "моделей требуют")} внимания.</strong> Без фото: ${noPhoto} · без цены: ${noPrice}. На сайт они не выходят, пока данные не появятся в 1С. Модели без фото, но с ценой, можно показать с заглушкой.</span>${icon("chevron-right")}</button>` : ""}
     <div class="pc-two">
       <section class="panel stack"><h3>Что приходит из 1С</h3><ul class="pc-loads">${loads.map(([ic, title, text]) => `<li>${icon(ic)}<div><strong>${title}</strong><small>${text}</small></div></li>`).join("")}</ul></section>
