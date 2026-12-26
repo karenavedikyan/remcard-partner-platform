@@ -24,6 +24,8 @@ export type DoorCatalogModel = {
   colors?: string[];
   /** Покрытие двери (из каталога), может быть пустым */
   coat?: string;
+  /** Тип погонажа двери (из каталога) */
+  trimType?: string;
   photoUrl?: string | null;
   price: number;
   blades: BladeGridRow[] | null;

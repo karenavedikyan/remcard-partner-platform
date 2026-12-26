@@ -10,7 +10,9 @@ describe("parsePartnerDoorAccessoriesResponse", () => {
         { kind: "box", name: "", price: 10 },
       ],
     });
-    expect(items).toEqual([{ kind: "nal", name: "Наличник белый", price: 580 }]);
+    expect(items).toEqual([
+      { kind: "nal", name: "Наличник белый", price: 580, color: undefined, coating: undefined, trimType: undefined },
+    ]);
   });
 
   it("returns empty list for invalid payload", () => {

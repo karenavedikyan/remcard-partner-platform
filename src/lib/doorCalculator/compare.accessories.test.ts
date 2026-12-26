@@ -16,7 +16,13 @@ const catalogModel: DoorCatalogModel = {
 };
 
 const accessories: DoorAccessoryCatalogItem[] = [
-  { kind: "d100", name: "Добор 100 Белый ЭВО ПЭТ", price: 890 },
+  {
+    kind: "d100",
+    name: "Добор 100 Белый ЭВО ПЭТ",
+    price: 890,
+    color: "Белый",
+    coating: "ЭВО ПЭТ",
+  },
 ];
 
 describe("enrichVariantSnapshotPricing", () => {

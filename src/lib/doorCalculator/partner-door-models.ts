@@ -12,6 +12,7 @@ export type PartnerDoorModelsWireModel = {
   color: string;
   colors?: string[];
   coat?: string;
+  trimType?: string;
   photoUrl?: string | null;
   price: number;
   blades: BladeGridRow[] | null;
@@ -46,6 +47,7 @@ function normalizePartnerDoorModel(row: PartnerDoorModelsWireModel): DoorCatalog
     ? row.dobors.filter((n): n is number => typeof n === "number" && Number.isFinite(n))
     : undefined;
   const coat = typeof row.coat === "string" ? row.coat : "";
+  const trimType = typeof row.trimType === "string" ? row.trimType.trim() : "";
   return {
     id: row.id,
     name: row.name ?? "",
@@ -53,6 +55,7 @@ function normalizePartnerDoorModel(row: PartnerDoorModelsWireModel): DoorCatalog
     color: row.color || colors[0] || "#e9e4da",
     colors: colors.length ? colors : undefined,
     coat,
+    trimType: trimType || undefined,
     photoUrl,
     price: typeof row.price === "number" && Number.isFinite(row.price) ? row.price : 0,
     blades,

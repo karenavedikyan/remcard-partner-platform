@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { newOpening, calcDoors } from './calc';
 import {
   buildAccessoryDefaults,
+  colorsMatch,
+  coatingsMatch,
+  isManualOnlyPogonageBox,
+  itemsForPriceKey,
   mergeAccessoryDefaults,
   pickDefaultAccessory,
   type DoorAccessoryCatalogItem,
@@ -14,21 +18,48 @@ const model: DoorCatalogModel = {
   maker: 'Т',
   colors: ['Снежно-белый'],
   coat: 'ЭВО ПЭТ',
+  trimType: 'Телескопический погонаж',
   price: 10_000,
   blades: [{ w: 800, from: 851, to: 940 }],
 };
 
 const accessories: DoorAccessoryCatalogItem[] = [
-  { kind: 'nal', name: 'Наличник телескопический Снежно-белый ЭВО ПЭТ', price: 580 },
-  { kind: 'nal', name: 'Наличник телескопический Снежно-белый ЭВО ПЭТ премиум', price: 740 },
+  {
+    kind: 'nal',
+    name: 'Наличник телескопический Снежно-белый ЭВО ПЭТ',
+    price: 580,
+    color: 'Снежно-белый',
+    coating: 'ЭВО ПЭТ',
+    trimType: 'Телескопический погонаж',
+  },
+  {
+    kind: 'nal',
+    name: 'Наличник телескопический Снежно-белый ЭВО ПЭТ премиум',
+    price: 740,
+    color: 'Снежно-белый',
+    coating: 'ЭВО ПЭТ',
+    trimType: 'Обычный погонаж',
+  },
   { kind: 'hinge', name: 'Петля врезная TD100', price: 210 },
   { kind: 'hinge', name: 'Петля универсальная U2', price: 180 },
   { kind: 'planka', name: 'Стыковочная планка белая', price: 390 },
   { kind: 'planka', name: 'Стыковочная планка серая', price: 420 },
 ];
 
+describe('colorsMatch / coatingsMatch', () => {
+  it('нормализует регистр и ё', () => {
+    expect(colorsMatch('Белый', 'белый')).toBe(true);
+    expect(colorsMatch('чёрный', 'черный')).toBe(true);
+  });
+
+  it('нормализует pvc и vinyl в покрытии', () => {
+    expect(coatingsMatch('ПВХ матовый', 'pvc матовый')).toBe(true);
+    expect(coatingsMatch('Винил', 'VINYL')).toBe(true);
+  });
+});
+
 describe('pickDefaultAccessory', () => {
-  it('берёт самый дешёвый наличник с цветом и покрытием в названии', () => {
+  it('берёт наличник того же trimType и цвета/покрытия', () => {
     const picked = pickDefaultAccessory('nal', model, accessories);
     expect(picked?.price).toBe(580);
   });
@@ -37,13 +68,59 @@ describe('pickDefaultAccessory', () => {
     expect(pickDefaultAccessory('planka', model, accessories)?.price).toBe(390);
   });
 
-  it('не подбирает погонаж при покрытии без пэт и эмали', () => {
-    const enamel = { ...model, coat: 'Шпон дуб' };
-    expect(pickDefaultAccessory('nal', enamel, accessories)).toBeNull();
+  it('не подбирает погонаж без color/coating у позиции', () => {
+    const noFields: DoorAccessoryCatalogItem[] = [
+      { kind: 'nal', name: 'Наличник', price: 100 },
+    ];
+    expect(pickDefaultAccessory('nal', model, noFields)).toBeNull();
+  });
+
+  it('не подбирает погонаж при несовпадении покрытия', () => {
+    const wrongCoat = accessories.map((a) =>
+      a.kind === 'nal' ? { ...a, coating: 'Шпон дуб' } : a,
+    );
+    expect(pickDefaultAccessory('nal', model, wrongCoat)).toBeNull();
   });
 
   it('петля — универсальная или врезная, самая дешёвая', () => {
     expect(pickDefaultAccessory('hinge', model, accessories)?.price).toBe(180);
+  });
+
+  it('скрытый короб не подставляется автоматически', () => {
+    const hidden: DoorAccessoryCatalogItem[] = [
+      {
+        kind: 'box',
+        name: 'Короб скрытого монтажа белый',
+        price: 1200,
+        color: 'Снежно-белый',
+        coating: 'ЭВО ПЭТ',
+      },
+    ];
+    expect(isManualOnlyPogonageBox(hidden[0]!)).toBe(true);
+    expect(pickDefaultAccessory('box', model, hidden)).toBeNull();
+  });
+});
+
+describe('itemsForPriceKey — порядок в списке', () => {
+  it('для погонажа сначала позиции цвета двери', () => {
+    const items: DoorAccessoryCatalogItem[] = [
+      {
+        kind: 'nal',
+        name: 'Серый',
+        price: 100,
+        color: 'Серый',
+        coating: 'ПЭТ',
+      },
+      {
+        kind: 'nal',
+        name: 'Белый',
+        price: 200,
+        color: 'Снежно-белый',
+        coating: 'ПЭТ',
+      },
+    ];
+    const sorted = itemsForPriceKey('nal', items, model);
+    expect(sorted[0]?.name).toBe('Белый');
   });
 });
 

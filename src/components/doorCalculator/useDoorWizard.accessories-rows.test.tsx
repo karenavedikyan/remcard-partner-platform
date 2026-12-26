@@ -15,7 +15,13 @@ const model: DoorCatalogModel = {
 };
 
 const accessories: DoorAccessoryCatalogItem[] = [
-  { kind: "d100", name: "Добор 100 Белый ЭВО ПЭТ", price: 890 },
+  {
+    kind: "d100",
+    name: "Добор 100 Белый ЭВО ПЭТ",
+    price: 890,
+    color: "Белый",
+    coating: "ЭВО ПЭТ",
+  },
   { kind: "hinge", name: "Петля универсальная U1", price: 175 },
   { kind: "hinge", name: "Петля врезная TD100", price: 210 },
 ];

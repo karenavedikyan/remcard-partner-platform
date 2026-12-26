@@ -2,7 +2,7 @@
 
 import { useId } from 'react';
 import { itemsForPriceKey, priceOfRow, PRICE_LABELS } from '@/lib/doorCalculator';
-import type { CalcRow, DoorPrices, PriceKey } from '@/lib/doorCalculator';
+import type { CalcRow, DoorCatalogModel, DoorPrices, PriceKey } from '@/lib/doorCalculator';
 import type { DoorAccessoryCatalogItem } from '@/lib/doorCalculator/door-accessories';
 
 const KIND_LABEL: Record<PriceKey | 'blade', string> = Object.fromEntries(PRICE_LABELS) as Record<
@@ -18,6 +18,7 @@ type PickLineProps = {
   pk: PriceKey | 'blade';
   pickName?: string;
   items: DoorAccessoryCatalogItem[];
+  catalogModel?: DoorCatalogModel | null;
   onPick: (item: DoorAccessoryCatalogItem) => void;
   formatRub: (n: number) => string;
   layout?: 'inline' | 'stack';
@@ -27,6 +28,7 @@ export function AccessoryCatalogPickLine({
   pk,
   pickName,
   items,
+  catalogModel,
   onPick,
   formatRub,
   layout = 'inline',
@@ -34,7 +36,7 @@ export function AccessoryCatalogPickLine({
   const selectId = useId();
   if (pk === 'blade') return null;
 
-  const catalogItems = itemsForPriceKey(pk, items);
+  const catalogItems = itemsForPriceKey(pk, items, catalogModel);
 
   if (!catalogItems.length) {
     return (
@@ -87,6 +89,7 @@ type RowProps = {
   prices: DoorPrices;
   onPriceChange: (v: number | '') => void;
   items: DoorAccessoryCatalogItem[];
+  catalogModel?: DoorCatalogModel | null;
   onPick: (item: DoorAccessoryCatalogItem) => void;
   formatRub: (n: number) => string;
 };
@@ -97,6 +100,7 @@ export function DoorSpecRow({
   prices,
   onPriceChange,
   items,
+  catalogModel,
   onPick,
   formatRub,
 }: RowProps) {
@@ -132,6 +136,7 @@ export function DoorSpecRow({
         pk={row.pk}
         pickName={pickName}
         items={items}
+        catalogModel={catalogModel}
         onPick={onPick}
         formatRub={formatRub}
       />
@@ -146,6 +151,7 @@ export function DoorAccessoryPriceField({
   price,
   onPriceChange,
   items,
+  catalogModel,
   onPick,
   formatRub,
 }: {
@@ -155,6 +161,7 @@ export function DoorAccessoryPriceField({
   price: number | '' | null | undefined;
   onPriceChange: (v: number | '') => void;
   items: DoorAccessoryCatalogItem[];
+  catalogModel?: DoorCatalogModel | null;
   onPick: (item: DoorAccessoryCatalogItem) => void;
   formatRub: (n: number) => string;
 }) {
@@ -176,6 +183,7 @@ export function DoorAccessoryPriceField({
         pk={pk}
         pickName={pickName}
         items={items}
+        catalogModel={catalogModel}
         onPick={onPick}
         formatRub={formatRub}
         layout="stack"
