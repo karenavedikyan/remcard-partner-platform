@@ -11,7 +11,16 @@ describe("parsePartnerDoorAccessoriesResponse", () => {
       ],
     });
     expect(items).toEqual([
-      { kind: "nal", name: "Наличник белый", price: 580, color: undefined, coating: undefined, trimType: undefined },
+      {
+        kind: "nal",
+        name: "Наличник белый",
+        price: 580,
+        color: undefined,
+        coating: undefined,
+        trimType: undefined,
+        doorKeys: undefined,
+        lengthMm: null,
+      },
     ]);
   });
 

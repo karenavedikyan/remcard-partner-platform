@@ -5,6 +5,7 @@ import { useDoorWizard } from "./useDoorWizard";
 
 const model: DoorCatalogModel = {
   id: "m-d7-rows",
+  doorKey: "m-d7-rows-key",
   name: "М-36",
   maker: "Т",
   colors: ["Белый"],
@@ -19,8 +20,8 @@ const accessories: DoorAccessoryCatalogItem[] = [
     kind: "d100",
     name: "Добор 100 Белый ЭВО ПЭТ",
     price: 890,
-    color: "Белый",
-    coating: "ЭВО ПЭТ",
+    doorKeys: ["m-d7-rows-key"],
+    lengthMm: 2100,
   },
   { kind: "hinge", name: "Петля универсальная U1", price: 175 },
   { kind: "hinge", name: "Петля врезная TD100", price: 210 },
@@ -40,6 +41,7 @@ describe("useDoorWizard — новые позиции после изменен�
       result.current.pickModel("m-d7-rows");
       result.current.updateOpening(result.current.openings[0]!.id, {
         w: "900",
+        h: "2050",
         depth: "70",
       });
     });
@@ -74,6 +76,7 @@ describe("useDoorWizard — новые позиции после изменен�
       result.current.pickModel("m-d7-rows");
       result.current.updateOpening(result.current.openings[0]!.id, {
         w: "900",
+        h: "2050",
         depth: "170",
       });
     });

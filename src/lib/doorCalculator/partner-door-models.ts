@@ -7,6 +7,7 @@ export const PARTNER_DOOR_MODELS_PATH =
 
 export type PartnerDoorModelsWireModel = {
   id: string;
+  doorKey?: string;
   name: string;
   maker: string;
   color: string;
@@ -48,8 +49,10 @@ function normalizePartnerDoorModel(row: PartnerDoorModelsWireModel): DoorCatalog
     : undefined;
   const coat = typeof row.coat === "string" ? row.coat : "";
   const trimType = typeof row.trimType === "string" ? row.trimType.trim() : "";
+  const doorKey = typeof row.doorKey === "string" && row.doorKey.trim() ? row.doorKey.trim() : undefined;
   return {
     id: row.id,
+    doorKey,
     name: row.name ?? "",
     maker: row.maker ?? "",
     color: row.color || colors[0] || "#e9e4da",

@@ -4,6 +4,7 @@ import { afterEach, vi } from "vitest";
 
 process.env.NEXT_PUBLIC_YANDEX_MAPS_API_KEY ??= "vitest-yandex-key";
 process.env.NEXT_PUBLIC_PARTNER_SUPPLIERS_FIXTURE ??= "1";
+process.env.NEXT_PUBLIC_PARTNER_TRIM_FIXTURE ??= "1";
 
 if (typeof HTMLDialogElement !== "undefined" && !HTMLDialogElement.prototype.showModal) {
   HTMLDialogElement.prototype.showModal = function showModalPolyfill(this: HTMLDialogElement) {

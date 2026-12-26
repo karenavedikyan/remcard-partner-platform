@@ -1,6 +1,6 @@
 /**
  * @vitest-environment jsdom
- * П-2: подбор погонажа по color/coating и ручной выбор без пары.
+ * П-2 / П-5: подбор погонажа по doorKey комплекта.
  */
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -26,8 +26,11 @@ vi.mock("next/link", () => ({
   }) => createElement("a", { href, ...rest }, children),
 }));
 
-const petWhiteModel: DoorCatalogModel = {
-  id: "m-pet-white",
+const linkedKey = "pet-white-key";
+
+const linkedModel: DoorCatalogModel = {
+  id: "m-linked",
+  doorKey: linkedKey,
   name: "Линия ПЭТ",
   maker: "Тандор",
   colors: ["белый"],
@@ -38,51 +41,52 @@ const petWhiteModel: DoorCatalogModel = {
   section: "inter",
 };
 
-const petWhiteAccessories: DoorAccessoryCatalogItem[] = [
+const linkedAccessories: DoorAccessoryCatalogItem[] = [
   {
     kind: "box",
     name: "Короб телескоп",
     price: 2100,
-    color: "белый",
-    coating: "ПЭТ",
+    doorKeys: [linkedKey],
+    lengthMm: 2100,
     trimType: "Телескопический погонаж",
   },
   {
     kind: "nal",
     name: "Наличник телескоп",
     price: 620,
-    color: "белый",
-    coating: "ПЭТ",
+    doorKeys: [linkedKey],
+    lengthMm: 2100,
     trimType: "Телескопический погонаж",
   },
   {
     kind: "d100",
     name: "Добор 100",
     price: 940,
-    color: "белый",
-    coating: "ПЭТ",
+    doorKeys: [linkedKey],
+    lengthMm: 2100,
     trimType: "Телескопический погонаж",
   },
   {
     kind: "box",
     name: "Короб скрытого монтажа",
     price: 3200,
-    color: "белый",
-    coating: "ПЭТ",
+    doorKeys: [linkedKey],
+    lengthMm: 2100,
   },
   {
     kind: "box",
-    name: "Короб серый",
+    name: "Короб для другой двери",
     price: 800,
-    color: "серый",
-    coating: "ПЭТ",
+    doorKeys: ["other-key"],
+    lengthMm: 2100,
   },
   { kind: "hinge", name: "Петля универсальная U1", price: 175 },
   { kind: "planka", name: "Стыковочная планка", price: 390 },
 ];
 
-const noPairModel: DoorCatalogModel = {
-  id: "m-no-pair",
+const freeModel: DoorCatalogModel = {
+  id: "m-free",
+  doorKey: "free-key",
   name: "Особая",
   maker: "Т",
   colors: ["графит"],
@@ -131,14 +135,14 @@ async function mountStep4(
   });
 }
 
-describe("door calculator trim match (П-2)", () => {
+describe("door calculator trim match (П-2 / П-5)", () => {
   afterEach(() => {
     cleanup();
     clearDoorWizardSession();
   });
 
-  it("дверь ПЭТ, белый — коробка, наличник и добор с ценами", async () => {
-    await mountStep4(petWhiteModel, petWhiteAccessories);
+  it("дверь с doorKey — коробка, наличник и добор с ценами из комплекта", async () => {
+    await mountStep4(linkedModel, linkedAccessories);
 
     await waitFor(() => {
       expect(screen.getByDisplayValue("2100")).toBeTruthy();
@@ -151,19 +155,19 @@ describe("door calculator trim match (П-2)", () => {
     expect(within(boxRow).getByDisplayValue("2100")).toBeTruthy();
   });
 
-  it("дверь без пары — нет цены и ручной выбор", async () => {
+  it("дверь без привязанного комплекта — нет цены и ручной выбор", async () => {
     const user = userEvent.setup();
-    const onlyWhiteBox: DoorAccessoryCatalogItem[] = [
+    const onlyLinked: DoorAccessoryCatalogItem[] = [
       {
         kind: "box",
-        name: "Короб белый ПЭТ",
+        name: "Короб linked",
         price: 999,
-        color: "белый",
-        coating: "ПЭТ",
+        doorKeys: [linkedKey],
+        lengthMm: 2100,
       },
     ];
 
-    await mountStep4(noPairModel, onlyWhiteBox);
+    await mountStep4(freeModel, onlyLinked);
 
     const boxRow = document.querySelector('[data-rk="box"]') as HTMLElement;
     await waitFor(() => {
@@ -171,7 +175,7 @@ describe("door calculator trim match (П-2)", () => {
     });
 
     const select = within(boxRow).getByLabelText("Выбрать позицию из каталога");
-    await user.selectOptions(select, "box\u001fКороб белый ПЭТ");
+    await user.selectOptions(select, "box\u001fКороб linked");
     expect((within(boxRow).getByLabelText(/Цена за штуку: Коробка/) as HTMLInputElement).value).toBe(
       "999",
     );

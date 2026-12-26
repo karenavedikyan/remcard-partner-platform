@@ -23,8 +23,10 @@ import {
   parseShowWithoutPhotoError,
 } from "@/lib/partner-1c-catalog/show-without-photo";
 import { probePartnerSuppliersTab } from "@/lib/partner-catalog-suppliers/api";
+import { probePartnerTrimTab } from "@/lib/partner-catalog-trim/api";
 import { Partner1cItemsTab, type ItemsUiState } from "./Partner1cItemsTab";
 import { Partner1cSuppliersTab } from "./Partner1cSuppliersTab";
+import { Partner1cTrimTab } from "./Partner1cTrimTab";
 import { Partner1cSupplierCatalog } from "./Partner1cSupplierCatalog";
 import { Partner1cModelDetail } from "./Partner1cModelDetail";
 import { Partner1cSitePreviewTab } from "./Partner1cSitePreviewTab";
@@ -33,7 +35,7 @@ import { Partner1cCatalogPageIntro } from "./Partner1cCatalogPageIntro";
 import { PcIconCalc } from "./Partner1cIcons";
 import styles from "./Partner1cCatalog.module.css";
 
-type Tab = "items" | "site" | "suppliers";
+type Tab = "items" | "site" | "suppliers" | "trim";
 
 type Props = {
   snapshot: PartnerCatalogSnapshot;
@@ -71,8 +73,12 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
   const [modelActionError, setModelActionError] = useState<string | null>(null);
   const [supplierViewId, setSupplierViewId] = useState("");
   const [suppliersTabOn, setSuppliersTabOn] = useState(false);
+  const [trimTabOn, setTrimTabOn] = useState(false);
+  const [trimKitId, setTrimKitId] = useState("");
+  const catalogSectionRef = useRef<HTMLDivElement>(null);
   const skipServerReloadRef = useRef(true);
   const showSuppliersTab = snap.manage && suppliersTabOn;
+  const showTrimTab = snap.manage && trimTabOn;
 
   useEffect(() => {
     if (!snap.manage) {
@@ -82,6 +88,20 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
     let cancelled = false;
     void probePartnerSuppliersTab().then((on) => {
       if (!cancelled) setSuppliersTabOn(on);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [snap.manage]);
+
+  useEffect(() => {
+    if (!snap.manage) {
+      setTrimTabOn(false);
+      return;
+    }
+    let cancelled = false;
+    void probePartnerTrimTab().then((on) => {
+      if (!cancelled) setTrimTabOn(on);
     });
     return () => {
       cancelled = true;
@@ -119,6 +139,23 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
       window.history.back();
     }
   }, []);
+
+  const scrollCatalogSection = useCallback(() => {
+    catalogSectionRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  }, []);
+
+  const openTrimKit = useCallback(
+    (id: string) => {
+      setTrimKitId(id);
+      scrollCatalogSection();
+    },
+    [scrollCatalogSection],
+  );
+
+  const closeTrimKit = useCallback(() => {
+    setTrimKitId("");
+    scrollCatalogSection();
+  }, [scrollCatalogSection]);
 
   useEffect(() => {
     if (!ui.full || tab !== "items") return;
@@ -289,6 +326,7 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
 
   return (
     <div
+      ref={catalogSectionRef}
       className={`stack pc-section ${ui.full && tab === "items" ? "is-full" : ""} ${styles.catalogScope}`}
       data-testid="product-catalog-section"
       data-catalog-source={snap.source}
@@ -329,6 +367,7 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
                   setTab("site");
                   setViewId("");
                   setSupplierViewId("");
+                  setTrimKitId("");
                 }}
               >
                 Вид на сайте
@@ -343,9 +382,26 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
                   onClick={() => {
                     setTab("suppliers");
                     setViewId("");
+                    setTrimKitId("");
                   }}
                 >
                   Поставщики
+                </button>
+              ) : null}
+              {showTrimTab ? (
+                <button
+                  type="button"
+                  className={tab === "trim" ? "selected" : ""}
+                  data-testid="pc-tab-trim"
+                  role="tab"
+                  aria-selected={tab === "trim"}
+                  onClick={() => {
+                    setTab("trim");
+                    setViewId("");
+                    setSupplierViewId("");
+                  }}
+                >
+                  Погонаж
                 </button>
               ) : null}
             </div>
@@ -381,6 +437,13 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
             ) : (
               <Partner1cSuppliersTab onOpenCatalog={openSupplierCatalog} />
             )
+          ) : tab === "trim" && showTrimTab ? (
+            <Partner1cTrimTab
+              openKitId={trimKitId}
+              onOpenKit={openTrimKit}
+              onCloseKit={closeTrimKit}
+              scrollAnchorRef={catalogSectionRef}
+            />
           ) : (
             <Partner1cItemsTab
               models={models}

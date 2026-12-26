@@ -18,6 +18,8 @@ export type BladeGridRow = { w: number; from: number; to?: number };
 
 export type DoorCatalogModel = {
   id: string;
+  /** Ключ двери для привязки комплекта погонажа */
+  doorKey?: string;
   name: string;
   maker: string;
   color?: string;

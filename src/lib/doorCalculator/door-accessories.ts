@@ -2,6 +2,7 @@ import type {
   CalcRow,
   DoorAccessoryPicks,
   DoorCatalogModel,
+  DoorOpening,
   DoorPrices,
   PriceKey,
 } from './types';
@@ -26,6 +27,8 @@ export type DoorAccessoryCatalogItem = {
   color?: string;
   coating?: string;
   trimType?: string;
+  doorKeys?: string[];
+  lengthMm?: number | null;
 };
 
 const POGONAGE_KINDS = new Set<DoorAccessoryKind>(['box', 'nal', 'd100', 'd150', 'd200']);
@@ -87,41 +90,72 @@ export function isManualOnlyPogonageBox(item: DoorAccessoryCatalogItem): boolean
   return n.includes('скрыт') || n.includes('алюмин') || n.includes('invisible');
 }
 
-function matchesPogonageItem(item: DoorAccessoryCatalogItem, model: DoorCatalogModel): boolean {
-  if (isManualOnlyPogonageBox(item)) return false;
-  const doorColor = doorColorName(model);
-  const doorCoat = doorCoatingName(model);
-  if (!doorColor || !doorCoat) return false;
-  const itemColor = catalogColor(item);
-  const itemCoat = catalogCoating(item);
-  if (!itemColor || !itemCoat) return false;
-  return colorsMatch(doorColor, itemColor) && coatingsMatch(doorCoat, itemCoat);
+export function bladeHeightMmForOpenings(openings: DoorOpening[]): number | null {
+  let max: number | null = null;
+  for (const o of openings) {
+    const n = parseInt(o.h, 10);
+    if (Number.isFinite(n) && n > 0) {
+      if (max == null || n > max) max = n;
+    }
+  }
+  return max;
 }
+
+function itemDoorKeys(item: DoorAccessoryCatalogItem): string[] {
+  return item.doorKeys?.filter((k) => k.trim()) ?? [];
+}
+
+function matchesPogonageByDoorKey(item: DoorAccessoryCatalogItem, doorKey: string): boolean {
+  if (isManualOnlyPogonageBox(item)) return false;
+  if (!doorKey) return false;
+  return itemDoorKeys(item).includes(doorKey);
+}
+
+function lengthFitsItem(item: DoorAccessoryCatalogItem, bladeHeight: number | null): boolean {
+  if (item.lengthMm == null || !Number.isFinite(item.lengthMm)) return true;
+  if (bladeHeight == null) return false;
+  return item.lengthMm >= bladeHeight;
+}
+
+type PogonagePickScore = {
+  lengthRank: number;
+  trimRank: number;
+  price: number;
+};
 
 function pogonagePickScore(
   item: DoorAccessoryCatalogItem,
   model: DoorCatalogModel,
-): { trimRank: number; price: number } {
+  bladeHeight: number | null,
+): PogonagePickScore {
   const doorTrim = model.trimType?.trim() ?? '';
   const itemTrim = item.trimType?.trim() ?? '';
   const trimRank =
     doorTrim && itemTrim && trimTypesMatch(doorTrim, itemTrim) ? 0 : doorTrim ? 1 : 0;
-  return { trimRank, price: item.price };
+  const hasLen = item.lengthMm != null && Number.isFinite(item.lengthMm);
+  const lengthRank = hasLen
+    ? Math.max(0, item.lengthMm! - (bladeHeight ?? item.lengthMm!))
+    : Number.MAX_SAFE_INTEGER;
+  return { lengthRank, trimRank, price: item.price };
 }
 
 function pickBestPogonage(
   matched: DoorAccessoryCatalogItem[],
   model: DoorCatalogModel,
+  bladeHeight: number | null,
 ): DoorAccessoryCatalogItem | null {
   let best: DoorAccessoryCatalogItem | null = null;
-  let bestScore: { trimRank: number; price: number } | null = null;
+  let bestScore: PogonagePickScore | null = null;
   for (const it of matched) {
     if (!Number.isFinite(it.price)) continue;
-    const score = pogonagePickScore(it, model);
+    const score = pogonagePickScore(it, model, bladeHeight);
     if (
       !best ||
-      score.trimRank < bestScore!.trimRank ||
-      (score.trimRank === bestScore!.trimRank && score.price < bestScore!.price)
+      score.lengthRank < bestScore!.lengthRank ||
+      (score.lengthRank === bestScore!.lengthRank && score.trimRank < bestScore!.trimRank) ||
+      (score.lengthRank === bestScore!.lengthRank &&
+        score.trimRank === bestScore!.trimRank &&
+        score.price < bestScore!.price)
     ) {
       best = it;
       bestScore = score;
@@ -161,14 +195,19 @@ export function pickDefaultAccessory(
   kind: DoorAccessoryKind,
   model: DoorCatalogModel | null,
   items: DoorAccessoryCatalogItem[],
+  bladeHeight: number | null = null,
 ): DoorAccessoryCatalogItem | null {
   const ofKind = items.filter((x) => x.kind === kind);
   if (!ofKind.length) return null;
   if (kind === 'planka') return cheapest(ofKind);
   if (!model || model.manual) return null;
   if (POGONAGE_KINDS.has(kind)) {
-    const matched = ofKind.filter((it) => matchesPogonageItem(it, model));
-    return pickBestPogonage(matched, model);
+    const doorKey = model.doorKey?.trim() ?? '';
+    if (!doorKey) return null;
+    const matched = ofKind.filter(
+      (it) => matchesPogonageByDoorKey(it, doorKey) && lengthFitsItem(it, bladeHeight),
+    );
+    return pickBestPogonage(matched, model, bladeHeight);
   }
   const matched = ofKind.filter((it) => matchesHardwareDefault(it));
   return cheapest(matched);
@@ -178,16 +217,15 @@ function sortPogonageForPicker(
   ofKind: DoorAccessoryCatalogItem[],
   model: DoorCatalogModel,
 ): DoorAccessoryCatalogItem[] {
-  const doorColor = doorColorName(model);
-  if (!doorColor) return ofKind;
-  const withDoorColor: DoorAccessoryCatalogItem[] = [];
+  const doorKey = model.doorKey?.trim() ?? '';
+  if (!doorKey) return ofKind;
+  const withKey: DoorAccessoryCatalogItem[] = [];
   const rest: DoorAccessoryCatalogItem[] = [];
   for (const it of ofKind) {
-    const ic = catalogColor(it);
-    if (ic && colorsMatch(doorColor, ic)) withDoorColor.push(it);
+    if (itemDoorKeys(it).includes(doorKey)) withKey.push(it);
     else rest.push(it);
   }
-  return [...withDoorColor, ...rest];
+  return [...withKey, ...rest];
 }
 
 export function itemsForPriceKey(
@@ -205,7 +243,9 @@ export function buildAccessoryDefaults(
   model: DoorCatalogModel | null,
   accessories: DoorAccessoryCatalogItem[],
   rows: CalcRow[],
+  openings: DoorOpening[] = [],
 ): { prices: DoorPrices; picks: DoorAccessoryPicks } {
+  const bladeHeight = bladeHeightMmForOpenings(openings);
   const prices: DoorPrices = {};
   const picks: DoorAccessoryPicks = {};
   if (model && !model.manual) {
@@ -215,7 +255,7 @@ export function buildAccessoryDefaults(
   rows.forEach((r) => {
     if (r.pk === 'blade' || seen.has(r.pk)) return;
     seen.add(r.pk);
-    const item = pickDefaultAccessory(r.pk as DoorAccessoryKind, model, accessories);
+    const item = pickDefaultAccessory(r.pk as DoorAccessoryKind, model, accessories, bladeHeight);
     if (item) {
       picks[r.pk as Exclude<PriceKey, 'blade'>] = item.name;
       prices[r.pk] = item.price;
@@ -242,7 +282,7 @@ export function accessoriesCatalogSignature(items: DoorAccessoryCatalogItem[]): 
   return items
     .map(
       (i) =>
-        `${i.kind}\u001f${i.name}\u001f${i.price}\u001f${i.color ?? ''}\u001f${i.coating ?? ''}\u001f${i.trimType ?? ''}`,
+        `${i.kind}\u001f${i.name}\u001f${i.price}\u001f${i.color ?? ''}\u001f${i.coating ?? ''}\u001f${i.trimType ?? ''}\u001f${(i.doorKeys ?? []).join(',')}\u001f${i.lengthMm ?? ''}`,
     )
     .join('\u001e');
 }

@@ -6,6 +6,7 @@ import type { DoorCatalogModel, ModelVariantSnapshot } from "./types";
 
 const catalogModel: DoorCatalogModel = {
   id: "m-d7-rows",
+  doorKey: "m-d7-rows-key",
   name: "М-36",
   maker: "Т",
   colors: ["Белый"],
@@ -20,8 +21,8 @@ const accessories: DoorAccessoryCatalogItem[] = [
     kind: "d100",
     name: "Добор 100 Белый ЭВО ПЭТ",
     price: 890,
-    color: "Белый",
-    coating: "ЭВО ПЭТ",
+    doorKeys: ["m-d7-rows-key"],
+    lengthMm: 2100,
   },
 ];
 
@@ -39,6 +40,7 @@ describe("enrichVariantSnapshotPricing", () => {
       {
         ...newOpening(1),
         w: "900",
+        h: "2050",
         depth: "170",
         type: "inter" as const,
       },
@@ -68,6 +70,7 @@ describe("compareVariants — комплектующие", () => {
       {
         ...newOpening(1),
         w: "900",
+        h: "2050",
         depth: "170",
         type: "inter" as const,
       },
