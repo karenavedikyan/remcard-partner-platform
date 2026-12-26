@@ -26,6 +26,7 @@ import { probePartnerSuppliersTab } from "@/lib/partner-catalog-suppliers/api";
 import { probePartnerTrimTab } from "@/lib/partner-catalog-trim/api";
 import { Partner1cItemsTab, type ItemsUiState } from "./Partner1cItemsTab";
 import { Partner1cSuppliersTab } from "./Partner1cSuppliersTab";
+import { Partner1cCatalog1cUpload } from "./Partner1cCatalog1cUpload";
 import { Partner1cTrimTab } from "./Partner1cTrimTab";
 import { Partner1cSupplierCatalog } from "./Partner1cSupplierCatalog";
 import { Partner1cModelDetail } from "./Partner1cModelDetail";
@@ -35,7 +36,7 @@ import { Partner1cCatalogPageIntro } from "./Partner1cCatalogPageIntro";
 import { PcIconCalc } from "./Partner1cIcons";
 import styles from "./Partner1cCatalog.module.css";
 
-type Tab = "items" | "site" | "suppliers" | "trim";
+type Tab = "items" | "site" | "suppliers" | "trim" | "exchange";
 
 type Props = {
   snapshot: PartnerCatalogSnapshot;
@@ -404,6 +405,23 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
                   Погонаж
                 </button>
               ) : null}
+              {snap.manage ? (
+                <button
+                  type="button"
+                  className={tab === "exchange" ? "selected" : ""}
+                  data-testid="pc-tab-exchange"
+                  role="tab"
+                  aria-selected={tab === "exchange"}
+                  onClick={() => {
+                    setTab("exchange");
+                    setViewId("");
+                    setSupplierViewId("");
+                    setTrimKitId("");
+                  }}
+                >
+                  Обмен с 1С
+                </button>
+              ) : null}
             </div>
             <Link className="pc-calcbtn" href={DOORS_CALCULATOR_HREF} data-testid="pc-door-calc-global">
               <PcIconCalc />
@@ -444,6 +462,8 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
               onCloseKit={closeTrimKit}
               scrollAnchorRef={catalogSectionRef}
             />
+          ) : tab === "exchange" && snap.manage ? (
+            <Partner1cCatalog1cUpload />
           ) : (
             <Partner1cItemsTab
               models={models}

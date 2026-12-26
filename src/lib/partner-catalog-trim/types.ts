@@ -27,9 +27,28 @@ export type TrimCatalogDoorWire = {
   color: string;
 };
 
+export type TrimKitOnecItemWire = {
+  name: string;
+  price: number;
+};
+
+export type TrimKitOnecDoorWire = {
+  key: string;
+  name: string;
+  color: string;
+  items: TrimKitOnecItemWire[];
+};
+
+export type TrimKitsOnecWire = {
+  doorsTotal: number;
+  doorsWithKit: number;
+  doors: TrimKitOnecDoorWire[];
+};
+
 export type TrimKitsWireResponse = {
   kits: TrimKitWire[];
   doors: TrimCatalogDoorWire[];
+  oneC?: TrimKitsOnecWire;
 };
 
 export type TrimKitSaveBody = {

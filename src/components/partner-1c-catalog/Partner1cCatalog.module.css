@@ -2141,6 +2141,37 @@
   color: var(--muted);
 }
 
+.catalogScope :global(.pc-trim-items) {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.catalogScope :global(.pc-trim-items li) {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.catalogScope :global(.pc-trim-items span) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.catalogScope :global(.pc-trim-items b) {
+  flex: none;
+  white-space: nowrap;
+}
+
+.catalogScope :global(.pc-trim summary) {
+  min-height: 44px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+
 @media (max-width: 680px) {
   .catalogScope :global(.pc-sups) {
     grid-template-columns: 1fr;

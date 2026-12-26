@@ -1,10 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type RefObject } from "react";
+import { num } from "@/lib/partner-1c-catalog/text";
 import { fetchPartnerTrimKits, savePartnerTrimKit } from "@/lib/partner-catalog-trim/api";
 import {
+  doorsWithoutOnecTrim,
+  formatTrimOnecPrice,
   initialTrimKitDoorSelection,
   linkedTrimDoorKeys,
+  oneCTrimDoorKeys,
   sortDoorsForKitEditor,
   sortTrimKitsForList,
   trimDoorLine,
@@ -14,8 +18,14 @@ import {
   trimKitPositionCountLabel,
   trimKitSourceLabel,
   trimKitStatusPresentation,
+  trimOnecDoorTitle,
 } from "@/lib/partner-catalog-trim/presentation";
-import type { TrimCatalogDoorWire, TrimKitWire } from "@/lib/partner-catalog-trim/types";
+import type {
+  TrimCatalogDoorWire,
+  TrimKitOnecDoorWire,
+  TrimKitWire,
+  TrimKitsOnecWire,
+} from "@/lib/partner-catalog-trim/types";
 import { PcIconArrowLeft } from "./Partner1cIcons";
 
 type Props = {
@@ -28,14 +38,22 @@ type Props = {
 export function Partner1cTrimTab({ onOpenKit, openKitId, onCloseKit, scrollAnchorRef }: Props) {
   const [kits, setKits] = useState<TrimKitWire[]>([]);
   const [doors, setDoors] = useState<TrimCatalogDoorWire[]>([]);
+  const [oneC, setOneC] = useState<TrimKitsOnecWire | undefined>();
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [selectedDoors, setSelectedDoors] = useState<string[]>([]);
+  const [openOnecDoorKey, setOpenOnecDoorKey] = useState("");
 
   const doorsByKey = useMemo(() => new Map(doors.map((d) => [d.key, d])), [doors]);
+  const oneCKeys = useMemo(() => oneCTrimDoorKeys(oneC), [oneC]);
+  const manualDoors = useMemo(() => doorsWithoutOnecTrim(doors, oneCKeys), [doors, oneCKeys]);
+
+  const scrollTop = useCallback(() => {
+    scrollAnchorRef?.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  }, [scrollAnchorRef]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -44,6 +62,7 @@ export function Partner1cTrimTab({ onOpenKit, openKitId, onCloseKit, scrollAncho
       const res = await fetchPartnerTrimKits();
       setKits(res.kits);
       setDoors(res.doors);
+      setOneC(res.oneC);
     } catch {
       setListError("Не удалось загрузить комплекты погонажа.");
     } finally {
@@ -60,6 +79,11 @@ export function Partner1cTrimTab({ onOpenKit, openKitId, onCloseKit, scrollAncho
     [kits, openKitId],
   );
 
+  const openOnecDoor = useMemo((): TrimKitOnecDoorWire | null => {
+    if (!openOnecDoorKey || !oneC?.doors?.length) return null;
+    return oneC.doors.find((d) => d.key === openOnecDoorKey) ?? null;
+  }, [oneC, openOnecDoorKey]);
+
   useEffect(() => {
     setSaveError(null);
     if (!openKit) {
@@ -73,8 +97,8 @@ export function Partner1cTrimTab({ onOpenKit, openKitId, onCloseKit, scrollAncho
   const waitCount = kits.filter((k) => k.status === "check").length;
   const linkedKeys = useMemo(() => linkedTrimDoorKeys(kits), [kits]);
   const freeDoors = useMemo(
-    () => doors.filter((d) => !linkedKeys.has(d.key)),
-    [doors, linkedKeys],
+    () => manualDoors.filter((d) => !linkedKeys.has(d.key)),
+    [manualDoors, linkedKeys],
   );
 
   const toggleDoor = (key: string) => {
@@ -92,7 +116,7 @@ export function Partner1cTrimTab({ onOpenKit, openKitId, onCloseKit, scrollAncho
       setSavedNotice("Сохранено. Следующий обмен эту привязку не изменит.");
       await load();
       onCloseKit();
-      scrollAnchorRef?.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+      scrollTop();
     } catch {
       setSaveError("Не удалось сохранить привязку.");
     } finally {
@@ -100,9 +124,41 @@ export function Partner1cTrimTab({ onOpenKit, openKitId, onCloseKit, scrollAncho
     }
   };
 
+  if (openOnecDoor) {
+    return (
+      <section className="panel pc-own" data-testid="pc-trim-onec-door">
+        <button
+          type="button"
+          className="linkbtn pc-back"
+          onClick={() => {
+            setOpenOnecDoorKey("");
+            scrollTop();
+          }}
+        >
+          <PcIconArrowLeft /> Назад к погонажу
+        </button>
+        <h2>{trimOnecDoorTitle(openOnecDoor)}</h2>
+        <p>
+          <span className="pill good">Из 1С</span>
+        </p>
+        <ul className="pc-trim-items">
+          {openOnecDoor.items.map((item) => (
+            <li key={item.name}>
+              <span>{item.name}</span>
+              <b>{formatTrimOnecPrice(item.price)}</b>
+            </li>
+          ))}
+        </ul>
+        <p className="muted">
+          Состав берётся из 1С. Чтобы изменить, поправьте «Комплектующие» в 1С и загрузите выгрузку.
+        </p>
+      </section>
+    );
+  }
+
   if (openKit) {
     const selected = new Set(selectedDoors);
-    const doorOrder = sortDoorsForKitEditor(doors, selected);
+    const doorOrder = sortDoorsForKitEditor(manualDoors, selected);
     return (
       <section className="panel pc-own" data-testid="pc-trim-kit">
         <button type="button" className="linkbtn pc-back" onClick={onCloseKit}>
@@ -147,64 +203,113 @@ export function Partner1cTrimTab({ onOpenKit, openKitId, onCloseKit, scrollAncho
     );
   }
 
+  const onecDoors = oneC?.doors ?? [];
+  const showManualBlock = kits.length > 0;
+
   return (
-    <section className="panel pc-own pc-trim" data-testid="pc-trim">
-      <h2>Погонаж к дверям</h2>
-      {savedNotice ? (
-        <p className="notice" data-testid="pc-trim-saved-notice">
-          {savedNotice}
-        </p>
+    <>
+      {onecDoors.length ? (
+        <section className="panel pc-own pc-trim" data-testid="pc-trim-onec">
+          <h2>Погонаж из 1С</h2>
+          <p className="muted">
+            Комплект записан в 1С у {num(oneC?.doorsWithKit ?? 0)} из {num(oneC?.doorsTotal ?? 0)}{" "}
+            дверей. Подтверждать не нужно.
+          </p>
+          <details>
+            <summary>Посмотреть по дверям</summary>
+            <ul className="pc-trim-list">
+              {onecDoors.map((d) => (
+                <li key={d.key}>
+                  <button
+                    type="button"
+                    data-testid={`pc-trim-door-${d.key}`}
+                    onClick={() => {
+                      setOpenOnecDoorKey(d.key);
+                      scrollTop();
+                    }}
+                  >
+                    <span>
+                      <b>{trimOnecDoorTitle(d)}</b>
+                      <small>{d.items.length} позиций</small>
+                    </span>
+                    <span className="pill good">Из 1С</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {onecDoors.length < (oneC?.doorsWithKit ?? 0) ? (
+              <p className="muted">В списке показаны {onecDoors.length} дверей с комплектом из 1С.</p>
+            ) : null}
+          </details>
+        </section>
       ) : null}
-      <p className="muted">
-        {waitCount
-          ? `Проверьте комплекты: ${waitCount}.`
-          : "Все комплекты проверены."}{" "}
-        Дверей без погонажа: {freeDoors.length}.
-      </p>
 
-      {listError ? (
-        <p className="notice accent" role="alert">
-          {listError}{" "}
-          <button type="button" className="btn pc-btn-sm" onClick={() => void load()}>
-            Повторить
-          </button>
-        </p>
-      ) : null}
+      {showManualBlock ? (
+        <section className="panel pc-own pc-trim" data-testid="pc-trim">
+          <h2>Двери без комплекта в 1С</h2>
+          {savedNotice ? (
+            <p className="notice" data-testid="pc-trim-saved-notice">
+              {savedNotice}
+            </p>
+          ) : null}
+          <p className="muted">
+            {waitCount
+              ? `Проверьте комплекты: ${waitCount}.`
+              : "Все комплекты проверены."}{" "}
+            Дверей без погонажа: {freeDoors.length}.
+          </p>
 
-      {loading ? <p className="muted">Загрузка…</p> : null}
-
-      <ul className="pc-trim-list">
-        {sortedKits.map((k) => {
-          const status = trimKitStatusPresentation(k);
-          const pillClass = status.tone ? `pill ${status.tone}` : "pill";
-          return (
-            <li key={k.id}>
-              <button
-                type="button"
-                data-testid={`pc-trim-${k.id}`}
-                onClick={() => onOpenKit(k.id)}
-              >
-                <span>
-                  <b>{k.title}</b>
-                  <small>
-                    {trimKitSourceLabel(k.source)} · {trimKitPositionCountLabel(k.items.length)}
-                  </small>
-                  <small>{trimKitDoorSummary(k.doorKeys, doorsByKey)}</small>
-                </span>
-                <span className={pillClass}>{status.text}</span>
+          {listError ? (
+            <p className="notice accent" role="alert">
+              {listError}{" "}
+              <button type="button" className="btn pc-btn-sm" onClick={() => void load()}>
+                Повторить
               </button>
-            </li>
-          );
-        })}
-      </ul>
+            </p>
+          ) : null}
 
-      {freeDoors.length ? (
-        <details>
-          <summary>Двери без погонажа · {freeDoors.length}</summary>
-          <p>{freeDoors.map((d) => trimDoorLine(d)).join("; ")}</p>
-          <p className="muted">В расчёте погонаж для них выбирают вручную.</p>
-        </details>
+          {loading ? <p className="muted">Загрузка…</p> : null}
+
+          <ul className="pc-trim-list">
+            {sortedKits.map((k) => {
+              const status = trimKitStatusPresentation(k);
+              const pillClass = status.tone ? `pill ${status.tone}` : "pill";
+              return (
+                <li key={k.id}>
+                  <button
+                    type="button"
+                    data-testid={`pc-trim-${k.id}`}
+                    onClick={() => onOpenKit(k.id)}
+                  >
+                    <span>
+                      <b>{k.title}</b>
+                      <small>
+                        {trimKitSourceLabel(k.source)} · {trimKitPositionCountLabel(k.items.length)}
+                      </small>
+                      <small>{trimKitDoorSummary(k.doorKeys, doorsByKey)}</small>
+                    </span>
+                    <span className={pillClass}>{status.text}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          {freeDoors.length ? (
+            <details>
+              <summary>Двери без погонажа · {freeDoors.length}</summary>
+              <p>{freeDoors.map((d) => trimDoorLine(d)).join("; ")}</p>
+              <p className="muted">В расчёте погонаж для них выбирают вручную.</p>
+            </details>
+          ) : null}
+        </section>
+      ) : loading ? (
+        <p className="muted">Загрузка…</p>
+      ) : listError ? (
+        <p className="notice accent" role="alert">
+          {listError}
+        </p>
       ) : null}
-    </section>
+    </>
   );
 }

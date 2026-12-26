@@ -22,10 +22,18 @@ import {
 export const UPSTREAM_TIMEOUT_MS = 15_000;
 /** ZIP-импорт проекта до 50 МБ может дольше идти на upstream. */
 export const REPAIR_PROJECT_IMPORT_UPSTREAM_TIMEOUT_MS = 120_000;
+/** Выгрузка каталога 1С: архив до 2 МБ, отдельные файлы до 30 МБ. */
+export const PARTNER_CATALOG_UPLOAD_1C_UPSTREAM_TIMEOUT_MS = 120_000;
 
 export function upstreamTimeoutMsForPath(method: string, pathname: string): number {
   if (method.toUpperCase() === "POST" && pathname === "/api/pro/repair-projects/import") {
     return REPAIR_PROJECT_IMPORT_UPSTREAM_TIMEOUT_MS;
+  }
+  if (
+    method.toUpperCase() === "POST" &&
+    pathname === "/api/pro/organization/partner-products/upload-1c"
+  ) {
+    return PARTNER_CATALOG_UPLOAD_1C_UPSTREAM_TIMEOUT_MS;
   }
   return UPSTREAM_TIMEOUT_MS;
 }
@@ -843,6 +851,10 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
     {
       methods: new Set(["PUT"]),
       pattern: /^\/api\/pro\/organization\/partner-products\/trim-kits\/[\w-]+$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/upload-1c$/,
     },
   {
       methods: new Set(["GET", "PUT"]),

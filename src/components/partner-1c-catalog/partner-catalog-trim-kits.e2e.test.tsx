@@ -1,6 +1,6 @@
 /**
  * @vitest-environment jsdom
- * П-5: вкладка «Погонаж» и подбор в калькуляторе — Playwright @ 390 / 1386, light/dark.
+ * П-8: выгрузка 1С, погонаж из 1С, подбор комплекта — Playwright @ 390 / 1386, light/dark.
  */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -12,8 +12,10 @@ import { chromium, type Browser } from "playwright";
 import { createElement, type ReactNode } from "react";
 import { fetchPartnerCatalogSnapshot } from "@/lib/partner-1c-catalog/api";
 import { fixtureOptovikOwnerProContext } from "@/lib/employee-workspace-data/fixtures";
+import { E2E_UPLOAD_REPORT } from "@/lib/partner-catalog-upload/fixtures";
 import {
   E2E_LINKED_DOOR_KEY,
+  E2E_ONEC_DOOR_KEY,
   E2E_TRIM_KIT_CHECK_ID,
   fixtureTrimE2eAccessories,
   fixtureTrimE2eDoorModels,
@@ -93,12 +95,29 @@ async function mountTrimListHtml(): Promise<string> {
   await waitFor(() => {
     expect(screen.getByTestId(`pc-trim-${E2E_TRIM_KIT_CHECK_ID}`)).toBeTruthy();
   });
-  const section = container.querySelector('[data-testid="pc-trim"]');
-  if (!section) throw new Error("pc-trim missing");
-  return section.outerHTML;
+  const section = container.querySelector('[data-testid="product-catalog-section"]');
+  if (!section) throw new Error("product-catalog-section missing");
+  return section.innerHTML;
 }
 
-describe("partner catalog trim kits (П-5)", () => {
+async function mountUploadCheckHtml(): Promise<string> {
+  cleanup();
+  const snap = ownerCatalogSnap();
+  const { container } = render(<Partner1cCatalogWorkspace snapshot={snap} canReload={false} />);
+  const user = userEvent.setup();
+  await waitFor(() => expect(screen.getByTestId("pc-tab-exchange")).toBeTruthy());
+  await user.click(screen.getByTestId("pc-tab-exchange"));
+  await waitFor(() => expect(screen.getByTestId("pc-upload-pick")).toBeTruthy());
+  const input = screen.getByTestId("pc-upload-input") as HTMLInputElement;
+  const file = new File(["demo-1c-export"], "catalog.zip", { type: "application/zip" });
+  await user.upload(input, file);
+  await waitFor(() => expect(screen.getByTestId("pc-upload-apply")).toBeTruthy());
+  const section = container.querySelector('[data-testid="product-catalog-section"]');
+  if (!section) throw new Error("product-catalog-section missing");
+  return section.innerHTML;
+}
+
+describe("partner catalog 1С upload and trim (П-8)", () => {
   let browser: Browser;
   let artifactDir = "";
 
@@ -124,7 +143,7 @@ describe("partner catalog trim kits (П-5)", () => {
 
   for (const theme of THEMES) {
     for (const vp of VIEWPORTS) {
-      it(`список комплектов ${vp.label}px ${theme}`, async () => {
+      it(`погонаж и комплекты ${vp.label}px ${theme}`, async () => {
         const inner = await mountTrimListHtml();
         const file = path.join(artifactDir, `trim-list-${vp.label}-${theme}.html`);
         writeFileSync(file, catalogPageHtml(inner, theme));
@@ -132,8 +151,12 @@ describe("partner catalog trim kits (П-5)", () => {
         const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
         await page.goto(`file://${file}`);
 
-        const trimRoot = page.locator('[data-testid="pc-trim"]');
-        expect(await trimRoot.locator("h2").innerText()).toBe("Погонаж к дверям");
+        expect(await page.locator('[data-testid="pc-trim-onec"] h2').innerText()).toBe(
+          "Погонаж из 1С",
+        );
+        expect(await page.locator('[data-testid="pc-trim"] h2').innerText()).toBe(
+          "Двери без комплекта в 1С",
+        );
         expect(await page.locator(`[data-testid="pc-trim-${E2E_TRIM_KIT_CHECK_ID}"]`).count()).toBe(
           1,
         );
@@ -145,8 +168,44 @@ describe("partner catalog trim kits (П-5)", () => {
         expect(overflow).toBe(false);
         await page.close();
       });
+
+      it(`проверка выгрузки 1С ${vp.label}px ${theme}`, async () => {
+        const inner = await mountUploadCheckHtml();
+        const file = path.join(artifactDir, `upload-check-${vp.label}-${theme}.html`);
+        writeFileSync(file, catalogPageHtml(inner, theme));
+
+        const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
+        await page.goto(`file://${file}`);
+
+        const upload = page.locator('[data-testid="pc-upload"]');
+        expect(await upload.locator("h3").innerText()).toBe("Загрузить выгрузку из 1С");
+        expect(await page.getByTestId("pc-upload-apply").count()).toBe(1);
+        expect(
+          await page.getByText(E2E_UPLOAD_REPORT.positions.toLocaleString("ru-RU")).count(),
+        ).toBeGreaterThan(0);
+
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+        );
+        expect(overflow).toBe(false);
+        await page.close();
+      });
     }
   }
+
+  it("открывает комплект двери из 1С (только чтение)", async () => {
+    const snap = ownerCatalogSnap();
+    const user = userEvent.setup();
+    render(<Partner1cCatalogWorkspace snapshot={snap} canReload={false} />);
+    await waitFor(() => expect(screen.getByTestId("pc-tab-trim")).toBeTruthy());
+    await user.click(screen.getByTestId("pc-tab-trim"));
+    await waitFor(() => expect(screen.getByTestId("pc-trim-onec")).toBeTruthy());
+    await user.click(screen.getByText("Посмотреть по дверям"));
+    await user.click(screen.getByTestId(`pc-trim-door-${E2E_ONEC_DOOR_KEY}`));
+    await waitFor(() => expect(screen.getByTestId("pc-trim-onec-door")).toBeTruthy());
+    expect(screen.getByText("Из 1С")).toBeTruthy();
+    expect(screen.getByText(/Короб дверной демо/)).toBeTruthy();
+  });
 
   it("партнёр подтверждает комплект — в расчёте подставляется позиция, без привязки — нет", async () => {
     const snap = ownerCatalogSnap();

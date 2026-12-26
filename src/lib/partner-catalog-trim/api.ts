@@ -8,11 +8,15 @@ import { fixtureSaveTrimKit, fixtureTrimKits } from "./fixtures";
 import type { TrimKitSaveBody, TrimKitSaveResponse, TrimKitsWireResponse } from "./types";
 
 /** Вкладка «Погонаж» — при успешном GET trim-kits (управление каталогом). */
+function trimTabHasContent(res: TrimKitsWireResponse): boolean {
+  return res.kits.length > 0 || (res.oneC?.doors?.length ?? 0) > 0;
+}
+
 export async function probePartnerTrimTab(): Promise<boolean> {
   if (partnerTrimUseFixtures()) return true;
   try {
-    await remcardFetch<TrimKitsWireResponse>(TRIM_KITS_LIST_PATH);
-    return true;
+    const res = await remcardFetch<TrimKitsWireResponse>(TRIM_KITS_LIST_PATH);
+    return trimTabHasContent(res);
   } catch (error) {
     if (error instanceof RemcardApiError && (error.status === 403 || error.status === 404)) {
       return false;
