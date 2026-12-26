@@ -2,11 +2,35 @@
 import { describe, expect, it } from 'vitest';
 import { newOpening } from './calc';
 import {
+  bladeHeightMmForOpenings,
+  bladeHeightMmFromOpeningHeight,
   formatInstallMeasureSummary,
   installWorksForOpening,
   openingHeightInstallSurchargePct,
   showInstallOpening,
 } from './install';
+
+describe('bladeHeightMmFromOpeningHeight', () => {
+  it('проём до 2070 включительно — полотно 2000', () => {
+    expect(bladeHeightMmFromOpeningHeight('2070')).toBe(2000);
+    expect(bladeHeightMmFromOpeningHeight('2050')).toBe(2000);
+  });
+
+  it('проём выше 2070 — полотно проём − 70', () => {
+    expect(bladeHeightMmFromOpeningHeight('2100')).toBe(2030);
+  });
+});
+
+describe('bladeHeightMmForOpenings', () => {
+  it('берёт максимум полотна по проёмам', () => {
+    expect(
+      bladeHeightMmForOpenings([
+        { ...newOpening(1), h: '2050' },
+        { ...newOpening(2), h: '2100' },
+      ]),
+    ).toBe(2030);
+  });
+});
 
 describe('openingHeightInstallSurchargePct', () => {
   it('returns null at or below 2070', () => {

@@ -29,7 +29,8 @@ export function Partner1cTrimTab({ onOpenKit, openKitId, onCloseKit, scrollAncho
   const [kits, setKits] = useState<TrimKitWire[]>([]);
   const [doors, setDoors] = useState<TrimCatalogDoorWire[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [selectedDoors, setSelectedDoors] = useState<string[]>([]);
@@ -38,13 +39,13 @@ export function Partner1cTrimTab({ onOpenKit, openKitId, onCloseKit, scrollAncho
 
   const load = useCallback(async () => {
     setLoading(true);
-    setError(null);
+    setListError(null);
     try {
       const res = await fetchPartnerTrimKits();
       setKits(res.kits);
       setDoors(res.doors);
     } catch {
-      setError("Не удалось загрузить комплекты погонажа.");
+      setListError("Не удалось загрузить комплекты погонажа.");
     } finally {
       setLoading(false);
     }
@@ -60,12 +61,13 @@ export function Partner1cTrimTab({ onOpenKit, openKitId, onCloseKit, scrollAncho
   );
 
   useEffect(() => {
+    setSaveError(null);
     if (!openKit) {
       setSelectedDoors([]);
       return;
     }
     setSelectedDoors(initialTrimKitDoorSelection(openKit));
-  }, [openKit]);
+  }, [openKit?.id]);
 
   const sortedKits = useMemo(() => sortTrimKitsForList(kits), [kits]);
   const waitCount = kits.filter((k) => k.status === "check").length;
@@ -84,6 +86,7 @@ export function Partner1cTrimTab({ onOpenKit, openKitId, onCloseKit, scrollAncho
   const handleSave = async () => {
     if (!openKit) return;
     setSaving(true);
+    setSaveError(null);
     try {
       await savePartnerTrimKit(openKit.id, { doorKeys: selectedDoors });
       setSavedNotice("Сохранено. Следующий обмен эту привязку не изменит.");
@@ -91,7 +94,7 @@ export function Partner1cTrimTab({ onOpenKit, openKitId, onCloseKit, scrollAncho
       onCloseKit();
       scrollAnchorRef?.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
     } catch {
-      setError("Не удалось сохранить привязку.");
+      setSaveError("Не удалось сохранить привязку.");
     } finally {
       setSaving(false);
     }
@@ -126,6 +129,11 @@ export function Partner1cTrimTab({ onOpenKit, openKitId, onCloseKit, scrollAncho
             </label>
           ))}
         </div>
+        {saveError ? (
+          <p className="notice accent" role="alert" data-testid="pc-trim-save-error">
+            {saveError}
+          </p>
+        ) : null}
         <button
           type="button"
           className="btn primary"
@@ -154,9 +162,9 @@ export function Partner1cTrimTab({ onOpenKit, openKitId, onCloseKit, scrollAncho
         Дверей без погонажа: {freeDoors.length}.
       </p>
 
-      {error ? (
+      {listError ? (
         <p className="notice accent" role="alert">
-          {error}{" "}
+          {listError}{" "}
           <button type="button" className="btn pc-btn-sm" onClick={() => void load()}>
             Повторить
           </button>

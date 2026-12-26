@@ -20,11 +20,34 @@ export const DOOR_INSTALL_WORK_LABELS: Record<DoorInstallWork, string> = {
   trim_blade: 'Подрезка полотна',
 };
 
+/** Порог проёма: до него включительно полотно 2000 мм; выше — проём − 70 мм. */
+export const OPENING_HEIGHT_STANDARD_BLADE_MM = 2000;
+export const OPENING_HEIGHT_TALL_THRESHOLD_MM = 2070;
+export const OPENING_HEIGHT_TALL_BLADE_GAP_MM = 70;
+
+/** Высота полотна по высоте проёма (для погонажа и предупреждений в UI). */
+export function bladeHeightMmFromOpeningHeight(heightMm: string): number | null {
+  const n = parseInt(heightMm, 10);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  if (n <= OPENING_HEIGHT_TALL_THRESHOLD_MM) return OPENING_HEIGHT_STANDARD_BLADE_MM;
+  return n - OPENING_HEIGHT_TALL_BLADE_GAP_MM;
+}
+
+export function bladeHeightMmForOpenings(openings: DoorOpening[]): number | null {
+  let max: number | null = null;
+  for (const o of openings) {
+    const blade = bladeHeightMmFromOpeningHeight(o.h);
+    if (blade == null) continue;
+    if (max == null || blade > max) max = blade;
+  }
+  return max;
+}
+
 /** 1 % за каждый начатый сантиметр выше 2070 мм — только для предупреждения в UI. */
 export function openingHeightInstallSurchargePct(heightMm: string): number | null {
   const n = parseInt(heightMm, 10);
-  if (!Number.isFinite(n) || n <= 2070) return null;
-  return Math.ceil((n - 2070) / 10);
+  if (!Number.isFinite(n) || n <= OPENING_HEIGHT_TALL_THRESHOLD_MM) return null;
+  return Math.ceil((n - OPENING_HEIGHT_TALL_THRESHOLD_MM) / 10);
 }
 
 export function installWorksForOpening(type: DoorOpeningType): DoorInstallWork[] {

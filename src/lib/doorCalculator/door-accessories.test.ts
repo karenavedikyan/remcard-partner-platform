@@ -73,19 +73,19 @@ describe('colorsMatch / coatingsMatch', () => {
 });
 
 describe('bladeHeightMmForOpenings', () => {
-  it('берёт максимальную высоту проёмов', () => {
+  it('сравнивает lengthMm с высотой полотна, не проёма', () => {
     expect(
       bladeHeightMmForOpenings([
-        { ...newOpening(1), h: '2000' },
-        { ...newOpening(2), h: '2050' },
+        { ...newOpening(1), h: '2050' },
+        { ...newOpening(2), h: '2100' },
       ]),
-    ).toBe(2050);
+    ).toBe(2030);
   });
 });
 
 describe('pickDefaultAccessory', () => {
   it('берёт наличник по doorKey, короче по lengthMm', () => {
-    const picked = pickDefaultAccessory('nal', model, accessories, 2050);
+    const picked = pickDefaultAccessory('nal', model, accessories, 2000);
     expect(picked?.price).toBe(580);
   });
 
@@ -95,12 +95,12 @@ describe('pickDefaultAccessory', () => {
 
   it('не подбирает погонаж без doorKey у позиции', () => {
     const noKeys: DoorAccessoryCatalogItem[] = [{ kind: 'nal', name: 'Наличник', price: 100 }];
-    expect(pickDefaultAccessory('nal', model, noKeys, 2050)).toBeNull();
+    expect(pickDefaultAccessory('nal', model, noKeys, 2000)).toBeNull();
   });
 
   it('не подбирает погонаж без doorKey у двери', () => {
     const noDoorKey = { ...model, doorKey: undefined };
-    expect(pickDefaultAccessory('nal', noDoorKey, accessories, 2050)).toBeNull();
+    expect(pickDefaultAccessory('nal', noDoorKey, accessories, 2000)).toBeNull();
   });
 
   it('не подбирает позицию с lengthMm меньше высоты полотна', () => {
@@ -113,7 +113,23 @@ describe('pickDefaultAccessory', () => {
         lengthMm: 2000,
       },
     ];
-    expect(pickDefaultAccessory('box', model, short, 2050)).toBeNull();
+    expect(pickDefaultAccessory('box', model, short, 2030)).toBeNull();
+  });
+
+  it('проём 2100 — полотно 2030, годится короб 2070', () => {
+    const boxes: DoorAccessoryCatalogItem[] = [
+      { kind: 'box', name: 'Короб 2070', price: 100, doorKeys: [doorKey], lengthMm: 2070 },
+      { kind: 'box', name: 'Короб 2020', price: 90, doorKeys: [doorKey], lengthMm: 2020 },
+    ];
+    expect(pickDefaultAccessory('box', model, boxes, 2030)?.lengthMm).toBe(2070);
+  });
+
+  it('проём 2050 — полотно 2000, годится короб 2000', () => {
+    const boxes: DoorAccessoryCatalogItem[] = [
+      { kind: 'box', name: 'Короб 2000', price: 100, doorKeys: [doorKey], lengthMm: 2000 },
+      { kind: 'box', name: 'Короб 1990', price: 90, doorKeys: [doorKey], lengthMm: 1990 },
+    ];
+    expect(pickDefaultAccessory('box', model, boxes, 2000)?.lengthMm).toBe(2000);
   });
 
   it('позиция без lengthMm подходит при известной высоте', () => {
@@ -126,7 +142,7 @@ describe('pickDefaultAccessory', () => {
         lengthMm: null,
       },
     ];
-    expect(pickDefaultAccessory('box', model, noLen, 2050)?.price).toBe(900);
+    expect(pickDefaultAccessory('box', model, noLen, 2000)?.price).toBe(900);
   });
 
   it('петля — универсальная или врезная, самая дешёвая', () => {
@@ -143,7 +159,7 @@ describe('pickDefaultAccessory', () => {
       },
     ];
     expect(isManualOnlyPogonageBox(hidden[0]!)).toBe(true);
-    expect(pickDefaultAccessory('box', model, hidden, 2050)).toBeNull();
+    expect(pickDefaultAccessory('box', model, hidden, 2000)).toBeNull();
   });
 });
 

@@ -1,3 +1,4 @@
+import { bladeHeightMmForOpenings } from './install';
 import type {
   CalcRow,
   DoorAccessoryPicks,
@@ -6,6 +7,8 @@ import type {
   DoorPrices,
   PriceKey,
 } from './types';
+
+export { bladeHeightMmForOpenings } from './install';
 
 export type DoorAccessoryKind =
   | 'box'
@@ -88,17 +91,6 @@ export function isManualOnlyPogonageBox(item: DoorAccessoryCatalogItem): boolean
   if (item.kind !== 'box') return false;
   const n = normalizeMatchText(item.name);
   return n.includes('скрыт') || n.includes('алюмин') || n.includes('invisible');
-}
-
-export function bladeHeightMmForOpenings(openings: DoorOpening[]): number | null {
-  let max: number | null = null;
-  for (const o of openings) {
-    const n = parseInt(o.h, 10);
-    if (Number.isFinite(n) && n > 0) {
-      if (max == null || n > max) max = n;
-    }
-  }
-  return max;
 }
 
 function itemDoorKeys(item: DoorAccessoryCatalogItem): string[] {
