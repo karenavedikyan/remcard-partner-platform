@@ -66,8 +66,6 @@ export function doorColorName(model: DoorCatalogModel | null): string {
   if (!model) return '';
   const fromList = model.colors?.find((c) => c.trim());
   if (fromList) return fromList.trim();
-  const c = model.color?.trim();
-  if (c && !c.startsWith('#')) return c;
   return '';
 }
 
