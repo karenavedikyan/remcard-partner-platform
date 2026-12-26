@@ -3,11 +3,13 @@ export type PartnerCatalog1cUploadReport = {
   folders: number;
   interiorDoors: number;
   doorsWithKit: number;
+  namedDoors: number;
   missingLinks: number;
 };
 
 export type PartnerCatalog1cUploadResponse = {
   ok: boolean;
+  mode: PartnerCatalog1cUploadMode;
   report: PartnerCatalog1cUploadReport;
 };
 

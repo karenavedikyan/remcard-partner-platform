@@ -8,15 +8,16 @@ export const E2E_UPLOAD_REPORT = {
   folders: 1200,
   interiorDoors: 1000,
   doorsWithKit: 990,
+  namedDoors: 990,
   missingLinks: 24,
 } as const;
 
 export function fixturePartnerCatalog1cUpload(
   mode: PartnerCatalog1cUploadMode,
 ): PartnerCatalog1cUploadResponse {
-  void mode;
   return {
     ok: true,
+    mode,
     report: { ...E2E_UPLOAD_REPORT },
   };
 }

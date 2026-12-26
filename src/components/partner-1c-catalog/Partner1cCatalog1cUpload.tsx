@@ -69,6 +69,7 @@ export function Partner1cCatalog1cUpload({ onApplied }: Props) {
       ["Папок с названиями", report.folders],
       ["Межкомнатных дверей", report.interiorDoors],
       ["Из них с погонажем из 1С", report.doorsWithKit],
+      ["Названия дверей из «Названия для сайта»", report.namedDoors],
     ];
     return (
       <section className="panel stack" data-testid="pc-upload">
@@ -82,13 +83,15 @@ export function Partner1cCatalog1cUpload({ onApplied }: Props) {
             </li>
           ))}
         </ul>
-        <p className="notice accent">
-          <PcIconAlert />
-          <span>
-            {num(report.missingLinks)} связи с погонажем ведут на товары, которых нет в выгрузке. Эти
-            позиции в комплекты не попадут.
-          </span>
-        </p>
+        {report.missingLinks > 0 ? (
+          <p className="notice accent">
+            <PcIconAlert />
+            <span>
+              {num(report.missingLinks)} связи с погонажем ведут на товары, которых нет в выгрузке.
+              Эти позиции в комплекты не попадут.
+            </span>
+          </p>
+        ) : null}
         {error ? (
           <p className="notice accent" role="alert">
             {error}

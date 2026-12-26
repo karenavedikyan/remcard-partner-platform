@@ -43,7 +43,6 @@ const uploadStub = createServer(async (request, response) => {
     body: raw,
   });
   const fd = await reparsed.formData();
-  const mode = fd.get("mode");
   const uploaded = fd.get("file");
   if (uploaded instanceof File) {
     const fileBuf = Buffer.from(await uploaded.arrayBuffer());
@@ -54,17 +53,20 @@ const uploadStub = createServer(async (request, response) => {
     captureSha = null;
   }
   response.writeHead(200, { "content-type": "application/json" });
+  const mode =
+    fd.get("mode") === "apply" ? "apply" : "check";
   response.end(
     JSON.stringify({
       ok: true,
+      mode,
       report: {
         positions: 1,
         folders: 1,
         interiorDoors: 1,
         doorsWithKit: 1,
+        namedDoors: 1,
         missingLinks: 0,
       },
-      mode,
     }),
   );
 });
