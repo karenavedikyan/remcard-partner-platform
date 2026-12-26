@@ -53,6 +53,8 @@ const accessories: DoorAccessoryCatalogItem[] = [
     kind: "nal",
     name: "Наличник телескопический Снежно-белый ЭВО ПЭТ очень длинное название для проверки переноса",
     price: 580,
+    color: "Снежно-белый",
+    coating: "ЭВО ПЭТ",
   },
   { kind: "hinge", name: "Петля универсальная U1", price: 175 },
 ];

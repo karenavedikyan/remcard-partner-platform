@@ -594,6 +594,7 @@ export function DoorCalculatorWizard({
                 }
                 price={w.prices[key]}
                 items={w.accessories}
+                catalogModel={w.curModel}
                 formatRub={w.formatRub}
                 onPick={(item) => w.pickAccessory(key, item)}
                 onPriceChange={(v) => w.setPriceKey(key, v)}
@@ -752,6 +753,7 @@ export function DoorCalculatorWizard({
                 }
                 prices={w.prices}
                 items={w.accessories}
+                catalogModel={w.curModel}
                 formatRub={w.formatRub}
                 onPick={(item) => w.pickAccessory(r.pk, item)}
                 onPriceChange={(v) => w.setPriceKey(r.pk, v)}
