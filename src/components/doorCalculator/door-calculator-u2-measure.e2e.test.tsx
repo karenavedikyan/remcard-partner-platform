@@ -277,16 +277,24 @@ describe("door calculator U-2 measure modes (Playwright)", () => {
     expect(hingeOnScene).toBe(false);
   });
 
-  it("install_only skips model and hides totals", async () => {
+  it("install_only skips model and shows services", async () => {
     const user = userEvent.setup();
-    render(<DoorCalculatorWizard context="lk" catalog={[model]} catalogLoad={{ status: "ready" }} />);
+    render(
+      <DoorCalculatorWizard
+        context="lk"
+        catalog={[model]}
+        catalogLoad={{ status: "ready" }}
+        doorRates={[{ code: "inst_swing", name: "Установка", unit: "шт", price: 3000 }]}
+        doorRatesLoad={{ status: "ready" }}
+      />,
+    );
     await user.click(screen.getByRole("button", { name: "Только установка" }));
     await user.click(screen.getByRole("button", { name: /Далее: замер/i }));
     await user.click(screen.getByRole("button", { name: /Далее: расчёт/i }));
     expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeTruthy();
     expect(screen.queryByText("Спецификация")).toBeNull();
-    expect(screen.queryByText("Итого")).toBeNull();
-    expect(screen.getByText(/Услуги и цены появятся следующей задачей/i)).toBeTruthy();
+    expect(screen.getByText("Итого")).toBeTruthy();
+    expect(screen.getByTestId("door-services-card")).toBeTruthy();
   });
 
   it("site context has no calc mode switch", () => {

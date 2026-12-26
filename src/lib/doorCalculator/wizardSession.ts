@@ -5,6 +5,12 @@ import type {
   DoorPrices,
   ModelVariantSnapshot,
 } from './types';
+import type {
+  DoorCustomServiceLine,
+  DoorServiceAddons,
+  DoorServiceAdjMode,
+  DoorServicePriceOverrides,
+} from './services';
 import type { WizardObj } from '@/components/doorCalculator/useDoorWizard';
 
 export const DOOR_WIZARD_SESSION_KEY = 'remcard.door-wizard.lk.v1';
@@ -25,6 +31,15 @@ export type DoorWizardSessionPayload = {
   variants: ModelVariantSnapshot[];
   vi: number;
   calcMode?: DoorCalcMode;
+  services?: {
+    addons: DoorServiceAddons;
+    customLines: DoorCustomServiceLine[];
+    priceOverrides: DoorServicePriceOverrides;
+    priceTouched: string[];
+    adjMode: DoorServiceAdjMode;
+    adjPct: string;
+    adjShowSeparate: boolean;
+  };
 };
 
 function storage(): Storage | null {
