@@ -8,6 +8,7 @@ import type {
 } from "@/lib/organization-door-quotes/types";
 
 const STATUSES = new Set<OrganizationDoorQuoteStatus>([
+  "draft",
   "quote",
   "client",
   "lost",

@@ -100,6 +100,7 @@ export function DoorCalculatorWizard({
   doorRatesLoad,
   context = 'lk',
   initialQuoteId = null,
+  onDoorQuoteDraftSaved,
 }: {
   catalog?: DoorCatalogModel[];
   catalogLoad?: DoorCatalogLoadProps;
@@ -109,6 +110,7 @@ export function DoorCalculatorWizard({
   doorRatesLoad?: DoorRatesLoadProps;
   context?: 'lk' | 'site';
   initialQuoteId?: string | null;
+  onDoorQuoteDraftSaved?: () => void;
 } = {}) {
   const closeHref = context === 'lk' ? '/' : '/calculators';
   const catalog = catalogProp ?? emptyDoorModelSource.listModels();
@@ -123,7 +125,9 @@ export function DoorCalculatorWizard({
     doorRatesStatus: doorRatesLoad?.status,
     doorRatesErrorMessage: doorRatesLoad?.errorMessage,
   });
-  const doorQuotes = useDoorCalculatorQuotes(w, context, initialQuoteId);
+  const doorQuotes = useDoorCalculatorQuotes(w, context, initialQuoteId, {
+    onDraftSaved: onDoorQuoteDraftSaved,
+  });
   const lkInstall = context === 'lk';
   const showInstallUi = lkInstall && w.installIncluded;
   const offerBlocked = showInstallUi && (!w.doorRatesReady || w.grandTotal <= 0);

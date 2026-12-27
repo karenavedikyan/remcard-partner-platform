@@ -1623,6 +1623,14 @@ export async function proxyRemcardRequest(
     });
   }
 
+  if (pathname.startsWith("/api/pro/organization/door-quotes")) {
+    const { tryOrganizationDoorQuotesBff } = await import(
+      "@/lib/organization-door-quotes/organization-door-quotes-bff"
+    );
+    const bff = await tryOrganizationDoorQuotesBff(input, backendBaseUrl);
+    if (bff) return bff;
+  }
+
   const targetUrl = new URL(pathname, backendBaseUrl);
   targetUrl.search = input.search;
 

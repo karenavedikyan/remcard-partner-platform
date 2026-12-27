@@ -19,8 +19,14 @@ export const postDoorQuoteMock = vi.fn();
 
 export const fetchDoorQuoteMock = vi.fn();
 
+export const fetchDoorQuotesMineMock = vi.fn(async () => ({
+  items: [] as unknown[],
+  canManageOrders: true,
+}));
+
 vi.mock("@/lib/organization-door-quotes/api", () => ({
   probeOrganizationDoorQuotes: () => probeDoorQuotesMock(),
   postOrganizationDoorQuote: (body: unknown) => postDoorQuoteMock(body),
   fetchOrganizationDoorQuote: (id: string) => fetchDoorQuoteMock(id),
+  fetchOrganizationDoorQuotesMine: () => fetchDoorQuotesMineMock(),
 }));

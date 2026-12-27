@@ -35,6 +35,7 @@ export function buildDoorQuoteSaveBody(input: {
   session: DoorWizardSessionPayload;
   grandTotal: number;
   sent: boolean;
+  draft?: boolean;
   clientOverride?: string;
 }): OrganizationDoorQuoteSaveBody {
   const client =
@@ -47,6 +48,7 @@ export function buildDoorQuoteSaveBody(input: {
     meta: doorQuoteOpeningsMeta(input.session.openings.length),
     total: Math.round(input.grandTotal),
     sent: input.sent,
+    ...(input.draft ? { draft: true } : {}),
     state: doorWizardSessionToSaveState(input.session),
   };
 }

@@ -22,6 +22,14 @@ export async function fetchOrganizationDoorQuotes(): Promise<OrganizationDoorQuo
   return res;
 }
 
+export async function fetchOrganizationDoorQuotesMine(): Promise<OrganizationDoorQuotesListResponse> {
+  const res = await remcardFetch<OrganizationDoorQuotesListResponse>(
+    `${ORGANIZATION_DOOR_QUOTES_PATH}?mine=1`,
+  );
+  assertOrganizationDoorQuotesListResponse(res);
+  return res;
+}
+
 export async function fetchOrganizationDoorQuote(
   id: string,
 ): Promise<OrganizationDoorQuoteDetailResponse> {
