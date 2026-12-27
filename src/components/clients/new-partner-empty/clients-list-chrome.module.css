@@ -1,3 +1,13 @@
+.deskFlash {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  background: var(--green-soft, #edf4ee);
+  color: var(--green, #35684b);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
 .visuallyHiddenPageTitle {
   position: absolute;
   width: 1px;

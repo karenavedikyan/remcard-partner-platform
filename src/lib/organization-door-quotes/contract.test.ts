@@ -1,0 +1,24 @@
+// @vitest-environment node
+import { describe, expect, it } from "vitest";
+import { assertOrganizationDoorQuoteSaveResponse } from "@/lib/organization-door-quotes/contract";
+
+describe("organization door quotes contract", () => {
+  it("accepts save response", () => {
+    const res = assertOrganizationDoorQuoteSaveResponse({
+      locked: false,
+      item: {
+        id: "dq-1",
+        client: "Клиент",
+        title: "Двери и проёмы",
+        meta: "2 проёма",
+        total: 12000,
+        status: "quote",
+        orderNo: null,
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      },
+    });
+    expect(res.item.id).toBe("dq-1");
+    expect(res.locked).toBe(false);
+  });
+});

@@ -815,6 +815,138 @@ export function useDoorWizard(
     [openings],
   );
 
+  const buildSessionSnapshot = useCallback((): DoorWizardSessionPayload => {
+    return {
+      v: 1,
+      openings,
+      step,
+      cur,
+      modelId,
+      manual,
+      prices,
+      pricesFor,
+      accessoryPicks,
+      disc,
+      share,
+      obj,
+      variants,
+      vi,
+      calcMode,
+      services: installIncluded
+        ? {
+            addons: svcAddons,
+            customLines: svcCustom,
+            priceOverrides: svcOverrides,
+            priceTouched: [...svcTouchedRef.current],
+            adjMode: svcAdjMode,
+            adjPct: svcAdjPct,
+            adjShowSeparate: svcAdjShowSeparate,
+          }
+        : undefined,
+    };
+  }, [
+    openings,
+    step,
+    cur,
+    modelId,
+    manual,
+    prices,
+    pricesFor,
+    accessoryPicks,
+    disc,
+    share,
+    obj,
+    variants,
+    vi,
+    calcMode,
+    installIncluded,
+    svcAddons,
+    svcCustom,
+    svcOverrides,
+    svcAdjMode,
+    svcAdjPct,
+    svcAdjShowSeparate,
+  ]);
+
+  const applySessionSnapshot = useCallback((payload: DoorWizardSessionPayload) => {
+    if (payload.openings?.length) bumpUidFromOpenings(payload.openings);
+    if (payload.services?.customLines?.length) {
+      customLineUid = Math.max(
+        customLineUid,
+        bumpCustomLineUidFromSaved(payload.services.customLines.map((c) => c.id)),
+      );
+    }
+    accessoryTouchedRef.current = new Set();
+    svcTouchedRef.current = new Set(payload.services?.priceTouched ?? []);
+    accessoryCatalogSigRef.current = '';
+    calcRowSigRef.current = '';
+    skipAccessoryInitOnceRef.current = Boolean(
+      payload.pricesFor &&
+        (payload.prices?.blade != null || Object.keys(payload.accessoryPicks ?? {}).length > 0),
+    );
+    variantLoadMergeRef.current = false;
+    setOpenings(payload.openings.map(normalizeDoorOpening));
+    setCalcMode(payload.calcMode ?? 'doors_only');
+    setStep(payload.step);
+    setCur(payload.cur);
+    setModelId(payload.modelId);
+    setManual({ ...payload.manual });
+    setPrices({ ...payload.prices });
+    setPricesFor(payload.pricesFor ?? null);
+    const picks = { ...(payload.accessoryPicks ?? {}) };
+    accessoryPicksRef.current = picks;
+    setAccessoryPicks(picks);
+    setDisc(payload.disc ?? '');
+    setShare(payload.share ?? true);
+    setObj({ ...payload.obj });
+    setVariants(payload.variants ?? []);
+    setVi(payload.vi ?? 0);
+    setAdding(false);
+    setAccessoryPicker(null);
+    const svc = payload.services;
+    setSvcAddons(svc?.addons ?? defaultServiceAddons());
+    setSvcCustom(svc?.customLines ?? []);
+    setSvcOverrides(svc?.priceOverrides ?? {});
+    setSvcAdjMode(svc?.adjMode ?? 'discount');
+    setSvcAdjPct(svc?.adjPct ?? '');
+    setSvcAdjShowSeparate(svc?.adjShowSeparate ?? true);
+  }, []);
+
+  const resetWizard = useCallback(() => {
+    uid = 0;
+    customLineUid = 0;
+    accessoryTouchedRef.current = new Set();
+    svcTouchedRef.current = new Set();
+    accessoryCatalogSigRef.current = '';
+    calcRowSigRef.current = '';
+    skipAccessoryInitOnceRef.current = false;
+    variantLoadMergeRef.current = false;
+    setOpenings([newOpening(++uid)]);
+    setCalcMode('doors_only');
+    setStep(1);
+    setCur(0);
+    setModelId(null);
+    setManual({ on: false, name: '', maker: '' });
+    setPrices({});
+    setPricesFor(null);
+    setAccessoryPicks({});
+    accessoryPicksRef.current = {};
+    setDisc('');
+    setShare(true);
+    setObj({ client: '', phone: '', address: '' });
+    setVariants([]);
+    setVi(0);
+    setAdding(false);
+    setAccessoryPicker(null);
+    setSvcAddons(defaultServiceAddons());
+    setSvcCustom([]);
+    setSvcOverrides({});
+    setSvcAdjMode('discount');
+    setSvcAdjPct('');
+    setSvcAdjShowSeparate(true);
+    setSubView('calc');
+  }, []);
+
   return {
     openings,
     setOpenings,
@@ -922,6 +1054,9 @@ export function useDoorWizard(
       installIncluded && doorRatesStatus === 'error'
         ? doorRatesErrorMessage ?? 'Не удалось загрузить расценки'
         : null,
+    buildSessionSnapshot,
+    applySessionSnapshot,
+    resetWizard,
   };
 }
 

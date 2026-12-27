@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  * У-3: услуги в расчёте и предложении.
  */
+import "./door-calculator-vitest-mocks";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

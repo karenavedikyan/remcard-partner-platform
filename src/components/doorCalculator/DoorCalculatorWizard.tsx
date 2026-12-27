@@ -7,6 +7,7 @@ import {
   IcCheck,
   IcChevronLeft,
   IcChevronRight,
+  IcClipboardList,
   IcCopy,
   IcDoorOpen,
   IcFileText,
@@ -50,6 +51,8 @@ import {
   type DoorInstallWork,
 } from '@/lib/doorCalculator';
 import { clearDoorWizardSession } from '@/lib/doorCalculator/wizardSession';
+import { DoorQuoteSaveDialog } from './DoorQuoteSaveDialog';
+import { useDoorCalculatorQuotes } from './useDoorCalculatorQuotes';
 import { useDoorWizard } from './useDoorWizard';
 import { WizardBar } from './WizardBar';
 import { DoorServicesCard } from './DoorServicesCard';
@@ -96,6 +99,7 @@ export function DoorCalculatorWizard({
   doorRates: doorRatesProp,
   doorRatesLoad,
   context = 'lk',
+  initialQuoteId = null,
 }: {
   catalog?: DoorCatalogModel[];
   catalogLoad?: DoorCatalogLoadProps;
@@ -104,6 +108,7 @@ export function DoorCalculatorWizard({
   doorRates?: DoorRateItem[];
   doorRatesLoad?: DoorRatesLoadProps;
   context?: 'lk' | 'site';
+  initialQuoteId?: string | null;
 } = {}) {
   const closeHref = context === 'lk' ? '/' : '/calculators';
   const catalog = catalogProp ?? emptyDoorModelSource.listModels();
@@ -118,8 +123,11 @@ export function DoorCalculatorWizard({
     doorRatesStatus: doorRatesLoad?.status,
     doorRatesErrorMessage: doorRatesLoad?.errorMessage,
   });
+  const doorQuotes = useDoorCalculatorQuotes(w, context, initialQuoteId);
   const lkInstall = context === 'lk';
   const showInstallUi = lkInstall && w.installIncluded;
+  const offerBlocked = showInstallUi && (!w.doorRatesReady || w.grandTotal <= 0);
+  const offerReady = w.installOnly ? w.doorRatesReady && w.grandTotal > 0 : !offerBlocked;
   const doorsAndInstallGoods = w.calcMode === 'doors_and_install';
   const stepCatalog = useMemo(
     () => filterDoorCatalogForOpenings(catalog, w.openings),
@@ -897,6 +905,18 @@ export function DoorCalculatorWizard({
     <section className="scr">
       <span className="eyebrow">Шаг 4 из 4 · {STEPS[3]}</span>
       <h1>Расчёт готов</h1>
+      {context === 'lk' && doorQuotes.quoteId ? (
+        <p className="res__new">
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            data-testid="door-new-quote"
+            onClick={doorQuotes.startNewQuote}
+          >
+            Новый расчёт
+          </button>
+        </p>
+      ) : null}
       <p className="lead">
         {w.installOnly
           ? `${w.openings.length} ${plural(w.openings.length, 'проём', 'проёма', 'проёмов')} · замер для установки`
@@ -1350,22 +1370,44 @@ export function DoorCalculatorWizard({
         />
       </WizardBar>
     ) : (
-      <WizardBar>
+      <WizardBar
+        layout={doorQuotes.quotesVisible ? "triple" : "default"}
+        hint={
+          doorQuotes.saveError && !doorQuotes.dialogOpen ? doorQuotes.saveError : undefined
+        }
+        hintRole={doorQuotes.saveError && !doorQuotes.dialogOpen ? "alert" : undefined}
+      >
         <button type="button" className="btn btn--ghost btn--lg bar__back" onClick={backFromResult}>
           <IcChevronLeft className="i" /> <span>Назад</span>
         </button>
+        {doorQuotes.quotesVisible ? (
+          <button
+            type="button"
+            className="btn btn--ghost btn--lg bar__next bar__pair bar__quote"
+            data-testid="door-quote-save"
+            disabled={!offerReady || doorQuotes.saving}
+            onClick={doorQuotes.onQuoteClick}
+          >
+            <IcClipboardList className="i" /> <span>В просчёты</span>
+          </button>
+        ) : null}
         {w.installOnly ? (
-          w.doorRatesReady && w.grandTotal > 0 ? (
+          offerReady ? (
             <Link
               href={w.offerHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn btn--primary btn--lg bar__next"
+              className={`btn btn--primary btn--lg bar__next bar__pdf${doorQuotes.quotesVisible ? " bar__pair" : ""}`}
+              onClick={() => doorQuotes.onOfferPdfClick()}
             >
               <IcFileText className="i" /> <span>Предложение PDF</span>
             </Link>
           ) : (
-            <button type="button" className="btn btn--primary btn--lg bar__next" disabled>
+            <button
+              type="button"
+              className={`btn btn--primary btn--lg bar__next bar__pdf${doorQuotes.quotesVisible ? " bar__pair" : ""}`}
+              disabled
+            >
               <IcFileText className="i" /> <span>Предложение PDF</span>
             </button>
           )
@@ -1374,10 +1416,14 @@ export function DoorCalculatorWizard({
             href={w.offerHref}
             target="_blank"
             rel="noopener noreferrer"
-            className={`btn btn--primary btn--lg bar__next${showInstallUi && (!w.doorRatesReady || w.grandTotal <= 0) ? ' is-disabled' : ''}`}
-            aria-disabled={showInstallUi && (!w.doorRatesReady || w.grandTotal <= 0)}
+            className={`btn btn--primary btn--lg bar__next bar__pdf${doorQuotes.quotesVisible ? " bar__pair" : ""}${offerBlocked ? " is-disabled" : ""}`}
+            aria-disabled={offerBlocked}
             onClick={(e) => {
-              if (showInstallUi && (!w.doorRatesReady || w.grandTotal <= 0)) e.preventDefault();
+              if (offerBlocked) {
+                e.preventDefault();
+                return;
+              }
+              doorQuotes.onOfferPdfClick();
             }}
           >
             <IcFileText className="i" /> <span>Предложение PDF</span>
@@ -1436,12 +1482,30 @@ export function DoorCalculatorWizard({
             </nav>
           )}
           {topBar}
+          {context === 'lk' && doorQuotes.loadError ? (
+            <div
+              className="flash flash--warn"
+              role="alert"
+              data-testid="door-quote-load-error"
+            >
+              <IcInfo className="i" aria-hidden />
+              <span>{doorQuotes.loadError}</span>
+            </div>
+          ) : null}
           <div className={`wz wz--${w.step}${w.accessoryPicker ? ' wz--ak' : ''}`}>
             {wizardStepBody}
           </div>
         </div>
       </div>
       <div id="bar">{bar}</div>
+      <DoorQuoteSaveDialog
+        open={doorQuotes.dialogOpen}
+        total={w.grandTotal}
+        saving={doorQuotes.saving}
+        error={doorQuotes.dialogOpen ? doorQuotes.saveError : null}
+        onClose={() => doorQuotes.setDialogOpen(false)}
+        onSave={doorQuotes.onQuoteDialogSave}
+      />
     </div>
   );
 }

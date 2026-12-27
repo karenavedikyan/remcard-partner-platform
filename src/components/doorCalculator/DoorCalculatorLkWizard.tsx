@@ -1,11 +1,13 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { DoorCalculatorWizard } from "./DoorCalculatorWizard";
 import { usePartnerDoorCatalogModels } from "./usePartnerDoorCatalogModels";
 import { usePartnerDoorAccessories } from "./usePartnerDoorAccessories";
 import { usePartnerDoorRates } from "./usePartnerDoorRates";
 
 export function DoorCalculatorLkWizard() {
+  const initialQuoteId = useSearchParams()?.get("quote")?.trim() || null;
   const catalogLoad = usePartnerDoorCatalogModels();
   const accessoriesLoad = usePartnerDoorAccessories();
   const ratesLoad = usePartnerDoorRates();
@@ -13,6 +15,7 @@ export function DoorCalculatorLkWizard() {
   return (
     <DoorCalculatorWizard
       context="lk"
+      initialQuoteId={initialQuoteId}
       catalog={catalogLoad.models}
       doorRates={ratesLoad.items}
       doorRatesLoad={{

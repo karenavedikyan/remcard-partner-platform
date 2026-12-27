@@ -10,6 +10,7 @@ import {
 } from "@/components/clients/OwnerClientsModeContext";
 import { clientsListPageCopy } from "@/lib/business-clients/copy";
 import { ClientsPageChromeProvider, useClientsPageChrome } from "@/components/clients/new-partner-empty/clientsPageChrome";
+import { ClientsDoorQuoteFlash } from "@/components/clients/ClientsDoorQuoteFlash";
 import styles from "@/components/clients/new-partner-empty/clients-list-chrome.module.css";
 
 export function ClientsListBody() {
@@ -38,6 +39,7 @@ export function ClientsListBody() {
           actionSlotRef={chrome?.setHeadingAction}
         />
       )}
+      <ClientsDoorQuoteFlash />
       <ClientsDirectionWorkspace accessMode={mode} />
     </>
   );

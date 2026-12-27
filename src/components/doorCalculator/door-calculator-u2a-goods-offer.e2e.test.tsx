@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  * У-2а: итог на экране шага «Результат» совпадает с предложением для всех видов дверей.
  */
+import "./door-calculator-vitest-mocks";
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createElement, type ReactNode } from 'react';

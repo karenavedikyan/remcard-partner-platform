@@ -1,3 +1,4 @@
+import "./door-calculator-vitest-mocks";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

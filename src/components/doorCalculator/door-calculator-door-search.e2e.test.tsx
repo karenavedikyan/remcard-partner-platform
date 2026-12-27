@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  * Playwright: Д-10 — поиск и фильтры на шаге «Модель» @ 390 / 1386, light/dark.
  */
+import "./door-calculator-vitest-mocks";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";

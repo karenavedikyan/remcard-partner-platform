@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  * Playwright: приёмка Д-12 / Д-7 — подбор комплектующих @ 390 / 1386, light/dark.
  */
+import "./door-calculator-vitest-mocks";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
