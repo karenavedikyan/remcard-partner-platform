@@ -15,6 +15,7 @@ import { newOpening } from "@/lib/doorCalculator/calc";
 import { buildOfferPayload } from "@/lib/doorCalculator/offer";
 import {
   clearDoorWizardSession,
+  readDoorWizardSession,
   writeDoorWizardSession,
 } from "@/lib/doorCalculator/wizardSession";
 import { DoorCalculatorWizard } from "./DoorCalculatorWizard";
@@ -259,6 +260,115 @@ describe("door calculator D-7 accessories picker (Playwright)", () => {
   it("vitest: полоса «Не подобрано» без автоподстановки", async () => {
     await mountStep4Html({ withDefaults: false });
     expect(screen.getByTestId("acc-miss")).toBeTruthy();
+  });
+
+  it("vitest: весь каталог — позиция другого вида, сессия и PDF", async () => {
+    const user = userEvent.setup();
+    await mountStep4Html({ withDefaults: false });
+    const nalRow = document.querySelector('[data-rk="nal"]') as HTMLElement;
+    await user.click(within(nalRow).getByTestId("acc-open"));
+    await user.click(screen.getByTestId("acc-all"));
+    const handleItem = screen
+      .getAllByTestId("acc-item")
+      .find((el) => el.textContent?.includes("FLAT"));
+    expect(handleItem).toBeTruthy();
+    expect(handleItem!.textContent).toMatch(/Ручка/);
+    await user.click(handleItem!);
+    await waitFor(() => expect(screen.queryByTestId("acc-picker")).toBeNull());
+    const nalAfter = document.querySelector('[data-rk="nal"]') as HTMLElement;
+    expect(
+      (within(nalAfter).getByLabelText(/Цена за штуку: Наличник/) as HTMLInputElement).value,
+    ).toBe("1610");
+    expect(within(nalAfter).getByText(/FLAT/)).toBeTruthy();
+
+    const saved = readDoorWizardSession();
+    expect(saved?.accessoryPicks?.nal).toMatch(/FLAT/);
+    expect(saved?.prices?.nal).toBe(1610);
+
+    cleanup();
+    clearDoorWizardSession();
+    expect(saved).toBeTruthy();
+    writeDoorWizardSession(saved!);
+    render(
+      <DoorCalculatorWizard
+        context="lk"
+        catalog={[model]}
+        catalogLoad={{ status: "ready" }}
+        accessories={accessories}
+        accessoriesLoad={{ status: "ready" }}
+      />,
+    );
+    await waitFor(() => {
+      expect(screen.getByDisplayValue("1610")).toBeTruthy();
+    });
+
+    const offer = buildOfferPayload(
+      [{ ...newOpening(1), w: "900", h: "2050", depth: "120" }],
+      model,
+      { blade: 10_000, nal: 1610 },
+      "",
+      true,
+      { client: "", phone: "", address: "" },
+      { nal: saved!.accessoryPicks!.nal! },
+    );
+    expect(offer.rows.some((r) => r[0].includes("FLAT") && r[2] === 1610)).toBe(true);
+  });
+
+  async function mountStep4Accessories(
+    acc: DoorAccessoryCatalogItem[],
+    catalogModel: DoorCatalogModel = model,
+  ) {
+    cleanup();
+    clearDoorWizardSession();
+    writeDoorWizardSession({
+      v: 1,
+      openings: [{ ...newOpening(1), w: "900", h: "2050", depth: "120" }],
+      step: 4,
+      cur: 0,
+      modelId: catalogModel.id,
+      manual: { on: false, name: "", maker: "" },
+      prices: { blade: 10_000 },
+      pricesFor: catalogModel.id,
+      accessoryPicks: {},
+      disc: "",
+      share: true,
+      obj: { client: "", phone: "", address: "" },
+      variants: [],
+      vi: 0,
+    });
+    render(
+      <DoorCalculatorWizard
+        context="lk"
+        catalog={[catalogModel]}
+        catalogLoad={{ status: "ready" }}
+        accessories={acc}
+        accessoriesLoad={{ status: "ready" }}
+      />,
+    );
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeTruthy();
+    });
+  }
+
+  it("vitest: строка без своего вида открывает весь каталог без переключателя", async () => {
+    const user = userEvent.setup();
+    const noBox = accessories.filter((a) => a.kind !== "box");
+    await mountStep4Accessories(noBox);
+    const miss = screen.queryByTestId("acc-miss");
+    expect(miss?.textContent?.toLowerCase() ?? "").not.toMatch(/короб/);
+    const boxRow = document.querySelector('[data-rk="box"]') as HTMLElement;
+    expect(within(boxRow).getByText("Не подобрано")).toBeTruthy();
+    await user.click(within(boxRow).getByTestId("acc-open"));
+    expect(screen.queryByTestId("acc-own")).toBeNull();
+    expect(screen.getAllByTestId("acc-item").length).toBeGreaterThan(0);
+  });
+
+  it("vitest: без цвета двери нет группы «Похожи по цвету»", async () => {
+    const user = userEvent.setup();
+    const noColorModel: DoorCatalogModel = { ...model, colors: [], color: undefined };
+    await mountStep4Accessories(accessories, noColorModel);
+    await user.click(screen.getAllByTestId("acc-open")[0]!);
+    expect(screen.queryByText(/Похожи по цвету/)).toBeNull();
   });
 
   it("vitest: замена наличника и совпадение итога с PDF", async () => {

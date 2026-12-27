@@ -1,3 +1,4 @@
+import { PRICE_LABELS } from './constants';
 import { bladeHeightMmForOpenings } from './install';
 import type {
   CalcRow,
@@ -225,6 +226,11 @@ export function accessoryKindHasCatalog(
   return items.some((x) => x.kind === kind);
 }
 
+export function accessoryKindLabel(kind: DoorAccessoryKind): string {
+  const row = PRICE_LABELS.find(([k]) => k === kind);
+  return row ? row[1] : kind;
+}
+
 /** Подходит ли позиция по цвету и покрытию двери (как в прототипе accFits). */
 export function accessoryPickerFitsDoorLook(
   model: DoorCatalogModel | null,
@@ -232,27 +238,31 @@ export function accessoryPickerFitsDoorLook(
 ): boolean {
   if (!model || model.manual) return false;
   const color = doorColorName(model);
+  if (!color) return false;
   const coat = doorCoatingName(model);
   const n = normalizeMatchText(item.name);
+  const itemColor = catalogColor(item);
   const colorOk =
-    !color ||
     n.includes(normalizeMatchText(color)) ||
-    (catalogColor(item) ? colorsMatch(color, catalogColor(item)) : false);
-  const coatOk =
-    !coat ||
-    n.includes(normalizeMatchText(coat)) ||
-    (catalogCoating(item) ? coatingsMatch(coat, catalogCoating(item)) : false);
-  return colorOk && coatOk;
+    (itemColor ? colorsMatch(color, itemColor) : false);
+  if (!colorOk) return false;
+  const itemCoat = catalogCoating(item);
+  if (coat && (itemCoat || n.includes(normalizeMatchText(coat)))) {
+    if (itemCoat) return coatingsMatch(coat, itemCoat);
+    return n.includes(normalizeMatchText(coat));
+  }
+  return true;
 }
 
 export function accessoryPickerSearchMatch(
   query: string,
   item: DoorAccessoryCatalogItem,
-  kindLabel: string,
+  kindLabel?: string,
 ): boolean {
   const words = normalizeMatchText(query).split(/\s+/).filter(Boolean);
   if (!words.length) return true;
-  const hay = normalizeMatchText(`${item.name} ${kindLabel}`);
+  const label = kindLabel ?? accessoryKindLabel(item.kind);
+  const hay = normalizeMatchText(`${item.name} ${label}`);
   return words.every((w) => hay.includes(w));
 }
 

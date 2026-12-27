@@ -172,6 +172,7 @@ export function useDoorWizard(
   } | null>(null);
   const [accessoryPickFlashKey, setAccessoryPickFlashKey] = useState<string | null>(null);
   const [accessoryPickFocusPk, setAccessoryPickFocusPk] = useState<PriceKey | null>(null);
+  const [accessoryScrollSpecTop, setAccessoryScrollSpecTop] = useState(false);
 
   const curModel = useMemo((): DoorCatalogModel | null => {
     if (manual.on) {
@@ -558,7 +559,6 @@ export function useDoorWizard(
     (rowKey: string, seq?: AccessoryPickerSeq | null) => {
       const row = calcResult.rows.find((r) => r.k === rowKey);
       if (!row || row.pk === 'blade' || row.pk === 'coupe' || !catalogHasAccessories) return;
-      if (!accessoryKindHasCatalog(row.pk as DoorAccessoryKind, accessories)) return;
       const own = itemsForPriceKey(row.pk as PriceKey, accessories, curModel);
       setAccessoryPicker({
         rowKey,
@@ -587,7 +587,6 @@ export function useDoorWizard(
       const ak = accessoryPickerRef.current;
       if (!ak) return;
       const row = calcResult.rows.find((r) => r.k === ak.rowKey);
-      if (row) setAccessoryPickFlashKey(row.k);
       if (ak.seq) {
         const picked = done ? ak.seq.picked + 1 : ak.seq.picked;
         const nextI = ak.seq.i + 1;
@@ -611,6 +610,9 @@ export function useDoorWizard(
             text: `Подобрано: ${picked} из ${ak.seq.keys.length}`,
           });
         }
+        setAccessoryScrollSpecTop(true);
+      } else if (row && done) {
+        setAccessoryPickFlashKey(row.k);
       }
       setAccessoryPicker(null);
     },
@@ -647,7 +649,7 @@ export function useDoorWizard(
       delete next[pk];
       return next;
     });
-    setAccessoryPickFlashKey(row.k);
+    if (!ak.seq) setAccessoryPickFlashKey(row.k);
     setAccessoryPickFocusPk(row.pk);
     setAccessoryPicker(null);
   }, [calcResult.rows]);
@@ -668,6 +670,10 @@ export function useDoorWizard(
 
   const clearAccessoryPickFlash = useCallback(() => {
     setAccessoryPickFlashKey(null);
+  }, []);
+
+  const clearAccessoryScrollSpecTop = useCallback(() => {
+    setAccessoryScrollSpecTop(false);
   }, []);
 
   const resetCompareVariants = useCallback(() => {
@@ -862,6 +868,8 @@ export function useDoorWizard(
     clearAccessoryPickFlash,
     accessoryPickFocusPk,
     setAccessoryPickFocusPk,
+    accessoryScrollSpecTop,
+    clearAccessoryScrollSpecTop,
     calcTotals,
     compareRows,
     offerHref,

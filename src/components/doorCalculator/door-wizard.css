@@ -500,5 +500,6 @@
 .door-wizard .tg:hover{border-color:var(--ink)}
 .door-wizard .tg.is-on{border-color:var(--ink);background:var(--ink);color:var(--on-ink)}
 .door-wizard .pk__none{margin-top:10px}
-.door-wizard .acc-skip-top{display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;padding:6px 0;border:0;background:none;color:var(--primary);font-weight:700;cursor:pointer}
+.door-wizard .wtop .backbtn{display:inline-flex;align-items:center;gap:6px;padding:6px 8px;border:0;background:none;color:var(--primary);font-weight:700;font-size:.8125rem;cursor:pointer;flex:none}
+.door-wizard .wtop .backbtn .i{width:16px;height:16px}
 @media(max-width:560px){.door-wizard .miss{flex-wrap:wrap}.door-wizard .miss__t{flex:1 1 0}.door-wizard .miss .btn{width:100%}.door-wizard .acc{padding:10px 12px}}

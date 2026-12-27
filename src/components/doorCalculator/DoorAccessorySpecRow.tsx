@@ -3,7 +3,6 @@
 import { itemsForPriceKey, priceOfRow, PRICE_LABELS } from '@/lib/doorCalculator';
 import type { CalcRow, DoorCatalogModel, DoorPrices, PriceKey } from '@/lib/doorCalculator';
 import type { DoorAccessoryCatalogItem } from '@/lib/doorCalculator/door-accessories';
-import { accessoryKindHasCatalog } from '@/lib/doorCalculator/door-accessories';
 
 const KIND_LABEL: Record<PriceKey | 'blade', string> = Object.fromEntries(PRICE_LABELS) as Record<
   PriceKey | 'blade',
@@ -28,9 +27,8 @@ export function AccessoryCatalogPickLine({
   if (pk === 'blade') return null;
 
   const hasAnyCatalog = catalogItems.length > 0;
-  const hasKind = hasAnyCatalog && accessoryKindHasCatalog(pk as DoorAccessoryCatalogItem['kind'], catalogItems);
 
-  if (!hasKind) {
+  if (!hasAnyCatalog) {
     return (
       <div className="srow__pick srow__pick--hint">Нет в каталоге, впишите цену</div>
     );

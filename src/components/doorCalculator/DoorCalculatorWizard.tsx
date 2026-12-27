@@ -178,6 +178,19 @@ export function DoorCalculatorWizard({
     return () => window.clearTimeout(t);
   }, [w.accessoryPickNote, w.consumeAccessoryPickNote]);
 
+  useEffect(() => {
+    if (!w.accessoryScrollSpecTop || w.accessoryPicker) return;
+    const el = document.getElementById('specTop');
+    if (el) {
+      try {
+        el.scrollIntoView({ block: 'start' });
+      } catch {
+        /* jsdom */
+      }
+    }
+    w.clearAccessoryScrollSpecTop();
+  }, [w.accessoryScrollSpecTop, w.accessoryPicker, w.clearAccessoryScrollSpecTop]);
+
   useLayoutEffect(() => {
     const fit = () => {
       const compact =
@@ -286,6 +299,16 @@ export function DoorCalculatorWizard({
           />
         ))}
       </div>
+      {w.accessoryPicker?.seq ? (
+        <button
+          type="button"
+          className="backbtn"
+          data-testid="acc-skip-top"
+          onClick={w.skipAccessoryPicker}
+        >
+          <span>Пропустить</span> <IcChevronRight className="i" />
+        </button>
+      ) : null}
       <Link
         href={closeHref}
         className="iconbtn"
@@ -994,6 +1017,8 @@ export function DoorCalculatorWizard({
   );
 
   const nextDisabledStep3 = !modelOk;
+  const pickerStepLabel =
+    w.step === 2 && showInstallUi ? step2Label : STEPS[w.step - 1] ?? STEPS[3];
   const accessoryPickerScreen =
     w.accessoryPicker && pickerRow && pickerKindLabel ? (
       <DoorAccessoryPicker
@@ -1015,6 +1040,8 @@ export function DoorCalculatorWizard({
         onSelect={w.selectAccessoryFromPicker}
         onManual={w.manualAccessoryFromPicker}
         seq={w.accessoryPicker.seq}
+        wizardStep={w.step}
+        wizardStepLabel={pickerStepLabel}
       />
     ) : null;
 
@@ -1195,16 +1222,6 @@ export function DoorCalculatorWizard({
             </nav>
           )}
           {topBar}
-          {w.accessoryPicker?.seq ? (
-            <button
-              type="button"
-              className="backbtn acc-skip-top"
-              data-testid="acc-skip-top"
-              onClick={w.skipAccessoryPicker}
-            >
-              <span>Пропустить</span> <IcChevronRight className="i" />
-            </button>
-          ) : null}
           <div className={`wz wz--${w.step}${w.accessoryPicker ? ' wz--ak' : ''}`}>
             {wizardStepBody}
           </div>

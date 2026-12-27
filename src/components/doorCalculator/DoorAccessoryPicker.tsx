@@ -5,6 +5,7 @@ import { DoorCatalogSearchField } from '@/components/doorCalculator/DoorCatalogS
 import { IcCheck, IcChevronRight, IcImage } from '@/components/doorCalculator/DoorWizardIcons';
 import {
   accessoryCatalogItemKey,
+  accessoryKindLabel,
   accessoryPickerFitsDoorLook,
   accessoryPickerSearchMatch,
   itemsForPriceKey,
@@ -41,6 +42,8 @@ type PickerProps = {
   onSelect: (item: DoorAccessoryCatalogItem) => void;
   onManual?: () => void;
   seq: AccessoryPickerSeq | null;
+  wizardStep: number;
+  wizardStepLabel: string;
 };
 
 export function DoorAccessoryPicker({
@@ -58,25 +61,25 @@ export function DoorAccessoryPicker({
   onSelect,
   onManual,
   seq,
+  wizardStep,
+  wizardStepLabel,
 }: PickerProps) {
   const pk = row.pk as PriceKey;
   const ownBase = useMemo(
     () => itemsForPriceKey(pk, items, model),
     [pk, items, model],
   );
-  const allBase = useMemo(() => allItems.filter((x) => x.kind === pk), [allItems, pk]);
+  const doorHasColor = Boolean(model && !model.manual && (model.colors?.find((c) => c.trim()) || model.color?.trim()));
 
   const { fit, rest, ownCount, allCount, ownTotal } = useMemo(() => {
     const ownFiltered = ownBase.filter((x) =>
       accessoryPickerSearchMatch(query, x, kindLabel),
     );
-    const allFiltered = allBase.filter((x) =>
-      accessoryPickerSearchMatch(query, x, kindLabel),
-    );
+    const allFiltered = allItems.filter((x) => accessoryPickerSearchMatch(query, x));
     const source = allCatalog ? allFiltered : ownFiltered;
     const mapped = source.map((x) => ({
       x,
-      fit: accessoryPickerFitsDoorLook(model, x),
+      fit: doorHasColor ? accessoryPickerFitsDoorLook(model, x) : false,
       on: Boolean(pickName && x.name === pickName),
     }));
     return {
@@ -86,17 +89,19 @@ export function DoorAccessoryPicker({
       allCount: allFiltered.length,
       ownTotal: ownBase.length,
     };
-  }, [ownBase, allBase, query, kindLabel, allCatalog, model, pickName]);
+  }, [ownBase, allItems, query, kindLabel, allCatalog, model, pickName, doorHasColor]);
 
   const total = fit.length + rest.length;
+  const stepPrefix = `Шаг ${wizardStep} из 4 · ${wizardStepLabel}`;
   const eyebrow = seq
-    ? ` · подбор ${seq.i + 1} из ${seq.keys.length}`
-    : ' · позиция из каталога';
+    ? `${stepPrefix} · подбор ${seq.i + 1} из ${seq.keys.length}`
+    : `${stepPrefix} · позиция из каталога`;
 
   const itemBtn = (entry: { x: DoorAccessoryCatalogItem; fit: boolean; on: boolean }) => {
     const { x, on } = entry;
+    const itemKindLabel = accessoryKindLabel(x.kind);
     const sub = [
-      allCatalog || on ? kindLabel : '',
+      allCatalog || on ? itemKindLabel : '',
       on ? 'сейчас в расчёте' : '',
     ]
       .filter(Boolean)
@@ -182,17 +187,18 @@ export function DoorAccessoryPicker({
     </p>
   );
 
-  const list = fit.length
-    ? (
-        <>
-          {group(`Похожи по цвету · ${fit.length}`, fit)}
-          {group(`Остальные · ${rest.length}`, rest)}
-        </>
-      )
-    : group(
-        `${total} ${plural(total, 'позиция', 'позиции', 'позиций')}`,
-        rest,
-      );
+  const list =
+    fit.length > 0
+      ? (
+          <>
+            {group(`Похожи по цвету · ${fit.length}`, fit)}
+            {group(`Остальные · ${rest.length}`, rest)}
+          </>
+        )
+      : group(
+          `${total} ${plural(total, 'позиция', 'позиции', 'позиций')}`,
+          rest,
+        );
 
   return (
     <section className="scr pk ak" data-testid="acc-picker">
