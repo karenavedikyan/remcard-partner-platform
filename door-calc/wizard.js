@@ -25,7 +25,7 @@
   var RANK = ["blade", "entry", "box", "d", "planka", "slide", "nal", "hinge", "handle", "lock", "zav", "sill"];
   function calc() {
     var rows = {}, order = [], per = [], sizes = [100, 150, 200], groups = {};
-    function add(r, q, g, det) { if (!rows[r.k]) { rows[r.k] = { k: r.k, g: g, t: r.t, s: r.s || "", name: r.pos || r.t + (r.s ? ", " + r.s : ""), cat: r.cat == null ? null : r.cat, det: det || r.det || "", pos: r.pos || "", list: r.list || null, q: 0 }; order.push(r.k); } rows[r.k].q += q; }
+    function add(r, q, g, det) { if (!rows[r.k]) { rows[r.k] = { k: r.k, g: g, code: r.code || "", look: r.look || null, t: r.t, s: r.s || "", name: r.pos || r.t + (r.s ? ", " + r.s : ""), cat: r.cat == null ? null : r.cat, det: det || r.det || "", pos: r.pos || "", list: r.list || null, q: 0 }; order.push(r.k); } rows[r.k].q += q; }
     S.ops.forEach(function (o, i) {
       var inter = o.type === "inter", info = { i: i, o: o, lines: [], tg: DC.trimKey(o) }, dl = DC.doorLine(o); per.push(info);
       if (o.type === "arch") info.lines.push("Без двери: облагораживание");
@@ -361,6 +361,8 @@
   /* Сверху рядом с «Назад» та же кнопка «Далее», что и внизу: одно действие data-act="next", доступность повторяет нижнюю кнопку. */
   function top(bar) {
     var nx = /data-act="next"( disabled)?/.exec(bar || ""), nextTop = nx ? '<button class="backbtn nextbtn" data-act="next" data-testid="wz-next-top"' + (nx[1] ? " disabled" : "") + '><span>Далее</span>' + ic("right") + '</button>' : "";
+    /* В подборе комплектующих на этом месте «Пропустить»: то же действие, что у нижней кнопки. */
+    if (/data-act="akskip"/.test(bar || "")) nextTop = '<button class="backbtn" data-act="akskip" data-testid="acc-skip-top"><span>Пропустить</span>' + ic("right") + '</button>';
     var sn = stepNo(), seg = STEPS.slice(0, stepN()).map(function (n, i) { return '<i class="' + (i + 1 < sn ? "done" : i + 1 === sn ? "on" : "") + '"></i>'; }).join("");
     var exit = CTX === "site" ? "../client/index.html#/calc/materials" : WHO === "inst" || SVC ? backHref() : "../partner/index.html?role=company&dataset=demo";
     var backBtn = S.step === 1 ? HUBM ? "" : '<a class="backbtn" href="' + exit + '" data-testid="wz-exit">' + ic("left") + '<span>' + exitLabel() + '</span></a>' : '<button class="backbtn" data-act="back" data-testid="wz-back">' + ic("left") + '<span>Назад</span></button>';
@@ -422,11 +424,72 @@
       (t.none ? '<div class="sumc__warn">Цена не задана: ' + t.none + ' поз. Сумма посчитана без них.</div>' : "");
   }
   function sumCell(r) { var p = priceOf(r); return p == null ? '<span class="pill pill--warn">нет цены</span>' : rub(p * r.q); }
-  /* Позиция каталога в строке спецификации: видно, что подставлено, и можно заменить. */
+  /* Позиция каталога в строке спецификации: видно, что подставлено. «Заменить» и «Найти в каталоге» открывают поиск по каталогу (экран поверх расчёта). */
   function pickHtml(r) {
-    if (!r.list || !r.list.length) return r.list && ["box", "d150", "d200"].indexOf(r.k.split("|")[0]) >= 0 ? '<em class="srow__no">Нет в каталоге, впишите цену</em>' : "";
-    return '<div class="srow__pick"><span>' + esc(r.pos || "Позиция не выбрана") + '</span><label>' + (r.pos ? "Заменить" : "Выбрать") + '<select data-pick="' + esc(r.k) + '" aria-label="Позиция каталога: ' + esc(r.t) + '">' + (r.pos ? "" : '<option value="" selected></option>') +
-      r.list.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (x[0] === r.pos ? " selected" : "") + '>' + rub(x[1]) + ' · ' + esc(x[0]) + '</option>'; }).join("") + '</select></label></div>';
+    if (!r.code) return "";
+    return '<div class="srow__pick' + (r.pos ? "" : " is-none") + '"><span>' + (r.pos ? esc(r.pos) : "Не подобрано") + '</span><button data-act="akopen" data-v="' + esc(r.k) + '" data-testid="acc-open">' + (r.pos ? "Заменить" : "Найти в каталоге") + '</button></div>';
+  }
+  /* ---------- поиск позиции каталога для строки расчёта ---------- */
+  /* AK — открытый поиск: k — строка расчёта, q — запрос, all — искать во всём каталоге, seq — подбор всех неподобранных подряд. */
+  var AK = null, akNote = null, akNew = "";
+  function akRow(k) { return calc().rows.filter(function (r) { return r.k === k; })[0] || null; }
+  /* Не подобрано: позиции нет и цена не вписана. */
+  function akMiss(res) { return res.rows.filter(function (r) { return r.code && !r.pos && priceOf(r) == null; }); }
+  function akLow(v) { return String(v).toLowerCase().replace(/ё/g, "е"); }
+  function akOpen(k, seq) { var r = akRow(k); if (!r) return false; AK = { k: k, q: "", all: !DC.accList(r.code, false).length, seq: seq || null }; return true; }
+  function akItems(r) {
+    var words = akLow(AK.q).split(/\s+/).filter(Boolean);
+    var hit = function (x) { var n = akLow(x.n + " " + x.kind); return words.every(function (w) { return n.indexOf(w) >= 0; }); };
+    var own = DC.accList(r.code, false).filter(hit), all = DC.accList(r.code, true).filter(hit);
+    var list = (AK.all ? all : own).map(function (x) { return { x: x, fit: DC.accFits(r.look, x.n), on: x.n === r.pos }; });
+    return { fit: list.filter(function (i) { return i.fit; }), rest: list.filter(function (i) { return !i.fit; }), own: own.length, all: all.length, total: DC.accList(r.code, false).length };
+  }
+  function akBodyHtml(r) {
+    var d = akItems(r), n = d.fit.length + d.rest.length;
+    var item = function (i) { return '<button class="acc' + (i.on ? " is-on" : "") + '" data-act="akset" data-v="' + i.x.id + '" data-testid="acc-item"><span class="acc__t"><b>' + esc(i.x.n) + '</b>' + (AK.all || i.on ? '<small>' + [AK.all ? esc(i.x.kind) : "", i.on ? "сейчас в расчёте" : ""].filter(Boolean).join(" · ") + '</small>' : "") + '</span><span class="acc__p">' + rub(i.x.p) + '</span>' + (i.on ? ic("check") : "") + '</button>'; };
+    var grp = function (title, l) { return l.length ? '<div class="pk__n">' + title + '</div><div class="ak__list">' + l.map(item).join("") + '</div>' : ""; };
+    var scope = d.total ? '<div class="ak__scope" role="group" aria-label="Где искать"><button class="tg' + (AK.all ? "" : " is-on") + '" data-act="akscope" data-v="own" aria-pressed="' + !AK.all + '" data-testid="acc-own">' + esc(r.t) + ' · ' + d.own + '</button><button class="tg' + (AK.all ? " is-on" : "") + '" data-act="akscope" data-v="all" aria-pressed="' + AK.all + '" data-testid="acc-all">Весь каталог · ' + d.all + '</button></div>' : "";
+    var none = n ? "" : '<p class="note pk__none" data-testid="acc-none">' + (AK.all ? "В каталоге по этому запросу ничего нет. Измените запрос." : "Среди позиций «" + esc(r.t) + "» ничего не нашлось." + (d.all ? ' <button class="ak__lnk" data-act="akscope" data-v="all">Искать во всём каталоге · ' + d.all + '</button>' : "")) + '</p>';
+    var list = d.fit.length ? grp("Похожи по цвету · " + d.fit.length, d.fit) + grp("Остальные · " + d.rest.length, d.rest) : grp(n + " " + plural(n, "позиция", "позиции", "позиций"), d.rest);
+    var own = AK.seq ? "" : '<button class="acc acc--own" data-act="akmanual" data-testid="acc-manual"><span class="acc__t"><b>Нет в каталоге</b><small>Цену впишете в расчёте</small></span>' + ic("right") + '</button>';
+    return scope + none + list + own;
+  }
+  function akHtml() {
+    var r = AK ? akRow(AK.k) : null; if (!r) { AK = null; return null; }
+    var seq = AK.seq, tag = seq ? " · подбор " + (seq.i + 1) + " из " + seq.keys.length : " · позиция из каталога";
+    return { html: '<section class="scr pk ak" data-testid="acc-picker">' + eyebrow(tag) + '<h1>' + esc(r.t) + '</h1><p class="lead">' + esc((r.s ? r.s + " · " : "") + r.q + " шт") + '</p>' +
+      '<div class="pk__bar"><label class="pk__q">' + ic("search") + '<input type="search" data-akq value="' + esc(AK.q) + '" placeholder="Название, цвет или размер" aria-label="Поиск по каталогу" autocomplete="off" data-testid="acc-search"></label></div><div id="akBody">' + akBodyHtml(r) + '</div></section>',
+      bar: seq ? barHtml('<button class="btn btn--ghost btn--lg bar__next" data-act="akskip" data-testid="acc-skip"><span>Пропустить</span>' + ic("right") + '</button>') : "" };
+  }
+  function akSync() { var r = AK ? akRow(AK.k) : null, b = $("#akBody"); if (r && b) b.innerHTML = akBodyHtml(r); }
+  /* Подбор подряд: следующая неподобранная позиция; после последней — назад в расчёт с итогом подбора. */
+  function akStep(done) {
+    var seq = AK.seq, k = AK.k;
+    if (seq) {
+      if (done) seq.n++;
+      if (seq.i + 1 < seq.keys.length) { seq.i++; if (akOpen(seq.keys[seq.i], seq)) { render(false); return; } }
+      akNote = seq.n ? { ok: true, text: "Подобрано: " + seq.n + " из " + seq.keys.length } : null; akNew = "#specTop";
+    } else if (done) akNew = k;
+    AK = null; tab4 = "goods"; render(false);
+  }
+  function akStart() { var ms = akMiss(calc()).map(function (r) { return r.k; }); if (!ms.length) return false; return akOpen(ms[0], { keys: ms, i: 0, n: 0 }); }
+  function akClick(a, v) {
+    if (a === "akopen") { if (akOpen(v)) render(false); return true; }
+    if (a === "akseq") { if (akStart()) render(false); return true; }
+    if (!AK) return false;
+    if (a === "akscope") { AK.all = v === "all"; akSync(); return true; }
+    if (a === "akset") { var x = DC.accById(+v); if (!x) return true; (S.pick || (S.pick = {}))[AK.k] = x.n; delete S.prices[AK.k]; akStep(true); return true; }
+    if (a === "akmanual") { var mk = AK.k; (S.pick || (S.pick = {}))[mk] = ""; delete S.prices[mk]; AK = null; tab4 = "goods"; render(false); akFocus(mk); return true; }
+    if (a === "akskip") { akStep(false); return true; }
+    return false;
+  }
+  function akRowEl(k, sel) { var out = null; document.querySelectorAll(sel).forEach(function (el) { if (el.getAttribute(sel === ".srow" ? "data-rk" : "data-pr") === k) out = el; }); return out; }
+  function akFocus(k) { var i = akRowEl(k, "[data-pr]"); if (i) { i.scrollIntoView({ block: "center" }); i.focus({ preventScroll: true }); } }
+  /* Строка «Не подобрано» над спецификацией: сколько позиций осталось и одна кнопка, которая ведёт по ним подряд. */
+  function missHtml(res) {
+    var ms = akMiss(res), names = []; ms.forEach(function (r) { var t = r.t.toLowerCase(); if (names.indexOf(t) < 0) names.push(t); });
+    var note = akNote ? '<div class="flash' + (akNote.ok ? "" : " flash--warn") + '" data-testid="acc-flash">' + ic("check") + '<span>' + esc(akNote.text) + '</span></div>' : ""; akNote = null;
+    return note + (ms.length ? '<div class="miss" data-testid="acc-miss">' + ic("info") + '<span class="miss__t"><b>Не подобрано: ' + ms.length + ' ' + plural(ms.length, "позиция", "позиции", "позиций") + '</b><small>' + esc(names.join(", ")) + '</small></span><button class="btn btn--primary btn--sm" data-act="akseq" data-testid="acc-seq">Подобрать</button></div>' : "");
   }
   function specHtml(res) {
     return res.rows.map(function (r) {
@@ -476,7 +539,7 @@
     var side = '<aside class="res__side"><div class="sumc"><span class="eyebrow">Итого</span><div id="tot">' + totHtml(res) + '</div>' + (g ? '<label class="sumc__disc"><span>' + (sv ? "Скидка на товары, %" : "Скидка, %") + '</span><span class="unit"><input data-disc type="number" inputmode="decimal" min="0" max="100" value="' + esc(S.disc) + '" placeholder="0"><i>%</i></span></label>' : "") + '</div>' +
       '<div class="res__edit"><button class="btn btn--ghost btn--sm' + (g ? "" : " res__add") + '" data-act="goto" data-v="2">' + ic("pencil") + (sv ? ' Изменить замер' : ' Изменить проёмы') + '</button>' + (g ? '<button class="btn btn--ghost btn--sm" data-act="goto" data-v="3">' + ic("door") +  ' Изменить двери</button>' + (many ? "" : '<button class="btn btn--ghost btn--sm res__add" data-act="addvar">' + ic("plus") +  ' Добавить вариант для сравнения</button>') : "") + '</div>' +
       (HUBM && sv ? '<button class="btn btn--ghost res__docs" data-act="docs" data-testid="docs-side">' + ic("file") + '<span>Документы</span></button>' : "") + '</aside>';
-    var spec = g ? '<div class="card"><div class="card__h"><h2>' + (sv ? "Товары" : "Спецификация") + '</h2><small>Количество по заказу, округлено вверх</small></div><div class="shead"><span>Позиция</span><span>Цена за шт.</span><span>Сумма</span></div><div id="spec">' + specHtml(res) + '</div>' +
+    var spec = g ? '<div class="card"><div class="card__h"><h2>' + (sv ? "Товары" : "Спецификация") + '</h2><small>Количество по заказу, округлено вверх</small></div><div id="specTop">' + missHtml(res) + '</div><div class="shead"><span>Позиция</span><span>Цена за шт.</span><span>Сумма</span></div><div id="spec">' + specHtml(res) + '</div>' +
       '<label class="chk"><input type="checkbox" data-share' + (S.share ? " checked" : "") + '><span>Делить добор между проёмами</span></label></div>' : "";
     var svc = sv ? '<div id="gapsBox">' + SV.gapsHtml() + '</div>' + SV.cardHtml(WHO === "inst" ? INST_L + "&open=routes&rt_view=rates" : SVC ? SVC_L + "&open=install&in_view=rates" : "../partner/index.html?role=company&dataset=demo") + SV.execHtml() : "";
     var docs = '<button class="btn btn--ghost btn--lg bar__docs" data-act="docs" data-testid="docs">' + ic("file") + '<span>Документы</span></button>';
@@ -508,13 +571,20 @@
   var lastKey = "";
   function render(keep) {
     if (S.step !== 3) S.pk = null;
+    if (S.step !== 4 || !goodsOn()) AK = null;
     if (S.step === 4) { S.adding = false; save(); }
-    var v = S.step === 1 ? s1() : S.step === 2 ? s2() : S.step === 3 ? s3() : s4(), key = S.step + ":" + (S.step === 2 ? S.cur : S.step === 3 ? DC.key() : 0), y = keep && key === lastKey ? window.scrollY : 0;
-    $("#view").innerHTML = top(v.bar) + '<div class="wz wz--' + S.step + (S.step === 3 && S.pk ? " wz--pk" : "") + (key !== lastKey ? " enter" : "") + '">' + v.html + '</div>'; $("#bar").innerHTML = v.bar; lastKey = key;
-    document.body.setAttribute("data-step", S.step + (S.step === 3 && S.pk ? "pk" : ""));
+    /* Поиск позиции каталога открывается поверх расчёта: тот же шаг, отдельный экран. */
+    var av = S.step === 4 && AK ? akHtml() : null;
+    var v = S.step === 1 ? s1() : S.step === 2 ? s2() : S.step === 3 ? s3() : av || s4(), key = S.step + ":" + (S.step === 2 ? S.cur : S.step === 3 ? DC.key() : av ? "ak:" + AK.k : 0), y = keep && key === lastKey ? window.scrollY : 0;
+    $("#view").innerHTML = top(v.bar) + '<div class="wz wz--' + S.step + (S.step === 3 && S.pk ? " wz--pk" : "") + (av ? " wz--pk wz--ak" : "") + (key !== lastKey ? " enter" : "") + '">' + v.html + '</div>'; $("#bar").innerHTML = v.bar; lastKey = key;
+    document.body.setAttribute("data-step", S.step + ((S.step === 3 && S.pk) || av ? "pk" : ""));
     if (S.step === 3) DC.after();
     fit(); window.scrollTo(0, y);
     if (HUBM) hubPost(key !== hubKey); hubKey = key;
+    /* Номер страницы прототипа зависит от экрана мастера — подпись обновляется после каждой перерисовки. */
+    if (!HUBM) { try { window.dispatchEvent(new Event("proto-embed-change")); } catch (e) {} }
+    /* Позиция выбрана: строка расчёта встаёт в середину экрана и подсвечивается (в кабинете — после того, как раздел подстроит высоту окна). */
+    if (akNew && !av) { var ak0 = akNew; akNew = ""; setTimeout(function () { var top4 = ak0 === "#specTop", nr = top4 ? $("#specTop") : akRowEl(ak0, ".srow"); if (nr) { if (!top4) nr.classList.add("is-new"); nr.scrollIntoView({ block: "center" }); } }, HUBM ? 180 : 0); }
   }
   /* ---------- связь с разделом «Калькулятор» кабинета ---------- */
   var hubKey = null, hubReady = false, hubCat = false;
@@ -571,6 +641,7 @@
     var res = calc(), ae = document.activeElement; $("#tot").innerHTML = totHtml(res); cmpRefresh();
     if (!$("#spec")) return;
     if (!(ae && ae.hasAttribute && ae.hasAttribute("data-pr"))) $("#spec").innerHTML = specHtml(res);
+    if ($("#specTop")) $("#specTop").innerHTML = missHtml(res);
     if (!(ae && ae.tagName === "SELECT" && ae.hasAttribute("data-k"))) $("#per").innerHTML = perHtml(res); else { var cur = ae.closest(".pr"); res.per.forEach(function (inf) { if (cur && inf.o.id == cur.getAttribute("data-id")) cur.querySelector("ul").innerHTML = inf.lines.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join(""); }); }
   }
   /* Услуги: пересчёт без перерисовки полей, в которых печатают. */
@@ -608,6 +679,7 @@
     var b = e.target.closest("[data-act]"); if (!b || b.disabled) return;
     var a = b.getAttribute("data-act"), v2 = b.getAttribute("data-v"), o = S.ops[S.cur];
     if (DC.click(a, v2)) return;
+    if (akClick(a, v2)) return;
     if (a === "theme") { var t = theme() === "dark" ? "light" : "dark"; document.documentElement.setAttribute("data-theme", t); mem.set("rc_theme", t); $("#thm").innerHTML = ic(t === "dark" ? "sun" : "moon"); return; }
     if (a === "menu") { var nv = $("#nav"), op = nv.classList.toggle("open"); b.setAttribute("aria-expanded", op ? "true" : "false"); return; }
     if (a === "plus") { if (S.ops.length < 20) S.ops.push(newOp()); }
@@ -625,7 +697,7 @@
     else if (a === "addvar") { if (S.vars.length >= MAXV) return; save(); S.prevVi = S.vi; S.vi = S.vars.length; S.adding = true; tab4 = "cmp"; S.prices = {}; S.pick = {}; S.pk = null; S.flash = null; S.main = { inter: null, entry: null }; S.ops.forEach(function (x) { x.blade = ""; x.door = null; }); var pt = DC.on ? DC.pending() : null; if (pt) { openPick(pt); render(false); } else go(3); return; }
     else if (a === "var") { if (+v2 === S.vi) return; save(); S.vi = +v2; load(S.vars[S.vi]); render(true); return; }
     else if (a === "delvar") { if (S.vars.length < 2) return; save(); S.vars.splice(+v2, 1); if (S.vi > +v2) S.vi--; else if (S.vi === +v2) S.vi = Math.min(+v2, S.vars.length - 1); load(S.vars[S.vi]); render(true); return; }
-    else if (a === "back") { if (S.step === 1) return; if (S.step === 3 && DC.back()) return; if (S.step === 3 && S.adding) { S.adding = false; S.vi = S.prevVi; load(S.vars[S.vi]); go(4); return; } if (S.step === 2 && S.cur > 0) { S.cur--; render(false); return; } if (S.step === 3 || (S.step === 4 && !goodsOn())) S.cur = S.ops.length - 1; go(S.step === 4 && !goodsOn() ? 2 : S.step - 1); return; }
+    else if (a === "back") { if (S.step === 1) return; if (S.step === 4 && AK) { AK = null; render(false); return; } if (S.step === 3 && DC.back()) return; if (S.step === 3 && S.adding) { S.adding = false; S.vi = S.prevVi; load(S.vars[S.vi]); go(4); return; } if (S.step === 2 && S.cur > 0) { S.cur--; render(false); return; } if (S.step === 3 || (S.step === 4 && !goodsOn())) S.cur = S.ops.length - 1; go(S.step === 4 && !goodsOn() ? 2 : S.step - 1); return; }
     else if (a === "goto") { if (+v2 === 2) S.cur = 0; go(+v2); return; }
     else if (a === "goop") { S.cur = +v2; render(false); return; }
     else if (a === "type") { if ((o.type === "entry") !== (v2 === "entry")) o.door = null; o.type = v2; o.nalF = true; o.nalB = o.type !== "entry"; if (o.type === "arch") o.sill = false; if (o.type === "inter" && o.kind === "hidden") { o.nalF = false; o.nalB = false; o.dobor = false; } else if (o.dobor === false) o.dobor = null; }
@@ -652,12 +724,12 @@
     setTimeout(syncSend, 0);
     var sk = SV.input(t); if (sk) { svcSync(false); return; }
     if (t.hasAttribute("data-disc")) { S.disc = t.value; $("#tot").innerHTML = totHtml(calc()); cmpRefresh(); return; }
-    /* Замена позиции: цена берётся из каталога заново. */
-    if (t.hasAttribute("data-pick")) { var pk = t.getAttribute("data-pick"); (S.pick || (S.pick = {}))[pk] = t.value; delete S.prices[pk]; refresh(); return; }
+    /* Поиск позиции каталога: список обновляется без перерисовки поля, в котором печатают. */
+    if (t.hasAttribute("data-akq")) { if (AK) { AK.q = t.value; akSync(); } return; }
     if (t.hasAttribute("data-pr")) {
       var k = t.getAttribute("data-pr"); S.prices[k] = t.value;
       document.querySelectorAll('[data-pr="' + k + '"]').forEach(function (i2) { if (i2 !== t) i2.value = t.value; });
-      if (S.step === 4) { var res = calc(); $("#tot").innerHTML = totHtml(res); res.rows.forEach(function (r) { var tr = $('[data-rk="' + r.k + '"]'); if (tr) tr.querySelector("[data-sum]").innerHTML = sumCell(r); }); cmpRefresh(); }
+      if (S.step === 4) { var res = calc(); $("#tot").innerHTML = totHtml(res); if ($("#specTop")) $("#specTop").innerHTML = missHtml(res); res.rows.forEach(function (r) { var tr = $('[data-rk="' + r.k + '"]'); if (tr) tr.querySelector("[data-sum]").innerHTML = sumCell(r); }); cmpRefresh(); }
       return;
     }
     if (t.hasAttribute("data-o")) { S.obj[t.getAttribute("data-o")] = t.value; return; }
@@ -674,5 +746,7 @@
     sceneSync(sc, o);
   });
   document.addEventListener("toggle", function (e) { if (e.target.classList && e.target.classList.contains("ctbl")) S.cmpOpen = e.target.open; }, true);
+  /* Страница прототипа «поиск комплектующих»: расчёт открывается сразу на подборе неподобранных позиций. */
+  if (QP.get("ak") && S.step === 4 && goodsOn()) akStart();
   shell(); render();
 })();

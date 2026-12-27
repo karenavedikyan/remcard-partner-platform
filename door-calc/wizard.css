@@ -788,11 +788,47 @@ body .prebox__pic:has(>img),body .drow__pic:has(>img),body .vcard__pic:has(>img)
   .is-fit .res__edit .btn{font-size:.75rem;padding-inline:.3rem;gap:4px}
 }
 /* Позиция каталога в строке спецификации и в погонаже двери */
-.srow__pick,.srow__no{grid-column:1/-1;margin-top:-4px;font-size:.8125rem;color:var(--muted)}
+.srow__pick{grid-column:1/-1;margin-top:-4px;font-size:.8125rem;color:var(--muted)}
 .srow__pick{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .srow__pick span{min-width:0;overflow-wrap:anywhere}
-.srow__pick label{position:relative;flex:none;font-weight:700;color:var(--primary);cursor:pointer;padding:4px 0}
-.srow__pick select{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer;font-size:16px}
-.srow__pick label:focus-within{outline:2px solid var(--primary);outline-offset:2px}
-.srow__no{font-style:normal}
+.srow__pick button{flex:none;font-weight:700;color:var(--primary);padding:6px 0;white-space:nowrap}
+.srow__pick button:hover{text-decoration:underline;text-underline-offset:3px}
+.srow__pick.is-none span{color:var(--amber);font-weight:700}
+.srow.is-new{animation:rownew 2.4s ease}
+@keyframes rownew{0%,45%{background:var(--green-soft);box-shadow:0 0 0 8px var(--green-soft)}100%{background:transparent;box-shadow:0 0 0 8px transparent}}
+@media(prefers-reduced-motion:reduce){.srow.is-new{animation:none}}
+
+/* ---------- поиск позиции каталога для строки расчёта (экран поверх расчёта) ---------- */
+.miss{display:flex;align-items:center;gap:12px;margin-bottom:14px;padding:12px 14px;border-radius:var(--r-md);background:var(--amber-soft);color:var(--amber)}
+.miss>.i{width:18px;height:18px;flex:none}
+.miss__t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;font-size:.875rem}
+.miss__t b{font-weight:800}
+.miss__t small{font-size:.8125rem;font-weight:600;overflow-wrap:anywhere}
+.miss .btn{flex:none}
+#specTop>.flash{margin:0 0 14px}
+.wz--ak{max-width:760px}
+.scr.ak{max-width:760px}
+.ak__scope{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ak__list{margin-top:10px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);overflow:hidden}
+.acc{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 16px;text-align:left;border-top:1px solid var(--line)}
+.ak__list>.acc:first-child{border-top:0}
+.acc:hover{background:var(--offset)}
+.acc:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+.acc__t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.acc__t b{font-size:.9375rem;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.acc__t small{color:var(--muted);font-size:.8125rem;font-weight:600}
+.acc__p{flex:none;font-weight:800;font-size:.9375rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.acc>.i{width:18px;height:18px;flex:none;color:var(--muted)}
+.acc.is-on{background:var(--green-soft)}
+.acc.is-on>.i,.acc.is-on .acc__t small{color:var(--green)}
+.acc--own{margin-top:14px;border:1px dashed var(--line);border-radius:var(--r-lg)}
+.ak__lnk{color:var(--primary);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.ak .pk__n{margin-top:16px}
+.ak .pk__n+.ak__list{margin-top:8px}
+/* В одном окне кабинета у расчёта заголовок скрыт и окно не листается; у поиска заголовок нужен, а список листается. */
+.is-fit .wz--4.wz--ak{overflow:auto}
+.is-fit .wz--4.wz--ak>.scr{height:auto;min-height:100%}
+.is-fit .wz--4.wz--ak .scr>.eyebrow{display:inline-flex}
+.is-fit .wz--4.wz--ak .scr>h1,.is-fit .wz--4.wz--ak .scr>.lead{display:block}
+@media(max-width:560px){.miss{flex-wrap:wrap}.miss__t{flex:1 1 0}.miss .btn{width:100%}.acc{padding:10px 12px}}
 .dv__kit dt small{margin-top:2px;font-weight:500}

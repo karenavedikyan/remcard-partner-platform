@@ -36,19 +36,32 @@ window.RCDoorCat = function (env) {
     zav: { t: "Завёртка", def: /^Зав/ }, sill: { t: "Порог", def: /^Порог/ }, slide: { t: "Механизм купе" }
   };
   /* Подходит ли позиция погонажа двери: тот же цвет в названии и то же покрытие. */
-  function sameLook(name, color, coat) {
+  function sameColor(name, color) {
     var n = low(name).replace(/ё/g, "е"), c = low(color).replace(/ё/g, "е");
     var stem = /бел/.test(c) ? /(^|[\s-])бел(ый|ая|ое)([\s,]|$)/ : /сер/.test(c) ? /(^|\s)сер(ый|ая)(\s|$)/ : null;
-    if (!stem || !stem.test(n)) return false;
+    return !!stem && stem.test(n);
+  }
+  function sameLook(name, color, coat) {
+    var n = low(name).replace(/ё/g, "е");
+    if (!sameColor(name, color)) return false;
     if (coat === "ПЭТ") return /пэт/.test(n);
     if (coat === "Эмаль") return /эмал/.test(n);
     return false;
   }
+  /* Весь каталог комплектующих одним списком: позицию ищут сначала среди своего вида, при необходимости — во всём каталоге. */
+  var KIND = { box: "Коробка", nal: "Наличник", d100: "Добор 100 мм", d150: "Добор 150 мм", d200: "Добор 200 мм", planka: "Стыковочная планка", hinge: "Петля", handle: "Ручка", lock: "Замок", zav: "Завёртка", sill: "Порог", slide: "Механизм купе" };
+  var ACC = []; Object.keys(TC).forEach(function (c) { (TC[c] || []).forEach(function (x) { ACC.push({ id: ACC.length, n: x[0], p: x[1], code: c, kind: KIND[c] || "" }); }); });
+  function accFind(name) { for (var i = 0; i < ACC.length; i++) if (ACC[i].n === name) return ACC[i]; return null; }
   function posOf(code, rowKey, def) {
     var list = TC[code] || [], want = (S.pick || {})[rowKey];
     var i = want == null ? def(list) : list.map(function (x) { return x[0]; }).indexOf(want);
-    return { list: list, pos: i >= 0 ? list[i] || null : null };
+    /* Позиция, выбранная поиском по всему каталогу, может быть другого вида. */
+    var any = i < 0 && want ? accFind(want) : null;
+    return { list: list, pos: i >= 0 ? list[i] || null : any ? [any.n, any.p] : null };
   }
+  /* Каталог для поиска позиции в строке расчёта: свой вид (code) или весь каталог. Позиции, похожие по цвету на дверь, в списке идут первыми. */
+  function accList(code, all) { return all ? ACC : ACC.filter(function (x) { return x.code === code; }); }
+  function accFits(look, name) { return !!(look && look.color && sameColor(name, look.color)); }
 
   /* ---------- дверь проёма ---------- */
   function M() { return S.main || (S.main = { inter: null, entry: null }); }
@@ -84,15 +97,15 @@ window.RCDoorCat = function (env) {
     return { k: [dr.d.trim, dr.d.coat, dr.color].join(":"), sub: dr.color + " · " + low(dr.d.trim) + (dr.d.coat ? ", " + dr.d.coat : ""), codes: TRIM_CODES, color: dr.color, coat: dr.d.coat };
   }
   function trimOf(o) { return trimOfDoor(doorOf(o)); }
-  function row(k, code, title, sub, def) {
+  function row(k, code, title, sub, def, look) {
     var r = posOf(code, k, def);
-    return { k: k, t: title, s: sub, cat: r.pos ? r.pos[1] : null, pos: r.pos ? r.pos[0] : "", list: r.list };
+    return { k: k, code: code, look: look || null, t: title, s: sub, cat: r.pos ? r.pos[1] : null, pos: r.pos ? r.pos[0] : "", list: r.list };
   }
   function trimPos(tg, code) {
     return row(code + "|" + tg.k, code, TRIM_NAME[code], tg.sub, function (list) {
       for (var i = 0; i < list.length; i++) if (code === "planka" || tg.color && sameLook(list[i][0], tg.color, tg.coat)) return i;
       return -1;
-    });
+    }, tg.color ? { color: tg.color, coat: tg.coat } : null);
   }
   function trimRow(o, code) { return trimPos(trimOf(o), code); }
   function hwRow(code) {
@@ -338,7 +351,7 @@ window.RCDoorCat = function (env) {
   }
   function kitHtml(tg) {
     if (!tg.codes) return "";
-    return '<div class="dv__kit"><span class="eyebrow">Погонаж к этой двери</span><dl>' + tg.codes.map(function (c) { var r = trimPos(tg, c); return '<div><dt>' + r.t + (r.pos ? '<small>' + esc(r.pos) + '</small>' : "") + '</dt><dd>' + (r.cat == null ? "цена вручную" : rub(r.cat)) + '</dd></div>'; }).join("") + '</dl><small>Цена за штуку. Количество посчитается по проёмам, позицию можно заменить в расчёте.</small></div>';
+    return '<div class="dv__kit"><span class="eyebrow">Погонаж к этой двери</span><dl>' + tg.codes.map(function (c) { var r = trimPos(tg, c); return '<div><dt>' + r.t + (r.pos ? '<small>' + esc(r.pos) + '</small>' : "") + '</dt><dd>' + (r.cat == null ? "подберёте в расчёте" : rub(r.cat)) + '</dd></div>'; }).join("") + '</dl><small>Цена за штуку. Количество посчитается по проёмам, позицию можно найти и заменить в расчёте.</small></div>';
   }
   function doorHtml(o, eyebrow) {
     var pk = S.pk, d = byId(pk.pid), arch = o.type === "arch", color = d.colors.indexOf(pk.color) >= 0 ? pk.color : d.colors[0], f = fit(o, d), nt = fitNote(o, d), can = arch || okSt(f.st);
@@ -458,6 +471,6 @@ window.RCDoorCat = function (env) {
     return false;
   }
   function key() { var pk = S.pk; return pk ? "pk:" + pk.op + ":" + pk.view + ":" + (pk.view === "door" ? pk.pid : "") : ""; }
-  return { on: !!(C && LK && ALL.length), byId: byId, doorOf: doorOf, trimRow: trimRow, hwRow: hwRow, bladeRow: bladeRow, entryRow: entryRow, trimKey: function (o) { return trimOf(o).k; }, doorLine: doorLine, fit: fit, allSet: allSet, summary: summary, leaf: leaf,
+  return { on: !!(C && LK && ALL.length), byId: byId, doorOf: doorOf, trimRow: trimRow, hwRow: hwRow, bladeRow: bladeRow, entryRow: entryRow, trimKey: function (o) { return trimOf(o).k; }, doorLine: doorLine, fit: fit, allSet: allSet, summary: summary, leaf: leaf, accList: accList, accFits: accFits, accById: function (id) { return ACC[id] || null; },
     preHtml: preHtml, stepHtml: stepHtml, pickHtml: pickHtml, pickReq: pickReq, applyPick: applyPick, askTarget: askTarget, pending: pending, open: function (o) { pkOpen(o); }, pkTag: function () { var o = S.pk ? tgt(S.pk.op) : null; return o ? pkTag(o) : ""; }, after: after, click: click, back: back, input: input, key: key, first: function (g) { return ALL.filter(function (d) { return d.entry === (g === "entry"); })[0] || null; } };
 };
