@@ -312,7 +312,21 @@
 .door-wizard.ctx-lk.embedded-in-cabinet .bar{left:var(--sidebar-width,14.875rem)}
 .door-wizard .bar__in{display:flex;gap:10px;max-width:560px;margin:0 auto}
 .door-wizard .bar__next{flex:1}
+.door-wizard .bar__pair{flex:1;min-width:0}
+.door-wizard .res__new{margin:-4px 0 12px}
+.door-wizard .dw-quote-dialog{
+  border:0;border-radius:var(--r-lg);padding:0;max-width:min(420px,calc(100vw - 32px));width:100%;
+  background:var(--surface);color:var(--ink);box-shadow:0 16px 48px rgba(0,0,0,.18)
+}
+.door-wizard .dw-quote-dialog::backdrop{background:rgba(0,0,0,.45)}
+.door-wizard .ch-dialog{padding:20px;display:flex;flex-direction:column;gap:14px}
+.door-wizard .ch-dsum{margin:0;font-size:.95rem}
+.door-wizard .ch-hint{display:flex;align-items:flex-start;gap:8px;margin:0;font-size:.8125rem;color:var(--muted);font-weight:600}
+.door-wizard .ch-hint .i{flex:none;margin-top:2px}
+.door-wizard .ch-dfoot{display:flex;justify-content:flex-end;margin-top:4px}
 .door-wizard .bar__h{text-align:center;font-size:.78rem;color:var(--muted);font-weight:600;margin-top:6px}
+.door-wizard .bar__h--warn{color:var(--amber);font-weight:700}
+.door-wizard .ch-err{margin:0;font-size:.875rem;font-weight:700;color:var(--amber)}
 
 
 .door-wizard .cmp{margin-top:22px}.door-wizard .cmp:empty{display:none}

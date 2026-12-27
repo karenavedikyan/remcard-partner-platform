@@ -1,0 +1,47 @@
+export type OrganizationDoorQuoteStatus = "quote" | "client" | "lost" | "order" | "done";
+
+export type OrganizationDoorQuoteListItem = {
+  id: string;
+  client: string;
+  title: string;
+  meta: string;
+  total: number;
+  status: OrganizationDoorQuoteStatus;
+  orderNo: number | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type OrganizationDoorQuotesListResponse = {
+  items: OrganizationDoorQuoteListItem[];
+  canManageOrders: boolean;
+};
+
+export type OrganizationDoorQuoteDetailResponse = {
+  item: OrganizationDoorQuoteListItem & { state: Record<string, unknown> };
+};
+
+export type OrganizationDoorQuoteSaveBody = {
+  id?: string;
+  client: string;
+  title: string;
+  meta: string;
+  total: number;
+  sent: boolean;
+  state: Record<string, unknown>;
+};
+
+export type OrganizationDoorQuoteSaveResponse = {
+  item: OrganizationDoorQuoteListItem;
+  locked: boolean;
+};
+
+export type OrganizationDoorQuoteStatusAction = "order" | "lost" | "back" | "done" | "reopen";
+
+export type OrganizationDoorQuoteStatusBody = {
+  action: OrganizationDoorQuoteStatusAction;
+};
+
+export type OrganizationDoorQuoteStatusResponse = {
+  item: OrganizationDoorQuoteListItem;
+};

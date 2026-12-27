@@ -12,6 +12,7 @@ import type {
   DoorServicePriceOverrides,
 } from './services';
 import type { WizardObj } from '@/components/doorCalculator/useDoorWizard';
+import { clearDoorQuoteSessionKeys } from '@/lib/organization-door-quotes/quote-id-session';
 
 export const DOOR_WIZARD_SESSION_KEY = 'remcard.door-wizard.lk.v1';
 
@@ -54,7 +55,7 @@ function storage(): Storage | null {
   }
 }
 
-function isPayload(raw: unknown): raw is DoorWizardSessionPayload {
+export function isDoorWizardSessionPayload(raw: unknown): raw is DoorWizardSessionPayload {
   if (!raw || typeof raw !== 'object') return false;
   const p = raw as DoorWizardSessionPayload;
   return (
@@ -72,7 +73,7 @@ export function readDoorWizardSession(): DoorWizardSessionPayload | null {
     const raw = s.getItem(DOOR_WIZARD_SESSION_KEY);
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
-    if (!isPayload(parsed)) {
+    if (!isDoorWizardSessionPayload(parsed)) {
       s.removeItem(DOOR_WIZARD_SESSION_KEY);
       return null;
     }
@@ -101,4 +102,5 @@ export function clearDoorWizardSession(): void {
   } catch {
     /* ignore */
   }
+  clearDoorQuoteSessionKeys();
 }
