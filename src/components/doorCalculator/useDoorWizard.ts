@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   MAX_COMPARE_VARIANTS,
   PRICE_LABELS,
@@ -38,6 +39,12 @@ import {
   type DoorServiceAdjMode,
   type DoorServicePriceOverrides,
 } from '@/lib/doorCalculator';
+import {
+  accessoryKindHasCatalog,
+  itemsForPriceKey,
+  type DoorAccessoryKind,
+} from '@/lib/doorCalculator/door-accessories';
+import type { AccessoryPickerSeq } from '@/components/doorCalculator/DoorAccessoryPicker';
 import { buildOfferPayload, encodeOfferPayload } from '@/lib/doorCalculator/offer';
 import {
   readDoorWizardSession,
@@ -151,6 +158,21 @@ export function useDoorWizard(
   const [svcAdjShowSeparate, setSvcAdjShowSeparate] = useState(
     () => savedSvc?.adjShowSeparate ?? true,
   );
+  const [accessoryPicker, setAccessoryPicker] = useState<{
+    rowKey: string;
+    query: string;
+    allCatalog: boolean;
+    seq: AccessoryPickerSeq | null;
+  } | null>(null);
+  const accessoryPickerRef = useRef(accessoryPicker);
+  accessoryPickerRef.current = accessoryPicker;
+  const [accessoryPickNote, setAccessoryPickNote] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
+  const [accessoryPickFlashKey, setAccessoryPickFlashKey] = useState<string | null>(null);
+  const [accessoryPickFocusPk, setAccessoryPickFocusPk] = useState<PriceKey | null>(null);
+  const [accessoryScrollSpecTop, setAccessoryScrollSpecTop] = useState(false);
 
   const curModel = useMemo((): DoorCatalogModel | null => {
     if (manual.on) {
@@ -341,6 +363,23 @@ export function useDoorWizard(
     [calcResult.rows, accessoryPicks],
   );
 
+  const catalogHasAccessories = accessories.length > 0;
+
+  const missedAccessoryRowKeys = useMemo(() => {
+    if (!catalogHasAccessories) return [];
+    return calcResult.rows
+      .filter((r) => {
+        if (r.pk === 'blade' || r.pk === 'coupe') return false;
+        if (!accessoryKindHasCatalog(r.pk as DoorAccessoryKind, accessories)) {
+          return false;
+        }
+        const pk = r.pk as Exclude<PriceKey, 'blade'>;
+        if (accessoryPicks[pk]) return false;
+        return priceOfRow(prices, r.pk) == null;
+      })
+      .map((r) => r.k);
+  }, [calcResult.rows, accessories, accessoryPicks, prices, catalogHasAccessories]);
+
   const calcTotals = useMemo(
     () => totals(displayRows, prices, disc),
     [displayRows, prices, disc],
@@ -514,6 +553,127 @@ export function useDoorWizard(
       return next;
     });
     setPrices((prev) => ({ ...prev, [pk]: item.price }));
+  }, []);
+
+  const openAccessoryPicker = useCallback(
+    (rowKey: string, seq?: AccessoryPickerSeq | null) => {
+      const row = calcResult.rows.find((r) => r.k === rowKey);
+      if (!row || row.pk === 'blade' || row.pk === 'coupe' || !catalogHasAccessories) return;
+      const own = itemsForPriceKey(row.pk as PriceKey, accessories, curModel);
+      setAccessoryPicker({
+        rowKey,
+        query: '',
+        allCatalog: !own.length,
+        seq: seq ?? null,
+      });
+    },
+    [calcResult.rows, accessories, curModel, catalogHasAccessories],
+  );
+
+  const closeAccessoryPicker = useCallback(() => {
+    setAccessoryPicker(null);
+  }, []);
+
+  const setAccessoryPickerQuery = useCallback((query: string) => {
+    setAccessoryPicker((prev) => (prev ? { ...prev, query } : prev));
+  }, []);
+
+  const setAccessoryPickerAllCatalog = useCallback((allCatalog: boolean) => {
+    setAccessoryPicker((prev) => (prev ? { ...prev, allCatalog } : prev));
+  }, []);
+
+  const advanceAccessoryPicker = useCallback(
+    (done: boolean) => {
+      const ak = accessoryPickerRef.current;
+      if (!ak) return;
+      const row = calcResult.rows.find((r) => r.k === ak.rowKey);
+      if (ak.seq) {
+        const picked = done ? ak.seq.picked + 1 : ak.seq.picked;
+        const nextI = ak.seq.i + 1;
+        if (nextI < ak.seq.keys.length) {
+          const nextKey = ak.seq.keys[nextI]!;
+          const nextRow = calcResult.rows.find((r) => r.k === nextKey);
+          const own = nextRow
+            ? itemsForPriceKey(nextRow.pk as PriceKey, accessories, curModel)
+            : [];
+          setAccessoryPicker({
+            rowKey: nextKey,
+            query: '',
+            allCatalog: !own.length,
+            seq: { ...ak.seq, i: nextI, picked },
+          });
+          return;
+        }
+        if (picked > 0) {
+          setAccessoryPickNote({
+            ok: true,
+            text: `Подобрано: ${picked} из ${ak.seq.keys.length}`,
+          });
+        }
+        setAccessoryScrollSpecTop(true);
+      } else if (row && done) {
+        setAccessoryPickFlashKey(row.k);
+      }
+      setAccessoryPicker(null);
+    },
+    [calcResult.rows, accessories, curModel],
+  );
+
+  const selectAccessoryFromPicker = useCallback(
+    (item: DoorAccessoryCatalogItem) => {
+      const ak = accessoryPickerRef.current;
+      if (!ak) return;
+      const row = calcResult.rows.find((r) => r.k === ak.rowKey);
+      if (row && row.pk !== 'blade') {
+        flushSync(() => pickAccessory(row.pk, item));
+      }
+      advanceAccessoryPicker(true);
+    },
+    [calcResult.rows, pickAccessory, advanceAccessoryPicker],
+  );
+
+  const manualAccessoryFromPicker = useCallback(() => {
+    const ak = accessoryPickerRef.current;
+    if (!ak || ak.seq) return;
+    const row = calcResult.rows.find((r) => r.k === ak.rowKey);
+    if (!row || row.pk === 'blade') return;
+    const pk = row.pk as Exclude<PriceKey, 'blade'>;
+    accessoryTouchedRef.current.add(pk);
+    setAccessoryPicks((prev) => {
+      const next = { ...prev, [pk]: '' };
+      accessoryPicksRef.current = next;
+      return next;
+    });
+    setPrices((prev) => {
+      const next = { ...prev };
+      delete next[pk];
+      return next;
+    });
+    if (!ak.seq) setAccessoryPickFlashKey(row.k);
+    setAccessoryPickFocusPk(row.pk);
+    setAccessoryPicker(null);
+  }, [calcResult.rows]);
+
+  const skipAccessoryPicker = useCallback(() => {
+    advanceAccessoryPicker(false);
+  }, [advanceAccessoryPicker]);
+
+  const startAccessoryPickSequence = useCallback(() => {
+    const keys = missedAccessoryRowKeys;
+    if (!keys.length) return;
+    openAccessoryPicker(keys[0]!, { keys, i: 0, picked: 0 });
+  }, [missedAccessoryRowKeys, openAccessoryPicker]);
+
+  const consumeAccessoryPickNote = useCallback(() => {
+    setAccessoryPickNote(null);
+  }, []);
+
+  const clearAccessoryPickFlash = useCallback(() => {
+    setAccessoryPickFlashKey(null);
+  }, []);
+
+  const clearAccessoryScrollSpecTop = useCallback(() => {
+    setAccessoryScrollSpecTop(false);
   }, []);
 
   const resetCompareVariants = useCallback(() => {
@@ -691,6 +851,25 @@ export function useDoorWizard(
     accessoryPicks,
     pickAccessory,
     accessories,
+    catalogHasAccessories,
+    missedAccessoryRowKeys,
+    accessoryPicker,
+    openAccessoryPicker,
+    closeAccessoryPicker,
+    setAccessoryPickerQuery,
+    setAccessoryPickerAllCatalog,
+    selectAccessoryFromPicker,
+    manualAccessoryFromPicker,
+    skipAccessoryPicker,
+    startAccessoryPickSequence,
+    accessoryPickNote,
+    consumeAccessoryPickNote,
+    accessoryPickFlashKey,
+    clearAccessoryPickFlash,
+    accessoryPickFocusPk,
+    setAccessoryPickFocusPk,
+    accessoryScrollSpecTop,
+    clearAccessoryScrollSpecTop,
     calcTotals,
     compareRows,
     offerHref,

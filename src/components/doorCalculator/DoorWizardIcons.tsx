@@ -96,6 +96,35 @@ export function IcPencil(props: IconProps) {
   );
 }
 
+export function IcImage(props: IconProps) {
+  return (
+    <WizardIcon {...props}>
+      <rect width={18} height={18} x={3} y={3} rx={2} ry={2} />
+      <circle cx={9} cy={9} r={2} />
+      <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+    </WizardIcon>
+  );
+}
+
+export function IcInfo(props: IconProps) {
+  return (
+    <WizardIcon {...props}>
+      <circle cx={12} cy={12} r={10} />
+      <path d="M12 16v-4" />
+      <path d="M12 8h.01" />
+    </WizardIcon>
+  );
+}
+
+export function IcSearch(props: IconProps) {
+  return (
+    <WizardIcon {...props}>
+      <circle cx={11} cy={11} r={8} />
+      <path d="m21 21-4.3-4.3" />
+    </WizardIcon>
+  );
+}
+
 export function IcPlus(props: IconProps) {
   return (
     <WizardIcon {...props}>
@@ -122,6 +151,23 @@ export function IcX(props: IconProps) {
     <WizardIcon {...props}>
       <path d="M18 6 6 18" />
       <path d="m6 6 12 12" />
+    </WizardIcon>
+  );
+}
+
+
+export function IcSliders(props: IconProps) {
+  return (
+    <WizardIcon {...props}>
+      <path d="M4 21v-7" />
+      <path d="M4 10V3" />
+      <path d="M12 21v-9" />
+      <path d="M12 8V3" />
+      <path d="M20 21v-5" />
+      <path d="M20 12V3" />
+      <path d="M2 14h4" />
+      <path d="M10 8h4" />
+      <path d="M18 16h4" />
     </WizardIcon>
   );
 }

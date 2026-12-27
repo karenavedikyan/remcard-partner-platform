@@ -2,7 +2,7 @@
 
 import type { CSSProperties, ReactNode } from 'react';
 import Link from 'next/link';
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   IcCheck,
   IcChevronLeft,
@@ -10,9 +10,11 @@ import {
   IcCopy,
   IcDoorOpen,
   IcFileText,
+  IcInfo,
   IcMinus,
   IcPencil,
   IcPlus,
+  IcSliders,
   IcTrash2,
   IcX,
 } from '@/components/doorCalculator/DoorWizardIcons';
@@ -23,8 +25,18 @@ import { DoorSceneSvg, bladeOptionsForOpening } from './DoorSceneSvg';
 import { DoorCompareSection } from './DoorCompareSection';
 import { DoorMini, DoorModelThumb } from './DoorMini';
 import { filterDoorCatalogForOpenings } from '@/lib/doorCalculator/partner-door-models';
+import {
+  countActiveDoorCatalogFilters,
+  emptyDoorCatalogFilters,
+  filterDoorCatalogModels,
+  uniqueDoorCatalogCoats,
+  uniqueDoorCatalogMakers,
+  type DoorCatalogFilters,
+} from '@/lib/doorCalculator/door-catalog-filter';
+import { DoorCatalogSearchField } from './DoorCatalogSearchField';
 import type { PartnerDoorCatalogStatus } from './usePartnerDoorCatalogModels';
 import type { PartnerDoorAccessoriesStatus } from './usePartnerDoorAccessories';
+import { DoorAccessoryPicker } from './DoorAccessoryPicker';
 import { DoorAccessoryPriceField, DoorSpecRow } from './DoorAccessorySpecRow';
 import {
   DOOR_CALC_MODE_LABELS,
@@ -114,6 +126,38 @@ export function DoorCalculatorWizard({
     [catalog, w.openings]
   );
   const hasStepCatalog = stepCatalog.length > 0;
+  const [catalogQuery, setCatalogQuery] = useState('');
+  const [catalogFilters, setCatalogFilters] = useState<DoorCatalogFilters>(emptyDoorCatalogFilters);
+  const [catalogFiltersOpen, setCatalogFiltersOpen] = useState(false);
+  const catalogMakerOptions = useMemo(() => uniqueDoorCatalogMakers(stepCatalog), [stepCatalog]);
+  const catalogCoatOptions = useMemo(() => uniqueDoorCatalogCoats(stepCatalog), [stepCatalog]);
+  const activeCatalogFilterCount = useMemo(
+    () => countActiveDoorCatalogFilters(catalogFilters),
+    [catalogFilters]
+  );
+  const filteredStepCatalog = useMemo(
+    () => filterDoorCatalogModels(stepCatalog, catalogQuery, catalogFilters),
+    [stepCatalog, catalogQuery, catalogFilters]
+  );
+  const catalogListEmpty =
+    filteredStepCatalog.length === 0 &&
+    (catalogQuery.trim().length > 0 || activeCatalogFilterCount > 0);
+  const resetCatalogSearchFilters = () => {
+    setCatalogQuery('');
+    setCatalogFilters(emptyDoorCatalogFilters());
+  };
+  const toggleCatalogMaker = (maker: string) => {
+    setCatalogFilters((f) => ({
+      ...f,
+      makers: f.makers.includes(maker) ? f.makers.filter((x) => x !== maker) : [...f.makers, maker],
+    }));
+  };
+  const toggleCatalogCoat = (coat: string) => {
+    setCatalogFilters((f) => ({
+      ...f,
+      coats: f.coats.includes(coat) ? f.coats.filter((x) => x !== coat) : [...f.coats, coat],
+    }));
+  };
   const step2Label = showInstallUi ? 'Замер' : STEPS[1];
   const finishOpeningsStep = () => {
     if (w.cur < w.openings.length - 1) {
@@ -133,6 +177,61 @@ export function DoorCalculatorWizard({
   const stageRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
+  const pickerRow = w.accessoryPicker
+    ? w.calcResult.rows.find((r) => r.k === w.accessoryPicker!.rowKey)
+    : null;
+  const pickerKindLabel =
+    pickerRow &&
+    (w.priceLabels.find(([k]) => k === pickerRow.pk)?.[1] ?? pickerRow.name);
+
+  useEffect(() => {
+    if (!w.accessoryPicker) return;
+    if (!/jsdom/i.test(navigator.userAgent)) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    rootRef.current?.querySelector<HTMLElement>('.wz')?.scrollTo?.(0, 0);
+  }, [w.accessoryPicker?.rowKey, w.accessoryPicker?.seq?.i]);
+
+  useEffect(() => {
+    if (!w.accessoryPickFocusPk) return;
+    const el = document.querySelector<HTMLInputElement>(
+      `[data-pr="${w.accessoryPickFocusPk}"]`,
+    );
+    if (el) {
+      try {
+        el.scrollIntoView({ block: 'center' });
+      } catch {
+        /* jsdom */
+      }
+      el.focus({ preventScroll: true });
+    }
+    w.setAccessoryPickFocusPk(null);
+  }, [w.accessoryPickFocusPk, w.setAccessoryPickFocusPk]);
+
+  useEffect(() => {
+    if (!w.accessoryPickFlashKey) return;
+    const t = window.setTimeout(() => w.clearAccessoryPickFlash(), 2600);
+    return () => window.clearTimeout(t);
+  }, [w.accessoryPickFlashKey, w.clearAccessoryPickFlash]);
+
+  useEffect(() => {
+    if (!w.accessoryPickNote) return;
+    const t = window.setTimeout(() => w.consumeAccessoryPickNote(), 12_000);
+    return () => window.clearTimeout(t);
+  }, [w.accessoryPickNote, w.consumeAccessoryPickNote]);
+
+  useEffect(() => {
+    if (!w.accessoryScrollSpecTop || w.accessoryPicker) return;
+    const el = document.getElementById('specTop');
+    if (el) {
+      try {
+        el.scrollIntoView({ block: 'start' });
+      } catch {
+        /* jsdom */
+      }
+    }
+    w.clearAccessoryScrollSpecTop();
+  }, [w.accessoryScrollSpecTop, w.accessoryPicker, w.clearAccessoryScrollSpecTop]);
 
   useLayoutEffect(() => {
     const fit = () => {
@@ -201,6 +300,10 @@ export function DoorCalculatorWizard({
         aria-label="Назад"
         disabled={w.step === 1}
         onClick={() => {
+          if (w.accessoryPicker) {
+            w.closeAccessoryPicker();
+            return;
+          }
           if (w.step === 3 && w.adding) {
             w.setAdding(false);
             w.setVi(w.prevVi);
@@ -238,6 +341,16 @@ export function DoorCalculatorWizard({
           />
         ))}
       </div>
+      {w.accessoryPicker?.seq ? (
+        <button
+          type="button"
+          className="backbtn"
+          data-testid="acc-skip-top"
+          onClick={w.skipAccessoryPicker}
+        >
+          <span>Пропустить</span> <IcChevronRight className="i" />
+        </button>
+      ) : null}
       <Link
         href={closeHref}
         className="iconbtn"
@@ -497,6 +610,176 @@ export function DoorCalculatorWizard({
           ) : null}
         </div>
       ) : null}
+      {hasStepCatalog && !catalogLoading ? (
+        <>
+          <div className="pk__bar">
+            <DoorCatalogSearchField
+              value={catalogQuery}
+              onChange={setCatalogQuery}
+              placeholder="Название, цвет или производитель"
+              ariaLabel="Поиск по каталогу"
+              testId="door-search"
+            />
+            <button
+              type="button"
+              className={`btn btn--ghost pk__fb${catalogFiltersOpen ? ' is-on' : ''}`}
+              aria-expanded={catalogFiltersOpen}
+              data-testid="door-filters"
+              onClick={() => setCatalogFiltersOpen((open) => !open)}
+            >
+              <IcSliders className="i" aria-hidden />
+              <span>
+                Фильтры
+                {activeCatalogFilterCount ? ` · ${activeCatalogFilterCount}` : ''}
+              </span>
+            </button>
+          </div>
+          <div className="pk__chips">
+            {catalogFilters.makers.map((maker) => (
+              <button
+                key={`maker:${maker}`}
+                type="button"
+                className="tg tg--x"
+                data-testid="door-chip"
+                onClick={() => toggleCatalogMaker(maker)}
+              >
+                <span>{maker}</span>
+                <IcX className="i" aria-hidden />
+              </button>
+            ))}
+            {catalogFilters.coats.map((coat) => (
+              <button
+                key={`coat:${coat}`}
+                type="button"
+                className="tg tg--x"
+                data-testid="door-chip"
+                onClick={() => toggleCatalogCoat(coat)}
+              >
+                <span>{coat}</span>
+                <IcX className="i" aria-hidden />
+              </button>
+            ))}
+            {catalogFilters.priceFrom.trim() ? (
+              <button
+                type="button"
+                className="tg tg--x"
+                data-testid="door-chip"
+                onClick={() => setCatalogFilters((f) => ({ ...f, priceFrom: '' }))}
+              >
+                <span>от {catalogFilters.priceFrom}</span>
+                <IcX className="i" aria-hidden />
+              </button>
+            ) : null}
+            {catalogFilters.priceTo.trim() ? (
+              <button
+                type="button"
+                className="tg tg--x"
+                data-testid="door-chip"
+                onClick={() => setCatalogFilters((f) => ({ ...f, priceTo: '' }))}
+              >
+                <span>до {catalogFilters.priceTo}</span>
+                <IcX className="i" aria-hidden />
+              </button>
+            ) : null}
+            {activeCatalogFilterCount > 0 ? (
+              <button
+                type="button"
+                className="tg tg--reset"
+                data-testid="door-reset"
+                onClick={resetCatalogSearchFilters}
+              >
+                Сбросить
+              </button>
+            ) : null}
+          </div>
+          <div
+            className="pk__f"
+            hidden={!catalogFiltersOpen}
+            data-testid="door-filter-panel"
+          >
+            {catalogMakerOptions.length > 1 ? (
+              <div>
+                <div className="pk__n">Производитель</div>
+                <div className="pk__chips">
+                  {catalogMakerOptions.map((maker) => {
+                    const on = catalogFilters.makers.includes(maker);
+                    return (
+                      <button
+                        key={maker}
+                        type="button"
+                        className={`tg${on ? ' is-on' : ''}`}
+                        onClick={() => toggleCatalogMaker(maker)}
+                      >
+                        {maker}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+            {catalogCoatOptions.length > 1 ? (
+              <div>
+                <div className="pk__n">Покрытие</div>
+                <div className="pk__chips">
+                  {catalogCoatOptions.map((coat) => {
+                    const on = catalogFilters.coats.includes(coat);
+                    return (
+                      <button
+                        key={coat}
+                        type="button"
+                        className={`tg${on ? ' is-on' : ''}`}
+                        onClick={() => toggleCatalogCoat(coat)}
+                      >
+                        {coat}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+            <div className="pk__n">Цена, ₽</div>
+            <div className="g2 pk__price">
+              <label className="f">
+                от
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  value={catalogFilters.priceFrom}
+                  placeholder="0"
+                  onChange={(e) =>
+                    setCatalogFilters((f) => ({ ...f, priceFrom: e.target.value }))
+                  }
+                />
+              </label>
+              <label className="f">
+                до
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  value={catalogFilters.priceTo}
+                  placeholder="∞"
+                  onChange={(e) => setCatalogFilters((f) => ({ ...f, priceTo: e.target.value }))}
+                />
+              </label>
+            </div>
+          </div>
+          {catalogListEmpty ? (
+            <p className="note pk__none" data-testid="door-none">
+              По этим условиям моделей нет. Измените поиск или фильтры.{' '}
+              <button
+                type="button"
+                className="tg tg--reset"
+                data-testid="door-reset"
+                onClick={resetCatalogSearchFilters}
+              >
+                Сбросить
+              </button>
+            </p>
+          ) : null}
+        </>
+      ) : null}
       <div className="mgrid">
         <button
           type="button"
@@ -514,7 +797,7 @@ export function DoorCalculatorWizard({
             </span>
           ) : null}
         </button>
-        {stepCatalog.map((x) => {
+        {filteredStepCatalog.map((x) => {
           const tk = taken.includes(x.id);
           const on = !w.manual.on && w.modelId === x.id;
           return (
@@ -594,9 +877,8 @@ export function DoorCalculatorWizard({
                 }
                 price={w.prices[key]}
                 items={w.accessories}
-                catalogModel={w.curModel}
                 formatRub={w.formatRub}
-                onPick={(item) => w.pickAccessory(key, item)}
+                onOpenPicker={() => w.openAccessoryPicker(key)}
                 onPriceChange={(v) => w.setPriceKey(key, v)}
               />
             ))}
@@ -739,6 +1021,31 @@ export function DoorCalculatorWizard({
               <h2>{showInstallUi ? 'Товары' : 'Спецификация'}</h2>
               <small>Количество по заказу, округлено вверх</small>
             </div>
+            <div id="specTop">
+              {w.accessoryPickNote ? (
+                <div
+                  className={`flash${w.accessoryPickNote.ok ? '' : ' flash--warn'}`}
+                  data-testid="acc-flash"
+                >
+                  <IcCheck className="i" aria-hidden />
+                  <span>{w.accessoryPickNote.text}</span>
+                </div>
+              ) : null}
+              {w.catalogHasAccessories && w.missedAccessoryRowKeys.length > 0 ? (
+                <AccessoryMissBar
+                  count={w.missedAccessoryRowKeys.length}
+                  names={w.displayRows
+                    .filter((r) => w.missedAccessoryRowKeys.includes(r.k))
+                    .map((r) => {
+                      const label =
+                        w.priceLabels.find(([k]) => k === r.pk)?.[1] ?? r.name;
+                      return label.toLowerCase();
+                    })
+                    .filter((n, i, arr) => arr.indexOf(n) === i)}
+                  onStart={w.startAccessoryPickSequence}
+                />
+              ) : null}
+            </div>
             <div className="shead">
               <span>Позиция</span>
               <span>Цена за шт.</span>
@@ -753,9 +1060,9 @@ export function DoorCalculatorWizard({
                 }
                 prices={w.prices}
                 items={w.accessories}
-                catalogModel={w.curModel}
                 formatRub={w.formatRub}
-                onPick={(item) => w.pickAccessory(r.pk, item)}
+                flash={w.accessoryPickFlashKey === r.k}
+                onOpenPicker={w.openAccessoryPicker}
                 onPriceChange={(v) => w.setPriceKey(r.pk, v)}
               />
             ))}
@@ -922,8 +1229,65 @@ export function DoorCalculatorWizard({
   );
 
   const nextDisabledStep3 = !modelOk;
-  const bar =
-    w.step === 1 ? (
+  const pickerStepLabel =
+    w.step === 2 && showInstallUi ? step2Label : STEPS[w.step - 1] ?? STEPS[3];
+  const accessoryPickerScreen =
+    w.accessoryPicker && pickerRow && pickerKindLabel ? (
+      <DoorAccessoryPicker
+        row={pickerRow}
+        kindLabel={pickerKindLabel}
+        model={w.curModel}
+        items={w.accessories}
+        allItems={w.accessories}
+        query={w.accessoryPicker.query}
+        onQueryChange={w.setAccessoryPickerQuery}
+        allCatalog={w.accessoryPicker.allCatalog}
+        onAllCatalogChange={w.setAccessoryPickerAllCatalog}
+        pickName={
+          pickerRow.pk === 'blade'
+            ? undefined
+            : w.accessoryPicks[pickerRow.pk as Exclude<typeof pickerRow.pk, 'blade'>]
+        }
+        formatRub={w.formatRub}
+        onSelect={w.selectAccessoryFromPicker}
+        onManual={w.manualAccessoryFromPicker}
+        seq={w.accessoryPicker.seq}
+        wizardStep={w.step}
+        wizardStepLabel={pickerStepLabel}
+      />
+    ) : null;
+
+  const wizardStepBody = w.accessoryPicker
+    ? accessoryPickerScreen
+    : w.step === 1
+      ? step1
+      : w.step === 2
+        ? step2
+        : w.step === 3
+          ? step3
+          : step4;
+
+  const bar = w.accessoryPicker ? (
+    w.accessoryPicker.seq ? (
+      <WizardBar>
+        <button
+          type="button"
+          className="btn btn--ghost btn--lg bar__back"
+          onClick={w.closeAccessoryPicker}
+        >
+          <IcChevronLeft className="i" /> <span>Назад</span>
+        </button>
+        <button
+          type="button"
+          className="btn btn--ghost btn--lg bar__next"
+          data-testid="acc-skip"
+          onClick={w.skipAccessoryPicker}
+        >
+          <span>Пропустить</span> <IcChevronRight className="i" />
+        </button>
+      </WizardBar>
+    ) : null
+  ) : w.step === 1 ? (
       <WizardBar>
         <BarNextButton
           label={showInstallUi ? 'Далее: замер' : 'Далее: размеры'}
@@ -1072,8 +1436,8 @@ export function DoorCalculatorWizard({
             </nav>
           )}
           {topBar}
-          <div className={`wz wz--${w.step}`}>
-            {w.step === 1 ? step1 : w.step === 2 ? step2 : w.step === 3 ? step3 : step4}
+          <div className={`wz wz--${w.step}${w.accessoryPicker ? ' wz--ak' : ''}`}>
+            {wizardStepBody}
           </div>
         </div>
       </div>
@@ -1084,6 +1448,37 @@ export function DoorCalculatorWizard({
 
 function MotionEyebrow({ text }: { text: string }) {
   return <span className="eyebrow">{text}</span>;
+}
+
+function AccessoryMissBar({
+  count,
+  names,
+  onStart,
+}: {
+  count: number;
+  names: string[];
+  onStart: () => void;
+}) {
+  return (
+    <div className="miss" data-testid="acc-miss">
+      <IcInfo className="i" aria-hidden />
+      <span className="miss__t">
+        <b>
+          Не подобрано: {count}{' '}
+          {plural(count, 'позиция', 'позиции', 'позиций')}
+        </b>
+        <small>{names.join(', ')}</small>
+      </span>
+      <button
+        type="button"
+        className="btn btn--primary btn--sm"
+        data-testid="acc-seq"
+        onClick={onStart}
+      >
+        Подобрать
+      </button>
+    </div>
+  );
 }
 
 function BarNextButton({
