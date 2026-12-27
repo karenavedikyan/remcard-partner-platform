@@ -419,6 +419,11 @@
  .door-wizard .bar{padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
  .door-wizard .bar__back span{display:none}.door-wizard .bar__back{padding:0;width:56px;flex:none}
 }
+@media (max-width:389px){
+ .door-wizard .res__side{min-width:0;max-width:100%}
+ .door-wizard .res__edit{grid-template-columns:minmax(0,1fr)}
+ .door-wizard .res__edit .btn{min-width:0;width:100%;white-space:normal;line-height:1.25;justify-content:center;text-align:center}
+}
 @media(prefers-reduced-motion:reduce){.door-wizard, .door-wizard *{animation:none!important;transition:none!important}}
 @media(max-width:1000px){
  .door-wizard.ctx-lk.embedded-in-cabinet .bar{left:0;bottom:calc(3.75rem + env(safe-area-inset-bottom))}
