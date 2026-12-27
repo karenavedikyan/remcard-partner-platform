@@ -459,3 +459,25 @@
  .door-wizard .s2 .seg button{min-height:30px;padding:.2rem .3rem;font-size:.75rem}
  .door-wizard .s2 .seg{border-radius:10px}
 }
+
+/* поиск и фильтры моделей */
+.door-wizard .pk__bar{display:flex;gap:10px;margin-top:18px}
+.door-wizard .pk__q{position:relative;flex:1;min-width:0;display:block}
+.door-wizard .pk__q .i{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted);pointer-events:none}
+.door-wizard .pk__q input{padding-left:42px}
+.door-wizard .pk__fb{flex:none;min-height:46px;padding:.5rem 1rem;border-radius:var(--r-md);white-space:nowrap}
+.door-wizard .pk__fb.is-on{border-color:var(--ink)}
+.door-wizard .pk__chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.door-wizard .pk__chips:empty{display:none}
+.door-wizard .tg{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:.35rem .8rem;border:1px solid var(--line);border-radius:99px;background:var(--surface);font-size:.8125rem;font-weight:700;color:var(--ink)}
+.door-wizard .tg .i{width:15px;height:15px;flex:none}
+.door-wizard .tg:hover{border-color:var(--ink)}
+.door-wizard .tg.is-on{border-color:var(--ink);background:var(--ink);color:var(--on-ink)}
+.door-wizard .tg.is-on .i{opacity:1}
+.door-wizard .tg--x .i{color:var(--muted)}
+.door-wizard .tg--reset{border-color:transparent;background:none;color:var(--primary);text-decoration:underline;text-underline-offset:3px;min-height:auto;padding:.35rem .5rem}
+.door-wizard .pk__n{margin-top:18px;color:var(--muted);font-size:.8125rem;font-weight:700}
+.door-wizard .pk__f .pk__n:first-child{margin-top:12px}
+.door-wizard .pk__none{margin-top:10px}
+.door-wizard .pk__f{margin-top:4px}
+.door-wizard .pk__price{margin-top:10px}

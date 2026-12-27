@@ -28,6 +28,7 @@ export default defineConfig({
       "src/lib/repair-projects/staff-cabinet-layout.e2e.test.tsx",
       "src/lib/repair-projects/staff-create-projects-layout.e2e.test.tsx",
       "src/components/doorCalculator/door-calculator-catalog-step3-layout.e2e.test.tsx",
+      "src/components/doorCalculator/door-calculator-door-search.e2e.test.tsx",
     ],
     exclude: [],
     environment: "node",
