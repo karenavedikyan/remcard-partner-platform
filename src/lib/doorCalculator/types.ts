@@ -162,6 +162,12 @@ export type OfferServicesBlock = {
   adjAmount: number;
 };
 
+export type OfferPurchaseLine = {
+  name: string;
+  qty: number;
+  unit: string;
+};
+
 export type OfferPayload = {
   obj: { client: string; phone: string; address: string };
   model: { name: string; maker: string };
@@ -180,6 +186,11 @@ export type OfferPayload = {
   grandTotal?: number;
   grandNone?: number;
   executor?: { company: string; phone: string };
+  /** Документ «Заявка продавцу» в том же листе предложения. */
+  doc?: "seller_request";
+  seller?: string;
+  hideMe?: boolean;
+  purchaseLines?: OfferPurchaseLine[];
 };
 
 export type DoorModelSource = {

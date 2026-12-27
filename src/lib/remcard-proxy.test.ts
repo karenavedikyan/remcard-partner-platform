@@ -874,6 +874,12 @@ describe("remcard proxy transport checks", () => {
       isAllowedProxyRoute("POST", "/api/pro/organization/door-quotes/dq-abc123/status"),
       true,
     );
+    assert.equal(isAllowedProxyRoute("GET", "/api/pro/organization/door-purchases"), true);
+    assert.equal(isAllowedProxyRoute("POST", "/api/pro/organization/door-purchases"), true);
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/organization/door-purchases/dp-abc123/status"),
+      true,
+    );
     assert.equal(
       isAllowedProxyRoute("GET", "/api/pro/organization/partner-products/access"),
       true,

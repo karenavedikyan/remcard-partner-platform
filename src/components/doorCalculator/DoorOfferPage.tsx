@@ -51,8 +51,19 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
     return bindDoorOfferBrowserPrint(host instanceof HTMLElement ? host : null);
   }, [context, data]);
 
+  const isSellerRequest = data?.doc === 'seller_request';
+  const [showCustomer, setShowCustomer] = useState(true);
+  const [showPartner, setShowPartner] = useState(true);
+
+  useEffect(() => {
+    if (!data || data.doc !== 'seller_request') return;
+    const hidden = Boolean(data.hideMe);
+    setShowCustomer(!hidden);
+    setShowPartner(!hidden);
+  }, [data]);
+
   const totals = useMemo(() => {
-    if (!data) return null;
+    if (!data || data.doc === 'seller_request') return null;
     // В «Только установка» товаров нет, но итоги услуг считаются так же.
     if (data.goods || data.services) {
       const goods = data.goods ?? { sum: 0, total: 0, none: 0, disc: 0, discAmount: 0 };
@@ -95,7 +106,7 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
     };
   }, [data]);
 
-  if (!data || !totals) {
+  if (!data || (!isSellerRequest && !totals)) {
     return (
       <OfferShell context={context}>
         <p>Загрузка предложения… Откройте страницу из калькулятора дверей.</p>
@@ -106,6 +117,146 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
 
   const ds = new Date().toLocaleDateString('ru-RU');
   const o = data.obj;
+
+  const offerTotals = totals;
+
+  if (isSellerRequest) {
+    const purchaseLines = data.purchaseLines ?? [];
+    return (
+      <OfferShell context={context}>
+        <div className="screen" data-testid="door-seller-request-doc">
+          <div className="screen__bar">
+            <Link href={calculatorHref} className="back">
+              ← К калькулятору
+            </Link>
+            <button type="button" className="btn" onClick={() => window.print()}>
+              Сохранить как PDF
+            </button>
+          </div>
+          <main>
+            <div className="page-scale">
+              <article className="page">
+                <h1>Заявка продавцу</h1>
+                <div className="meta">№ от {ds}</div>
+                <div className="box">
+                  <small>Кому</small>
+                  <b data-testid="door-seller-request-to">{data.seller?.trim() || 'Не указан'}</b>
+                </div>
+                <h3>Проёмы</h3>
+                <table className="openings-table">
+                  <thead>
+                    <tr>
+                      <th>№</th>
+                      <th>Проём</th>
+                      <th>Размер, мм</th>
+                      <th>Состав</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.per.map((p) => (
+                      <tr key={p.n}>
+                        <td>{p.n}</td>
+                        <td>
+                          <b>{p.room || 'Проём'}</b>
+                          <br />
+                          {p.type}
+                        </td>
+                        <td>{p.size}</td>
+                        <td>{p.lines.join(', ')}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <h3>Позиции</h3>
+                <table className="spec-table" data-testid="door-seller-request-lines">
+                  <thead>
+                    <tr>
+                      <th>Позиция</th>
+                      <th className="r">Кол-во</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {purchaseLines.map((line) => (
+                      <tr key={line.name}>
+                        <td>{line.name}</td>
+                        <td className="r">
+                          {line.qty} {line.unit}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <section className="offer-privacy">
+                  <div className="offer-privacy__head">
+                    <h3>Заказчик</h3>
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm"
+                      data-testid="door-seller-request-toggle-customer"
+                      onClick={() => setShowCustomer((v) => !v)}
+                    >
+                      {showCustomer ? 'Скрыть' : 'Показать'}
+                    </button>
+                  </div>
+                  {showCustomer ? (
+                    <div className="box" data-testid="door-seller-request-customer">
+                      <b>{o.client || 'Не указан'}</b>
+                      {o.phone}
+                      {o.address ? (
+                        <>
+                          <br />
+                          {o.address}
+                        </>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </section>
+                <section className="offer-privacy">
+                  <div className="offer-privacy__head">
+                    <h3>Ваши данные</h3>
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm"
+                      data-testid="door-seller-request-toggle-partner"
+                      onClick={() => setShowPartner((v) => !v)}
+                    >
+                      {showPartner ? 'Скрыть' : 'Показать'}
+                    </button>
+                  </div>
+                  {showPartner ? (
+                    <div className="box" data-testid="door-seller-request-partner">
+                      <b>{partner.company || '—'}</b>
+                      <br />
+                      {partner.manager ? `Менеджер: ${partner.manager}` : null}
+                      {partner.phone ? (
+                        <>
+                          <br />
+                          {partner.phone}
+                        </>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </section>
+                <p className="note">
+                  Заявка — запрос цен и наличия, не заказ. Цены покупателя и работы в документ не
+                  входят.
+                </p>
+              </article>
+            </div>
+          </main>
+        </div>
+      </OfferShell>
+    );
+  }
+
+  if (!offerTotals) {
+    return (
+      <OfferShell context={context}>
+        <p>Загрузка предложения… Откройте страницу из калькулятора дверей.</p>
+        <Link href={calculatorHref}>К калькулятору</Link>
+      </OfferShell>
+    );
+  }
 
   return (
     <OfferShell context={context}>
@@ -348,46 +499,46 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
             </>
           ) : null}
           <div className="tot">
-            {totals.hasServices ? (
+            {offerTotals.hasServices ? (
               <>
                 {!data.installOnly ? (
                   <div>
                     <span>Товары</span>
-                    <b>{rub(totals.goodsTotal)}</b>
+                    <b>{rub(offerTotals.goodsTotal)}</b>
                   </div>
                 ) : null}
                 <div>
                   <span>Услуги</span>
-                  <b>{rub(totals.servicesTotal)}</b>
+                  <b>{rub(offerTotals.servicesTotal)}</b>
                 </div>
               </>
             ) : (
               <>
                 <div>
                   <span>Стоимость без скидки</span>
-                  <b>{rub(totals.goodsSum)}</b>
+                  <b>{rub(offerTotals.goodsSum)}</b>
                 </div>
-                {totals.goodsDsc ? (
+                {offerTotals.goodsDsc ? (
                   <div>
-                    <span>Скидка {totals.goodsDisc} %</span>
-                    <b>− {rub(totals.goodsDsc)}</b>
+                    <span>Скидка {offerTotals.goodsDisc} %</span>
+                    <b>− {rub(offerTotals.goodsDsc)}</b>
                   </div>
                 ) : null}
               </>
             )}
             <div className="big">
               <span>Итого</span>
-              <span>{rub(totals.grandTotal)}</span>
+              <span>{rub(offerTotals.grandTotal)}</span>
             </div>
-            {totals.goodsDsc && !totals.hasServices ? (
+            {offerTotals.goodsDsc && !offerTotals.hasServices ? (
               <div className="save">
                 <span>Ваша выгода</span>
-                <span>{rub(totals.goodsDsc)}</span>
+                <span>{rub(offerTotals.goodsDsc)}</span>
               </div>
             ) : null}
-            {totals.grandNone ? (
+            {offerTotals.grandNone ? (
               <div style={{ fontSize: 11, color: '#8a5a12' }}>
-                Цена по {totals.grandNone} поз. уточняется, в итог не включена.
+                Цена по {offerTotals.grandNone} поз. уточняется, в итог не включена.
               </div>
             ) : null}
           </div>

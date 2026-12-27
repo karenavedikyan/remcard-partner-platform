@@ -170,6 +170,8 @@ describe("door calculator Z-3 buy view", () => {
     const user = userEvent.setup();
     await user.click(screen.getByTestId("door-result-view-buy"));
 
+    expect(screen.getByTestId("door-purchase-total").textContent).toMatch(/Закупка итого/);
+
     const boxRow = screen.getByTestId("door-purchase-row-box");
     expect(within(boxRow).getByTestId("door-purchase-qty").textContent).toMatch(/3\s*шт/);
     expect(within(boxRow).getByTestId("door-purchase-line-sum").textContent).toMatch(/2[\s\u00a0]?340/);
@@ -235,6 +237,7 @@ describe("door calculator Z-3 buy view", () => {
     const hingeUnit = within(hingeRow).getByTestId("door-purchase-unit") as HTMLInputElement;
     await user.clear(hingeUnit);
     await user.type(hingeUnit, "199");
+    await user.click(screen.getByTestId("door-result-view-client"));
     await user.click(screen.getByTestId("door-quote-save"));
     await waitFor(() => expect(postDoorQuoteMock).toHaveBeenCalled());
     const body = postDoorQuoteMock.mock.calls.at(-1)?.[0] as { state?: Record<string, unknown> };

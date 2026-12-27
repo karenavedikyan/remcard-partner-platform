@@ -2,14 +2,8 @@
 
 import type { DoorAccessoryCatalogItem, DoorAccessoryPicks, DoorCatalogModel } from '@/lib/doorCalculator';
 import type { CalcRow } from '@/lib/doorCalculator/types';
-import {
-  buildDoorPurchaseLines,
-  doorPurchaseTotals,
-  formatDoorPurchaseCopyText,
-  formatDoorPurchaseQty,
-} from '@/lib/doorCalculator/door-purchase';
-import { IcCheck, IcCopy } from '@/components/doorCalculator/DoorWizardIcons';
-import { useMemo, useState } from 'react';
+import { buildDoorPurchaseLines, formatDoorPurchaseQty } from '@/lib/doorCalculator/door-purchase';
+import { useMemo } from 'react';
 
 type Props = {
   rows: CalcRow[];
@@ -45,20 +39,6 @@ export function DoorPurchaseResultCard({
     () => buildDoorPurchaseLines(rows, model, accessories, picks, draftByKey),
     [rows, model, accessories, picks, draftByKey],
   );
-  const totals = useMemo(() => doorPurchaseTotals(lines), [lines]);
-  const [copyNote, setCopyNote] = useState<string | null>(null);
-
-  const copyList = async () => {
-    const text = formatDoorPurchaseCopyText(lines, formatRub);
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopyNote('Список скопирован');
-      window.setTimeout(() => setCopyNote(null), 2000);
-    } catch {
-      setCopyNote('Не удалось скопировать');
-    }
-  };
-
   return (
     <div className="card" data-testid="door-purchase-card">
       <div className="card__h">
@@ -94,30 +74,8 @@ export function DoorPurchaseResultCard({
           </span>
         </div>
       ))}
-      <div className="buyfoot" data-testid="door-purchase-total-wrap">
-        <div className="buyfoot__total" data-testid="door-purchase-total">
-          Закупка итого: {formatRub(totals.total)}
-        </div>
-        {totals.unpricedCount > 0 ? (
-          <p className="buyfoot__gap" data-testid="door-purchase-unpriced">
-            без цены: {totals.unpricedCount}
-          </p>
-        ) : null}
-        <button
-          type="button"
-          className="btn btn--ghost btn--sm buyfoot__copy"
-          data-testid="door-purchase-copy"
-          onClick={() => void copyList()}
-        >
-          <IcCopy className="i" aria-hidden /> Скопировать список закупки
-        </button>
-        {copyNote ? (
-          <div className="flash" data-testid="door-purchase-copy-note">
-            <IcCheck className="i" aria-hidden />
-            <span>{copyNote}</span>
-          </div>
-        ) : null}
-      </div>
     </div>
   );
 }
+
+export { buildDoorPurchaseLines, doorPurchaseTotals } from '@/lib/doorCalculator/door-purchase';

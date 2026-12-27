@@ -1,0 +1,40 @@
+import { remcardFetch } from "@/lib/api-client";
+import {
+  assertOrganizationDoorPurchaseSaveResponse,
+  assertOrganizationDoorPurchasesListResponse,
+  assertPublicDoorPurchaseGetResponse,
+} from "@/lib/organization-door-purchases/contract";
+import type {
+  OrganizationDoorPurchaseSaveBody,
+  OrganizationDoorPurchaseSaveResponse,
+  OrganizationDoorPurchasesListResponse,
+  PublicDoorPurchaseGetResponse,
+} from "@/lib/organization-door-purchases/types";
+
+export const ORGANIZATION_DOOR_PURCHASES_PATH = "/api/pro/organization/door-purchases";
+
+export async function fetchOrganizationDoorPurchases(): Promise<OrganizationDoorPurchasesListResponse> {
+  const res = await remcardFetch<OrganizationDoorPurchasesListResponse>(ORGANIZATION_DOOR_PURCHASES_PATH);
+  assertOrganizationDoorPurchasesListResponse(res);
+  return res;
+}
+
+export async function postOrganizationDoorPurchase(
+  body: OrganizationDoorPurchaseSaveBody,
+): Promise<OrganizationDoorPurchaseSaveResponse> {
+  const res = await remcardFetch<OrganizationDoorPurchaseSaveResponse>(ORGANIZATION_DOOR_PURCHASES_PATH, {
+    method: "POST",
+    body,
+  });
+  assertOrganizationDoorPurchaseSaveResponse(res);
+  return res;
+}
+
+export async function fetchPublicDoorPurchase(token: string): Promise<PublicDoorPurchaseGetResponse> {
+  const res = await remcardFetch<PublicDoorPurchaseGetResponse>(
+    `/api/public/door-purchases/${encodeURIComponent(token)}`,
+    { method: "GET" },
+  );
+  assertPublicDoorPurchaseGetResponse(res);
+  return res;
+}

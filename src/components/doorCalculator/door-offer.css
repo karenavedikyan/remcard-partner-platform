@@ -34,6 +34,9 @@
   color-scheme:dark;
 }
 .door-offer *{box-sizing:border-box}
+.door-offer .offer-privacy{margin-top:18px}
+.door-offer .offer-privacy__head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.door-offer .offer-privacy__head h3{margin:0}
 .door-offer .screen{
   position:fixed;left:0;top:0;bottom:0;width:300px;max-width:100%;
   background:var(--offer-surface);border-right:1px solid var(--offer-line);overflow:auto;padding:0 0 24px;
