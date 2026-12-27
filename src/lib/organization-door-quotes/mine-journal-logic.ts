@@ -1,0 +1,26 @@
+import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
+
+export type DoorMineJournalFilter = "all" | "draft" | "quote" | "client" | "project";
+
+export function doorMineJournalFilterItems(
+  items: OrganizationDoorQuoteListItem[],
+  filter: DoorMineJournalFilter,
+): OrganizationDoorQuoteListItem[] {
+  if (filter === "all") return items;
+  if (filter === "draft") return items.filter((j) => j.status === "draft");
+  if (filter === "quote") {
+    return items.filter((j) => j.status === "quote" || j.status === "lost");
+  }
+  if (filter === "client") return items.filter((j) => j.status === "client");
+  if (filter === "project") {
+    return items.filter((j) => j.status === "order" || j.status === "done");
+  }
+  return items;
+}
+
+export function doorMineJournalFilterCount(
+  items: OrganizationDoorQuoteListItem[],
+  filter: DoorMineJournalFilter,
+): number {
+  return doorMineJournalFilterItems(items, filter).length;
+}

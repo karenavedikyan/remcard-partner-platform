@@ -1,43 +1,117 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  fetchOrganizationDoorQuotesMine,
+  probeOrganizationDoorQuotes,
+} from "@/lib/organization-door-quotes/api";
 import { DoorCalculatorWizard } from "./DoorCalculatorWizard";
 import { usePartnerDoorCatalogModels } from "./usePartnerDoorCatalogModels";
 import { usePartnerDoorAccessories } from "./usePartnerDoorAccessories";
 import { usePartnerDoorRates } from "./usePartnerDoorRates";
 
+export type DoorCalcDeskTab = "calc" | "journal";
+
 export function DoorCalculatorLkWizard() {
-  const initialQuoteId = useSearchParams()?.get("quote")?.trim() || null;
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialQuoteId = searchParams?.get("quote")?.trim() || null;
+  const [calcTab, setCalcTab] = useState<DoorCalcDeskTab>("calc");
+  const [quotesVisible, setQuotesVisible] = useState(false);
+  const [journalCount, setJournalCount] = useState(0);
+  const [journalReloadToken, setJournalReloadToken] = useState(0);
+
   const catalogLoad = usePartnerDoorCatalogModels();
   const accessoriesLoad = usePartnerDoorAccessories();
   const ratesLoad = usePartnerDoorRates();
 
+  const wizardProps = {
+    context: "lk" as const,
+    initialQuoteId,
+    catalog: catalogLoad.models,
+    doorRates: ratesLoad.items,
+    doorRatesLoad: {
+      status: ratesLoad.status,
+      canEdit: ratesLoad.canEdit,
+      errorMessage: ratesLoad.errorMessage,
+      onRetry: () => void ratesLoad.reload(),
+      onRatesSaved: () => {
+        void ratesLoad.reload();
+      },
+    },
+    catalogLoad: {
+      status: catalogLoad.status,
+      errorMessage: catalogLoad.errorMessage,
+      onRetry: () => void catalogLoad.reload(),
+    },
+    accessories: accessoriesLoad.items,
+    accessoriesLoad: {
+      status: accessoriesLoad.status,
+      errorMessage: accessoriesLoad.errorMessage,
+      onRetry: () => void accessoriesLoad.reload(),
+    },
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    void probeOrganizationDoorQuotes().then((probe) => {
+      if (cancelled) return;
+      setQuotesVisible(probe === "allowed");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const refreshJournalCount = useCallback(async () => {
+    if (!quotesVisible) {
+      setJournalCount(0);
+      return;
+    }
+    try {
+      const data = await fetchOrganizationDoorQuotesMine();
+      setJournalCount(data.items.length);
+    } catch {
+      setJournalCount(0);
+    }
+  }, [quotesVisible]);
+
+  useEffect(() => {
+    void refreshJournalCount();
+  }, [refreshJournalCount, journalReloadToken]);
+
+  useEffect(() => {
+    if (initialQuoteId) setCalcTab("calc");
+  }, [initialQuoteId]);
+
+  const openQuote = useCallback(
+    (id: string) => {
+      setCalcTab("calc");
+      router.push(`/doors-calculator?quote=${encodeURIComponent(id)}`);
+    },
+    [router],
+  );
+
   return (
     <DoorCalculatorWizard
-      context="lk"
-      initialQuoteId={initialQuoteId}
-      catalog={catalogLoad.models}
-      doorRates={ratesLoad.items}
-      doorRatesLoad={{
-        status: ratesLoad.status,
-        canEdit: ratesLoad.canEdit,
-        errorMessage: ratesLoad.errorMessage,
-        onRetry: () => void ratesLoad.reload(),
-        onRatesSaved: () => {
-          void ratesLoad.reload();
-        },
-      }}
-      catalogLoad={{
-        status: catalogLoad.status,
-        errorMessage: catalogLoad.errorMessage,
-        onRetry: () => void catalogLoad.reload(),
-      }}
-      accessories={accessoriesLoad.items}
-      accessoriesLoad={{
-        status: accessoriesLoad.status,
-        errorMessage: accessoriesLoad.errorMessage,
-        onRetry: () => void accessoriesLoad.reload(),
-      }}
+      {...wizardProps}
+      calcDesk={
+        quotesVisible
+          ? {
+              tab: calcTab,
+              journalCount,
+              journalReloadToken,
+              onTabChange: (tab) => {
+                setCalcTab(tab);
+                if (tab === "journal") setJournalReloadToken((x) => x + 1);
+              },
+              onJournalCount: setJournalCount,
+              onDraftSaved: () => setJournalReloadToken((x) => x + 1),
+              onOpenQuote: openQuote,
+            }
+          : undefined
+      }
     />
   );
 }

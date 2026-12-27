@@ -1,4 +1,10 @@
-export type OrganizationDoorQuoteStatus = "quote" | "client" | "lost" | "order" | "done";
+export type OrganizationDoorQuoteStatus =
+  | "draft"
+  | "quote"
+  | "client"
+  | "lost"
+  | "order"
+  | "done";
 
 export type OrganizationDoorQuoteListItem = {
   id: string;
@@ -28,6 +34,7 @@ export type OrganizationDoorQuoteSaveBody = {
   meta: string;
   total: number;
   sent: boolean;
+  draft?: boolean;
   state: Record<string, unknown>;
 };
 

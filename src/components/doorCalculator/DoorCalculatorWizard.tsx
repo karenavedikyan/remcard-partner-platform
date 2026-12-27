@@ -52,6 +52,8 @@ import {
 } from '@/lib/doorCalculator';
 import { clearDoorWizardSession } from '@/lib/doorCalculator/wizardSession';
 import { DoorQuoteSaveDialog } from './DoorQuoteSaveDialog';
+import { DoorCalculatorMineJournal } from './DoorCalculatorMineJournal';
+import type { DoorCalcDeskTab } from './DoorCalculatorLkWizard';
 import { useDoorCalculatorQuotes } from './useDoorCalculatorQuotes';
 import { useDoorWizard } from './useDoorWizard';
 import { WizardBar } from './WizardBar';
@@ -100,6 +102,7 @@ export function DoorCalculatorWizard({
   doorRatesLoad,
   context = 'lk',
   initialQuoteId = null,
+  calcDesk,
 }: {
   catalog?: DoorCatalogModel[];
   catalogLoad?: DoorCatalogLoadProps;
@@ -109,6 +112,15 @@ export function DoorCalculatorWizard({
   doorRatesLoad?: DoorRatesLoadProps;
   context?: 'lk' | 'site';
   initialQuoteId?: string | null;
+  calcDesk?: {
+    tab: DoorCalcDeskTab;
+    journalCount: number;
+    journalReloadToken: number;
+    onTabChange: (tab: DoorCalcDeskTab) => void;
+    onJournalCount: (count: number) => void;
+    onDraftSaved: () => void;
+    onOpenQuote: (id: string) => void;
+  };
 } = {}) {
   const closeHref = context === 'lk' ? '/' : '/calculators';
   const catalog = catalogProp ?? emptyDoorModelSource.listModels();
@@ -123,7 +135,10 @@ export function DoorCalculatorWizard({
     doorRatesStatus: doorRatesLoad?.status,
     doorRatesErrorMessage: doorRatesLoad?.errorMessage,
   });
-  const doorQuotes = useDoorCalculatorQuotes(w, context, initialQuoteId);
+  const doorQuotes = useDoorCalculatorQuotes(w, context, initialQuoteId, {
+    onDraftSaved: calcDesk?.onDraftSaved,
+  });
+  const showJournal = Boolean(calcDesk && calcDesk.tab === 'journal');
   const lkInstall = context === 'lk';
   const showInstallUi = lkInstall && w.installIncluded;
   const offerBlocked = showInstallUi && (!w.doorRatesReady || w.grandTotal <= 0);
@@ -1481,8 +1496,41 @@ export function DoorCalculatorWizard({
               <span>Калькулятор дверей</span>
             </nav>
           )}
-          {topBar}
-          {context === 'lk' && doorQuotes.loadError ? (
+          {calcDesk ? (
+            <div className="or-tabs" role="tablist" aria-label="Калькулятор дверей">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={calcDesk.tab === 'calc'}
+                className={`or-tab${calcDesk.tab === 'calc' ? ' is-on' : ''}`}
+                data-testid="ch-tab-calc"
+                onClick={() => calcDesk.onTabChange('calc')}
+              >
+                Калькулятор
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={calcDesk.tab === 'journal'}
+                className={`or-tab${calcDesk.tab === 'journal' ? ' is-on' : ''}`}
+                data-testid="ch-tab-journal"
+                onClick={() => calcDesk.onTabChange('journal')}
+              >
+                Мои расчёты · {calcDesk.journalCount}
+              </button>
+            </div>
+          ) : null}
+          {showJournal ? (
+            <DoorCalculatorMineJournal
+              active
+              reloadToken={calcDesk!.journalReloadToken}
+              onJournalCount={calcDesk!.onJournalCount}
+              onOpenQuote={calcDesk!.onOpenQuote}
+            />
+          ) : (
+            <>
+              {topBar}
+              {context === 'lk' && doorQuotes.loadError ? (
             <div
               className="flash flash--warn"
               role="alert"
@@ -1491,13 +1539,15 @@ export function DoorCalculatorWizard({
               <IcInfo className="i" aria-hidden />
               <span>{doorQuotes.loadError}</span>
             </div>
-          ) : null}
-          <div className={`wz wz--${w.step}${w.accessoryPicker ? ' wz--ak' : ''}`}>
-            {wizardStepBody}
-          </div>
+              ) : null}
+              <div className={`wz wz--${w.step}${w.accessoryPicker ? ' wz--ak' : ''}`}>
+                {wizardStepBody}
+              </div>
+            </>
+          )}
         </div>
       </div>
-      <div id="bar">{bar}</div>
+      <div id="bar">{showJournal ? null : bar}</div>
       <DoorQuoteSaveDialog
         open={doorQuotes.dialogOpen}
         total={w.grandTotal}

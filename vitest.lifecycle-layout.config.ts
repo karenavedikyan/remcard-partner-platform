@@ -30,6 +30,7 @@ export default defineConfig({
       "src/components/doorCalculator/door-calculator-catalog-step3-layout.e2e.test.tsx",
       "src/components/doorCalculator/door-calculator-door-search.e2e.test.tsx",
       "src/components/doorCalculator/door-calculator-d14-quote-button.e2e.test.tsx",
+      "src/components/doorCalculator/door-calculator-d16-result-360.e2e.test.tsx",
     ],
     exclude: [],
     environment: "node",
