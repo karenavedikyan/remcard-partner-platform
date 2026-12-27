@@ -233,13 +233,14 @@
 .door-wizard .srow__s{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:.9375rem}
 .door-wizard .srow__s .pill{margin:0}
 .door-wizard .srow__pick{grid-column:1/-1;margin-top:-4px;font-size:.8125rem;color:var(--muted);display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
-.door-wizard .srow__pick-name{overflow-wrap:anywhere;min-width:0;flex:1;line-height:1.35}
-.door-wizard .srow__pick-act{position:relative;color:var(--primary);font-weight:700;font-size:.8125rem;flex:none;padding:0;line-height:1.35;cursor:pointer}
-.door-wizard .srow__pick-sel{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px;cursor:pointer;border:0;background:transparent}
+.door-wizard .srow__pick.is-none span{color:var(--amber);font-weight:700}
+.door-wizard .srow__pick button{flex:none;color:var(--primary);font-weight:700;font-size:.8125rem;padding:0;border:0;background:none;cursor:pointer;line-height:1.35;text-align:right}
+.door-wizard .srow__pick button:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:4px}
+.door-wizard .srow__pick span{overflow-wrap:anywhere;min-width:0;flex:1;line-height:1.35}
 .door-wizard .srow__pick--hint{justify-content:flex-start}
-.door-wizard .srow__pick--stack{flex-direction:column;align-items:stretch;gap:4px;margin-top:2px}
-.door-wizard .srow__pick--stack .srow__pick-name{flex:none;width:100%;overflow-wrap:break-word;word-break:normal}
-.door-wizard .srow__pick--stack .srow__pick-act{align-self:flex-start}
+.door-wizard .srow.is-new{animation:rownew 2.4s ease}
+@keyframes rownew{0%,45%{background:var(--green-soft);box-shadow:0 0 0 8px var(--green-soft)}100%{background:transparent;box-shadow:0 0 0 8px transparent}}
+@media(prefers-reduced-motion:reduce){.door-wizard .srow.is-new{animation:none}}
 .door-wizard .accrow--prg{display:grid;gap:6px;align-items:stretch;align-content:start;min-width:0}
 .door-wizard .accrow__kind{font-size:.8125rem;font-weight:700;color:var(--muted)}
 .door-wizard .chk{display:flex;align-items:center;gap:10px;font-weight:700;font-size:.875rem;border-top:1px solid var(--line);padding-top:14px;margin-top:4px;cursor:pointer}
@@ -459,3 +460,45 @@
  .door-wizard .s2 .seg button{min-height:30px;padding:.2rem .3rem;font-size:.75rem}
  .door-wizard .s2 .seg{border-radius:10px}
 }
+
+/* подбор погонажа и фурнитуры */
+.door-wizard #specTop>.flash{margin:0 0 14px}
+.door-wizard .miss{display:flex;align-items:center;gap:12px;margin-bottom:14px;padding:12px 14px;border-radius:var(--r-md);background:var(--amber-soft);color:var(--amber)}
+.door-wizard .miss>.i{width:18px;height:18px;flex:none}
+.door-wizard .miss__t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;font-size:.875rem}
+.door-wizard .miss__t b{font-weight:800}
+.door-wizard .miss__t small{font-size:.8125rem;font-weight:600;overflow-wrap:anywhere}
+.door-wizard .miss .btn{flex:none}
+.door-wizard .wz--ak{max-width:760px;margin-left:auto;margin-right:auto;overflow:auto}
+.door-wizard .scr.ak{max-width:760px}
+.door-wizard .ak__scope{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.door-wizard .ak__list{margin-top:10px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);overflow:hidden}
+.door-wizard .acc{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 16px;text-align:left;border-top:1px solid var(--line);border-left:0;border-right:0;border-bottom:0;background:var(--surface);cursor:pointer;color:inherit;font:inherit}
+.door-wizard .ak__list>.acc:first-child{border-top:0}
+.door-wizard .acc:hover{background:var(--offset)}
+.door-wizard .acc:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+.door-wizard .acc__pic{flex:none;width:56px;height:56px;border-radius:var(--r-sm);border:1px solid var(--line);background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.door-wizard .acc__pic img{display:block;width:100%;height:100%;object-fit:contain}
+.door-wizard .acc__pic.is-none{background:var(--offset);color:var(--muted)}
+.door-wizard .acc__pic .i{width:18px;height:18px;opacity:.55}
+.door-wizard .acc__t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.door-wizard .acc__t b{font-size:.9375rem;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.door-wizard .acc__t small{color:var(--muted);font-size:.8125rem;font-weight:600}
+.door-wizard .acc__p{flex:none;font-weight:800;font-size:.9375rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.door-wizard .acc>.i{width:18px;height:18px;flex:none;color:var(--muted)}
+.door-wizard .acc.is-on{background:var(--green-soft)}
+.door-wizard .acc.is-on>.i,.door-wizard .acc.is-on .acc__t small{color:var(--green)}
+.door-wizard .acc--own{margin-top:14px;border:1px dashed var(--line);border-radius:var(--r-lg)}
+.door-wizard .ak__lnk{color:var(--primary);font-weight:700;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0;cursor:pointer;font:inherit}
+.door-wizard .ak .pk__n{margin-top:16px;color:var(--muted);font-size:.8125rem;font-weight:700}
+.door-wizard .ak .pk__n+.ak__list{margin-top:8px}
+.door-wizard .pk__bar{display:flex;gap:10px;margin-top:18px}
+.door-wizard .pk__q{position:relative;flex:1;min-width:0;display:block}
+.door-wizard .pk__q .i{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted);pointer-events:none}
+.door-wizard .pk__q input{padding-left:42px;width:100%}
+.door-wizard .tg{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:.35rem .8rem;border:1px solid var(--line);border-radius:99px;background:var(--surface);font-size:.8125rem;font-weight:700;color:var(--ink);cursor:pointer}
+.door-wizard .tg:hover{border-color:var(--ink)}
+.door-wizard .tg.is-on{border-color:var(--ink);background:var(--ink);color:var(--on-ink)}
+.door-wizard .pk__none{margin-top:10px}
+.door-wizard .acc-skip-top{display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;padding:6px 0;border:0;background:none;color:var(--primary);font-weight:700;cursor:pointer}
+@media(max-width:560px){.door-wizard .miss{flex-wrap:wrap}.door-wizard .miss__t{flex:1 1 0}.door-wizard .miss .btn{width:100%}.door-wizard .acc{padding:10px 12px}}

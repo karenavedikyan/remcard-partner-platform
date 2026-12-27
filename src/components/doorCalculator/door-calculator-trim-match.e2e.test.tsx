@@ -174,10 +174,14 @@ describe("door calculator trim match (П-2 / П-5)", () => {
       expect(within(boxRow).getByText("нет цены")).toBeTruthy();
     });
 
-    const select = within(boxRow).getByLabelText("Выбрать позицию из каталога");
-    await user.selectOptions(select, "box\u001fКороб linked");
-    expect((within(boxRow).getByLabelText(/Цена за штуку: Коробка/) as HTMLInputElement).value).toBe(
-      "999",
-    );
+    await user.click(within(boxRow).getByTestId("acc-open"));
+    const item = screen.getAllByTestId("acc-item").find((el) => el.textContent?.includes("linked"));
+    expect(item).toBeTruthy();
+    await user.click(item!);
+    await waitFor(() => expect(screen.queryByTestId("acc-picker")).toBeNull());
+    const boxRowAfter = document.querySelector('[data-rk="box"]') as HTMLElement;
+    expect(
+      (within(boxRowAfter).getByLabelText(/Цена за штуку: Коробка/) as HTMLInputElement).value,
+    ).toBe("999");
   });
 });

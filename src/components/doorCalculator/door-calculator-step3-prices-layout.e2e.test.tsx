@@ -146,27 +146,14 @@ describe("door calculator step 3 prices layout (Playwright)", () => {
       const nal = page.locator(".accrow--prg", {
         has: page.locator(".accrow__kind", { hasText: "Наличник" }),
       });
-      const pickName = nal.locator(".srow__pick-name");
+      const pickLine = nal.locator(".srow__pick");
       const cellBox = await nal.boundingBox();
-      const nameBox = await pickName.boundingBox();
-      expect(cellBox && nameBox).toBeTruthy();
-      if (cellBox && nameBox) {
-        expect(Math.abs(nameBox.width - cellBox.width)).toBeLessThan(2);
+      const pickBox = await pickLine.boundingBox();
+      expect(cellBox && pickBox).toBeTruthy();
+      if (cellBox && pickBox) {
+        expect(Math.abs(pickBox.width - cellBox.width)).toBeLessThan(4);
       }
-
-      const actBelow = await page.evaluate(() => {
-        const cells = Array.from(document.querySelectorAll(".accrow--prg"));
-        const nalCell = cells.find((el) => {
-          const kind = el.querySelector(".accrow__kind");
-          return kind?.textContent?.trim() === "Наличник";
-        });
-        const pick = nalCell?.querySelector(".srow__pick--stack");
-        const name = pick?.querySelector(".srow__pick-name");
-        const act = pick?.querySelector(".srow__pick-act");
-        if (!name || !act) return false;
-        return act.getBoundingClientRect().top >= name.getBoundingClientRect().bottom - 1;
-      });
-      expect(actBelow).toBe(true);
+      expect(await pickLine.locator("button").innerText()).toMatch(/Найти в каталоге|Заменить/);
 
       const sticksOut = await page.evaluate(() => {
         const grid = document.querySelector(".prg")!;

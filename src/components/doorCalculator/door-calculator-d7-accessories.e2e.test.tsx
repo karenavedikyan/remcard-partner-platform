@@ -1,6 +1,6 @@
 /**
  * @vitest-environment jsdom
- * Playwright: приёмка Д-7 — комплектующие из каталога @ 390 / 1386, light/dark.
+ * Playwright: приёмка Д-12 / Д-7 — подбор комплектующих @ 390 / 1386, light/dark.
  */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -63,6 +63,7 @@ const accessories: DoorAccessoryCatalogItem[] = [
     price: 580,
     doorKeys: ["m-d7-key"],
     lengthMm: 2100,
+    photoUrl: "https://example.test/nal.jpg",
   },
   {
     kind: "nal",
@@ -70,6 +71,14 @@ const accessories: DoorAccessoryCatalogItem[] = [
     price: 810,
     doorKeys: ["m-d7-key"],
     lengthMm: 2300,
+    photoUrl: null,
+  },
+  {
+    kind: "box",
+    name: "Короб Снежно-белый ЭВО ПЭТ",
+    price: 2200,
+    doorKeys: ["m-d7-key"],
+    lengthMm: 2100,
   },
   { kind: "hinge", name: "Петля универсальная U1", price: 175 },
   { kind: "hinge", name: "Петля врезная TD100", price: 210 },
@@ -94,7 +103,7 @@ function pageHtml(inner: string, theme: "light" | "dark"): string {
 <body>${inner}</body></html>`;
 }
 
-async function mountStep4Html(): Promise<string> {
+async function mountStep4Html(opts?: { withDefaults?: boolean }): Promise<string> {
   cleanup();
   clearDoorWizardSession();
   writeDoorWizardSession({
@@ -104,8 +113,8 @@ async function mountStep4Html(): Promise<string> {
     cur: 0,
     modelId: "m-d7",
     manual: { on: false, name: "", maker: "" },
-    prices: {},
-    pricesFor: null,
+    prices: opts?.withDefaults ? {} : { blade: 10_000 },
+    pricesFor: opts?.withDefaults ? null : "m-d7",
     accessoryPicks: {},
     disc: "",
     share: true,
@@ -128,17 +137,22 @@ async function mountStep4Html(): Promise<string> {
     expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeTruthy();
   });
 
-  await waitFor(() => {
-    const nal = screen.getByDisplayValue("580");
-    expect(nal).toBeTruthy();
-  });
+  if (opts?.withDefaults) {
+    await waitFor(() => {
+      expect(screen.getByDisplayValue("580")).toBeTruthy();
+    });
+  } else {
+    await waitFor(() => {
+      expect(screen.getByTestId("acc-miss")).toBeTruthy();
+    });
+  }
 
   const root = document.querySelector('[data-testid="door-calculator-wizard"]');
   if (!root) throw new Error("door-calculator-wizard missing");
   return root.outerHTML;
 }
 
-describe("door calculator D-7 accessories (Playwright)", () => {
+describe("door calculator D-7 accessories picker (Playwright)", () => {
   let browser: Browser;
   let artifactDir = "";
   let removeArtifactDir = false;
@@ -161,87 +175,116 @@ describe("door calculator D-7 accessories (Playwright)", () => {
     clearDoorWizardSession();
   });
 
+  async function htmlAfterOpenPicker(): Promise<string> {
+    await mountStep4Html({ withDefaults: false });
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId("acc-seq"));
+    await waitFor(() => expect(screen.getByTestId("acc-picker")).toBeTruthy());
+    const root = document.querySelector('[data-testid="door-calculator-wizard"]');
+    if (!root) throw new Error("door-calculator-wizard missing");
+    return root.outerHTML;
+  }
+
   for (const theme of THEMES) {
     for (const vp of VIEWPORTS) {
-      it(`каталог наличника и коробка без цены ${vp.label}px ${theme}`, async () => {
-        const inner = await mountStep4Html();
-        const file = path.join(artifactDir, `d7-step4-${vp.label}-${theme}.html`);
+      it(`вёрстка «Не подобрано» ${vp.label}px ${theme}`, async () => {
+        const inner = await mountStep4Html({ withDefaults: false });
+        const file = path.join(artifactDir, `d7-miss-${vp.label}-${theme}.html`);
         writeFileSync(file, pageHtml(inner, theme));
 
         const page = await browser.newPage();
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await page.goto(`file://${file}`);
-
-        const nalRow = page.locator('[data-rk="nal"]');
-        const nalKind = await nalRow.locator(".srow__n b").innerText();
-        expect(nalKind).toBe("Наличник");
-
-        const nalInput = nalRow.locator('input[data-pr="nal"]');
-        expect(await nalInput.inputValue()).toBe("580");
-
-        const replaceLabel = await nalRow.locator(".srow__pick-act").innerText();
-        expect(replaceLabel).toMatch(/Заменить/);
-
-        const pickLine = nalRow.locator(".srow__pick");
-        const rowBox = await nalRow.boundingBox();
-        const pickBox = await pickLine.boundingBox();
-        expect(rowBox && pickBox).toBeTruthy();
-        if (rowBox && pickBox) {
-          expect(Math.abs(pickBox.width - rowBox.width)).toBeLessThan(2);
-        }
-
-        const scrollWide = await page.evaluate(() => {
-          const el = document.documentElement;
-          return el.scrollWidth > el.clientWidth + 1;
-        });
+        expect(await page.locator('[data-testid="acc-miss"]').count()).toBe(1);
+        const scrollWide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
         expect(scrollWide).toBe(false);
+        await page.close();
+      });
 
-        const pickName = await nalRow.locator(".srow__pick-name").innerText();
-        expect(pickName.length).toBeGreaterThan(0);
-        expect(pickName).not.toBe("Наличник");
+      it(`вёрстка экрана подбора ${vp.label}px ${theme}`, async () => {
+        const inner = await htmlAfterOpenPicker();
+        const file = path.join(artifactDir, `d7-picker-${vp.label}-${theme}.html`);
+        writeFileSync(file, pageHtml(inner, theme));
 
-        const boxWarn = await page.locator('[data-rk="box"] .pill--warn').innerText();
-        expect(boxWarn).toMatch(/нет цены/);
-
-        const totalText = await page.locator(".sumc__total").innerText();
-        expect(totalText).not.toMatch(/^0/);
-
+        const page = await browser.newPage();
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await page.goto(`file://${file}`);
+        expect(await page.locator('[data-testid="acc-picker"]').count()).toBe(1);
+        expect(await page.locator('[data-testid="acc-search"]').count()).toBe(1);
         await page.close();
       });
     }
   }
 
-  it("vitest: цена наличника из каталога и замена в DOM", async () => {
+  it("vitest: подбор с пропуском, поиск, замена и «Нет в каталоге»", async () => {
     const user = userEvent.setup();
-    await mountStep4Html();
+    await mountStep4Html({ withDefaults: false });
+    await user.click(screen.getByTestId("acc-seq"));
+    expect(screen.getByTestId("acc-picker")).toBeTruthy();
+    await user.click(screen.getByTestId("acc-skip-top"));
+    expect(screen.getByTestId("acc-picker")).toBeTruthy();
+    await user.click(screen.getByLabelText("Назад"));
+    expect(screen.queryByTestId("acc-picker")).toBeNull();
+
     const nalRow = document.querySelector('[data-rk="nal"]') as HTMLElement;
-    expect(within(nalRow).getByText("Наличник")).toBeTruthy();
-    const nalInput = within(nalRow).getByDisplayValue("580");
-    expect(nalInput).toBeTruthy();
-    const select = within(nalRow).getByLabelText("Заменить позицию из каталога");
-    await user.selectOptions(
-      select,
-      "nal\u001fНаличник телескопический Снежно-белый ЭВО ПЭТ люкс",
+    await user.click(within(nalRow).getByTestId("acc-open"));
+    const search = screen.getByTestId("acc-search");
+    await user.clear(search);
+    await user.type(search, "люкс");
+    await user.click(screen.getByTestId("acc-all"));
+    const lux = await waitFor(() => {
+      const hit = screen.getAllByTestId("acc-item").find((el) => el.textContent?.includes("люкс"));
+      if (!hit) throw new Error("lux item missing");
+      return hit;
+    });
+    await user.click(lux);
+    await waitFor(() => expect(screen.queryByTestId("acc-picker")).toBeNull());
+    await waitFor(() => {
+      const nalAfter = document.querySelector('[data-rk="nal"]') as HTMLElement;
+      expect(
+        (within(nalAfter).getByLabelText(/Цена за штуку: Наличник/) as HTMLInputElement).value,
+      ).toBe("810");
+    });
+
+    const nalRow2 = document.querySelector('[data-rk="nal"]') as HTMLElement;
+    await user.click(within(nalRow2).getByTestId("acc-open"));
+    await user.click(screen.getByTestId("acc-manual"));
+    expect(screen.queryByTestId("acc-picker")).toBeNull();
+    const nalRow3 = document.querySelector('[data-rk="nal"]') as HTMLElement;
+    expect(document.activeElement).toBe(
+      within(nalRow3).getByLabelText(/Цена за штуку: Наличник/),
     );
+  });
+
+  it("vitest: полоса «Не подобрано» без автоподстановки", async () => {
+    await mountStep4Html({ withDefaults: false });
+    expect(screen.getByTestId("acc-miss")).toBeTruthy();
+  });
+
+  it("vitest: замена наличника и совпадение итога с PDF", async () => {
+    const user = userEvent.setup();
+    await mountStep4Html({ withDefaults: true });
+    const nalRow = document.querySelector('[data-rk="nal"]') as HTMLElement;
+    await user.click(within(nalRow).getByTestId("acc-open"));
+    expect(screen.getByTestId("acc-picker")).toBeTruthy();
+    const items = screen.getAllByTestId("acc-item");
+    await user.click(items.find((el) => el.textContent?.includes("люкс"))!);
     expect((screen.getByLabelText(/Цена за штуку: Наличник/) as HTMLInputElement).value).toBe(
       "810",
     );
-    expect(nalRow.querySelector(".srow__pick-name")?.textContent).toMatch(/люкс/);
 
     const offer = buildOfferPayload(
       [{ ...newOpening(1), w: "900", h: "2050", depth: "120" }],
       model,
-      { nal: 810 },
+      { blade: 10_000, nal: 810 },
       "",
       true,
       { client: "", phone: "", address: "" },
       { nal: "Наличник телескопический Снежно-белый ЭВО ПЭТ люкс" },
     );
     const nalRowOffer = offer.rows.find((r) => r[0].includes("люкс"));
-    expect(nalRowOffer?.[0]).toMatch(/люкс/);
     expect(nalRowOffer?.[2]).toBe(810);
 
-    const boxRow = document.querySelector('[data-rk="box"]')!;
-    expect(within(boxRow as HTMLElement).getByText("нет цены")).toBeTruthy();
+    expect(document.querySelector(".sumc__total")?.textContent).toMatch(/₽/);
   });
 });

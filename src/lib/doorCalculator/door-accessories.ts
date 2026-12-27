@@ -32,6 +32,7 @@ export type DoorAccessoryCatalogItem = {
   trimType?: string;
   doorKeys?: string[];
   lengthMm?: number | null;
+  photoUrl?: string | null;
 };
 
 const POGONAGE_KINDS = new Set<DoorAccessoryKind>(['box', 'nal', 'd100', 'd150', 'd200']);
@@ -205,6 +206,56 @@ export function pickDefaultAccessory(
   return cheapest(matched);
 }
 
+/** Ключ позиции каталога (как в выпадающем списке раньше). */
+export function accessoryCatalogItemKey(item: DoorAccessoryCatalogItem): string {
+  return `${item.kind}\u001f${item.name}`;
+}
+
+export function accessoryCatalogItemByKey(
+  key: string,
+  items: DoorAccessoryCatalogItem[],
+): DoorAccessoryCatalogItem | undefined {
+  return items.find((it) => accessoryCatalogItemKey(it) === key);
+}
+
+export function accessoryKindHasCatalog(
+  kind: DoorAccessoryKind,
+  items: DoorAccessoryCatalogItem[],
+): boolean {
+  return items.some((x) => x.kind === kind);
+}
+
+/** Подходит ли позиция по цвету и покрытию двери (как в прототипе accFits). */
+export function accessoryPickerFitsDoorLook(
+  model: DoorCatalogModel | null,
+  item: DoorAccessoryCatalogItem,
+): boolean {
+  if (!model || model.manual) return false;
+  const color = doorColorName(model);
+  const coat = doorCoatingName(model);
+  const n = normalizeMatchText(item.name);
+  const colorOk =
+    !color ||
+    n.includes(normalizeMatchText(color)) ||
+    (catalogColor(item) ? colorsMatch(color, catalogColor(item)) : false);
+  const coatOk =
+    !coat ||
+    n.includes(normalizeMatchText(coat)) ||
+    (catalogCoating(item) ? coatingsMatch(coat, catalogCoating(item)) : false);
+  return colorOk && coatOk;
+}
+
+export function accessoryPickerSearchMatch(
+  query: string,
+  item: DoorAccessoryCatalogItem,
+  kindLabel: string,
+): boolean {
+  const words = normalizeMatchText(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const hay = normalizeMatchText(`${item.name} ${kindLabel}`);
+  return words.every((w) => hay.includes(w));
+}
+
 function sortPogonageForPicker(
   ofKind: DoorAccessoryCatalogItem[],
   model: DoorCatalogModel,
@@ -274,7 +325,7 @@ export function accessoriesCatalogSignature(items: DoorAccessoryCatalogItem[]): 
   return items
     .map(
       (i) =>
-        `${i.kind}\u001f${i.name}\u001f${i.price}\u001f${i.color ?? ''}\u001f${i.coating ?? ''}\u001f${i.trimType ?? ''}\u001f${(i.doorKeys ?? []).join(',')}\u001f${i.lengthMm ?? ''}`,
+        `${i.kind}\u001f${i.name}\u001f${i.price}\u001f${i.color ?? ''}\u001f${i.coating ?? ''}\u001f${i.trimType ?? ''}\u001f${(i.doorKeys ?? []).join(',')}\u001f${i.lengthMm ?? ''}\u001f${i.photoUrl ?? ''}`,
     )
     .join('\u001e');
 }

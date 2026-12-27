@@ -1,84 +1,54 @@
 'use client';
 
-import { useId } from 'react';
 import { itemsForPriceKey, priceOfRow, PRICE_LABELS } from '@/lib/doorCalculator';
 import type { CalcRow, DoorCatalogModel, DoorPrices, PriceKey } from '@/lib/doorCalculator';
 import type { DoorAccessoryCatalogItem } from '@/lib/doorCalculator/door-accessories';
+import { accessoryKindHasCatalog } from '@/lib/doorCalculator/door-accessories';
 
 const KIND_LABEL: Record<PriceKey | 'blade', string> = Object.fromEntries(PRICE_LABELS) as Record<
   PriceKey | 'blade',
   string
 >;
 
-function optionValue(item: DoorAccessoryCatalogItem): string {
-  return `${item.kind}\u001f${item.name}`;
-}
-
 type PickLineProps = {
+  rowKey?: string;
   pk: PriceKey | 'blade';
   pickName?: string;
-  items: DoorAccessoryCatalogItem[];
-  catalogModel?: DoorCatalogModel | null;
-  onPick: (item: DoorAccessoryCatalogItem) => void;
-  formatRub: (n: number) => string;
-  layout?: 'inline' | 'stack';
+  catalogItems: DoorAccessoryCatalogItem[];
+  onOpenPicker: (rowKey: string) => void;
 };
 
 export function AccessoryCatalogPickLine({
+  rowKey,
   pk,
   pickName,
-  items,
-  catalogModel,
-  onPick,
-  formatRub,
-  layout = 'inline',
+  catalogItems,
+  onOpenPicker,
 }: PickLineProps) {
-  const selectId = useId();
   if (pk === 'blade') return null;
 
-  const catalogItems = itemsForPriceKey(pk, items, catalogModel);
+  const hasAnyCatalog = catalogItems.length > 0;
+  const hasKind = hasAnyCatalog && accessoryKindHasCatalog(pk as DoorAccessoryCatalogItem['kind'], catalogItems);
 
-  if (!catalogItems.length) {
+  if (!hasKind) {
     return (
       <div className="srow__pick srow__pick--hint">Нет в каталоге, впишите цену</div>
     );
   }
 
   const hasPick = Boolean(pickName);
-
-  const pickClass =
-    layout === 'stack' ? 'srow__pick srow__pick--stack' : 'srow__pick';
+  const key = rowKey ?? pk;
 
   return (
-    <div className={pickClass}>
-      <span className="srow__pick-name">{hasPick ? pickName : 'Позиция не выбрана'}</span>
-      <label className="srow__pick-act" htmlFor={selectId}>
-        {hasPick ? 'Заменить' : 'Выбрать'}
-        <select
-          id={selectId}
-          className="srow__pick-sel"
-          defaultValue=""
-          aria-label={
-            hasPick ? 'Заменить позицию из каталога' : 'Выбрать позицию из каталога'
-          }
-          onChange={(e) => {
-            const v = e.target.value;
-            if (!v) return;
-            const item = catalogItems.find((it) => optionValue(it) === v);
-            if (item) onPick(item);
-            e.target.value = '';
-          }}
-        >
-          <option value="" disabled>
-            …
-          </option>
-          {catalogItems.map((it) => (
-            <option key={optionValue(it)} value={optionValue(it)}>
-              {`${formatRub(it.price)} · ${it.name}`}
-            </option>
-          ))}
-        </select>
-      </label>
+    <div className={`srow__pick${hasPick ? '' : ' is-none'}`}>
+      <span>{hasPick ? pickName : 'Не подобрано'}</span>
+      <button
+        type="button"
+        data-testid="acc-open"
+        onClick={() => onOpenPicker(key)}
+      >
+        {hasPick ? 'Заменить' : 'Найти в каталоге'}
+      </button>
     </div>
   );
 }
@@ -90,8 +60,9 @@ type RowProps = {
   onPriceChange: (v: number | '') => void;
   items: DoorAccessoryCatalogItem[];
   catalogModel?: DoorCatalogModel | null;
-  onPick: (item: DoorAccessoryCatalogItem) => void;
+  onOpenPicker: (rowKey: string) => void;
   formatRub: (n: number) => string;
+  flash?: boolean;
 };
 
 export function DoorSpecRow({
@@ -100,9 +71,9 @@ export function DoorSpecRow({
   prices,
   onPriceChange,
   items,
-  catalogModel,
-  onPick,
+  onOpenPicker,
   formatRub,
+  flash,
 }: RowProps) {
   const kindLabel = KIND_LABEL[row.pk] ?? row.name;
   const p = priceOfRow(prices, row.pk);
@@ -114,7 +85,7 @@ export function DoorSpecRow({
     );
 
   return (
-    <div className="srow" data-rk={row.k}>
+    <div className={`srow${flash ? ' is-new' : ''}`} data-rk={row.k}>
       <div className="srow__n">
         <b>{kindLabel}</b>
         <small>{row.q} шт</small>
@@ -133,12 +104,11 @@ export function DoorSpecRow({
       </span>
       <div className="srow__s">{sum}</div>
       <AccessoryCatalogPickLine
+        rowKey={row.k}
         pk={row.pk}
         pickName={pickName}
-        items={items}
-        catalogModel={catalogModel}
-        onPick={onPick}
-        formatRub={formatRub}
+        catalogItems={items}
+        onOpenPicker={onOpenPicker}
       />
     </div>
   );
@@ -151,8 +121,7 @@ export function DoorAccessoryPriceField({
   price,
   onPriceChange,
   items,
-  catalogModel,
-  onPick,
+  onOpenPicker,
   formatRub,
 }: {
   pk: PriceKey;
@@ -161,8 +130,7 @@ export function DoorAccessoryPriceField({
   price: number | '' | null | undefined;
   onPriceChange: (v: number | '') => void;
   items: DoorAccessoryCatalogItem[];
-  catalogModel?: DoorCatalogModel | null;
-  onPick: (item: DoorAccessoryCatalogItem) => void;
+  onOpenPicker: (rowKey: string) => void;
   formatRub: (n: number) => string;
 }) {
   return (
@@ -180,13 +148,11 @@ export function DoorAccessoryPriceField({
         <i>₽</i>
       </span>
       <AccessoryCatalogPickLine
+        rowKey={pk}
         pk={pk}
         pickName={pickName}
-        items={items}
-        catalogModel={catalogModel}
-        onPick={onPick}
-        formatRub={formatRub}
-        layout="stack"
+        catalogItems={items}
+        onOpenPicker={onOpenPicker}
       />
     </div>
   );
