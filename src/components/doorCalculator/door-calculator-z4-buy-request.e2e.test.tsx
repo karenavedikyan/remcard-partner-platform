@@ -305,10 +305,10 @@ describe("door calculator Z-4 seller request", () => {
     window.location.hash = href.split("#")[1] ?? "";
     render(<DoorOfferPage context="lk" initialPartner={null} />);
     await waitFor(() => expect(screen.getByTestId("door-seller-request-doc")).toBeTruthy());
-    const doc = screen.getByTestId("door-seller-request-doc");
-    expect(doc.textContent).not.toMatch(/Цена за шт|9800|9[\s\u00a0]?800/);
-    expect(doc.textContent).toMatch(/от\s+\d/);
-    expect(doc.textContent).not.toMatch(/№\s+от/);
-    expect(within(doc).getByTestId("door-seller-request-lines").textContent).toMatch(/Короб|шт/);
+    const pageRoot = screen.getByTestId("door-offer-page");
+    expect(pageRoot.textContent).not.toMatch(/Цена за шт|9800|9[\s\u00a0]?800/);
+    expect(pageRoot.textContent).toMatch(/от\s+\d/);
+    expect(pageRoot.textContent).not.toMatch(/№\s+от/);
+    expect(screen.getByTestId("door-seller-request-lines").textContent).toMatch(/Короб|шт/);
   });
 });

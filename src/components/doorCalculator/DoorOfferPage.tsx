@@ -11,6 +11,8 @@ import {
   readDoorSellerRequestPrivacy,
   writeDoorSellerRequestPrivacy,
 } from '@/lib/doorCalculator/door-seller-request-privacy';
+import { DoorOfferOpenings } from './DoorOfferOpenings';
+import { DoorOfferPrivacyToggle } from './DoorOfferPrivacyToggle';
 import './door-offer.css';
 
 const SITE_PARTNER = {
@@ -139,51 +141,29 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
     };
     return (
       <OfferShell context={context}>
-        <div className="screen" data-testid="door-seller-request-doc">
+        <div className="screen screen--seller" data-testid="door-seller-request-doc">
           <div className="screen__bar">
             <Link href={calculatorHref} className="back">
               ← К калькулятору
             </Link>
-            <button type="button" className="btn" onClick={() => window.print()}>
+            <button type="button" className="btn" id="print" onClick={() => window.print()}>
               Сохранить как PDF
             </button>
           </div>
-          <main>
-            <div className="page-scale">
-              <article className="page">
-                <h1>Заявка продавцу</h1>
-                <div className="meta">от {ds}</div>
-                <div className="box">
-                  <small>Кому</small>
-                  <b data-testid="door-seller-request-to">{data.seller?.trim() || 'Не указан'}</b>
-                </div>
-                <h3>Проёмы</h3>
-                <table className="openings-table">
-                  <thead>
-                    <tr>
-                      <th>№</th>
-                      <th>Проём</th>
-                      <th>Размер, мм</th>
-                      <th>Состав</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.per.map((p) => (
-                      <tr key={p.n}>
-                        <td>{p.n}</td>
-                        <td>
-                          <b>{p.room || 'Проём'}</b>
-                          <br />
-                          {p.type}
-                        </td>
-                        <td>{p.size}</td>
-                        <td>{p.lines.join(', ')}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <h3>Позиции</h3>
-                <table className="spec-table" data-testid="door-seller-request-lines">
+        </div>
+        <main>
+          <div className="page-scale">
+            <article className="page">
+              <h1>Заявка продавцу</h1>
+              <div className="meta">от {ds}</div>
+              <div className="box">
+                <small>Кому</small>
+                <b data-testid="door-seller-request-to">{data.seller?.trim() || 'Не указан'}</b>
+              </div>
+              <h3>Проёмы</h3>
+              <DoorOfferOpenings openings={data.per} />
+              <h3>Позиции</h3>
+              <table className="spec-table spec-table--full" data-testid="door-seller-request-lines">
                   <thead>
                     <tr>
                       <th>Позиция</th>
@@ -201,27 +181,24 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
                     ))}
                   </tbody>
                 </table>
-                <section className="offer-privacy">
-                  <div className="offer-privacy__head">
-                    <h3>Заказчик</h3>
-                    <button
-                      type="button"
-                      className="btn btn--ghost btn--sm"
-                      data-testid="door-seller-request-toggle-customer"
-                      onClick={() => {
-                        setShowCustomer((v) => {
-                          const next = !v;
-                          persistSellerPrivacy({
-                            showCustomer: next,
-                            showPartner,
-                          });
-                          return next;
+              <section className="offer-privacy">
+                <div className="offer-privacy__head">
+                  <h3>Заказчик</h3>
+                  <DoorOfferPrivacyToggle
+                    visible={showCustomer}
+                    testId="door-seller-request-toggle-customer"
+                    onToggle={() => {
+                      setShowCustomer((v) => {
+                        const next = !v;
+                        persistSellerPrivacy({
+                          showCustomer: next,
+                          showPartner,
                         });
-                      }}
-                    >
-                      {showCustomer ? 'Скрыть' : 'Показать'}
-                    </button>
-                  </div>
+                        return next;
+                      });
+                    }}
+                  />
+                </div>
                   {showCustomer ? (
                     <div className="box" data-testid="door-seller-request-customer">
                       <b>{o.client || 'Не указан'}</b>
@@ -235,27 +212,24 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
                     </div>
                   ) : null}
                 </section>
-                <section className="offer-privacy">
-                  <div className="offer-privacy__head">
-                    <h3>Ваши данные</h3>
-                    <button
-                      type="button"
-                      className="btn btn--ghost btn--sm"
-                      data-testid="door-seller-request-toggle-partner"
-                      onClick={() => {
-                        setShowPartner((v) => {
-                          const next = !v;
-                          persistSellerPrivacy({
-                            showCustomer,
-                            showPartner: next,
-                          });
-                          return next;
+              <section className="offer-privacy">
+                <div className="offer-privacy__head">
+                  <h3>Ваши данные</h3>
+                  <DoorOfferPrivacyToggle
+                    visible={showPartner}
+                    testId="door-seller-request-toggle-partner"
+                    onToggle={() => {
+                      setShowPartner((v) => {
+                        const next = !v;
+                        persistSellerPrivacy({
+                          showCustomer,
+                          showPartner: next,
                         });
-                      }}
-                    >
-                      {showPartner ? 'Скрыть' : 'Показать'}
-                    </button>
-                  </div>
+                        return next;
+                      });
+                    }}
+                  />
+                </div>
                   {showPartner ? (
                     <div className="box" data-testid="door-seller-request-partner">
                       <b>{partner.company || '—'}</b>
@@ -270,14 +244,13 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
                     </div>
                   ) : null}
                 </section>
-                <p className="note">
-                  Заявка — запрос цен и наличия, не заказ. Цены покупателя и работы в документ не
-                  входят.
-                </p>
-              </article>
-            </div>
-          </main>
-        </div>
+              <p className="note">
+                Заявка — запрос цен и наличия, не заказ. Цены покупателя и работы в документ не
+                входят.
+              </p>
+            </article>
+          </div>
+        </main>
       </OfferShell>
     );
   }
@@ -406,53 +379,7 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
             )}
           </div>
           <h3>Проёмы</h3>
-          <table className="openings-table">
-            <thead>
-              <tr>
-                <th>№</th>
-                <th>Проём</th>
-                <th>Размер, мм</th>
-                <th>Состав</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.per.map((p) => (
-                <tr key={p.n}>
-                  <td>{p.n}</td>
-                  <td>
-                    <b>{p.room || 'Проём'}</b>
-                    <br />
-                    {p.type}
-                  </td>
-                  <td>{p.size}</td>
-                  <td>{p.lines.join(', ')}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="openings-cards" aria-label="Проёмы">
-            {data.per.map((p) => (
-              <article key={p.n} className="opening-card">
-                <header className="opening-card__head">
-                  <span className="opening-card__num">№ {p.n}</span>
-                  <div className="opening-card__title">
-                    <b>{p.room || 'Проём'}</b>
-                    <span>{p.type}</span>
-                  </div>
-                </header>
-                <dl className="opening-card__rows">
-                  <div>
-                    <dt>Размер, мм</dt>
-                    <dd>{p.size}</dd>
-                  </div>
-                  <div>
-                    <dt>Состав</dt>
-                    <dd>{p.lines.join(', ')}</dd>
-                  </div>
-                </dl>
-              </article>
-            ))}
-          </div>
+          <DoorOfferOpenings openings={data.per} />
           {!data.installOnly && data.rows.length ? (
             <>
               <h3>{data.services ? 'Товары' : 'Спецификация'}</h3>

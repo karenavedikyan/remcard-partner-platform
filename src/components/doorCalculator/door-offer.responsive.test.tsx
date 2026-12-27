@@ -24,6 +24,8 @@ describe('DoorOfferPage — мобильная вёрстка и шапка', ()
       /@media\(max-width:480px\)[\s\S]*\.door-offer \.openings-cards\{display:flex/
     );
     expect(css).toMatch(/@media print[\s\S]*\.door-offer \.openings-cards\{display:none!important\}/);
+    expect(css).toMatch(/@media print[\s\S]*\.door-offer \.offer-privacy__toggle\{display:none!important\}/);
+    expect(css).toContain('.door-offer .offer-privacy__toggle{');
     expect(css).toContain(
       'html.door-offer-printing body>*:not(#door-offer-print){display:none!important}',
     );
