@@ -9,6 +9,7 @@ import {
   itemsForPriceKey,
   mergeAccessoryDefaults,
   pickDefaultAccessory,
+  accessoryPickerFitsDoorLook,
   type DoorAccessoryCatalogItem,
 } from './door-accessories';
 import type { DoorCatalogModel } from './types';
@@ -59,6 +60,22 @@ const accessories: DoorAccessoryCatalogItem[] = [
   { kind: 'planka', name: 'Стыковочная планка белая', price: 390 },
   { kind: 'planka', name: 'Стыковочная планка серая', price: 420 },
 ];
+
+describe('accessoryPickerFitsDoorLook', () => {
+  it('без цвета двери позиция не «похожа по цвету»', () => {
+    const noColor = { ...model, colors: [] as string[], color: undefined };
+    expect(accessoryPickerFitsDoorLook(noColor, accessories[0]!)).toBe(false);
+  });
+
+  it('с цветом двери совпадение по названию', () => {
+    const whiteNal: DoorAccessoryCatalogItem = {
+      kind: 'nal',
+      name: 'Наличник Снежно-белый',
+      price: 100,
+    };
+    expect(accessoryPickerFitsDoorLook(model, whiteNal)).toBe(true);
+  });
+});
 
 describe('colorsMatch / coatingsMatch', () => {
   it('нормализует регистр и ё', () => {

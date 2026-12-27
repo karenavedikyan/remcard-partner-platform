@@ -1,4 +1,6 @@
-import { IcSearch } from './DoorWizardIcons';
+'use client';
+
+import { IcSearch } from '@/components/doorCalculator/DoorWizardIcons';
 
 export function DoorCatalogSearchField({
   value,
@@ -8,7 +10,7 @@ export function DoorCatalogSearchField({
   testId,
 }: {
   value: string;
-  onChange: (value: string) => void;
+  onChange: (v: string) => void;
   placeholder: string;
   ariaLabel: string;
   testId: string;
@@ -19,11 +21,11 @@ export function DoorCatalogSearchField({
       <input
         type="search"
         value={value}
-        onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel}
         autoComplete="off"
         data-testid={testId}
+        onChange={(e) => onChange(e.target.value)}
       />
     </label>
   );

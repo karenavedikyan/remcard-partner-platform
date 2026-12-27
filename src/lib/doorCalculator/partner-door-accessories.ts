@@ -1,4 +1,5 @@
 import { remcardFetch } from '@/lib/api-client';
+import { resolveCatalogMediaUrl } from '@/lib/partner-1c-catalog/catalog-media-url';
 import {
   type DoorAccessoryCatalogItem,
   type DoorAccessoryKind,
@@ -30,6 +31,7 @@ export type PartnerDoorAccessoriesWireItem = {
   trimType?: string;
   doorKeys?: string[];
   lengthMm?: number | null;
+  photoUrl?: string | null;
 };
 
 export type PartnerDoorAccessoriesResponse = {
@@ -55,6 +57,12 @@ export function parsePartnerDoorAccessoriesResponse(
         : typeof row.lengthMm === 'number' && Number.isFinite(row.lengthMm)
           ? row.lengthMm
           : null;
+    const photoUrl =
+      row.photoUrl == null
+        ? null
+        : typeof row.photoUrl === 'string' && row.photoUrl.trim()
+          ? resolveCatalogMediaUrl(row.photoUrl.trim()) ?? row.photoUrl.trim()
+          : null;
     out.push({
       kind: row.kind as DoorAccessoryKind,
       name: row.name.trim(),
@@ -64,6 +72,7 @@ export function parsePartnerDoorAccessoriesResponse(
       trimType: typeof row.trimType === 'string' ? row.trimType.trim() : undefined,
       doorKeys: doorKeys?.length ? doorKeys : undefined,
       lengthMm,
+      photoUrl,
     });
   }
   return out;

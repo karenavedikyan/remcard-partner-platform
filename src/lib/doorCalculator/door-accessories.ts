@@ -1,3 +1,4 @@
+import { PRICE_LABELS } from './constants';
 import { bladeHeightMmForOpenings } from './install';
 import type {
   CalcRow,
@@ -32,6 +33,7 @@ export type DoorAccessoryCatalogItem = {
   trimType?: string;
   doorKeys?: string[];
   lengthMm?: number | null;
+  photoUrl?: string | null;
 };
 
 const POGONAGE_KINDS = new Set<DoorAccessoryKind>(['box', 'nal', 'd100', 'd150', 'd200']);
@@ -205,6 +207,65 @@ export function pickDefaultAccessory(
   return cheapest(matched);
 }
 
+/** Ключ позиции каталога (как в выпадающем списке раньше). */
+export function accessoryCatalogItemKey(item: DoorAccessoryCatalogItem): string {
+  return `${item.kind}\u001f${item.name}`;
+}
+
+export function accessoryCatalogItemByKey(
+  key: string,
+  items: DoorAccessoryCatalogItem[],
+): DoorAccessoryCatalogItem | undefined {
+  return items.find((it) => accessoryCatalogItemKey(it) === key);
+}
+
+export function accessoryKindHasCatalog(
+  kind: DoorAccessoryKind,
+  items: DoorAccessoryCatalogItem[],
+): boolean {
+  return items.some((x) => x.kind === kind);
+}
+
+export function accessoryKindLabel(kind: DoorAccessoryKind): string {
+  const row = PRICE_LABELS.find(([k]) => k === kind);
+  return row ? row[1] : kind;
+}
+
+/** Подходит ли позиция по цвету и покрытию двери (как в прототипе accFits). */
+export function accessoryPickerFitsDoorLook(
+  model: DoorCatalogModel | null,
+  item: DoorAccessoryCatalogItem,
+): boolean {
+  if (!model || model.manual) return false;
+  const color = doorColorName(model);
+  if (!color) return false;
+  const coat = doorCoatingName(model);
+  const n = normalizeMatchText(item.name);
+  const itemColor = catalogColor(item);
+  const colorOk =
+    n.includes(normalizeMatchText(color)) ||
+    (itemColor ? colorsMatch(color, itemColor) : false);
+  if (!colorOk) return false;
+  const itemCoat = catalogCoating(item);
+  if (coat && (itemCoat || n.includes(normalizeMatchText(coat)))) {
+    if (itemCoat) return coatingsMatch(coat, itemCoat);
+    return n.includes(normalizeMatchText(coat));
+  }
+  return true;
+}
+
+export function accessoryPickerSearchMatch(
+  query: string,
+  item: DoorAccessoryCatalogItem,
+  kindLabel?: string,
+): boolean {
+  const words = normalizeMatchText(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const label = kindLabel ?? accessoryKindLabel(item.kind);
+  const hay = normalizeMatchText(`${item.name} ${label}`);
+  return words.every((w) => hay.includes(w));
+}
+
 function sortPogonageForPicker(
   ofKind: DoorAccessoryCatalogItem[],
   model: DoorCatalogModel,
@@ -274,7 +335,7 @@ export function accessoriesCatalogSignature(items: DoorAccessoryCatalogItem[]): 
   return items
     .map(
       (i) =>
-        `${i.kind}\u001f${i.name}\u001f${i.price}\u001f${i.color ?? ''}\u001f${i.coating ?? ''}\u001f${i.trimType ?? ''}\u001f${(i.doorKeys ?? []).join(',')}\u001f${i.lengthMm ?? ''}`,
+        `${i.kind}\u001f${i.name}\u001f${i.price}\u001f${i.color ?? ''}\u001f${i.coating ?? ''}\u001f${i.trimType ?? ''}\u001f${(i.doorKeys ?? []).join(',')}\u001f${i.lengthMm ?? ''}\u001f${i.photoUrl ?? ''}`,
     )
     .join('\u001e');
 }

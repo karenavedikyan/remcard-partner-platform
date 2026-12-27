@@ -9,10 +9,10 @@ const hinges = [
 ];
 
 describe("DoorAccessoryPriceField — шаг 3", () => {
-  it("тап по названию не выбирает вариант из каталога", async () => {
+  it("открывает каталог по кнопке, не по названию", async () => {
     const user = userEvent.setup();
     const onPriceChange = vi.fn();
-    const onPick = vi.fn();
+    const onOpenPicker = vi.fn();
 
     const { container, rerender } = render(
       <DoorAccessoryPriceField
@@ -21,14 +21,13 @@ describe("DoorAccessoryPriceField — шаг 3", () => {
         price=""
         items={hinges}
         formatRub={(n) => `${n} ₽`}
-        onPick={onPick}
+        onOpenPicker={onOpenPicker}
         onPriceChange={onPriceChange}
       />,
     );
 
-    const select = screen.getByLabelText("Выбрать позицию из каталога");
-    await user.selectOptions(select, "hinge\u001fПетля врезная TD100");
-    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ price: 210 }));
+    await user.click(screen.getByTestId("acc-open"));
+    expect(onOpenPicker).toHaveBeenCalledWith("hinge");
 
     rerender(
       <DoorAccessoryPriceField
@@ -38,15 +37,15 @@ describe("DoorAccessoryPriceField — шаг 3", () => {
         price={210}
         items={hinges}
         formatRub={(n) => `${n} ₽`}
-        onPick={onPick}
+        onOpenPicker={onOpenPicker}
         onPriceChange={onPriceChange}
       />,
     );
 
-    const pickName = container.querySelector(".srow__pick-name");
-    expect(pickName?.textContent).toMatch(/врезная TD100/);
-    await user.click(pickName!);
-    expect(onPick).toHaveBeenCalledTimes(1);
+    const pickLine = container.querySelector(".srow__pick")!;
+    expect(within(pickLine as HTMLElement).getByText(/врезная TD100/)).toBeTruthy();
+    await user.click(within(pickLine as HTMLElement).getByText(/врезная TD100/));
+    expect(onOpenPicker).toHaveBeenCalledTimes(1);
   });
 
   it("у полотна нет строки каталога", () => {
@@ -57,7 +56,7 @@ describe("DoorAccessoryPriceField — шаг 3", () => {
         price={10_000}
         items={[]}
         formatRub={(n) => `${n} ₽`}
-        onPick={vi.fn()}
+        onOpenPicker={vi.fn()}
         onPriceChange={vi.fn()}
       />,
     );
