@@ -15,6 +15,8 @@ import {
 } from "@/lib/partner-1c-catalog/show-without-photo";
 import { savePartnerTrimKit } from "@/lib/partner-catalog-trim/api";
 import { patchSiteClientLeadStatus, postSiteClientLeadReply } from "@/lib/site-client-leads/api";
+import type { RemcardFetchBody } from "@/lib/api-client";
+import { remcardFetch, remcardFetchBlob, remcardFetchWithMeta } from "@/lib/api-client";
 
 function parseFetchBodyOnce(init?: RequestInit): unknown {
   expect(typeof init?.body).toBe("string");
@@ -139,5 +141,25 @@ describe("remcardFetch JSON bodies (single stringify)", () => {
     await postSiteClientLeadReply("lead-1", "Здравствуйте");
     const parsed = parseFetchBodyOnce(fetchMock.mock.calls[0]?.[1] as RequestInit);
     expect(parsed).toEqual({ text: "Здравствуйте" });
+  });
+});
+
+describe("remcardFetch body type (compile-time)", () => {
+  it("rejects string bodies at compile time", () => {
+    const doubleStringified = JSON.stringify({ ok: true });
+    type FetchOpts = NonNullable<Parameters<typeof remcardFetch>[1]>;
+    type FetchMetaOpts = NonNullable<Parameters<typeof remcardFetchWithMeta>[1]>;
+    type FetchBlobOpts = Parameters<typeof remcardFetchBlob>[1];
+    // @ts-expect-error remcardFetch body must be object | null, not string
+    const badFetch: FetchOpts = { method: "POST", body: doubleStringified };
+    // @ts-expect-error remcardFetchWithMeta body must be object | null, not string
+    const badMeta: FetchMetaOpts = { method: "POST", body: doubleStringified };
+    // @ts-expect-error remcardFetchBlob body must be object | null, not string
+    const badBlob: FetchBlobOpts = { method: "POST", body: doubleStringified };
+    const allowed: RemcardFetchBody = { ok: true };
+    expect(badFetch.body).toBe(doubleStringified);
+    expect(badMeta.body).toBe(doubleStringified);
+    expect(badBlob.body).toBe(doubleStringified);
+    expect(allowed).toEqual({ ok: true });
   });
 });

@@ -47,8 +47,8 @@ export class RemcardApiError extends Error {
   }
 }
 
-/** Request body for remcardFetch (remcardFetch applies JSON.stringify). Top-level strings are excluded to catch double-stringify. */
-export type RemcardFetchBody = Exclude<unknown, string>;
+/** JSON object/array root for remcardFetch (single JSON.stringify). Rejects strings and primitive roots at compile time. */
+export type RemcardFetchBody = object | null;
 
 type FetchOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
