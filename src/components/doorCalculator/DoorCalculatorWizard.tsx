@@ -1371,6 +1371,7 @@ export function DoorCalculatorWizard({
       </WizardBar>
     ) : (
       <WizardBar
+        layout={doorQuotes.quotesVisible ? "triple" : "default"}
         hint={
           doorQuotes.saveError && !doorQuotes.dialogOpen ? doorQuotes.saveError : undefined
         }
@@ -1382,7 +1383,7 @@ export function DoorCalculatorWizard({
         {doorQuotes.quotesVisible ? (
           <button
             type="button"
-            className="btn btn--ghost btn--lg bar__next bar__pair"
+            className="btn btn--ghost btn--lg bar__next bar__pair bar__quote"
             data-testid="door-quote-save"
             disabled={!offerReady || doorQuotes.saving}
             onClick={doorQuotes.onQuoteClick}
@@ -1396,7 +1397,7 @@ export function DoorCalculatorWizard({
               href={w.offerHref}
               target="_blank"
               rel="noopener noreferrer"
-              className={`btn btn--primary btn--lg bar__next${doorQuotes.quotesVisible ? ' bar__pair' : ''}`}
+              className={`btn btn--primary btn--lg bar__next bar__pdf${doorQuotes.quotesVisible ? " bar__pair" : ""}`}
               onClick={() => doorQuotes.onOfferPdfClick()}
             >
               <IcFileText className="i" /> <span>Предложение PDF</span>
@@ -1404,7 +1405,7 @@ export function DoorCalculatorWizard({
           ) : (
             <button
               type="button"
-              className={`btn btn--primary btn--lg bar__next${doorQuotes.quotesVisible ? ' bar__pair' : ''}`}
+              className={`btn btn--primary btn--lg bar__next bar__pdf${doorQuotes.quotesVisible ? " bar__pair" : ""}`}
               disabled
             >
               <IcFileText className="i" /> <span>Предложение PDF</span>
@@ -1415,7 +1416,7 @@ export function DoorCalculatorWizard({
             href={w.offerHref}
             target="_blank"
             rel="noopener noreferrer"
-            className={`btn btn--primary btn--lg bar__next${doorQuotes.quotesVisible ? ' bar__pair' : ''}${offerBlocked ? ' is-disabled' : ''}`}
+            className={`btn btn--primary btn--lg bar__next bar__pdf${doorQuotes.quotesVisible ? " bar__pair" : ""}${offerBlocked ? " is-disabled" : ""}`}
             aria-disabled={offerBlocked}
             onClick={(e) => {
               if (offerBlocked) {

@@ -160,6 +160,17 @@ describe("clients door quotes desk e2e layout", () => {
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         );
         expect(overflow, `${vp.label} ${theme}`).toBeLessThanOrEqual(2);
+        const pill = page.locator('[data-testid="ch-deal-status-pill"]').first();
+        await pill.waitFor({ state: "visible" });
+        const borderStyle = await pill.evaluate((el) => {
+          const s = getComputedStyle(el);
+          return {
+            width: s.borderWidth,
+            style: s.borderStyle,
+          };
+        });
+        expect(borderStyle.width).not.toBe("0px");
+        expect(borderStyle.style).not.toBe("none");
         await page.close();
       }
     }

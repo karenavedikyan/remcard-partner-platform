@@ -117,8 +117,10 @@ vi.mock("@/components/clients/requests/ClientsRequestsWorkspace", () => ({
   ClientsRequestsWorkspace: () => <div data-testid="mock-requests-panel" />,
 }));
 
+const probeOrganizationDoorQuotesMock = vi.fn(async () => probeResult);
+
 vi.mock("@/lib/organization-door-quotes/api", () => ({
-  probeOrganizationDoorQuotes: vi.fn(async () => probeResult),
+  probeOrganizationDoorQuotes: (...args: unknown[]) => probeOrganizationDoorQuotesMock(...args),
   fetchOrganizationDoorQuotes: vi.fn(async () => {
     if (listFails) throw new RemcardApiError(500, "fail");
     return store.list(canManageOrders);
@@ -146,6 +148,7 @@ describe("clients door quotes desk", () => {
     mockSearch = "?tab=quotes";
     replace.mockClear();
     push.mockClear();
+    probeOrganizationDoorQuotesMock.mockClear();
     sessionStorage.clear();
   });
 
@@ -201,6 +204,24 @@ describe("clients door quotes desk", () => {
     listFails = false;
     await user.click(screen.getByTestId("ch-q-retry"));
     expect(await screen.findByTestId("ch-deal-jq1")).toBeInTheDocument();
+  });
+
+  it("keeps desk tabs after order without re-probing door quotes", async () => {
+    const user = userEvent.setup();
+    render(shell());
+    await screen.findByTestId("ld-tab-quotes");
+    expect(probeOrganizationDoorQuotesMock).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByTestId("ch-q-order-jq1"));
+    await waitFor(() =>
+      expect(screen.getByTestId("ch-desk-say")).toHaveTextContent("Заказ № 47 создан"),
+    );
+    expect(screen.getByTestId("ld-tab-quotes")).toBeInTheDocument();
+    expect(screen.getByTestId("ld-tab-orders")).toBeInTheDocument();
+    expect(screen.getByTestId("clients-direction-workspace")).toHaveAttribute(
+      "data-ld-desk-tabs",
+      "visible",
+    );
+    expect(probeOrganizationDoorQuotesMock).toHaveBeenCalledTimes(1);
   });
 
   it("keeps tabs on probe error", async () => {

@@ -156,7 +156,7 @@ export function StoreClientsDeskWorkspace({
     return () => {
       cancelled = true;
     };
-  }, [doorReloadToken]);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;

@@ -24,6 +24,12 @@ type Props = {
 export function DoorQuoteDealRow({ item, dateLabel, onOpen, actions }: Props) {
   const tone = doorQuoteDeskStatusTone(item.status);
   const label = doorQuoteDeskStatusLabel(item.status);
+  const pillClass =
+    tone === "accent"
+      ? `${styles.statusPill} ${styles.statusPillAccent}`
+      : tone === "good"
+        ? `${styles.statusPill} ${styles.statusPillGood}`
+        : styles.statusPill;
   const who =
     item.orderNo != null ? `№ ${item.orderNo} · ${item.client || "Клиент не указан"}` : item.client || "Клиент не указан";
 
@@ -45,7 +51,9 @@ export function DoorQuoteDealRow({ item, dateLabel, onOpen, actions }: Props) {
         </span>
         <span className={styles.rowSide}>
           <b>{formatRub(item.total)}</b>
-          <span className={tone ? `pill ${tone}` : "pill"}>{label}</span>
+          <span className={pillClass} data-testid="ch-deal-status-pill">
+            {label}
+          </span>
         </span>
       </button>
       {actions ? <div className={styles.dealActs}>{actions}</div> : null}

@@ -71,9 +71,12 @@ vi.mock("next/link", () => ({
 import { DoorCalculatorWizard } from "./DoorCalculatorWizard";
 
 const VIEWPORTS = [
+  { width: 360, height: 800, label: "360" },
   { width: 390, height: 844, label: "390" },
   { width: 1386, height: 719, label: "1386" },
 ] as const;
+
+const BAR_VIEWPORTS = VIEWPORTS.filter((vp) => vp.width <= 390);
 
 const THEMES = ["light", "dark"] as const;
 
@@ -349,22 +352,51 @@ describe("door calculator D-14 quote button", () => {
   });
 
   for (const theme of THEMES) {
-    for (const vp of VIEWPORTS) {
+    for (const vp of BAR_VIEWPORTS) {
       it(`layout quote bar ${vp.label}px ${theme}`, async () => {
         await mountStep4({ client: "Клиент", phone: "", address: "" });
         const root = document.querySelector('[data-testid="door-calculator-wizard"]');
         if (!root) throw new Error("wizard missing");
         const file = path.join(artifactDir, `d14-bar-${vp.label}-${theme}.html`);
-        writeFileSync(file, pageHtml(root.outerHTML, theme));
+        writeFileSync(
+          file,
+          pageHtml(`<div id="bar">${document.getElementById("bar")?.innerHTML ?? ""}</div>`, theme),
+        );
 
         const page = await browser.newPage();
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await page.goto(`file://${file}`);
+        expect(await page.getByTestId("door-bar-triple").count()).toBe(1);
         expect(await page.getByTestId("door-quote-save").count()).toBe(1);
-        expect(await page.getByRole("link", { name: /Предложение PDF/i }).count()).toBe(1);
+        const pdf = page.getByRole("link", { name: /Предложение PDF/i });
+        expect(await pdf.count()).toBe(1);
+        expect(await pdf.innerText()).toMatch(/Предложение PDF/);
+        expect(await page.getByTestId("door-quote-save").innerText()).toMatch(/В просчёты/);
+
         const bar = page.locator("#bar");
-        const box = await bar.boundingBox();
-        expect(box?.width ?? 0).toBeLessThanOrEqual(vp.width + 2);
+        const barBox = await bar.boundingBox();
+        expect(barBox?.width ?? 0).toBeLessThanOrEqual(vp.width + 2);
+        const barRight = (barBox?.x ?? 0) + (barBox?.width ?? 0);
+        expect(barRight).toBeLessThanOrEqual(vp.width + 2);
+
+        const buttons = page.locator("#bar .bar__in--triple .btn");
+        const n = await buttons.count();
+        expect(n).toBe(3);
+        for (let i = 0; i < n; i++) {
+          const btn = buttons.nth(i);
+          const fit = await btn.evaluate((el) => ({
+            scrollWidth: el.scrollWidth,
+            clientWidth: el.clientWidth,
+            right: el.getBoundingClientRect().right,
+          }));
+          expect(fit.scrollWidth, `button ${i} overflow`).toBeLessThanOrEqual(fit.clientWidth + 1);
+          expect(fit.right).toBeLessThanOrEqual(vp.width + 2);
+        }
+
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(overflow).toBeLessThanOrEqual(2);
         await page.close();
       });
 
