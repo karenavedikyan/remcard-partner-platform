@@ -50,7 +50,7 @@ window.RCDoorCat = function (env) {
   }
   /* Весь каталог комплектующих одним списком: позицию ищут сначала среди своего вида, при необходимости — во всём каталоге. */
   var KIND = { box: "Коробка", nal: "Наличник", d100: "Добор 100 мм", d150: "Добор 150 мм", d200: "Добор 200 мм", planka: "Стыковочная планка", hinge: "Петля", handle: "Ручка", lock: "Замок", zav: "Завёртка", sill: "Порог", slide: "Механизм купе" };
-  var ACC = []; Object.keys(TC).forEach(function (c) { (TC[c] || []).forEach(function (x) { ACC.push({ id: ACC.length, n: x[0], p: x[1], code: c, kind: KIND[c] || "" }); }); });
+  var ACC = []; Object.keys(TC).forEach(function (c) { (TC[c] || []).forEach(function (x) { ACC.push({ id: ACC.length, n: x[0], p: x[1], code: c, kind: KIND[c] || "", img: x[2] ? "trim-img/" + x[2] : "" }); }); });
   function accFind(name) { for (var i = 0; i < ACC.length; i++) if (ACC[i].n === name) return ACC[i]; return null; }
   function posOf(code, rowKey, def) {
     var list = TC[code] || [], want = (S.pick || {})[rowKey];

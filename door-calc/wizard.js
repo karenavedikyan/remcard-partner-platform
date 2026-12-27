@@ -206,6 +206,7 @@
   }
   var STEPS = ["Проёмы", "Размеры", "Двери", "Расчёт"];
   var IC = {
+    image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
     left: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>', right: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>', x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
     plus: '<path d="M5 12h14"/><path d="M12 5v14"/>', minus: '<path d="M5 12h14"/>', check: '<path d="M20 6 9 17l-5-5"/>',
     copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
@@ -446,7 +447,7 @@
   }
   function akBodyHtml(r) {
     var d = akItems(r), n = d.fit.length + d.rest.length;
-    var item = function (i) { return '<button class="acc' + (i.on ? " is-on" : "") + '" data-act="akset" data-v="' + i.x.id + '" data-testid="acc-item"><span class="acc__t"><b>' + esc(i.x.n) + '</b>' + (AK.all || i.on ? '<small>' + [AK.all ? esc(i.x.kind) : "", i.on ? "сейчас в расчёте" : ""].filter(Boolean).join(" · ") + '</small>' : "") + '</span><span class="acc__p">' + rub(i.x.p) + '</span>' + (i.on ? ic("check") : "") + '</button>'; };
+    var item = function (i) { return '<button class="acc' + (i.on ? " is-on" : "") + '" data-act="akset" data-v="' + i.x.id + '" data-testid="acc-item"><span class="acc__pic' + (i.x.img ? "" : " is-none") + '">' + (i.x.img ? '<img src="' + esc(i.x.img) + '" alt="" loading="lazy">' : ic("image")) + '</span><span class="acc__t"><b>' + esc(i.x.n) + '</b>' + (AK.all || i.on ? '<small>' + [AK.all ? esc(i.x.kind) : "", i.on ? "сейчас в расчёте" : ""].filter(Boolean).join(" · ") + '</small>' : "") + '</span><span class="acc__p">' + rub(i.x.p) + '</span>' + (i.on ? ic("check") : "") + '</button>'; };
     var grp = function (title, l) { return l.length ? '<div class="pk__n">' + title + '</div><div class="ak__list">' + l.map(item).join("") + '</div>' : ""; };
     var scope = d.total ? '<div class="ak__scope" role="group" aria-label="Где искать"><button class="tg' + (AK.all ? "" : " is-on") + '" data-act="akscope" data-v="own" aria-pressed="' + !AK.all + '" data-testid="acc-own">' + esc(r.t) + ' · ' + d.own + '</button><button class="tg' + (AK.all ? " is-on" : "") + '" data-act="akscope" data-v="all" aria-pressed="' + AK.all + '" data-testid="acc-all">Весь каталог · ' + d.all + '</button></div>' : "";
     var none = n ? "" : '<p class="note pk__none" data-testid="acc-none">' + (AK.all ? "В каталоге по этому запросу ничего нет. Измените запрос." : "Среди позиций «" + esc(r.t) + "» ничего не нашлось." + (d.all ? ' <button class="ak__lnk" data-act="akscope" data-v="all">Искать во всём каталоге · ' + d.all + '</button>' : "")) + '</p>';

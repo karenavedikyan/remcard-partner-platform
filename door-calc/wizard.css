@@ -810,10 +810,15 @@ body .prebox__pic:has(>img),body .drow__pic:has(>img),body .vcard__pic:has(>img)
 .scr.ak{max-width:760px}
 .ak__scope{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .ak__list{margin-top:10px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);overflow:hidden}
-.acc{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 16px;text-align:left;border-top:1px solid var(--line)}
+.acc{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 16px;text-align:left;border-top:1px solid var(--line)}
 .ak__list>.acc:first-child{border-top:0}
 .acc:hover{background:var(--offset)}
 .acc:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+/* Фото позиции из каталога; у позиции без фото — нейтральная заглушка того же размера, чтобы названия стояли в одну линию. */
+.acc__pic{flex:none;width:56px;height:56px;border-radius:var(--r-sm);border:1px solid var(--line);background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.acc__pic img{display:block;width:100%;height:100%;object-fit:contain}
+.acc__pic.is-none{background:var(--offset);color:var(--muted)}
+.acc__pic .i{width:18px;height:18px;opacity:.55}
 .acc__t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .acc__t b{font-size:.9375rem;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
 .acc__t small{color:var(--muted);font-size:.8125rem;font-weight:600}
