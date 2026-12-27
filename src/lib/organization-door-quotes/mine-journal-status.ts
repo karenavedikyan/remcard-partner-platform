@@ -25,7 +25,6 @@ export function doorMineJournalStatusTone(status: OrganizationDoorQuoteStatus): 
     case "client":
       return "accent";
     case "order":
-    case "done":
       return "good";
     default:
       return "";

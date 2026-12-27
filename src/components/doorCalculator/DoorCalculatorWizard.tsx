@@ -1497,12 +1497,12 @@ export function DoorCalculatorWizard({
             </nav>
           )}
           {calcDesk ? (
-            <div className="door-calc-tabs" role="tablist" aria-label="Калькулятор дверей">
+            <div className="or-tabs" role="tablist" aria-label="Калькулятор дверей">
               <button
                 type="button"
                 role="tab"
                 aria-selected={calcDesk.tab === 'calc'}
-                className={`door-calc-tab${calcDesk.tab === 'calc' ? ' is-on' : ''}`}
+                className={`or-tab${calcDesk.tab === 'calc' ? ' is-on' : ''}`}
                 data-testid="ch-tab-calc"
                 onClick={() => calcDesk.onTabChange('calc')}
               >
@@ -1512,7 +1512,7 @@ export function DoorCalculatorWizard({
                 type="button"
                 role="tab"
                 aria-selected={calcDesk.tab === 'journal'}
-                className={`door-calc-tab${calcDesk.tab === 'journal' ? ' is-on' : ''}`}
+                className={`or-tab${calcDesk.tab === 'journal' ? ' is-on' : ''}`}
                 data-testid="ch-tab-journal"
                 onClick={() => calcDesk.onTabChange('journal')}
               >

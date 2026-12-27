@@ -6,7 +6,6 @@ import {
   doorMineJournalStatusTone,
 } from "@/lib/organization-door-quotes/mine-journal-status";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
-import styles from "@/components/clients/door-quotes/door-quotes-desk.module.css";
 
 type Props = {
   item: OrganizationDoorQuoteListItem;
@@ -23,26 +22,28 @@ export function DoorCalculatorMineJournalRow({ item, dateLabel, onOpen }: Props)
   const label = doorMineJournalStatusLabel(item.status);
   const pillClass =
     tone === "accent"
-      ? `${styles.statusPill} ${styles.statusPillAccent}`
+      ? "ch-status-pill ch-status-pill--accent"
       : tone === "good"
-        ? `${styles.statusPill} ${styles.statusPillGood}`
-        : styles.statusPill;
+        ? "ch-status-pill ch-status-pill--good"
+        : "ch-status-pill";
 
   return (
     <button
       type="button"
-      className={styles.dealMain}
+      className="ch-row"
       data-testid={`ch-j-${item.id}`}
       data-ch-status={item.status}
       onClick={() => onOpen(item.id)}
     >
-      <span className={styles.rowMain}>
+      <span className="ch-row__main">
         <strong>{item.title}</strong>
         <small>{rowSubtitle(item, dateLabel)}</small>
       </span>
-      <span className={styles.rowSide}>
+      <span className="ch-row__side">
         <b>{formatRub(item.total)}</b>
-        <span className={pillClass}>{label}</span>
+        <span className={pillClass} data-testid="ch-deal-status-pill">
+          {label}
+        </span>
       </span>
     </button>
   );

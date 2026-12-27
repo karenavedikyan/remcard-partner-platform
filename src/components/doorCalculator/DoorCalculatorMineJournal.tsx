@@ -10,9 +10,7 @@ import {
   type DoorMineJournalFilter,
 } from "@/lib/organization-door-quotes/mine-journal-logic";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
-import { Button } from "@/components/ui/Button";
 import { DoorCalculatorMineJournalRow } from "./DoorCalculatorMineJournalRow";
-import styles from "@/components/clients/door-quotes/door-quotes-desk.module.css";
 import "@/components/repair-projects/repair-projects.global.css";
 
 const EMPTY_COPY =
@@ -64,7 +62,7 @@ export function DoorCalculatorMineJournal({
     <button
       key={id}
       type="button"
-      className={`${styles.chip}${filter === id ? ` ${styles.chipOn}` : ""}`}
+      className={`ch-chip${filter === id ? " is-on" : ""}`}
       data-testid={`ch-j-filter-${id}`}
       aria-pressed={filter === id}
       onClick={() => setFilter(id)}
@@ -79,18 +77,18 @@ export function DoorCalculatorMineJournal({
 
   if (listState === "error") {
     return (
-      <section className={styles.emptyPanel} data-testid="ch-j-load-error">
+      <section className="ch-empty door-calculator-mine-journal" data-testid="ch-j-load-error">
         <p>{DOOR_QUOTES_LIST_LOAD_ERROR}</p>
-        <Button type="button" variant="secondary" data-testid="ch-j-retry" onClick={() => void load()}>
+        <button type="button" className="ch-retry" data-testid="ch-j-retry" onClick={() => void load()}>
           Повторить
-        </Button>
+        </button>
       </section>
     );
   }
 
   if (!items.length) {
     return (
-      <section className={styles.emptyPanel} data-testid="ch-j-empty">
+      <section className="ch-empty door-calculator-mine-journal" data-testid="ch-j-empty">
         <p className="muted">{EMPTY_COPY}</p>
       </section>
     );
@@ -98,7 +96,7 @@ export function DoorCalculatorMineJournal({
 
   return (
     <div className="door-calculator-mine-journal" data-testid="ch-journal">
-      <div className={styles.filters}>
+      <div className="ch-filters">
         {chip("all", "Все")}
         {chip("draft", "Черновики")}
         {chip("quote", "Просчёты")}
@@ -106,9 +104,9 @@ export function DoorCalculatorMineJournal({
         {chip("project", "В работе")}
       </div>
       {rows.length ? (
-        <section className={styles.listPanel}>
+        <section className="ch-list">
           {rows.map((j) => (
-            <div key={j.id} className={styles.deal}>
+            <div key={j.id} className="ch-list__deal">
               <DoorCalculatorMineJournalRow
                 item={j}
                 dateLabel={formatDoorQuoteMineJournalDate(j.updatedAt)}
@@ -118,7 +116,7 @@ export function DoorCalculatorMineJournal({
           ))}
         </section>
       ) : (
-        <section className={styles.emptyPanel} data-testid="ch-j-filter-empty">
+        <section className="ch-empty" data-testid="ch-j-filter-empty">
           <p className="muted">{EMPTY_COPY}</p>
         </section>
       )}
