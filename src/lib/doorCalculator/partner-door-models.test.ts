@@ -37,6 +37,7 @@ describe("parsePartnerDoorModelsResponse", () => {
           colors: ["Серый"],
           photoUrl: "/api/catalog-media/x/preview",
           price: 12600,
+          purchasePrice: 8200,
           blades: [{ w: 800, from: 851, to: 940 }],
           dobors: [100, 150],
           section: "inter",
@@ -47,6 +48,7 @@ describe("parsePartnerDoorModelsResponse", () => {
     expect(models[0]?.photoUrl).toMatch(/\/api\/catalog-media\/x\/preview$/);
     expect(models[0]?.section).toBe("inter");
     expect(models[0]?.blades).toEqual([{ w: 800, from: 851, to: 940 }]);
+    expect(models[0]?.purchasePrice).toBe(8200);
   });
 
   it("returns empty list for invalid payload", () => {

@@ -324,6 +324,18 @@
  .door-wizard .bar__in--triple .btn > span{min-width:0;text-align:center}
  .door-wizard .bar__in--triple .btn--lg{min-height:48px;padding:.55rem .65rem;font-size:.8125rem;gap:6px}
 }
+.door-wizard .res-view-toggle{margin:0 0 14px}
+.door-wizard .res--buy .res__main{grid-column:1/-1;max-width:720px;width:100%;margin:0 auto}
+.door-wizard .buyhead,.door-wizard .buyrow{display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(96px,1fr);gap:10px;align-items:center}
+.door-wizard .buyhead{font-size:.6875rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding-bottom:8px}
+.door-wizard .buyhead span:nth-child(2),.door-wizard .buyrow__qty{text-align:center}
+.door-wizard .buyrow{padding:10px 0;border-top:1px solid var(--line);font-size:.9375rem}
+.door-wizard .buyrow__name{min-width:0;line-height:1.35}
+.door-wizard .buyrow__unit input{width:100%;min-width:0;padding:.45rem .55rem;border:1px solid var(--line);border-radius:var(--r-sm);font:inherit;background:var(--surface)}
+.door-wizard .buyfoot{margin-top:14px;display:grid;gap:10px}
+.door-wizard .buyfoot__total{font-size:1.125rem;font-weight:800}
+.door-wizard .buyfoot__gap{margin:0;font-size:.875rem;color:var(--muted)}
+.door-wizard .buyfoot__copy{justify-self:start}
 .door-wizard .res__new{margin:-4px 0 12px}
 .door-wizard .dw-quote-dialog{
   border:0;border-radius:var(--r-lg);padding:0;max-width:min(420px,calc(100vw - 32px));width:100%;
@@ -415,6 +427,7 @@
  .door-wizard .g2{grid-template-columns:1fr}
  .door-wizard .prg{grid-template-columns:repeat(2,minmax(0,1fr))}
  .door-wizard .shead,.door-wizard .srow{grid-template-columns:minmax(0,1fr) 98px 84px;gap:8px}
+ .door-wizard .buyhead,.door-wizard .buyrow{grid-template-columns:minmax(0,1fr) 52px minmax(0,1fr);gap:8px}
  .door-wizard .srow__s,.door-wizard .srow__n b{font-size:.875rem}
  .door-wizard .bar{padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
  .door-wizard .bar__back span{display:none}.door-wizard .bar__back{padding:0;width:56px;flex:none}

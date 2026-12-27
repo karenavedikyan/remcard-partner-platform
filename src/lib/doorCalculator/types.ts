@@ -30,6 +30,8 @@ export type DoorCatalogModel = {
   trimType?: string;
   photoUrl?: string | null;
   price: number;
+  /** Закупочная цена модели (только кабинет владельца, из каталога). */
+  purchasePrice?: number | null;
   blades: BladeGridRow[] | null;
   dobors?: number[];
   section?: DoorCatalogSection;

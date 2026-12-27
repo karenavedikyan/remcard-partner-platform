@@ -58,6 +58,7 @@ import { useDoorCalculatorQuotes } from './useDoorCalculatorQuotes';
 import { useDoorWizard } from './useDoorWizard';
 import { WizardBar } from './WizardBar';
 import { DoorServicesCard } from './DoorServicesCard';
+import { DoorPurchaseResultCard } from './DoorPurchaseResultCard';
 import { DoorOrganizationRates } from './DoorOrganizationRates';
 import type { DoorRateItem } from '@/lib/doorCalculator/partner-door-rates';
 import type { PartnerDoorRatesStatus } from './usePartnerDoorRates';
@@ -138,6 +139,18 @@ export function DoorCalculatorWizard({
   const doorQuotes = useDoorCalculatorQuotes(w, context, initialQuoteId, {
     onDraftSaved: calcDesk?.onDraftSaved,
   });
+  const canShowPurchaseView =
+    context === 'lk' && !w.installOnly && Boolean(doorRatesLoad?.canEdit);
+  const [resultView, setResultView] = useState<'client' | 'buy'>('client');
+  const [purchaseDraft, setPurchaseDraft] = useState<Record<string, string>>({});
+  const buyViewActive = canShowPurchaseView && resultView === 'buy';
+  const purchaseRowsKey = w.displayRows.map((r) => r.k).join('\u0001');
+  useEffect(() => {
+    if (!canShowPurchaseView) setResultView('client');
+  }, [canShowPurchaseView]);
+  useEffect(() => {
+    setPurchaseDraft({});
+  }, [purchaseRowsKey, w.modelId]);
   const showJournal = Boolean(calcDesk && calcDesk.tab === 'journal');
   const lkInstall = context === 'lk';
   const showInstallUi = lkInstall && w.installIncluded;
@@ -937,13 +950,35 @@ export function DoorCalculatorWizard({
           ? `${w.openings.length} ${plural(w.openings.length, 'проём', 'проёма', 'проёмов')} · замер для установки`
           : `${w.curModel?.name ?? ''}${w.curModel?.maker ? ` · ${w.curModel.maker}` : ''} · ${w.openings.length} ${plural(w.openings.length, 'проём', 'проёма', 'проёмов')}`}
       </p>
+      {canShowPurchaseView ? (
+        <div className="res-view-toggle" data-testid="door-result-view-toggle">
+          <div className="seg" role="group" aria-label="Вид результата">
+            <button
+              type="button"
+              className={resultView === 'client' ? 'is-on' : ''}
+              data-testid="door-result-view-client"
+              onClick={() => setResultView('client')}
+            >
+              Клиенту
+            </button>
+            <button
+              type="button"
+              className={resultView === 'buy' ? 'is-on' : ''}
+              data-testid="door-result-view-buy"
+              onClick={() => setResultView('buy')}
+            >
+              Закупка
+            </button>
+          </div>
+        </div>
+      ) : null}
       <div className="cmp" id="cmp">
-        {!w.installOnly && w.variants.length > 1 ? <DoorCompareSection w={w} /> : null}
+        {!buyViewActive && !w.installOnly && w.variants.length > 1 ? <DoorCompareSection w={w} /> : null}
       </div>
       <div
-        className={`res${w.installOnly ? ' res--install-only' : ''}${showInstallUi ? ' res--with-services' : ''}`}
+        className={`res${w.installOnly ? ' res--install-only' : ''}${showInstallUi ? ' res--with-services' : ''}${buyViewActive ? ' res--buy' : ''}`}
       >
-        {showInstallUi || !w.installOnly ? (
+        {!buyViewActive && (showInstallUi || !w.installOnly) ? (
           <aside className="res__side">
             <div className="sumc">
               <span className="eyebrow">Итого</span>
@@ -1050,7 +1085,21 @@ export function DoorCalculatorWizard({
           </aside>
         ) : null}
         <div className="res__main">
-          {!w.installOnly ? (
+          {buyViewActive ? (
+            <DoorPurchaseResultCard
+              rows={w.displayRows}
+              model={w.curModel}
+              accessories={w.accessories}
+              picks={w.accessoryPicks}
+              openings={w.openings}
+              draftByKey={purchaseDraft}
+              onDraftChange={(key, value) =>
+                setPurchaseDraft((prev) => ({ ...prev, [key]: value }))
+              }
+              formatRub={w.formatRub}
+            />
+          ) : null}
+          {!buyViewActive && !w.installOnly ? (
           <div className="card">
             <div className="card__h">
               <h2>{showInstallUi ? 'Товары' : 'Спецификация'}</h2>
@@ -1111,7 +1160,7 @@ export function DoorCalculatorWizard({
             </label>
           </div>
           ) : null}
-          {showInstallUi && w.measureGaps.length ? (
+          {!buyViewActive && showInstallUi && w.measureGaps.length ? (
             <div className="card measure-gaps">
               <div className="card__h">
                 <h2>В замере есть пропуски</h2>
@@ -1135,7 +1184,7 @@ export function DoorCalculatorWizard({
               </ul>
             </div>
           ) : null}
-          {showInstallUi ? (
+          {!buyViewActive && showInstallUi ? (
             <DoorServicesCard
               w={w}
               ratesLink={context === 'lk'}
@@ -1143,6 +1192,7 @@ export function DoorCalculatorWizard({
               onRetryRates={doorRatesLoad?.onRetry}
             />
           ) : null}
+          {!buyViewActive ? (
           <div className="card">
             <div className="card__h">
               <h2>По проёмам</h2>
@@ -1225,6 +1275,8 @@ export function DoorCalculatorWizard({
                   );
                 })}
           </div>
+          ) : null}
+          {!buyViewActive ? (
           <details className="card pl">
             <summary>
               <span>
@@ -1258,6 +1310,7 @@ export function DoorCalculatorWizard({
               </label>
             </div>
           </details>
+          ) : null}
         </div>
       </div>
     </section>
