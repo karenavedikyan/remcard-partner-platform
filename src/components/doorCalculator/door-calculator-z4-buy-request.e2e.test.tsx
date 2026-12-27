@@ -176,7 +176,7 @@ function installDoorApiFetch() {
 async function mountBuyView(opts?: { keepPrivacy?: boolean }) {
   clearDoorWizardSession();
   if (!opts?.keepPrivacy) {
-    sessionStorage.removeItem(doorSellerRequestPrivacyKey(QUOTE_ID));
+    localStorage.removeItem(doorSellerRequestPrivacyKey(QUOTE_ID));
   }
   writeDoorWizardSession(baseSession());
   render(
@@ -219,6 +219,7 @@ describe("door calculator Z-4 seller request", () => {
   afterEach(() => {
     cleanup();
     clearDoorWizardSession();
+    localStorage.clear();
     sessionStorage.clear();
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
@@ -227,6 +228,14 @@ describe("door calculator Z-4 seller request", () => {
   it("dialog has seller field and exactly two actions", async () => {
     const user = await mountBuyView();
     const dialog = await openSellerDialog(user);
+    expect(within(dialog).getByRole("heading", { name: "Заявка продавцу" })).toBeTruthy();
+    expect(within(dialog).getByTestId("door-purchase-seller-meta").textContent).toMatch(
+      /Двери и проёмы · позиций:/,
+    );
+    expect(within(dialog).getByTestId("door-purchase-seller-lock").textContent).toMatch(
+      /Цены и прибыль остаются у вас/,
+    );
+    expect(within(dialog).getByPlaceholderText("Магазин или компания")).toBeTruthy();
     expect(within(dialog).getByTestId("door-purchase-seller")).toBeTruthy();
     expect(within(dialog).getByTestId("door-purchase-open-draft")).toBeTruthy();
     expect(within(dialog).getByTestId("door-purchase-copy-link")).toBeTruthy();
@@ -267,6 +276,9 @@ describe("door calculator Z-4 seller request", () => {
     );
     await waitFor(() => expect(within(offerHost).getByTestId("door-seller-request-doc")).toBeTruthy());
     await user.click(within(offerHost).getByTestId("door-seller-request-toggle-partner"));
+    expect(readDoorSellerRequestPrivacy(QUOTE_ID)?.showPartner).toBe(false);
+
+    sessionStorage.clear();
     expect(readDoorSellerRequestPrivacy(QUOTE_ID)?.showPartner).toBe(false);
 
     await user.click(within(dialog).getByTestId("door-purchase-copy-link"));

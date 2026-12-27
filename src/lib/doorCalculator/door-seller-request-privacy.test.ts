@@ -17,7 +17,7 @@ describe("doorSellerRequestPrivacy", () => {
     ).toBe(true);
   });
 
-  it("round-trips in sessionStorage", () => {
+  it("round-trips in localStorage", () => {
     writeDoorSellerRequestPrivacy("q1", { showCustomer: false, showPartner: true });
     expect(readDoorSellerRequestPrivacy("q1")).toEqual({
       showCustomer: false,

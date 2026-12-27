@@ -10,11 +10,11 @@ export function doorSellerRequestPrivacyKey(quoteId: string): string {
 }
 
 export function readDoorSellerRequestPrivacy(quoteId: string): DoorSellerRequestPrivacy | null {
-  if (typeof sessionStorage === "undefined") return null;
+  if (typeof localStorage === "undefined") return null;
   const id = quoteId.trim();
   if (!id) return null;
   try {
-    const raw = sessionStorage.getItem(doorSellerRequestPrivacyKey(id));
+    const raw = localStorage.getItem(doorSellerRequestPrivacyKey(id));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as DoorSellerRequestPrivacy;
     if (typeof parsed.showCustomer !== "boolean" || typeof parsed.showPartner !== "boolean") {
@@ -30,11 +30,11 @@ export function writeDoorSellerRequestPrivacy(
   quoteId: string,
   value: DoorSellerRequestPrivacy,
 ): void {
-  if (typeof sessionStorage === "undefined") return;
+  if (typeof localStorage === "undefined") return;
   const id = quoteId.trim();
   if (!id) return;
   try {
-    sessionStorage.setItem(doorSellerRequestPrivacyKey(id), JSON.stringify(value));
+    localStorage.setItem(doorSellerRequestPrivacyKey(id), JSON.stringify(value));
   } catch {
     /* ignore */
   }

@@ -64,6 +64,7 @@ import {
 } from '@/lib/doorCalculator/door-purchase';
 import { DoorPurchaseResultCard } from './DoorPurchaseResultCard';
 import { DoorPurchaseSellerDialog } from './DoorPurchaseSellerDialog';
+import { DOOR_QUOTE_TITLE } from '@/lib/organization-door-quotes/copy';
 import { DoorOrganizationRates } from './DoorOrganizationRates';
 import type { DoorRateItem } from '@/lib/doorCalculator/partner-door-rates';
 import type { PartnerDoorRatesStatus } from './usePartnerDoorRates';
@@ -1704,6 +1705,8 @@ export function DoorCalculatorWizard({
           open={purchaseSellerOpen}
           quoteId={doorQuotes.quoteId}
           quoteReady={purchaseQuoteReady}
+          quoteTitle={DOOR_QUOTE_TITLE}
+          positionCount={purchaseLines.length}
           purchaseLines={purchaseLines}
           offerInput={sellerOfferBase}
           onClose={() => setPurchaseSellerOpen(false)}

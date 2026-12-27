@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { IcCopy, IcInfo } from "@/components/doorCalculator/DoorWizardIcons";
+import { IcInfo, IcLock } from "@/components/doorCalculator/DoorWizardIcons";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { doorSellerRequestOfferHref } from "@/lib/doorCalculator/door-seller-request-offer";
 import type { DoorPurchaseLine } from "@/lib/doorCalculator/door-purchase";
@@ -20,6 +20,8 @@ type Props = {
   open: boolean;
   quoteId: string | null;
   quoteReady: boolean;
+  quoteTitle: string;
+  positionCount: number;
   purchaseLines: DoorPurchaseLine[];
   offerInput: Omit<
     DoorSellerRequestOfferInput,
@@ -32,6 +34,8 @@ export function DoorPurchaseSellerDialog({
   open,
   quoteId,
   quoteReady,
+  quoteTitle,
+  positionCount,
   purchaseLines,
   offerInput,
   onClose,
@@ -134,21 +138,29 @@ export function DoorPurchaseSellerDialog({
   return (
     <dialog
       ref={dialogRef}
-      className="dw-quote-dialog"
+      className="dw-quote-dialog dw-seller-dialog"
       data-testid="door-purchase-seller-dialog"
       onClose={onClose}
     >
       <form method="dialog" className="stack ch-dialog" onSubmit={(e) => e.preventDefault()}>
+        <h2 className="dw-seller-dialog__title">Заявка продавцу</h2>
+        <p className="ch-dsum" data-testid="door-purchase-seller-meta">
+          {quoteTitle} · позиций: {positionCount}
+        </p>
         <label className="f or-f">
           <span>Продавец</span>
           <input
             data-testid="door-purchase-seller"
             value={seller}
-            placeholder="Название или контакт"
+            placeholder="Магазин или компания"
             onChange={(e) => setSeller(e.target.value)}
             disabled={busy}
           />
         </label>
+        <p className="dw-seller-dialog__lock" data-testid="door-purchase-seller-lock">
+          <IcLock className="i" aria-hidden />
+          <span>Продавец увидит позиции и количество. Цены и прибыль остаются у вас.</span>
+        </p>
         {error ? (
           <p className="ch-err" role="alert" data-testid="door-purchase-seller-error">
             {error}
@@ -187,10 +199,6 @@ export function DoorPurchaseSellerDialog({
             data-testid="door-purchase-copy-link"
           />
         </div>
-        <p className="ch-hint">
-          <IcCopy className="i" aria-hidden />
-          <span>Продавец откроет заявку по ссылке и ответит без регистрации.</span>
-        </p>
       </form>
     </dialog>
   );
