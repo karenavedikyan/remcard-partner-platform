@@ -398,7 +398,7 @@ function buyCard(s, b) {
     ${buyTable(b)}
     ${a ? `<div class="ch-bmeta"><span>Срок поставки: <b>${esc(a.term || "не указан")}</b></span>${miss ? `<span class="ch-bwarn">Нет в наличии: ${miss}</span>` : ""}<button type="button" class="ch-link" data-ch-action="b-inv:${b.id}" data-testid="ch-b-inv">${ic("file-text")} ${esc(a.invoice)}</button></div>` : ""}
     ${wait ? `<p class="ch-hint">${ic("info")}<span>${wait}</span></p>` : ""}
-    <div class="ch-dfoot">${b.status === "draft" || b.status === "off" ? "" : `<button type="button" class="ch-link" data-ch-action="sv-open:${b.id}" data-testid="ch-sv-open">Как видит продавец (демо)</button>`}<button type="button" class="btn" data-ch-action="b-open:${b.id}" data-testid="ch-b-calc">${ic("calculator")}<span>Открыть расчёт</span></button>${main}</div></div>`;
+    <div class="ch-dfoot">${b.status === "draft" || b.status === "off" ? "" : `<button type="button" class="ch-link" data-ch-action="sv-open:${b.id}" data-testid="ch-sv-open">Как видит продавец (демо)</button>`}${["sent", "invoiced", "paid"].includes(b.status) ? `<button type="button" class="btn" data-ch-action="b-link:${b.id}" data-testid="ch-b-link">${ic("copy")}<span>Скопировать ссылку</span></button>` : ""}<button type="button" class="btn" data-ch-action="b-open:${b.id}" data-testid="ch-b-calc">${ic("calculator")}<span>Открыть расчёт</span></button>${main}</div></div>`;
 }
 /* Страница продавца по ссылке из заявки (в прототипе — окно поверх кабинета). Продавцу не нужен вход: он ставит цену и наличие
    по каждой позиции, срок, прикладывает счёт и отправляет ответ. После оплаты на той же странице отмечает отгрузку. */
@@ -655,6 +655,7 @@ export function hydrateCalcHub(config) {
         else if (act === "b-back") { b.status = b.was || "draft"; cfg.notify("Заявка возвращена в работу"); }
         else { const next = B_NEXT[b.status]; if (!next) return null; b.status = next; cfg.notify(next === "paid" ? "Оплата отмечена. Продавец увидит её по своей ссылке" : "Товар получен"); }
         cfg.closeDialog?.(); return cfg.refresh?.(); }
+      if (embed && act === "b-link") { copyText(`remcard.ru/r/${arg}k7z`); cfg.notify("Ссылка на заявку скопирована"); return null; }
       if (embed && act === "b-card") { const b = s.buys.find((x) => x.id === arg); if (!b) return null; cfg.openDialog(`Заявка · ${b.seller || "продавец не указан"}`, buyCard(s, b)); wide(); return paint(); }
       if (embed && act === "b-inv") return cfg.notify("Демо: счёт продавца откроется в PDF. Оплата — по реквизитам продавца, вне RemCard");
       if (embed && act === "sv-open") { const b = s.buys.find((x) => x.id === arg); if (!b) return null; cfg.openDialog(b.hide?.me ? "Заявка" : `Заявка от: ${String(cfg.me() || "покупатель").replace(/\s*·\s*демо$/i, "")}`, sellerView(s, b)); wide(); return paint(); }
