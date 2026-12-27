@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  * У-2: режимы «Что считаем?», замер установки — Playwright @ 390 / 1386, light/dark.
  */
+import "./door-calculator-vitest-mocks";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";

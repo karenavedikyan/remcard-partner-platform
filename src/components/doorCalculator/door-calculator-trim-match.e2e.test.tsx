@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  * П-2 / П-5: подбор погонажа по doorKey комплекта.
  */
+import "./door-calculator-vitest-mocks";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";

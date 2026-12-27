@@ -3,6 +3,7 @@
  * Playwright: приёмка Д-4 — шаг «Модель», смена типа проёма, предложение в кабинете @ 390 / 1386, light/dark.
  * Стили из файлов приложения (globals, door-wizard, door-offer, AppShell).
  */
+import "./door-calculator-vitest-mocks";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";

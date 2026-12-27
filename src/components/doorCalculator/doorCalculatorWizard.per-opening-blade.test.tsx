@@ -1,3 +1,4 @@
+import './door-calculator-vitest-mocks';
 import { describe, expect, it, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import type { DoorCatalogModel } from '@/lib/doorCalculator';

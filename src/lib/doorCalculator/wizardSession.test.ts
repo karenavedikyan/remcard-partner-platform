@@ -7,6 +7,12 @@ import {
   writeDoorWizardSession,
   type DoorWizardSessionPayload,
 } from './wizardSession';
+import {
+  DOOR_QUOTE_ACTIVE_ID_KEY,
+  DOOR_QUOTE_BOUND_CLIENT_KEY,
+  writeDoorQuoteActiveId,
+  writeDoorQuoteBoundClient,
+} from '@/lib/organization-door-quotes/quote-id-session';
 
 function sample(): DoorWizardSessionPayload {
   return {
@@ -54,5 +60,14 @@ describe('wizardSession', () => {
     writeDoorWizardSession(sample());
     clearDoorWizardSession();
     expect(readDoorWizardSession()).toBeNull();
+  });
+
+  it('clear removes saved quote id and bound client', () => {
+    writeDoorWizardSession(sample());
+    writeDoorQuoteActiveId('dq-1');
+    writeDoorQuoteBoundClient('Иван');
+    clearDoorWizardSession();
+    expect(sessionStorage.getItem(DOOR_QUOTE_ACTIVE_ID_KEY)).toBeNull();
+    expect(sessionStorage.getItem(DOOR_QUOTE_BOUND_CLIENT_KEY)).toBeNull();
   });
 });

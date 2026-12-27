@@ -1,0 +1,52 @@
+import type { DoorWizardSessionPayload } from "@/lib/doorCalculator/wizardSession";
+import { isDoorWizardSessionPayload } from "@/lib/doorCalculator/wizardSession";
+import {
+  DOOR_QUOTE_TITLE,
+  doorQuoteClientsMatch,
+  doorQuoteOpeningsMeta,
+  resolveDoorQuoteClient,
+} from "@/lib/organization-door-quotes/copy";
+import type { OrganizationDoorQuoteSaveBody } from "@/lib/organization-door-quotes/types";
+
+export function doorWizardSessionToSaveState(
+  payload: DoorWizardSessionPayload,
+): Record<string, unknown> {
+  return payload as unknown as Record<string, unknown>;
+}
+
+export function parseDoorWizardSessionState(
+  state: Record<string, unknown>,
+): DoorWizardSessionPayload | null {
+  return isDoorWizardSessionPayload(state) ? state : null;
+}
+
+export function doorQuotePersistId(
+  quoteId: string | null,
+  boundClient: string | null,
+  saveClient: string,
+): string | null {
+  if (!quoteId) return null;
+  if (boundClient !== null && !doorQuoteClientsMatch(boundClient, saveClient)) return null;
+  return quoteId;
+}
+
+export function buildDoorQuoteSaveBody(input: {
+  id?: string | null;
+  session: DoorWizardSessionPayload;
+  grandTotal: number;
+  sent: boolean;
+  clientOverride?: string;
+}): OrganizationDoorQuoteSaveBody {
+  const client =
+    (input.clientOverride ?? "").trim() ||
+    resolveDoorQuoteClient(input.session.obj);
+  return {
+    ...(input.id ? { id: input.id } : {}),
+    client,
+    title: DOOR_QUOTE_TITLE,
+    meta: doorQuoteOpeningsMeta(input.session.openings.length),
+    total: Math.round(input.grandTotal),
+    sent: input.sent,
+    state: doorWizardSessionToSaveState(input.session),
+  };
+}
