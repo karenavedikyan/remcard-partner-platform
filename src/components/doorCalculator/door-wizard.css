@@ -550,7 +550,7 @@
 .door-wizard .door-calculator-mine-journal{display:grid;gap:16px;margin-bottom:40px;min-width:0}
 .door-wizard .ch-filters{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;flex-wrap:wrap}
 .door-wizard .ch-filters::-webkit-scrollbar{display:none}
-.door-wizard .ch-chip{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:.875rem;font-weight:700;color:var(--ink);white-space:nowrap;cursor:pointer;font:inherit}
+.door-wizard .ch-chip{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-family:var(--font);font-size:.875rem;font-weight:700;color:var(--ink);white-space:nowrap;cursor:pointer}
 .door-wizard .ch-chip:hover{background:var(--offset)}
 .door-wizard .ch-chip.is-on{background:var(--ink);border-color:var(--ink);color:var(--surface)}
 .door-wizard .ch-list{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 16px;min-width:0}
@@ -559,10 +559,10 @@
 .door-wizard .ch-row{display:flex;align-items:center;gap:16px;width:100%;margin:0;padding:16px 0;border:0;background:none;font:inherit;text-align:left;cursor:pointer;color:inherit}
 .door-wizard .ch-row:hover{background:color-mix(in srgb, var(--offset) 50%, transparent)}
 .door-wizard .ch-row__main{display:grid;gap:4px;min-width:0;flex:1}
-.door-wizard .ch-row__main strong{font-size:1rem}
-.door-wizard .ch-row__main small{color:var(--muted);font-size:.875rem}
-.door-wizard .ch-row__side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0}
-.door-wizard .ch-row__side b{font-variant-numeric:tabular-nums;font-size:1rem}
+.door-wizard .ch-row__main strong{font-size:.875rem}
+.door-wizard .ch-row__main small{color:var(--muted);font-size:.75rem}
+.door-wizard .ch-row__side{display:flex;flex-direction:row;align-items:center;gap:12px;flex-shrink:0}
+.door-wizard .ch-row__side b{font-variant-numeric:tabular-nums;font-size:.875rem}
 .door-wizard .ch-status-pill{display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;font-size:.75rem;font-weight:700;white-space:nowrap}
 .door-wizard .ch-status-pill--accent{color:var(--accent, var(--primary));background:var(--tint, var(--soft));border-color:transparent}
 .door-wizard .ch-status-pill--good{color:var(--good, var(--green));border-color:color-mix(in srgb, var(--good, var(--green)) 35%, var(--line))}
@@ -570,4 +570,4 @@
 .door-wizard .ch-empty p{margin:0;color:var(--muted);font-size:.875rem;max-width:70ch}
 .door-wizard .ch-retry{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 12px;margin-top:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font:inherit;font-weight:700;font-size:.875rem;color:var(--ink);cursor:pointer}
 .door-wizard .ch-retry:hover{border-color:var(--ink)}
-@media(max-width:680px){.door-wizard .ch-list__deal{display:block;padding-bottom:12px}.door-wizard .ch-row{padding-bottom:8px}}
+@media(max-width:680px){.door-wizard .ch-list__deal{display:block;padding-bottom:12px}.door-wizard .ch-row{align-items:flex-start;padding-bottom:8px}.door-wizard .ch-row__side{flex-direction:column;align-items:flex-end;gap:4px}}

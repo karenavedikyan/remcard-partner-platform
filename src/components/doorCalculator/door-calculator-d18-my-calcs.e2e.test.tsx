@@ -473,11 +473,22 @@ describe("door calculator D-18 my calcs", () => {
             borderTopWidth: s.borderTopWidth,
             borderStyle: s.borderTopStyle,
             paddingLeft: s.paddingLeft,
+            fontSize: s.fontSize,
+            fontWeight: s.fontWeight,
           };
         });
         expect(offStyle.borderTopWidth, `${vp.label} ${theme}`).toBe("1px");
         expect(offStyle.borderStyle, `${vp.label} ${theme}`).not.toBe("none");
         expect(Number.parseFloat(offStyle.paddingLeft), `${vp.label} ${theme}`).toBeGreaterThan(0);
+        expect(offStyle.fontSize, `${vp.label} ${theme}`).toBe("14px");
+        expect(offStyle.fontWeight, `${vp.label} ${theme}`).toBe("700");
+        const rowSide = page.locator(".ch-row").first().locator(".ch-row__side");
+        const sideFlex = await rowSide.evaluate((el) => getComputedStyle(el).flexDirection);
+        if (vp.width >= 1386) {
+          expect(sideFlex, `${vp.label} ${theme}`).toBe("row");
+        } else {
+          expect(sideFlex, `${vp.label} ${theme}`).toBe("column");
+        }
         await page.locator('[data-testid="ch-j-filter-draft"]').click();
         const onChip = page.locator(".ch-chip.is-on").first();
         const onBg = await onChip.evaluate((el) => getComputedStyle(el).backgroundColor);
