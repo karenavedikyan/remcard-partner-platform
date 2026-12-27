@@ -6,6 +6,11 @@ import { CopyButton } from "@/components/ui/CopyButton";
 import { doorSellerRequestOfferHref } from "@/lib/doorCalculator/door-seller-request-offer";
 import type { DoorPurchaseLine } from "@/lib/doorCalculator/door-purchase";
 import type { DoorSellerRequestOfferInput } from "@/lib/doorCalculator/door-seller-request-offer";
+import {
+  DEFAULT_DOOR_SELLER_REQUEST_PRIVACY,
+  hideMeFromSellerRequestPrivacy,
+  readDoorSellerRequestPrivacy,
+} from "@/lib/doorCalculator/door-seller-request-privacy";
 import { organizationDoorPurchaseLinesFromCalc } from "@/lib/organization-door-purchases/lines";
 import { doorPurchasePublicUrl } from "@/lib/organization-door-purchases/public-url";
 import { postOrganizationDoorPurchase } from "@/lib/organization-door-purchases/api";
@@ -16,7 +21,10 @@ type Props = {
   quoteId: string | null;
   quoteReady: boolean;
   purchaseLines: DoorPurchaseLine[];
-  offerInput: Omit<DoorSellerRequestOfferInput, "seller" | "hideMe" | "purchaseLines">;
+  offerInput: Omit<
+    DoorSellerRequestOfferInput,
+    "seller" | "hideMe" | "purchaseLines" | "quoteId" | "showCustomerInDoc" | "showPartnerInDoc"
+  >;
   onClose: () => void;
 };
 
@@ -30,7 +38,6 @@ export function DoorPurchaseSellerDialog({
 }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [seller, setSeller] = useState("");
-  const [hideMe, setHideMe] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [linkUrl, setLinkUrl] = useState("");
@@ -52,11 +59,20 @@ export function DoorPurchaseSellerDialog({
 
   const linesForApi = organizationDoorPurchaseLinesFromCalc(purchaseLines);
 
-  const openDraft = () => {
+  const privacyForQuote = () => {
+    if (!quoteId) return DEFAULT_DOOR_SELLER_REQUEST_PRIVACY;
+    return readDoorSellerRequestPrivacy(quoteId) ?? DEFAULT_DOOR_SELLER_REQUEST_PRIVACY;
+  };
+
+  const onOpenDraft = () => {
+    const privacy = privacyForQuote();
     const href = doorSellerRequestOfferHref({
       ...offerInput,
       seller,
-      hideMe,
+      quoteId: quoteId ?? "",
+      showCustomerInDoc: privacy.showCustomer,
+      showPartnerInDoc: privacy.showPartner,
+      hideMe: hideMeFromSellerRequestPrivacy(privacy),
       purchaseLines,
     });
     window.open(href, "_blank", "noopener,noreferrer");
@@ -67,6 +83,8 @@ export function DoorPurchaseSellerDialog({
       setError("Дождитесь сохранения расчёта и повторите.");
       return null;
     }
+    const privacy = privacyForQuote();
+    const hideMe = hideMeFromSellerRequestPrivacy(privacy);
     setBusy(true);
     setError(null);
     try {
@@ -95,6 +113,7 @@ export function DoorPurchaseSellerDialog({
 
   const saveDraftOnServer = async () => {
     if (!quoteId) return;
+    const hideMe = hideMeFromSellerRequestPrivacy(privacyForQuote());
     setBusy(true);
     setError(null);
     try {
@@ -120,9 +139,6 @@ export function DoorPurchaseSellerDialog({
       onClose={onClose}
     >
       <form method="dialog" className="stack ch-dialog" onSubmit={(e) => e.preventDefault()}>
-        <p className="ch-dsum">
-          <strong>Заявка продавцу</strong>
-        </p>
         <label className="f or-f">
           <span>Продавец</span>
           <input
@@ -132,16 +148,6 @@ export function DoorPurchaseSellerDialog({
             onChange={(e) => setSeller(e.target.value)}
             disabled={busy}
           />
-        </label>
-        <label className="chk">
-          <input
-            type="checkbox"
-            checked={hideMe}
-            onChange={(e) => setHideMe(e.target.checked)}
-            disabled={busy}
-            data-testid="door-purchase-hide-me"
-          />
-          <span>Скрыть клиента и свои данные в заявке для продавца</span>
         </label>
         {error ? (
           <p className="ch-err" role="alert" data-testid="door-purchase-seller-error">
@@ -161,7 +167,8 @@ export function DoorPurchaseSellerDialog({
             data-testid="door-purchase-open-draft"
             disabled={busy || !quoteReady}
             onClick={() => {
-              void saveDraftOnServer().then(() => openDraft());
+              onOpenDraft();
+              void saveDraftOnServer();
             }}
           >
             Открыть заявку
@@ -179,27 +186,11 @@ export function DoorPurchaseSellerDialog({
             disabled={busy || !quoteReady || !quoteId}
             data-testid="door-purchase-copy-link"
           />
-          <button
-            type="button"
-            className="btn btn--primary"
-            data-testid="door-purchase-send-link"
-            disabled={busy || !quoteReady || !quoteId}
-            onClick={() => void ensureSent()}
-          >
-            <IcCopy className="i" aria-hidden />
-            <span>{linkUrl ? "Обновить ссылку" : "Отправить"}</span>
-          </button>
         </div>
         <p className="ch-hint">
           <IcCopy className="i" aria-hidden />
           <span>Продавец откроет заявку по ссылке и ответит без регистрации.</span>
         </p>
-        {linkUrl ? (
-          <label className="f or-f">
-            <span>Ссылка</span>
-            <input readOnly value={linkUrl} data-testid="door-purchase-public-url" />
-          </label>
-        ) : null}
       </form>
     </dialog>
   );

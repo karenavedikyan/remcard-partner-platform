@@ -6,6 +6,11 @@ import { decodeOfferPayload } from '@/lib/doorCalculator/offer';
 import type { OfferPayload } from '@/lib/doorCalculator/types';
 import type { DoorOfferPartnerFields } from '@/lib/door-calculator/partner-offer';
 import { bindDoorOfferBrowserPrint } from '@/lib/door-calculator/offer-print';
+import {
+  DEFAULT_DOOR_SELLER_REQUEST_PRIVACY,
+  readDoorSellerRequestPrivacy,
+  writeDoorSellerRequestPrivacy,
+} from '@/lib/doorCalculator/door-seller-request-privacy';
 import './door-offer.css';
 
 const SITE_PARTNER = {
@@ -57,9 +62,15 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
 
   useEffect(() => {
     if (!data || data.doc !== 'seller_request') return;
-    const hidden = Boolean(data.hideMe);
-    setShowCustomer(!hidden);
-    setShowPartner(!hidden);
+    const quoteId = data.quoteId?.trim() ?? '';
+    const stored = quoteId ? readDoorSellerRequestPrivacy(quoteId) : null;
+    if (stored) {
+      setShowCustomer(stored.showCustomer);
+      setShowPartner(stored.showPartner);
+      return;
+    }
+    setShowCustomer(data.showCustomerInDoc ?? true);
+    setShowPartner(data.showPartnerInDoc ?? !(data.hideMe ?? false));
   }, [data]);
 
   const totals = useMemo(() => {
@@ -122,6 +133,10 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
 
   if (isSellerRequest) {
     const purchaseLines = data.purchaseLines ?? [];
+    const sellerQuoteId = data.quoteId?.trim() ?? '';
+    const persistSellerPrivacy = (next: { showCustomer: boolean; showPartner: boolean }) => {
+      if (sellerQuoteId) writeDoorSellerRequestPrivacy(sellerQuoteId, next);
+    };
     return (
       <OfferShell context={context}>
         <div className="screen" data-testid="door-seller-request-doc">
@@ -137,7 +152,7 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
             <div className="page-scale">
               <article className="page">
                 <h1>Заявка продавцу</h1>
-                <div className="meta">№ от {ds}</div>
+                <div className="meta">от {ds}</div>
                 <div className="box">
                   <small>Кому</small>
                   <b data-testid="door-seller-request-to">{data.seller?.trim() || 'Не указан'}</b>
@@ -177,7 +192,7 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
                   </thead>
                   <tbody>
                     {purchaseLines.map((line) => (
-                      <tr key={line.name}>
+                      <tr key={line.k}>
                         <td>{line.name}</td>
                         <td className="r">
                           {line.qty} {line.unit}
@@ -193,7 +208,16 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
                       type="button"
                       className="btn btn--ghost btn--sm"
                       data-testid="door-seller-request-toggle-customer"
-                      onClick={() => setShowCustomer((v) => !v)}
+                      onClick={() => {
+                        setShowCustomer((v) => {
+                          const next = !v;
+                          persistSellerPrivacy({
+                            showCustomer: next,
+                            showPartner,
+                          });
+                          return next;
+                        });
+                      }}
                     >
                       {showCustomer ? 'Скрыть' : 'Показать'}
                     </button>
@@ -218,7 +242,16 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
                       type="button"
                       className="btn btn--ghost btn--sm"
                       data-testid="door-seller-request-toggle-partner"
-                      onClick={() => setShowPartner((v) => !v)}
+                      onClick={() => {
+                        setShowPartner((v) => {
+                          const next = !v;
+                          persistSellerPrivacy({
+                            showCustomer,
+                            showPartner: next,
+                          });
+                          return next;
+                        });
+                      }}
                     >
                       {showPartner ? 'Скрыть' : 'Показать'}
                     </button>

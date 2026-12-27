@@ -23,6 +23,9 @@ export type DoorSellerRequestOfferInput = {
   servicesInput: BuildOfferServicesInput | null;
   seller: string;
   hideMe: boolean;
+  quoteId: string;
+  showCustomerInDoc: boolean;
+  showPartnerInDoc: boolean;
   purchaseLines: DoorPurchaseLine[];
 };
 
@@ -45,7 +48,11 @@ export function buildDoorSellerRequestOfferPayload(input: DoorSellerRequestOffer
     doc: "seller_request",
     seller: input.seller.trim(),
     hideMe: input.hideMe,
+    quoteId: input.quoteId.trim(),
+    showCustomerInDoc: input.showCustomerInDoc,
+    showPartnerInDoc: input.showPartnerInDoc,
     purchaseLines: input.purchaseLines.map((line) => ({
+      k: line.k,
       name: line.name,
       qty: line.qty,
       unit: "шт",

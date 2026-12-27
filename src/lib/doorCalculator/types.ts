@@ -163,6 +163,7 @@ export type OfferServicesBlock = {
 };
 
 export type OfferPurchaseLine = {
+  k: string;
   name: string;
   qty: number;
   unit: string;
@@ -190,6 +191,9 @@ export type OfferPayload = {
   doc?: "seller_request";
   seller?: string;
   hideMe?: boolean;
+  quoteId?: string;
+  showCustomerInDoc?: boolean;
+  showPartnerInDoc?: boolean;
   purchaseLines?: OfferPurchaseLine[];
 };
 
