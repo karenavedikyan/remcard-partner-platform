@@ -48,7 +48,9 @@ const model: DoorCatalogModel = {
 
 const accessories: DoorAccessoryCatalogItem[] = [
   { kind: "box", name: "Короб тест", price: 1200, purchasePrice: 780 },
-  { kind: "hinge", name: "Петля без закупки", price: 210 },
+  { kind: "hinge", name: "Петля А", price: 210, purchasePrice: 111 },
+  { kind: "hinge", name: "Петля Б", price: 220, purchasePrice: 222 },
+  { kind: "hinge", name: "Петля без закупки", price: 230 },
 ];
 
 const prices = {
@@ -61,7 +63,7 @@ const prices = {
   lock: 900,
 };
 
-function baseSession(): DoorWizardSessionPayload {
+function baseSession(overrides?: Partial<DoorWizardSessionPayload>): DoorWizardSessionPayload {
   return {
     v: 1,
     openings: [{ ...newOpening(1), w: "900", h: "2100", depth: "250" }],
@@ -71,13 +73,14 @@ function baseSession(): DoorWizardSessionPayload {
     manual: { on: false, name: "", maker: "" },
     prices,
     pricesFor: "i1",
-    accessoryPicks: { box: "Короб тест", hinge: "Петля без закупки" },
+    accessoryPicks: { box: "Короб тест", hinge: "Петля А" },
     disc: "",
     share: true,
     obj: { client: "Клиент", phone: "", address: "" },
     variants: [],
     vi: 0,
     calcMode: "doors_only",
+    ...overrides,
   };
 }
 
@@ -97,9 +100,12 @@ async function assertNoPageOverflow(page: Page): Promise<void> {
   expect(overflow.doc).toBeLessThanOrEqual(overflow.inner + 2);
 }
 
-async function mountStep4(canEdit: boolean) {
+async function mountStep4(
+  canEdit: boolean,
+  session: DoorWizardSessionPayload = baseSession(),
+) {
   clearDoorWizardSession();
-  writeDoorWizardSession(baseSession());
+  writeDoorWizardSession(session);
   render(
     <DoorCalculatorWizard
       context="lk"
@@ -159,29 +165,81 @@ describe("door calculator Z-3 buy view", () => {
     expect(screen.queryByTestId("door-purchase-card")).toBeNull();
   });
 
-  it("owner: empty purchase when catalog has no purchasePrice; totals exclude it; save has no purchase draft", async () => {
+  it("shows line sum and qty with unit; dash when purchase empty", async () => {
     await mountStep4(true);
     const user = userEvent.setup();
     await user.click(screen.getByTestId("door-result-view-buy"));
 
+    const boxRow = screen.getByTestId("door-purchase-row-box");
+    expect(within(boxRow).getByTestId("door-purchase-qty").textContent).toMatch(/3\s*шт/);
+    expect(within(boxRow).getByTestId("door-purchase-line-sum").textContent).toMatch(/2[\s\u00a0]?340/);
+
     const hingeRow = screen.getByTestId("door-purchase-row-hinge");
-    const hingeInput = within(hingeRow).getByTestId("door-purchase-unit") as HTMLInputElement;
-    expect(hingeInput.value).toBe("");
+    expect(within(hingeRow).getByTestId("door-purchase-unit")).toHaveValue("111");
+    expect(within(hingeRow).getByTestId("door-purchase-line-sum").textContent).toMatch(/222/);
 
-    const totalEl = screen.getByTestId("door-purchase-total");
-    expect(totalEl.textContent).toMatch(/8[\s\u00a0]?440/);
-    expect(screen.getByTestId("door-purchase-unpriced").textContent).toMatch(/без цены:\s*\d+/);
+    const noPickSession = baseSession({
+      accessoryPicks: { hinge: "Петля А" },
+    });
+    cleanup();
+    await mountStep4(true, noPickSession);
+    await user.click(screen.getByTestId("door-result-view-buy"));
+    const boxAgain = screen.getByTestId("door-purchase-row-box");
+    expect((within(boxAgain).getByTestId("door-purchase-unit") as HTMLInputElement).value).toBe("");
+    expect(within(boxAgain).getByTestId("door-purchase-line-sum").textContent).toBe("—");
+  });
 
-    await user.clear(hingeInput);
-    await user.type(hingeInput, "199");
+  it("manual price stays on other rows when hinge pick changes", async () => {
+    await mountStep4(true);
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId("door-result-view-buy"));
+
+    const boxRow = screen.getByTestId("door-purchase-row-box");
+    const boxUnit = within(boxRow).getByTestId("door-purchase-unit") as HTMLInputElement;
+    await user.clear(boxUnit);
+    await user.type(boxUnit, "850");
+
+    const hingeRow = screen.getByTestId("door-purchase-row-hinge");
+    const hingeUnit = within(hingeRow).getByTestId("door-purchase-unit") as HTMLInputElement;
+    await user.clear(hingeUnit);
+    await user.type(hingeUnit, "999");
+
+    await user.click(screen.getByTestId("door-result-view-client"));
+    await waitFor(() => expect(screen.getByText("Петля А")).toBeTruthy());
+    const hingeSpecRow = screen.getByText("Петля А").closest(".srow");
+    expect(hingeSpecRow).toBeTruthy();
+    await user.click(within(hingeSpecRow as HTMLElement).getByTestId("acc-open"));
+    const picker = await screen.findByTestId("acc-picker");
+    await user.click(within(picker).getByRole("button", { name: /Петля Б/ }));
+
+    await waitFor(() => expect(screen.queryByTestId("acc-picker")).toBeNull());
+    await waitFor(() => expect(screen.getByText("Петля Б")).toBeTruthy());
+    await user.click(screen.getByTestId("door-result-view-buy"));
+
+    const boxRowAfter = screen.getByTestId("door-purchase-row-box");
+    const hingeRowAfter = screen.getByTestId("door-purchase-row-hinge");
+    expect((within(boxRowAfter).getByTestId("door-purchase-unit") as HTMLInputElement).value).toBe(
+      "850",
+    );
+    expect((within(hingeRowAfter).getByTestId("door-purchase-unit") as HTMLInputElement).value).toBe(
+      "222",
+    );
+    expect(within(hingeRowAfter).getByTestId("door-purchase-line-sum").textContent).toMatch(/444/);
+  });
+
+  it("save body has no purchase draft fields", async () => {
+    await mountStep4(true);
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId("door-result-view-buy"));
+    const hingeRow = screen.getByTestId("door-purchase-row-hinge");
+    const hingeUnit = within(hingeRow).getByTestId("door-purchase-unit") as HTMLInputElement;
+    await user.clear(hingeUnit);
+    await user.type(hingeUnit, "199");
     await user.click(screen.getByTestId("door-quote-save"));
-
     await waitFor(() => expect(postDoorQuoteMock).toHaveBeenCalled());
-    const body = postDoorQuoteMock.mock.calls.at(-1)?.[0] as {
-      state?: Record<string, unknown>;
-    };
+    const body = postDoorQuoteMock.mock.calls.at(-1)?.[0] as { state?: Record<string, unknown> };
     const stateJson = JSON.stringify(body.state ?? {});
-    expect(stateJson).not.toMatch(/purchaseDraft|purchaseEst|6100|"199"/);
+    expect(stateJson).not.toMatch(/purchaseDraft|purchaseEst|"199"/);
     expect(stateJson).toContain("9800");
   });
 

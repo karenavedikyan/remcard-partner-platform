@@ -1,20 +1,21 @@
-import {
-  accessoryCatalogItemByKey,
-  pickDefaultAccessory,
-  type DoorAccessoryCatalogItem,
-  type DoorAccessoryKind,
-} from './door-accessories';
-import { bladeHeightMmForOpenings } from './install';
-import type { CalcRow, DoorAccessoryPicks, DoorCatalogModel, DoorOpening } from './types';
+import type { DoorAccessoryCatalogItem, DoorAccessoryKind } from './door-accessories';
+import type { CalcRow, DoorAccessoryPicks, DoorCatalogModel, PriceKey } from './types';
 
 export type DoorPurchaseLine = {
   k: string;
+  draftKey: string;
   name: string;
   qty: number;
   catalogUnit: number | null;
   draftUnit: string;
   effectiveUnit: number | null;
+  lineSum: number | null;
 };
+
+export function formatDoorPurchaseQty(qty: number): string {
+  const raw = Number.isInteger(qty) ? String(qty) : String(qty).replace('.', ',');
+  return `${raw} шт`;
+}
 
 export function parsePurchaseUnitDraft(raw: string): number | null {
   const t = raw.trim().replace(/\s/g, '').replace(',', '.');
@@ -24,21 +25,29 @@ export function parsePurchaseUnitDraft(raw: string): number | null {
   return n;
 }
 
+export function doorPurchaseDraftKey(
+  row: CalcRow,
+  picks: DoorAccessoryPicks,
+  model: DoorCatalogModel | null,
+): string {
+  if (row.pk === 'blade') {
+    return `blade:${model?.id ?? 'manual'}`;
+  }
+  const pk = row.pk as Exclude<PriceKey, 'blade'>;
+  const pick = picks[pk] ?? '';
+  return `${row.k}\u0001${pick}`;
+}
+
 function accessoryItemForRow(
   row: CalcRow,
-  model: DoorCatalogModel | null,
   accessories: DoorAccessoryCatalogItem[],
   picks: DoorAccessoryPicks,
-  bladeHeight: number | null,
 ): DoorAccessoryCatalogItem | null {
   if (row.pk === 'blade' || row.pk === 'coupe') return null;
   const pk = row.pk as DoorAccessoryKind;
   const pickName = picks[pk];
-  if (pickName) {
-    const byName = accessories.find((it) => it.kind === pk && it.name === pickName);
-    if (byName) return byName;
-  }
-  return pickDefaultAccessory(pk, model, accessories, bladeHeight);
+  if (!pickName) return null;
+  return accessories.find((it) => it.kind === pk && it.name === pickName) ?? null;
 }
 
 export function catalogPurchaseUnitForCalcRow(
@@ -46,7 +55,6 @@ export function catalogPurchaseUnitForCalcRow(
   model: DoorCatalogModel | null,
   accessories: DoorAccessoryCatalogItem[],
   picks: DoorAccessoryPicks,
-  openings: DoorOpening[],
 ): number | null {
   if (row.pk === 'blade') {
     if (!model || model.manual) return null;
@@ -54,8 +62,7 @@ export function catalogPurchaseUnitForCalcRow(
     return typeof p === 'number' && Number.isFinite(p) ? p : null;
   }
   if (row.pk === 'coupe') return null;
-  const bladeHeight = bladeHeightMmForOpenings(openings);
-  const item = accessoryItemForRow(row, model, accessories, picks, bladeHeight);
+  const item = accessoryItemForRow(row, accessories, picks);
   if (!item) return null;
   const p = item.purchasePrice;
   return typeof p === 'number' && Number.isFinite(p) ? p : null;
@@ -66,26 +73,29 @@ export function buildDoorPurchaseLines(
   model: DoorCatalogModel | null,
   accessories: DoorAccessoryCatalogItem[],
   picks: DoorAccessoryPicks,
-  openings: DoorOpening[],
   draftByKey: Record<string, string>,
 ): DoorPurchaseLine[] {
   return rows.map((row) => {
-    const catalogUnit = catalogPurchaseUnitForCalcRow(row, model, accessories, picks, openings);
-    const hasDraft = Object.prototype.hasOwnProperty.call(draftByKey, row.k);
-    const draftUnit = hasDraft ? String(draftByKey[row.k] ?? '') : '';
+    const draftKey = doorPurchaseDraftKey(row, picks, model);
+    const catalogUnit = catalogPurchaseUnitForCalcRow(row, model, accessories, picks);
+    const hasDraft = Object.prototype.hasOwnProperty.call(draftByKey, draftKey);
+    const draftUnit = hasDraft ? String(draftByKey[draftKey] ?? '') : '';
     const fromDraft = draftUnit.trim() ? parsePurchaseUnitDraft(draftUnit) : null;
     const effectiveUnit = hasDraft
       ? draftUnit.trim() === ''
         ? null
         : fromDraft
       : catalogUnit;
+    const lineSum = effectiveUnit == null ? null : row.q * effectiveUnit;
     return {
       k: row.k,
+      draftKey,
       name: row.name,
       qty: row.q,
       catalogUnit,
       draftUnit,
       effectiveUnit,
+      lineSum,
     };
   });
 }
@@ -113,11 +123,13 @@ export function formatDoorPurchaseCopyText(
   lines: DoorPurchaseLine[],
   formatRub: (n: number) => string,
 ): string {
-  const header = 'Закупка\tКол-во\tЦена за ед.';
+  const header = 'Материал\tКол-во\tЗакупка за ед.\tСумма';
   const body = lines.map((line) => {
-    const price =
+    const unit =
       line.effectiveUnit == null ? '' : formatRub(line.effectiveUnit).replace(/\u00a0/g, ' ');
-    return `${line.name}\t${line.qty}\t${price}`;
+    const sum =
+      line.lineSum == null ? '' : formatRub(line.lineSum).replace(/\u00a0/g, ' ');
+    return `${line.name}\t${formatDoorPurchaseQty(line.qty)}\t${unit}\t${sum}`;
   });
   const { total, unpricedCount } = doorPurchaseTotals(lines);
   const footer = [
@@ -126,15 +138,4 @@ export function formatDoorPurchaseCopyText(
     unpricedCount ? `Без цены: ${unpricedCount}` : '',
   ].filter(Boolean);
   return [header, ...body, ...footer].join('\n');
-}
-
-/** Покупочная позиция по ключу выбора в каталоге (для тестов и согласованности). */
-export function purchasePriceFromAccessoryKey(
-  key: string,
-  items: DoorAccessoryCatalogItem[],
-): number | null {
-  const item = accessoryCatalogItemByKey(key, items);
-  if (!item) return null;
-  const p = item.purchasePrice;
-  return typeof p === 'number' && Number.isFinite(p) ? p : null;
 }

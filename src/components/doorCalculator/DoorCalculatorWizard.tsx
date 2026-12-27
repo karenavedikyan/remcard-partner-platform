@@ -144,13 +144,9 @@ export function DoorCalculatorWizard({
   const [resultView, setResultView] = useState<'client' | 'buy'>('client');
   const [purchaseDraft, setPurchaseDraft] = useState<Record<string, string>>({});
   const buyViewActive = canShowPurchaseView && resultView === 'buy';
-  const purchaseRowsKey = w.displayRows.map((r) => r.k).join('\u0001');
   useEffect(() => {
     if (!canShowPurchaseView) setResultView('client');
   }, [canShowPurchaseView]);
-  useEffect(() => {
-    setPurchaseDraft({});
-  }, [purchaseRowsKey, w.modelId]);
   const showJournal = Boolean(calcDesk && calcDesk.tab === 'journal');
   const lkInstall = context === 'lk';
   const showInstallUi = lkInstall && w.installIncluded;
@@ -1091,10 +1087,9 @@ export function DoorCalculatorWizard({
               model={w.curModel}
               accessories={w.accessories}
               picks={w.accessoryPicks}
-              openings={w.openings}
               draftByKey={purchaseDraft}
-              onDraftChange={(key, value) =>
-                setPurchaseDraft((prev) => ({ ...prev, [key]: value }))
+              onDraftChange={(draftKey, value) =>
+                setPurchaseDraft((prev) => ({ ...prev, [draftKey]: value }))
               }
               formatRub={w.formatRub}
             />
