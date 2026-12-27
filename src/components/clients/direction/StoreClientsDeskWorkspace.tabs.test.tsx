@@ -40,6 +40,10 @@ vi.mock("@/lib/site-client-leads/api", () => ({
   fetchSiteClientLeads: vi.fn().mockResolvedValue({ assignments: [], total: 0 }),
 }));
 
+vi.mock("@/lib/organization-door-quotes/api", () => ({
+  probeOrganizationDoorQuotes: vi.fn().mockResolvedValue("missing"),
+}));
+
 vi.mock("@/components/clients/receiving/ReceivingAppealsWorkspace", () => ({
   ReceivingAppealsWorkspace: () => <div data-testid="mock-appeals-panel" />,
 }));

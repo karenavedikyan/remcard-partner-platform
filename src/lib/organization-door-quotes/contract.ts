@@ -2,6 +2,7 @@ import type {
   OrganizationDoorQuoteListItem,
   OrganizationDoorQuoteDetailResponse,
   OrganizationDoorQuoteSaveResponse,
+  OrganizationDoorQuoteStatusResponse,
   OrganizationDoorQuoteStatus,
   OrganizationDoorQuotesListResponse,
 } from "@/lib/organization-door-quotes/types";
@@ -99,4 +100,12 @@ export function assertOrganizationDoorQuoteSaveResponse(
   if (typeof raw.locked !== "boolean") throw new Error("doorQuotes.save.locked");
   const item = assertOrganizationDoorQuoteListItem(raw.item);
   return { item, locked: raw.locked };
+}
+
+export function assertOrganizationDoorQuoteStatusResponse(
+  raw: unknown,
+): OrganizationDoorQuoteStatusResponse {
+  if (!isRecord(raw)) throw new Error("doorQuotes.status");
+  const item = assertOrganizationDoorQuoteListItem(raw.item);
+  return { item };
 }

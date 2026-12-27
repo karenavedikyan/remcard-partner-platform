@@ -2,12 +2,15 @@ import { remcardFetch, RemcardApiError } from "@/lib/api-client";
 import {
   assertOrganizationDoorQuoteDetailResponse,
   assertOrganizationDoorQuoteSaveResponse,
+  assertOrganizationDoorQuoteStatusResponse,
   assertOrganizationDoorQuotesListResponse,
 } from "@/lib/organization-door-quotes/contract";
 import type {
   OrganizationDoorQuoteDetailResponse,
   OrganizationDoorQuoteSaveBody,
   OrganizationDoorQuoteSaveResponse,
+  OrganizationDoorQuoteStatusAction,
+  OrganizationDoorQuoteStatusResponse,
   OrganizationDoorQuotesListResponse,
 } from "@/lib/organization-door-quotes/types";
 
@@ -37,6 +40,18 @@ export async function postOrganizationDoorQuote(
     body: JSON.stringify(body),
   });
   assertOrganizationDoorQuoteSaveResponse(res);
+  return res;
+}
+
+export async function postOrganizationDoorQuoteStatus(
+  id: string,
+  action: OrganizationDoorQuoteStatusAction,
+): Promise<OrganizationDoorQuoteStatusResponse> {
+  const res = await remcardFetch<OrganizationDoorQuoteStatusResponse>(
+    `${ORGANIZATION_DOOR_QUOTES_PATH}/${encodeURIComponent(id)}/status`,
+    { method: "POST", body: JSON.stringify({ action }) },
+  );
+  assertOrganizationDoorQuoteStatusResponse(res);
   return res;
 }
 

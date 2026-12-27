@@ -77,6 +77,8 @@ export const DOOR_QUOTE_SAVE_ERROR_MESSAGE = "Не удалось сохрани
 
 export const DOOR_QUOTE_LOAD_ERROR_MESSAGE = "Не удалось открыть расчёт";
 
+export const DOOR_QUOTES_LIST_LOAD_ERROR = "Не удалось загрузить список";
+
 export function doorQuoteClientsMatch(a: string, b: string): boolean {
   return a.trim() === b.trim();
 }

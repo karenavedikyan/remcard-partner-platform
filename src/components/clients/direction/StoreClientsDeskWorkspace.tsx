@@ -6,6 +6,8 @@ import type { OwnerClientsAccessMode } from "@/components/clients/OwnerClientsMo
 import { ReceivingAppealsWorkspace } from "@/components/clients/receiving/ReceivingAppealsWorkspace";
 import { ObserverPartnersWorkspace } from "@/components/clients/observer/ObserverPartnersWorkspace";
 import { ClientsRequestsWorkspace } from "@/components/clients/requests/ClientsRequestsWorkspace";
+import { ClientsDoorQuotesWorkspace } from "@/components/clients/door-quotes/ClientsDoorQuotesWorkspace";
+import { ClientsDoorOrdersWorkspace } from "@/components/clients/door-quotes/ClientsDoorOrdersWorkspace";
 import { fetchSiteClientLeads } from "@/lib/site-client-leads/api";
 import { countFreshSiteClientLeads } from "@/lib/site-client-leads/status";
 import {
@@ -25,10 +27,20 @@ import {
   useClientsPageChrome,
 } from "@/components/clients/new-partner-empty/clientsPageChrome";
 import { fetchOrganizationMaterialRequestsNewCount } from "@/lib/organization-material-requests/api";
+import {
+  probeOrganizationDoorQuotes,
+  type DoorQuotesProbe,
+} from "@/lib/organization-door-quotes/api";
+import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 import receivingStyles from "@/components/clients/receiving/receiving.module.css";
+import deskSayStyles from "@/components/clients/door-quotes/door-quotes-desk.module.css";
 
-function parseDeskTab(raw: string | null): StoreClientsDeskTab {
-  if (raw === "requests" || raw === "partners") return raw;
+function parseStoreClientsDeskTab(
+  deskRaw: string | null,
+  tabRaw: string | null,
+): StoreClientsDeskTab {
+  if (tabRaw === "quotes" || tabRaw === "orders") return tabRaw;
+  if (deskRaw === "requests" || deskRaw === "partners") return deskRaw;
   return "appeals";
 }
 
@@ -53,7 +65,10 @@ export function StoreClientsDeskWorkspace({
   const router = useRouter();
   const searchParams = useSearchParams();
   const chrome = useClientsPageChrome();
-  const initialDesk = parseDeskTab(searchParams?.get("desk") ?? null);
+  const initialDesk = parseStoreClientsDeskTab(
+    searchParams?.get("desk") ?? null,
+    searchParams?.get("tab") ?? null,
+  );
   const [desk, setDesk] = useState<StoreClientsDeskTab>(
     initialPartnerId ? "partners" : initialSiteLeadId ? "requests" : initialDesk,
   );
@@ -62,17 +77,29 @@ export function StoreClientsDeskWorkspace({
   const [requestsListEmpty, setRequestsListEmpty] = useState(false);
   const [atPartnersMounted, setAtPartnersMounted] = useState(Boolean(initialPartnerId));
   const [probedAtPartners, setProbedAtPartners] = useState<boolean | null>(null);
+  const [doorQuotesProbe, setDoorQuotesProbe] = useState<DoorQuotesProbe | "loading">("loading");
+  const [doorReloadToken, setDoorReloadToken] = useState(0);
+  const [sayMessage, setSayMessage] = useState<string | null>(null);
   const atPartnersAllowed = atPartnersMode === "always" ? true : probedAtPartners === true;
   const setAtPartnersProbe = useClientsDirectionProbeSetter("at-partners");
   const subviewOpen = chrome?.subviewOpen ?? false;
+  const doorQuotesHidden =
+    doorQuotesProbe === "loading" ||
+    doorQuotesProbe === "forbidden" ||
+    doorQuotesProbe === "missing";
+  const doorQuotesTabsVisible = !doorQuotesHidden;
 
   const appealsEmpty = chrome?.incoming === "proven_empty";
   const partnersEmpty = !atPartnersAllowed || chrome?.atPartners === "proven_empty";
   const allSectionsEmpty = appealsEmpty && partnersEmpty && requestsListEmpty;
-  const resolvedDesk: StoreClientsDeskTab =
-    desk === "partners" && !atPartnersAllowed ? "appeals" : desk;
+  const resolvedDesk: StoreClientsDeskTab = (() => {
+    if (desk === "partners" && !atPartnersAllowed) return "appeals";
+    if ((desk === "quotes" || desk === "orders") && doorQuotesHidden) return "appeals";
+    return desk;
+  })();
   const showDeskTabs =
-    !subviewOpen && (resolvedDesk !== "appeals" || !allSectionsEmpty);
+    !subviewOpen &&
+    (doorQuotesTabsVisible || resolvedDesk !== "appeals" || !allSectionsEmpty);
 
   const setDeskTab = useCallback(
     (next: StoreClientsDeskTab) => {
@@ -80,12 +107,29 @@ export function StoreClientsDeskWorkspace({
       chrome?.setActiveDirection(next === "partners" ? "at-partners" : "incoming");
       if (next === "partners") setAtPartnersMounted(true);
       const params = new URLSearchParams(searchParams?.toString() ?? "");
-      if (next === "appeals") params.delete("desk");
-      else params.set("desk", next);
+      params.delete("tab");
+      params.delete("desk");
+      if (next === "quotes" || next === "orders") {
+        params.set("tab", next);
+      } else if (next !== "appeals") {
+        params.set("desk", next);
+      }
       const qs = params.toString();
       router.replace(qs ? `/clients?${qs}` : "/clients", { scroll: false });
     },
     [chrome, router, searchParams],
+  );
+
+  const bumpDoorQuotes = useCallback(() => {
+    setDoorReloadToken((n) => n + 1);
+  }, []);
+
+  const onOrderCreated = useCallback(
+    (_item: OrganizationDoorQuoteListItem) => {
+      bumpDoorQuotes();
+      setDeskTab("orders");
+    },
+    [bumpDoorQuotes, setDeskTab],
   );
 
   useEffect(() => {
@@ -96,9 +140,23 @@ export function StoreClientsDeskWorkspace({
   }, [initialPartnerId, atPartnersAllowed, chrome]);
 
   useEffect(() => {
-    const fromUrl = parseDeskTab(searchParams?.get("desk") ?? null);
+    const fromUrl = parseStoreClientsDeskTab(
+      searchParams?.get("desk") ?? null,
+      searchParams?.get("tab") ?? null,
+    );
     if (!initialPartnerId) setDesk(fromUrl);
   }, [searchParams, initialPartnerId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setDoorQuotesProbe("loading");
+    void probeOrganizationDoorQuotes().then((probe) => {
+      if (!cancelled) setDoorQuotesProbe(probe);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [doorReloadToken]);
 
   useEffect(() => {
     let cancelled = false;
@@ -167,13 +225,16 @@ export function StoreClientsDeskWorkspace({
   }> => {
     const out: Array<{ id: StoreClientsDeskTab; label: string; count?: number }> = [
       { id: "appeals", label: "Обращения", count: appealsNewCount },
-      { id: "requests", label: "Заявки", count: requestsNewCount },
     ];
+    if (doorQuotesTabsVisible) {
+      out.push({ id: "quotes", label: "Просчёты" }, { id: "orders", label: "Заказы" });
+    }
+    out.push({ id: "requests", label: "Заявки", count: requestsNewCount });
     if (atPartnersAllowed) {
       out.push({ id: "partners", label: "У партнёров" });
     }
     return out;
-  }, [appealsNewCount, requestsNewCount, atPartnersAllowed]);
+  }, [appealsNewCount, requestsNewCount, atPartnersAllowed, doorQuotesTabsVisible]);
 
   const activeDesk: StoreClientsDeskTab = resolvedDesk;
 
@@ -188,9 +249,28 @@ export function StoreClientsDeskWorkspace({
       {showDeskTabs ? (
         <StoreClientsDeskTabs tabs={tabs} active={activeDesk} onChange={setDeskTab} />
       ) : null}
+      {sayMessage ? (
+        <p className={`notice ${deskSayStyles.say}`} role="status" data-testid="ch-desk-say">
+          {sayMessage}
+        </p>
+      ) : null}
       <div hidden={activeDesk !== "appeals"} data-testid="ld-panel-appeals">
         <ReceivingAppealsWorkspace initialAppealId={initialAppealId} directionProbe="incoming" />
       </div>
+      {doorQuotesTabsVisible ? (
+        <>
+          <div hidden={activeDesk !== "quotes"} data-testid="ld-panel-quotes">
+            <ClientsDoorQuotesWorkspace
+              reloadToken={doorReloadToken}
+              onSay={setSayMessage}
+              onOrderCreated={onOrderCreated}
+            />
+          </div>
+          <div hidden={activeDesk !== "orders"} data-testid="ld-panel-orders">
+            <ClientsDoorOrdersWorkspace reloadToken={doorReloadToken} onSay={setSayMessage} />
+          </div>
+        </>
+      ) : null}
       <div hidden={activeDesk !== "requests"} data-testid="ld-panel-requests">
         <ClientsRequestsWorkspace
           includeMaterialRequests={includeMaterialRequests}
