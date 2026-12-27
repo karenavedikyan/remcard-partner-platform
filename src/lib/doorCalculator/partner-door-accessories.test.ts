@@ -32,6 +32,21 @@ describe("parsePartnerDoorAccessoriesResponse", () => {
     expect(items[0]?.photoUrl).toBe("https://cdn/x.jpg");
   });
 
+  it("resolves relative catalog-media photoUrl to public site", () => {
+    const items = parsePartnerDoorAccessoriesResponse({
+      items: [
+        {
+          kind: "nal",
+          name: "Наличник",
+          price: 100,
+          photoUrl: "/api/catalog-media/p007/preview",
+        },
+      ],
+    });
+    expect(items[0]?.photoUrl).toMatch(/\/api\/catalog-media\/p007\/preview$/);
+    expect(items[0]?.photoUrl).toMatch(/^https?:\/\//);
+  });
+
   it("returns empty list for invalid payload", () => {
     expect(parsePartnerDoorAccessoriesResponse(null)).toEqual([]);
   });

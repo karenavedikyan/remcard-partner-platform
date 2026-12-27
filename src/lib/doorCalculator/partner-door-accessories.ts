@@ -1,4 +1,5 @@
 import { remcardFetch } from '@/lib/api-client';
+import { resolveCatalogMediaUrl } from '@/lib/partner-1c-catalog/catalog-media-url';
 import {
   type DoorAccessoryCatalogItem,
   type DoorAccessoryKind,
@@ -60,7 +61,7 @@ export function parsePartnerDoorAccessoriesResponse(
       row.photoUrl == null
         ? null
         : typeof row.photoUrl === 'string' && row.photoUrl.trim()
-          ? row.photoUrl.trim()
+          ? resolveCatalogMediaUrl(row.photoUrl.trim()) ?? row.photoUrl.trim()
           : null;
     out.push({
       kind: row.kind as DoorAccessoryKind,
