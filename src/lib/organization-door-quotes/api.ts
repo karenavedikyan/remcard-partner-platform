@@ -45,7 +45,7 @@ export async function postOrganizationDoorQuote(
 ): Promise<OrganizationDoorQuoteSaveResponse> {
   const res = await remcardFetch<OrganizationDoorQuoteSaveResponse>(ORGANIZATION_DOOR_QUOTES_PATH, {
     method: "POST",
-    body: JSON.stringify(body),
+    body,
   });
   assertOrganizationDoorQuoteSaveResponse(res);
   return res;
@@ -57,7 +57,7 @@ export async function postOrganizationDoorQuoteStatus(
 ): Promise<OrganizationDoorQuoteStatusResponse> {
   const res = await remcardFetch<OrganizationDoorQuoteStatusResponse>(
     `${ORGANIZATION_DOOR_QUOTES_PATH}/${encodeURIComponent(id)}/status`,
-    { method: "POST", body: JSON.stringify({ action }) },
+    { method: "POST", body: { action } },
   );
   assertOrganizationDoorQuoteStatusResponse(res);
   return res;

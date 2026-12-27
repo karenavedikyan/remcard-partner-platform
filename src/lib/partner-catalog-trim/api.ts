@@ -41,6 +41,6 @@ export async function savePartnerTrimKit(
   }
   return remcardFetch<TrimKitSaveResponse>(trimKitDetailPath(id), {
     method: "PUT",
-    body: JSON.stringify(body),
+    body,
   });
 }

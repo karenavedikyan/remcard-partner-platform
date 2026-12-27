@@ -29,7 +29,7 @@ export async function patchSiteClientLeadStatus(
 ): Promise<void> {
   await remcardFetch(`/api/leads/${encodeURIComponent(leadId)}/status`, {
     method: "PATCH",
-    body: JSON.stringify(body),
+    body,
   });
 }
 
@@ -46,6 +46,6 @@ export async function fetchSiteClientLeadReplies(
 export async function postSiteClientLeadReply(leadId: string, text: string): Promise<void> {
   await remcardFetch(`/api/leads/${encodeURIComponent(leadId)}/replies`, {
     method: "POST",
-    body: JSON.stringify({ text }),
+    body: { text },
   });
 }

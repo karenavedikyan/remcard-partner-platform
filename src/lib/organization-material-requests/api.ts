@@ -43,7 +43,7 @@ export async function postOrganizationMaterialRequestReply(
 ): Promise<OrganizationMaterialRequestReplyResponse> {
   const res = await remcardFetch<OrganizationMaterialRequestReplyResponse>(
     `${BASE}/${encodeURIComponent(id)}/reply`,
-    { method: "POST", body: JSON.stringify(body) },
+    { method: "POST", body },
   );
   assertOrganizationMaterialRequestReplyResponse(res);
   return res;
