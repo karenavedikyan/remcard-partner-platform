@@ -61,7 +61,7 @@ export async function patchPartnerCatalogShowWithoutPhoto(
 ): Promise<void> {
   await remcardFetch(`/api/pro/organization/partner-products/models/${encodeURIComponent(modelId)}`, {
     method: "PATCH",
-    body: JSON.stringify({ showWithoutPhoto }),
+    body: { showWithoutPhoto },
   });
 }
 
@@ -113,7 +113,7 @@ export async function batchPartnerCatalogShowWithoutPhoto(
       "/api/pro/organization/partner-products/show-without-photo",
       {
         method: "PATCH",
-        body: JSON.stringify({ modelIds: chunk, showWithoutPhoto }),
+        body: { modelIds: chunk, showWithoutPhoto },
       },
     );
     updated += res.updated ?? 0;

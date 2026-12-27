@@ -47,9 +47,12 @@ export class RemcardApiError extends Error {
   }
 }
 
+/** Request body for remcardFetch (remcardFetch applies JSON.stringify). Top-level strings are excluded to catch double-stringify. */
+export type RemcardFetchBody = Exclude<unknown, string>;
+
 type FetchOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-  body?: unknown;
+  body?: RemcardFetchBody;
   cookieHeader?: string;
   signal?: AbortSignal;
   /** Required for POST /api/store/order purchase attempts. */
@@ -100,7 +103,7 @@ async function buildRemcardFetchHeaders(options: FetchOptions): Promise<HeadersI
  */
 export async function remcardFetchBlob(
   path: string,
-  options: Omit<FetchOptions, "body"> & { body?: unknown } = {},
+  options: Omit<FetchOptions, "body"> & { body?: RemcardFetchBody } = {},
 ): Promise<{ blob: Blob; filename: string | null }> {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   const method = options.method ?? "GET";

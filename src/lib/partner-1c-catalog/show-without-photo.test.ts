@@ -97,9 +97,8 @@ describe("show-without-photo", () => {
     expect(remcardFetch).toHaveBeenCalledTimes(2);
     expect(result.updated).toBe(250);
     expect(result.skippedCount).toBe(1);
-    const firstBody = JSON.parse(
-      String((vi.mocked(remcardFetch).mock.calls[0]![1] as { body: string }).body),
-    );
+    const firstBody = (vi.mocked(remcardFetch).mock.calls[0]![1] as { body: { modelIds: string[] } })
+      .body;
     expect(firstBody.modelIds).toHaveLength(SHOW_WITHOUT_PHOTO_BATCH_LIMIT);
   });
 
