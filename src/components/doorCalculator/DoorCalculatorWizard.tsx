@@ -1055,24 +1055,26 @@ export function DoorCalculatorWizard({
           ? step3
           : step4;
 
-  const bar = w.accessoryPicker?.seq ? (
-    <WizardBar>
-      <button
-        type="button"
-        className="btn btn--ghost btn--lg bar__back"
-        onClick={w.closeAccessoryPicker}
-      >
-        <IcChevronLeft className="i" /> <span>Назад</span>
-      </button>
-      <button
-        type="button"
-        className="btn btn--ghost btn--lg bar__next"
-        data-testid="acc-skip"
-        onClick={w.skipAccessoryPicker}
-      >
-        <span>Пропустить</span> <IcChevronRight className="i" />
-      </button>
-    </WizardBar>
+  const bar = w.accessoryPicker ? (
+    w.accessoryPicker.seq ? (
+      <WizardBar>
+        <button
+          type="button"
+          className="btn btn--ghost btn--lg bar__back"
+          onClick={w.closeAccessoryPicker}
+        >
+          <IcChevronLeft className="i" /> <span>Назад</span>
+        </button>
+        <button
+          type="button"
+          className="btn btn--ghost btn--lg bar__next"
+          data-testid="acc-skip"
+          onClick={w.skipAccessoryPicker}
+        >
+          <span>Пропустить</span> <IcChevronRight className="i" />
+        </button>
+      </WizardBar>
+    ) : null
   ) : w.step === 1 ? (
       <WizardBar>
         <BarNextButton
