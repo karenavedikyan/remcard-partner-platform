@@ -70,13 +70,18 @@ vi.mock("next/link", () => ({
 
 import { DoorCalculatorWizard } from "./DoorCalculatorWizard";
 
-const VIEWPORTS = [
+const BAR_LAYOUT_VIEWPORTS = [
+  { width: 360, height: 800, label: "360" },
+  { width: 390, height: 844, label: "390" },
+  { width: 768, height: 900, label: "768" },
+  { width: 1386, height: 719, label: "1386" },
+] as const;
+
+const DIALOG_VIEWPORTS = [
   { width: 360, height: 800, label: "360" },
   { width: 390, height: 844, label: "390" },
   { width: 1386, height: 719, label: "1386" },
 ] as const;
-
-const BAR_VIEWPORTS = VIEWPORTS.filter((vp) => vp.width <= 390);
 
 const THEMES = ["light", "dark"] as const;
 
@@ -352,15 +357,19 @@ describe("door calculator D-14 quote button", () => {
   });
 
   for (const theme of THEMES) {
-    for (const vp of BAR_VIEWPORTS) {
+    for (const vp of BAR_LAYOUT_VIEWPORTS) {
       it(`layout quote bar ${vp.label}px ${theme}`, async () => {
         await mountStep4({ client: "Клиент", phone: "", address: "" });
         const root = document.querySelector('[data-testid="door-calculator-wizard"]');
         if (!root) throw new Error("wizard missing");
         const file = path.join(artifactDir, `d14-bar-${vp.label}-${theme}.html`);
+        const barMarkup = document.getElementById("bar")?.innerHTML ?? "";
         writeFileSync(
           file,
-          pageHtml(`<div id="bar">${document.getElementById("bar")?.innerHTML ?? ""}</div>`, theme),
+          pageHtml(
+            `<div class="door-wizard ctx-lk embedded-in-cabinet"><div id="bar">${barMarkup}</div></div>`,
+            theme,
+          ),
         );
 
         const page = await browser.newPage();
@@ -372,6 +381,13 @@ describe("door calculator D-14 quote button", () => {
         expect(await pdf.count()).toBe(1);
         expect(await pdf.innerText()).toMatch(/Предложение PDF/);
         expect(await page.getByTestId("door-quote-save").innerText()).toMatch(/В просчёты/);
+
+        const barIn = page.locator(".bar__in--triple");
+        const barInWidth = await barIn.evaluate((el) => el.getBoundingClientRect().width);
+        if (vp.width >= 768) {
+          expect(barInWidth).toBeLessThanOrEqual(560 + 2);
+          expect(await page.locator(".bar__back").innerText()).toMatch(/Назад/);
+        }
 
         const bar = page.locator("#bar");
         const barBox = await bar.boundingBox();
@@ -399,7 +415,8 @@ describe("door calculator D-14 quote button", () => {
         expect(overflow).toBeLessThanOrEqual(2);
         await page.close();
       });
-
+    }
+    for (const vp of DIALOG_VIEWPORTS) {
       it(`layout quote dialog ${vp.label}px ${theme}`, async () => {
         const user = userEvent.setup();
         await mountStep4({ client: "", phone: "", address: "" });
