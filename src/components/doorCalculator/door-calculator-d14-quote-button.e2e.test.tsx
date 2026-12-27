@@ -135,6 +135,7 @@ async function mountStep4(
   quoteSession?: { id: string; boundClient: string },
 ) {
   clearDoorWizardSession();
+  sessionStorage.clear();
   writeDoorWizardSession(baseSession(obj));
   if (quoteSession) {
     writeDoorQuoteActiveId(quoteSession.id);

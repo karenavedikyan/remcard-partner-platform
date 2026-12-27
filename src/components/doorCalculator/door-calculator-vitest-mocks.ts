@@ -17,7 +17,20 @@ export const probeDoorQuotesMock = vi.fn(async () => "forbidden" as const);
 
 export const postDoorQuoteMock = vi.fn();
 
-export const fetchDoorQuoteMock = vi.fn();
+export const fetchDoorQuoteMock = vi.fn(async (id: string) => ({
+  item: {
+    id,
+    client: "Анна",
+    title: "Двери и проёмы",
+    meta: "1 проём",
+    total: 10000,
+    status: "quote" as const,
+    orderNo: null,
+    createdAt: "2026-12-26T10:00:00.000Z",
+    updatedAt: "2026-12-26T10:00:00.000Z",
+    state: {},
+  },
+}));
 
 export const fetchDoorQuotesMineMock = vi.fn(async () => ({
   items: [] as unknown[],

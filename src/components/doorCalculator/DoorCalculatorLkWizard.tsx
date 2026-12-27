@@ -2,22 +2,22 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { probeOrganizationDoorQuotes } from "@/lib/organization-door-quotes/api";
-import { fetchOrganizationDoorQuotesMine } from "@/lib/organization-door-quotes/api";
+import {
+  fetchOrganizationDoorQuotesMine,
+  probeOrganizationDoorQuotes,
+} from "@/lib/organization-door-quotes/api";
 import { DoorCalculatorWizard } from "./DoorCalculatorWizard";
-import { DoorCalculatorMineJournal } from "./DoorCalculatorMineJournal";
 import { usePartnerDoorCatalogModels } from "./usePartnerDoorCatalogModels";
 import { usePartnerDoorAccessories } from "./usePartnerDoorAccessories";
 import { usePartnerDoorRates } from "./usePartnerDoorRates";
-import "./door-wizard.css";
 
-type CalcTab = "calc" | "journal";
+export type DoorCalcDeskTab = "calc" | "journal";
 
 export function DoorCalculatorLkWizard() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialQuoteId = searchParams?.get("quote")?.trim() || null;
-  const [tab, setTab] = useState<CalcTab>("calc");
+  const [calcTab, setCalcTab] = useState<DoorCalcDeskTab>("calc");
   const [quotesVisible, setQuotesVisible] = useState(false);
   const [journalCount, setJournalCount] = useState(0);
   const [journalReloadToken, setJournalReloadToken] = useState(0);
@@ -25,6 +25,33 @@ export function DoorCalculatorLkWizard() {
   const catalogLoad = usePartnerDoorCatalogModels();
   const accessoriesLoad = usePartnerDoorAccessories();
   const ratesLoad = usePartnerDoorRates();
+
+  const wizardProps = {
+    context: "lk" as const,
+    initialQuoteId,
+    catalog: catalogLoad.models,
+    doorRates: ratesLoad.items,
+    doorRatesLoad: {
+      status: ratesLoad.status,
+      canEdit: ratesLoad.canEdit,
+      errorMessage: ratesLoad.errorMessage,
+      onRetry: () => void ratesLoad.reload(),
+      onRatesSaved: () => {
+        void ratesLoad.reload();
+      },
+    },
+    catalogLoad: {
+      status: catalogLoad.status,
+      errorMessage: catalogLoad.errorMessage,
+      onRetry: () => void catalogLoad.reload(),
+    },
+    accessories: accessoriesLoad.items,
+    accessoriesLoad: {
+      status: accessoriesLoad.status,
+      errorMessage: accessoriesLoad.errorMessage,
+      onRetry: () => void accessoriesLoad.reload(),
+    },
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -55,86 +82,36 @@ export function DoorCalculatorLkWizard() {
   }, [refreshJournalCount, journalReloadToken]);
 
   useEffect(() => {
-    if (initialQuoteId) setTab("calc");
+    if (initialQuoteId) setCalcTab("calc");
   }, [initialQuoteId]);
 
   const openQuote = useCallback(
     (id: string) => {
-      setTab("calc");
+      setCalcTab("calc");
       router.push(`/doors-calculator?quote=${encodeURIComponent(id)}`);
     },
     [router],
   );
 
-  const onDraftSaved = useCallback(() => {
-    setJournalReloadToken((x) => x + 1);
-  }, []);
-
   return (
-    <div className="door-wizard ctx-lk embedded-in-cabinet door-calc-lk-shell">
-      {quotesVisible ? (
-        <div className="door-calc-tabs ld-tabs" role="tablist" aria-label="Калькулятор дверей">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "calc"}
-            className={`or-tab door-calc-tab${tab === "calc" ? " is-on" : ""}`}
-            data-testid="ch-tab-calc"
-            onClick={() => setTab("calc")}
-          >
-            Калькулятор
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "journal"}
-            className={`or-tab door-calc-tab${tab === "journal" ? " is-on" : ""}`}
-            data-testid="ch-tab-journal"
-            onClick={() => {
-              setTab("journal");
-              setJournalReloadToken((x) => x + 1);
-            }}
-          >
-            Мои расчёты · {journalCount}
-          </button>
-        </div>
-      ) : null}
-      {tab === "journal" && quotesVisible ? (
-        <DoorCalculatorMineJournal
-          active
-          reloadToken={journalReloadToken}
-          onJournalCount={setJournalCount}
-          onOpenQuote={openQuote}
-        />
-      ) : (
-        <DoorCalculatorWizard
-          context="lk"
-          initialQuoteId={initialQuoteId}
-          onDoorQuoteDraftSaved={onDraftSaved}
-          catalog={catalogLoad.models}
-          doorRates={ratesLoad.items}
-          doorRatesLoad={{
-            status: ratesLoad.status,
-            canEdit: ratesLoad.canEdit,
-            errorMessage: ratesLoad.errorMessage,
-            onRetry: () => void ratesLoad.reload(),
-            onRatesSaved: () => {
-              void ratesLoad.reload();
-            },
-          }}
-          catalogLoad={{
-            status: catalogLoad.status,
-            errorMessage: catalogLoad.errorMessage,
-            onRetry: () => void catalogLoad.reload(),
-          }}
-          accessories={accessoriesLoad.items}
-          accessoriesLoad={{
-            status: accessoriesLoad.status,
-            errorMessage: accessoriesLoad.errorMessage,
-            onRetry: () => void accessoriesLoad.reload(),
-          }}
-        />
-      )}
-    </div>
+    <DoorCalculatorWizard
+      {...wizardProps}
+      calcDesk={
+        quotesVisible
+          ? {
+              tab: calcTab,
+              journalCount,
+              journalReloadToken,
+              onTabChange: (tab) => {
+                setCalcTab(tab);
+                if (tab === "journal") setJournalReloadToken((x) => x + 1);
+              },
+              onJournalCount: setJournalCount,
+              onDraftSaved: () => setJournalReloadToken((x) => x + 1),
+              onOpenQuote: openQuote,
+            }
+          : undefined
+      }
+    />
   );
 }

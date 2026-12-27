@@ -6,7 +6,10 @@ import {
   doorQuoteOpeningsMeta,
   resolveDoorQuoteClient,
 } from "@/lib/organization-door-quotes/copy";
-import type { OrganizationDoorQuoteSaveBody } from "@/lib/organization-door-quotes/types";
+import type {
+  OrganizationDoorQuoteSaveBody,
+  OrganizationDoorQuoteStatus,
+} from "@/lib/organization-door-quotes/types";
 
 export function doorWizardSessionToSaveState(
   payload: DoorWizardSessionPayload,
@@ -24,10 +27,19 @@ export function doorQuotePersistId(
   quoteId: string | null,
   boundClient: string | null,
   saveClient: string,
+  quoteStatus?: OrganizationDoorQuoteStatus | null,
 ): string | null {
   if (!quoteId) return null;
+  if (quoteStatus === "draft") return quoteId;
   if (boundClient !== null && !doorQuoteClientsMatch(boundClient, saveClient)) return null;
   return quoteId;
+}
+
+export function draftQuoteStateSignature(
+  session: DoorWizardSessionPayload,
+  grandTotal: number,
+): string {
+  return JSON.stringify({ session, grandTotal: Math.round(grandTotal) });
 }
 
 export function buildDoorQuoteSaveBody(input: {

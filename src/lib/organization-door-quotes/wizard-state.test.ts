@@ -11,4 +11,8 @@ describe("doorQuotePersistId", () => {
   it("drops id when client changed — new record", () => {
     expect(doorQuotePersistId("dq-1", "Анна", "Борис")).toBeNull();
   });
+
+  it("keeps draft id when client changes", () => {
+    expect(doorQuotePersistId("dq-1", "", "Борис", "draft")).toBe("dq-1");
+  });
 });

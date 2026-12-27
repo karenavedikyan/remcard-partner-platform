@@ -14,6 +14,7 @@ export default defineConfig({
     environment: "jsdom",
     env: {
       NODE_ENV: "development",
+      VITEST: "true",
     },
     setupFiles: ["./vitest.setup.ts"],
     include: [

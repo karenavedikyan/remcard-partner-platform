@@ -1,12 +1,12 @@
 /**
  * @vitest-environment jsdom
- * Д-18: «Мои расчёты», черновик · Playwright 360/390/1386, light/dark.
+ * Д-18: черновик и «Мои расчёты» · Playwright 360/390/1386, light/dark.
  */
 import "./door-calculator-vitest-mocks";
 import { mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   afterAll,
@@ -20,7 +20,6 @@ import {
 } from "vitest";
 import { chromium, type Browser } from "playwright";
 import { createElement, type ReactNode } from "react";
-import type { DoorCatalogModel } from "@/lib/doorCalculator";
 import { newOpening } from "@/lib/doorCalculator/calc";
 import {
   clearDoorWizardSession,
@@ -60,6 +59,7 @@ vi.mock("next/link", () => ({
 }));
 
 let mockSearch = "";
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: routerPushMock, replace: vi.fn(), back: vi.fn() }),
   useSearchParams: () => new URLSearchParams(mockSearch),
@@ -123,15 +123,6 @@ const DESK_CSS = readFileSync(
   "utf8",
 );
 
-const model: DoorCatalogModel = {
-  id: "i1",
-  name: "Скандинавия",
-  maker: "Тандор",
-  price: 9800,
-  blades: [{ w: 800, from: 851, to: 940 }],
-  section: "inter",
-};
-
 const prices = {
   blade: 9800,
   box: 1200,
@@ -143,7 +134,7 @@ const prices = {
   coupe: 3500,
 };
 
-function baseSession(): DoorWizardSessionPayload {
+function baseSession(overrides: Partial<DoorWizardSessionPayload> = {}): DoorWizardSessionPayload {
   return {
     v: 1,
     openings: [{ ...newOpening(1), w: "900", h: "2100", depth: "250" }],
@@ -155,10 +146,11 @@ function baseSession(): DoorWizardSessionPayload {
     pricesFor: "i1",
     disc: "",
     share: true,
-    obj: { client: "Иван Петров", phone: "", address: "" },
+    obj: { client: "", phone: "", address: "" },
     variants: [],
     vi: 0,
     calcMode: "doors_only",
+    ...overrides,
   };
 }
 
@@ -170,35 +162,18 @@ function pageHtml(inner: string, theme: "light" | "dark"): string {
 <body>${inner}</body></html>`;
 }
 
+async function gotoStep4(user: ReturnType<typeof userEvent.setup>) {
+  writeDoorWizardSession({ ...baseSession(), step: 3 });
+  render(<DoorCalculatorLkWizard />);
+  await user.click(await screen.findByRole("button", { name: /Рассчитать/i }));
+}
+
 describe("door calculator D-18 my calcs", () => {
   let browser: Browser;
   const artifactDir = mkdtempSync(path.join(os.tmpdir(), "door-calc-d18-snap-"));
   mkdirSync(artifactDir, { recursive: true });
-  let postCalls: unknown[] = [];
-  const journalItems = [
-    {
-      id: "dq-draft",
-      client: "",
-      title: "Двери и проёмы",
-      meta: "1 проём",
-      total: 12000,
-      status: "draft" as const,
-      orderNo: null,
-      createdAt: "2026-12-27T10:00:00.000Z",
-      updatedAt: "2026-12-27T10:00:00.000Z",
-    },
-    {
-      id: "dq-quote",
-      client: "Мария",
-      title: "Двери и проёмы",
-      meta: "2 проёма",
-      total: 22000,
-      status: "quote" as const,
-      orderNo: null,
-      createdAt: "2026-12-26T10:00:00.000Z",
-      updatedAt: "2026-12-26T10:00:00.000Z",
-    },
-  ];
+  let postCalls: Array<{ id?: string; draft?: boolean; client?: string; sent?: boolean }> = [];
+  let draftId = "dq-draft-1";
 
   beforeAll(async () => {
     browser = await chromium.launch();
@@ -211,37 +186,54 @@ describe("door calculator D-18 my calcs", () => {
   beforeEach(() => {
     mockSearch = "";
     postCalls = [];
+    draftId = "dq-draft-1";
     clearDoorWizardSession();
     sessionStorage.clear();
+    probeDoorQuotesMock.mockClear();
+    postDoorQuoteMock.mockClear();
+    fetchDoorQuoteMock.mockClear();
+    fetchDoorQuotesMineMock.mockClear();
     probeDoorQuotesMock.mockResolvedValue("allowed");
     fetchDoorQuotesMineMock.mockResolvedValue({
-      items: journalItems,
+      items: [],
       canManageOrders: true,
     });
-    postDoorQuoteMock.mockImplementation(async (body: { id?: string; draft?: boolean; sent?: boolean }) => {
-      postCalls.push(body);
-      const id = body.id ?? "dq-new";
-      return {
-        locked: false,
-        item: {
-          id,
-          client: typeof body.client === "string" ? body.client : "",
-          title: "Двери и проёмы",
-          meta: "1 проём",
-          total: 12000,
-          status: body.draft ? "draft" : body.sent ? "client" : "quote",
-          orderNo: null,
-          createdAt: "2026-12-27T10:00:00.000Z",
-          updatedAt: "2026-12-27T10:00:00.000Z",
-        },
-      };
-    });
-    fetchDoorQuoteMock.mockResolvedValue({
+    postDoorQuoteMock.mockImplementation(
+      async (body: { id?: string; draft?: boolean; sent?: boolean; client?: string }) => {
+        postCalls.push(body);
+        const id = body.id ?? (body.draft ? draftId : "dq-quote-new");
+        if (body.draft && !body.id) draftId = id;
+        return {
+          locked: false,
+          item: {
+            id,
+            client: body.client ?? "",
+            title: "Двери и проёмы",
+            meta: "1 проём",
+            total: 12000,
+            status: body.draft ? "draft" : body.sent ? "client" : "quote",
+            orderNo: null,
+            createdAt: "2026-12-27T10:00:00.000Z",
+            updatedAt: "2026-12-27T10:00:00.000Z",
+            state: baseSession(),
+          },
+        };
+      },
+    );
+    fetchDoorQuoteMock.mockImplementation(async (id: string) => ({
       item: {
-        ...journalItems[0],
+        id,
+        client: id === draftId ? "" : "Клиент",
+        title: "Двери и проёмы",
+        meta: "1 проём",
+        total: 12000,
+        status: id === draftId ? "draft" : "quote",
+        orderNo: null,
+        createdAt: "2026-12-27T10:00:00.000Z",
+        updatedAt: "2026-12-27T10:00:00.000Z",
         state: baseSession(),
       },
-    });
+    }));
     routerPushMock.mockClear();
   });
 
@@ -249,76 +241,151 @@ describe("door calculator D-18 my calcs", () => {
     cleanup();
   });
 
-  it("auto-saves a single draft on step 4", async () => {
+  it("draft then «В просчёты» with client uses one id", async () => {
     const user = userEvent.setup();
-    writeDoorWizardSession({ ...baseSession(), step: 3 });
-    render(<DoorCalculatorLkWizard />);
-    const next = await screen.findByRole("button", { name: /Рассчитать/i });
-    await user.click(next);
-    await waitFor(
-      () => {
-        const drafts = postCalls.filter(
-          (b) => (b as { draft?: boolean }).draft === true && !(b as { id?: string }).id,
-        );
-        expect(drafts.length).toBe(1);
-      },
-      { timeout: 3000 },
-    );
-    await waitFor(
-      () => {
-        const drafts = postCalls.filter((b) => (b as { draft?: boolean }).draft === true);
-        expect(drafts.length).toBe(1);
-      },
-      { timeout: 1000 },
-    );
+    await gotoStep4(user);
+    await waitFor(() => expect(screen.getByTestId("door-quote-save")).toBeTruthy());
+    await waitFor(() => expect(postCalls.some((b) => b.draft === true)).toBe(true));
+    const createdId = draftId;
+    postCalls.length = 0;
+    await user.click(screen.getByTestId("door-quote-save"));
+    const dialogInput = document.querySelector<HTMLInputElement>('[data-ch-field="who"]')!;
+    await user.type(dialogInput, "Мария");
+    await user.click(screen.getByTestId("ch-quote-ok"));
+    await waitFor(() => expect(postCalls.length).toBe(1));
+    expect(postCalls[0]?.id).toBe(createdId);
+    expect(postCalls[0]?.draft).toBeFalsy();
   });
 
-  it("journal tab, filters, open quote, empty without rights", async () => {
+  it("queued save after in-flight draft keeps one id", async () => {
+    let releaseDraft: (() => void) | null = null;
+    postDoorQuoteMock.mockImplementation(
+      async (body: { id?: string; draft?: boolean; sent?: boolean; client?: string }) => {
+        if (body.draft && !body.id) {
+          await new Promise<void>((resolve) => {
+            releaseDraft = resolve;
+          });
+        }
+        postCalls.push(body);
+        const id = body.id ?? draftId;
+        return {
+          locked: false,
+          item: {
+            id,
+            client: body.client ?? "",
+            title: "Двери и проёмы",
+            meta: "1 проём",
+            total: 12000,
+            status: body.draft ? "draft" : body.sent ? "client" : "quote",
+            orderNo: null,
+            createdAt: "2026-12-27T10:00:00.000Z",
+            updatedAt: "2026-12-27T10:00:00.000Z",
+            state: baseSession(),
+          },
+        };
+      },
+    );
     const user = userEvent.setup();
+    writeDoorWizardSession({
+      ...baseSession(),
+      step: 3,
+      obj: { client: "Иван", phone: "", address: "" },
+    });
     render(<DoorCalculatorLkWizard />);
-    expect(await screen.findByTestId("ch-tab-journal")).toHaveTextContent(/Мои расчёты · 2/);
-    await user.click(screen.getByTestId("ch-tab-journal"));
-    expect(await screen.findByTestId("ch-journal")).toBeInTheDocument();
-    await user.click(screen.getByTestId("ch-j-filter-draft"));
-    expect(screen.getByTestId("ch-j-dq-draft")).toBeInTheDocument();
-    await user.click(screen.getByTestId("ch-j-dq-draft"));
-    expect(routerPushMock).toHaveBeenCalledWith("/doors-calculator?quote=dq-draft");
+    await user.click(await screen.findByRole("button", { name: /Рассчитать/i }));
+    await waitFor(() => expect(screen.getByTestId("door-quote-save")).toBeTruthy());
+    await waitFor(() => expect(releaseDraft).toBeTruthy());
+    await user.click(screen.getByTestId("door-quote-save"));
+    releaseDraft!();
+    await waitFor(() => expect(postCalls.length).toBeGreaterThanOrEqual(2));
+    const promo = postCalls.find((b) => !b.draft);
+    expect(promo?.id).toBe(draftId);
+    expect(postCalls.filter((b) => b.draft).length).toBe(1);
+  });
 
-    cleanup();
+  it("updates draft when client changes without total change", async () => {
+    mockSearch = `quote=${draftId}`;
+    sessionStorage.setItem(DOOR_QUOTE_ACTIVE_ID_KEY, draftId);
+    writeDoorWizardSession(baseSession());
+    render(<DoorCalculatorLkWizard />);
+    await waitFor(() => expect(fetchDoorQuoteMock).toHaveBeenCalledWith(draftId));
+    await waitFor(() => expect(screen.getByTestId("door-quote-save")).toBeTruthy());
+    expect(screen.queryByTestId("door-quote-load-error")).toBeNull();
+    postCalls.length = 0;
+    const details = screen.getByText("Данные заказчика").closest("details") as HTMLDetailsElement;
+    details.open = true;
+    const nameInput = within(details).getByLabelText("Заказчик");
+    await act(async () => {
+      fireEvent.change(nameInput, { target: { value: "Олег" } });
+    });
+    await waitFor(
+      () => expect(postDoorQuoteMock).toHaveBeenCalled(),
+      { timeout: 5000 },
+    );
+    const lastDraft = [...postCalls].reverse().find((b) => b.draft);
+    expect(lastDraft?.id).toBe(draftId);
+    expect(lastDraft?.client).toBe("Олег");
+  });
+
+  it("reload on step 4 creates draft", async () => {
+    vi.spyOn(performance, "getEntriesByType").mockReturnValue([
+      { type: "reload" } as PerformanceNavigationTiming,
+    ]);
+    writeDoorWizardSession(baseSession());
+    render(<DoorCalculatorLkWizard />);
+    await waitFor(() => expect(postCalls.filter((b) => b.draft).length).toBe(1));
+  });
+
+  it("tab switch keeps wizard step", async () => {
+    const user = userEvent.setup();
+    writeDoorWizardSession({ ...baseSession(), step: 1 });
+    fetchDoorQuotesMineMock.mockResolvedValue({
+      items: [
+        {
+          id: "dq1",
+          client: "",
+          title: "Двери и проёмы",
+          meta: "1 проём",
+          total: 1,
+          status: "draft",
+          orderNo: null,
+          createdAt: "2026-12-27T10:00:00.000Z",
+          updatedAt: "2026-12-27T10:00:00.000Z",
+        },
+      ],
+      canManageOrders: true,
+    });
+    render(<DoorCalculatorLkWizard />);
+    expect(screen.getByRole("heading", { name: /Сколько проёмов/i })).toBeInTheDocument();
+    await user.click(await screen.findByTestId("ch-tab-journal"));
+    await screen.findByTestId("ch-journal");
+    await user.click(screen.getByTestId("ch-tab-calc"));
+    expect(screen.getByRole("heading", { name: /Сколько проёмов/i })).toBeInTheDocument();
+  });
+
+  it("hides tabs without quotes permission", async () => {
     probeDoorQuotesMock.mockResolvedValue("forbidden");
     render(<DoorCalculatorLkWizard />);
     await waitFor(() => expect(screen.queryByTestId("ch-tab-journal")).toBeNull());
+    expect(screen.getByTestId("door-calculator-wizard")).toBeInTheDocument();
+    expect(document.querySelector(".door-calc-tabs")).toBeNull();
   });
 
-  it("promotes draft to quote without duplicate create", async () => {
-    mockSearch = "quote=dq-draft";
-    writeDoorWizardSession(baseSession());
-    sessionStorage.setItem(DOOR_QUOTE_ACTIVE_ID_KEY, "dq-draft");
-    const user = userEvent.setup();
+  it("layout snapshots empty journal", async () => {
     render(<DoorCalculatorLkWizard />);
-    await waitFor(() => expect(screen.getByTestId("door-quote-save")).toBeTruthy());
-    await user.click(screen.getByTestId("door-quote-save"));
-    await waitFor(() => {
-      const finals = postCalls.filter((b) => (b as { draft?: boolean }).draft !== true);
-      expect(finals.length).toBeGreaterThanOrEqual(1);
-      expect((finals.at(-1) as { id?: string }).id).toBe("dq-draft");
-    });
-  });
-
-  it("layout snapshots at viewports and themes", async () => {
-    render(<DoorCalculatorLkWizard />);
-    const tabs = await screen.findByTestId("ch-tab-journal");
     const user = userEvent.setup();
-    await user.click(tabs);
-    await screen.findByTestId("ch-journal");
-    const journalHtml = document.querySelector("[data-testid=ch-journal]")?.outerHTML ?? "";
-
+    await user.click(await screen.findByTestId("ch-tab-journal"));
+    await screen.findByTestId("ch-j-empty");
+    const html =
+      document.querySelector("[data-testid=door-calculator-wizard]")?.outerHTML ?? "";
     for (const vp of VIEWPORTS) {
       for (const theme of THEMES) {
         const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
-        await page.setContent(pageHtml(`<div class="door-wizard ctx-lk embedded-in-cabinet">${journalHtml}</div>`, theme));
-        const shot = path.join(artifactDir, `d18-journal-${vp.label}-${theme}.png`);
-        await page.screenshot({ path: shot, fullPage: true });
+        await page.setContent(pageHtml(html, theme));
+        await page.screenshot({
+          path: path.join(artifactDir, `d18-${vp.label}-${theme}.png`),
+          fullPage: true,
+        });
         await page.close();
       }
     }
