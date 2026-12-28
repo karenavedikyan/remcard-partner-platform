@@ -42,6 +42,15 @@ describe("prof-i-permissions (client)", () => {
     assert.equal(flags.canViewWallet, false);
   });
 
+  it("enables quotes when orders is toggled on and clears orders when quotes is toggled off", () => {
+    const on = flagsFromActionIds(toggleActionInSet([], "orders", true));
+    assert.equal(on.canManageOrders, true);
+    assert.equal(on.canViewQuotes, true);
+    const off = flagsFromActionIds(toggleActionInSet(["orders", "quotes"], "quotes", false));
+    assert.equal(off.canManageOrders, false);
+    assert.equal(off.canViewQuotes, false);
+  });
+
   it("round-trips action ids", () => {
     const ids = ["clients", "scan", "sale", "own"] as const;
     const back = actionIdsFromFlags(flagsFromActionIds([...ids]));

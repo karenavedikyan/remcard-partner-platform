@@ -64,35 +64,58 @@ describe("ProfileTeamPermissionMatrix", () => {
       );
     }
     render(<Harness />);
-    for (const id of ["quotes", "projects", "projectsAll"] as const) {
+    await user.click(screen.getByTestId("staff-right-orders"));
+    expect(screen.getByTestId("staff-right-orders")).toBeChecked();
+    expect(screen.getByTestId("staff-right-quotes")).toBeChecked();
+    for (const id of ["projects", "projectsAll"] as const) {
       await user.click(screen.getByTestId(`staff-right-${id}`));
       expect(screen.getByTestId(`staff-right-${id}`)).toBeChecked();
     }
     const saved = normalizePermissionFlags(latest);
+    expect(saved.canManageOrders).toBe(true);
     expect(saved.canViewQuotes).toBe(true);
     expect(saved.canCreateProjects).toBe(true);
     expect(saved.canViewAllProjects).toBe(true);
 
     await user.click(screen.getByTestId("staff-right-quotes"));
     expect(screen.getByTestId("staff-right-quotes")).not.toBeChecked();
+    expect(screen.getByTestId("staff-right-orders")).not.toBeChecked();
     expect(latest.canViewQuotes).toBe(false);
+    expect(latest.canManageOrders).toBe(false);
   });
 
-  it("hides orders and requests but keeps their saved values", async () => {
+  it("enabling orders also enables quotes", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(
       <ProfileTeamPermissionMatrix
-        value={flagsFromActionIds(["orders", "requests"])}
+        value={flagsFromActionIds(["own"])}
         onChange={onChange}
       />,
     );
-    expect(screen.queryByTestId("staff-right-orders")).not.toBeInTheDocument();
+    await user.click(screen.getByTestId("staff-right-orders"));
+    const last = onChange.mock.calls.at(-1)?.[0];
+    expect(last.canManageOrders).toBe(true);
+    expect(last.canViewQuotes).toBe(true);
+  });
+
+  it("hides requests but keeps saved values; orders and quotes are visible", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <ProfileTeamPermissionMatrix
+        value={flagsFromActionIds(["orders", "requests", "quotes"])}
+        onChange={onChange}
+      />,
+    );
     expect(screen.queryByTestId("staff-right-requests")).not.toBeInTheDocument();
+    expect(screen.getByTestId("staff-right-orders")).toBeChecked();
+    expect(screen.getByTestId("staff-right-quotes")).toBeChecked();
     await user.click(screen.getByTestId("staff-right-projects"));
     const last = onChange.mock.calls.at(-1)?.[0];
     expect(last.canManageOrders).toBe(true);
     expect(last.canManageRequests).toBe(true);
+    expect(last.canViewQuotes).toBe(true);
   });
 
   it("shows Новое on fresh rights", () => {
@@ -102,10 +125,10 @@ describe("ProfileTeamPermissionMatrix", () => {
         onChange={() => {}}
       />,
     );
-    expect(screen.getAllByText("Новое").length).toBe(3);
+    expect(screen.getAllByText("Новое").length).toBe(4);
   });
 
-  it("omits the projects group for store employer", () => {
+  it("omits the projects group for store employer but shows orders and quotes", () => {
     render(
       <ProfileTeamPermissionMatrix
         employer="store"
@@ -115,6 +138,19 @@ describe("ProfileTeamPermissionMatrix", () => {
     );
     expect(screen.queryByText("Проекты")).not.toBeInTheDocument();
     expect(screen.queryByTestId("staff-right-projects")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("staff-right-quotes")).not.toBeInTheDocument();
+    expect(screen.getByTestId("staff-right-quotes")).toBeInTheDocument();
+    expect(screen.getByTestId("staff-right-orders")).toBeInTheDocument();
+  });
+
+  it("omits orders for specialist employer", () => {
+    render(
+      <ProfileTeamPermissionMatrix
+        employer="specialist"
+        value={flagsFromActionIds(["orders", "quotes"])}
+        onChange={() => {}}
+      />,
+    );
+    expect(screen.queryByTestId("staff-right-orders")).not.toBeInTheDocument();
+    expect(screen.getByTestId("staff-right-quotes")).toBeChecked();
   });
 });

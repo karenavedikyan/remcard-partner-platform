@@ -1,7 +1,7 @@
 import type { ProfIActionId } from "./prof-i-permissions";
 
 /** Prototype `partner/staff-rights.js` — single checklist for all staff-rights UIs. */
-export type StaffRightsEmployer = "store" | "company";
+export type StaffRightsEmployer = "store" | "company" | "specialist";
 
 export type StaffRightRow = {
   id: ProfIActionId;
@@ -24,13 +24,13 @@ export const STAFF_RIGHT_GROUPS: ReadonlyArray<readonly [string, readonly StaffR
       {
         id: "orders",
         label: "Заказы",
-        hint: "Создавать заказы и вести по стадиям",
+        hint: "Переводить просчёты в заказы и отмечать выполненными. Включает «Цены и КП»",
         fresh: true,
       },
       {
         id: "quotes",
         label: "Цены и КП",
-        hint: "Видеть суммы в проектах, составлять и отправлять КП",
+        hint: "Видеть просчёты и заказы, суммы в проектах, составлять и отправлять КП",
         fresh: true,
       },
       { id: "scan", label: "Сканирование" },
@@ -83,19 +83,25 @@ export const STAFF_RIGHT_LABELS: Record<string, string> = Object.fromEntries(
 );
 
 /** Server does not enforce these yet — do not offer them. Saved values are kept. */
-const NOT_ENFORCED_YET = new Set<ProfIActionId>(["requests", "orders"]);
+const NOT_ENFORCED_YET = new Set<ProfIActionId>(["requests"]);
 
-/** Stores have no projects, and «Цены и КП» only works inside projects for now. */
-const HIDDEN_FOR_STORE = new Set<ProfIActionId>(["projects", "projectsAll", "quotes"]);
+/** Stores have no project rights in the staff checklist. */
+const HIDDEN_FOR_STORE = new Set<ProfIActionId>(["projects", "projectsAll"]);
+
+/** Masters (specialists) do not delegate order management to staff. */
+const HIDDEN_FOR_SPECIALIST = new Set<ProfIActionId>(["orders"]);
 
 export function staffRightsEmployerFromPartnerType(
   partnerType?: "STORE" | "COMPANY" | "MASTER" | string | null,
 ): StaffRightsEmployer {
-  return partnerType === "STORE" ? "store" : "company";
+  if (partnerType === "STORE") return "store";
+  if (partnerType === "MASTER") return "specialist";
+  return "company";
 }
 
 export function staffRightAllowed(employer: StaffRightsEmployer, actionId: ProfIActionId): boolean {
   if (NOT_ENFORCED_YET.has(actionId)) return false;
+  if (employer === "specialist" && HIDDEN_FOR_SPECIALIST.has(actionId)) return false;
   return employer !== "store" || !HIDDEN_FOR_STORE.has(actionId);
 }
 
