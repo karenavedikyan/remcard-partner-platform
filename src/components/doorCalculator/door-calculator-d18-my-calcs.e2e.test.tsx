@@ -27,6 +27,7 @@ import {
   writeDoorWizardSession,
   type DoorWizardSessionPayload,
 } from "@/lib/doorCalculator/wizardSession";
+import { resetDoorQuotesLkPageMemoryForTests } from "@/lib/organization-door-quotes/lk-page-memory";
 import { DOOR_QUOTE_ACTIVE_ID_KEY } from "@/lib/organization-door-quotes/quote-id-session";
 import {
   doorCalcNavigationSearch,
@@ -187,6 +188,7 @@ describe("door calculator D-18 my calcs", () => {
 
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
+    resetDoorQuotesLkPageMemoryForTests();
     doorCalcNavigationSearch.value = "";
     postCalls = [];
     draftId = "dq-draft-1";
@@ -369,7 +371,9 @@ describe("door calculator D-18 my calcs", () => {
 
     doorCalcNavigationSearch.value = "new=1";
     render(<DoorCalculatorLkWizard />);
-    expect(screen.getByRole("heading", { name: /Сколько проёмов/i })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: /Сколько проёмов/i })).toBeInTheDocument(),
+    );
     expect(screen.queryByTestId("door-quote-save")).toBeNull();
     expect(screen.queryByDisplayValue("900")).toBeNull();
     expect(screen.queryByDisplayValue("2100")).toBeNull();
@@ -400,7 +404,9 @@ describe("door calculator D-18 my calcs", () => {
       canManageOrders: true,
     });
     render(<DoorCalculatorLkWizard />);
-    expect(screen.getByRole("heading", { name: /Сколько проёмов/i })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: /Сколько проёмов/i })).toBeInTheDocument(),
+    );
     await user.click(await screen.findByTestId("ch-tab-journal"));
     await screen.findByTestId("ch-journal");
     await user.click(screen.getByTestId("ch-tab-calc"));
