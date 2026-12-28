@@ -119,7 +119,7 @@ export function renderMaterialRequest(s, icon, o) {
   const banner = o.mr === "chosen" ? `<div class="pc-mr-banner" data-testid="pc-mr-chosen"><span class="pc-mr-ico">${icon("handshake")}</span><div><strong>${esc(o.from)} выбрал ваше предложение · ${rub(t.total)}</strong><small>Подтвердите заказ со специалистом: ${esc(o.phone)}. Оплату принимаете вы напрямую — RemCard деньги не принимает.</small></div><button type="button" class="btn primary" data-pc-action="mr-done" data-testid="pc-mr-done">${icon("check")} Отметить выполненной</button></div>` : "";
   const body = o.mr === "declined" ? "" : o.reply && !o.edit ? sent(o, icon) : form(o, icon);
   return `<div class="stack pc-section pc-mr" data-testid="pc-mr-view">
-    <button type="button" class="linkbtn pc-back" data-pc-action="back">${icon("arrow-left")} Ко всем заявкам</button>
+    <button type="button" class="linkbtn pc-back" data-pc-action="back" data-testid="pc-order-back">${icon("arrow-left")} ${esc(s.backLabel || "Ко всем заявкам")}</button>
     <section class="panel stack"><div class="pc-order-head"><div><h2>Заявка на материалы № ${esc(o.num)}</h2><small>${esc(o.date)} · от специалиста RemCard</small></div>${pill(o)}</div>
       ${o.mr === "declined" && o.reason ? `<p class="notice">Причина отказа: ${esc(o.reason)}</p>` : ""}</section>
     ${banner}

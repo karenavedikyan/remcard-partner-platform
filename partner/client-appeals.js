@@ -59,6 +59,9 @@ import {
     { key: "all", label: "Все" },
     { key: "cert", label: "По сертификату" },
     { key: "manual", label: "Вручную" },
+    /* Общий кабинет магазина и компании: заявки с сайта и от мастеров — тоже обращения. */
+    { key: "site", label: "Сайт", lead: true },
+    { key: "master", label: "Мастер", lead: true },
   ];
 
   const MANUAL_CHANNEL_OPTIONS = [
@@ -321,6 +324,8 @@ import {
   }
 
   function sourceDisplay(appeal) {
+    if (appeal.origin === "site") return "Заявка с сайта remcard.ru";
+    if (appeal.origin === "master") return "Заявка мастера на материалы";
     if (isManualAppeal(appeal)) {
       const ch = manualChannelLabel(appeal.sourceKey);
       return ch ? `Добавлен вручную · ${ch}` : "Добавлен вручную";
@@ -961,9 +966,44 @@ import {
 
   function matchesSourceFilter(appeal, sourceKey) {
     if (sourceKey === "all") return true;
-    if (sourceKey === "manual") return isManualAppeal(appeal);
+    if (sourceKey === "site" || sourceKey === "master") return appeal.origin === sourceKey;
+    if (sourceKey === "manual") return isManualAppeal(appeal) && !appeal.origin;
     if (sourceKey === "cert") return hasCertificateFlow(appeal);
     return true;
+  }
+
+  /* Какие обращения видит кабинет: заявки с сайта и от мастеров есть только в общем кабинете магазина и компании;
+     сотруднику их открывает право «Заявки», остальные обращения — право «Клиенты» (originAllow приходит из roles.js). */
+  function originOk(appeal) {
+    const allow = appealsRenderConfig?.originAllow;
+    return allow ? allow(appeal.origin || "") : !appeal.origin;
+  }
+
+  /* Заявка с сайта или от мастера приходит обращением со своим источником; состояние заявки ведёт его статус. */
+  function syncRequests(config) {
+    const list = config.requests?.();
+    if (!list || !list.length) return;
+    const work = pipelineFor(RECEIVING.id).filter((id) => !Object.values(SYSTEM).includes(id));
+    const stageOf = (r) => (r.status === "new" ? SYSTEM.NEW : r.status === "declined" ? SYSTEM.REFUSED : r.status === "done" ? work[work.length - 1] || SYSTEM.NEW : work[0] || SYSTEM.NEW);
+    const text = { new: "Заявка получена", accepted: "Заявка принята", progress: "Заявка в работе", done: "Заявка выполнена", declined: "Отказ по заявке" };
+    list.forEach((r) => {
+      let a = appeals.find((x) => x.requestId === r.id);
+      if (!a) {
+        const at = new Date(Date.now() - r.days * 864e5 - 2 * 36e5).toISOString();
+        a = { id: `DEMO-REQ-${r.origin === "master" ? "M" : "S"}${String(r.id).replace(/\D/g, "")}`, clientName: r.client, certificateId: null, receivingPartnerId: RECEIVING.id, referrerPartnerId: null,
+          manualEntry: true, origin: r.origin, requestId: r.id, requestNum: r.num, discountPercent: null, certValidUntil: null, interest: r.interest, clientCity: "", budgetHint: "",
+          stageId: SYSTEM.NEW, refusedReason: null, shippedAt: null, paidAmount: null, paidAt: null, privateNotes: "", sourceKey: r.origin, clientContact: r.contact || null, purchaseId: null,
+          createdAt: at, updatedAt: at, history: [{ at, author: "Система", text: r.origin === "master" ? "Мастер отправил заявку на материалы" : "Клиент отправил заявку с сайта" }] };
+        if (r.status !== "new" && r.status !== "declined") a.responsible = RESPONSIBLES[1];
+        appeals.push(a);
+        a.reqStatus = "new";
+      }
+      if (a.reqStatus === r.status) return;
+      const first = a.history.length === 1, at = first ? a.updatedAt : new Date().toISOString();
+      a.reqStatus = r.status; a.stageId = stageOf(r); a.refusedReason = r.status === "declined" ? r.reason || "Отказ по заявке" : null;
+      if (!first) { a.updatedAt = at; }
+      a.history.unshift({ at, author: first ? "Система" : "Заявка", text: text[r.status] || "Состояние заявки изменено" });
+    });
   }
 
   function appealLifecycle(appeal, workspaceKey) {
@@ -1018,7 +1058,7 @@ import {
     const q = (s ? s.listQ : (document.getElementById(mode === "incoming" ? "search-incoming" : "search-outgoing")?.value || "")).trim().toLowerCase();
     const status = s ? s.listStatus : (document.getElementById(mode === "incoming" ? "filter-status-incoming" : "filter-status-outgoing")?.value || "Все статусы");
     const source = s ? s.listSource : (document.getElementById(mode === "incoming" ? "filter-source-incoming" : "filter-source-outgoing")?.value || "all");
-    let list = appeals.slice();
+    let list = appeals.filter(originOk);
     if (mode === "incoming") {
       list = list.filter((a) => a.receivingPartnerId === RECEIVING.id);
     } else {
@@ -1151,6 +1191,8 @@ function rowMetaSource(appeal, tab) {
     const name = PARTNERS[appeal.receivingPartnerId]?.name || "—";
     return `Принимает: ${name}`;
   }
+  if (appeal.origin === "site") return "Сайт";
+  if (appeal.origin === "master") return "Мастер";
   if (isManualAppeal(appeal)) return "Добавлен вручную";
   const ref = PARTNERS[appeal.referrerPartnerId]?.name;
   return ref ? `Направил: ${ref}` : "По сертификату";
@@ -2123,6 +2165,7 @@ function ensureSeed(config) {
     sharedDatasetSeeded = true;
     resetSharedAppealsDataset(empty);
   }
+  if (!empty) { const was = appealsRenderConfig; appealsRenderConfig = config; syncRequests(config); appealsRenderConfig = was; }
 }
 
 function clientsPreviewEligible(role, readOnly) {
@@ -2247,13 +2290,15 @@ export function clientAppealsForHome(config) {
   const pipe = pipelineFor(RECEIVING.id).filter((id) => id !== SYSTEM.RETURN);
   const kind = { [SYSTEM.NEW]: "new", [SYSTEM.PAID]: "paid", [SYSTEM.SHIPPED]: "shipped", [SYSTEM.RETURN]: "return", [SYSTEM.REFUSED]: "refused" };
   const items = appeals
-    .filter((a) => a.receivingPartnerId === RECEIVING.id && appealInBucket(a, config.key, "active"))
+    .filter((a) => a.receivingPartnerId === RECEIVING.id && appealInBucket(a, config.key, "active") && originOk(a))
     .sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt))
     .map((a) => {
       const kopecks = paidKopecksForAppeal(a);
       return {
         id: a.id, client: a.clientName, interest: a.interest || "", kind: kind[a.stageId] || "work", fresh: isFreshAppeal(a), label: stageLabel(a),
         step: Math.max(0, pipe.indexOf(a.stageId)), sum: kopecks == null ? 0 : Math.round(kopecks / 100), source: rowMetaSource(a, "incoming"),
+        /* Для «Сводки» калькулятора: источник, давность и ответственный. */
+        origin: a.origin || (isManualAppeal(a) ? "manual" : "cert"), age: Math.max(0, wholeDaysElapsed(a.createdAt || a.updatedAt, new Date().toISOString())), responsible: a.responsible || "",
       };
     });
   return { path: pipe.map((id) => systemLabel(id) || getWorkingStage(RECEIVING.id, id)?.label || "—"), items };
@@ -3167,7 +3212,11 @@ function renderDetailPage(config, appealId) {
       ? `<section class="panel stack ca-side-card"><h3>Ответственный</h3><label class="field"><select data-ca-input="detail-responsible" data-testid="ca-responsible" aria-label="Ответственный"><option value="">Не назначен</option>${RESPONSIBLES.map((n) => `<option ${appeal.responsible === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label></section>`
       : "";
   const main = `<motion class="ca-detail-main"><div class="ca-detail-main-inner">${renderDetailStepper(appeal)}${renderNextStepCard(config, appeal, s, readOnly)}<section class="panel stack"><h3>История</h3><ol class="ca-timeline">${timeline}</ol></section></div></motion>`.replace(/<motion/g, "<div").replace(/<\/motion>/g, "</div>");
-  const side = `<aside class="ca-detail-side">${responsibleCard}${clientCard}${!outgoing && config.routesBlock ? config.routesBlock(appeal.clientName) : ""}${certCard}${renderPurchaseSideCard(appeal)}${receiverCard}${notesCard}</aside>`;
+  /* Заявка, из которой появилось обращение: товары, переписка с клиентом и ответ — в её карточке. */
+  const requestCard = !outgoing && appeal.requestId && config.openRequest
+    ? `<section class="panel stack ca-side-card" data-testid="ca-request-card" data-ca-origin="${esc(appeal.origin)}"><h3>${appeal.origin === "master" ? "Заявка мастера" : "Заявка с сайта"}</h3><p class="small muted">${esc(appeal.interest || "")}</p><button type="button" class="btn" data-ca-action="request:${esc(appeal.requestId)}" data-testid="ca-request-open">${config.icon?.("file-text") || ""}<span>Открыть заявку ${esc(appeal.requestNum || "")}</span></button></section>`
+    : "";
+  const side = `<aside class="ca-detail-side">${responsibleCard}${clientCard}${requestCard}${!outgoing && config.calcBlock ? config.calcBlock(appeal) : ""}${!outgoing && config.routesBlock ? config.routesBlock(appeal.clientName) : ""}${appeal.origin ? "" : certCard}${renderPurchaseSideCard(appeal)}${receiverCard}${notesCard}</aside>`;
   return `<motion class="ca-detail-layout">${main}${side}</motion>`.replace(/<motion/g, "<div").replace(/<\/motion>/g, "</div>");
 }
 
@@ -3517,7 +3566,7 @@ export function hydrateClientAppeals(hooks) {
   }
   const sourceEl = root.querySelector('[data-ca-input="source"]');
   if (sourceEl) {
-    sourceEl.innerHTML = LIST_SOURCE_FILTER.map((o) => `<option value="${esc(o.key)}">${esc(o.label)}</option>`).join("");
+    sourceEl.innerHTML = LIST_SOURCE_FILTER.filter((o) => !o.lead || config.requests).map((o) => `<option value="${esc(o.key)}">${esc(o.label)}</option>`).join("");
     sourceEl.value = s.listSource;
   }
   if (document.documentElement.dataset.caHeaderBound !== "1") {
@@ -4102,6 +4151,7 @@ function handleCaAction(action, config, hooks, triggerEl = null) {
     hooks.refresh();
     return;
   }
+  if (action.startsWith("request:")) { config.openRequest?.(action.slice(8)); return; }
   if (action.startsWith("open:")) {
     if (agentClientsObserverOnly(config)) return;
     s.selectedId = action.split(":")[1];

@@ -12,7 +12,7 @@ import { supStatusBlock, supApplyPage, supSiteHint, handleSupMeAction, handleSup
 import { SUP, addedProducts, addedForSite, supplierView, renderSuppliersTab, renderSupplierPage, supplierModelPanel, supplierOrderBlock, lineSupplierTag, supplierOnboarding, handleSupplierAction, handleSupplierInput } from "./catalog-suppliers.js?v=sup2";
 import { renderOwnFilters, handleOwnFilterAction, handleOwnFilterInput } from "./catalog-own-filters.js?v=sa12";
 import { certTotals, certIncome, certPanel, handleCertAction } from "./catalog-cert.js?v=cert2";
-import { isMr, seedMaterialRequests, mrCard, renderMaterialRequest, handleMrAction, handleMrInput } from "./material-requests.js?v=mr1";
+import { isMr, seedMaterialRequests, mrCard, renderMaterialRequest, handleMrAction, handleMrInput } from "./material-requests.js?v=mr2";
 
 const SELLER_ID = "s6";
 const SELLER_NAME = "Оптовик";
@@ -167,7 +167,7 @@ function orderLine(pid, size, color, qty) {
 function seedOrders() {
   const mk = (o, lines) => { const items = lines.map((l) => orderLine(...l)).filter(Boolean); return { ...o, unread: o.unread || 0, chat: (o.chat || []).map(([from, when, text, src]) => ({ from, when, text, src: src || (from === "seller" ? "lk" : "bot") })), items, sum: items.reduce((a, i) => a + i.price * i.qty, 0) }; };
   return [
-    mk({ id: "1042", date: "сегодня, 09:12", client: "Марина Ковалёва", via: "Telegram", receive: `Самовывоз · ${BRANCHES[0]}`, comment: "Нужны три двери в одном цвете, заберём в субботу.", status: "new", chat: [], history: [["сегодня, 09:12", "Клиент отправил заявку с сайта remcard.ru"]] }, [["p004", "800", "Снежно-белый", 3], ["p037", "", "Чёрный", 3], ["p020", "", "Чёрный", 6]]),
+    mk({ id: "1042", date: "сегодня, 09:12", client: "Елена Громова", via: "Telegram", receive: `Самовывоз · ${BRANCHES[0]}`, comment: "Нужны три двери в одном цвете, заберём в субботу.", status: "new", chat: [], history: [["сегодня, 09:12", "Клиент отправил заявку с сайта remcard.ru"]] }, [["p004", "800", "Снежно-белый", 3], ["p037", "", "Чёрный", 3], ["p020", "", "Чёрный", 6]]),
     mk({ id: "1039", date: "вчера, 17:40", client: "Игорь Савченко", via: "MAX", receive: "Доставка · Краснодар, ул. Кожевенная, 28, кв. 114", comment: "Подъём на 9 этаж, грузовой лифт есть.", status: "progress", unread: 1, chat: [["seller", "вчера, 18:05", "Игорь, добрый день. Дверь в наличии, привезём завтра с 10 до 14 — удобно?"], ["client", "вчера, 18:20", "Да, удобно, буду дома.", "bot"], ["client", "сегодня, 08:41", "Подскажите, порог и наличники идут в комплекте?", "bot"]], history: [["вчера, 17:40", "Клиент отправил заявку с сайта remcard.ru"], ["вчера, 18:05", "Заявка принята"], ["сегодня, 08:30", "Взята в работу"]] }, [["p139", "960×2050", "Белый", 1]]),
     mk({ id: "1031", date: "19 ноя, 12:15", client: "Анна Петрова", via: "Telegram", receive: `Самовывоз · ${BRANCHES[2]}`, comment: "", status: "done", chat: [["seller", "20 ноя, 10:05", "Анна, заказ собран, можно забирать с 9 до 19.", "bot"], ["client", "20 ноя, 11:30", "Спасибо, приеду в субботу.", "site"]], history: [["19 ноя, 12:15", "Клиент отправил заявку с сайта remcard.ru"], ["19 ноя, 12:40", "Заявка принята"], ["20 ноя, 10:00", "Взята в работу"], ["22 ноя, 15:20", "Выполнена"]] }, [["p011", "800", "Снежно-белый", 4], ["p011", "700", "Снежно-белый", 1], ["p130", "", "Белый", 14]]),
     mk({ id: "1027", date: "17 ноя, 10:02", client: "Олег Т.", via: "MAX", receive: `Самовывоз · ${BRANCHES[5]}`, comment: "Нужно до пятницы.", status: "declined", reason: "Нет в наличии и под заказ", chat: [["seller", "17 ноя, 11:28", "Олег, к пятнице этой модели не будет. Могу предложить похожую — Mona-58, она в наличии."]], history: [["17 ноя, 10:02", "Клиент отправил заявку с сайта remcard.ru"], ["17 ноя, 11:30", "Отказ: нет в наличии и под заказ"]] }, [["p005", "900", "Белый", 2]]),
@@ -616,7 +616,7 @@ function renderOrder(s, icon, o) {
   const certIncomeHtml = money && costed.length ? certIncome(o, modelById, icon, sale, buy, costedIdx) : "";
   const income = money && costed.length ? `<div class="pc-total pc-total--mk" data-testid="pc-order-income"><span>${icon("lock")}Ваш доход до скидок</span><strong>≈ ${rub(sale - buy)}</strong></div><p class="small">Закупка ${rub(buy)} · наценка ${Math.round(((sale - buy) / buy) * 100)} %${costed.length < o.items.length ? " · по позициям, у которых в 1С есть закупочная цена" : ""}. Видно только вам; клиент этих цифр не видит.</p>` : "";
   return `<div class="stack pc-section" data-testid="pc-order-view">
-    <button type="button" class="linkbtn pc-back" data-pc-action="back">${icon("arrow-left")} Ко всем заявкам</button>
+    <button type="button" class="linkbtn pc-back" data-pc-action="back" data-testid="pc-order-back">${icon("arrow-left")} ${esc(s.backLabel || "Ко всем заявкам")}</button>
     <section class="panel stack"><div class="pc-order-head"><div><h2>Заявка № ${esc(o.id)}</h2><small>${esc(o.date)} · с сайта remcard.ru</small></div>${orderPill(o.status)}</div>
       ${o.status === "declined" && o.reason ? `<p class="notice">Причина отказа: ${esc(o.reason)}</p>` : ""}
       ${actions ? `<div class="row">${actions}</div>` : ""}</section>
@@ -807,11 +807,28 @@ export const productCatalogPositions = () => FULL.positions;
    Список и карточка заявки — те же, что во вкладке «Заявки» каталога; действия обрабатывает общий обработчик data-pc-action. */
 export const productCatalogRequestOpen = (key) => { const s = ws(key); return !!s.order && s.orders.some((o) => o.id === s.order); };
 export function productCatalogCloseRequest(key) { const s = ws(key); s.order = ""; s.draft = ""; }
+/* Заявки для раздела «Клиенты» → «Обращения»: каждая заявка с сайта или от мастера — обращение со своим источником (client-appeals.js).
+   days — сколько дней назад пришла. */
+const MONTHS = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+function daysAgo(text) {
+  const t = String(text || "").toLowerCase();
+  if (/вчера/.test(t)) return 1;
+  const m = t.match(/^(\d{1,2})\s+([а-я]{3})/), mo = m ? MONTHS.indexOf(m[2]) : -1;
+  if (mo < 0) return 0;
+  const now = new Date(), d = new Date(now.getFullYear(), mo, Number(m[1]));
+  if (d > now) d.setFullYear(d.getFullYear() - 1);
+  return Math.max(0, Math.round((now - d) / 864e5));
+}
+export const productCatalogRequestBriefs = (key) => ws(key).orders.map((o) => (isMr(o)
+  ? { id: o.id, num: o.num, origin: "master", client: o.from, contact: o.phone || "", status: o.status, reason: o.reason || "", days: daysAgo(o.date), interest: `Заявка на материалы ${o.num} · позиций: ${o.rows.length}`, sum: o.sum || 0 }
+  : { id: o.id, num: `№ ${o.id}`, origin: "site", client: o.client, contact: o.via ? `Написал через ${o.via}` : "", status: o.status, reason: o.reason || "", days: daysAgo(o.date), interest: `Заявка с сайта № ${o.id} · товаров: ${o.items.length}`, sum: o.sum || 0 }));
+export function productCatalogOpenRequest(key, id) { const s = ws(key), o = s.orders.find((x) => x.id === id); if (!o) return; s.order = id; s.draft = ""; o.fresh = false; o.unread = 0; }
 export function renderCatalogRequests(config) {
   const icon = config.icon;
   if (config.empty) return `<section class="panel empty" data-testid="pc-requests-empty"><h3>Заявок пока нет</h3><p class="muted">Здесь появятся заявки клиентов с сайта и заявки на материалы от специалистов.</p></section>`;
   const s = ws(config.key);
   s.manage = config.role !== "employee";
+  s.backLabel = config.backLabel || ""; /* заявка открыта из обращения — возврат ведёт к нему */
   const order = s.order && s.orders.find((o) => o.id === s.order);
   return `<div class="stack pc-section" data-testid="pc-requests">${order ? renderOrder(s, icon, order) : renderOrders(s, icon)}</div>`;
 }
