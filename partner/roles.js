@@ -63,8 +63,8 @@ import { renderCareSection, careHomeTeaser, hydrateCareServices } from "./care-s
 import { renderProcurementSection, procurementHomeTeaser, hydrateProcurement } from "./procurement.js?v=proc5";
 import { renderProductCatalog, hydrateProductCatalog, productCatalogNewOrders, productCatalogPositions, productCatalogRequestOpen, productCatalogCloseRequest, productCatalogTakeRequests, renderCatalogRequests, primeProductCatalogPick } from "./product-catalog.js?v=own2";
 import { renderRoutes, hydrateRoutes, routesHomeToday, routesHome, routesHomeHello, routesHomeDay, routesClientBlock, primeRoutesView, renderDoorRates, setRoutesOwnOnly, routesHubTargets, routesHubStage, routesHubAdd, routesHubStageInfo, routesHubWizard, routesHubWizardNew, routesHubWizardOpen, routesBrandReturn, routesBrandReturnClear, setRoutesStaffRights } from "./routes.js?v=rt79";
-import { renderCalcHub, hydrateCalcHub, primeCalcHub, renderCalcQuotes, renderCalcOrders, renderCalcBuys, calcDealsCount, calcBuysCount, calcHubPicks, calcHubDoorPick } from "./calc-hub.js?v=ch35";
-import { LEAD_NAV_MAIN, LEAD_NAV_MORE, plural as ldPlural, deskTab, setDeskTab, leadHomeHtml, leadClientsHtml, hydrateLeadDesk, calcPickerHtml } from "./lead-desk.js?v=ld5";
+import { renderCalcHub, hydrateCalcHub, primeCalcHub, renderCalcQuotes, renderCalcOrders, renderCalcBuys, calcDealsCount, calcBuysCount, calcHubPicks, calcHubDoorPick } from "./calc-hub.js?v=ch36";
+import { LEAD_NAV_MAIN, LEAD_NAV_MORE, plural as ldPlural, deskTab, setDeskTab, leadHomeHtml, leadClientsHtml, hydrateLeadDesk, calcPickerHtml } from "./lead-desk.js?v=ld6";
 const routesRoleOn = () => ["specialist", "company"].includes(i.role);
 /* Сотрудник специалиста или ремонтной компании видит в «Проектах» то, что ему поручил ведущий (стр. 229). Своих проектов не создаёт. */
 const routesEmpOn = () => i.role === "employee" && i.invite === "valid" && ["specialist", "company"].includes(employeeEmployerRole() || Y);
@@ -165,7 +165,8 @@ function leadClients() {
     !k() || (i.permissions.has("requests") && empEmployer() !== "specialist") ? { id: "requests", label: "Заявки", count: fresh } : null,
     clientsDirectionsOn(cfg) && (!k() || i.permissions.has("clients")) ? { id: "partners", label: "У партнёров" } : null,
   ].filter((x) => x && (x.id !== "appeals" || !k() || i.permissions.has("clients")));
-  const deals = (render) => { const h = render(key, { empty: emptyStateActive("calc") || empty, manage: !k() || i.permissions.has("orders") }); return k() && !i.permissions.has("quotes") ? hideMoney(h) : h; };
+  const deals = (render) => { const h = render(key, { empty: emptyStateActive("calc") || empty, manage: !k() || i.permissions.has("orders"),
+    newBtn: calcPickerHtml({ icon: D, calcs: calcHubPicks(key, calcHubDefaults()), accent: true, tid: "ch-q-new", label: "Новый расчёт", fresh: true }) }); return k() && !i.permissions.has("quotes") ? hideMoney(h) : h; };
   const body = tab === "quotes" ? deals(renderCalcQuotes) : tab === "orders" ? deals(renderCalcOrders) : tab === "buys" ? deals(renderCalcBuys)
     : tab === "requests" ? renderCatalogRequests({ ...careConfig(), empty: emptyStateActive("goods") })
     : renderClientAppeals(cfg);
@@ -5319,7 +5320,7 @@ function R() {
     hydrateCalcHub(calcHubConfig()),
     hydrateLeadDesk({
       tab: (id) => (leadDesk() || empDesk()) && leadDeskOpen(id, i.page !== "clients"),
-      calc: (id) => { primeCalcHub(careConfig().key, { calc: id, tab: "calc" }); i.page = "calc"; i.screen = "cabinet"; i.notice = ""; T(); },
+      calc: (id, fresh) => { primeCalcHub(careConfig().key, { calc: id, tab: "calc", fresh: !!fresh }); i.page = "calc"; i.screen = "cabinet"; i.notice = ""; T(); },
     }),
     hydrateRoutes({
       openCalcHub: (calc, ctx) => { primeCalcHub(careConfig().key, { calc, ctx }); calcHubConfig().go(); },

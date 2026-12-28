@@ -518,12 +518,13 @@ const dealRow = (j, acts) => { const [label, tone] = Q_ST[j.status] || STATUS[j.
 const dealBtn = (act, id, label, cls = "") => `<button type="button" class="btn ${cls}" data-ch-action="${act}:${id}" data-testid="ch-${act}-${id}">${label}</button>`;
 const dealsOf = (key, empty, set) => journalOf(key, empty).filter((j) => set.includes(j.status));
 export const calcDealsCount = (key, empty) => ({ quotes: dealsOf(key, empty, Q_OPEN).length, orders: dealsOf(key, empty, ["order"]).length });
-export function renderCalcQuotes(key, { empty = false, manage = true } = {}) {
+/* newBtn — кнопка «Новый расчёт» (calcPickerHtml из lead-desk.js): стоит над списком и на пустом экране, открывает калькулятор с начала. */
+export function renderCalcQuotes(key, { empty = false, manage = true, newBtn = "" } = {}) {
   const s = stateOf(key), all = dealsOf(key, empty, Q_ALL), f = s.qFilter === "lost" || s.qFilter === "all" ? s.qFilter : "open";
-  if (!all.length) return `<div class="ch ch--embed" data-ch-embed data-testid="calc-quotes-embed"><section class="panel ch-empty" data-testid="ch-q-empty"><p class="muted">Здесь будут расчёты для клиентов, которые ещё думают. Посчитайте в калькуляторе и нажмите «В просчёты». Когда клиент согласится, просчёт станет заказом одной кнопкой.</p></section></div>`;
+  if (!all.length) return `<div class="ch ch--embed" data-ch-embed data-testid="calc-quotes-embed"><section class="panel ch-empty" data-testid="ch-q-empty"><p class="muted">Здесь будут расчёты для клиентов, которые ещё думают. Посчитайте в калькуляторе и нажмите «В просчёты». Когда клиент согласится, просчёт станет заказом одной кнопкой.</p>${newBtn}</section></div>`;
   const inF = (j, id) => (id === "open" ? Q_OPEN.includes(j.status) : id === "lost" ? j.status === "lost" : true), rows = all.filter((j) => inF(j, f));
   const chip = (id, label) => `<button type="button" class="ch-chip ${f === id ? "is-on" : ""}" data-ch-action="qfilter:${id}" data-testid="ch-q-filter-${id}" aria-pressed="${f === id}">${label} · ${all.filter((j) => inF(j, id)).length}</button>`;
-  return `<div class="ch ch--embed" data-ch-embed data-testid="calc-quotes-embed"><div class="ch-filters">${chip("open", "Открытые")}${chip("lost", "Отказ")}${chip("all", "Все")}</div>
+  return `<div class="ch ch--embed" data-ch-embed data-testid="calc-quotes-embed"><div class="ch-qhead"><div class="ch-filters">${chip("open", "Открытые")}${chip("lost", "Отказ")}${chip("all", "Все")}</div>${newBtn}</div>
     ${rows.length ? `<section class="panel ch-list ch-deals" data-testid="ch-quotes">${rows.map((j) => dealRow(j, j.status === "lost" ? dealBtn("q-back", j.id, "Вернуть") : `${manage ? dealBtn("q-order", j.id, "В заказ", "primary") : ""}${dealBtn("q-lost", j.id, "Отказ")}`)).join("")}</section>` : `<section class="panel ch-empty"><p class="muted">Здесь пусто.</p></section>`}</div>`;
 }
 export function renderCalcOrders(key, { empty = false, manage = true } = {}) {
@@ -559,12 +560,13 @@ export function renderCalcHub() {
   return `<div class="ch" data-ch-root data-testid="calc-hub"></div>`;
 }
 /* Открыть раздел из другого места кабинета: calc — какой калькулятор, ctx — куда вернуть итог. */
-export function primeCalcHub(key, { calc = "", ctx = null, tab = "calc", view = "", door = "", demo = 0, ask = false } = {}) {
+export function primeCalcHub(key, { calc = "", ctx = null, tab = "calc", view = "", door = "", demo = 0, ask = false, fresh = false } = {}) {
   const was = cfg; cfg = { ...(cfg || {}), key: () => key }; const s = S(); cfg = was;
   s.tab = tab === "journal" ? "journal" : "calc"; s.ctx = ctx;
   if (calc) { s.cur = calc; if (calc !== "index" && !s.recent.includes(calc)) s.recent.push(calc); }
   s.view = view && VIEWS.some((v) => v[0] === view) ? view : "client";
-  if (ctx && ctx.fresh && calc) { delete s.states[calc]; delete s.sums[calc]; delete s.drafts[calc]; }
+  /* fresh — расчёт с начала: незаконченный остаётся черновиком в «Моих расчётах». */
+  if ((fresh || (ctx && ctx.fresh)) && calc && calc !== "index") { delete s.states[calc]; delete s.sums[calc]; delete s.drafts[calc]; }
   s.preDoor = calc === "doors" ? door : "";
   /* Пример для страницы прототипа: калькулятор дверей открывается с готовыми проёмами на нужном шаге. */
   s.demo = calc === "doors" && demo ? Math.min(Math.max(Math.round(demo), 1), 4) : 0;

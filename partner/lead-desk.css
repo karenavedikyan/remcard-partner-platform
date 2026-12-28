@@ -70,3 +70,16 @@
 /* Журнал расчётов внутри «Клиентов»: фильтры переносятся на новую строку, а не уезжают за край экрана. */
 .ch--embed .ch-filters{flex-wrap:wrap;overflow:visible}
 @media(max-width:700px){.pc-tabrow .ld-pick,.pc-tabrow>.ld-calc{width:100%}.pc-tabrow .ld-pick summary{width:100%;justify-content:center}.pc-tabrow .ld-pick-menu{left:0}}
+/* «Просчёты»: «Новый расчёт» над списком (справа от фильтров, на телефоне — во всю ширину над ними) и на пустом экране. */
+.ch-qhead{display:flex;align-items:center;justify-content:space-between;gap:var(--s3)}
+.ch-qhead .ch-filters{flex:1;min-width:0}
+.ch-qhead .ld-calc,.ch-empty .ld-calc{min-height:44px;margin-bottom:0}
+.ch-empty .ld-pick,.ch-empty>.ld-calc{margin-top:var(--s4)}
+.ch-empty .ld-pick{display:inline-block}
+.ch-empty .ld-pick-menu{left:0;right:auto}
+@media(max-width:680px){
+  .ch-qhead{flex-direction:column-reverse;align-items:stretch}
+  .ch-qhead .ld-pick summary,.ch-qhead>.ld-calc,.ch-empty .ld-pick summary,.ch-empty>.ld-calc{width:100%;justify-content:center}
+  .ch-empty .ld-pick{display:block}
+  .ch-qhead .ld-pick-menu{left:0}
+}
