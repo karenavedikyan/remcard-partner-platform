@@ -1,4 +1,5 @@
-import { remcardFetch } from "@/lib/api-client";
+import type { ApiErrorBody } from "@/lib/api-client";
+import { RemcardApiError, remcardFetch } from "@/lib/api-client";
 import {
   assertOrganizationDoorPurchaseSaveResponse,
   assertOrganizationDoorPurchasesListResponse,
@@ -34,6 +35,56 @@ export async function fetchPublicDoorPurchase(token: string): Promise<PublicDoor
   const res = await remcardFetch<PublicDoorPurchaseGetResponse>(
     `/api/public/door-purchases/${encodeURIComponent(token)}`,
     { method: "GET" },
+  );
+  assertPublicDoorPurchaseGetResponse(res);
+  return res;
+}
+
+async function remcardPublicDoorPurchaseMultipart<T>(
+  path: string,
+  formData: FormData,
+): Promise<T> {
+  const res = await fetch(`/api/remcard${path}`, {
+    method: "POST",
+    body: formData,
+    credentials: "include",
+  });
+  if (!res.ok) {
+    let errorBody: ApiErrorBody | null = null;
+    try {
+      const text = await res.text();
+      errorBody = text ? (JSON.parse(text) as ApiErrorBody) : null;
+    } catch {
+      /* ignore */
+    }
+    throw new RemcardApiError(
+      res.status,
+      errorBody?.message?.trim() ||
+        errorBody?.error?.trim() ||
+        "Не удалось отправить ответ",
+      errorBody,
+    );
+  }
+  return res.json() as Promise<T>;
+}
+
+export async function postPublicDoorPurchaseAnswer(
+  token: string,
+  formData: FormData,
+): Promise<PublicDoorPurchaseGetResponse> {
+  const raw = await remcardPublicDoorPurchaseMultipart<unknown>(
+    `/api/public/door-purchases/${encodeURIComponent(token)}/answer`,
+    formData,
+  );
+  return assertPublicDoorPurchaseGetResponse(raw);
+}
+
+export async function postPublicDoorPurchaseShipped(
+  token: string,
+): Promise<PublicDoorPurchaseGetResponse> {
+  const res = await remcardFetch<PublicDoorPurchaseGetResponse>(
+    `/api/public/door-purchases/${encodeURIComponent(token)}/shipped`,
+    { method: "POST", body: {} },
   );
   assertPublicDoorPurchaseGetResponse(res);
   return res;
