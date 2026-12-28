@@ -1,16 +1,34 @@
-import type { OrganizationDoorPurchaseListItem } from "@/lib/organization-door-purchases/types";
+import type {
+  OrganizationDoorPurchaseListItem,
+  OrganizationDoorPurchaseStatus,
+} from "@/lib/organization-door-purchases/types";
+import { ORGANIZATION_DOOR_PURCHASE_STATUS_ORDER } from "@/lib/organization-door-purchases/status";
 
-export type DoorPurchasesDeskStatusFilter = "all" | "active" | "received" | "off";
+/** Все продавцы в отборе. */
+export const DOOR_PURCHASE_SELLER_FILTER_ALL = "";
+
+/** Ключ продавца без названия в отборе. */
+export const DOOR_PURCHASE_SELLER_FILTER_UNSET = "__unset__";
+
+export type DoorPurchasesDeskStatusFilter = "all" | OrganizationDoorPurchaseStatus;
 
 export type DoorPurchasesDeskSellerFilter = string;
 
-const ACTIVE: OrganizationDoorPurchaseListItem["status"][] = [
-  "draft",
-  "sent",
-  "invoiced",
-  "paid",
-  "shipped",
-];
+export function doorPurchasesDeskSellerKey(seller: string): string {
+  const trimmed = seller.trim();
+  return trimmed ? trimmed : DOOR_PURCHASE_SELLER_FILTER_UNSET;
+}
+
+export function doorPurchasesDeskSellerLabel(key: DoorPurchasesDeskSellerFilter): string {
+  if (key === DOOR_PURCHASE_SELLER_FILTER_ALL) return "Все продавцы";
+  if (key === DOOR_PURCHASE_SELLER_FILTER_UNSET) return "Продавец не указан";
+  return key;
+}
+
+export function doorPurchasesDeskSellerDisplayName(seller: string): string {
+  const trimmed = seller.trim();
+  return trimmed || "Продавец не указан";
+}
 
 export function doorPurchasesDeskUniqueSellers(items: OrganizationDoorPurchaseListItem[]): string[] {
   const set = new Set<string>();
@@ -21,32 +39,53 @@ export function doorPurchasesDeskUniqueSellers(items: OrganizationDoorPurchaseLi
   return [...set].sort((a, b) => a.localeCompare(b, "ru"));
 }
 
+export function doorPurchasesDeskSellerFilterKeys(items: OrganizationDoorPurchaseListItem[]): string[] {
+  const keys = doorPurchasesDeskUniqueSellers(items);
+  const hasUnset = items.some((it) => !it.seller.trim());
+  if (hasUnset) keys.push(DOOR_PURCHASE_SELLER_FILTER_UNSET);
+  return keys;
+}
+
+export function doorPurchasesDeskItemsForSeller(
+  items: OrganizationDoorPurchaseListItem[],
+  sellerFilter: DoorPurchasesDeskSellerFilter,
+): OrganizationDoorPurchaseListItem[] {
+  if (sellerFilter === DOOR_PURCHASE_SELLER_FILTER_ALL) return items;
+  return items.filter((it) => doorPurchasesDeskSellerKey(it.seller) === sellerFilter);
+}
+
+export function doorPurchasesDeskPresentStatuses(
+  items: OrganizationDoorPurchaseListItem[],
+): OrganizationDoorPurchaseStatus[] {
+  const present = new Set<OrganizationDoorPurchaseStatus>();
+  for (const it of items) present.add(it.status);
+  return ORGANIZATION_DOOR_PURCHASE_STATUS_ORDER.filter((s) => present.has(s));
+}
+
 export function doorPurchasesDeskFilterItems(
   items: OrganizationDoorPurchaseListItem[],
   statusFilter: DoorPurchasesDeskStatusFilter,
   sellerFilter: DoorPurchasesDeskSellerFilter,
 ): OrganizationDoorPurchaseListItem[] {
-  return items.filter((it) => {
-    if (sellerFilter !== "" && it.seller.trim() !== sellerFilter) return false;
+  return doorPurchasesDeskItemsForSeller(items, sellerFilter).filter((it) => {
     if (statusFilter === "all") return true;
-    if (statusFilter === "active") return ACTIVE.includes(it.status);
-    if (statusFilter === "received") return it.status === "received";
-    return it.status === "off";
+    return it.status === statusFilter;
   });
 }
 
 export function doorPurchasesDeskStatusFilterCount(
   items: OrganizationDoorPurchaseListItem[],
-  filter: DoorPurchasesDeskStatusFilter,
+  statusFilter: DoorPurchasesDeskStatusFilter,
+  sellerFilter: DoorPurchasesDeskSellerFilter,
 ): number {
-  return doorPurchasesDeskFilterItems(items, filter, "").length;
+  return doorPurchasesDeskFilterItems(items, statusFilter, sellerFilter).length;
 }
 
 export function doorPurchasesDeskSellerFilterCount(
   items: OrganizationDoorPurchaseListItem[],
   seller: DoorPurchasesDeskSellerFilter,
 ): number {
-  return doorPurchasesDeskFilterItems(items, "all", seller).length;
+  return doorPurchasesDeskItemsForSeller(items, seller).length;
 }
 
 export function doorPurchaseDeskWhoLabel(item: OrganizationDoorPurchaseListItem): string {
@@ -55,9 +94,39 @@ export function doorPurchaseDeskWhoLabel(item: OrganizationDoorPurchaseListItem)
   return client || "Клиент не указан";
 }
 
-export function doorPurchaseUnavailableCount(
+export function doorPurchaseDeskRowSubtitle(
   item: OrganizationDoorPurchaseListItem,
-): number {
+  dateLabel: string,
+): string {
+  const parts: string[] = [
+    item.title,
+    `${item.lines.length} позиций`,
+    doorPurchaseDeskWhoLabel(item),
+  ];
+  const missing = doorPurchaseUnavailableCount(item);
+  if (missing > 0) parts.push(`нет в наличии: ${missing}`);
+  parts.push(dateLabel);
+  return parts.join(" · ");
+}
+
+export function doorPurchaseUnavailableCount(item: OrganizationDoorPurchaseListItem): number {
   if (!item.answer) return 0;
   return item.lines.filter((line) => item.answer?.availability[line.k] === "no").length;
+}
+
+export function doorPurchaseLineUnitSum(
+  item: OrganizationDoorPurchaseListItem,
+  line: OrganizationDoorPurchaseListItem["lines"][number],
+): number | null {
+  if (!item.answer) return null;
+  const av = item.answer.availability[line.k];
+  const price = item.answer.prices[line.k];
+  if (av === "no" || price == null || !Number.isFinite(price)) return null;
+  return price * line.qty;
+}
+
+export function sellerFilterTestId(key: DoorPurchasesDeskSellerFilter): string {
+  if (key === DOOR_PURCHASE_SELLER_FILTER_ALL) return "ch-b-filter-seller-all";
+  if (key === DOOR_PURCHASE_SELLER_FILTER_UNSET) return "ch-b-filter-seller-unset";
+  return `ch-b-filter-seller-${encodeURIComponent(key)}`;
 }

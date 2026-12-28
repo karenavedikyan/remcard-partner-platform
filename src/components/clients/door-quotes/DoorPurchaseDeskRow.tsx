@@ -3,7 +3,8 @@
 import type { ReactNode } from "react";
 import { formatRub } from "@/lib/repair-projects/format";
 import {
-  doorPurchaseDeskWhoLabel,
+  doorPurchaseDeskRowSubtitle,
+  doorPurchasesDeskSellerDisplayName,
 } from "@/lib/organization-door-purchases/desk-logic";
 import {
   organizationDoorPurchaseStatusLabel,
@@ -11,12 +12,6 @@ import {
 } from "@/lib/organization-door-purchases/status";
 import type { OrganizationDoorPurchaseListItem } from "@/lib/organization-door-purchases/types";
 import styles from "./door-quotes-desk.module.css";
-
-function subtitle(item: OrganizationDoorPurchaseListItem, dateLabel: string): string {
-  const seller = item.seller.trim() || "Продавец не указан";
-  const positions = `${item.lines.length} поз.`;
-  return [seller, item.title, positions, dateLabel].filter(Boolean).join(" · ");
-}
 
 type Props = {
   item: OrganizationDoorPurchaseListItem;
@@ -34,8 +29,7 @@ export function DoorPurchaseDeskRow({ item, dateLabel, onOpen, actions }: Props)
       : tone === "good"
         ? `${styles.statusPill} ${styles.statusPillGood}`
         : styles.statusPill;
-  const sum =
-    item.total == null ? "—" : formatRub(item.total);
+  const sum = item.total == null ? "—" : formatRub(item.total);
 
   return (
     <div
@@ -50,8 +44,8 @@ export function DoorPurchaseDeskRow({ item, dateLabel, onOpen, actions }: Props)
         onClick={() => onOpen(item.id)}
       >
         <span className={styles.rowMain}>
-          <strong>{doorPurchaseDeskWhoLabel(item)}</strong>
-          <small>{subtitle(item, dateLabel)}</small>
+          <strong>{doorPurchasesDeskSellerDisplayName(item.seller)}</strong>
+          <small>{doorPurchaseDeskRowSubtitle(item, dateLabel)}</small>
         </span>
         <span className={styles.rowSide}>
           <b>{sum}</b>

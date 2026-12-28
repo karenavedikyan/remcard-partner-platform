@@ -3,14 +3,24 @@ import type { OrganizationDoorPurchaseStatus } from "@/lib/organization-door-pur
 export type DoorPurchaseDeskPillTone = "" | "accent" | "good";
 
 const LABELS: Record<OrganizationDoorPurchaseStatus, string> = {
-  draft: "Черновик",
-  sent: "Отправлена",
-  invoiced: "Счёт от продавца",
+  draft: "Не отправлена",
+  sent: "Ждёт счёта",
+  invoiced: "Счёт выставлен",
   paid: "Оплачена",
-  shipped: "Отгружено",
-  received: "Получено",
+  shipped: "Отгружена",
+  received: "Получена",
   off: "Отменена",
 };
+
+export const ORGANIZATION_DOOR_PURCHASE_STATUS_ORDER: OrganizationDoorPurchaseStatus[] = [
+  "draft",
+  "sent",
+  "invoiced",
+  "paid",
+  "shipped",
+  "received",
+  "off",
+];
 
 export function organizationDoorPurchaseStatusLabel(
   status: OrganizationDoorPurchaseStatus,

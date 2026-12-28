@@ -170,6 +170,54 @@
   margin: 0 0 var(--s3, 12px);
 }
 
+.buyMeta {
+  margin: 0 0 var(--s3, 12px);
+  font-size: var(--text-sm, 0.875rem);
+  color: var(--muted);
+}
+
+.buyHint {
+  margin: 0 0 var(--s3, 12px);
+  font-size: var(--text-sm, 0.875rem);
+  color: var(--muted);
+  max-width: 70ch;
+}
+
+.buyPosTable {
+  width: 100%;
+  max-width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.8125rem;
+  margin: 0;
+}
+
+.buyPosTable th,
+.buyPosTable td {
+  padding: 8px 4px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.buyPosTable th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.buyPosTable th:not(:first-child),
+.buyPosTable td:not(:first-child) {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.buyPosTable .buyPosTotal td {
+  font-weight: 700;
+  border-bottom: none;
+  padding-top: var(--s3, 12px);
+}
+
 @media (max-width: 680px) {
   .deal {
     display: block;

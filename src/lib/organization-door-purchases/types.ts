@@ -61,7 +61,12 @@ export type OrganizationDoorPurchaseSaveResponse = {
   item: OrganizationDoorPurchaseListItem;
 };
 
-export type OrganizationDoorPurchaseStatusAction = "paid" | "received" | "cancel" | "restore";
+export type OrganizationDoorPurchaseStatusAction =
+  | "send"
+  | "paid"
+  | "received"
+  | "cancel"
+  | "restore";
 
 export type OrganizationDoorPurchaseStatusBody = {
   action: OrganizationDoorPurchaseStatusAction;

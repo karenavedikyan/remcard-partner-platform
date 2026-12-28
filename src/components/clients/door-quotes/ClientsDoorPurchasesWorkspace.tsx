@@ -13,11 +13,24 @@ import {
 } from "@/lib/organization-door-purchases/buy-seed";
 import { DOOR_PURCHASES_LIST_LOAD_ERROR } from "@/lib/organization-door-purchases/copy";
 import {
-  doorPurchasesDeskFilterItems,
-  doorPurchasesDeskSellerFilterCount,
-  doorPurchasesDeskStatusFilterCount,
-  doorPurchasesDeskUniqueSellers,
+  doorPurchaseDeskPrimaryAction,
+  doorPurchaseDeskRowActions,
+  doorPurchaseDeskShowCopyLink,
+  doorPurchaseDeskStatusHint,
+} from "@/lib/organization-door-purchases/desk-actions";
+import {
+  DOOR_PURCHASE_SELLER_FILTER_ALL,
+  doorPurchaseDeskWhoLabel,
+  doorPurchaseLineUnitSum,
   doorPurchaseUnavailableCount,
+  doorPurchasesDeskFilterItems,
+  doorPurchasesDeskPresentStatuses,
+  doorPurchasesDeskSellerFilterCount,
+  doorPurchasesDeskSellerFilterKeys,
+  doorPurchasesDeskSellerLabel,
+  doorPurchasesDeskStatusFilterCount,
+  doorPurchasesDeskItemsForSeller,
+  sellerFilterTestId,
   type DoorPurchasesDeskStatusFilter,
 } from "@/lib/organization-door-purchases/desk-logic";
 import {
@@ -27,7 +40,6 @@ import {
 } from "@/lib/organization-door-purchases/status";
 import type {
   OrganizationDoorPurchaseListItem,
-  OrganizationDoorPurchaseStatus,
   OrganizationDoorPurchaseStatusAction,
 } from "@/lib/organization-door-purchases/types";
 import { doorPurchasePublicUrl } from "@/lib/organization-door-purchases/public-url";
@@ -57,31 +69,27 @@ function invoiceShortLabel(at: string): string | null {
   return `${parts[0]}.${parts[1]}`;
 }
 
-function nextStatusAction(
-  status: OrganizationDoorPurchaseStatus,
-): OrganizationDoorPurchaseStatusAction | null {
-  if (status === "invoiced") return "paid";
-  if (status === "shipped") return "received";
-  return null;
-}
-
-function nextStatusActionLabel(action: OrganizationDoorPurchaseStatusAction): string {
-  if (action === "paid") return "Оплачена";
-  return "Получена";
-}
-
-function canCancel(status: OrganizationDoorPurchaseStatus): boolean {
-  return status === "draft" || status === "sent" || status === "invoiced";
-}
-
-function canRestore(status: OrganizationDoorPurchaseStatus): boolean {
-  return status === "off";
+function statusActionSay(action: OrganizationDoorPurchaseStatusAction): string {
+  switch (action) {
+    case "send":
+      return "Заявка отправлена продавцу";
+    case "paid":
+      return "Заявка отмечена как оплаченная";
+    case "received":
+      return "Заявка отмечена как полученная";
+    case "cancel":
+      return "Заявка отменена";
+    case "restore":
+      return "Заявка восстановлена";
+    default:
+      return "Готово";
+  }
 }
 
 export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props) {
   const router = useRouter();
-  const [statusFilter, setStatusFilter] = useState<DoorPurchasesDeskStatusFilter>("active");
-  const [sellerFilter, setSellerFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState<DoorPurchasesDeskStatusFilter>("all");
+  const [sellerFilter, setSellerFilter] = useState(DOOR_PURCHASE_SELLER_FILTER_ALL);
   const [listState, setListState] = useState<"loading" | "ready" | "error">("loading");
   const [items, setItems] = useState<OrganizationDoorPurchaseListItem[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -108,7 +116,23 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
     void load();
   }, [load, reloadToken]);
 
-  const sellers = useMemo(() => doorPurchasesDeskUniqueSellers(items), [items]);
+  const sellerKeys = useMemo(() => doorPurchasesDeskSellerFilterKeys(items), [items]);
+
+  const itemsForSeller = useMemo(
+    () => doorPurchasesDeskItemsForSeller(items, sellerFilter),
+    [items, sellerFilter],
+  );
+
+  const statusOptions = useMemo(
+    () => doorPurchasesDeskPresentStatuses(itemsForSeller),
+    [itemsForSeller],
+  );
+
+  useEffect(() => {
+    if (statusFilter !== "all" && !statusOptions.includes(statusFilter)) {
+      setStatusFilter("all");
+    }
+  }, [statusFilter, statusOptions]);
 
   const rows = useMemo(
     () => doorPurchasesDeskFilterItems(items, statusFilter, sellerFilter),
@@ -130,10 +154,7 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
       try {
         const res = await postOrganizationDoorPurchaseStatus(id, action);
         patchItem(res.item);
-        if (action === "paid") onSay?.("Заявка отмечена как оплаченная");
-        else if (action === "received") onSay?.("Заявка отмечена как полученная");
-        else if (action === "cancel") onSay?.("Заявка отменена");
-        else if (action === "restore") onSay?.("Заявка восстановлена");
+        onSay?.(statusActionSay(action));
       } catch (caught) {
         const message =
           caught instanceof RemcardApiError
@@ -153,38 +174,22 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
     (item: OrganizationDoorPurchaseListItem) => {
       const byK = buildDoorPurchaseBuySeedByK(item.lines, item.answer);
       writeDoorPurchaseBuySeed(item.quoteId, byK);
-      router.push(
-        `/doors-calculator?quote=${encodeURIComponent(item.quoteId)}&view=buy`,
-      );
+      router.push(`/doors-calculator?quote=${encodeURIComponent(item.quoteId)}&view=buy`);
     },
     [router],
   );
 
-  const statusChip = (id: DoorPurchasesDeskStatusFilter, label: string) => (
-    <button
-      key={id}
-      type="button"
-      className={`${styles.chip}${statusFilter === id ? ` ${styles.chipOn}` : ""}`}
-      data-testid={`ch-b-filter-status-${id}`}
-      aria-pressed={statusFilter === id}
-      onClick={() => setStatusFilter(id)}
-    >
-      {label} · {doorPurchasesDeskStatusFilterCount(items, id)}
-    </button>
-  );
-
-  const sellerChip = (seller: string, label: string) => (
-    <button
-      key={seller || "all"}
-      type="button"
-      className={`${styles.chip}${sellerFilter === seller ? ` ${styles.chipOn}` : ""}`}
-      data-testid={seller ? `ch-b-filter-seller-${seller}` : "ch-b-filter-seller-all"}
-      aria-pressed={sellerFilter === seller}
-      onClick={() => setSellerFilter(seller)}
-    >
-      {label} · {doorPurchasesDeskSellerFilterCount(items, seller)}
-    </button>
-  );
+  const renderRowActions = (id: string, status: OrganizationDoorPurchaseListItem["status"]) =>
+    doorPurchaseDeskRowActions(status).map((def) => (
+      <DealActionButton
+        key={`${id}-${def.action}`}
+        testId={`ch-b-row-action-${def.action}-${id}`}
+        label={def.label}
+        variant={def.primary ? "primary" : undefined}
+        busy={busyId === id}
+        onClick={() => void runAction(id, def.action)}
+      />
+    ));
 
   if (selected) {
     const item = selected;
@@ -196,9 +201,12 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
           ? `${styles.statusPill} ${styles.statusPillGood}`
           : styles.statusPill;
     const missing = doorPurchaseUnavailableCount(item);
-    const next = nextStatusAction(item.status);
-    const dateLabel =
-      formatIsoDateRu(item.date) ?? item.date;
+    const primary = doorPurchaseDeskPrimaryAction(item.status);
+    const hint = doorPurchaseDeskStatusHint(item.status);
+    const dateLabel = formatIsoDateRu(item.date) ?? item.date;
+    const withAnswer = Boolean(item.answer);
+    const termLabel =
+      item.answer?.term.trim() ? item.answer.term.trim() : "не указан";
 
     return (
       <div className={detailStyles.detail} data-testid="ch-b-detail">
@@ -212,107 +220,112 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
           ← К закупкам
         </Button>
         <section className="panel stack" data-testid="ch-b-detail-head">
-          <div className={detailStyles.cardHead}>
-            <div className={detailStyles.cardMeta}>
-              <h2>{item.seller.trim() || "Заявка поставщику"}</h2>
-              <small>
-                {item.title} · {item.lines.length} поз. · {dateLabel}
-              </small>
-            </div>
-            <span className={pillClass} data-testid="ch-b-detail-status">
-              {organizationDoorPurchaseStatusLabel(item.status)}
-            </span>
+          <span className={pillClass} data-testid="ch-b-detail-status">
+            {organizationDoorPurchaseStatusLabel(item.status)}
+          </span>
+          <div className={detailStyles.cardMeta}>
+            <h2>{item.title}</h2>
+            <small>
+              {doorPurchaseDeskWhoLabel(item)} · {dateLabel}
+            </small>
           </div>
         </section>
 
+        {hint ? (
+          <p className={styles.buyHint} data-testid="ch-b-status-hint">
+            {hint}
+          </p>
+        ) : null}
+
         <section className="panel stack" data-testid="ch-b-detail-lines">
           <h3>Позиции</h3>
-          <div className={styles.listPanel}>
-            {item.lines.map((line) => {
-              const av = item.answer?.availability[line.k];
-              const price = item.answer?.prices[line.k];
-              const est = line.est;
-              return (
-                <div
-                  key={`${line.k}-${line.name}`}
-                  className={styles.deal}
-                  data-testid={`ch-b-line-${line.k}`}
-                >
-                  <div className={styles.dealMain} style={{ cursor: "default" }}>
-                    <span className={styles.rowMain}>
-                      <strong>{line.name}</strong>
-                      <small>
-                        {line.qty} {line.unit}
-                        {item.answer && av
-                          ? ` · ${organizationDoorPurchaseAvailabilityLabel(av)}`
-                          : ""}
-                        {item.answer?.term && av && av !== "no" ? ` · ${item.answer.term}` : ""}
-                      </small>
-                    </span>
-                    <span className={styles.rowSide}>
-                      <b>
-                        {item.answer
-                          ? av === "no" || price == null
-                            ? "—"
-                            : formatRub(price)
-                          : est == null
-                            ? "—"
-                            : formatRub(est)}
-                      </b>
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          {item.answer && missing > 0 ? (
-            <p className="muted" data-testid="ch-b-unavailable-count">
+          <table className={styles.buyPosTable} data-testid="ch-b-pos-table">
+            <thead>
+              <tr>
+                <th scope="col">Позиция</th>
+                <th scope="col">Кол-во</th>
+                {withAnswer ? (
+                  <>
+                    <th scope="col">Цена</th>
+                    <th scope="col">Наличие</th>
+                    <th scope="col">Сумма</th>
+                  </>
+                ) : null}
+              </tr>
+            </thead>
+            <tbody>
+              {item.lines.map((line) => {
+                const av = item.answer?.availability[line.k];
+                const price = item.answer?.prices[line.k];
+                const lineSum = doorPurchaseLineUnitSum(item, line);
+                return (
+                  <tr key={`${line.k}-${line.name}`} data-testid={`ch-b-line-${line.k}`}>
+                    <td>{line.name}</td>
+                    <td>
+                      {line.qty} {line.unit}
+                    </td>
+                    {withAnswer ? (
+                      <>
+                        <td>
+                          {av === "no" || price == null ? "—" : formatRub(price)}
+                        </td>
+                        <td>{av ? organizationDoorPurchaseAvailabilityLabel(av) : "—"}</td>
+                        <td>{lineSum == null ? "—" : formatRub(lineSum)}</td>
+                      </>
+                    ) : null}
+                  </tr>
+                );
+              })}
+              {withAnswer ? (
+                <tr className={styles.buyPosTotal} data-testid="ch-b-pos-total">
+                  <td colSpan={4}>Итого</td>
+                  <td>{item.total == null ? "—" : formatRub(item.total)}</td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+          {withAnswer ? (
+            <p className={styles.buyMeta} data-testid="ch-b-term">
+              Срок поставки: {termLabel}
+            </p>
+          ) : null}
+          {withAnswer ? (
+            <p className={styles.buyMeta} data-testid="ch-b-unavailable-count">
               Нет в наличии: {missing}
             </p>
           ) : null}
           {item.invoice ? (
-            <p data-testid="ch-b-invoice">
-              <a
-                href={item.invoice.url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {(() => {
-                  const short = invoiceShortLabel(item.invoice.at);
-                  return short ? `Счёт от ${short}` : item.invoice.name;
-                })()}
-              </a>
+            <p className={styles.buyMeta} data-testid="ch-b-invoice">
+              {(() => {
+                const short = invoiceShortLabel(item.invoice.at);
+                return short ? `Счёт от ${short}` : item.invoice.name;
+              })()}
             </p>
           ) : null}
         </section>
 
         <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
-          {next ? (
+          {primary ? (
             <DealActionButton
-              testId="ch-b-action-next"
-              label={nextStatusActionLabel(next)}
+              testId="ch-b-action-primary"
+              label={primary.label}
               variant="primary"
               busy={busyId === item.id}
-              onClick={() => void runAction(item.id, next)}
+              onClick={() => void runAction(item.id, primary.action)}
             />
           ) : null}
-          {canCancel(item.status) ? (
-            <DealActionButton
-              testId="ch-b-action-cancel"
-              label="Отменить"
-              busy={busyId === item.id}
-              onClick={() => void runAction(item.id, "cancel")}
-            />
-          ) : null}
-          {canRestore(item.status) ? (
-            <DealActionButton
-              testId="ch-b-action-restore"
-              label="Вернуть"
-              busy={busyId === item.id}
-              onClick={() => void runAction(item.id, "restore")}
-            />
-          ) : null}
-          {item.token ? (
+          {doorPurchaseDeskRowActions(item.status)
+            .filter((a) => a.action === "cancel")
+            .map((def) => (
+              <DealActionButton
+                key={def.action}
+                testId="ch-b-action-cancel"
+                label={def.label}
+                busy={busyId === item.id}
+                onClick={() => void runAction(item.id, def.action)}
+              />
+            ))}
+          {item.token && doorPurchaseDeskShowCopyLink(item.status) ? (
             <CopyButton
               value={doorPurchasePublicUrl(item.token)}
               label="Скопировать ссылку"
@@ -362,15 +375,53 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
 
   return (
     <div className={styles.embed} data-testid="calc-buys-embed">
-      <div className={styles.filters} data-testid="ch-b-filters-status">
-        {statusChip("active", "В работе")}
-        {statusChip("received", "Получено")}
-        {statusChip("off", "Отменено")}
-        {statusChip("all", "Все")}
-      </div>
       <div className={styles.filters} data-testid="ch-b-filters-seller">
-        {sellerChip("", "Все продавцы")}
-        {sellers.map((s) => sellerChip(s, s))}
+        <button
+          type="button"
+          className={`${styles.chip}${sellerFilter === DOOR_PURCHASE_SELLER_FILTER_ALL ? ` ${styles.chipOn}` : ""}`}
+          data-testid="ch-b-filter-seller-all"
+          aria-pressed={sellerFilter === DOOR_PURCHASE_SELLER_FILTER_ALL}
+          onClick={() => setSellerFilter(DOOR_PURCHASE_SELLER_FILTER_ALL)}
+        >
+          {doorPurchasesDeskSellerLabel(DOOR_PURCHASE_SELLER_FILTER_ALL)} ·{" "}
+          {doorPurchasesDeskSellerFilterCount(items, DOOR_PURCHASE_SELLER_FILTER_ALL)}
+        </button>
+        {sellerKeys.map((key) => (
+          <button
+            key={key}
+            type="button"
+            className={`${styles.chip}${sellerFilter === key ? ` ${styles.chipOn}` : ""}`}
+            data-testid={sellerFilterTestId(key)}
+            aria-pressed={sellerFilter === key}
+            onClick={() => setSellerFilter(key)}
+          >
+            {doorPurchasesDeskSellerLabel(key)} · {doorPurchasesDeskSellerFilterCount(items, key)}
+          </button>
+        ))}
+      </div>
+      <div className={styles.filters} data-testid="ch-b-filters-status">
+        <button
+          type="button"
+          className={`${styles.chip}${statusFilter === "all" ? ` ${styles.chipOn}` : ""}`}
+          data-testid="ch-b-filter-status-all"
+          aria-pressed={statusFilter === "all"}
+          onClick={() => setStatusFilter("all")}
+        >
+          Все · {doorPurchasesDeskStatusFilterCount(items, "all", sellerFilter)}
+        </button>
+        {statusOptions.map((status) => (
+          <button
+            key={status}
+            type="button"
+            className={`${styles.chip}${statusFilter === status ? ` ${styles.chipOn}` : ""}`}
+            data-testid={`ch-b-filter-status-${status}`}
+            aria-pressed={statusFilter === status}
+            onClick={() => setStatusFilter(status)}
+          >
+            {organizationDoorPurchaseStatusLabel(status)} ·{" "}
+            {doorPurchasesDeskStatusFilterCount(items, status, sellerFilter)}
+          </button>
+        ))}
       </div>
       <section className={styles.listPanel} data-testid="ch-b-list">
         {rows.length === 0 ? (
@@ -378,27 +429,15 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
             Нет заявок с такими отборами.
           </p>
         ) : (
-          rows.map((j) => {
-            const next = nextStatusAction(j.status);
-            return (
-              <DoorPurchaseDeskRow
-                key={j.id}
-                item={j}
-                dateLabel={formatIsoDateRu(j.date) ?? j.date}
-                onOpen={setSelectedId}
-                actions={
-                  next ? (
-                    <DealActionButton
-                      testId={`ch-b-row-action-${j.id}`}
-                      label={nextStatusActionLabel(next)}
-                      busy={busyId === j.id}
-                      onClick={() => void runAction(j.id, next)}
-                    />
-                  ) : null
-                }
-              />
-            );
-          })
+          rows.map((j) => (
+            <DoorPurchaseDeskRow
+              key={j.id}
+              item={j}
+              dateLabel={formatIsoDateRu(j.date) ?? j.date}
+              onOpen={setSelectedId}
+              actions={renderRowActions(j.id, j.status)}
+            />
+          ))
         )}
       </section>
     </div>

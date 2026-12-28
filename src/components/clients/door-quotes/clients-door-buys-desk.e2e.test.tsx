@@ -23,6 +23,21 @@ const VIEWPORTS = [
 
 const ITEMS: OrganizationDoorPurchaseListItem[] = [
   {
+    id: "dp-draft",
+    quoteId: "dq-draft",
+    orderNo: 7,
+    client: "Клиент Тест",
+    seller: "",
+    status: "draft",
+    title: "Черновая заявка",
+    lines: [{ k: "box", name: "Короб", unit: "шт", qty: 2, est: 500 }],
+    total: null,
+    date: "2026-03-01",
+    token: null,
+    answer: null,
+    invoice: null,
+  },
+  {
     id: "dp-invoiced",
     quoteId: "dq-z5",
     orderNo: null,
@@ -124,14 +139,23 @@ vi.mock("@/lib/organization-door-purchases/api", () => ({
     statusPosts.push({ id, action });
     const item = ITEMS.find((x) => x.id === id)!;
     const nextStatus =
-      action === "paid"
-        ? "paid"
-        : action === "received"
-          ? "received"
-          : action === "cancel"
-            ? "off"
-            : item.status;
-    return { item: { ...item, status: nextStatus as OrganizationDoorPurchaseListItem["status"] } };
+      action === "send"
+        ? "sent"
+        : action === "paid"
+          ? "paid"
+          : action === "received"
+            ? "received"
+            : action === "cancel"
+              ? "off"
+              : item.status;
+    const nextToken = action === "send" ? "tok-sent-new" : item.token;
+    return {
+      item: {
+        ...item,
+        status: nextStatus as OrganizationDoorPurchaseListItem["status"],
+        token: nextToken,
+      },
+    };
   }),
 }));
 
@@ -203,7 +227,7 @@ describe("clients door buys desk", () => {
     localStorage.clear();
   });
 
-  it("filters, marks paid/received, opens calc with seller prices", async () => {
+  it("filters, send from draft, marks paid/received, detail table and calc", async () => {
     const user = userEvent.setup();
     mockSearch = "?tab=buys";
     render(
@@ -214,23 +238,47 @@ describe("clients door buys desk", () => {
     await screen.findByTestId("calc-buys-embed");
     expect(screen.getByTestId("ld-tab-buys")).toBeTruthy();
 
-    await user.click(screen.getByTestId("ch-b-filter-seller-all"));
-    await user.click(screen.getByTestId("ch-b-filter-status-active"));
+    expect(screen.getByTestId("ch-b-filters-seller")).toBeTruthy();
+    expect(screen.getByTestId("ch-b-filter-seller-unset")).toBeTruthy();
+    expect(screen.getByTestId("ch-b-filter-status-all")).toBeTruthy();
+    expect(screen.queryByTestId("ch-b-filter-status-active")).toBeNull();
 
-    const invoicedRow = await screen.findByTestId("ch-b-deal-dp-invoiced");
-    await user.click(within(invoicedRow).getByTestId("ch-b-row-action-dp-invoiced"));
+    await screen.findByTestId("ch-b-deal-dp-invoiced");
+    expect(within(screen.getByTestId("ch-b-deal-dp-invoiced")).getByText("Оптовик Юг")).toBeTruthy();
+    expect(within(screen.getByTestId("ch-b-deal-dp-invoiced")).getByText(/Счёт выставлен/)).toBeTruthy();
+
+    await user.click(screen.getByTestId("ch-b-filter-seller-unset"));
+    await user.click(within(screen.getByTestId("ch-b-deal-dp-draft")).getByTestId("ch-b-row-action-send-dp-draft"));
+    await waitFor(() =>
+      expect(statusPosts.some((p) => p.id === "dp-draft" && p.action === "send")).toBe(true),
+    );
+
+    await user.click(screen.getByTestId("ch-b-filter-seller-all"));
+    await user.click(screen.getByTestId("ch-b-filter-status-invoiced"));
+
+    await user.click(
+      within(await screen.findByTestId("ch-b-deal-dp-invoiced")).getByTestId(
+        "ch-b-row-action-paid-dp-invoiced",
+      ),
+    );
     await waitFor(() => expect(statusPosts.some((p) => p.id === "dp-invoiced" && p.action === "paid")).toBe(true));
 
+    await user.click(screen.getByTestId("ch-b-filter-status-all"));
     await user.click(screen.getByTestId("ch-b-deal-open-dp-invoiced"));
     const detailInv = await screen.findByTestId("ch-b-detail");
+    expect(within(detailInv).getByTestId("ch-b-pos-total").textContent).toMatch(/Итого/);
     expect(within(detailInv).getByTestId("ch-b-unavailable-count").textContent).toMatch(
       /Нет в наличии: 1/,
     );
+    expect(within(detailInv).getByTestId("ch-b-invoice").textContent).toMatch(/Счёт от/);
+    expect(within(detailInv).getByTestId("ch-b-status-hint")).toBeTruthy();
+    expect(within(detailInv).getByTestId("ch-b-copy-link")).toBeTruthy();
     await user.click(within(detailInv).getByTestId("ch-b-detail-back"));
 
     await user.click(screen.getByTestId("ch-b-deal-open-dp-shipped"));
     const detail = await screen.findByTestId("ch-b-detail");
-    await user.click(within(detail).getByTestId("ch-b-action-next"));
+    expect(within(detail).queryByTestId("ch-b-copy-link")).toBeNull();
+    await user.click(within(detail).getByTestId("ch-b-action-primary"));
     await waitFor(() =>
       expect(statusPosts.some((p) => p.id === "dp-shipped" && p.action === "received")).toBe(true),
     );
@@ -260,6 +308,7 @@ describe("clients door buys desk", () => {
   });
 
   it("layout at 360 and 1386 in light and dark", async () => {
+    const user = userEvent.setup();
     mockSearch = "?tab=buys";
     const { container } = render(
       <ClientsPageChromeProvider accessMode="business">
@@ -267,12 +316,14 @@ describe("clients door buys desk", () => {
       </ClientsPageChromeProvider>,
     );
     await screen.findByTestId("calc-buys-embed");
+    await user.click(screen.getByTestId("ch-b-deal-open-dp-invoiced"));
+    await screen.findByTestId("ch-b-detail");
     const markup = container.innerHTML;
     for (const theme of ["light", "dark"] as const) {
       for (const vp of VIEWPORTS) {
         const page = await browser.newPage({ viewport: { width: vp.width, height: 900 } });
         await page.setContent(shellHtml(markup, theme), { waitUntil: "domcontentloaded" });
-        await page.waitForSelector('[data-testid="calc-buys-embed"]');
+        await page.waitForSelector('[data-testid="ch-b-detail"]');
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         );

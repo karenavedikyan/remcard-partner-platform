@@ -1,4 +1,4 @@
-import { RemcardApiError, remcardFetch } from "@/lib/api-client";
+import { remcardFetch } from "@/lib/api-client";
 import {
   assertOrganizationDoorPurchaseSaveResponse,
   assertOrganizationDoorPurchaseStatusResponse,
@@ -52,19 +52,4 @@ export async function postOrganizationDoorPurchaseStatus(
   );
   assertOrganizationDoorPurchaseStatusResponse(res);
   return res;
-}
-
-export type DoorPurchasesProbe = "allowed" | "forbidden" | "missing" | "error";
-
-export async function probeOrganizationDoorPurchases(): Promise<DoorPurchasesProbe> {
-  try {
-    await fetchOrganizationDoorPurchases();
-    return "allowed";
-  } catch (e) {
-    if (e instanceof RemcardApiError) {
-      if (e.status === 403) return "forbidden";
-      if (e.status === 404) return "missing";
-    }
-    return "error";
-  }
 }
