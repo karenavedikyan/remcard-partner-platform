@@ -337,7 +337,7 @@ function offerPayload(s, who, doc) {
   const works = (sum.works || []).filter((w) => w.sum != null);
   const svc = works.length ? { rows: works.map((w) => [w.n, `${qs(w.qty)}${w.unit ? " " + w.unit : ""}`, Math.round(w.price || 0), Math.round(w.sum || 0)]), total: works.reduce((t, w) => t + (w.sum || 0), 0), exec: {}, none: 0 } : null;
   /* Задание монтажникам: работы, объём и оплата монтажникам из вида «Монтажникам». Цен для клиента и товаров в нём нет. */
-  if (doc === "task") return { doc: "task", by: "inst", generic: 1, goods: false, title: sum.title, meta: sum.meta || "", obj: whoObj(s.ctx?.client || sum.client || ""), to: who || "", toLogo: crewLogo(who), rows: [], svc: crewSvc(s, sum), disc: 0, order: "" };
+  if (doc === "task") return { doc: "task", by: "inst", generic: 1, goods: false, title: sum.title, meta: sum.meta || "", obj: whoObj(s.ctx?.client || sum.client || ""), to: who || "", toLogo: crewLogo(who), rows: [], svc: crewSvc(s, sum), rooms: sum.drawings || [], crewNote: sum.noteCrew || "", disc: 0, order: "" };
   /* Заявка продавцу: только позиции и количество, цен и работ в ней нет. */
   if (doc === "req") return { doc: "req", by: "inst", generic: 1, goods: rows.length > 0, title: sum.title, meta: sum.meta || "", obj: {}, to: who || "", toLogo: sellerLogo(who), rows: rows.map((r) => [r[0], r[1], null, r[3]]), svc: null, disc: 0, order: "" };
   return { doc: "kp", by: "inst", generic: 1, goods: rows.length > 0, title: sum.title, meta: [sum.meta, sum.days].filter(Boolean).join(" · "), obj: whoObj(who || s.ctx?.client || sum.client || ""), rows, svc, disc: 0, order: "" };
