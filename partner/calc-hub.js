@@ -166,6 +166,10 @@ function journalHtml(s, list = hubJournal(s)) {
   return `<div class="ch-filters">${kinds.map(([id, label]) => `<button type="button" class="ch-chip ${s.filter === id ? "is-on" : ""}" data-ch-action="filter:${id}" aria-pressed="${s.filter === id}">${label}</button>`).join("")}</div>
     ${rows.length ? `<section class="panel ch-list" data-testid="ch-journal">${rows.map((j) => { const [label, tone] = STATUS[j.status]; return `<button type="button" class="ch-row" data-ch-action="jopen:${j.id}" data-testid="ch-j-${j.id}"><span class="ch-row-main"><strong>${esc(j.title)}</strong><small>${[j.meta, j.who, j.date].filter(Boolean).map(esc).join(" · ")}</small></span><span class="ch-row-side"><b>${rub(j.total)}</b><span class="pill ${tone}">${label}</span></span></button>`; }).join("")}</section>` : `<section class="panel ch-empty"><p class="muted">Здесь появятся расчёты: черновики и всё, что вы отправили клиенту, коллеге или в работу.</p></section>`}`;
 }
+/* Расчёт открыт из «Заказов» или «Просчётов» раздела «Клиенты»: над вкладками кнопка возврата к этому списку. */
+function backHtml(s) {
+  return s.from && s.tab === "calc" ? `<button type="button" class="ch-back" data-ch-action="back-list" data-testid="ch-back">${ic("chevron-left")}<span>${s.from === "orders" ? "Все заказы" : "Все просчёты"}</span></button>` : "";
+}
 function tabsHtml(s) {
   return `<button type="button" class="or-tab ${s.tab === "calc" ? "is-on" : ""}" data-ch-action="tab:calc" data-testid="ch-tab-calc">Калькулятор</button><button type="button" class="or-tab ${s.tab === "journal" ? "is-on" : ""}" data-ch-action="tab:journal" data-testid="ch-tab-journal">Мои расчёты · ${hubJournal(s).length}</button>`;
 }
@@ -176,7 +180,7 @@ function set(name, html) { const el = part(name); if (el) el.innerHTML = html; }
 function paintAll() {
   const s = S(), r = root(); if (!r) return;
   r.setAttribute("data-ch-tab", s.tab);
-  set("tabs", tabsHtml(s)); set("ctx", ctxHtml(s));
+  set("back", backHtml(s)); set("tabs", tabsHtml(s)); set("ctx", ctxHtml(s));
   r.querySelector('[data-ch-pane="calc"]').hidden = s.tab !== "calc";
   const jp = r.querySelector('[data-ch-pane="journal"]'); jp.hidden = s.tab !== "journal"; jp.innerHTML = s.tab === "journal" ? journalHtml(s) : "";
   set("strip", stripHtml(s)); set("head", headHtml(s)); paintBody(); barPaint(s);
@@ -297,7 +301,7 @@ function fit(force) {
 }
 function toTop() { const r = root(); if (!r) return; const t = r.getBoundingClientRect().top; if (frame.fit ? Math.abs(t - FIT_GAP) > 1 : t < 0) r.scrollIntoView({ block: "start" }); }
 function setCur(id, keepView) {
-  const s = S(); s.cur = id; s.tab = "calc"; if (!keepView) s.view = "client";
+  const s = S(); s.cur = id; s.tab = "calc"; s.from = ""; if (!keepView) s.view = "client";
   if (id !== "index" && !s.recent.includes(id)) s.recent.push(id);
   paintAll(); loadFrame(); toTop();
 }
@@ -569,7 +573,7 @@ export function renderCalcHub() {
 /* Открыть раздел из другого места кабинета: calc — какой калькулятор, ctx — куда вернуть итог. */
 export function primeCalcHub(key, { calc = "", ctx = null, tab = "calc", view = "", door = "", demo = 0, ask = false, fresh = false } = {}) {
   const was = cfg; cfg = { ...(cfg || {}), key: () => key }; const s = S(); cfg = was;
-  s.tab = tab === "journal" ? "journal" : "calc"; s.ctx = ctx;
+  s.tab = tab === "journal" ? "journal" : "calc"; s.ctx = ctx; s.from = "";
   if (calc) { s.cur = calc; if (calc !== "index" && !s.recent.includes(calc)) s.recent.push(calc); }
   s.view = view && VIEWS.some((v) => v[0] === view) ? view : "client";
   /* fresh — расчёт с начала: незаконченный остаётся черновиком в «Моих расчётах». */
@@ -680,14 +684,14 @@ export function hydrateCalcHub(config) {
       if (embed && act === "sv-ship") { const b = s.buys.find((x) => x.id === arg); if (!b || b.status !== "paid") return null; b.status = "shipped"; cfg.closeDialog?.(); cfg.notify("Демо: продавец отметил отгрузку"); return cfg.refresh?.(); }
       if (embed && act === "b-open") { const b = s.buys.find((x) => x.id === arg); if (!b) return null; const j = s.journal.find((x) => x.id === b.jid);
         if (j?.state) { s.states[j.calcId] = j.state; s.drafts[j.calcId] = j.id; }
-        cfg.closeDialog?.(); s.ctx = null; s.cur = b.calcId; s.tab = "calc"; s.view = s.sums[b.calcId] ? "buy" : "client"; if (!s.recent.includes(b.calcId)) s.recent.push(b.calcId); return cfg.go(); }
+        cfg.closeDialog?.(); s.ctx = null; s.from = ""; s.cur = b.calcId; s.tab = "calc"; s.view = s.sums[b.calcId] ? "buy" : "client"; if (!s.recent.includes(b.calcId)) s.recent.push(b.calcId); return cfg.go(); }
       if (embed && ["q-order", "q-lost", "q-back", "o-done", "o-back"].includes(act)) { const j = s.journal.find((x) => x.id === arg); if (!j) return null;
         if (act === "q-order") { j.status = "order"; j.no = ++s.ordSeq; j.date = "сейчас"; return cfg.toQuotes?.("orders", `Заказ № ${j.no} создан${j.who ? `: ${j.who}` : ""}`); }
         j.status = act === "q-lost" ? "lost" : act === "q-back" ? (j.doc ? "client" : "quote") : act === "o-done" ? "done" : "order";
         cfg.notify(act === "q-lost" ? "Просчёт отмечен как отказ" : act === "q-back" ? "Просчёт возвращён в работу" : act === "o-done" ? `Заказ № ${j.no} выполнен` : `Заказ № ${j.no} снова в работе`);
         return cfg.refresh?.(); }
-      if (embed && act === "q-drafts") { s.ctx = null; s.tab = "journal"; s.filter = "draft"; return cfg.go(); }
-      if (embed && act === "jopen") { const j = s.journal.find((x) => x.id === arg); if (!j) return null; if (j.state) { s.states[j.calcId] = j.state; s.drafts[j.calcId] = j.id; } s.ctx = j.status === "incoming" ? { kind: "copy", from: j.who, prices: true } : null; s.cur = j.calcId; s.tab = "calc"; s.view = "client"; if (!s.recent.includes(j.calcId)) s.recent.push(j.calcId); return cfg.go(); }
+      if (embed && act === "q-drafts") { s.ctx = null; s.from = ""; s.tab = "journal"; s.filter = "draft"; return cfg.go(); }
+      if (embed && act === "jopen") { const j = s.journal.find((x) => x.id === arg); if (!j) return null; if (j.state) { s.states[j.calcId] = j.state; s.drafts[j.calcId] = j.id; } s.ctx = j.status === "incoming" ? { kind: "copy", from: j.who, prices: true } : null; s.from = el.closest('[data-testid="calc-orders-embed"]') ? "orders" : el.closest('[data-testid="calc-quotes-embed"]') ? "quotes" : ""; s.cur = j.calcId; s.tab = "calc"; s.view = "client"; if (!s.recent.includes(j.calcId)) s.recent.push(j.calcId); return cfg.go(); }
       switch (act) {
         case "tab": s.tab = arg; paintAll(); if (arg === "calc") viewport(); return toTop();
         case "reload-frame": framePages.delete(frame.app === "doors" ? "../door-calc/wizard.html" : "../client/index.html"); frame.el = null; frame.ready = false; return loadFrame();
@@ -696,6 +700,7 @@ export function hydrateCalcHub(config) {
         case "pin": s.pinned = s.pinned.includes(s.cur) ? s.pinned.filter((x) => x !== s.cur) : [s.cur, ...s.pinned].slice(0, 4); set("strip", stripHtml(s)); paint(); return cfg.notify(s.pinned.includes(s.cur) ? "Закреплено: раздел будет открываться с этого расчёта" : "Откреплено");
         case "filter": s.filter = arg; return paintAll();
         case "ctx-off": s.ctx = null; return paintAll();
+        case "back-list": { const to = s.from; s.from = ""; return cfg.toQuotes?.(to); }
         case "jopen": { const j = s.journal.find((x) => x.id === arg); if (!j) return null; if (j.state) { s.states[j.calcId] = j.state; s.drafts[j.calcId] = j.id; } s.ctx = j.status === "incoming" ? { kind: "copy", from: j.who, prices: true } : null; return setCur(j.calcId); }
         case "copy": { const m = money(s, sum), buy = arg === "buy", list = buy ? sum.lines : sum.works; copyText([sum.title, ...list.map((l) => `${l.n}: ${qty(l.qty)} ${l.unit || ""} × ${num(costOf(s, arg, l))} ₽`), `Итого: ${rub(buy ? m.buy : m.crew)}`].join("\n")); return cfg.notify(buy ? "Список закупки скопирован" : "Задание монтажникам скопировано"); }
         case "client": cfg.openDialog("Отправить клиенту", clientDialog(s)); return paint();
@@ -720,7 +725,7 @@ export function hydrateCalcHub(config) {
   const r = root(); if (!r || r.dataset.on) return;
   r.dataset.on = "1";
   const s = S(); if (!s.cur) s.cur = s.pinned[0] || cfg.defaults()[0] || "index";
-  r.innerHTML = `<div class="or-tabs ch-tabs" data-ch-part="tabs"></div><div data-ch-part="ctx"></div>
+  r.innerHTML = `<div data-ch-part="back"></div><div class="or-tabs ch-tabs" data-ch-part="tabs"></div><div data-ch-part="ctx"></div>
     <div data-ch-pane="calc"><div class="ch-strip" data-ch-part="strip" aria-label="Мои калькуляторы"></div><div class="ch-head" data-ch-part="head"></div>
       <div class="ch-stage"><div class="ch-frame" data-ch-part="frame"></div><div class="ch-master" data-ch-part="master" hidden></div><div class="ch-wiz" data-ch-part="wiz" hidden></div></div><div class="ch-bar" data-ch-part="bar"></div></div>
     <div class="ch-journal" data-ch-pane="journal" hidden></div>`;

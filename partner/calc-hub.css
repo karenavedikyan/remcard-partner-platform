@@ -66,6 +66,10 @@
 .ch-ctx{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);border-radius:12px;background:var(--tint);font-size:var(--text-sm)}
 .ch-ctx svg{width:18px;height:18px;color:var(--accent)}
 .ch-ctx span{flex:1;min-width:0}
+.ch-back{display:inline-flex;align-items:center;gap:var(--s2);min-height:40px;padding:0;margin:0 0 var(--s2);border:0;background:none;color:var(--muted);font-size:var(--text-sm);font-weight:700;cursor:pointer}
+.ch-back:hover{color:var(--ink)}
+.ch-back svg{width:18px;height:18px}
+.ch>[data-ch-part="back"]:empty{display:none}
 .ch-link{border:0;background:none;padding:0;min-height:40px;color:var(--accent);font-size:var(--text-sm);font-weight:700;cursor:pointer;white-space:nowrap}
 .ch-list{padding:var(--s1) var(--s5)}
 .ch-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);width:100%;padding:var(--s3) 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer}
@@ -217,6 +221,9 @@ main:has(>[data-ch-root]) > .page-header{display:none}
   .ch>[data-ch-pane="calc"]>*{grid-column:1/-1}
   .ch>[data-ch-pane="calc"]>.ch-strip{grid-column:2;grid-row:1;align-self:center;padding-bottom:0}
   .ch>[data-ch-part="ctx"]:empty{display:none}
+  .ch>[data-ch-part="back"]{grid-row:1}
+  .ch:has(>[data-ch-part="back"]:not(:empty))>.ch-tabs,.ch:has(>[data-ch-part="back"]:not(:empty))>[data-ch-pane="calc"]>.ch-strip{grid-row:2}
+  .ch-back{margin:0}
   .ch-bar{margin-top:0}
   .ch-head{min-height:44px}
 }
