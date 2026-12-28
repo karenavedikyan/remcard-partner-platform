@@ -25,6 +25,7 @@ import {
 import { DoorCalculatorWizard } from "./DoorCalculatorWizard";
 import * as copyToClipboardMod from "@/components/ui/copyToClipboard";
 import { DEFAULT_COPY_ERROR_MESSAGE } from "@/components/ui/useCopyToClipboard";
+import { measureDoorPurchaseCopyToastBottomPx } from "./useDoorPurchaseCopyToastBottom";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -66,6 +67,28 @@ function stubClipboardOk() {
   });
 }
 
+const TOAST_BAR_PANEL_RECT = { top: 712, height: 88 };
+
+function stubVisibleBarPanelBoundingRect(
+  rect: { top: number; height: number } = TOAST_BAR_PANEL_RECT,
+) {
+  const panel = document.querySelector<HTMLElement>("#bar > .bar");
+  if (!panel) {
+    throw new Error("visible bar panel #bar > .bar not found");
+  }
+  const full: DOMRect = {
+    top: rect.top,
+    left: 0,
+    right: 400,
+    bottom: rect.top + rect.height,
+    width: 400,
+    height: rect.height,
+    x: 0,
+    y: rect.top,
+    toJSON: () => ({}),
+  };
+  return vi.spyOn(panel, "getBoundingClientRect").mockReturnValue(full);
+}
 
 function installDoorPurchaseFetch() {
   const origFetch = global.fetch.bind(global);
@@ -238,14 +261,16 @@ describe("door calculator buy seed from seller", () => {
         accessoriesLoad={{ status: "ready" }}
       />,
     );
-    await waitFor(() =>
-      expect((within(bladeRow).getByTestId("door-purchase-unit") as HTMLInputElement).value).toBe(
-        "1000",
-      ),
-    );
-    expect((within(bladeRow).getByTestId("door-purchase-unit") as HTMLInputElement).value).not.toBe(
-      "6100",
-    );
+    await waitFor(() => {
+      const bladeRowAfter = screen.getByTestId("door-purchase-row-blade800");
+      expect(
+        (within(bladeRowAfter).getByTestId("door-purchase-unit") as HTMLInputElement).value,
+      ).toBe("1000");
+    });
+    const bladeRowAfter = screen.getByTestId("door-purchase-row-blade800");
+    expect(
+      (within(bladeRowAfter).getByTestId("door-purchase-unit") as HTMLInputElement).value,
+    ).not.toBe("6100");
   });
 
   it("closes seller dialog and shows toast after copy link succeeds", async () => {
@@ -273,11 +298,18 @@ describe("door calculator buy seed from seller", () => {
     await waitFor(() =>
       expect(within(dialog).getByTestId("door-purchase-copy-link")).not.toBeDisabled(),
     );
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 800 });
+    stubVisibleBarPanelBoundingRect();
     await user.click(within(dialog).getByTestId("door-purchase-copy-link"));
     await waitFor(() => expect(dialog).not.toBeVisible());
     const toast = screen.getByTestId("door-purchase-copy-say");
     expect(toast.textContent).toBe(DOOR_PURCHASE_COPY_TOAST_TEXT);
     expect(toast).toHaveClass("dw-purchase-copy-toast");
+    const expectedBottom = measureDoorPurchaseCopyToastBottomPx();
+    expect(expectedBottom).toBe(98);
+    await waitFor(() =>
+      expect((toast as HTMLElement).style.bottom).toBe(`${expectedBottom}px`),
+    );
     vi.unstubAllEnvs();
   });
 
