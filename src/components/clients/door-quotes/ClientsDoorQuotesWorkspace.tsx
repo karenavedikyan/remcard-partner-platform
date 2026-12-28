@@ -51,23 +51,6 @@ export function ClientsDoorQuotesWorkspace({
   const [canManageOrders, setCanManageOrders] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const loadMineDraftCount = useCallback(async () => {
-    if (!doorCalculatorVisible) {
-      setDraftCount(0);
-      return;
-    }
-    try {
-      const data = await fetchOrganizationDoorQuotesMine();
-      setDraftCount(doorMineJournalDraftCount(data.items));
-    } catch (caught) {
-      if (caught instanceof RemcardApiError && (caught.status === 403 || caught.status === 404)) {
-        setDraftCount(0);
-        return;
-      }
-      setDraftCount(0);
-    }
-  }, [doorCalculatorVisible]);
-
   const load = useCallback(async () => {
     setListState("loading");
     try {
@@ -75,21 +58,25 @@ export function ClientsDoorQuotesWorkspace({
       setItems(data.items);
       setCanManageOrders(data.canManageOrders);
       onCanManageOrders?.(data.canManageOrders);
-      await loadMineDraftCount();
+      let nextDraftCount = 0;
+      if (doorCalculatorVisible) {
+        try {
+          const mine = await fetchOrganizationDoorQuotesMine();
+          nextDraftCount = doorMineJournalDraftCount(mine.items);
+        } catch {
+          nextDraftCount = 0;
+        }
+      }
+      setDraftCount(nextDraftCount);
       setListState("ready");
     } catch {
       setListState("error");
     }
-  }, [loadMineDraftCount, onCanManageOrders]);
+  }, [doorCalculatorVisible, onCanManageOrders]);
 
   useEffect(() => {
     void load();
   }, [load, reloadToken]);
-
-  useEffect(() => {
-    if (listState !== "ready") return;
-    void loadMineDraftCount();
-  }, [doorCalculatorVisible, listState, loadMineDraftCount]);
 
   const allQuoteItems = useMemo(
     () => items.filter((j) => ["quote", "client", "lost"].includes(j.status)),

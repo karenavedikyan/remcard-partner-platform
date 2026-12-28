@@ -143,11 +143,22 @@ const QUOTES_CSS = moduleCssWithHashes(
   quotesCss as Record<string, string>,
 );
 
-const STYLES = [GLOBALS_CSS, MR_CSS, QUOTES_CSS].join("\n");
+const STYLE_MOD = quotesCss as Record<string, string>;
 
-function shellHtml(markup: string, theme: "light" | "dark") {
-  return `<!doctype html><html lang="ru" data-theme="${theme}"><head><meta charset="utf-8"><style>
-${STYLES}
+const STYLES_BASE = [GLOBALS_CSS, MR_CSS, QUOTES_CSS].join("\n");
+
+/** Разметка с теми же hashed-классами, что в QUOTES_CSS (innerHTML RTL может включать лишние классы). */
+function emptyQuotesLayoutMarkup(): string {
+  const embed = STYLE_MOD.embed ?? "";
+  const drafts = STYLE_MOD.drafts ?? "";
+  const empty = STYLE_MOD.emptyPanel ?? "";
+  const btn = STYLE_MOD.newCalc ?? "";
+  return `<div class="${embed}" data-testid="calc-quotes-embed"><button type="button" class="${drafts}" data-testid="ch-q-drafts"><span>Незаконченные расчёты: 1</span></button><section class="${empty}" data-testid="ch-q-empty"><p>Здесь будут расчёты для клиентов.</p><button type="button" class="${btn}" data-testid="ch-q-new">Новый расчёт</button></section></div>`;
+}
+
+function shellHtml(markup: string, theme: "light" | "dark", viewportWidth: number) {
+  return `<!doctype html><html lang="ru" data-theme="${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=${viewportWidth}, initial-scale=1" /><style>
+${STYLES_BASE}
 html,body{margin:0;min-height:100%;background:var(--bg);padding:16px;box-sizing:border-box}
 *,*::before,*::after{box-sizing:border-box}
 </style></head><body>${markup}</body></html>`;
@@ -181,17 +192,18 @@ describe("clients door quotes new calc and drafts (НР-1)", () => {
   });
 
   it("empty quotes with draft: chrome, journal deep link, new calc, layout", async () => {
+    expect(STYLE_MOD.emptyPanel).toBeTruthy();
+    expect(STYLE_MOD.newCalc).toBeTruthy();
     const user = userEvent.setup();
-    const { container } = render(
-      quotesShell(createElement(ClientsDoorQuotesWorkspace, { reloadToken: 0 })),
-    );
+    render(quotesShell(createElement(ClientsDoorQuotesWorkspace, { reloadToken: 0 })));
 
     expect(await screen.findByTestId("ch-q-empty")).toBeInTheDocument();
     expect(screen.getByText(/Здесь будут расчёты для клиентов/)).toBeInTheDocument();
     expect(screen.getByTestId("ch-q-new")).toBeInTheDocument();
     expect(screen.getByTestId("ch-q-drafts")).toHaveTextContent("Незаконченные расчёты: 1");
+    expect(fetchDoorQuotesMineMock).toHaveBeenCalledTimes(1);
 
-    const layoutMarkup = container.innerHTML;
+    const layoutMarkup = emptyQuotesLayoutMarkup();
 
     await user.click(screen.getByTestId("ch-q-drafts"));
     expect(pushMock).toHaveBeenCalledWith("/doors-calculator?tab=journal&filter=draft");
@@ -212,19 +224,39 @@ describe("clients door quotes new calc and drafts (НР-1)", () => {
     render(<DoorCalculatorLkWizard />);
     expect(await screen.findByRole("heading", { name: /Сколько проёмов/i })).toBeInTheDocument();
 
+    fetchDoorQuotesMineMock.mockClear();
     mineItems = [];
     render(quotesShell(createElement(ClientsDoorQuotesWorkspace, { reloadToken: 1 })));
     await screen.findByTestId("ch-q-empty");
     expect(screen.queryByTestId("ch-q-drafts")).toBeNull();
     expect(screen.getByTestId("ch-q-new")).toBeInTheDocument();
+    expect(fetchDoorQuotesMineMock).toHaveBeenCalledTimes(1);
 
     for (const theme of THEMES) {
       for (const vp of VIEWPORTS) {
         const page = await browser.newPage({ viewport: { width: vp.width, height: 900 } });
-        await page.setContent(shellHtml(layoutMarkup, theme), { waitUntil: "domcontentloaded" });
+        await page.setContent(shellHtml(layoutMarkup, theme, vp.width), {
+          waitUntil: "domcontentloaded",
+        });
         await page.waitForSelector('[data-testid="ch-q-empty"]', { timeout: 10_000 });
         await page.waitForSelector('[data-testid="ch-q-new"]', { timeout: 10_000 });
         await page.waitForSelector('[data-testid="ch-q-drafts"]', { timeout: 10_000 });
+        const newBtn = page.locator('[data-testid="ch-q-empty"] [data-testid="ch-q-new"]');
+        const panel = page.locator('[data-testid="ch-q-empty"]');
+        const btnWidth = await newBtn.evaluate((el) => el.getBoundingClientRect().width);
+        const panelContentWidth = await panel.evaluate((el) => {
+          const s = getComputedStyle(el);
+          return (
+            el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight)
+          );
+        });
+        if (vp.width >= 1386) {
+          expect(btnWidth, `${vp.label} ${theme} new width`).toBeLessThan(300);
+        } else if (vp.width <= 390) {
+          expect(btnWidth, `${vp.label} ${theme} new width`).toBeGreaterThan(
+            panelContentWidth * 0.95,
+          );
+        }
         const drafts = page.locator('[data-testid="ch-q-drafts"]');
         const box = await drafts.evaluate((el) => {
           const s = getComputedStyle(el);
@@ -232,11 +264,13 @@ describe("clients door quotes new calc and drafts (НР-1)", () => {
             height: el.getBoundingClientRect().height,
             borderWidth: s.borderTopWidth,
             radius: s.borderRadius,
+            fontWeight: s.fontWeight,
           };
         });
         expect(box.height, `${vp.label} ${theme}`).toBeGreaterThanOrEqual(48);
         expect(box.borderWidth, `${vp.label} ${theme}`).toBe("1px");
         expect(box.radius, `${vp.label} ${theme}`).toBe("12px");
+        expect(box.fontWeight, `${vp.label} ${theme}`).toBe("700");
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         );

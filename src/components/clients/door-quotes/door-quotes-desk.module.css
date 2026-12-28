@@ -6,8 +6,8 @@
 
 .qhead {
   display: flex;
-  align-items: flex-start;
-  gap: var(--s2, 8px);
+  align-items: center;
+  gap: var(--s3, 12px);
   min-width: 0;
 }
 
@@ -46,14 +46,16 @@
   background: var(--surface);
   font: inherit;
   font-size: var(--text-sm, 0.875rem);
-  font-weight: 600;
+  font-weight: 700;
   color: var(--ink);
   cursor: pointer;
   text-align: left;
 }
 
-.drafts:hover {
-  background: var(--offset);
+.drafts:hover,
+.drafts:focus-visible {
+  border-color: var(--accent);
+  outline: none;
 }
 
 .drafts span {
@@ -61,24 +63,43 @@
   min-width: 0;
 }
 
+.draftsIcon,
 .draftsChevron {
   flex-shrink: 0;
+  color: var(--muted);
+}
+
+.draftsChevron {
   margin-left: auto;
 }
 
 .emptyPanel .newCalc {
   margin-top: var(--s4, 16px);
-  width: 100%;
+}
+
+@media (min-width: 641px) {
+  .emptyPanel .newCalc {
+    align-self: flex-start;
+    width: auto;
+  }
 }
 
 @media (max-width: 640px) {
   .qhead {
     flex-direction: column;
+    align-items: stretch;
   }
 
   .qhead .newCalc {
     order: -1;
     width: 100%;
+  }
+
+  .emptyPanel .newCalc {
+    display: flex;
+    align-self: stretch;
+    width: 100%;
+    max-width: 100%;
   }
 }
 
@@ -223,6 +244,9 @@
 }
 
 .emptyPanel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg, 12px);

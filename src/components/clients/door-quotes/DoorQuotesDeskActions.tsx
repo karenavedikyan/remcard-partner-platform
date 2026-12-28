@@ -47,7 +47,7 @@ export function DoorQuotesDraftsRow({ count }: DraftsRowProps) {
       data-testid="ch-q-drafts"
       onClick={() => router.push(DOOR_CALCULATOR_DRAFTS_JOURNAL_HREF)}
     >
-      <RtIconByName name="file-pen-line" />
+      <RtIconByName name="file-pen-line" className={styles.draftsIcon} />
       <span>
         Незаконченные расчёты: {count}
       </span>
