@@ -820,8 +820,8 @@ function daysAgo(text) {
   return Math.max(0, Math.round((now - d) / 864e5));
 }
 export const productCatalogRequestBriefs = (key) => ws(key).orders.map((o) => (isMr(o)
-  ? { id: o.id, num: o.num, origin: "master", client: o.from, contact: o.phone || "", status: o.status, reason: o.reason || "", days: daysAgo(o.date), interest: `Заявка на материалы ${o.num} · позиций: ${o.rows.length}`, sum: o.sum || 0 }
-  : { id: o.id, num: `№ ${o.id}`, origin: "site", client: o.client, contact: o.via ? `Написал через ${o.via}` : "", status: o.status, reason: o.reason || "", days: daysAgo(o.date), interest: `Заявка с сайта № ${o.id} · товаров: ${o.items.length}`, sum: o.sum || 0 }));
+  ? { id: o.id, num: o.num, origin: "master", client: o.from, contact: o.phone || "", status: o.status, reason: o.reason || "", days: daysAgo(o.date), interest: `Заявка ${o.num} · позиций: ${o.rows.length}`, sum: o.sum || 0 }
+  : { id: o.id, num: `№ ${o.id}`, origin: "site", client: o.client, contact: o.via ? `Написал через ${o.via}` : "", status: o.status, reason: o.reason || "", days: daysAgo(o.date), interest: `Заявка № ${o.id} · товаров: ${o.items.length}`, sum: o.sum || 0 }));
 export function productCatalogOpenRequest(key, id) { const s = ws(key), o = s.orders.find((x) => x.id === id); if (!o) return; s.order = id; s.draft = ""; o.fresh = false; o.unread = 0; }
 export function renderCatalogRequests(config) {
   const icon = config.icon;
