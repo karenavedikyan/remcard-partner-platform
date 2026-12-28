@@ -68,6 +68,11 @@ import {
 } from '@/lib/organization-door-purchases/buy-seed';
 import { DoorPurchaseResultCard } from './DoorPurchaseResultCard';
 import { DoorPurchaseSellerDialog } from './DoorPurchaseSellerDialog';
+import {
+  DOOR_PURCHASE_COPY_TOAST_MS,
+  DOOR_PURCHASE_COPY_TOAST_TEXT,
+} from './door-purchase-copy-toast';
+import { useDoorPurchaseCopyToastBottom } from './useDoorPurchaseCopyToastBottom';
 import { DOOR_QUOTE_TITLE } from '@/lib/organization-door-quotes/copy';
 import { DoorOrganizationRates } from './DoorOrganizationRates';
 import type { DoorRateItem } from '@/lib/doorCalculator/partner-door-rates';
@@ -158,8 +163,11 @@ export function DoorCalculatorWizard({
   );
   const [purchaseDraft, setPurchaseDraft] = useState<Record<string, string>>({});
   const [purchaseSellerOpen, setPurchaseSellerOpen] = useState(false);
+  const [purchaseCopySay, setPurchaseCopySay] = useState<string | null>(null);
+  const purchaseCopyToastBottom = useDoorPurchaseCopyToastBottom(Boolean(purchaseCopySay));
   const buySeedAppliedRef = useRef(false);
   const buyViewActive = canShowPurchaseView && resultView === 'buy';
+  const purchaseCatalogModelId = !w.manual.on ? w.modelId : null;
   const purchaseLines = useMemo(
     () =>
       buildDoorPurchaseLines(
@@ -168,8 +176,16 @@ export function DoorCalculatorWizard({
         w.accessories,
         w.accessoryPicks,
         purchaseDraft,
+        purchaseCatalogModelId,
       ),
-    [w.displayRows, w.curModel, w.accessories, w.accessoryPicks, purchaseDraft],
+    [
+      w.displayRows,
+      w.curModel,
+      w.accessories,
+      w.accessoryPicks,
+      purchaseDraft,
+      purchaseCatalogModelId,
+    ],
   );
   const purchaseTotals = useMemo(() => doorPurchaseTotals(purchaseLines), [purchaseLines]);
   const purchaseQuoteReady = Boolean(doorQuotes.quoteId) && doorQuotes.quoteStatus !== null;
@@ -179,6 +195,12 @@ export function DoorCalculatorWizard({
       setResultView('buy');
     }
   }, [initialResultView, canShowPurchaseView]);
+
+  useEffect(() => {
+    if (!purchaseCopySay) return;
+    const id = window.setTimeout(() => setPurchaseCopySay(null), DOOR_PURCHASE_COPY_TOAST_MS);
+    return () => window.clearTimeout(id);
+  }, [purchaseCopySay]);
 
   useEffect(() => {
     if (buySeedAppliedRef.current || !buyViewActive || w.step !== 4) return;
@@ -1183,6 +1205,7 @@ export function DoorCalculatorWizard({
             <DoorPurchaseResultCard
               rows={w.displayRows}
               model={w.curModel}
+              catalogModelId={purchaseCatalogModelId}
               accessories={w.accessories}
               picks={w.accessoryPicks}
               draftByKey={purchaseDraft}
@@ -1725,6 +1748,20 @@ export function DoorCalculatorWizard({
         </div>
       </div>
       <div id="bar">{showJournal ? null : bar}</div>
+      {purchaseCopySay ? (
+        <p
+          className="dw-purchase-copy-toast"
+          role="status"
+          data-testid="door-purchase-copy-say"
+          style={
+            purchaseCopyToastBottom != null
+              ? ({ bottom: purchaseCopyToastBottom } satisfies CSSProperties)
+              : undefined
+          }
+        >
+          {purchaseCopySay}
+        </p>
+      ) : null}
       <DoorQuoteSaveDialog
         open={doorQuotes.dialogOpen}
         total={w.grandTotal}
@@ -1743,6 +1780,10 @@ export function DoorCalculatorWizard({
           purchaseLines={purchaseLines}
           offerInput={sellerOfferBase}
           onClose={() => setPurchaseSellerOpen(false)}
+          onCopyLinkSuccess={() => {
+            setPurchaseSellerOpen(false);
+            setPurchaseCopySay(DOOR_PURCHASE_COPY_TOAST_TEXT);
+          }}
         />
       ) : null}
     </div>

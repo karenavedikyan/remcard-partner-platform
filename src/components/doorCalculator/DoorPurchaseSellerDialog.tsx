@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { IcInfo, IcLock } from "@/components/doorCalculator/DoorWizardIcons";
+import { IcCopy, IcInfo, IcLock } from "@/components/doorCalculator/DoorWizardIcons";
+import { DEFAULT_COPY_ERROR_MESSAGE } from "@/components/ui/useCopyToClipboard";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { doorSellerRequestOfferHref } from "@/lib/doorCalculator/door-seller-request-offer";
 import type { DoorPurchaseLine } from "@/lib/doorCalculator/door-purchase";
@@ -28,6 +29,7 @@ type Props = {
     "seller" | "hideMe" | "purchaseLines" | "quoteId" | "showCustomerInDoc" | "showPartnerInDoc"
   >;
   onClose: () => void;
+  onCopyLinkSuccess?: () => void;
 };
 
 export function DoorPurchaseSellerDialog({
@@ -39,6 +41,7 @@ export function DoorPurchaseSellerDialog({
   purchaseLines,
   offerInput,
   onClose,
+  onCopyLinkSuccess,
 }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [seller, setSeller] = useState("");
@@ -189,11 +192,18 @@ export function DoorPurchaseSellerDialog({
             label="Скопировать ссылку"
             copiedLabel="Скопировано"
             variant="primary"
+            className="btn btn--primary"
             value={linkUrl}
             resolveValue={async () => {
               const url = await ensureSent();
               if (!url) throw new Error("Не удалось создать ссылку на заявку");
               return url;
+            }}
+            idleIcon={<IcCopy className="i" aria-hidden />}
+            hideStatus
+            onCopied={() => onCopyLinkSuccess?.()}
+            onCopyFailed={() => {
+              setError(DEFAULT_COPY_ERROR_MESSAGE);
             }}
             disabled={busy || !quoteReady || !quoteId}
             data-testid="door-purchase-copy-link"

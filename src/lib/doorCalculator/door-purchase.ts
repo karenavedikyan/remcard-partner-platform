@@ -29,9 +29,13 @@ export function doorPurchaseDraftKey(
   row: CalcRow,
   picks: DoorAccessoryPicks,
   model: DoorCatalogModel | null,
+  catalogModelId?: string | null,
 ): string {
   if (row.pk === 'blade') {
-    return `blade:${model?.id ?? 'manual'}`;
+    if (model?.id) return `blade:${model.id}`;
+    const pendingId = catalogModelId?.trim();
+    if (pendingId) return `blade:${pendingId}`;
+    return 'blade:manual';
   }
   const pk = row.pk as Exclude<PriceKey, 'blade'>;
   const pick = picks[pk] ?? '';
@@ -74,9 +78,10 @@ export function buildDoorPurchaseLines(
   accessories: DoorAccessoryCatalogItem[],
   picks: DoorAccessoryPicks,
   draftByKey: Record<string, string>,
+  catalogModelId?: string | null,
 ): DoorPurchaseLine[] {
   return rows.map((row) => {
-    const draftKey = doorPurchaseDraftKey(row, picks, model);
+    const draftKey = doorPurchaseDraftKey(row, picks, model, catalogModelId);
     const catalogUnit = catalogPurchaseUnitForCalcRow(row, model, accessories, picks);
     const hasDraft = Object.prototype.hasOwnProperty.call(draftByKey, draftKey);
     const draftUnit = hasDraft ? String(draftByKey[draftKey] ?? '') : '';
