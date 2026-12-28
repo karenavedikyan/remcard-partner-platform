@@ -157,7 +157,9 @@ function barHtml(s) {
   return `<div class="ch-bar-sum"><small>Итого для клиента</small><strong data-testid="ch-total">${rub(sum.total)}</strong><span>${[sum.mat ? `материалы ${num(sum.mat)}` : "", sum.work ? `работы ${num(sum.work)}` : "", sum.days || ""].filter(Boolean).join(" · ")}</span></div>
     <div class="ch-bar-acts${quote && third ? " ch-bar-acts--4" : ""}"><button type="button" class="btn ${back ? "" : "primary"}" data-ch-action="client" data-testid="ch-client" ${off}>${ic("send")}<span>Клиенту</span></button><button type="button" class="btn" data-ch-action="peer" data-testid="ch-peer" ${off}>${ic("users")}<span>Коллеге</span></button>${quote}${third}</div>`;
 }
-function journalHtml(s, list = s.journal) {
+/* Набор данных «Новый партнёр · пусто»: демонстрационных расчётов нет и в самом разделе, остаются только свои. */
+const hubJournal = (s) => (cfg.empty?.() ? s.journal.filter((j) => !SEED_JOURNAL.has(j.id)) : s.journal);
+function journalHtml(s, list = hubJournal(s)) {
   const kinds = [["all", "Все"], ["draft", "Черновики"], cfg.quotes?.() ? ["quote", "Просчёты"] : null, ["client", "Клиенту"], ["peer", "Коллеге"], ["project", "В работе"], ["incoming", "От коллег"]].filter(Boolean);
   const match = (j) => s.filter === "all" || j.status === s.filter || (s.filter === "project" && O_ALL.includes(j.status)) || (s.filter === "quote" && j.status === "lost");
   const rows = list.filter(match);
@@ -165,7 +167,7 @@ function journalHtml(s, list = s.journal) {
     ${rows.length ? `<section class="panel ch-list" data-testid="ch-journal">${rows.map((j) => { const [label, tone] = STATUS[j.status]; return `<button type="button" class="ch-row" data-ch-action="jopen:${j.id}" data-testid="ch-j-${j.id}"><span class="ch-row-main"><strong>${esc(j.title)}</strong><small>${[j.meta, j.who, j.date].filter(Boolean).map(esc).join(" · ")}</small></span><span class="ch-row-side"><b>${rub(j.total)}</b><span class="pill ${tone}">${label}</span></span></button>`; }).join("")}</section>` : `<section class="panel ch-empty"><p class="muted">Здесь появятся расчёты: черновики и всё, что вы отправили клиенту, коллеге или в работу.</p></section>`}`;
 }
 function tabsHtml(s) {
-  return `<button type="button" class="or-tab ${s.tab === "calc" ? "is-on" : ""}" data-ch-action="tab:calc" data-testid="ch-tab-calc">Калькулятор</button><button type="button" class="or-tab ${s.tab === "journal" ? "is-on" : ""}" data-ch-action="tab:journal" data-testid="ch-tab-journal">Мои расчёты · ${s.journal.length}</button>`;
+  return `<button type="button" class="or-tab ${s.tab === "calc" ? "is-on" : ""}" data-ch-action="tab:calc" data-testid="ch-tab-calc">Калькулятор</button><button type="button" class="or-tab ${s.tab === "journal" ? "is-on" : ""}" data-ch-action="tab:journal" data-testid="ch-tab-journal">Мои расчёты · ${hubJournal(s).length}</button>`;
 }
 
 /* ---------- отрисовка частями: рамка с калькулятором не перезагружается ---------- */

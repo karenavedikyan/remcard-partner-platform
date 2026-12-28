@@ -63,7 +63,7 @@ import { renderCareSection, careHomeTeaser, hydrateCareServices } from "./care-s
 import { renderProcurementSection, procurementHomeTeaser, hydrateProcurement } from "./procurement.js?v=proc5";
 import { renderProductCatalog, hydrateProductCatalog, productCatalogNewOrders, productCatalogPositions, productCatalogRequestOpen, productCatalogCloseRequest, productCatalogTakeRequests, renderCatalogRequests, primeProductCatalogPick } from "./product-catalog.js?v=own2";
 import { renderRoutes, hydrateRoutes, routesHomeToday, routesHome, routesHomeHello, routesHomeDay, routesClientBlock, primeRoutesView, renderDoorRates, setRoutesOwnOnly, routesHubTargets, routesHubStage, routesHubAdd, routesHubStageInfo, routesHubWizard, routesHubWizardNew, routesHubWizardOpen, routesBrandReturn, routesBrandReturnClear, setRoutesStaffRights } from "./routes.js?v=rt79";
-import { renderCalcHub, hydrateCalcHub, primeCalcHub, renderCalcQuotes, renderCalcOrders, renderCalcBuys, calcDealsCount, calcBuysCount, calcHubPicks, calcHubDoorPick } from "./calc-hub.js?v=ch37";
+import { renderCalcHub, hydrateCalcHub, primeCalcHub, renderCalcQuotes, renderCalcOrders, renderCalcBuys, calcDealsCount, calcBuysCount, calcHubPicks, calcHubDoorPick } from "./calc-hub.js?v=ch38";
 import { LEAD_NAV_MAIN, LEAD_NAV_MORE, plural as ldPlural, deskTab, setDeskTab, leadHomeHtml, leadClientsHtml, hydrateLeadDesk, calcPickerHtml } from "./lead-desk.js?v=ld6";
 const routesRoleOn = () => ["specialist", "company"].includes(i.role);
 /* Сотрудник специалиста или ремонтной компании видит в «Проектах» то, что ему поручил ведущий (стр. 229). Своих проектов не создаёт. */
@@ -4658,7 +4658,7 @@ function calcHubPlace(how, sum) {
 const calcHubConfig = () => ({
   key: () => careConfig().key, icon: D, icons: () => be({ icons: ve }), notify: (m) => U(m, "success"), openDialog: E, closeDialog: _,
   go: () => { i.page = "calc"; i.screen = "cabinet"; i.notice = ""; T(); window.scrollTo(0, 0); },
-  refresh: () => R(),
+  refresh: () => R(), empty: () => emptyStateActive("calc") || emptyStateActive("clients"),
   me: () => ke(), defaults: calcHubDefaults,
   target: () => (k() ? null : cabOverlay() ? (cabHasCalc(cabOverlay()) ? "order" : null) : doorMaster() ? "order" : routesRoleOn() ? "project" : null),
   projects: () => (routesRoleOn() && !k() && !cabOverlay() ? routesHubTargets(careConfig().key, emptyStateActive("routes")) : []),
