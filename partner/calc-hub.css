@@ -226,3 +226,9 @@ main:has(>[data-ch-root]) > .page-header{display:none}
   body:has(.ch.is-fit)>.proto-page-flow .proto-page-badge{max-width:100%}
   body:has(.ch.is-fit) .sidebar{padding-bottom:56px}
 }
+
+/* «Просчёты»: строка «Незаконченные расчёты: N» ведёт в «Мои расчёты» → «Черновики». */
+.ch-drafts{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:48px;padding:var(--s2) var(--s4);border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-size:var(--text-sm);font-weight:700;text-align:left;cursor:pointer}
+.ch-drafts:hover,.ch-drafts:focus-visible{border-color:var(--accent);outline:0}
+.ch-drafts span{flex:1;min-width:0}
+.ch-drafts svg{width:18px;height:18px;flex-shrink:0;color:var(--muted)}

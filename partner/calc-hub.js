@@ -70,6 +70,8 @@ function S() {
     mem.set(key, { tab: "calc", cur: "", view: "client", pinned: [], recent: [], states: {}, sums: {}, names: {}, costs: {}, drafts: {}, reqs: {}, ctx: null, filter: "all", seq: 4, qFilter: "open", ordSeq: 47,
       buys: leadKey(key) ? SEED_BUYS() : [], buySeq: 4, bFilter: "all", bSeller: "",
       journal: [
+        /* Незаконченный расчёт: в «Просчёты» не попадает, там на него ведёт строка «Незаконченные расчёты». */
+        ...(leadKey(key) ? [{ id: "jd1", calcId: "doors", title: "Двери и проёмы", meta: "2 проёма", total: 41300, status: "draft", who: "", date: "сегодня, 09:15", doc: "" }] : []),
         ...(leadKey(key) ? SEED_DEALS().slice(0, 1) : []),
         { id: "j3", calcId: "ceiling", title: "Натяжные потолки", meta: "15,1 м² · 1 комната", total: 21028, status: "client", who: "Анна Смирнова", date: "сегодня, 10:40", doc: "ссылка" },
         { id: "j2", calcId: "doors", title: "Двери и проёмы", meta: "4 проёма", total: 96400, status: "project", who: "Квартира 64 м² · ЖК «Аврора»", date: "вчера", doc: "" },
@@ -501,7 +503,7 @@ function place(s) {
 /* ---------- журнал вне раздела ---------- */
 /* Раздел «Клиенты» → «Заказы» в общем кабинете магазина (lead-desk.js): та же лента «Мои расчёты» с теми же действиями.
    Расчёт открывается в калькуляторе, оттуда уходит клиенту (КП) или коллеге. Примеры журнала в пустом кабинете не показываются. */
-const SEED_JOURNAL = new Set(["j1", "j2", "j3", "jq2", "jo2", "jo1"]);
+const SEED_JOURNAL = new Set(["j1", "j2", "j3", "jq2", "jo2", "jo1", "jd1"]);
 const stateOf = (key) => { const was = cfg; cfg = { ...(cfg || {}), key: () => key }; const s = S(); cfg = was; return s; };
 const journalOf = (key, empty) => stateOf(key).journal.filter((j) => !(empty && SEED_JOURNAL.has(j.id)));
 export const calcJournalCount = (key, empty) => journalOf(key, empty).length;
@@ -521,10 +523,13 @@ export const calcDealsCount = (key, empty) => ({ quotes: dealsOf(key, empty, Q_O
 /* newBtn — кнопка «Новый расчёт» (calcPickerHtml из lead-desk.js): стоит над списком и на пустом экране, открывает калькулятор с начала. */
 export function renderCalcQuotes(key, { empty = false, manage = true, newBtn = "" } = {}) {
   const s = stateOf(key), all = dealsOf(key, empty, Q_ALL), f = s.qFilter === "lost" || s.qFilter === "all" ? s.qFilter : "open";
-  if (!all.length) return `<div class="ch ch--embed" data-ch-embed data-testid="calc-quotes-embed"><section class="panel ch-empty" data-testid="ch-q-empty"><p class="muted">Здесь будут расчёты для клиентов, которые ещё думают. Посчитайте в калькуляторе и нажмите «В просчёты». Когда клиент согласится, просчёт станет заказом одной кнопкой.</p>${newBtn}</section></div>`;
+  /* Черновики в «Просчёты» не попадают: над списком строка с их числом, она открывает «Мои расчёты» → «Черновики». */
+  const drafts = journalOf(key, empty).filter((j) => j.status === "draft").length;
+  const draftsRow = drafts ? `<button type="button" class="ch-drafts" data-ch-action="q-drafts" data-testid="ch-q-drafts">${ic("file-pen-line")}<span>Незаконченные расчёты: ${drafts}</span>${ic("chevron-right")}</button>` : "";
+  if (!all.length) return `<div class="ch ch--embed" data-ch-embed data-testid="calc-quotes-embed">${draftsRow}<section class="panel ch-empty" data-testid="ch-q-empty"><p class="muted">Здесь будут расчёты для клиентов, которые ещё думают. Посчитайте в калькуляторе и нажмите «В просчёты». Когда клиент согласится, просчёт станет заказом одной кнопкой.</p>${newBtn}</section></div>`;
   const inF = (j, id) => (id === "open" ? Q_OPEN.includes(j.status) : id === "lost" ? j.status === "lost" : true), rows = all.filter((j) => inF(j, f));
   const chip = (id, label) => `<button type="button" class="ch-chip ${f === id ? "is-on" : ""}" data-ch-action="qfilter:${id}" data-testid="ch-q-filter-${id}" aria-pressed="${f === id}">${label} · ${all.filter((j) => inF(j, id)).length}</button>`;
-  return `<div class="ch ch--embed" data-ch-embed data-testid="calc-quotes-embed"><div class="ch-qhead"><div class="ch-filters">${chip("open", "Открытые")}${chip("lost", "Отказ")}${chip("all", "Все")}</div>${newBtn}</div>
+  return `<div class="ch ch--embed" data-ch-embed data-testid="calc-quotes-embed"><div class="ch-qhead"><div class="ch-filters">${chip("open", "Открытые")}${chip("lost", "Отказ")}${chip("all", "Все")}</div>${newBtn}</div>${draftsRow}
     ${rows.length ? `<section class="panel ch-list ch-deals" data-testid="ch-quotes">${rows.map((j) => dealRow(j, j.status === "lost" ? dealBtn("q-back", j.id, "Вернуть") : `${manage ? dealBtn("q-order", j.id, "В заказ", "primary") : ""}${dealBtn("q-lost", j.id, "Отказ")}`)).join("")}</section>` : `<section class="panel ch-empty"><p class="muted">Здесь пусто.</p></section>`}</div>`;
 }
 export function renderCalcOrders(key, { empty = false, manage = true } = {}) {
@@ -679,6 +684,7 @@ export function hydrateCalcHub(config) {
         j.status = act === "q-lost" ? "lost" : act === "q-back" ? (j.doc ? "client" : "quote") : act === "o-done" ? "done" : "order";
         cfg.notify(act === "q-lost" ? "Просчёт отмечен как отказ" : act === "q-back" ? "Просчёт возвращён в работу" : act === "o-done" ? `Заказ № ${j.no} выполнен` : `Заказ № ${j.no} снова в работе`);
         return cfg.refresh?.(); }
+      if (embed && act === "q-drafts") { s.ctx = null; s.tab = "journal"; s.filter = "draft"; return cfg.go(); }
       if (embed && act === "jopen") { const j = s.journal.find((x) => x.id === arg); if (!j) return null; if (j.state) { s.states[j.calcId] = j.state; s.drafts[j.calcId] = j.id; } s.ctx = j.status === "incoming" ? { kind: "copy", from: j.who, prices: true } : null; s.cur = j.calcId; s.tab = "calc"; s.view = "client"; if (!s.recent.includes(j.calcId)) s.recent.push(j.calcId); return cfg.go(); }
       switch (act) {
         case "tab": s.tab = arg; paintAll(); if (arg === "calc") viewport(); return toTop();
