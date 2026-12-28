@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import type { OwnerClientsAccessMode } from "@/components/clients/OwnerClientsModeContext";
 import { ReceivingAppealsWorkspace } from "@/components/clients/receiving/ReceivingAppealsWorkspace";
 import { ObserverPartnersWorkspace } from "@/components/clients/observer/ObserverPartnersWorkspace";
@@ -66,7 +66,6 @@ export function StoreClientsDeskWorkspace({
   initialSiteLeadId = null,
   includeDoorPurchases = true,
 }: Props) {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const chrome = useClientsPageChrome();
   const initialDesk = parseStoreClientsDeskTab(
@@ -121,9 +120,10 @@ export function StoreClientsDeskWorkspace({
         params.set("desk", next);
       }
       const qs = params.toString();
-      router.replace(qs ? `/clients?${qs}` : "/clients", { scroll: false });
+      const path = qs ? `/clients?${qs}` : "/clients";
+      window.history.replaceState(window.history.state, "", path);
     },
-    [chrome, router, searchParams],
+    [chrome, searchParams],
   );
 
   const bumpDoorQuotes = useCallback(() => {

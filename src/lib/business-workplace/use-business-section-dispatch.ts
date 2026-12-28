@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RemcardApiError, remcardFetch } from "@/lib/api-client";
 import { fetchAgentR03Status } from "@/lib/agent-r03/api";
 import { fetchSpecialistR06Status } from "@/lib/specialist-r06/api";
@@ -27,11 +27,14 @@ export function useBusinessSectionDispatch(input: {
   const [error, setError] = useState("");
   const [decision, setDecision] = useState<BusinessSectionDispatchDecision | null>(null);
   const [resolvedProContext, setResolvedProContext] = useState<ProContextSnapshot | null>(null);
+  const hasResolvedOnceRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      setLoading(true);
+      if (!hasResolvedOnceRef.current) {
+        setLoading(true);
+      }
       setError("");
       try {
         const [r03, r06, mePayload, proCtxFallback, employeeIssuer] = await Promise.all([
@@ -76,7 +79,10 @@ export function useBusinessSectionDispatch(input: {
           );
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          hasResolvedOnceRef.current = true;
+          setLoading(false);
+        }
       }
     })();
     return () => {
