@@ -185,4 +185,22 @@ describe("door purchase public page Z-6", () => {
       "Отгрузка отмечена. Ждём, когда покупатель получит товар.",
     );
   });
+
+  it("readonly answer shows term line with label", async () => {
+    installPublicFetch({
+      get: () =>
+        sentPayload({
+          status: "invoiced",
+          answer: {
+            prices: { box: 100 },
+            availability: { box: "yes", hinge: "no" },
+            term: "",
+          },
+          invoice: { name: "bill.pdf" },
+        }),
+    });
+    render(<DoorPurchasePublicView token={TOKEN} />);
+    const line = await screen.findByTestId("dp-public-term-readonly");
+    expect(line.textContent).toBe("Срок поставки: не указан");
+  });
 });

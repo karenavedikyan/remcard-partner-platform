@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildPublicDoorPurchaseAnswerFormData,
+  publicDoorPurchaseAnswerTermLine,
   publicDoorPurchasePositionsMeta,
   publicDoorPurchaseSellerTotal,
   publicDoorPurchaseStatusMessage,
@@ -59,6 +60,12 @@ describe("organization door-purchases public logic", () => {
       invoice: file,
     });
     expect(ok.ok).toBe(true);
+  });
+
+  it("formats answer term line", () => {
+    expect(publicDoorPurchaseAnswerTermLine("3 дня")).toBe("3 дня");
+    expect(publicDoorPurchaseAnswerTermLine("  ")).toBe("не указан");
+    expect(publicDoorPurchaseAnswerTermLine(undefined)).toBe("не указан");
   });
 
   it("formats header meta and status copy", () => {

@@ -14,6 +14,7 @@ import {
   DOOR_PURCHASE_PUBLIC_AVAILABILITY_OPTIONS,
   draftsFromPublicDoorPurchaseAnswer,
   emptyPublicDoorPurchaseLineDrafts,
+  publicDoorPurchaseAnswerTermLine,
   publicDoorPurchaseCanEdit,
   publicDoorPurchaseCanMarkShipped,
   PUBLIC_DOOR_PURCHASE_UNIT_PRICE_LABEL,
@@ -206,7 +207,7 @@ export function DoorPurchasePublicView({ token }: Props) {
             </p>
           ) : null}
           <h1 className="dp-public__title" data-testid="dp-public-title">
-            <strong>{data.title?.trim() || "Заявка на закупку"}</strong>
+            <strong>{data.title?.trim() || "Заявка на закупку"}</strong>{" "}
             <span className="dp-public__meta" data-testid="dp-public-meta">
               {publicDoorPurchasePositionsMeta(data.lines.length, data.seller)}
             </span>
@@ -404,9 +405,9 @@ export function DoorPurchasePublicView({ token }: Props) {
                 <span data-testid="dp-public-total">{totalLabel}</span>
               </div>
             </div>
-            {data.answer?.term ? (
+            {data.answer ? (
               <p className="muted" style={{ marginTop: 12 }} data-testid="dp-public-term-readonly">
-                Срок: {data.answer.term}
+                Срок поставки: {publicDoorPurchaseAnswerTermLine(data.answer.term)}
               </p>
             ) : null}
             {say ? (

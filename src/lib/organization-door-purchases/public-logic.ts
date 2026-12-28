@@ -23,6 +23,11 @@ export function publicDoorPurchaseQtyLabel(line: PublicDoorPurchaseLine): string
 
 export const PUBLIC_DOOR_PURCHASE_UNIT_PRICE_LABEL = "Цена за ед.";
 
+export function publicDoorPurchaseAnswerTermLine(term: string | null | undefined): string {
+  const t = term?.trim();
+  return t ? t : "не указан";
+}
+
 export function publicDoorPurchasePositionsMeta(lineCount: number, seller: string): string {
   const n = Math.max(0, Math.floor(lineCount));
   const mod10 = n % 10;
