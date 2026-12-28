@@ -33,7 +33,7 @@ export function renderOwnAdd(s) {
   return `<div class="stack pc-section" data-testid="product-catalog-section"><section class="panel pc-own">${back}<h2>Загрузить из файла</h2>
     <p class="muted">Таблица Excel: что это, название, цена, цвет, покрытие.</p>
     <div class="row"><button type="button" class="btn" data-pc-action="own-template">Скачать шаблон</button><button type="button" class="btn ${rows ? "" : "primary"}" data-pc-action="own-pick">Выбрать файл</button></div>
-    ${rows ? `${list(rows)}<p class="muted">Строки без цены не добавятся: ${rows.length - ready.length}.</p><button type="button" class="btn primary" data-pc-action="own-import">Добавить ${ready.length} позиции</button>` : ""}</section></div>`;
+    ${rows ? `${list(rows)}<p class="muted">Не добавятся: ${rows.length - ready.length}.</p><button type="button" class="btn primary" data-pc-action="own-import">Добавить ${ready.length} позиции</button>` : ""}</section></div>`;
 }
 
 export function renderOwnList(s) {
