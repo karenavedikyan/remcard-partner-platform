@@ -333,7 +333,7 @@ function offerPayload(s, who, doc) {
   const works = (sum.works || []).filter((w) => w.sum != null);
   const svc = works.length ? { rows: works.map((w) => [w.n, `${qs(w.qty)}${w.unit ? " " + w.unit : ""}`, Math.round(w.price || 0), Math.round(w.sum || 0)]), total: works.reduce((t, w) => t + (w.sum || 0), 0), exec: {}, none: 0 } : null;
   /* Заявка продавцу: только позиции и количество, цен и работ в ней нет. */
-  if (doc === "req") return { doc: "req", by: "inst", generic: 1, goods: rows.length > 0, title: sum.title, meta: sum.meta || "", obj: {}, to: who || "", rows: rows.map((r) => [r[0], r[1], null, r[3]]), svc: null, disc: 0, order: "" };
+  if (doc === "req") return { doc: "req", by: "inst", generic: 1, goods: rows.length > 0, title: sum.title, meta: sum.meta || "", obj: {}, to: who || "", toLogo: sellerLogo(who), rows: rows.map((r) => [r[0], r[1], null, r[3]]), svc: null, disc: 0, order: "" };
   return { doc: "kp", by: "inst", generic: 1, goods: rows.length > 0, title: sum.title, meta: [sum.meta, sum.days].filter(Boolean).join(" · "), obj: whoObj(who || s.ctx?.client || sum.client || ""), rows, svc, disc: 0, order: "" };
 }
 /* Двери собирают КП сами (проёмы, товары, услуги): кабинет просит у калькулятора готовую ссылку на документ. */
@@ -354,7 +354,7 @@ async function openOffer(s, who, doc = "kp") {
   href = href.replace(/offer\.html(\?[^#]*)?#/, "offer.html?edit=1#");
   if (who && s.cur === "doors") { /* двери собирают документ сами: клиента из окна «Клиенту» дописываем, если мастер его не указал */
     const [head, hash] = href.split("#"), d = JSON.parse(decodeURIComponent(escape(atob(hash)))), o = d.obj || {};
-    if (req) { d.to = who; href = `${head}#${b64(d)}`; }
+    if (req) { d.to = who; d.toLogo = sellerLogo(who); href = `${head}#${b64(d)}`; }
     else if (!o.client && !o.phone) { d.obj = { ...o, ...whoObj(who), address: o.address || "" }; href = `${head}#${b64(d)}`; }
   }
   if (!window.rcDocView) return false;
@@ -363,12 +363,23 @@ async function openOffer(s, who, doc = "kp") {
 }
 
 /* ---------- диалоги трёх кнопок ---------- */
+/* Продавцы, которые работают в RemCard (демо): имя подставляется в поле одним нажатием, логотип уходит в бланк заявки.
+   Знаки условные, не настоящие логотипы. Продавец без логотипа и вписанный от руки получает плитку с инициалами. */
+const svgLogo = (bg, body) => `data:image/svg+xml;base64,${btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="${bg}"/>${body}</svg>`)}`;
+const RC_SELLERS = [
+  { name: "Двери Юг", logo: svgLogo("#2f5d50", '<rect x="16" y="10" width="16" height="28" rx="1.5" fill="none" stroke="#fff" stroke-width="3"/><circle cx="27.5" cy="25" r="1.8" fill="#fff"/>') },
+  { name: "СтройДвор", logo: svgLogo("#24406b", '<path d="M10 26l14-12 14 12" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 25v12h18V25" fill="none" stroke="#fff" stroke-width="3.2" stroke-linejoin="round"/>') },
+  { name: "Тандор", logo: "" },
+];
+const sellerLogo = (who) => RC_SELLERS.find((x) => x.name.toLowerCase() === String(who || "").trim().toLowerCase())?.logo || "";
+const initials2 = (n) => { const w = String(n || "?").trim().split(/\s+/); return ((w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)) || "?").toUpperCase(); };
 const linkOf = (s) => `remcard.ru/r/${(s.cur + "x").slice(0, 3)}${s.seq}k7`;
 /* Одно окно отправки для двух получателей: клиенту уходит КП, продавцу — заявка (позиции и количество, без цен). */
 function clientDialog(s, seller) {
   const sum = sumOf(s), n = (sum.lines || []).length;
   return `<div class="stack ch-dialog" data-testid="${seller ? "ch-dialog-seller" : "ch-dialog-client"}"><p class="ch-dsum"><strong>${esc(sum.title)}</strong> · ${seller ? `позиций: ${n}` : rub(sum.total)}</p>
     <label class="or-f"><span>${seller ? "Продавец" : "Клиент"}</span><input data-ch-field="who" value="${esc(seller ? s.reqs[s.cur] || "" : s.ctx?.client || sum.client || "")}" placeholder="${seller ? "Магазин или компания" : "Имя или телефон"}"></label>
+    ${seller ? `<div class="ch-rcs" data-testid="ch-rc-sellers"><small>Продавцы в RemCard</small><div class="ch-rcs__row">${RC_SELLERS.map((x, k) => `<button type="button" class="ch-chip ch-rcs__chip" data-ch-action="seller-pick:${esc(x.name)}" data-testid="ch-rc-seller-${k}">${x.logo ? `<img src="${x.logo}" alt="">` : `<i>${esc(initials2(x.name))}</i>`}<span>${esc(x.name)}</span></button>`).join("")}</div></div>` : ""}
     ${!seller && sum.drawings?.length ? `<label class="ch-check"><input type="checkbox" data-ch-field="draw" checked><span>Приложить чертежи помещений · ${sum.drawings.length}</span></label>` : ""}
     <p class="ch-hint">${ic("lock")}<span>${seller ? "Продавец увидит позиции и количество. Цены и прибыль остаются у вас." : "Клиент увидит только смету. Закупка и прибыль остаются у вас."}</span></p>
     <div class="ch-dfoot"><button type="button" class="btn" data-ch-action="${seller ? "seller-doc" : "client-kp"}" data-testid="${seller ? "ch-req-view" : "ch-offer-view"}">${ic("file-text")}<span>${seller ? "Открыть заявку" : "Открыть КП"}</span></button><button type="button" class="btn primary" data-ch-action="${seller ? "seller-link" : "client-link"}" data-testid="${seller ? "ch-seller-ok" : "ch-client-ok"}">${ic("copy")}<span>Скопировать ссылку</span></button></div></div>`;
@@ -705,6 +716,7 @@ export function hydrateCalcHub(config) {
         case "copy": { const m = money(s, sum), buy = arg === "buy", list = buy ? sum.lines : sum.works; copyText([sum.title, ...list.map((l) => `${l.n}: ${qty(l.qty)} ${l.unit || ""} × ${num(costOf(s, arg, l))} ₽`), `Итого: ${rub(buy ? m.buy : m.crew)}`].join("\n")); return cfg.notify(buy ? "Список закупки скопирован" : "Задание монтажникам скопировано"); }
         case "client": cfg.openDialog("Отправить клиенту", clientDialog(s)); return paint();
         case "seller": cfg.openDialog("Заявка продавцу", clientDialog(s, true)); return paint();
+        case "seller-pick": { const f = field("who"); if (f) { f.value = arg; f.focus(); } return null; }
         case "seller-link": { const who = field("who")?.value.trim() || ""; s.reqs[s.cur] = who; saveBuy(s, who, true); copyText(`${linkOf(s)}z`); cfg.closeDialog(); paintAll(); return cfg.notify(cfg.buys?.() ? "Ссылка на заявку скопирована. Заявка сохранена в «Закупки»" : "Ссылка на заявку скопирована. Продавец ответит по ней ценой и наличием"); }
         case "seller-doc": { const who = field("who")?.value.trim() || ""; s.reqs[s.cur] = who; saveBuy(s, who, false); cfg.closeDialog(); paintAll(); openOffer(s, who, "req"); return null; }
         case "all-new": cfg.wizardNew(); return paintAll();

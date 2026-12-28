@@ -239,3 +239,10 @@ main:has(>[data-ch-root]) > .page-header{display:none}
 .ch-drafts:hover,.ch-drafts:focus-visible{border-color:var(--accent);outline:0}
 .ch-drafts span{flex:1;min-width:0}
 .ch-drafts svg{width:18px;height:18px;flex-shrink:0;color:var(--muted)}
+/* Окно «Заявка продавцу»: продавцы RemCard под полем, нажатие подставляет имя. */
+.ch-rcs{display:grid;gap:var(--s2)}
+.ch-rcs small{color:var(--muted);font-size:var(--text-sm);font-weight:700}
+.ch-rcs__row{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.ch-rcs__chip{padding-left:6px}
+.ch-rcs__chip img,.ch-rcs__chip i{width:28px;height:28px;border-radius:8px;flex:none}
+.ch-rcs__chip i{display:grid;place-items:center;background:var(--offset);color:var(--muted);font-style:normal;font-size:11px;font-weight:800}
