@@ -375,6 +375,10 @@ async function openOffer(s, who, doc = "kp") {
     if (req) { d.to = who; d.toLogo = sellerLogo(who); href = `${head}#${b64(d)}`; }
     else if (!o.client && !o.phone) { d.obj = { ...o, ...whoObj(who), address: o.address || "" }; href = `${head}#${b64(d)}`; }
   }
+  { /* QR-код в документе ведёт на его страницу по ссылке: та же ссылка, что копирует кнопка «Скопировать ссылку» */
+    const [head, hash] = href.split("#"), d = JSON.parse(decodeURIComponent(escape(atob(hash))));
+    d.link = docLink(s, doc); href = `${head}#${b64(d)}`;
+  }
   if (!window.rcDocView) return false;
   window.rcDocView.open(href, task ? "Задание монтажникам" : req ? "Заявка продавцу" : "Коммерческое предложение");
   return true;
@@ -399,6 +403,8 @@ const crewLogo = (who) => RC_CREWS.find((x) => x.name.toLowerCase() === String(w
 const sellerLogo = (who) => RC_SELLERS.find((x) => x.name.toLowerCase() === String(who || "").trim().toLowerCase())?.logo || "";
 const initials2 = (n) => { const w = String(n || "?").trim().split(/\s+/); return ((w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)) || "?").toUpperCase(); };
 const linkOf = (s) => `remcard.ru/r/${(s.cur + "x").slice(0, 3)}${s.seq}k7`;
+/* Ссылка на документ: КП — как есть, заявка продавцу — с «z», задание монтажникам — с «m». */
+const docLink = (s, doc) => linkOf(s) + (doc === "req" ? "z" : doc === "task" ? "m" : "");
 /* Одно окно отправки для трёх получателей: клиенту уходит КП, продавцу — заявка (позиции и количество, без цен),
    монтажникам — задание (работы, объём и их оплата, без цен для клиента). */
 function clientDialog(s, mode) {
@@ -746,7 +752,7 @@ export function hydrateCalcHub(config) {
         case "crew": cfg.openDialog("Задание монтажникам", clientDialog(s, "crew")); return paint();
         case "crew-doc": { const who = field("who")?.value.trim() || ""; s.tasks = s.tasks || {}; s.tasks[s.cur] = who; cfg.closeDialog(); paintAll(); openOffer(s, who, "task"); return null; }
         case "who-pick": { const f = field("who"); if (f) { f.value = arg; f.focus(); } return null; }
-        case "seller-link": { const who = field("who")?.value.trim() || ""; s.reqs[s.cur] = who; saveBuy(s, who, true); copyText(`${linkOf(s)}z`); cfg.closeDialog(); paintAll(); return cfg.notify(cfg.buys?.() ? "Ссылка на заявку скопирована. Заявка сохранена в «Закупки»" : "Ссылка на заявку скопирована. Продавец ответит по ней ценой и наличием"); }
+        case "seller-link": { const who = field("who")?.value.trim() || ""; s.reqs[s.cur] = who; saveBuy(s, who, true); copyText(docLink(s, "req")); cfg.closeDialog(); paintAll(); return cfg.notify(cfg.buys?.() ? "Ссылка на заявку скопирована. Заявка сохранена в «Закупки»" : "Ссылка на заявку скопирована. Продавец ответит по ней ценой и наличием"); }
         case "seller-doc": { const who = field("who")?.value.trim() || ""; s.reqs[s.cur] = who; saveBuy(s, who, false); cfg.closeDialog(); paintAll(); openOffer(s, who, "req"); return null; }
         case "all-new": cfg.wizardNew(); return paintAll();
         case "all-open": cfg.wizardOpen(); return cfg.routes();
