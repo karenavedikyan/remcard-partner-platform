@@ -88,7 +88,7 @@ const NOT_ENFORCED_YET = new Set<ProfIActionId>(["requests"]);
 /** Stores have no project rights in the staff checklist. */
 const HIDDEN_FOR_STORE = new Set<ProfIActionId>(["projects", "projectsAll"]);
 
-/** Masters (specialists) do not delegate order management to staff. */
+/** У мастера нет просчётов дверей — право «Заказы» сотруднику не показываем. */
 const HIDDEN_FOR_SPECIALIST = new Set<ProfIActionId>(["orders"]);
 
 export function staffRightsEmployerFromPartnerType(
