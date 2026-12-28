@@ -4,6 +4,18 @@
   min-width: 0;
 }
 
+.qhead {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2, 8px);
+  min-width: 0;
+}
+
+.qhead .filters {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .filters {
   display: flex;
   gap: var(--s2, 8px);
@@ -11,6 +23,63 @@
   scrollbar-width: none;
   padding-bottom: 2px;
   flex-wrap: wrap;
+}
+
+.newCalc {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2, 8px);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.drafts {
+  display: flex;
+  align-items: center;
+  gap: var(--s3, 12px);
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--s4, 16px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  font: inherit;
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.drafts:hover {
+  background: var(--offset);
+}
+
+.drafts span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.draftsChevron {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.emptyPanel .newCalc {
+  margin-top: var(--s4, 16px);
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .qhead {
+    flex-direction: column;
+  }
+
+  .qhead .newCalc {
+    order: -1;
+    width: 100%;
+  }
 }
 
 .filters::-webkit-scrollbar {

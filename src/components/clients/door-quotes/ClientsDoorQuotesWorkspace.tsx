@@ -2,9 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useCabinetPresentation } from "@/components/layout/CabinetPresentationContext";
 import { RemcardApiError } from "@/lib/api-client";
+import { doorCalculatorFeatureVisible } from "@/lib/door-calculator/access";
 import {
   fetchOrganizationDoorQuotes,
+  fetchOrganizationDoorQuotesMine,
   postOrganizationDoorQuoteStatus,
 } from "@/lib/organization-door-quotes/api";
 import { DOOR_QUOTES_LIST_LOAD_ERROR } from "@/lib/organization-door-quotes/copy";
@@ -13,9 +16,11 @@ import {
   doorQuotesDeskFilterItems,
   type DoorQuotesDeskFilter,
 } from "@/lib/organization-door-quotes/desk-logic";
+import { doorMineJournalDraftCount } from "@/lib/organization-door-quotes/mine-journal-logic";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 import { formatIsoDateRu } from "@/lib/repair-projects/format";
 import { Button } from "@/components/ui/Button";
+import { DoorQuotesDraftsRow, DoorQuotesNewCalcButton } from "./DoorQuotesDeskActions";
 import { DealActionButton, DoorQuoteDealRow } from "./DoorQuoteDealRow";
 import styles from "./door-quotes-desk.module.css";
 import "@/components/repair-projects/repair-projects.global.css";
@@ -37,11 +42,31 @@ export function ClientsDoorQuotesWorkspace({
   onOrderCreated,
 }: Props) {
   const router = useRouter();
+  const presentation = useCabinetPresentation();
+  const doorCalculatorVisible = presentation ? doorCalculatorFeatureVisible(presentation) : false;
   const [filter, setFilter] = useState<DoorQuotesDeskFilter>("open");
   const [listState, setListState] = useState<"loading" | "ready" | "error">("loading");
   const [items, setItems] = useState<OrganizationDoorQuoteListItem[]>([]);
+  const [draftCount, setDraftCount] = useState(0);
   const [canManageOrders, setCanManageOrders] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  const loadMineDraftCount = useCallback(async () => {
+    if (!doorCalculatorVisible) {
+      setDraftCount(0);
+      return;
+    }
+    try {
+      const data = await fetchOrganizationDoorQuotesMine();
+      setDraftCount(doorMineJournalDraftCount(data.items));
+    } catch (caught) {
+      if (caught instanceof RemcardApiError && (caught.status === 403 || caught.status === 404)) {
+        setDraftCount(0);
+        return;
+      }
+      setDraftCount(0);
+    }
+  }, [doorCalculatorVisible]);
 
   const load = useCallback(async () => {
     setListState("loading");
@@ -50,15 +75,21 @@ export function ClientsDoorQuotesWorkspace({
       setItems(data.items);
       setCanManageOrders(data.canManageOrders);
       onCanManageOrders?.(data.canManageOrders);
+      await loadMineDraftCount();
       setListState("ready");
     } catch {
       setListState("error");
     }
-  }, [onCanManageOrders]);
+  }, [loadMineDraftCount, onCanManageOrders]);
 
   useEffect(() => {
     void load();
   }, [load, reloadToken]);
+
+  useEffect(() => {
+    if (listState !== "ready") return;
+    void loadMineDraftCount();
+  }, [doorCalculatorVisible, listState, loadMineDraftCount]);
 
   const allQuoteItems = useMemo(
     () => items.filter((j) => ["quote", "client", "lost"].includes(j.status)),
@@ -104,6 +135,10 @@ export function ClientsDoorQuotesWorkspace({
     [onOrderCreated, onSay],
   );
 
+  const newCalcButton = doorCalculatorVisible ? <DoorQuotesNewCalcButton /> : null;
+  const draftsRow =
+    doorCalculatorVisible && draftCount > 0 ? <DoorQuotesDraftsRow count={draftCount} /> : null;
+
   if (listState === "loading") {
     return <p className="muted">Загрузка…</p>;
   }
@@ -124,8 +159,10 @@ export function ClientsDoorQuotesWorkspace({
   if (!allQuoteItems.length) {
     return (
       <div className={styles.embed} data-testid="calc-quotes-embed">
+        {draftsRow}
         <section className={styles.emptyPanel} data-testid="ch-q-empty">
           <p>{EMPTY_COPY}</p>
+          {newCalcButton}
         </section>
       </div>
     );
@@ -146,11 +183,15 @@ export function ClientsDoorQuotesWorkspace({
 
   return (
     <div className={styles.embed} data-testid="calc-quotes-embed">
-      <div className={styles.filters}>
-        {chip("open", "Открытые")}
-        {chip("lost", "Отказ")}
-        {chip("all", "Все")}
+      <div className={styles.qhead}>
+        <div className={styles.filters}>
+          {chip("open", "Открытые")}
+          {chip("lost", "Отказ")}
+          {chip("all", "Все")}
+        </div>
+        {newCalcButton}
       </div>
+      {draftsRow}
       {rows.length ? (
         <section className={styles.listPanel} data-testid="ch-quotes">
           {rows.map((j) => (

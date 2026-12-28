@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  doorMineJournalDraftCount,
   doorMineJournalFilterCount,
   doorMineJournalFilterItems,
 } from "@/lib/organization-door-quotes/mine-journal-logic";
@@ -58,5 +59,6 @@ describe("doorMineJournalFilterItems", () => {
     expect(doorMineJournalFilterItems(items, "quote")).toHaveLength(2);
     expect(doorMineJournalFilterItems(items, "project")).toHaveLength(1);
     expect(doorMineJournalFilterCount(items, "all")).toBe(4);
+    expect(doorMineJournalDraftCount(items)).toBe(1);
   });
 });
