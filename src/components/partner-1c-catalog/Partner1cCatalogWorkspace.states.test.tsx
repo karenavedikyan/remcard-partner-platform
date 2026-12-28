@@ -53,8 +53,10 @@ describe("Partner1cCatalogWorkspace data states", () => {
         }}
       />,
     );
-    expect(screen.getByTestId("pc-catalog-empty")).toBeTruthy();
+    expect(screen.getByTestId("pc-catalog-onboarding")).toBeTruthy();
+    expect(screen.getByTestId("pc-own-add-manual")).toBeTruthy();
     expect(screen.queryByTestId("pc-list")).toBeNull();
+    expect(screen.queryByTestId("pc-tab-items")).toBeNull();
   });
 
   it("shows access reason on fixture notice", () => {

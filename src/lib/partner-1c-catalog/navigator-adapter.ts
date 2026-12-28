@@ -58,6 +58,7 @@ function catalogProductFromRow(row: NavigatorCabinetModelRow): CatalogProductRaw
     catalogGroup,
     cabinetStatus: row.status,
     showWithoutPhoto: row.showWithoutPhoto ?? false,
+    catalogSource: row.catalogSource ?? "1c",
   };
 }
 

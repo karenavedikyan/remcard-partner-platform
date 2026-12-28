@@ -191,3 +191,45 @@ export const PcIconUpload = (p: P) => (
     <path d="M5 21h14" />
   </Ic>
 );
+
+export const PcIconPlug = (p: P) => (
+  <Ic {...p}>
+    <path d="M12 22v-5" />
+    <path d="M9 8V2" />
+    <path d="M15 8V2" />
+    <path d="M18 8v5a6 6 0 0 1-6 6v0a6 6 0 0 1-6-6V8Z" />
+  </Ic>
+);
+
+export const PcIconListChecks = (p: P) => (
+  <Ic {...p}>
+    <path d="M11 18H3" />
+    <path d="m15 18 2 2 4-4" />
+    <path d="M16 12H3" />
+    <path d="M16 6H3" />
+  </Ic>
+);
+
+export const PcIconGlobe = (p: P) => (
+  <Ic {...p}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+    <path d="M2 12h20" />
+  </Ic>
+);
+
+export const PcIconPlus = (p: P) => (
+  <Ic {...p}>
+    <path d="M5 12h14" />
+    <path d="M12 5v14" />
+  </Ic>
+);
+
+export const PcIconPackage = (p: P) => (
+  <Ic {...p}>
+    <path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" />
+    <path d="M12 22V12" />
+    <path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7" />
+    <path d="m7.5 4.27 9 5.15" />
+  </Ic>
+);
