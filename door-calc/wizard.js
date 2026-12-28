@@ -615,7 +615,7 @@
   if (HUBM) {
     window.addEventListener("message", function (e) {
       var d = e.data; if (!d || d.rcHubCmd == null) return;
-      if (d.rcHubCmd === "offer") { try { window.parent.postMessage({ rcHub: 1, type: "offer", href: offerHref(d.doc === "req" ? "req" : "kp") }, "*"); } catch (e) {} return; }
+      if (d.rcHubCmd === "offer") { try { window.parent.postMessage({ rcHub: 1, type: "offer", href: offerHref(d.doc === "req" ? "req" : d.doc === "sheet" ? "sheet" : "kp") }, "*"); } catch (e) {} return; }
       if (d.rcHubCmd === "theme") { document.documentElement.setAttribute("data-theme", d.theme); return; }
       if (d.rcHubCmd === "fit") { fitSet(d.h); return; }
       if (d.rcHubCmd !== "open") return;

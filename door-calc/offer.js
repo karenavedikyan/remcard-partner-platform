@@ -35,7 +35,7 @@
   try { if (data && data.hide) Object.assign(HIDE, data.hide); if (EDIT && HOST && HOST.__rcReqHide) Object.assign(HIDE, HOST.__rcReqHide); } catch (e) { /* выбор не передан */ }
   function keepHide() { try { if (EDIT && HOST) HOST.__rcReqHide = Object.assign({}, HIDE); } catch (e) { /* кабинет недоступен */ } }
   function keepProfile() { try { if (EDIT && HOST) HOST.__rcOfferProfile = Object.assign({}, P); } catch (e) { /* кабинет недоступен */ } }
-  var DOC = { kp: "Коммерческое предложение", req: "Заявка продавцу", sheet: "Лист установщика", blank: "Бланк замера" };
+  var DOC = { kp: "Коммерческое предложение", req: "Заявка продавцу", sheet: "Лист установщика", blank: "Бланк замера", task: "Задание монтажникам" };
   /* Демо для страницы «Лист установщика», когда данные расчёта не переданы. */
   var demoSheet = {
     doc: "sheet", by: "inst", goods: false, order: "15",
@@ -51,7 +51,7 @@
   };
   function render() {
     /* Бланк замера — тот же лист без работ, цен и оплаты: проёмы, размеры, комплектация, заметки. */
-    var doc = DOC[data.doc] ? data.doc : "kp", blank = doc === "blank", kp = doc === "kp", sheet = doc === "sheet" || blank, req = doc === "req";
+    var doc = DOC[data.doc] ? data.doc : "kp", blank = doc === "blank", kp = doc === "kp", task = doc === "task", sheet = doc === "sheet" || blank || task, req = doc === "req";
     var goods = !blank && data.goods !== false && data.rows && data.rows.length, sv = !req && !blank && data.svc ? data.svc : null;
     var SITE = data.cx === "site", Q = SITE ? RC : EDIT ? P : data.by === "inst" ? (data.site ? Object.assign({}, INST, { site: data.site }) : INST) : P, LB = data.lab || {};
     var sum = 0, none = 0;
@@ -62,14 +62,17 @@
     var o = data.obj || {}, m = data.model || {};
     var who = sv && sv.exec && sv.exec.who ? sv.exec.who : Q.manager;
     var gen = !!data.generic, hc = req && HIDE.client, hm = req && HIDE.me, addr = hc ? "" : o.address || "";
-    var right = gen ? '<div class="box"><small>Расчёт</small><b>' + esc(data.title || "Расчёт") + '</b>' + esc(data.meta || "") + '</div>' : blank ? '<div class="box"><small>Замер выполнил</small><b>' + esc(Q.manager) + '</b>' + esc(Q.phone) + '</div>'
+    /* Задание монтажникам: слева получатель (как в заявке продавцу), справа объект и заказчик — монтажнику нужен адрес и телефон. */
+    var right = task ? (o.address || o.client || o.phone ? '<div class="box"><small>' + (o.address ? "Объект" : "Заказчик") + '</small><b>' + esc(o.address || o.client || o.phone) + '</b>' + esc((o.address ? [o.client, o.phone] : [o.client ? o.phone : ""]).filter(Boolean).join(" · ")) + '</div>' : gen ? '<div class="box"><small>Расчёт</small><b>' + esc(data.title || "Расчёт") + '</b>' + esc(data.meta || "") + '</div>' : "")
+      : gen ? '<div class="box"><small>Расчёт</small><b>' + esc(data.title || "Расчёт") + '</b>' + esc(data.meta || "") + '</div>' : blank ? '<div class="box"><small>Замер выполнил</small><b>' + esc(Q.manager) + '</b>' + esc(Q.phone) + '</div>'
       : sheet ? '<div class="box"><small>Исполнитель</small><b>' + esc(who) + '</b>' + (sv ? (sv.exec.pay != null ? 'Оплата за заказ: <b style="display:inline">' + rub(sv.exec.pay) + '</b>' + (sv.exec.basis ? "<br>" + esc(sv.exec.basis) : "") : "Оплата по договорённости") : "Оплата не указана") + '</div>'
       : req && data.mat ? (hc ? '<div class="box"><small>Заявка</small><b>Расходные материалы на работу</b></div>' : '<div class="box"><small>Для клиента</small><b>' + esc(o.client || "Клиент") + '</b>Расходные материалы на работу</div>')
       : goods || req ? '<div class="box"><small>' + esc(LB.model || "Модель двери") + '</small><b>' + esc(m.name && goods ? m.name : "Подобрать по размерам") + '</b>' + esc(goods ? m.maker || "" : "") + (kp ? '<br>Менеджер: ' + esc(Q.manager) : "") + '</div>'
       : '<div class="box"><small>Исполнитель</small><b>' + esc(Q.company) + '</b>' + esc(Q.phone) + '</div>';
     /* Заявка продавцу: отправитель стоит в шапке, слева — получатель с логотипом (продавец из RemCard) или плиткой с инициалами. */
     var toMark = data.to ? '<span class="tologo">' + (data.toLogo ? '<img src="' + esc(data.toLogo) + '" alt="">' : esc(initials(data.to))) + '</span>' : "";
-    var left = req ? (data.to ? '<div class="box box--to">' + toMark + '<div><small>Кому</small><b>' + esc(data.to) + '</b>' + (addr ? "Объект: " + esc(addr) : "") + '</div></div>'
+    var left = task ? (data.to ? '<div class="box box--to">' + toMark + '<div><small>Кому</small><b>' + esc(data.to) + '</b>' + (gen && (o.address || o.client || o.phone) ? esc(data.title || "") : "") + '</div></div>' : '<div class="box"><small>Исполнитель</small><b>Не указан</b></div>')
+      : req ? (data.to ? '<div class="box box--to">' + toMark + '<div><small>Кому</small><b>' + esc(data.to) + '</b>' + (addr ? "Объект: " + esc(addr) : "") + '</div></div>'
         : addr ? '<div class="box"><small>Объект</small><b>' + esc(addr) + '</b></div>'
         : hm ? "" : '<div class="box"><small>От кого</small><b>' + esc(Q.company) + '</b>' + esc(Q.phone) + '</div>')
       : '<div class="box"><small>Заказчик</small><b>' + esc(o.client || o.phone || "Не указан") + '</b>' + esc(o.client ? o.phone || "" : "") + (o.address ? "<br>" + esc(o.address) : "") + '</div>';
@@ -81,22 +84,23 @@
     var svc = !sv ? "" : kp ? '<h3>Услуги</h3><table><thead><tr><th>Работа</th><th class="r">Кол-во</th><th class="r">Цена</th><th class="r">Сумма</th></tr></thead><tbody>' +
       sv.rows.map(function (r) { return "<tr><td>" + esc(r[0]) + '</td><td class="r">' + esc(r[1]) + '</td><td class="r">' + (r[2] == null ? (r[3] == null ? '<span class="na">по запросу</span>' : "") : rub(r[2])) + '</td><td class="r">' + (r[3] == null ? "—" : rub(r[3])) + "</td></tr>"; }).join("") +
       (sv.adj ? '<tr><td colspan="3">' + esc(sv.adj[0]) + '</td><td class="r">' + (sv.adj[1] < 0 ? "− " : "+ ") + rub(Math.abs(sv.adj[1])) + '</td></tr>' : "") + '</tbody></table>'
+      : task ? '<h3>Работы</h3><table><thead><tr><th>Работа</th><th class="r">Объём</th><th class="r">Оплата за ед.</th><th class="r">Сумма</th></tr></thead><tbody>' + sv.rows.map(function (r) { return "<tr><td>" + esc(r[0]) + '</td><td class="r">' + esc(r[1]) + '</td><td class="r">' + rub(r[2]) + '</td><td class="r">' + rub(r[3]) + "</td></tr>"; }).join("") + '</tbody></table>'
       : '<h3>Работы</h3><table><thead><tr><th>Работа</th><th class="r">Кол-во</th></tr></thead><tbody>' + sv.rows.map(function (r) { return "<tr><td>" + esc(r[0]) + '</td><td class="r">' + esc(r[1]) + '</td></tr>'; }).join("") + '</tbody></table>';
     var nn = none + (sv && kp ? sv.none : 0);
     var tot = kp ? '<div class="tot">' + (sv ? (goods ? '<div><span>Товары' + (dsc ? ", скидка " + dp + " %" : "") + '</span><b>' + rub(gtotal) + '</b></div>' : "") + '<div><span>Услуги</span><b>' + rub(sv.total) + '</b></div>' : '<div><span>Стоимость без скидки</span><b>' + rub(sum) + '</b></div>' + (dsc ? '<div><span>Скидка ' + dp + ' %</span><b>− ' + rub(dsc) + '</b></div>' : "")) + '<div class="big"><span>Итого</span><span>' + rub(total) + '</span></div>' +
       (dsc && !sv ? '<div class="save"><span>Ваша выгода</span><span>' + rub(dsc) + '</span></div>' : "") + (nn ? '<div style="font-size:11px;color:#8a5a12">Цена по ' + nn + ' поз. уточняется, в итог не включена.</div>' : "") + '</div>'
-      : sheet && sv && sv.exec.pay != null ? '<div class="tot"><div class="big"><span>Вам за заказ</span><span>' + rub(sv.exec.pay) + '</span></div><div style="font-size:11px;color:var(--muted)">Цены товара и сумма заказа в листе не показываются.</div></div>' : "";
+      : sheet && sv && sv.exec.pay != null ? '<div class="tot"><div class="big"><span>' + (task ? "К оплате за работу" : "Вам за заказ") + '</span><span>' + rub(sv.exec.pay) + '</span></div><div style="font-size:11px;color:var(--muted)">' + (task ? "Цены для клиента и сумма заказа в задании не показываются." : "Цены товара и сумма заказа в листе не показываются.") + '</div></div>' : "";
     var sign = kp && sv ? '<div class="sign"><span>Согласовано до начала работ: ____________________</span><span>Работы принял: ____________________</span></div>' : blank ? '<div class="sign"><span>Замер выполнил: ____________________</span><span>С размерами согласен: ____________________</span></div>' : sheet ? '<div class="sign"><span>Работы выполнил: ____________________</span><span>Работы принял: ____________________</span></div>' : "";
     $page.setAttribute("data-doc", doc);
     $page.innerHTML =
       '<div class="hd' + (hm ? " hd--rc" : "") + '">' + (hm ? "" : '<div class="logo">' + (!SITE && P.logo ? '<img src="' + P.logo + '" alt="">' : esc(initials(Q.company))) + '</div>' +
       '<div class="hd__c"><b>' + esc(Q.company) + '</b><span>' + esc(Q.phone) + (Q.site ? ' · ' + esc(Q.site) : '') + '</span></div>') +
-      '<div class="hd__r"><span class="rcb"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#c4292f"/><path d="M10 26V12l8-5 8 5v14h-5v-8h-6v8z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></svg><span class="rcb__t"><b>remcard<span>.</span></b><small>' + (req ? "расчёт и закупка для ремонта" : "калькулятор ремонта") + '</small></span></span></div></div>' +
-      '<h1>' + (req && data.mat ? "Заявка на материалы" : DOC[doc]) + '</h1><div class="meta">' + (kp ? "№ КП-0001" : req ? "№ З-0001" : "Заказ № " + esc(data.order || "0001")) + ' от ' + ds + ' · Демо-данные</div>' +
+      '<div class="hd__r"><span class="rcb"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#c4292f"/><path d="M10 26V12l8-5 8 5v14h-5v-8h-6v8z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></svg><span class="rcb__t"><b>remcard<span>.</span></b><small>' + (req ? "расчёт и закупка для ремонта" : task ? "расчёт и монтаж для ремонта" : "калькулятор ремонта") + '</small></span></span></div></div>' +
+      '<h1>' + (req && data.mat ? "Заявка на материалы" : DOC[doc]) + '</h1><div class="meta">' + (kp ? "№ КП-0001" : req ? "№ З-0001" : task ? "№ М-0001" : "Заказ № " + esc(data.order || "0001")) + ' от ' + ds + ' · Демо-данные</div>' +
       '<div class="two">' + left + right + '</div>' + per + spec + svc + tot + sign +
-      '<div class="ct"><div style="font-size:11px;color:var(--muted);margin-bottom:8px">' + esc(req ? (data.mat ? "Прошу подтвердить наличие и цену." : "Заявка составлена по данным замера. Прошу подтвердить наличие и цену.") : blank ? (LB.blankNote || "Размеры в миллиметрах, сняты на объекте. Вопросы по замеру задавайте мастеру.") : sheet ? "Лист составлен по данным замера. Вопросы по заказу задавайте автору расчёта." : Q.note) + '</div>' + (hm ? "" : '<div class="ct__in"><b>' + (blank ? "Мастер по замеру" : sheet ? "Автор расчёта" : "Как с нами связаться") + '</b>' +
+      '<div class="ct"><div style="font-size:11px;color:var(--muted);margin-bottom:8px">' + esc(req ? (data.mat ? "Прошу подтвердить наличие и цену." : "Заявка составлена по данным замера. Прошу подтвердить наличие и цену.") : blank ? (LB.blankNote || "Размеры в миллиметрах, сняты на объекте. Вопросы по замеру задавайте мастеру.") : task ? "Задание составлено по расчёту. Вопросы задавайте автору расчёта." : sheet ? "Лист составлен по данным замера. Вопросы по заказу задавайте автору расчёта." : Q.note) + '</div>' + (hm ? "" : '<div class="ct__in"><b>' + (blank ? "Мастер по замеру" : sheet ? "Автор расчёта" : "Как с нами связаться") + '</b>' +
       '<span><em>' + (SITE ? "Контакт" : data.by === "inst" ? "Мастер" : "Менеджер") + ':</em> ' + esc(Q.manager) + '</span><span><em>Телефон:</em> ' + esc(Q.phone) + '</span><span><em>Мессенджер:</em> ' + esc(Q.messenger) + '</span><span><em>E-mail:</em> ' + esc(Q.email) + '</span>' + (data.by === "inst" ? "" : '<span><em>Сайт:</em> ' + esc(Q.site) + '</span>') + '<span><em>Адрес:</em> ' + esc(Q.address) + '</span></div>') +
-      (req ? '<div class="ft ft--rc"><svg width="18" height="18" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#c4292f"/><path d="M10 26V12l8-5 8 5v14h-5v-8h-6v8z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/></svg><span><b>Заявка составлена в RemCard</b> · расчёт, заявка продавцу и счёт в одном месте</span><span class="ft__u">remcard.ru</span></div></div>'
+      (req || task ? '<div class="ft ft--rc"><svg width="18" height="18" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#c4292f"/><path d="M10 26V12l8-5 8 5v14h-5v-8h-6v8z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/></svg><span>' + (task ? "<b>Задание составлено в RemCard</b> · расчёт, закупка и задание монтажникам в одном месте" : "<b>Заявка составлена в RemCard</b> · расчёт, заявка продавцу и счёт в одном месте") + '</span><span class="ft__u">remcard.ru</span></div></div>'
         : '<div class="ft"><span>' + (hm ? "" : esc(Q.company)) + '</span><span>Макет на согласование · демо-данные</span></div></div>');
   }
   if (!data) data = demoSheet;

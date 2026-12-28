@@ -67,7 +67,7 @@ const mem = new Map();
 function S() {
   const key = cfg.key();
   if (!mem.has(key)) {
-    mem.set(key, { tab: "calc", cur: "", view: "client", pinned: [], recent: [], states: {}, sums: {}, names: {}, costs: {}, drafts: {}, reqs: {}, ctx: null, filter: "all", seq: 4, qFilter: "open", ordSeq: 47,
+    mem.set(key, { tab: "calc", cur: "", view: "client", pinned: [], recent: [], states: {}, sums: {}, names: {}, costs: {}, drafts: {}, reqs: {}, tasks: {}, ctx: null, filter: "all", seq: 4, qFilter: "open", ordSeq: 47,
       buys: leadKey(key) ? SEED_BUYS() : [], buySeq: 4, bFilter: "all", bSeller: "",
       journal: [
         /* Незаконченный расчёт: в «Просчёты» не попадает, там на него ведёт строка «Незаконченные расчёты». */
@@ -150,6 +150,10 @@ function barHtml(s) {
   if (s.view === "buy") { const m = money(s, sum), n = (sum.lines || []).length, to = s.reqs[s.cur];
     return `<div class="ch-bar-sum"><small>Закупка итого</small><strong data-ch-total="buy" data-testid="ch-total-buy">${rub(m.buy)}</strong><span data-testid="ch-req-state">${n} ${n % 10 === 1 && n % 100 !== 11 ? "позиция" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "позиции" : "позиций"}${to != null ? ` · заявка отправлена${to ? `: ${esc(to)}` : ""}` : ""}</span></div>
     <div class="ch-bar-acts"><button type="button" class="btn primary" data-ch-action="seller" data-testid="ch-seller" ${n ? "" : "disabled"}>${ic("truck")}<span>Заявка продавцу</span></button></div>`; }
+  /* Вид «Монтажникам»: внизу сумма оплаты и одно действие — задание монтажникам, документ того же вида, что КП и заявка продавцу. */
+  if (s.view === "crew") { const m = money(s, sum), n = (sum.works || []).length, to = s.tasks?.[s.cur];
+    return `<div class="ch-bar-sum"><small>Монтажникам итого</small><strong data-testid="ch-total-crew">${rub(m.crew)}</strong><span data-testid="ch-task-state">работ: ${n}${to ? ` · задание: ${esc(to)}` : ""}</span></div>
+    <div class="ch-bar-acts"><button type="button" class="btn primary" data-ch-action="crew" data-testid="ch-crew" ${n ? "" : "disabled"}>${ic("hard-hat")}<span>Задание монтажникам</span></button></div>`; }
   const off = "", t = cfg.target(), c = s.ctx, back = c && c.kind !== "copy";
   const third = t ? `<button type="button" class="btn ${back ? "primary" : ""}" data-ch-action="place" data-testid="ch-place" ${off}>${ic(t === "order" || c?.kind === "order" || c?.kind === "quote" ? "clipboard-check" : "folder-plus")}<span>${back ? (c.kind === "order" ? "Вернуть в заказ" : c.kind === "quote" ? "В просчёты" : "Вернуть в проект") : t === "order" ? "В заказ" : "В проект"}</span></button>` : "";
   /* «В просчёты» — в общем кабинете магазина и компании: расчёт сохраняется для клиента, который ещё думает, и позже становится заказом. */
@@ -332,9 +336,16 @@ function offerPayload(s, who, doc) {
   const qs = (n) => String(q(n)).replace(".", ","), rows = (sum.lines || []).map((l) => [l.n, q(l.qty), Math.round(l.price || 0), l.unit || "шт"]);
   const works = (sum.works || []).filter((w) => w.sum != null);
   const svc = works.length ? { rows: works.map((w) => [w.n, `${qs(w.qty)}${w.unit ? " " + w.unit : ""}`, Math.round(w.price || 0), Math.round(w.sum || 0)]), total: works.reduce((t, w) => t + (w.sum || 0), 0), exec: {}, none: 0 } : null;
+  /* Задание монтажникам: работы, объём и оплата монтажникам из вида «Монтажникам». Цен для клиента и товаров в нём нет. */
+  if (doc === "task") return { doc: "task", by: "inst", generic: 1, goods: false, title: sum.title, meta: sum.meta || "", obj: whoObj(s.ctx?.client || sum.client || ""), to: who || "", toLogo: crewLogo(who), rows: [], svc: crewSvc(s, sum), disc: 0, order: "" };
   /* Заявка продавцу: только позиции и количество, цен и работ в ней нет. */
   if (doc === "req") return { doc: "req", by: "inst", generic: 1, goods: rows.length > 0, title: sum.title, meta: sum.meta || "", obj: {}, to: who || "", toLogo: sellerLogo(who), rows: rows.map((r) => [r[0], r[1], null, r[3]]), svc: null, disc: 0, order: "" };
   return { doc: "kp", by: "inst", generic: 1, goods: rows.length > 0, title: sum.title, meta: [sum.meta, sum.days].filter(Boolean).join(" · "), obj: whoObj(who || s.ctx?.client || sum.client || ""), rows, svc, disc: 0, order: "" };
+}
+/* Работы для задания: объём и оплата монтажникам за единицу — те же числа, что в таблице вида «Монтажникам». */
+function crewSvc(s, sum, labels = {}) {
+  const q = (n) => String(Math.round((Number(n) || 0) * 100) / 100).replace(".", ","), works = sum.works || [];
+  return { rows: works.map((w) => { const c = costOf(s, "crew", w); return [w.n, labels[w.n] || `${q(w.qty)}${w.unit ? " " + w.unit : ""}`, Math.round(c), Math.round(w.qty * c)]; }), total: money(s, sum).crew, exec: { pay: money(s, sum).crew }, none: 0 };
 }
 /* Двери собирают КП сами (проёмы, товары, услуги): кабинет просит у калькулятора готовую ссылку на документ. */
 function doorsOfferHref(doc) {
@@ -347,18 +358,25 @@ function doorsOfferHref(doc) {
 }
 async function openOffer(s, who, doc = "kp") {
   if (!sumOf(s)) return false;
-  const req = doc === "req";
+  const req = doc === "req", task = doc === "task";
   let href;
-  if (s.cur === "doors") { const h = await doorsOfferHref(doc); if (h) href = new URL(h, new URL("../door-calc/wizard.html", window.location.href)).href; }
+  if (s.cur === "doors") { const h = await doorsOfferHref(task ? "sheet" : doc); if (h) href = new URL(h, new URL("../door-calc/wizard.html", window.location.href)).href; }
   if (!href) href = new URL(`../door-calc/offer.html#${b64(offerPayload(s, who, doc))}`, window.location.href).href;
-  href = href.replace(/offer\.html(\?[^#]*)?#/, "offer.html?edit=1#");
-  if (who && s.cur === "doors") { /* двери собирают документ сами: клиента из окна «Клиенту» дописываем, если мастер его не указал */
+  href = href.replace(/(offer|sheet)\.html(\?[^#]*)?#/, "offer.html?edit=1#");
+  if (task && s.cur === "doors") { /* двери дают проёмы, комплектацию и подписи объёма; оплата монтажникам — из вида «Монтажникам» */
+    const [head, hash] = href.split("#"), d = JSON.parse(decodeURIComponent(escape(atob(hash)))), sum = sumOf(s);
+    const labels = Object.fromEntries((d.svc?.rows || []).map((r) => [r[0], r[1]]));
+    Object.assign(d, { doc: "task", goods: false, rows: [], to: who || "", toLogo: crewLogo(who), svc: crewSvc(s, sum, labels) });
+    const o = d.obj || {}; if (!o.client && !o.phone) d.obj = { ...o, ...whoObj(s.ctx?.client || sum.client || ""), address: o.address || "" };
+    href = `${head}#${b64(d)}`;
+  }
+  if (who && s.cur === "doors" && !task) { /* двери собирают документ сами: клиента из окна «Клиенту» дописываем, если мастер его не указал */
     const [head, hash] = href.split("#"), d = JSON.parse(decodeURIComponent(escape(atob(hash)))), o = d.obj || {};
     if (req) { d.to = who; d.toLogo = sellerLogo(who); href = `${head}#${b64(d)}`; }
     else if (!o.client && !o.phone) { d.obj = { ...o, ...whoObj(who), address: o.address || "" }; href = `${head}#${b64(d)}`; }
   }
   if (!window.rcDocView) return false;
-  window.rcDocView.open(href, req ? "Заявка продавцу" : "Коммерческое предложение");
+  window.rcDocView.open(href, task ? "Задание монтажникам" : req ? "Заявка продавцу" : "Коммерческое предложение");
   return true;
 }
 
@@ -371,18 +389,27 @@ const RC_SELLERS = [
   { name: "СтройДвор", logo: svgLogo("#24406b", '<path d="M10 26l14-12 14 12" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 25v12h18V25" fill="none" stroke="#fff" stroke-width="3.2" stroke-linejoin="round"/>') },
   { name: "Тандор", logo: "" },
 ];
+/* Монтажники, которые работают в RemCard (демо): бригада со своим знаком и мастера без логотипа. */
+const RC_CREWS = [
+  { name: "Монтаж-Юг", logo: svgLogo("#8a5a12", '<path d="M14 34l12-12" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><path d="M24 14h10v6H24z" fill="#fff"/><path d="M29 20v4" stroke="#fff" stroke-width="3.4"/>') },
+  { name: "Руслан Гаджиев", logo: "" },
+  { name: "Бригада Ильина", logo: "" },
+];
+const crewLogo = (who) => RC_CREWS.find((x) => x.name.toLowerCase() === String(who || "").trim().toLowerCase())?.logo || "";
 const sellerLogo = (who) => RC_SELLERS.find((x) => x.name.toLowerCase() === String(who || "").trim().toLowerCase())?.logo || "";
 const initials2 = (n) => { const w = String(n || "?").trim().split(/\s+/); return ((w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)) || "?").toUpperCase(); };
 const linkOf = (s) => `remcard.ru/r/${(s.cur + "x").slice(0, 3)}${s.seq}k7`;
-/* Одно окно отправки для двух получателей: клиенту уходит КП, продавцу — заявка (позиции и количество, без цен). */
-function clientDialog(s, seller) {
-  const sum = sumOf(s), n = (sum.lines || []).length;
-  return `<div class="stack ch-dialog" data-testid="${seller ? "ch-dialog-seller" : "ch-dialog-client"}"><p class="ch-dsum"><strong>${esc(sum.title)}</strong> · ${seller ? `позиций: ${n}` : rub(sum.total)}</p>
-    <label class="or-f"><span>${seller ? "Продавец" : "Клиент"}</span><input data-ch-field="who" value="${esc(seller ? s.reqs[s.cur] || "" : s.ctx?.client || sum.client || "")}" placeholder="${seller ? "Магазин или компания" : "Имя или телефон"}"></label>
-    ${seller ? `<div class="ch-rcs" data-testid="ch-rc-sellers"><small>Продавцы в RemCard</small><div class="ch-rcs__row">${RC_SELLERS.map((x, k) => `<button type="button" class="ch-chip ch-rcs__chip" data-ch-action="seller-pick:${esc(x.name)}" data-testid="ch-rc-seller-${k}">${x.logo ? `<img src="${x.logo}" alt="">` : `<i>${esc(initials2(x.name))}</i>`}<span>${esc(x.name)}</span></button>`).join("")}</div></div>` : ""}
-    ${!seller && sum.drawings?.length ? `<label class="ch-check"><input type="checkbox" data-ch-field="draw" checked><span>Приложить чертежи помещений · ${sum.drawings.length}</span></label>` : ""}
-    <p class="ch-hint">${ic("lock")}<span>${seller ? "Продавец увидит позиции и количество. Цены и прибыль остаются у вас." : "Клиент увидит только смету. Закупка и прибыль остаются у вас."}</span></p>
-    <div class="ch-dfoot"><button type="button" class="btn" data-ch-action="${seller ? "seller-doc" : "client-kp"}" data-testid="${seller ? "ch-req-view" : "ch-offer-view"}">${ic("file-text")}<span>${seller ? "Открыть заявку" : "Открыть КП"}</span></button><button type="button" class="btn primary" data-ch-action="${seller ? "seller-link" : "client-link"}" data-testid="${seller ? "ch-seller-ok" : "ch-client-ok"}">${ic("copy")}<span>Скопировать ссылку</span></button></div></div>`;
+/* Одно окно отправки для трёх получателей: клиенту уходит КП, продавцу — заявка (позиции и количество, без цен),
+   монтажникам — задание (работы, объём и их оплата, без цен для клиента). */
+function clientDialog(s, mode) {
+  const seller = mode === true || mode === "seller", crew = mode === "crew", to = seller || crew;
+  const sum = sumOf(s), n = (sum.lines || []).length, list = seller ? RC_SELLERS : RC_CREWS;
+  return `<div class="stack ch-dialog" data-testid="${seller ? "ch-dialog-seller" : crew ? "ch-dialog-crew" : "ch-dialog-client"}"><p class="ch-dsum"><strong>${esc(sum.title)}</strong> · ${seller ? `позиций: ${n}` : crew ? `работ: ${(sum.works || []).length}` : rub(sum.total)}</p>
+    <label class="or-f"><span>${seller ? "Продавец" : crew ? "Исполнитель" : "Клиент"}</span><input data-ch-field="who" value="${esc(seller ? s.reqs[s.cur] || "" : crew ? s.tasks?.[s.cur] || "" : s.ctx?.client || sum.client || "")}" placeholder="${seller ? "Магазин или компания" : crew ? "Мастер или бригада" : "Имя или телефон"}"></label>
+    ${to ? `<div class="ch-rcs" data-testid="${seller ? "ch-rc-sellers" : "ch-rc-crews"}"><small>${seller ? "Продавцы в RemCard" : "Монтажники в RemCard"}</small><div class="ch-rcs__row">${list.map((x, k) => `<button type="button" class="ch-chip ch-rcs__chip" data-ch-action="who-pick:${esc(x.name)}" data-testid="${seller ? "ch-rc-seller" : "ch-rc-crew"}-${k}">${x.logo ? `<img src="${x.logo}" alt="">` : `<i>${esc(initials2(x.name))}</i>`}<span>${esc(x.name)}</span></button>`).join("")}</div></div>` : ""}
+    ${!to && sum.drawings?.length ? `<label class="ch-check"><input type="checkbox" data-ch-field="draw" checked><span>Приложить чертежи помещений · ${sum.drawings.length}</span></label>` : ""}
+    <p class="ch-hint">${ic("lock")}<span>${seller ? "Продавец увидит позиции и количество. Цены и прибыль остаются у вас." : crew ? "Монтажник увидит работы, объём и свою оплату. Цены для клиента и прибыль остаются у вас." : "Клиент увидит только смету. Закупка и прибыль остаются у вас."}</span></p>
+    <div class="ch-dfoot">${crew ? `<button type="button" class="btn primary" data-ch-action="crew-doc" data-testid="ch-task-view">${ic("file-text")}<span>Открыть задание</span></button>` : `<button type="button" class="btn" data-ch-action="${seller ? "seller-doc" : "client-kp"}" data-testid="${seller ? "ch-req-view" : "ch-offer-view"}">${ic("file-text")}<span>${seller ? "Открыть заявку" : "Открыть КП"}</span></button><button type="button" class="btn primary" data-ch-action="${seller ? "seller-link" : "client-link"}" data-testid="${seller ? "ch-seller-ok" : "ch-client-ok"}">${ic("copy")}<span>Скопировать ссылку</span></button>`}</div></div>`;
 }
 /* Что скрыто в заявке: выбор делают кнопками «Скрыть» в просмотре документа (door-calc/offer.js), страница продавца по ссылке показывает то же. */
 const reqHide = () => ({ ...(window.__rcReqHide || {}) });
@@ -716,7 +743,9 @@ export function hydrateCalcHub(config) {
         case "copy": { const m = money(s, sum), buy = arg === "buy", list = buy ? sum.lines : sum.works; copyText([sum.title, ...list.map((l) => `${l.n}: ${qty(l.qty)} ${l.unit || ""} × ${num(costOf(s, arg, l))} ₽`), `Итого: ${rub(buy ? m.buy : m.crew)}`].join("\n")); return cfg.notify(buy ? "Список закупки скопирован" : "Задание монтажникам скопировано"); }
         case "client": cfg.openDialog("Отправить клиенту", clientDialog(s)); return paint();
         case "seller": cfg.openDialog("Заявка продавцу", clientDialog(s, true)); return paint();
-        case "seller-pick": { const f = field("who"); if (f) { f.value = arg; f.focus(); } return null; }
+        case "crew": cfg.openDialog("Задание монтажникам", clientDialog(s, "crew")); return paint();
+        case "crew-doc": { const who = field("who")?.value.trim() || ""; s.tasks = s.tasks || {}; s.tasks[s.cur] = who; cfg.closeDialog(); paintAll(); openOffer(s, who, "task"); return null; }
+        case "who-pick": { const f = field("who"); if (f) { f.value = arg; f.focus(); } return null; }
         case "seller-link": { const who = field("who")?.value.trim() || ""; s.reqs[s.cur] = who; saveBuy(s, who, true); copyText(`${linkOf(s)}z`); cfg.closeDialog(); paintAll(); return cfg.notify(cfg.buys?.() ? "Ссылка на заявку скопирована. Заявка сохранена в «Закупки»" : "Ссылка на заявку скопирована. Продавец ответит по ней ценой и наличием"); }
         case "seller-doc": { const who = field("who")?.value.trim() || ""; s.reqs[s.cur] = who; saveBuy(s, who, false); cfg.closeDialog(); paintAll(); openOffer(s, who, "req"); return null; }
         case "all-new": cfg.wizardNew(); return paintAll();
