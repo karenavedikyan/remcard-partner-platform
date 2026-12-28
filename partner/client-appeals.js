@@ -1042,7 +1042,7 @@ import {
         .toLowerCase();
       return hay.includes(q);
     });
-    list.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+    list.sort((a, b) => (mode === "incoming" ? isFreshAppeal(b) - isFreshAppeal(a) : 0) || new Date(b.updatedAt) - new Date(a.updatedAt));
     return list;
   }
 
@@ -1138,6 +1138,13 @@ function stagePillClass(appeal) {
 function pillHtml(appeal) {
   return `<span class="pill ${stagePillClass(appeal)}">${esc(stageLabel(appeal))}</span>`;
 }
+
+/* «Новое» (28.12.2026): обращение в статусе «Новое обращение», которому ещё не назначен ответственный.
+   Такие обращения стоят вверху списка с пометкой «Новое», их число показывает вкладка «Обращения».
+   Пометка и цифра пропадают, когда назначен ответственный или сменён статус. */
+const RESPONSIBLES = ["Сергей Петров", "Мария Орлова"];
+const isFreshAppeal = (appeal) => appeal.stageId === SYSTEM.NEW && !appeal.responsible;
+const freshPill = (appeal) => (isFreshAppeal(appeal) ? `<span class="pill ca-fresh" data-testid="ca-fresh">Новое</span>` : "");
 
 function rowMetaSource(appeal, tab) {
   if (tab === "outgoing") {
@@ -2245,7 +2252,7 @@ export function clientAppealsForHome(config) {
     .map((a) => {
       const kopecks = paidKopecksForAppeal(a);
       return {
-        id: a.id, client: a.clientName, interest: a.interest || "", kind: kind[a.stageId] || "work", label: stageLabel(a),
+        id: a.id, client: a.clientName, interest: a.interest || "", kind: kind[a.stageId] || "work", fresh: isFreshAppeal(a), label: stageLabel(a),
         step: Math.max(0, pipe.indexOf(a.stageId)), sum: kopecks == null ? 0 : Math.round(kopecks / 100), source: rowMetaSource(a, "incoming"),
       };
     });
@@ -2840,7 +2847,7 @@ function renderListPage(config) {
       const check = bulkOn
         ? `<label class="ca-row-check"><input type="checkbox" data-ca-bulk-id="${esc(a.id)}" aria-label="Выбрать ${esc(a.clientName)}" ${checked ? "checked" : ""}></label>`
         : "";
-      return `<div class="ca-row-lane">${check}<button type="button" class="ca-row" data-ca-action="open:${a.id}" data-ca-tab="${tab}"><span class="ca-row-name"><strong>${esc(a.clientName)}</strong></span><span class="ca-row-request muted small">${esc(a.interest || a.id)}</span><span class="ca-row-meta muted small">${esc(rowMetaSource(a, tab))}</span><span class="ca-row-status">${pillHtml(a)}</span><span class="ca-row-amount">${amt}</span><span class="ca-row-age muted small">${esc(formatAgeSince(a.createdAt))}</span><span class="ca-chev" aria-hidden="true">›</span></button></div>`;
+      return `<div class="ca-row-lane">${check}<button type="button" class="ca-row" data-ca-action="open:${a.id}" data-ca-tab="${tab}"><span class="ca-row-name"><strong>${esc(a.clientName)}</strong>${tab === "outgoing" ? "" : freshPill(a)}</span><span class="ca-row-request muted small">${esc(a.interest || a.id)}</span><span class="ca-row-meta muted small">${esc(rowMetaSource(a, tab))}</span><span class="ca-row-status">${pillHtml(a)}</span><span class="ca-row-amount">${amt}</span><span class="ca-row-age muted small">${esc(formatAgeSince(a.createdAt))}</span><span class="ca-chev" aria-hidden="true">›</span></button></div>`;
     })
     .join("");
   const showLegacyOutgoingTab =
@@ -3154,8 +3161,13 @@ function renderDetailPage(config, appealId) {
     !readOnly && !outgoing
       ? `<section class="panel stack ca-side-card"><h3>Заметки</h3><label class="field"><textarea data-ca-input="detail-notes" rows="3" placeholder="Только для вашей команды">${esc(appeal.privateNotes)}</textarea></label><button type="button" class="btn ghost small-btn" data-ca-action="notes:save">Сохранить</button></section>`
       : "";
+  /* Ответственный: выбор сохраняется сразу. С назначением обращение перестаёт быть новым. */
+  const responsibleCard =
+    !readOnly && !outgoing
+      ? `<section class="panel stack ca-side-card"><h3>Ответственный</h3><label class="field"><select data-ca-input="detail-responsible" data-testid="ca-responsible" aria-label="Ответственный"><option value="">Не назначен</option>${RESPONSIBLES.map((n) => `<option ${appeal.responsible === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label></section>`
+      : "";
   const main = `<motion class="ca-detail-main"><div class="ca-detail-main-inner">${renderDetailStepper(appeal)}${renderNextStepCard(config, appeal, s, readOnly)}<section class="panel stack"><h3>История</h3><ol class="ca-timeline">${timeline}</ol></section></div></motion>`.replace(/<motion/g, "<div").replace(/<\/motion>/g, "</div>");
-  const side = `<aside class="ca-detail-side">${clientCard}${!outgoing && config.routesBlock ? config.routesBlock(appeal.clientName) : ""}${certCard}${renderPurchaseSideCard(appeal)}${receiverCard}${notesCard}</aside>`;
+  const side = `<aside class="ca-detail-side">${responsibleCard}${clientCard}${!outgoing && config.routesBlock ? config.routesBlock(appeal.clientName) : ""}${certCard}${renderPurchaseSideCard(appeal)}${receiverCard}${notesCard}</aside>`;
   return `<motion class="ca-detail-layout">${main}${side}</motion>`.replace(/<motion/g, "<div").replace(/<\/motion>/g, "</div>");
 }
 
@@ -3576,6 +3588,16 @@ export function hydrateClientAppeals(hooks) {
       return;
     }
     if (t.matches('[data-ca-input="detail-status"]')) syncStageDraftFromDom(s);
+    if (t.matches('[data-ca-input="detail-responsible"]')) {
+      const appeal = appeals.find((a) => a.id === s.selectedId);
+      if (appeal) {
+        appeal.responsible = t.value;
+        pushHistory(appeal, t.value ? `Ответственный: ${t.value}` : "Ответственный снят");
+        hooks.notify?.(t.value ? "Ответственный назначен" : "Ответственный снят");
+        hooks.refresh();
+      }
+      return;
+    }
     const payForm = t.closest(".ca-pay-form");
     if (payForm) {
       syncPayDraftFromDom(config, s);

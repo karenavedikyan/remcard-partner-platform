@@ -157,7 +157,8 @@ function leadClients() {
   const fresh = empty ? 0 : productCatalogNewOrders(key);
   const active = tab || (clientsDirection(cfg) === "at-partners" ? "partners" : "appeals");
   const items = [
-    { id: "appeals", label: "Обращения" },
+    /* Цифра — новые обращения: статус «Новое обращение» и ответственный не назначен. */
+    { id: "appeals", label: "Обращения", count: empty ? 0 : clientAppealsForHome(cfg).items.filter((a) => a.fresh).length },
     !k() || i.permissions.has("quotes") ? { id: "quotes", label: "Просчёты" } : null,
     !k() || i.permissions.has("quotes") ? { id: "orders", label: "Заказы" } : null,
     /* «Закупки» — заявки продавцам с закупочными ценами: как и заказы поставщику в каталоге, их видит только владелец кабинета. */
@@ -176,7 +177,7 @@ const leadClientsOwnTitle = () => i.page === "clients" && (leadDesk() || empDesk
 /* Плитки главной: цифры берутся из самих разделов. */
 function leadHomeTiles() {
   const keys = Te(), key = careConfig().key, cfg = clientAppealsConfig();
-  const appeals = clientAppealsForHome(cfg).items, fresh = appeals.filter((a) => a.kind === "new").length, work = appeals.filter((a) => a.kind === "work").length;
+  const appeals = clientAppealsForHome(cfg).items, fresh = appeals.filter((a) => a.fresh).length, work = appeals.filter((a) => a.kind === "work" || (a.kind === "new" && !a.fresh)).length;
   const requests = productCatalogNewOrders(key), projects = routesRoleOn() ? routesHubTargets(key, emptyStateActive("routes")).length : 0;
   const deals = calcDealsCount(key, emptyStateActive("calc") || emptyStateActive("clients"));
   const num = (n) => new Intl.NumberFormat("ru-RU").format(n);
@@ -259,8 +260,8 @@ const ordersConfig = () => ({ ...careConfig(), dictionary: Le, page: leadCab() &
 /* Служба сервиса: раздел «Установка» у магазина и компании, «Мои заказы» у сотрудника (стр. 203–208). */
 const installRole = () => (["store", "company"].includes(i.role) && !k()) || (k() && J());
 const installActive = () => installRole() && installOn(careConfig().key);
-import { projectClients, projectClientRename, projectClientMove, renderClientAppeals, clientAppealsPageTitle, clientAppealsPageMuted, clientAppealsHeaderPill, clientAppealsSubpageBack, hydrateClientAppeals, openClientAppealFromLegacy, resetClientAppealsNav, primeClientAppealsView, primeClientAppealsScan, primeClientAppealsRepairObject, primeAgentObserverClientsFlow, refreshClientPurchaseLedgerForWallet, renderPayProfileReturnBanner, resumePayProfileCategoriesTrip, clearPayProfileReturnContext, getPayProfileReturnContext, clearAllPayProfileReturnContexts, buildClientAppealsStandaloneEmbedCtx, restoreClientAppealsRepairState, snapshotClientAppealsRepairState } from "./client-appeals.js?v=ca45-desk";
-import { referredPartnerSnapshots, clientAppealsForHome, clientAppealsOnList, clientsDirection, clientsDirectionsOn, setClientsDirection } from "./client-appeals.js?v=ca45-desk";
+import { projectClients, projectClientRename, projectClientMove, renderClientAppeals, clientAppealsPageTitle, clientAppealsPageMuted, clientAppealsHeaderPill, clientAppealsSubpageBack, hydrateClientAppeals, openClientAppealFromLegacy, resetClientAppealsNav, primeClientAppealsView, primeClientAppealsScan, primeClientAppealsRepairObject, primeAgentObserverClientsFlow, refreshClientPurchaseLedgerForWallet, renderPayProfileReturnBanner, resumePayProfileCategoriesTrip, clearPayProfileReturnContext, getPayProfileReturnContext, clearAllPayProfileReturnContexts, buildClientAppealsStandaloneEmbedCtx, restoreClientAppealsRepairState, snapshotClientAppealsRepairState } from "./client-appeals.js?v=ca46-fresh";
+import { referredPartnerSnapshots, clientAppealsForHome, clientAppealsOnList, clientsDirection, clientsDirectionsOn, setClientsDirection } from "./client-appeals.js?v=ca46-fresh";
 import {
   assignmentHandoffModel,
   buildRepairEmbedCtx,

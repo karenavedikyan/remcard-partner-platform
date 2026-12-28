@@ -391,3 +391,6 @@ button.ca-row{font:inherit;color:inherit}
   white-space: nowrap;
   border: 0;
 }
+
+/* Пометка «Новое» у обращения без ответственного (28.12.2026). */
+.ca-fresh{display:inline-flex;margin-top:2px;padding:1px 8px;border:0;background:var(--accent);color:var(--onaccent,#fff);font-size:11px;font-weight:800;line-height:1.5}
