@@ -6,7 +6,7 @@
    Связь с клиентом — переписка по заявке через RemCard (кабинет и боты): телефон клиента не запрашивается и не хранится.
    Кроме своей 1С партнёр может добавить в каталог модели поставщика (вкладка «Поставщики», модуль catalog-suppliers.js):
    они публикуются как товары под заказ, а заказ поставщику отправляется из заявки клиента. */
-import { ownButtons, renderOwnAdd, renderOwnList, handleOwnAction } from "./catalog-own.js?v=3";
+import { ownButtons, renderOwnAdd, ownProducts, handleOwnAction } from "./catalog-own.js?v=4";
 import { renderTrimTab, handleTrimAction, renderUpload } from "./catalog-trim.js?v=2";
 import { supStatusBlock, supApplyPage, supSiteHint, handleSupMeAction, handleSupMeInput, SME } from "./supplier-status.js?v=sa14";
 import { SUP, addedProducts, addedForSite, supplierView, renderSuppliersTab, renderSupplierPage, supplierModelPanel, supplierOrderBlock, lineSupplierTag, supplierOnboarding, handleSupplierAction, handleSupplierInput } from "./catalog-suppliers.js?v=sup2";
@@ -70,16 +70,19 @@ const EXTRA = [
 /* Разделы, варианты (позиции 1С) и свойства для фильтров — из общего слоя client/catalog-lk.js:
    кабинет и сайт считают одно и то же по одним правилам (как в ЛК «Тандор»). */
 const LK = window.RCLk;
-let cachedModels = null; let cachedVer = -1;
+let cachedModels = null; let cachedVer = "";
+/* Товары, добавленные вручную или из файла, стоят в том же каталоге, что и позиции из 1С.
+   ownOnly — партнёр без 1С: в каталоге только они. */
+let ownGoods = []; let ownOnly = false;
 function models() {
-  const key = SUP.ver * 1000 + (window.RCSupplierApp?.TERMS?.rev || 0);
+  const key = `${SUP.ver}:${window.RCSupplierApp?.TERMS?.rev || 0}:${ownOnly}:${ownGoods.length}`;
   if (cachedModels && cachedVer === key) return cachedModels;
   cachedVer = key;
   /* Свои товары — из 1С партнёра. Модели поставщика (supplierOnly) попадают в каталог, только когда партнёр их добавил. */
-  const src = (window.RCCatalogData?.products || []).filter((p) => p.seller === SELLER_ID && !p.supplierOnly);
+  const src = ownOnly ? [] : (window.RCCatalogData?.products || []).filter((p) => p.seller === SELLER_ID && !p.supplierOnly);
   const added = addedProducts();
   const sup = new Map(added.map((x) => [x.p.id, x]));
-  cachedModels = [...added.map((x) => x.p), ...src, ...EXTRA].map((p) => {
+  cachedModels = [...ownGoods, ...added.map((x) => x.p), ...src, ...(ownOnly ? [] : EXTRA)].map((p) => {
     const item = LK.itemOf(p);
     const from = sup.get(p.id) || null;
     /* Закупочная цена — демо: в продукте приходит из 1С отдельным типом цены. У части позиций её нет.
@@ -788,9 +791,9 @@ function renderExchange(s, icon) {
     <section class="panel stack"><h3>Как это работает</h3><ol class="pc-flow"><li><strong>1С</strong><span>Выгрузка каталога по расписанию</span></li><li><strong>Проверка</strong><span>Полнота, цены, фото</span></li><li><strong>Каталог в кабинете</strong><span>Вы решаете, что показывать</span></li><li><strong>Сайт remcard.ru</strong><span>Клиент собирает список</span></li><li><strong>Заявки</strong><span>Приходят сюда, во вкладку «Заявки»</span></li></ol></section>`;
 }
 
-function renderOnboarding(icon, manage, own) {
+function renderOnboarding(icon, manage) {
   const steps = [["plug", "Подключите обмен с 1С", "Команда RemCard настраивает выгрузку номенклатуры, цен, остатков и фото из вашей 1С."], ["list-checks", "Проверьте каталог", "Товары появятся здесь. Позиции без фото или цены на сайт не выходят."], ["globe", "Опубликуйте на remcard.ru", "Клиенты собирают список покупок и отправляют заявки — они приходят в этот раздел."]];
-  return `<div class="stack pc-section" data-testid="product-catalog-section">${renderOwnList(own)}<section class="panel pc-onboard"><span class="care-badge care-badge--ink">${icon("package")} Каталог товаров</span><h2>Разместите свои товары на сайте RemCard</h2><p class="muted">Из 1С товары, цены и остатки обновляются каждый день. Нет 1С — загрузите файл или добавьте товары вручную.</p>
+  return `<div class="stack pc-section" data-testid="product-catalog-section"><section class="panel pc-onboard"><span class="care-badge care-badge--ink">${icon("package")} Каталог товаров</span><h2>Разместите свои товары на сайте RemCard</h2><p class="muted">Из 1С товары, цены и остатки обновляются каждый день. Нет 1С — загрузите файл или добавьте товары вручную.</p>
     <ol class="pc-steps">${steps.map(([ic, title, text], i) => `<li><span class="pc-step-n">${i + 1}</span>${icon(ic)}<strong>${title}</strong><p class="small">${text}</p></li>`).join("")}</ol>
     <div class="row"><button type="button" class="btn primary" data-pc-action="connect" data-testid="pc-connect">${icon("plug")} Подключить каталог из 1С</button>${ownButtons(icon)}</div></section>${manage ? supplierOnboarding(icon) : ""}</div>`;
 }
@@ -821,8 +824,11 @@ export function productCatalogTakeRequests(key) {
 }
 export function renderProductCatalog(config) {
   const icon = config.icon;
-  if (config.empty) { const own = ws(config.key); return own.add ? renderOwnAdd(own) : renderOnboarding(icon, config.role !== "employee", own); }
   const s = ws(config.key);
+  if (s.add) return renderOwnAdd(s);
+  /* Пустой каталог — подсказки. После первого добавленного товара открывается обычный каталог. */
+  if (config.empty && !s.own?.length) return renderOnboarding(icon, config.role !== "employee");
+  ownOnly = Boolean(config.empty); ownGoods = ownProducts(s.own);
   /* Закупку, наценку и цены филиалов видит и меняет партнёр; сотруднику с правом «Каталог» они не показываются. */
   s.manage = config.role !== "employee";
   /* «Филиалы и цены» и «Поставщики» — только у владельца кабинета. */
@@ -839,7 +845,8 @@ export function renderProductCatalog(config) {
   const full = s.full && s.tab === "items";
   const body = s.tab === "orders" ? renderOrders(s, icon) : s.tab === "exchange" ? renderExchange(s, icon) : s.tab === "site" ? supSiteHint(s, icon) + renderSite(s, icon) : s.tab === "branches" ? renderBranches(s, icon) : s.tab === "trim" ? renderTrimTab(s, icon) : s.tab === "filters" ? renderOwnFilters(s, icon, models()) : s.tab === "suppliers" ? supStatusBlock(s, icon) + renderSuppliersTab(s, icon) : renderItems(s, icon);
   return `<div class="stack pc-section ${full ? "is-full" : ""}" data-testid="product-catalog-section">
-    <p class="notice pc-demo">${icon("info")}<span>Пример: каталог партнёра «${SELLER_NAME}» из 1С. В прототипе показана выборка из ${num(FULL.positions)} позиций; данные демонстрационные.</span></p>
+    <p class="notice pc-demo">${icon("info")}<span>${ownOnly ? "Пример: товары добавлены вручную или из файла; данные демонстрационные." : `Пример: каталог партнёра «${SELLER_NAME}» из 1С. В прототипе показана выборка из ${num(FULL.positions)} позиций; данные демонстрационные.`}</span></p>
+    ${s.manage ? `<div class="pc-own-toolbar" data-testid="pc-own-toolbar">${ownButtons(icon)}</div>` : ""}
     <div class="pc-tabrow"><div class="tabs proc-tabs pc-tabs" role="tablist">${tabs.map(([id, label]) => `<button type="button" class="${s.tab === id ? "selected" : ""}" data-pc-action="tab:${id}" data-testid="pc-tab-${id}" role="tab" aria-selected="${s.tab === id}">${label}</button>`).join("")}</div>${config.calcPicker || `<a class="pc-calcbtn" href="../door-calc/wizard.html?ctx=lk" data-testid="pc-door-calc-global"><svg class="lucide lucide-calculator" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01"/></svg><span>Калькулятор дверей</span></a>`}</div>
     ${body}
   </div>`;

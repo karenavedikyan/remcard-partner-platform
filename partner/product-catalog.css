@@ -907,6 +907,8 @@ html:has(.pc-section.is-full){overflow:hidden}
 .pc-own-list span{display:grid;min-width:0;overflow-wrap:anywhere}
 .pc-own-list small{color:var(--muted)}
 .pc-own-price{flex:none;font-weight:700}
+.pc-own-toolbar{display:flex;flex-wrap:wrap;gap:var(--s2)}
+@media (max-width:640px){.pc-own-toolbar{display:grid}.pc-own-toolbar .btn{width:100%;justify-content:center}}
 .pc-own-error{color:var(--accent);font-size:var(--text-sm)}
 
 /* Погонаж к дверям */

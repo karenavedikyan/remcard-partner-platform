@@ -36,8 +36,13 @@ export function renderOwnAdd(s) {
     ${rows ? `${list(rows)}<p class="muted">Не добавятся: ${rows.length - ready.length}.</p><button type="button" class="btn primary" data-pc-action="own-import">Добавить ${ready.length} позиции</button>` : ""}</section></div>`;
 }
 
-export function renderOwnList(s) {
-  return s.own?.length ? `<section class="panel pc-own" data-testid="pc-own-list"><h3>Ваши товары · ${s.own.length}</h3>${list(s.own)}</section>` : "";
+/* Добавленные товары в виде позиций каталога: фото нет, поэтому на сайт они не выходят, пока партнёр его не добавит. */
+const cache = new WeakMap();
+export function ownProducts(rows) {
+  return (rows || []).map((r, i) => {
+    if (!cache.has(r)) cache.set(r, { id: `own${i + 1}`, cat: r.kind.startsWith("Дверь") ? "doors" : "hardware", name: r.name, variant: r.color || "", price: r.price, unit: "шт", imgs: [], colors: r.color ? [r.color] : [], specs: r.coat ? { Покрытие: r.coat } : {}, avail: "in" });
+    return cache.get(r);
+  });
 }
 
 export function handleOwnAction({ s, config, rerender }, kind) {
