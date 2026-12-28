@@ -72,6 +72,7 @@ import {
   DOOR_PURCHASE_COPY_TOAST_MS,
   DOOR_PURCHASE_COPY_TOAST_TEXT,
 } from './door-purchase-copy-toast';
+import { useDoorPurchaseCopyToastBottom } from './useDoorPurchaseCopyToastBottom';
 import { DOOR_QUOTE_TITLE } from '@/lib/organization-door-quotes/copy';
 import { DoorOrganizationRates } from './DoorOrganizationRates';
 import type { DoorRateItem } from '@/lib/doorCalculator/partner-door-rates';
@@ -163,6 +164,7 @@ export function DoorCalculatorWizard({
   const [purchaseDraft, setPurchaseDraft] = useState<Record<string, string>>({});
   const [purchaseSellerOpen, setPurchaseSellerOpen] = useState(false);
   const [purchaseCopySay, setPurchaseCopySay] = useState<string | null>(null);
+  const purchaseCopyToastBottom = useDoorPurchaseCopyToastBottom(Boolean(purchaseCopySay));
   const buySeedAppliedRef = useRef(false);
   const buyViewActive = canShowPurchaseView && resultView === 'buy';
   const purchaseCatalogModelId = !w.manual.on ? w.modelId : null;
@@ -1747,7 +1749,16 @@ export function DoorCalculatorWizard({
       </div>
       <div id="bar">{showJournal ? null : bar}</div>
       {purchaseCopySay ? (
-        <p className="dw-purchase-copy-toast" role="status" data-testid="door-purchase-copy-say">
+        <p
+          className="dw-purchase-copy-toast"
+          role="status"
+          data-testid="door-purchase-copy-say"
+          style={
+            purchaseCopyToastBottom != null
+              ? ({ bottom: purchaseCopyToastBottom } satisfies CSSProperties)
+              : undefined
+          }
+        >
           {purchaseCopySay}
         </p>
       ) : null}

@@ -345,6 +345,7 @@ describe("door calculator buy seed from seller", () => {
         DEFAULT_COPY_ERROR_MESSAGE,
       ),
     );
+    expect(within(dialog).getAllByText(DEFAULT_COPY_ERROR_MESSAGE)).toHaveLength(1);
     expect(dialog).toBeVisible();
     expect(screen.queryByTestId("door-purchase-copy-say")).toBeNull();
     vi.unstubAllEnvs();

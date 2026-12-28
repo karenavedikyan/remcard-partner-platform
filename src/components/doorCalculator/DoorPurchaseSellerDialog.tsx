@@ -200,6 +200,7 @@ export function DoorPurchaseSellerDialog({
               return url;
             }}
             idleIcon={<IcCopy className="i" aria-hidden />}
+            hideStatus
             onCopied={() => onCopyLinkSuccess?.()}
             onCopyFailed={() => {
               setError(DEFAULT_COPY_ERROR_MESSAGE);

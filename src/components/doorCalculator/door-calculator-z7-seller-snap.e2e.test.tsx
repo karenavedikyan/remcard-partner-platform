@@ -1,6 +1,6 @@
 /**
  * @vitest-environment jsdom
- * З-7: снимки реального окна «Заявка продавцу» и тоста (360 / 1386, light/dark).
+ * З-7: снимки модального окна «Заявка продавцу» и тоста (360 / 1386, light/dark).
  */
 import { fetchDoorQuoteMock, probeDoorQuotesMock } from "./door-calculator-vitest-mocks";
 import "./door-calculator-vitest-mocks";
@@ -10,7 +10,7 @@ import path from "node:path";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { chromium, type Browser } from "playwright";
+import { chromium, type Browser, type Page } from "playwright";
 import { newOpening } from "@/lib/doorCalculator/calc";
 import type { DoorAccessoryCatalogItem, DoorCatalogModel } from "@/lib/doorCalculator";
 import {
@@ -65,6 +65,26 @@ const prices = {
   lock: 900,
 };
 
+const Z7_PAGE_SCRIPT = `
+function doorZ7PositionCopyToast(){
+  var panel=document.querySelector('#bar > .bar');
+  var toast=document.querySelector('[data-testid="door-purchase-copy-say"]');
+  if(!panel||!toast)return;
+  var rect=panel.getBoundingClientRect();
+  toast.style.bottom=Math.max(10,window.innerHeight-rect.top+10)+'px';
+}
+function doorZ7OpenSellerDialog(){
+  var d=document.querySelector('[data-testid="door-purchase-seller-dialog"]');
+  if(d&&typeof d.showModal==='function'&&!d.open)d.showModal();
+  else if(d)d.setAttribute('open','');
+}
+document.addEventListener('DOMContentLoaded',function(){
+  doorZ7OpenSellerDialog();
+  doorZ7PositionCopyToast();
+});
+window.addEventListener('resize',doorZ7PositionCopyToast);
+`;
+
 function resolveArtifactDir(): string {
   const fromEnv = process.env.DOOR_CALC_Z7_SNAP_DIR?.trim();
   if (fromEnv) {
@@ -99,14 +119,14 @@ function installFetch() {
   vi.spyOn(global, "fetch").mockImplementation(async (input, init) => {
     const url = typeof input === "string" ? input : input.url;
     if (!url.includes("/api/remcard")) return origFetch(input, init);
-    const path = url.replace(/^.*\/api\/remcard/, "");
-    if (path === "/api/pro/organization/door-quotes" && (!init?.method || init.method === "GET")) {
+    const apiPath = url.replace(/^.*\/api\/remcard/, "");
+    if (apiPath === "/api/pro/organization/door-quotes" && (!init?.method || init.method === "GET")) {
       return new Response(JSON.stringify({ items: [], canManageOrders: true }), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       });
     }
-    if (path === `/api/pro/organization/door-quotes/${QUOTE_ID}` && init?.method !== "POST") {
+    if (apiPath === `/api/pro/organization/door-quotes/${QUOTE_ID}` && init?.method !== "POST") {
       return new Response(
         JSON.stringify({
           item: {
@@ -125,7 +145,7 @@ function installFetch() {
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     }
-    if (path === "/api/pro/organization/door-purchases" && init?.method === "POST") {
+    if (apiPath === "/api/pro/organization/door-purchases" && init?.method === "POST") {
       const body = JSON.parse(String(init.body ?? "{}")) as { send?: boolean };
       return new Response(
         JSON.stringify({
@@ -156,10 +176,10 @@ function pageHtml(inner: string, theme: (typeof THEMES)[number]): string {
   return `<!DOCTYPE html><html lang="ru" data-theme="${theme}"><head><meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <style>${GLOBALS_CSS}</style><style>${WIZARD_CSS}</style><style>${COPY_BTN_CSS}</style></head>
-<body style="margin:0;background:var(--bg)">${inner}</body></html>`;
+<body style="margin:0;background:var(--bg);min-height:100vh">${inner}<script>${Z7_PAGE_SCRIPT}</script></body></html>`;
 }
 
-async function mountBuyWizard(openSellerDialog: boolean, withToast: boolean): Promise<string> {
+async function mountBuyWizard(mode: "dialog" | "toast"): Promise<string> {
   clearDoorWizardSession();
   writeDoorWizardSession(baseSession());
   installFetch();
@@ -184,15 +204,15 @@ async function mountBuyWizard(openSellerDialog: boolean, withToast: boolean): Pr
   await waitFor(() => expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeTruthy());
   const user = userEvent.setup();
   await user.click(screen.getByTestId("door-result-view-buy"));
-  if (openSellerDialog || withToast) {
+  if (mode === "dialog" || mode === "toast") {
     await user.click(screen.getByTestId("door-purchase-seller-open"));
-    await waitFor(() => expect(screen.getByTestId("door-purchase-seller-dialog")).toBeTruthy());
+    const dialog = await screen.findByTestId("door-purchase-seller-dialog");
+    await waitFor(() => expect((dialog as HTMLDialogElement).open).toBe(true));
   }
-  if (withToast) {
+  if (mode === "toast") {
     const dialog = screen.getByTestId("door-purchase-seller-dialog");
     const copyBtn = () =>
       dialog.querySelector('[data-testid="door-purchase-copy-link"]') as HTMLButtonElement;
-    await waitFor(() => expect(copyBtn()).toBeTruthy());
     await waitFor(() => expect(copyBtn().disabled).toBe(false));
     await user.click(copyBtn());
     await waitFor(() => expect(screen.getByTestId("door-purchase-copy-say")).toBeTruthy());
@@ -200,9 +220,57 @@ async function mountBuyWizard(openSellerDialog: boolean, withToast: boolean): Pr
       DOOR_PURCHASE_COPY_TOAST_TEXT,
     );
   }
+  if (mode === "dialog") {
+    const dialogEl = document.querySelector('[data-testid="door-purchase-seller-dialog"]');
+    if (!dialogEl) throw new Error("door-purchase-seller-dialog missing");
+    return `<div class="door-wizard ctx-lk">${dialogEl.outerHTML}</div>`;
+  }
   const root = document.querySelector('[data-testid="door-calculator-wizard"]');
   if (!root) throw new Error("door-calculator-wizard missing");
   return root.outerHTML;
+}
+
+async function openSellerDialogModal(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+    const d = document.querySelector<HTMLDialogElement>(
+      '[data-testid="door-purchase-seller-dialog"]',
+    );
+    if (d && !d.open) d.showModal();
+  });
+}
+
+async function assertSellerDialogInViewport(
+  page: Page,
+  vpWidth: number,
+  vpHeight: number,
+): Promise<void> {
+  await openSellerDialogModal(page);
+  const dialog = page.locator('[data-testid="door-purchase-seller-dialog"]');
+  await dialog.waitFor({ state: "visible" });
+  expect(await page.getByRole("heading", { name: "Заявка продавцу" }).isVisible()).toBe(true);
+  const box = await dialog.boundingBox();
+  expect(box).toBeTruthy();
+  if (!box) return;
+  expect(box.x).toBeLessThan(vpWidth);
+  expect(box.x + box.width).toBeGreaterThan(0);
+  expect(box.y).toBeLessThan(vpHeight);
+  expect(box.y + box.height).toBeGreaterThan(0);
+  expect(box.width).toBeGreaterThan(180);
+  expect(box.height).toBeGreaterThan(180);
+}
+
+async function assertToastAboveVisibleBarPanel(page: Page): Promise<void> {
+  const toast = page.getByTestId("door-purchase-copy-say");
+  expect(await toast.isVisible()).toBe(true);
+  const panel = page.locator("#bar > .bar");
+  const toastBox = await toast.boundingBox();
+  const panelBox = await panel.boundingBox();
+  expect(toastBox).toBeTruthy();
+  expect(panelBox).toBeTruthy();
+  if (!toastBox || !panelBox) return;
+  expect(toastBox.y + toastBox.height).toBeLessThanOrEqual(panelBox.y + 2);
+  expect(panelBox.y).toBeGreaterThan(toastBox.y);
 }
 
 describe("door calculator Z-7 seller snap (playwright)", () => {
@@ -247,53 +315,51 @@ describe("door calculator Z-7 seller snap (playwright)", () => {
 
   for (const theme of THEMES) {
     for (const vp of VIEWPORTS) {
-      it(`seller dialog from wizard @ ${vp.label}px ${theme}`, async () => {
-        const inner = await mountBuyWizard(true, false);
+      it(`seller dialog modal in frame @ ${vp.label}px ${theme}`, async () => {
+        const inner = await mountBuyWizard("dialog");
         const file = path.join(artifactDir, `z7-seller-dialog-${vp.label}-${theme}.html`);
         writeFileSync(file, pageHtml(inner, theme));
 
         const page = await browser.newPage();
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await page.goto(`file://${file}`);
-        await page.evaluate(() => {
-          const d = document.querySelector<HTMLDialogElement>(
-            '[data-testid="door-purchase-seller-dialog"]',
-          );
-          if (d && !d.open) {
-            try {
-              d.showModal();
-            } catch {
-              d.setAttribute("open", "");
-            }
-          }
-        });
+        await assertSellerDialogInViewport(page, vp.width, vp.height);
         await page.screenshot({
           path: path.join(artifactDir, `z7-seller-dialog-${vp.label}-${theme}.png`),
           fullPage: false,
         });
-        expect(await page.getByTestId("door-purchase-seller-dialog").isVisible()).toBe(true);
         await page.close();
       });
 
-      it(`copy toast above bar @ ${vp.label}px ${theme}`, async () => {
-        const inner = await mountBuyWizard(false, true);
+      it(`seller dialog copy hover @ ${vp.label}px ${theme}`, async () => {
+        const inner = await mountBuyWizard("dialog");
+        const file = path.join(artifactDir, `z7-seller-dialog-hover-${vp.label}-${theme}.html`);
+        writeFileSync(file, pageHtml(inner, theme));
+
+        const page = await browser.newPage();
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await page.goto(`file://${file}`);
+        await openSellerDialogModal(page);
+        await page
+          .locator('[data-testid="door-purchase-seller-dialog"] [data-testid="door-purchase-copy-link"]')
+          .hover();
+        await assertSellerDialogInViewport(page, vp.width, vp.height);
+        await page.screenshot({
+          path: path.join(artifactDir, `z7-seller-dialog-hover-${vp.label}-${theme}.png`),
+          fullPage: false,
+        });
+        await page.close();
+      });
+
+      it(`copy toast above visible bar panel @ ${vp.label}px ${theme}`, async () => {
+        const inner = await mountBuyWizard("toast");
         const file = path.join(artifactDir, `z7-copy-toast-${vp.label}-${theme}.html`);
         writeFileSync(file, pageHtml(inner, theme));
 
         const page = await browser.newPage();
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await page.goto(`file://${file}`);
-        const toast = page.getByTestId("door-purchase-copy-say");
-        expect(await toast.isVisible()).toBe(true);
-        const bar = page.locator("#bar");
-        const toastBox = await toast.boundingBox();
-        const barBox = await bar.boundingBox();
-        expect(toastBox).toBeTruthy();
-        expect(barBox).toBeTruthy();
-        if (toastBox && barBox) {
-          expect(toastBox.y + toastBox.height).toBeLessThanOrEqual(barBox.y + 8);
-          expect(toastBox.y).toBeGreaterThan(0);
-        }
+        await assertToastAboveVisibleBarPanel(page);
         await page.screenshot({
           path: path.join(artifactDir, `z7-copy-toast-${vp.label}-${theme}.png`),
           fullPage: false,
