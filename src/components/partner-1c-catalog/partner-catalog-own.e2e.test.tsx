@@ -122,6 +122,17 @@ async function mountManualHtml(): Promise<string> {
   return sectionHtml(container);
 }
 
+async function mountUploadPickHtml(): Promise<string> {
+  cleanup();
+  const { container } = render(
+    <Partner1cCatalogWorkspace snapshot={emptyOwnerSnap()} canReload={false} />,
+  );
+  const user = userEvent.setup();
+  await user.click(await screen.findByTestId("pc-own-upload-file"));
+  await waitFor(() => expect(screen.getByTestId("pc-own-upload-pick")).toBeTruthy());
+  return sectionHtml(container);
+}
+
 async function mountUploadCheckHtml(): Promise<string> {
   cleanup();
   const { container } = render(
@@ -205,6 +216,26 @@ async function assertStepsColumnLayout(page: import("playwright").Page) {
   expect(tops[2]).toBeGreaterThan(tops[1] + 8);
 }
 
+async function assertUploadPickButtonsLayout(page: import("playwright").Page) {
+  const panel = page.getByTestId("pc-own-upload");
+  const panelBox = await panel.boundingBox();
+  expect(panelBox).toBeTruthy();
+  const template = page.getByTestId("pc-own-template");
+  const pick = page.getByTestId("pc-own-upload-pick");
+  const tBox = await template.boundingBox();
+  const pBox = await pick.boundingBox();
+  expect(tBox).toBeTruthy();
+  expect(pBox).toBeTruthy();
+  expect(tBox!.height).toBeLessThanOrEqual(60);
+  expect(pBox!.height).toBeLessThanOrEqual(60);
+  const tBottom = tBox!.y + tBox!.height;
+  const pTop = pBox!.y;
+  const panelRight = panelBox!.x + panelBox!.width;
+  expect(pTop).toBeGreaterThanOrEqual(tBottom - 1);
+  expect(tBox!.x + tBox!.width).toBeLessThanOrEqual(panelRight + 1);
+  expect(pBox!.x + pBox!.width).toBeLessThanOrEqual(panelRight + 1);
+}
+
 describe("partner own catalog without 1С (О-2)", () => {
   let browser: Browser;
   let artifactDir = "";
@@ -234,6 +265,7 @@ describe("partner own catalog without 1С (О-2)", () => {
       it(`ручное и файл в каталоге ${vp.label}px ${theme}`, async () => {
         const onboardingInner = await mountOnboardingHtml();
         const manualInner = await mountManualHtml();
+        const uploadPickInner = await mountUploadPickHtml();
         const uploadInner = await mountUploadCheckHtml();
         const flowInner = await mountOwnCatalogFlowHtml();
 
@@ -262,6 +294,16 @@ describe("partner own catalog without 1С (О-2)", () => {
         expect(await page.getByText("Что это").count()).toBeGreaterThan(0);
         await assertNoHorizontalOverflow(page);
 
+        if (vp.label === "390") {
+          const uploadPickFile = path.join(
+            artifactDir,
+            `own-upload-pick-${vp.label}-${theme}.html`,
+          );
+          writeFileSync(uploadPickFile, catalogPageHtml(uploadPickInner, theme));
+          await page.goto(`file://${uploadPickFile}`);
+          await assertUploadPickButtonsLayout(page);
+        }
+
         const uploadFile = path.join(artifactDir, `own-upload-${vp.label}-${theme}.html`);
         writeFileSync(uploadFile, catalogPageHtml(uploadInner, theme));
         await page.goto(`file://${uploadFile}`);
@@ -279,6 +321,9 @@ describe("partner own catalog without 1С (О-2)", () => {
             return rect.width;
           });
           expect(panelWidth).toBeLessThanOrEqual(640.5);
+        }
+        if (vp.label === "390") {
+          await assertUploadPickButtonsLayout(page);
         }
         await assertNoHorizontalOverflow(page);
 

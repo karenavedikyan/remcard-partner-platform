@@ -2268,16 +2268,6 @@
   justify-content: center;
 }
 
-.catalogScope :global(.pc-own-bar) {
-  gap: var(--s3);
-}
-
-.catalogScope :global(.pc-own-bar-head) {
-  display: grid;
-  gap: var(--s2);
-  width: 100%;
-}
-
 .catalogScope :global(.pc-own-upload-pickrow) {
   flex-wrap: wrap;
   width: 100%;
@@ -2351,11 +2341,6 @@
     width: 100%;
     justify-content: center;
     min-height: 44px;
-  }
-
-  .catalogScope :global(.pc-own-upload-pickrow) {
-    flex-direction: column;
-    align-items: stretch;
   }
 
   .catalogScope :global(.pc-own-upload-pickrow .btn),
