@@ -242,6 +242,60 @@ describe("ProfileTeamSection access gates", () => {
     expect(none).toHaveTextContent("Без оформления продаж · без выплат");
   });
 
+  it("SOLO partner without businessPartnerType: employee matrix hides orders, shows quotes", async () => {
+    const user = userEvent.setup();
+    vi.mocked(remcardFetch).mockImplementation(async (path: string) => {
+      if (path.startsWith("/api/pro/organization/employees-overview")) {
+        return {
+          organization: null,
+          myRole: "SOLO_PARTNER",
+          myBranchIds: [],
+          summary: {
+            totalEmployees: 0,
+            uniqueEmployees: 0,
+            byRole: { MANAGER: 0, SELLER: 0, VIEWER: 0 },
+            pendingInvites: 0,
+          },
+          team: [],
+          branches: [],
+          viewer: {
+            userId: "u1",
+            isOrgOwner: false,
+            canManageEmployeesByBranchId: {},
+            canManageSoloPartnerEmployees: true,
+          },
+        };
+      }
+      if (path === "/api/pro/employees") {
+        return {
+          employees: [
+            {
+              id: "pe-1",
+              role: "SELLER",
+              status: "ACTIVE",
+              position: null,
+              permissions: null,
+              user: {
+                id: "solo-1",
+                displayName: "Мастерский сотрудник",
+                publicId: "RC-1",
+              },
+            },
+          ],
+        };
+      }
+      return { invites: [] };
+    });
+    render(
+      <ProfileCabinetAccessProvider value={ownerProfileCabinetAccess()}>
+        <ProfileTeamSection />
+      </ProfileCabinetAccessProvider>,
+    );
+    await user.click(await screen.findByRole("button", { name: /Мастерский сотрудник/ }));
+    expect(screen.queryByTestId("staff-right-orders")).not.toBeInTheDocument();
+    expect(screen.getByTestId("staff-right-quotes")).toBeInTheDocument();
+  });
+
   it("AB-14: SOLO partner with five listed employees shows 5 people, not the empty branch roster", async () => {
     vi.mocked(remcardFetch).mockImplementation(async (path: string) => {
       if (path.startsWith("/api/pro/organization/employees-overview")) {

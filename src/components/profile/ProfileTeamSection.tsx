@@ -41,7 +41,10 @@ import {
   type InviteWizardScope,
 } from "./ProfileTeamInviteWizard";
 import { ProfileTeamPermissionsHelpDialog } from "./ProfileTeamPermissionsHelpDialog";
-import { staffRightsEmployerFromPartnerType } from "@/lib/prof-i-staff-rights";
+import {
+  staffRightsEmployerFromPartnerType,
+  type StaffRightsEmployer,
+} from "@/lib/prof-i-staff-rights";
 import { DEV_FIXTURE_STAFF_INVITES } from "@/lib/dev-profile-fixture-overview";
 import styles from "./ProfileTeamSection.module.css";
 import formStyles from "./ProfileEditor.module.css";
@@ -108,7 +111,15 @@ export function ProfileTeamSection({
   const [manualCopyUrl, setManualCopyUrl] = useState<string | null>(null);
   const [invitesLoadError, setInvitesLoadError] = useState("");
   const contentReady = Boolean(overview) && !loading && !error;
-  const staffRightsEmployer = staffRightsEmployerFromPartnerType(businessPartnerType);
+  const staffRightsEmployer = useMemo((): StaffRightsEmployer => {
+    if (businessPartnerType) {
+      return staffRightsEmployerFromPartnerType(businessPartnerType);
+    }
+    if (overview?.myRole === "SOLO_PARTNER") {
+      return "specialist";
+    }
+    return staffRightsEmployerFromPartnerType(businessPartnerType);
+  }, [businessPartnerType, overview?.myRole]);
 
   overviewRef.current = overview;
 

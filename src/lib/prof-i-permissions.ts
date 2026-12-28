@@ -234,12 +234,14 @@ export function toggleActionInSet(
   if (enabled) {
     set.add(actionId);
     if (actionId === "cash" || actionId === "transfer") set.add("ledger");
+    if (actionId === "orders") set.add("quotes");
   } else {
     set.delete(actionId);
     if (actionId === "ledger") {
       set.delete("cash");
       set.delete("transfer");
     }
+    if (actionId === "quotes") set.delete("orders");
   }
   return actionIdsFromFlags(flagsFromActionIds([...set]));
 }
