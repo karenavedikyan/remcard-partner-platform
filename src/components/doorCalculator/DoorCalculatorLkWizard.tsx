@@ -17,6 +17,7 @@ export function DoorCalculatorLkWizard() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialQuoteId = searchParams?.get("quote")?.trim() || null;
+  const initialResultView = searchParams?.get("view") === "buy" ? "buy" : null;
   const [calcTab, setCalcTab] = useState<DoorCalcDeskTab>("calc");
   const [quotesVisible, setQuotesVisible] = useState(false);
   const [journalCount, setJournalCount] = useState(0);
@@ -96,6 +97,7 @@ export function DoorCalculatorLkWizard() {
   return (
     <DoorCalculatorWizard
       {...wizardProps}
+      initialResultView={initialResultView}
       calcDesk={
         quotesVisible
           ? {

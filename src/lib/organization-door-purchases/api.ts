@@ -2,12 +2,15 @@ import type { ApiErrorBody } from "@/lib/api-client";
 import { RemcardApiError, remcardFetch } from "@/lib/api-client";
 import {
   assertOrganizationDoorPurchaseSaveResponse,
+  assertOrganizationDoorPurchaseStatusResponse,
   assertOrganizationDoorPurchasesListResponse,
   assertPublicDoorPurchaseGetResponse,
 } from "@/lib/organization-door-purchases/contract";
 import type {
   OrganizationDoorPurchaseSaveBody,
   OrganizationDoorPurchaseSaveResponse,
+  OrganizationDoorPurchaseStatusAction,
+  OrganizationDoorPurchaseStatusResponse,
   OrganizationDoorPurchasesListResponse,
   PublicDoorPurchaseGetResponse,
 } from "@/lib/organization-door-purchases/types";
@@ -87,5 +90,17 @@ export async function postPublicDoorPurchaseShipped(
     { method: "POST", body: {} },
   );
   assertPublicDoorPurchaseGetResponse(res);
+  return res;
+}
+
+export async function postOrganizationDoorPurchaseStatus(
+  id: string,
+  action: OrganizationDoorPurchaseStatusAction,
+): Promise<OrganizationDoorPurchaseStatusResponse> {
+  const res = await remcardFetch<OrganizationDoorPurchaseStatusResponse>(
+    `${ORGANIZATION_DOOR_PURCHASES_PATH}/${encodeURIComponent(id)}/status`,
+    { method: "POST", body: { action } },
+  );
+  assertOrganizationDoorPurchaseStatusResponse(res);
   return res;
 }
