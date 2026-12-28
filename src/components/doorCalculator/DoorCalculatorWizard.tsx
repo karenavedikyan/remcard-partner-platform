@@ -118,6 +118,7 @@ export function DoorCalculatorWizard({
   doorRatesLoad,
   context = 'lk',
   initialQuoteId = null,
+  startNewFromUrl = false,
   initialResultView = null,
   calcDesk,
 }: {
@@ -129,6 +130,7 @@ export function DoorCalculatorWizard({
   doorRatesLoad?: DoorRatesLoadProps;
   context?: 'lk' | 'site';
   initialQuoteId?: string | null;
+  startNewFromUrl?: boolean;
   initialResultView?: 'client' | 'buy' | null;
   calcDesk?: {
     tab: DoorCalcDeskTab;
@@ -145,7 +147,7 @@ export function DoorCalculatorWizard({
   const catalog = catalogProp ?? emptyDoorModelSource.listModels();
   const accessories = accessoriesProp ?? [];
   const w = useDoorWizard(catalog, {
-    persist: context === 'lk',
+    persist: context === 'lk' && !startNewFromUrl,
     catalogSettled: catalogLoad?.status !== 'loading',
     accessories,
     accessoriesSettled: accessoriesLoad?.status !== 'loading',
@@ -156,6 +158,7 @@ export function DoorCalculatorWizard({
   });
   const doorQuotes = useDoorCalculatorQuotes(w, context, initialQuoteId, {
     onDraftSaved: calcDesk?.onDraftSaved,
+    startNewFromUrl: context === 'lk' && startNewFromUrl,
   });
   const canShowPurchaseView =
     context === 'lk' && !w.installOnly && Boolean(doorRatesLoad?.canEdit);

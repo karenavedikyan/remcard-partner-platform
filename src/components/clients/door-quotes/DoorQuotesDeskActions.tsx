@@ -6,7 +6,7 @@ import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import { Button } from "@/components/ui/Button";
 import styles from "./door-quotes-desk.module.css";
 
-export const DOOR_CALCULATOR_NEW_HREF = "/doors-calculator";
+export const DOOR_CALCULATOR_NEW_HREF = "/doors-calculator?new=1";
 export const DOOR_CALCULATOR_DRAFTS_JOURNAL_HREF =
   "/doors-calculator?tab=journal&filter=draft";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { DoorWizardState } from "@/components/doorCalculator/useDoorWizard";
 import {
@@ -77,17 +77,17 @@ export function useDoorCalculatorQuotes(
   w: DoorWizardState,
   context: Context,
   initialQuoteId: string | null,
-  opts?: { onDraftSaved?: () => void },
+  opts?: { onDraftSaved?: () => void; startNewFromUrl?: boolean },
 ) {
   const router = useRouter();
   const { buildSessionSnapshot, grandTotal, obj, applySessionSnapshot, resetWizard, step } = w;
   const [quotesVisible, setQuotesVisible] = useState(false);
   const [quoteId, setQuoteId] = useState<string | null>(() =>
-    context === "lk" ? readDoorQuoteActiveId() : null,
+    context === "lk" && !opts?.startNewFromUrl ? readDoorQuoteActiveId() : null,
   );
   const [quoteStatus, setQuoteStatus] = useState<OrganizationDoorQuoteStatus | null>(null);
   const [boundClient, setBoundClient] = useState<string | null>(() =>
-    context === "lk" ? readDoorQuoteBoundClient() : null,
+    context === "lk" && !opts?.startNewFromUrl ? readDoorQuoteBoundClient() : null,
   );
   const [dialogOpen, setDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -110,10 +110,12 @@ export function useDoorCalculatorQuotes(
   const prevStepRef = useRef(step);
   const [step4Reached, setStep4Reached] = useState(false);
   const reloadStep4DraftRef = useRef(
-    context === "lk" &&
+    !opts?.startNewFromUrl &&
+      context === "lk" &&
       isReloadNavigation() &&
       (readDoorWizardSession()?.step ?? 0) >= 4,
   );
+  const startNewFromUrlRef = useRef(Boolean(opts?.startNewFromUrl));
 
   quoteIdRef.current = quoteId;
   quoteStatusRef.current = quoteStatus;
@@ -501,6 +503,12 @@ export function useDoorCalculatorQuotes(
     resetWizard();
     router.replace("/doors-calculator");
   }, [resetWizard, router, clearDraftTimer, invalidateSaveQueue]);
+
+  useLayoutEffect(() => {
+    if (!startNewFromUrlRef.current) return;
+    startNewFromUrlRef.current = false;
+    startNewQuote();
+  }, [startNewQuote]);
 
   return {
     quotesVisible,

@@ -23,16 +23,19 @@ import { createElement, type ReactNode } from "react";
 import { newOpening } from "@/lib/doorCalculator/calc";
 import {
   clearDoorWizardSession,
+  DOOR_WIZARD_SESSION_KEY,
   writeDoorWizardSession,
   type DoorWizardSessionPayload,
 } from "@/lib/doorCalculator/wizardSession";
 import { DOOR_QUOTE_ACTIVE_ID_KEY } from "@/lib/organization-door-quotes/quote-id-session";
 import {
+  doorCalcNavigationSearch,
   fetchDoorQuoteMock,
   fetchDoorQuotesMineMock,
   postDoorQuoteMock,
   probeDoorQuotesMock,
   routerPushMock,
+  routerReplaceMock,
 } from "./door-calculator-vitest-mocks";
 
 vi.mock("next/link", () => ({
@@ -56,14 +59,6 @@ vi.mock("next/link", () => ({
       },
       children,
     ),
-}));
-
-let mockSearch = "";
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: routerPushMock, replace: vi.fn(), back: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(mockSearch),
-  usePathname: () => "/doors-calculator",
 }));
 
 vi.mock("./usePartnerDoorCatalogModels", () => ({
@@ -192,7 +187,7 @@ describe("door calculator D-18 my calcs", () => {
 
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    mockSearch = "";
+    doorCalcNavigationSearch.value = "";
     postCalls = [];
     draftId = "dq-draft-1";
     clearDoorWizardSession();
@@ -314,7 +309,7 @@ describe("door calculator D-18 my calcs", () => {
   });
 
   it("updates draft when client changes without total change", async () => {
-    mockSearch = `quote=${draftId}`;
+    doorCalcNavigationSearch.value = `quote=${draftId}`;
     sessionStorage.setItem(DOOR_QUOTE_ACTIVE_ID_KEY, draftId);
     writeDoorWizardSession(baseSession());
     render(<DoorCalculatorLkWizard />);
@@ -343,6 +338,46 @@ describe("door calculator D-18 my calcs", () => {
     render(<DoorCalculatorLkWizard />);
     await flushDraftDebounce();
     await waitFor(() => expect(postCalls.filter((b) => b.draft).length).toBe(1));
+  });
+
+  it("?new=1 starts fresh on step 1; without param restores session step 4", async () => {
+    const quoteId = "dq-saved-session";
+    writeDoorWizardSession({
+      ...baseSession(),
+      openings: [{ ...newOpening(1), w: "900", h: "2100", depth: "250" }],
+      step: 4,
+      modelId: "i1",
+    });
+    sessionStorage.setItem(DOOR_QUOTE_ACTIVE_ID_KEY, quoteId);
+
+    doorCalcNavigationSearch.value = "";
+    render(<DoorCalculatorLkWizard />);
+    await waitFor(() => expect(screen.getByTestId("door-quote-save")).toBeInTheDocument());
+    expect(screen.queryByRole("heading", { name: /Сколько проёмов/i })).toBeNull();
+
+    cleanup();
+    postDoorQuoteMock.mockClear();
+    fetchDoorQuoteMock.mockClear();
+    routerReplaceMock.mockClear();
+    writeDoorWizardSession({
+      ...baseSession(),
+      openings: [{ ...newOpening(1), w: "900", h: "2100", depth: "250" }],
+      step: 4,
+      modelId: "i1",
+    });
+    sessionStorage.setItem(DOOR_QUOTE_ACTIVE_ID_KEY, quoteId);
+
+    doorCalcNavigationSearch.value = "new=1";
+    render(<DoorCalculatorLkWizard />);
+    expect(screen.getByRole("heading", { name: /Сколько проёмов/i })).toBeInTheDocument();
+    expect(screen.queryByTestId("door-quote-save")).toBeNull();
+    expect(screen.queryByDisplayValue("900")).toBeNull();
+    expect(screen.queryByDisplayValue("2100")).toBeNull();
+    expect(sessionStorage.getItem(DOOR_WIZARD_SESSION_KEY)).toBeNull();
+    expect(sessionStorage.getItem(DOOR_QUOTE_ACTIVE_ID_KEY)).toBeNull();
+    expect(postDoorQuoteMock).not.toHaveBeenCalled();
+    expect(fetchDoorQuoteMock).not.toHaveBeenCalled();
+    expect(routerReplaceMock).toHaveBeenCalledWith("/doors-calculator");
   });
 
   it("tab switch keeps wizard step", async () => {
