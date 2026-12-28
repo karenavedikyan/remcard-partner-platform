@@ -1,14 +1,18 @@
 "use client";
 
-import { useCallback, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { RemcardApiError } from "@/lib/api-client";
 import {
   downloadPartnerOwnCatalogTemplate,
   isOwnCatalogUploadCheck,
   postPartnerOwnCatalogUpload,
 } from "@/lib/partner-catalog-own/api";
+import {
+  ownCatalogUploadRowMeta,
+  ownCatalogUploadSkipHint,
+} from "@/lib/partner-catalog-own/upload-row-presentation";
 import type { PartnerOwnCatalogUploadRow } from "@/lib/partner-catalog-own/types";
-import { num, plural } from "@/lib/partner-1c-catalog/text";
+import { num, plural, rub } from "@/lib/partner-1c-catalog/text";
 import { PcIconArrowLeft, PcIconUpload } from "./Partner1cIcons";
 
 type Props = {
@@ -26,14 +30,6 @@ export function Partner1cCatalogOwnUpload({ onBack, onApplied }: Props) {
   const [rows, setRows] = useState<PartnerOwnCatalogUploadRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const resetFile = useCallback(() => {
-    fileRef.current = null;
-    setRows(null);
-    setError(null);
-    setStep("pick");
-    if (inputRef.current) inputRef.current.value = "";
-  }, []);
-
   const runUpload = async (mode: "check" | "apply") => {
     const file = fileRef.current;
     if (!file) return;
@@ -47,7 +43,10 @@ export function Partner1cCatalogOwnUpload({ onBack, onApplied }: Props) {
         return;
       }
       if (mode === "apply" && "report" in res) {
-        resetFile();
+        fileRef.current = null;
+        setRows(null);
+        setStep("pick");
+        if (inputRef.current) inputRef.current.value = "";
         onApplied();
         return;
       }
@@ -84,6 +83,8 @@ export function Partner1cCatalogOwnUpload({ onBack, onApplied }: Props) {
     }
   };
 
+  const pickLabel = step === "busy" ? "Проверяем файл…" : "Выбрать файл";
+
   return (
     <section className="panel stack" data-testid="pc-own-upload">
       <button type="button" className="linkbtn pc-back" data-testid="pc-own-back" onClick={onBack}>
@@ -91,53 +92,63 @@ export function Partner1cCatalogOwnUpload({ onBack, onApplied }: Props) {
         Назад
       </button>
       <h2>Загрузить из файла</h2>
-      <p className="muted small">
-        Скачайте шаблон Excel, заполните строки и загрузите файл до 2 МБ. Сначала покажем проверку
-        строк.
-      </p>
-      <div className="row">
-        <button type="button" className="btn" data-testid="pc-own-template" onClick={() => void downloadTemplate()}>
+      <p className="muted small">Таблица Excel: что это, название, цена, цвет, покрытие.</p>
+      <div className="row pc-own-upload-pickrow">
+        <button
+          type="button"
+          className="btn"
+          data-testid="pc-own-template"
+          disabled={step === "busy"}
+          onClick={() => void downloadTemplate()}
+        >
           Скачать шаблон
         </button>
+        <input
+          ref={inputRef}
+          id={inputId}
+          type="file"
+          accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          hidden
+          data-testid="pc-own-upload-input"
+          onChange={(e) => onFilesPicked(e.target.files)}
+        />
+        <label
+          htmlFor={inputId}
+          className={`btn primary${step === "busy" ? " is-busy" : ""}`}
+          data-testid="pc-own-upload-pick"
+        >
+          <PcIconUpload />
+          {pickLabel}
+        </label>
       </div>
       {rows ? (
         <>
-          <p className="small" data-testid="pc-own-upload-summary">
-            Готово к добавлению: <strong>{num(okCount)}</strong>
-            {skippedCount > 0 ? (
-              <>
-                {" "}
-                · пропущено: <strong>{num(skippedCount)}</strong>{" "}
-                {plural(skippedCount, "строка", "строки", "строк")}
-              </>
-            ) : null}
+          <ul className="pc-own-list" data-testid="pc-own-upload-rows">
+            {rows.map((row) => (
+              <li
+                key={row.row}
+                className={`pc-own-row${row.ok ? "" : " pc-own-row--skip"}`}
+                data-ok={row.ok ? "1" : "0"}
+              >
+                <div className="pc-own-row-main">
+                  <strong>{row.name?.trim() || "—"}</strong>
+                  {ownCatalogUploadRowMeta(row) ? (
+                    <small>{ownCatalogUploadRowMeta(row)}</small>
+                  ) : null}
+                </div>
+                <div className="pc-own-row-side">
+                  {row.ok && row.price != null ? (
+                    <span className="pc-own-row-price">{rub(row.price)}</span>
+                  ) : (
+                    <small className="pc-own-row-skip">{ownCatalogUploadSkipHint(row)}</small>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="small" data-testid="pc-own-upload-skipped">
+            Не добавятся: {num(skippedCount)}.
           </p>
-          <div className="pc-table-wrap">
-            <table className="pc-table" data-testid="pc-own-upload-rows">
-              <thead>
-                <tr>
-                  <th>Строка</th>
-                  <th>Вид</th>
-                  <th>Название</th>
-                  <th>Цена</th>
-                  <th>Проверка</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.row} data-ok={row.ok ? "1" : "0"}>
-                    <td>{row.row}</td>
-                    <td>{row.kind || "—"}</td>
-                    <td>{row.name || "—"}</td>
-                    <td>{row.price != null ? num(row.price) : "—"}</td>
-                    <td>
-                      <small>{row.ok ? "Ок" : row.message || "Пропуск"}</small>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
           <div className="row">
             <button
               type="button"
@@ -146,30 +157,13 @@ export function Partner1cCatalogOwnUpload({ onBack, onApplied }: Props) {
               disabled={step === "busy" || okCount === 0}
               onClick={() => void runUpload("apply")}
             >
-              {step === "busy" ? "Добавляем…" : "Добавить в каталог"}
-            </button>
-            <button type="button" className="btn" disabled={step === "busy"} onClick={resetFile}>
-              Другой файл
+              {step === "busy"
+                ? "Добавляем…"
+                : `Добавить ${num(okCount)} ${plural(okCount, "позицию", "позиции", "позиций")}`}
             </button>
           </div>
         </>
-      ) : (
-        <>
-          <input
-            ref={inputRef}
-            id={inputId}
-            type="file"
-            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            hidden
-            data-testid="pc-own-upload-input"
-            onChange={(e) => onFilesPicked(e.target.files)}
-          />
-          <label htmlFor={inputId} className="btn" data-testid="pc-own-upload-pick">
-            <PcIconUpload />
-            {step === "busy" ? "Проверяем файл…" : "Выбрать файл"}
-          </label>
-        </>
-      )}
+      ) : null}
       {error ? (
         <p className="notice accent" role="alert">
           {error}

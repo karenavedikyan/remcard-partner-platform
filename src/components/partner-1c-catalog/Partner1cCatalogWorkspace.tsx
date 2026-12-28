@@ -403,7 +403,6 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
           {showOwnerOwnTools ? (
             <Partner1cCatalogOwnActions
               layout="toolbar"
-              onConnect1c={openConnect1c}
               onUploadFile={() => setOwnScreen("file")}
               onAddManual={() => setOwnScreen("manual")}
             />

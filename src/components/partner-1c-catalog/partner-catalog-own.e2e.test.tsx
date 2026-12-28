@@ -36,12 +36,23 @@ const CATALOG_CSS = readFileSync(
 );
 const GLOBALS_CSS = readFileSync(path.join(process.cwd(), "src/app/globals.css"), "utf8");
 
+const ONBOARDING_SUB =
+  "Из 1С товары, цены и остатки обновляются каждый день. Нет 1С — загрузите файл или добавьте товары вручную.";
+const STEP2 =
+  "Товары появятся здесь. Позиции без фото или цены на сайт не выходят.";
+
 function catalogPageHtml(inner: string, theme: "light" | "dark"): string {
   const themeAttr = theme === "dark" ? ' data-theme="dark"' : "";
   return `<!DOCTYPE html><html lang="ru"${themeAttr}><head><meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <style>${GLOBALS_CSS}</style><style>${CATALOG_CSS}</style></head>
 <body>${inner}</body></html>`;
+}
+
+function sectionHtml(container: HTMLElement): string {
+  const section = container.querySelector('[data-testid="product-catalog-section"]');
+  if (!section) throw new Error("product-catalog-section missing");
+  return section.innerHTML;
 }
 
 function emptyOwnerSnap(): PartnerCatalogSnapshot {
@@ -83,6 +94,54 @@ function snapAfterOwnImport(): PartnerCatalogSnapshot {
   };
 }
 
+async function mountOnboardingHtml(): Promise<string> {
+  cleanup();
+  const { container } = render(
+    <Partner1cCatalogWorkspace snapshot={emptyOwnerSnap()} canReload={false} />,
+  );
+  await waitFor(() => expect(screen.getByTestId("pc-catalog-onboarding")).toBeTruthy());
+  expect(screen.getByText(ONBOARDING_SUB)).toBeTruthy();
+  expect(screen.getByText(STEP2)).toBeTruthy();
+  return sectionHtml(container);
+}
+
+async function mountManualHtml(): Promise<string> {
+  cleanup();
+  const { container } = render(
+    <Partner1cCatalogWorkspace snapshot={emptyOwnerSnap()} canReload={false} />,
+  );
+  const user = userEvent.setup();
+  await user.click(await screen.findByTestId("pc-own-add-manual"));
+  await waitFor(() => expect(screen.getByRole("heading", { name: "Новый товар" })).toBeTruthy());
+  expect(screen.getByText("Что это")).toBeTruthy();
+  expect(screen.getByPlaceholderText("белый")).toBeTruthy();
+  expect(screen.getByPlaceholderText("ПЭТ, эмаль, ПВХ")).toBeTruthy();
+  expect(screen.getByRole("option", { name: "Добор 100 мм" })).toBeTruthy();
+  return sectionHtml(container);
+}
+
+async function mountUploadCheckHtml(): Promise<string> {
+  cleanup();
+  const { container } = render(
+    <Partner1cCatalogWorkspace snapshot={emptyOwnerSnap()} canReload={false} />,
+  );
+  const user = userEvent.setup();
+  await user.click(await screen.findByTestId("pc-own-upload-file"));
+  await waitFor(() => expect(screen.getByTestId("pc-own-upload-pick")).toBeTruthy());
+  expect(
+    screen.getByText("Таблица Excel: что это, название, цена, цвет, покрытие."),
+  ).toBeTruthy();
+  const file = new File(["xlsx"], "own-catalog.xlsx", {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+  await user.upload(screen.getByTestId("pc-own-upload-input"), file);
+  await waitFor(() => expect(screen.getByTestId("pc-own-upload-rows")).toBeTruthy());
+  expect(screen.getByText("Не добавятся: 1.")).toBeTruthy();
+  expect(screen.getByText("неизвестный вид")).toBeTruthy();
+  expect(screen.getByTestId("pc-own-upload-apply")).toHaveTextContent("Добавить 2 позиции");
+  return sectionHtml(container);
+}
+
 async function mountOwnCatalogFlowHtml(): Promise<string> {
   cleanup();
   vi.spyOn(catalogApi, "fetchPartnerCatalogListClient").mockImplementation(async () =>
@@ -114,9 +173,14 @@ async function mountOwnCatalogFlowHtml(): Promise<string> {
   expect(text).toMatch(/Коробка тест E2E/);
   expect(text).toMatch(/Модель из файла/);
 
-  const section = container.querySelector('[data-testid="product-catalog-section"]');
-  if (!section) throw new Error("product-catalog-section missing");
-  return section.innerHTML;
+  return sectionHtml(container);
+}
+
+async function assertNoHorizontalOverflow(page: import("playwright").Page) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+  );
+  expect(overflow).toBe(false);
 }
 
 describe("partner own catalog without 1С (О-2)", () => {
@@ -146,22 +210,53 @@ describe("partner own catalog without 1С (О-2)", () => {
   for (const theme of THEMES) {
     for (const vp of VIEWPORTS) {
       it(`ручное и файл в каталоге ${vp.label}px ${theme}`, async () => {
-        const inner = await mountOwnCatalogFlowHtml();
-        const file = path.join(artifactDir, `own-catalog-${vp.label}-${theme}.html`);
-        writeFileSync(file, catalogPageHtml(inner, theme));
+        const onboardingInner = await mountOnboardingHtml();
+        const manualInner = await mountManualHtml();
+        const uploadInner = await mountUploadCheckHtml();
+        const flowInner = await mountOwnCatalogFlowHtml();
 
         const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
-        await page.goto(`file://${file}`);
+
+        const onboardingFile = path.join(
+          artifactDir,
+          `own-onboard-${vp.label}-${theme}.html`,
+        );
+        writeFileSync(onboardingFile, catalogPageHtml(onboardingInner, theme));
+        await page.goto(`file://${onboardingFile}`);
+        expect(await page.getByText(ONBOARDING_SUB).count()).toBeGreaterThan(0);
+        expect(await page.getByText(STEP2).count()).toBeGreaterThan(0);
+        expect(await page.getByTestId("pc-own-connect-1c").count()).toBe(1);
+        await assertNoHorizontalOverflow(page);
+
+        const manualFile = path.join(artifactDir, `own-manual-${vp.label}-${theme}.html`);
+        writeFileSync(manualFile, catalogPageHtml(manualInner, theme));
+        await page.goto(`file://${manualFile}`);
+        expect(await page.getByRole("heading", { name: "Новый товар" }).count()).toBe(1);
+        expect(await page.getByText("Что это").count()).toBeGreaterThan(0);
+        await assertNoHorizontalOverflow(page);
+
+        const uploadFile = path.join(artifactDir, `own-upload-${vp.label}-${theme}.html`);
+        writeFileSync(uploadFile, catalogPageHtml(uploadInner, theme));
+        await page.goto(`file://${uploadFile}`);
+        expect(
+          await page
+            .getByText("Таблица Excel: что это, название, цена, цвет, покрытие.")
+            .count(),
+        ).toBeGreaterThan(0);
+        expect(await page.getByText("Не добавятся: 1.").count()).toBeGreaterThan(0);
+        await assertNoHorizontalOverflow(page);
+
+        const flowFile = path.join(artifactDir, `own-catalog-${vp.label}-${theme}.html`);
+        writeFileSync(flowFile, catalogPageHtml(flowInner, theme));
+        await page.goto(`file://${flowFile}`);
         await page.getByTestId("pc-list").waitFor({ state: "visible" });
         expect(await page.getByText("Коробка тест E2E").count()).toBeGreaterThan(0);
         expect(await page.getByText("Модель из файла").count()).toBeGreaterThan(0);
         expect(await page.getByTestId("pc-own-upload-file").count()).toBe(1);
         expect(await page.getByTestId("pc-own-add-manual").count()).toBe(1);
+        expect(await page.getByTestId("pc-own-connect-1c").count()).toBe(0);
+        await assertNoHorizontalOverflow(page);
 
-        const overflow = await page.evaluate(
-          () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
-        );
-        expect(overflow).toBe(false);
         await page.close();
       });
     }

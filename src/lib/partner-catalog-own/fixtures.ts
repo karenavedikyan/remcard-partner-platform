@@ -79,7 +79,7 @@ const E2E_FILE_ROWS: PartnerOwnCatalogUploadRow[] = [
     color: "",
     coating: "",
     ok: false,
-    message: "Укажите вид товара",
+    message: "неизвестный вид",
   },
 ];
 

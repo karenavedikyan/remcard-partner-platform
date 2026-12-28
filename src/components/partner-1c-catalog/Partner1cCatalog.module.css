@@ -2236,6 +2236,71 @@
   width: 100%;
 }
 
+.catalogScope :global(.pc-own-actions--toolbar) {
+  margin-bottom: var(--s2);
+}
+
+.catalogScope :global(.pc-own-upload-pickrow) {
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.catalogScope :global(.pc-own-list) {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.catalogScope :global(.pc-own-row) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s3);
+  align-items: start;
+  padding: var(--s3) var(--s4);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+
+.catalogScope :global(.pc-own-row:first-child) {
+  border-top: 0;
+}
+
+.catalogScope :global(.pc-own-row-main) {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.catalogScope :global(.pc-own-row-main strong) {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.catalogScope :global(.pc-own-row-main small) {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.catalogScope :global(.pc-own-row-side) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.catalogScope :global(.pc-own-row-price) {
+  font-weight: 700;
+}
+
+.catalogScope :global(.pc-own-row-skip) {
+  color: var(--muted);
+  text-transform: lowercase;
+}
+
 @media (max-width: 680px) {
   .catalogScope :global(.pc-sups) {
     grid-template-columns: 1fr;

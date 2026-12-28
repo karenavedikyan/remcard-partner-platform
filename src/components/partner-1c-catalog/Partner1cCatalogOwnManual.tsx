@@ -5,6 +5,7 @@ import { RemcardApiError } from "@/lib/api-client";
 import { postPartnerOwnCatalogManual } from "@/lib/partner-catalog-own/api";
 import {
   PARTNER_OWN_CATALOG_KINDS,
+  partnerOwnCatalogKindLabel,
   type PartnerOwnCatalogKind,
 } from "@/lib/partner-catalog-own/constants";
 import type { PartnerOwnCatalogManualPayload } from "@/lib/partner-catalog-own/types";
@@ -77,14 +78,10 @@ export function Partner1cCatalogOwnManual({ onBack, onSaved }: Props) {
         <PcIconArrowLeft />
         Назад
       </button>
-      <h2>Добавить товар вручную</h2>
-      <p className="muted small">
-        Позиция появится в каталоге без привязки к 1С. Фото можно добавить позже, когда появится
-        обмен.
-      </p>
+      <h2>Новый товар</h2>
       <form className="stack" id={formId} onSubmit={(e) => void submit(e)}>
         <label className="field">
-          Вид товара
+          Что это
           <select
             data-testid="pc-own-kind"
             value={fields.kind}
@@ -94,7 +91,7 @@ export function Partner1cCatalogOwnManual({ onBack, onSaved }: Props) {
           >
             {PARTNER_OWN_CATALOG_KINDS.map((kind) => (
               <option key={kind} value={kind}>
-                {kind}
+                {partnerOwnCatalogKindLabel(kind)}
               </option>
             ))}
           </select>
@@ -128,6 +125,7 @@ export function Partner1cCatalogOwnManual({ onBack, onSaved }: Props) {
             type="text"
             data-testid="pc-own-color"
             maxLength={120}
+            placeholder="белый"
             value={fields.color}
             onChange={(e) => setFields((prev) => ({ ...prev, color: e.target.value }))}
             autoComplete="off"
@@ -139,6 +137,7 @@ export function Partner1cCatalogOwnManual({ onBack, onSaved }: Props) {
             type="text"
             data-testid="pc-own-coating"
             maxLength={120}
+            placeholder="ПЭТ, эмаль, ПВХ"
             value={fields.coating}
             onChange={(e) => setFields((prev) => ({ ...prev, coating: e.target.value }))}
             autoComplete="off"

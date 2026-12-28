@@ -23,6 +23,17 @@ export const PARTNER_OWN_CATALOG_KINDS = [
 
 export type PartnerOwnCatalogKind = (typeof PARTNER_OWN_CATALOG_KINDS)[number];
 
+const KIND_LABEL_OVERRIDES: Partial<Record<PartnerOwnCatalogKind, string>> = {
+  "Добор 100": "Добор 100 мм",
+  "Добор 150": "Добор 150 мм",
+  "Добор 200": "Добор 200 мм",
+};
+
+export function partnerOwnCatalogKindLabel(kind: string): string {
+  const key = kind as PartnerOwnCatalogKind;
+  return KIND_LABEL_OVERRIDES[key] ?? kind;
+}
+
 export function partnerOwnCatalogUseFixtures(): boolean {
   return partnerTrimUseFixtures();
 }
