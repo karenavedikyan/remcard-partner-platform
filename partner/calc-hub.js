@@ -168,7 +168,7 @@ function journalHtml(s, list = hubJournal(s)) {
 }
 /* Расчёт открыт из «Заказов» или «Просчётов» раздела «Клиенты»: над вкладками кнопка возврата к этому списку. */
 function backHtml(s) {
-  return s.from && s.tab === "calc" ? `<button type="button" class="ch-back" data-ch-action="back-list" data-testid="ch-back">${ic("chevron-left")}<span>${s.from === "orders" ? "Все заказы" : "Все просчёты"}</span></button>` : "";
+  return s.from && s.tab === "calc" ? `<button type="button" class="ch-back" data-ch-action="back-list" data-testid="ch-back">${ic("chevron-left")}<span>${s.from === "orders" ? "Все заказы" : s.from === "buys" ? "Все закупки" : "Все просчёты"}</span></button>` : "";
 }
 function tabsHtml(s) {
   return `<button type="button" class="or-tab ${s.tab === "calc" ? "is-on" : ""}" data-ch-action="tab:calc" data-testid="ch-tab-calc">Калькулятор</button><button type="button" class="or-tab ${s.tab === "journal" ? "is-on" : ""}" data-ch-action="tab:journal" data-testid="ch-tab-journal">Мои расчёты · ${hubJournal(s).length}</button>`;
@@ -684,7 +684,7 @@ export function hydrateCalcHub(config) {
       if (embed && act === "sv-ship") { const b = s.buys.find((x) => x.id === arg); if (!b || b.status !== "paid") return null; b.status = "shipped"; cfg.closeDialog?.(); cfg.notify("Демо: продавец отметил отгрузку"); return cfg.refresh?.(); }
       if (embed && act === "b-open") { const b = s.buys.find((x) => x.id === arg); if (!b) return null; const j = s.journal.find((x) => x.id === b.jid);
         if (j?.state) { s.states[j.calcId] = j.state; s.drafts[j.calcId] = j.id; }
-        cfg.closeDialog?.(); s.ctx = null; s.from = ""; s.cur = b.calcId; s.tab = "calc"; s.view = s.sums[b.calcId] ? "buy" : "client"; if (!s.recent.includes(b.calcId)) s.recent.push(b.calcId); return cfg.go(); }
+        cfg.closeDialog?.(); s.ctx = null; s.from = "buys"; s.cur = b.calcId; s.tab = "calc"; s.view = s.sums[b.calcId] ? "buy" : "client"; if (!s.recent.includes(b.calcId)) s.recent.push(b.calcId); return cfg.go(); }
       if (embed && ["q-order", "q-lost", "q-back", "o-done", "o-back"].includes(act)) { const j = s.journal.find((x) => x.id === arg); if (!j) return null;
         if (act === "q-order") { j.status = "order"; j.no = ++s.ordSeq; j.date = "сейчас"; return cfg.toQuotes?.("orders", `Заказ № ${j.no} создан${j.who ? `: ${j.who}` : ""}`); }
         j.status = act === "q-lost" ? "lost" : act === "q-back" ? (j.doc ? "client" : "quote") : act === "o-done" ? "done" : "order";
