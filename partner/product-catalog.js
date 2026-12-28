@@ -6,7 +6,7 @@
    Связь с клиентом — переписка по заявке через RemCard (кабинет и боты): телефон клиента не запрашивается и не хранится.
    Кроме своей 1С партнёр может добавить в каталог модели поставщика (вкладка «Поставщики», модуль catalog-suppliers.js):
    они публикуются как товары под заказ, а заказ поставщику отправляется из заявки клиента. */
-import { ownButtons, renderOwnAdd, renderOwnList, handleOwnAction } from "./catalog-own.js?v=1";
+import { ownButtons, renderOwnAdd, renderOwnList, handleOwnAction } from "./catalog-own.js?v=2";
 import { renderTrimTab, handleTrimAction, renderUpload } from "./catalog-trim.js?v=2";
 import { supStatusBlock, supApplyPage, supSiteHint, handleSupMeAction, handleSupMeInput, SME } from "./supplier-status.js?v=sa14";
 import { SUP, addedProducts, addedForSite, supplierView, renderSuppliersTab, renderSupplierPage, supplierModelPanel, supplierOrderBlock, lineSupplierTag, supplierOnboarding, handleSupplierAction, handleSupplierInput } from "./catalog-suppliers.js?v=sup2";
