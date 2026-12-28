@@ -211,7 +211,16 @@ function tabsHtml(s) {
 
 /* ---------- отрисовка частями: рамка с калькулятором не перезагружается ---------- */
 const frame = { el: null, app: "", ready: false, fit: 0 };
-function set(name, html) { const el = part(name); if (el) el.innerHTML = html; }
+function set(name, html) { const el = part(name); if (!el) return; el.innerHTML = html; if (name === "tabs") tabsFit(el); }
+/* Ряд вкладок на телефоне листается вбок: выбранная вкладка всегда видна целиком, край с продолжением затухает. */
+function tabsEdge(el) { const rest = el.scrollWidth - el.clientWidth - el.scrollLeft; el.dataset.more = rest > 4 ? "1" : "0"; el.dataset.less = el.scrollLeft > 4 ? "1" : "0"; }
+function tabsFit(el) {
+  if (!el.dataset.edge) { el.dataset.edge = "1"; el.addEventListener("scroll", () => tabsEdge(el), { passive: true }); window.addEventListener("resize", () => tabsEdge(el)); }
+  const on = el.querySelector(".or-tab.is-on");
+  if (on && el.scrollWidth > el.clientWidth) { const a = on.getBoundingClientRect(), b = el.getBoundingClientRect(), gap = 36;
+    if (a.left < b.left + gap) el.scrollLeft += a.left - b.left - gap; else if (a.right > b.right - gap) el.scrollLeft += a.right - b.right + gap; }
+  tabsEdge(el);
+}
 function paintAll() {
   const s = S(), r = root(); if (!r) return;
   const desk = deskOn();

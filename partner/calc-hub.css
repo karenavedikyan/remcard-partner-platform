@@ -2,6 +2,9 @@
 .ch{display:grid;gap:var(--s4);min-width:0}
 .ch [hidden]{display:none!important}
 .ch-tabs{margin-bottom:0}
+.ch-tabs[data-more="1"]{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent)}
+.ch-tabs[data-less="1"]{-webkit-mask-image:linear-gradient(to right,transparent,#000 44px);mask-image:linear-gradient(to right,transparent,#000 44px)}
+.ch-tabs[data-less="1"][data-more="1"]{-webkit-mask-image:linear-gradient(to right,transparent,#000 44px,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,transparent,#000 44px,#000 calc(100% - 44px),transparent)}
 .ch [data-ch-pane]{display:grid;gap:var(--s4);min-width:0}
 .ch-strip,.ch-filters{display:flex;gap:var(--s2);overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .ch-strip::-webkit-scrollbar,.ch-filters::-webkit-scrollbar{display:none}
