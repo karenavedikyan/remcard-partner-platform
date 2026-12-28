@@ -33,10 +33,15 @@ import { Partner1cModelDetail } from "./Partner1cModelDetail";
 import { Partner1cSitePreviewTab } from "./Partner1cSitePreviewTab";
 import { Partner1cCatalogDataNotice } from "./Partner1cCatalogDataNotice";
 import { Partner1cCatalogPageIntro } from "./Partner1cCatalogPageIntro";
+import { Partner1cCatalogEmptyOnboarding } from "./Partner1cCatalogEmptyOnboarding";
+import { Partner1cCatalogOwnActions } from "./Partner1cCatalogOwnActions";
+import { Partner1cCatalogOwnManual } from "./Partner1cCatalogOwnManual";
+import { Partner1cCatalogOwnUpload } from "./Partner1cCatalogOwnUpload";
 import { PcIconCalc } from "./Partner1cIcons";
 import styles from "./Partner1cCatalog.module.css";
 
 type Tab = "items" | "site" | "suppliers" | "trim" | "exchange";
+type OwnScreen = "manual" | "file" | null;
 
 type Props = {
   snapshot: PartnerCatalogSnapshot;
@@ -77,6 +82,8 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
   const [trimTabOn, setTrimTabOn] = useState(false);
   const [trimKitId, setTrimKitId] = useState("");
   const [catalogRefreshEpoch, setCatalogRefreshEpoch] = useState(0);
+  const [ownScreen, setOwnScreen] = useState<OwnScreen>(null);
+  const [catalogShellOpen, setCatalogShellOpen] = useState(false);
   const catalogSectionRef = useRef<HTMLDivElement>(null);
   const skipServerReloadRef = useRef(true);
   const showSuppliersTab = snap.manage && suppliersTabOn;
@@ -211,7 +218,7 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
     [serverPaging, snap.manage, ui],
   );
 
-  const on1cCatalogUploadApplied = useCallback(() => {
+  const onCatalogDataChanged = useCallback(() => {
     setCatalogRefreshEpoch((n) => n + 1);
     if (canReload) {
       router.refresh();
@@ -220,6 +227,21 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
       void reloadFromServer(1, false);
     }
   }, [canReload, router, serverPaging, reloadFromServer]);
+
+  const on1cCatalogUploadApplied = onCatalogDataChanged;
+
+  const onOwnCatalogSaved = useCallback(() => {
+    setOwnScreen(null);
+    setCatalogShellOpen(true);
+    onCatalogDataChanged();
+  }, [onCatalogDataChanged]);
+
+  const openConnect1c = useCallback(() => {
+    setCatalogShellOpen(true);
+    setOwnScreen(null);
+    setTab("exchange");
+    scrollCatalogSection();
+  }, [scrollCatalogSection]);
 
   useEffect(() => {
     if (!serverPaging) return;
@@ -336,6 +358,16 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
   const showEmptyOnly =
     snap.notice?.kind === "empty" && snap.models.length === 0 && tab === "items";
 
+  const ownerEmptyOnboarding =
+    snap.manage &&
+    snap.source === "real" &&
+    snap.notice?.kind === "empty" &&
+    models.length === 0 &&
+    !catalogShellOpen;
+
+  const showOwnerOwnTools = snap.manage && !showError;
+  const showCatalogChrome = !ownerEmptyOnboarding;
+
   return (
     <div
       ref={catalogSectionRef}
@@ -350,10 +382,32 @@ export function Partner1cCatalogWorkspace({ snapshot: initialSnap, canReload = t
       {showError && snap.notice ? (
         <Partner1cCatalogDataNotice notice={snap.notice} onRetry={onRetry} retrying={retrying} />
       ) : null}
-      {showEmptyOnly && snap.notice ? <Partner1cCatalogDataNotice notice={snap.notice} /> : null}
+      {showEmptyOnly && !ownerEmptyOnboarding && snap.notice ? (
+        <Partner1cCatalogDataNotice notice={snap.notice} />
+      ) : null}
 
-      {!showError ? (
+      {ownScreen === "manual" ? (
+        <Partner1cCatalogOwnManual onBack={() => setOwnScreen(null)} onSaved={onOwnCatalogSaved} />
+      ) : ownScreen === "file" ? (
+        <Partner1cCatalogOwnUpload onBack={() => setOwnScreen(null)} onApplied={onOwnCatalogSaved} />
+      ) : ownerEmptyOnboarding ? (
+        <Partner1cCatalogEmptyOnboarding
+          onConnect1c={openConnect1c}
+          onUploadFile={() => setOwnScreen("file")}
+          onAddManual={() => setOwnScreen("manual")}
+        />
+      ) : null}
+
+      {!showError && showCatalogChrome && !ownScreen ? (
         <>
+          {showOwnerOwnTools ? (
+            <Partner1cCatalogOwnActions
+              layout="toolbar"
+              onConnect1c={openConnect1c}
+              onUploadFile={() => setOwnScreen("file")}
+              onAddManual={() => setOwnScreen("manual")}
+            />
+          ) : null}
           <div className="pc-tabrow">
             <div className="tabs proc-tabs pc-tabs" role="tablist">
               <button

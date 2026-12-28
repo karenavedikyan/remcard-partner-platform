@@ -31,7 +31,8 @@ export function upstreamTimeoutMsForPath(method: string, pathname: string): numb
   }
   if (
     method.toUpperCase() === "POST" &&
-    pathname === "/api/pro/organization/partner-products/upload-1c"
+    (pathname === "/api/pro/organization/partner-products/upload-1c" ||
+      pathname === "/api/pro/organization/partner-products/own-catalog/upload")
   ) {
     return PARTNER_CATALOG_UPLOAD_1C_UPSTREAM_TIMEOUT_MS;
   }
@@ -867,6 +868,18 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
     {
       methods: new Set(["POST"]),
       pattern: /^\/api\/pro\/organization\/partner-products\/upload-1c$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/own-catalog$/,
+    },
+    {
+      methods: new Set(["GET"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/own-catalog\/template$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/organization\/partner-products\/own-catalog\/upload$/,
     },
   {
       methods: new Set(["GET", "PUT"]),

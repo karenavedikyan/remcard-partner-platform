@@ -920,6 +920,24 @@ describe("remcard proxy transport checks", () => {
       ),
       true,
     );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/organization/partner-products/own-catalog"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute(
+        "GET",
+        "/api/pro/organization/partner-products/own-catalog/template",
+      ),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute(
+        "POST",
+        "/api/pro/organization/partner-products/own-catalog/upload",
+      ),
+      true,
+    );
     assert.equal(isAllowedProxyRoute("GET", "/api/pro/organization/door-rates"), true);
     assert.equal(isAllowedProxyRoute("PUT", "/api/pro/organization/door-rates"), true);
     assert.equal(

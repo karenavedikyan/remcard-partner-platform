@@ -25,6 +25,7 @@ export type CatalogProductRaw = {
   catalogGroup?: string;
   cabinetStatus?: ModelStatusCode;
   showWithoutPhoto?: boolean;
+  catalogSource?: "manual" | "1c";
 };
 
 export type SkuStockState = "in" | "zero" | "unknown";
@@ -101,6 +102,7 @@ export type PartnerCatalogModel = {
   /** Cabinet list/detail status from navigator when present. */
   cabinetStatus?: ModelStatusCode;
   showWithoutPhoto?: boolean;
+  catalogSource?: "manual" | "1c";
   /** Set when detail response includes branches[] (fixture stock must not be used). */
   branchStocksFromApi?: Record<string, BranchApiStock> | null;
   /** Raw detail branches[] for labels when a row is not in meta.branches. */

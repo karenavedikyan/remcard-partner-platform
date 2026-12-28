@@ -2172,6 +2172,70 @@
   align-items: center;
 }
 
+.catalogScope :global(.pc-onboard) {
+  display: grid;
+  gap: var(--s4);
+  justify-items: start;
+}
+
+.catalogScope :global(.pc-onboard h2) {
+  font-size: var(--text-xl);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.catalogScope :global(.pc-steps) {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s4);
+  width: 100%;
+}
+
+.catalogScope :global(.pc-steps li) {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  grid-template-rows: auto auto;
+  gap: var(--s2) var(--s3);
+  align-items: start;
+}
+
+.catalogScope :global(.pc-step-n) {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.catalogScope :global(.pc-steps li svg) {
+  width: 18px;
+  height: 18px;
+  margin-top: 4px;
+}
+
+.catalogScope :global(.pc-own-actions) {
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.catalogScope :global(.pc-own-bar) {
+  gap: var(--s3);
+}
+
+.catalogScope :global(.pc-own-bar-head) {
+  display: grid;
+  gap: var(--s2);
+  width: 100%;
+}
+
 @media (max-width: 680px) {
   .catalogScope :global(.pc-sups) {
     grid-template-columns: 1fr;

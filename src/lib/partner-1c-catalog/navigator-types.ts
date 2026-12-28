@@ -18,6 +18,7 @@ export type NavigatorCabinetModelRow = {
   unit: string | null;
   status: NavigatorCabinetModelStatus;
   showWithoutPhoto?: boolean;
+  catalogSource?: "manual" | "1c";
   sitePrice: number | null;
   thumbUrl: string | null;
   stockLabel: string;

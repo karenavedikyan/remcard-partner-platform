@@ -68,6 +68,7 @@ export function buildPartnerModels(products: CatalogProductRaw[]): PartnerCatalo
       supplier: null,
       cabinetStatus: p.cabinetStatus,
       showWithoutPhoto: p.showWithoutPhoto,
+      catalogSource: p.catalogSource,
     };
   });
 }
