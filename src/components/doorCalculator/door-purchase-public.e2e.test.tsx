@@ -132,7 +132,6 @@ describe("door purchase public page Z-6", () => {
 
     await user.type(within(form).getByTestId("dp-public-price-box"), "100");
     await user.selectOptions(within(form).getByTestId("dp-public-avail-hinge"), "no");
-    await user.type(within(form).getByTestId("dp-public-term"), "3 дня");
 
     const file = new File(["%PDF-1.4"], "bill.pdf", { type: "application/pdf" });
     const fileInput = within(form).getByTestId("dp-public-invoice-input") as HTMLInputElement;
@@ -142,7 +141,11 @@ describe("door purchase public page Z-6", () => {
     await user.click(within(form).getByTestId("dp-public-submit"));
 
     await waitFor(() => expect(screen.getByTestId("dp-public-status")).toBeTruthy());
+    expect(screen.getByTestId("dp-public-status").textContent).toBe(
+      "Ответ отправлен. Ждём оплату от покупателя.",
+    );
     expect(captured).toBeTruthy();
+    expect(captured!.get("term")).toBe("");
     expect(captured!.get("invoice")).toBeInstanceOf(File);
     expect(screen.queryByTestId("dp-public-form")).toBeNull();
   });
@@ -178,6 +181,8 @@ describe("door purchase public page Z-6", () => {
     const btn = await screen.findByTestId("dp-public-shipped");
     await user.click(btn);
     await waitFor(() => expect(shipped).toBe(true));
-    expect(screen.getByTestId("dp-public-status").textContent).toMatch(/Отгружено/i);
+    expect(screen.getByTestId("dp-public-status").textContent).toBe(
+      "Отгрузка отмечена. Ждём, когда покупатель получит товар.",
+    );
   });
 });

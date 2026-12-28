@@ -21,9 +21,18 @@ export function publicDoorPurchaseQtyLabel(line: PublicDoorPurchaseLine): string
   return `${qty} ${unit}`;
 }
 
-export function publicDoorPurchasePriceLabel(line: PublicDoorPurchaseLine): string {
-  const unit = line.unit?.trim() || "ед.";
-  return `Цена за ${unit}, ₽`;
+export const PUBLIC_DOOR_PURCHASE_UNIT_PRICE_LABEL = "Цена за ед.";
+
+export function publicDoorPurchasePositionsMeta(lineCount: number, seller: string): string {
+  const n = Math.max(0, Math.floor(lineCount));
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  let word: string;
+  if (mod10 === 1 && mod100 !== 11) word = "позиция";
+  else if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) word = "позиции";
+  else word = "позиций";
+  const who = seller.trim() || "не указан";
+  return `· ${n} ${word} · для: ${who}`;
 }
 
 export function parsePublicDoorPurchasePrice(raw: string): number | null {
@@ -110,10 +119,6 @@ export function validatePublicDoorPurchaseAnswer(input: {
   if (!input.invoice) {
     return { ok: false, message: "Приложите счёт (PDF, JPG или PNG)." };
   }
-  const term = input.term.trim();
-  if (!term) {
-    return { ok: false, message: "Укажите срок поставки или готовности." };
-  }
   const missKeys: string[] = [];
   for (const line of input.lines) {
     const draft = input.drafts.find((d) => d.k === line.k);
@@ -172,21 +177,16 @@ export function publicDoorPurchaseStatusMessage(
 ): string | null {
   switch (status) {
     case "invoiced":
-      return "Ответ отправлен. Ожидаем подтверждение оплаты от покупателя.";
+      return "Ответ отправлен. Ждём оплату от покупателя.";
     case "paid":
-      return "Оплата подтверждена. Отметьте отгрузку, когда передадите заказ.";
+      return "Покупатель отметил оплату. Отгрузите товар и отметьте отгрузку.";
     case "shipped":
-      return "Отгружено. Покупатель подтвердит получение в кабинете.";
+      return "Отгрузка отмечена. Ждём, когда покупатель получит товар.";
     case "received":
-      return "Заявка закрыта: покупатель подтвердил получение.";
+      return "Покупатель получил товар.";
     case "off":
       return "Заявка отменена";
     default:
       return null;
   }
-}
-
-export function publicDoorPurchaseFromLabel(from: string | null): string {
-  if (from?.trim()) return from.trim();
-  return "не указан";
 }

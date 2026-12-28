@@ -16,9 +16,9 @@ import {
   emptyPublicDoorPurchaseLineDrafts,
   publicDoorPurchaseCanEdit,
   publicDoorPurchaseCanMarkShipped,
-  publicDoorPurchaseFromLabel,
+  PUBLIC_DOOR_PURCHASE_UNIT_PRICE_LABEL,
   publicDoorPurchaseLineSum,
-  publicDoorPurchasePriceLabel,
+  publicDoorPurchasePositionsMeta,
   publicDoorPurchaseQtyLabel,
   publicDoorPurchaseReadonlyTotal,
   publicDoorPurchaseSellerTotal,
@@ -30,8 +30,7 @@ import type { PublicDoorPurchaseGetResponse } from "@/lib/organization-door-purc
 import "@/components/repair-projects/repair-projects.global.css";
 import "@/components/doorCalculator/door-purchase-public.css";
 
-const FOOT =
-  "Страница открыта по личной ссылке и скрыта от поиска. Заявка — запрос цен и наличия, не заказ: покупатель сравнит ответы и оформит заказ с вами напрямую. RemCard деньги не принимает.";
+const FOOT = "Страница открыта по личной ссылке и скрыта от поиска.";
 
 const ACCEPT_INVOICE = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
 
@@ -201,15 +200,17 @@ export function DoorPurchasePublicView({ token }: Props) {
     <RepairProjectPublicChrome foot={FOOT}>
       <div className="dp-public stack" data-testid="dp-public">
         <header className="panel stack dp-public__head">
-          <p className="dp-public__from" data-testid="dp-public-from">
-            Заявка от: {publicDoorPurchaseFromLabel(data.from)}
-          </p>
-          <h1>{data.title?.trim() || "Заявка на закупку"}</h1>
-          {data.seller.trim() ? (
-            <p className="muted">
-              Получатель: <strong>{data.seller.trim()}</strong>
+          {data.from?.trim() ? (
+            <p className="dp-public__from" data-testid="dp-public-from">
+              Заявка от: {data.from.trim()}
             </p>
           ) : null}
+          <h1 className="dp-public__title" data-testid="dp-public-title">
+            <strong>{data.title?.trim() || "Заявка на закупку"}</strong>
+            <span className="dp-public__meta" data-testid="dp-public-meta">
+              {publicDoorPurchasePositionsMeta(data.lines.length, data.seller)}
+            </span>
+          </h1>
           {cancelled ? (
             <p
               className="dp-public__status dp-public__status--off"
@@ -235,7 +236,7 @@ export function DoorPurchasePublicView({ token }: Props) {
               <div className="dp-public__headrow">
                 <span>Позиция</span>
                 <span>Кол-во</span>
-                <span>Цена</span>
+                <span>{PUBLIC_DOOR_PURCHASE_UNIT_PRICE_LABEL}</span>
                 <span>Наличие</span>
                 <span className="dp-public__sum">Сумма</span>
               </div>
@@ -257,19 +258,24 @@ export function DoorPurchasePublicView({ token }: Props) {
                       {publicDoorPurchaseQtyLabel(line)}
                     </div>
                     <label className="dp-public__price">
-                      <span className="sr-only">{publicDoorPurchasePriceLabel(line)}</span>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={12}
-                        disabled={off}
-                        value={draft.price}
-                        data-testid={`dp-public-price-${line.k}`}
-                        onChange={(e) => patchDraft(line.k, { price: e.target.value })}
-                      />
+                      <span className="dp-public__cell-label">{PUBLIC_DOOR_PURCHASE_UNIT_PRICE_LABEL}</span>
+                      <span className="dp-public__price-unit">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={12}
+                          disabled={off}
+                          value={draft.price}
+                          data-testid={`dp-public-price-${line.k}`}
+                          onChange={(e) => patchDraft(line.k, { price: e.target.value })}
+                        />
+                        <span className="dp-public__rub" aria-hidden>
+                          ₽
+                        </span>
+                      </span>
                     </label>
                     <label className="dp-public__avail">
-                      <span className="sr-only">Наличие</span>
+                      <span className="dp-public__cell-label">Наличие</span>
                       <select
                         value={draft.availability}
                         data-testid={`dp-public-avail-${line.k}`}
@@ -299,11 +305,12 @@ export function DoorPurchasePublicView({ token }: Props) {
               </div>
             </div>
 
-            <label className="dp-public__field">
-              Срок поставки / готовности
+            <label className="dp-public__field dp-public__field--term">
+              Срок поставки
               <input
                 type="text"
                 maxLength={200}
+                placeholder="Например, 3–5 дней"
                 value={term}
                 data-testid="dp-public-term"
                 onChange={(e) => setTerm(e.target.value)}
@@ -355,7 +362,7 @@ export function DoorPurchasePublicView({ token }: Props) {
               <div className="dp-public__headrow">
                 <span>Позиция</span>
                 <span>Кол-во</span>
-                <span>Цена</span>
+                <span>{PUBLIC_DOOR_PURCHASE_UNIT_PRICE_LABEL}</span>
                 <span>Наличие</span>
                 <span className="dp-public__sum">Сумма</span>
               </div>

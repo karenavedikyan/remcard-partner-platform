@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   buildPublicDoorPurchaseAnswerFormData,
+  publicDoorPurchasePositionsMeta,
   publicDoorPurchaseSellerTotal,
+  publicDoorPurchaseStatusMessage,
   validatePublicDoorPurchaseAnswer,
 } from "@/lib/organization-door-purchases/public-logic";
 
@@ -53,10 +55,26 @@ describe("organization door-purchases public logic", () => {
         { k: "box", price: "100", availability: "yes" },
         { k: "hinge", price: "", availability: "no" },
       ],
-      term: "3 дня",
+      term: "",
       invoice: file,
     });
     expect(ok.ok).toBe(true);
+  });
+
+  it("formats header meta and status copy", () => {
+    expect(publicDoorPurchasePositionsMeta(1, "Опт")).toBe("· 1 позиция · для: Опт");
+    expect(publicDoorPurchasePositionsMeta(3, "")).toBe("· 3 позиции · для: не указан");
+    expect(publicDoorPurchaseStatusMessage("invoiced")).toBe(
+      "Ответ отправлен. Ждём оплату от покупателя.",
+    );
+    expect(publicDoorPurchaseStatusMessage("paid")).toBe(
+      "Покупатель отметил оплату. Отгрузите товар и отметьте отгрузку.",
+    );
+    expect(publicDoorPurchaseStatusMessage("shipped")).toBe(
+      "Отгрузка отмечена. Ждём, когда покупатель получит товар.",
+    );
+    expect(publicDoorPurchaseStatusMessage("received")).toBe("Покупатель получил товар.");
+    expect(publicDoorPurchaseStatusMessage("off")).toBe("Заявка отменена");
   });
 
   it("builds multipart fields as JSON strings", () => {
