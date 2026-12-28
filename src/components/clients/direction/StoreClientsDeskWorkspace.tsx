@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import type { OwnerClientsAccessMode } from "@/components/clients/OwnerClientsModeContext";
 import { ReceivingAppealsWorkspace } from "@/components/clients/receiving/ReceivingAppealsWorkspace";
 import { ObserverPartnersWorkspace } from "@/components/clients/observer/ObserverPartnersWorkspace";
@@ -66,7 +66,6 @@ export function StoreClientsDeskWorkspace({
   initialSiteLeadId = null,
   includeDoorPurchases = true,
 }: Props) {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const chrome = useClientsPageChrome();
   const initialDesk = parseStoreClientsDeskTab(
@@ -79,7 +78,9 @@ export function StoreClientsDeskWorkspace({
   const [appealsNewCount, setAppealsNewCount] = useState(0);
   const [requestsNewCount, setRequestsNewCount] = useState(0);
   const [requestsListEmpty, setRequestsListEmpty] = useState(false);
-  const [atPartnersMounted, setAtPartnersMounted] = useState(Boolean(initialPartnerId));
+  const [atPartnersMounted, setAtPartnersMounted] = useState(
+    () => Boolean(initialPartnerId) || initialDesk === "partners",
+  );
   const [probedAtPartners, setProbedAtPartners] = useState<boolean | null>(null);
   const [doorQuotesProbe, setDoorQuotesProbe] = useState<DoorQuotesProbe | "loading">("loading");
   const [doorReloadToken, setDoorReloadToken] = useState(0);
@@ -106,6 +107,8 @@ export function StoreClientsDeskWorkspace({
   const showDeskTabs =
     !subviewOpen &&
     (doorQuotesTabsVisible || resolvedDesk !== "appeals" || !allSectionsEmpty);
+  const partnersPanelMounted =
+    atPartnersAllowed && (atPartnersMounted || resolvedDesk === "partners");
 
   const setDeskTab = useCallback(
     (next: StoreClientsDeskTab) => {
@@ -121,9 +124,10 @@ export function StoreClientsDeskWorkspace({
         params.set("desk", next);
       }
       const qs = params.toString();
-      router.replace(qs ? `/clients?${qs}` : "/clients", { scroll: false });
+      const path = qs ? `/clients?${qs}` : "/clients";
+      window.history.replaceState(window.history.state, "", path);
     },
-    [chrome, router, searchParams],
+    [chrome, searchParams],
   );
 
   const bumpDoorQuotes = useCallback(() => {
@@ -151,7 +155,12 @@ export function StoreClientsDeskWorkspace({
       searchParams?.get("tab") ?? null,
     );
     if (!initialPartnerId) setDesk(fromUrl);
+    if (fromUrl === "partners") setAtPartnersMounted(true);
   }, [searchParams, initialPartnerId]);
+
+  useEffect(() => {
+    if (resolvedDesk === "partners") setAtPartnersMounted(true);
+  }, [resolvedDesk]);
 
   useEffect(() => {
     let cancelled = false;
@@ -299,7 +308,7 @@ export function StoreClientsDeskWorkspace({
           onListEmptyChange={setRequestsListEmpty}
         />
       </div>
-      {atPartnersMounted && atPartnersAllowed ? (
+      {partnersPanelMounted ? (
         <div hidden={activeDesk !== "partners"} data-testid="ld-panel-partners">
           <ObserverPartnersWorkspace
             showHeading={false}

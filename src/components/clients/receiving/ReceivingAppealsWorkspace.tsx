@@ -646,6 +646,20 @@ export function ReceivingAppealsWorkspace({
     [bulkMutationBlocked, data, profLayout, readScope, refreshListAfterMutation, selected, writableIdSet],
   );
 
+  const closeProfAppealPanel = useCallback(() => {
+    const opener = detailOpenerRef.current;
+    detailOpenerRef.current = null;
+    setView("list");
+    setDetailFocusField(undefined);
+    setDetailId(null);
+    setOfferOpen(false);
+    if (opener) {
+      window.requestAnimationFrame(() => {
+        if (opener.isConnected) opener.focus({ preventScroll: true });
+      });
+    }
+  }, []);
+
   const bulkCallbacks = useMemo(
     () => ({
       selectedIds: selected,
@@ -1188,16 +1202,7 @@ export function ReceivingAppealsWorkspace({
             }
             offerOpen={offerOpen}
             onOfferOpenChange={setOfferOpen}
-            onClose={() => {
-              const opener = detailOpenerRef.current;
-              detailOpenerRef.current = null;
-              setDetailFocusField(undefined);
-              setDetailId(null);
-              setOfferOpen(false);
-              if (opener) window.requestAnimationFrame(() => {
-                if (opener.isConnected) opener.focus({ preventScroll: true });
-              });
-            }}
+            onClose={closeProfAppealPanel}
             onAppealMutated={() => void refreshListAfterMutation(true)}
           />
           <ReceivingManualSourcesDialog
