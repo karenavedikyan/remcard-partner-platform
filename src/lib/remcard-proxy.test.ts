@@ -657,6 +657,15 @@ describe("remcard proxy transport checks", () => {
       isAllowedProxyRoute("POST", "/api/public/repair-material-requests/tok-material-abc/reply"),
       true,
     );
+    assert.equal(isAllowedProxyRoute("GET", "/api/public/door-purchases/tok-door-abc"), true);
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/public/door-purchases/tok-door-abc/answer"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/public/door-purchases/tok-door-abc/shipped"),
+      true,
+    );
     assert.equal(isAllowedProxyRoute("GET", "/api/pro/repair-projects/tasks"), true);
     assert.equal(
       isAllowedProxyRoute("POST", "/api/pro/repair-projects/pr-abc123/assign"),
@@ -872,6 +881,12 @@ describe("remcard proxy transport checks", () => {
     );
     assert.equal(
       isAllowedProxyRoute("POST", "/api/pro/organization/door-quotes/dq-abc123/status"),
+      true,
+    );
+    assert.equal(isAllowedProxyRoute("GET", "/api/pro/organization/door-purchases"), true);
+    assert.equal(isAllowedProxyRoute("POST", "/api/pro/organization/door-purchases"), true);
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/organization/door-purchases/dp-abc123/status"),
       true,
     );
     assert.equal(

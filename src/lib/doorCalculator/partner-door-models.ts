@@ -16,6 +16,7 @@ export type PartnerDoorModelsWireModel = {
   trimType?: string;
   photoUrl?: string | null;
   price: number;
+  purchasePrice?: number | null;
   blades: BladeGridRow[] | null;
   dobors?: number[];
   section: DoorCatalogSection;
@@ -61,6 +62,12 @@ function normalizePartnerDoorModel(row: PartnerDoorModelsWireModel): DoorCatalog
     trimType: trimType || undefined,
     photoUrl,
     price: typeof row.price === "number" && Number.isFinite(row.price) ? row.price : 0,
+    purchasePrice:
+      row.purchasePrice === null || row.purchasePrice === undefined
+        ? null
+        : typeof row.purchasePrice === "number" && Number.isFinite(row.purchasePrice)
+          ? row.purchasePrice
+          : null,
     blades,
     dobors: dobors?.length ? dobors : undefined,
     section,

@@ -505,6 +505,7 @@ export function useDoorCalculatorQuotes(
   return {
     quotesVisible,
     quoteId,
+    quoteStatus,
     dialogOpen,
     setDialogOpen,
     saving,

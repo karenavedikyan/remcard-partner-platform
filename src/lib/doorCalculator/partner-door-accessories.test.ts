@@ -15,6 +15,7 @@ describe("parsePartnerDoorAccessoriesResponse", () => {
         kind: "nal",
         name: "Наличник белый",
         price: 580,
+        purchasePrice: null,
         color: undefined,
         coating: undefined,
         trimType: undefined,

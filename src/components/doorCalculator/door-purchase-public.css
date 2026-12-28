@@ -1,0 +1,263 @@
+.dp-public {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 0 16px 32px;
+  display: grid;
+  gap: 16px;
+}
+
+.dp-public__title {
+  margin: 0 0 6px;
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+}
+
+.dp-public__title strong {
+  font-weight: 800;
+}
+
+.dp-public__meta {
+  display: inline;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.dp-public__head p {
+  margin: 0;
+}
+
+.dp-public__from {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.dp-public__status {
+  margin: 0;
+  font-weight: 700;
+}
+
+.dp-public__status--off {
+  color: var(--amber, #b8860b);
+}
+
+.dp-public__table {
+  display: grid;
+  gap: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg, 12px);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.dp-public__headrow,
+.dp-public__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) 72px minmax(88px, 1fr) minmax(108px, 1.1fr) 80px;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+}
+
+.dp-public__headrow {
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--offset);
+  border-bottom: 1px solid var(--line);
+}
+
+.dp-public__row + .dp-public__row {
+  border-top: 1px solid var(--line);
+}
+
+.dp-public__row.is-off {
+  opacity: 0.72;
+}
+
+.dp-public__row.is-miss {
+  outline: 2px solid var(--amber, #c47f17);
+  outline-offset: -2px;
+}
+
+.dp-public__name {
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.dp-public__name small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.dp-public__qty {
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.dp-public__sum {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.dp-public__cell-label {
+  display: none;
+}
+
+.dp-public__price-unit {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dp-public__price-unit input {
+  flex: 1;
+  min-width: 0;
+}
+
+.dp-public__rub {
+  flex-shrink: 0;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.dp-public__price input,
+.dp-public__avail select,
+.dp-public__field input {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 0.875rem;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm, 8px);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.dp-public__price input:disabled,
+.dp-public__avail select:disabled {
+  opacity: 0.65;
+}
+
+.dp-public__totals {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 1rem;
+  font-weight: 800;
+  gap: 12px;
+}
+
+.dp-public__form {
+  display: grid;
+  gap: 14px;
+}
+
+.dp-public__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--muted);
+  min-width: 0;
+}
+
+.dp-public__field--term {
+  width: 100%;
+  max-width: 100%;
+}
+
+.dp-public__file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.dp-public__file-name {
+  font-size: 0.8125rem;
+  color: var(--muted);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dp-public__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.dp-public__invoice {
+  font-size: 0.875rem;
+}
+
+@media (max-width: 720px) {
+  .dp-public__headrow {
+    display: none;
+  }
+
+  .dp-public__row {
+    grid-template-columns: minmax(0, 1fr) 1fr;
+    grid-template-areas:
+      "name name"
+      "qty qty"
+      "price avail"
+      "sum sum";
+    align-items: start;
+  }
+
+  .dp-public__name {
+    grid-area: name;
+  }
+
+  .dp-public__qty {
+    grid-area: qty;
+    text-align: left;
+  }
+
+  .dp-public__price {
+    grid-area: price;
+  }
+
+  .dp-public__avail {
+    grid-area: avail;
+  }
+
+  .dp-public__sum {
+    grid-area: sum;
+    text-align: left;
+  }
+
+  .dp-public__cell-label {
+    display: block;
+    font-size: 0.6875rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .dp-public__price,
+  .dp-public__avail {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+}

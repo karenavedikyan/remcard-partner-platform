@@ -8,6 +8,7 @@ import { ObserverPartnersWorkspace } from "@/components/clients/observer/Observe
 import { ClientsRequestsWorkspace } from "@/components/clients/requests/ClientsRequestsWorkspace";
 import { ClientsDoorQuotesWorkspace } from "@/components/clients/door-quotes/ClientsDoorQuotesWorkspace";
 import { ClientsDoorOrdersWorkspace } from "@/components/clients/door-quotes/ClientsDoorOrdersWorkspace";
+import { ClientsDoorPurchasesWorkspace } from "@/components/clients/door-quotes/ClientsDoorPurchasesWorkspace";
 import { fetchSiteClientLeads } from "@/lib/site-client-leads/api";
 import { countFreshSiteClientLeads } from "@/lib/site-client-leads/status";
 import {
@@ -39,7 +40,7 @@ function parseStoreClientsDeskTab(
   deskRaw: string | null,
   tabRaw: string | null,
 ): StoreClientsDeskTab {
-  if (tabRaw === "quotes" || tabRaw === "orders") return tabRaw;
+  if (tabRaw === "quotes" || tabRaw === "orders" || tabRaw === "buys") return tabRaw;
   if (deskRaw === "requests" || deskRaw === "partners") return deskRaw;
   return "appeals";
 }
@@ -52,6 +53,8 @@ type Props = {
   /** Store: material requests + site leads; company: site leads only. */
   includeMaterialRequests?: boolean;
   initialSiteLeadId?: string | null;
+  /** Вкладка «Закупки» по дверям — только владелец (не сотрудник). */
+  includeDoorPurchases?: boolean;
 };
 
 export function StoreClientsDeskWorkspace({
@@ -61,6 +64,7 @@ export function StoreClientsDeskWorkspace({
   initialPartnerId = null,
   includeMaterialRequests = true,
   initialSiteLeadId = null,
+  includeDoorPurchases = true,
 }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -88,6 +92,7 @@ export function StoreClientsDeskWorkspace({
     doorQuotesProbe === "forbidden" ||
     doorQuotesProbe === "missing";
   const doorQuotesTabsVisible = !doorQuotesHidden;
+  const doorPurchasesTabVisible = includeDoorPurchases && doorQuotesTabsVisible;
 
   const appealsEmpty = chrome?.incoming === "proven_empty";
   const partnersEmpty = !atPartnersAllowed || chrome?.atPartners === "proven_empty";
@@ -95,6 +100,7 @@ export function StoreClientsDeskWorkspace({
   const resolvedDesk: StoreClientsDeskTab = (() => {
     if (desk === "partners" && !atPartnersAllowed) return "appeals";
     if ((desk === "quotes" || desk === "orders") && doorQuotesHidden) return "appeals";
+    if (desk === "buys" && !doorPurchasesTabVisible) return "appeals";
     return desk;
   })();
   const showDeskTabs =
@@ -109,7 +115,7 @@ export function StoreClientsDeskWorkspace({
       const params = new URLSearchParams(searchParams?.toString() ?? "");
       params.delete("tab");
       params.delete("desk");
-      if (next === "quotes" || next === "orders") {
+      if (next === "quotes" || next === "orders" || next === "buys") {
         params.set("tab", next);
       } else if (next !== "appeals") {
         params.set("desk", next);
@@ -229,12 +235,21 @@ export function StoreClientsDeskWorkspace({
     if (doorQuotesTabsVisible) {
       out.push({ id: "quotes", label: "Просчёты" }, { id: "orders", label: "Заказы" });
     }
+    if (doorPurchasesTabVisible) {
+      out.push({ id: "buys", label: "Закупки" });
+    }
     out.push({ id: "requests", label: "Заявки", count: requestsNewCount });
     if (atPartnersAllowed) {
       out.push({ id: "partners", label: "У партнёров" });
     }
     return out;
-  }, [appealsNewCount, requestsNewCount, atPartnersAllowed, doorQuotesTabsVisible]);
+  }, [
+    appealsNewCount,
+    requestsNewCount,
+    atPartnersAllowed,
+    doorQuotesTabsVisible,
+    doorPurchasesTabVisible,
+  ]);
 
   const activeDesk: StoreClientsDeskTab = resolvedDesk;
 
@@ -269,6 +284,11 @@ export function StoreClientsDeskWorkspace({
           <div hidden={activeDesk !== "orders"} data-testid="ld-panel-orders">
             <ClientsDoorOrdersWorkspace reloadToken={doorReloadToken} onSay={setSayMessage} />
           </div>
+          {doorPurchasesTabVisible ? (
+            <div hidden={activeDesk !== "buys"} data-testid="ld-panel-buys">
+              <ClientsDoorPurchasesWorkspace reloadToken={doorReloadToken} onSay={setSayMessage} />
+            </div>
+          ) : null}
         </>
       ) : null}
       <div hidden={activeDesk !== "requests"} data-testid="ld-panel-requests">

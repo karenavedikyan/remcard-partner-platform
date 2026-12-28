@@ -1,0 +1,94 @@
+export type OrganizationDoorPurchaseStatus =
+  | "draft"
+  | "sent"
+  | "invoiced"
+  | "paid"
+  | "shipped"
+  | "received"
+  | "off";
+
+export type OrganizationDoorPurchaseLine = {
+  k: string;
+  name: string;
+  unit: string;
+  qty: number;
+  est: number | null;
+};
+
+export type OrganizationDoorPurchaseAnswerAvailability = "yes" | "order" | "no";
+
+export type OrganizationDoorPurchaseAnswer = {
+  prices: Record<string, number>;
+  availability: Record<string, OrganizationDoorPurchaseAnswerAvailability>;
+  term: string;
+};
+
+export type OrganizationDoorPurchaseInvoice = {
+  name: string;
+  url: string;
+  at: string;
+};
+
+export type OrganizationDoorPurchaseListItem = {
+  id: string;
+  quoteId: string;
+  orderNo: number | null;
+  client: string;
+  seller: string;
+  status: OrganizationDoorPurchaseStatus;
+  title: string;
+  lines: OrganizationDoorPurchaseLine[];
+  total: number | null;
+  date: string;
+  token: string | null;
+  answer: OrganizationDoorPurchaseAnswer | null;
+  invoice: OrganizationDoorPurchaseInvoice | null;
+};
+
+export type OrganizationDoorPurchasesListResponse = {
+  items: OrganizationDoorPurchaseListItem[];
+};
+
+export type OrganizationDoorPurchaseSaveBody = {
+  quoteId: string;
+  seller: string;
+  lines: OrganizationDoorPurchaseLine[];
+  hideMe: boolean;
+  send: boolean;
+};
+
+export type OrganizationDoorPurchaseSaveResponse = {
+  item: OrganizationDoorPurchaseListItem;
+};
+
+export type OrganizationDoorPurchaseStatusAction =
+  | "send"
+  | "paid"
+  | "received"
+  | "cancel"
+  | "restore";
+
+export type OrganizationDoorPurchaseStatusBody = {
+  action: OrganizationDoorPurchaseStatusAction;
+};
+
+export type OrganizationDoorPurchaseStatusResponse = {
+  item: OrganizationDoorPurchaseListItem;
+};
+
+export type PublicDoorPurchaseLine = {
+  k: string;
+  name: string;
+  unit: string;
+  qty: number;
+};
+
+export type PublicDoorPurchaseGetResponse = {
+  status: OrganizationDoorPurchaseStatus;
+  title: string;
+  seller: string;
+  from: string | null;
+  lines: PublicDoorPurchaseLine[];
+  answer: OrganizationDoorPurchaseAnswer | null;
+  invoice: { name: string } | null;
+};

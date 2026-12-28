@@ -9,14 +9,18 @@ export function WizardBar({
   children: ReactNode;
   hint?: string;
   hintRole?: "status" | "alert";
-  /** Три действия на шаге расчёта: «Назад», «В просчёты», PDF */
-  layout?: "default" | "triple";
+  /** Три действия на шаге расчёта: «Назад», «В просчёты», PDF; buy — закупка */
+  layout?: "default" | "triple" | "buy";
 }) {
   return (
     <div className="bar">
       <div
-        className={`bar__in${layout === "triple" ? " bar__in--triple" : ""}`}
-        data-testid={layout === "triple" ? "door-bar-triple" : undefined}
+        className={`bar__in${
+          layout === "triple" ? " bar__in--triple" : layout === "buy" ? " bar__in--buy" : ""
+        }`}
+        data-testid={
+          layout === "triple" ? "door-bar-triple" : layout === "buy" ? "door-bar-buy" : undefined
+        }
       >
         {children}
       </div>

@@ -30,6 +30,8 @@ export type DoorCatalogModel = {
   trimType?: string;
   photoUrl?: string | null;
   price: number;
+  /** Закупочная цена модели (только кабинет владельца, из каталога). */
+  purchasePrice?: number | null;
   blades: BladeGridRow[] | null;
   dobors?: number[];
   section?: DoorCatalogSection;
@@ -160,6 +162,13 @@ export type OfferServicesBlock = {
   adjAmount: number;
 };
 
+export type OfferPurchaseLine = {
+  k: string;
+  name: string;
+  qty: number;
+  unit: string;
+};
+
 export type OfferPayload = {
   obj: { client: string; phone: string; address: string };
   model: { name: string; maker: string };
@@ -178,6 +187,14 @@ export type OfferPayload = {
   grandTotal?: number;
   grandNone?: number;
   executor?: { company: string; phone: string };
+  /** Документ «Заявка продавцу» в том же листе предложения. */
+  doc?: "seller_request";
+  seller?: string;
+  hideMe?: boolean;
+  quoteId?: string;
+  showCustomerInDoc?: boolean;
+  showPartnerInDoc?: boolean;
+  purchaseLines?: OfferPurchaseLine[];
 };
 
 export type DoorModelSource = {

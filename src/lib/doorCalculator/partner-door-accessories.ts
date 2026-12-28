@@ -26,6 +26,7 @@ export type PartnerDoorAccessoriesWireItem = {
   kind: string;
   name: string;
   price: number;
+  purchasePrice?: number | null;
   color?: string;
   coating?: string;
   trimType?: string;
@@ -63,10 +64,17 @@ export function parsePartnerDoorAccessoriesResponse(
         : typeof row.photoUrl === 'string' && row.photoUrl.trim()
           ? resolveCatalogMediaUrl(row.photoUrl.trim()) ?? row.photoUrl.trim()
           : null;
+    const purchasePrice =
+      row.purchasePrice === null || row.purchasePrice === undefined
+        ? null
+        : typeof row.purchasePrice === 'number' && Number.isFinite(row.purchasePrice)
+          ? row.purchasePrice
+          : null;
     out.push({
       kind: row.kind as DoorAccessoryKind,
       name: row.name.trim(),
       price: row.price,
+      purchasePrice,
       color: typeof row.color === 'string' ? row.color.trim() : undefined,
       coating: typeof row.coating === 'string' ? row.coating.trim() : undefined,
       trimType: typeof row.trimType === 'string' ? row.trimType.trim() : undefined,

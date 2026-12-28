@@ -88,6 +88,7 @@ export default defineConfig({
       "src/lib/organization-material-requests/**/*.vitest.ts",
       "src/lib/organization-door-quotes/**/*.test.ts",
       "src/lib/organization-door-quotes/**/*.integration.test.ts",
+      "src/lib/organization-door-purchases/**/*.test.ts",
       "src/components/clients/door-quotes/**/*.test.tsx",
       "src/components/clients/door-quotes/**/*.vitest.ts",
       "src/components/clients/door-quotes/**/*.e2e.test.tsx",

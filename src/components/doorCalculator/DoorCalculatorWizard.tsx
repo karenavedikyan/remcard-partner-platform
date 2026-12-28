@@ -58,6 +58,17 @@ import { useDoorCalculatorQuotes } from './useDoorCalculatorQuotes';
 import { useDoorWizard } from './useDoorWizard';
 import { WizardBar } from './WizardBar';
 import { DoorServicesCard } from './DoorServicesCard';
+import {
+  buildDoorPurchaseLines,
+  doorPurchaseTotals,
+} from '@/lib/doorCalculator/door-purchase';
+import {
+  clearDoorPurchaseBuySeed,
+  readDoorPurchaseBuySeed,
+} from '@/lib/organization-door-purchases/buy-seed';
+import { DoorPurchaseResultCard } from './DoorPurchaseResultCard';
+import { DoorPurchaseSellerDialog } from './DoorPurchaseSellerDialog';
+import { DOOR_QUOTE_TITLE } from '@/lib/organization-door-quotes/copy';
 import { DoorOrganizationRates } from './DoorOrganizationRates';
 import type { DoorRateItem } from '@/lib/doorCalculator/partner-door-rates';
 import type { PartnerDoorRatesStatus } from './usePartnerDoorRates';
@@ -102,6 +113,7 @@ export function DoorCalculatorWizard({
   doorRatesLoad,
   context = 'lk',
   initialQuoteId = null,
+  initialResultView = null,
   calcDesk,
 }: {
   catalog?: DoorCatalogModel[];
@@ -112,6 +124,7 @@ export function DoorCalculatorWizard({
   doorRatesLoad?: DoorRatesLoadProps;
   context?: 'lk' | 'site';
   initialQuoteId?: string | null;
+  initialResultView?: 'client' | 'buy' | null;
   calcDesk?: {
     tab: DoorCalcDeskTab;
     journalCount: number;
@@ -138,6 +151,100 @@ export function DoorCalculatorWizard({
   const doorQuotes = useDoorCalculatorQuotes(w, context, initialQuoteId, {
     onDraftSaved: calcDesk?.onDraftSaved,
   });
+  const canShowPurchaseView =
+    context === 'lk' && !w.installOnly && Boolean(doorRatesLoad?.canEdit);
+  const [resultView, setResultView] = useState<'client' | 'buy'>(() =>
+    initialResultView === 'buy' && context === 'lk' ? 'buy' : 'client',
+  );
+  const [purchaseDraft, setPurchaseDraft] = useState<Record<string, string>>({});
+  const [purchaseSellerOpen, setPurchaseSellerOpen] = useState(false);
+  const buySeedAppliedRef = useRef(false);
+  const buyViewActive = canShowPurchaseView && resultView === 'buy';
+  const purchaseLines = useMemo(
+    () =>
+      buildDoorPurchaseLines(
+        w.displayRows,
+        w.curModel,
+        w.accessories,
+        w.accessoryPicks,
+        purchaseDraft,
+      ),
+    [w.displayRows, w.curModel, w.accessories, w.accessoryPicks, purchaseDraft],
+  );
+  const purchaseTotals = useMemo(() => doorPurchaseTotals(purchaseLines), [purchaseLines]);
+  const purchaseQuoteReady = Boolean(doorQuotes.quoteId) && doorQuotes.quoteStatus !== null;
+
+  useEffect(() => {
+    if (initialResultView === 'buy' && canShowPurchaseView) {
+      setResultView('buy');
+    }
+  }, [initialResultView, canShowPurchaseView]);
+
+  useEffect(() => {
+    if (buySeedAppliedRef.current || !buyViewActive || w.step !== 4) return;
+    if (!purchaseLines.length) return;
+    const quoteId = doorQuotes.quoteId;
+    if (!quoteId) return;
+    const byK = readDoorPurchaseBuySeed(quoteId);
+    if (!byK) return;
+    const updates: Record<string, string> = {};
+    for (const line of purchaseLines) {
+      const v = byK[line.k];
+      if (v != null) updates[line.draftKey] = v;
+    }
+    if (!Object.keys(updates).length) return;
+    buySeedAppliedRef.current = true;
+    setPurchaseDraft((prev) => ({ ...prev, ...updates }));
+    clearDoorPurchaseBuySeed(quoteId);
+  }, [buyViewActive, w.step, doorQuotes.quoteId, purchaseLines]);
+  const sellerOfferBase = useMemo(
+    () => ({
+      openings: w.openings,
+      model: w.curModel,
+      prices: w.prices,
+      discount: w.disc,
+      shareDobor: w.share,
+      obj: w.obj,
+      accessoryPicks: w.accessoryPicks,
+      doorsAndInstallGoods: w.calcMode === 'doors_and_install',
+      installOnly: w.installOnly,
+      rateItems: doorRatesProp ?? [],
+      servicesInput:
+        w.installIncluded && w.doorRatesReady
+          ? {
+              addons: w.svcAddons,
+              customLines: w.svcCustom,
+              overrides: w.svcOverrides,
+              adjMode: w.svcAdjMode,
+              adjPct: w.svcAdjPct,
+              adjShowSeparate: w.svcAdjShowSeparate,
+            }
+          : null,
+    }),
+    [
+      w.openings,
+      w.curModel,
+      w.prices,
+      w.disc,
+      w.share,
+      w.obj,
+      w.accessoryPicks,
+      w.calcMode,
+      w.installOnly,
+      doorRatesProp,
+      w.installIncluded,
+      w.doorRatesReady,
+      w.svcAddons,
+      w.svcCustom,
+      w.svcOverrides,
+      w.svcAdjMode,
+      w.svcAdjPct,
+      w.svcAdjShowSeparate,
+    ],
+  );
+  useEffect(() => {
+    if (!canShowPurchaseView) setResultView('client');
+  }, [canShowPurchaseView]);
   const showJournal = Boolean(calcDesk && calcDesk.tab === 'journal');
   const lkInstall = context === 'lk';
   const showInstallUi = lkInstall && w.installIncluded;
@@ -937,13 +1044,35 @@ export function DoorCalculatorWizard({
           ? `${w.openings.length} ${plural(w.openings.length, 'проём', 'проёма', 'проёмов')} · замер для установки`
           : `${w.curModel?.name ?? ''}${w.curModel?.maker ? ` · ${w.curModel.maker}` : ''} · ${w.openings.length} ${plural(w.openings.length, 'проём', 'проёма', 'проёмов')}`}
       </p>
+      {canShowPurchaseView ? (
+        <div className="res-view-toggle" data-testid="door-result-view-toggle">
+          <div className="seg" role="group" aria-label="Вид результата">
+            <button
+              type="button"
+              className={resultView === 'client' ? 'is-on' : ''}
+              data-testid="door-result-view-client"
+              onClick={() => setResultView('client')}
+            >
+              Клиенту
+            </button>
+            <button
+              type="button"
+              className={resultView === 'buy' ? 'is-on' : ''}
+              data-testid="door-result-view-buy"
+              onClick={() => setResultView('buy')}
+            >
+              Закупка
+            </button>
+          </div>
+        </div>
+      ) : null}
       <div className="cmp" id="cmp">
-        {!w.installOnly && w.variants.length > 1 ? <DoorCompareSection w={w} /> : null}
+        {!buyViewActive && !w.installOnly && w.variants.length > 1 ? <DoorCompareSection w={w} /> : null}
       </div>
       <div
-        className={`res${w.installOnly ? ' res--install-only' : ''}${showInstallUi ? ' res--with-services' : ''}`}
+        className={`res${w.installOnly ? ' res--install-only' : ''}${showInstallUi ? ' res--with-services' : ''}${buyViewActive ? ' res--buy' : ''}`}
       >
-        {showInstallUi || !w.installOnly ? (
+        {!buyViewActive && (showInstallUi || !w.installOnly) ? (
           <aside className="res__side">
             <div className="sumc">
               <span className="eyebrow">Итого</span>
@@ -1050,7 +1179,20 @@ export function DoorCalculatorWizard({
           </aside>
         ) : null}
         <div className="res__main">
-          {!w.installOnly ? (
+          {buyViewActive ? (
+            <DoorPurchaseResultCard
+              rows={w.displayRows}
+              model={w.curModel}
+              accessories={w.accessories}
+              picks={w.accessoryPicks}
+              draftByKey={purchaseDraft}
+              onDraftChange={(draftKey, value) =>
+                setPurchaseDraft((prev) => ({ ...prev, [draftKey]: value }))
+              }
+              formatRub={w.formatRub}
+            />
+          ) : null}
+          {!buyViewActive && !w.installOnly ? (
           <div className="card">
             <div className="card__h">
               <h2>{showInstallUi ? 'Товары' : 'Спецификация'}</h2>
@@ -1111,7 +1253,7 @@ export function DoorCalculatorWizard({
             </label>
           </div>
           ) : null}
-          {showInstallUi && w.measureGaps.length ? (
+          {!buyViewActive && showInstallUi && w.measureGaps.length ? (
             <div className="card measure-gaps">
               <div className="card__h">
                 <h2>В замере есть пропуски</h2>
@@ -1135,7 +1277,7 @@ export function DoorCalculatorWizard({
               </ul>
             </div>
           ) : null}
-          {showInstallUi ? (
+          {!buyViewActive && showInstallUi ? (
             <DoorServicesCard
               w={w}
               ratesLink={context === 'lk'}
@@ -1143,6 +1285,7 @@ export function DoorCalculatorWizard({
               onRetryRates={doorRatesLoad?.onRetry}
             />
           ) : null}
+          {!buyViewActive ? (
           <div className="card">
             <div className="card__h">
               <h2>По проёмам</h2>
@@ -1225,6 +1368,8 @@ export function DoorCalculatorWizard({
                   );
                 })}
           </div>
+          ) : null}
+          {!buyViewActive ? (
           <details className="card pl">
             <summary>
               <span>
@@ -1258,6 +1403,7 @@ export function DoorCalculatorWizard({
               </label>
             </div>
           </details>
+          ) : null}
         </div>
       </div>
     </section>
@@ -1383,6 +1529,37 @@ export function DoorCalculatorWizard({
             go(4);
           }}
         />
+      </WizardBar>
+    ) : buyViewActive ? (
+      <WizardBar
+        layout="buy"
+        hint={
+          purchaseTotals.unpricedCount > 0
+            ? `без цены: ${purchaseTotals.unpricedCount}`
+            : undefined
+        }
+      >
+        <button type="button" className="btn btn--ghost btn--lg bar__back" onClick={backFromResult}>
+          <IcChevronLeft className="i" /> <span>Назад</span>
+        </button>
+        <div className="bar__buy-sum" data-testid="door-purchase-bar-summary">
+          <strong data-testid="door-purchase-total">
+            Закупка итого: {w.formatRub(purchaseTotals.total)}
+          </strong>
+          <span data-testid="door-purchase-pos-count">
+            {purchaseLines.length}{' '}
+            {plural(purchaseLines.length, 'позиция', 'позиции', 'позиций')}
+          </span>
+        </div>
+        <button
+          type="button"
+          className="btn btn--primary btn--lg bar__next bar__buy"
+          data-testid="door-purchase-seller-open"
+          disabled={purchaseLines.length === 0}
+          onClick={() => setPurchaseSellerOpen(true)}
+        >
+          <IcClipboardList className="i" /> <span>Заявка продавцу</span>
+        </button>
       </WizardBar>
     ) : (
       <WizardBar
@@ -1556,6 +1733,18 @@ export function DoorCalculatorWizard({
         onClose={() => doorQuotes.setDialogOpen(false)}
         onSave={doorQuotes.onQuoteDialogSave}
       />
+      {buyViewActive ? (
+        <DoorPurchaseSellerDialog
+          open={purchaseSellerOpen}
+          quoteId={doorQuotes.quoteId}
+          quoteReady={purchaseQuoteReady}
+          quoteTitle={DOOR_QUOTE_TITLE}
+          positionCount={purchaseLines.length}
+          purchaseLines={purchaseLines}
+          offerInput={sellerOfferBase}
+          onClose={() => setPurchaseSellerOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

@@ -28,6 +28,7 @@ export type DoorAccessoryCatalogItem = {
   kind: DoorAccessoryKind;
   name: string;
   price: number;
+  purchasePrice?: number | null;
   color?: string;
   coating?: string;
   trimType?: string;
