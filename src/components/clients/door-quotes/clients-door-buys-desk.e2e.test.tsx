@@ -78,6 +78,37 @@ const ITEMS: OrganizationDoorPurchaseListItem[] = [
     },
     invoice: { name: "i.pdf", url: "https://example.test/i.pdf", at: "2026-03-11" },
   },
+  {
+    id: "dp-long",
+    quoteId: "dq-long",
+    orderNo: 40,
+    client: "Иван",
+    seller: "Оптовик Юг",
+    status: "invoiced",
+    title: "Двери длинное название",
+    lines: [
+      {
+        k: "blade",
+        name: "Полотно Скандинавия 800 мм",
+        unit: "шт",
+        qty: 1,
+        est: 9000,
+      },
+    ],
+    total: 9000,
+    date: "2026-03-20",
+    token: "tok-long",
+    answer: {
+      prices: { blade: 9000 },
+      availability: { blade: "yes" },
+      term: "2 дня",
+    },
+    invoice: {
+      name: "long.pdf",
+      url: "https://example.test/long-inv.pdf",
+      at: "2026-03-21",
+    },
+  },
 ];
 
 let mockSearch = "?tab=buys";
@@ -266,14 +297,32 @@ describe("clients door buys desk", () => {
     await user.click(screen.getByTestId("ch-b-filter-status-all"));
     await user.click(screen.getByTestId("ch-b-deal-open-dp-invoiced"));
     const detailInv = await screen.findByTestId("ch-b-detail");
+    expect(within(detailInv).getByTestId("ch-b-detail-title").textContent).toMatch(
+      /Заявка · Оптовик Юг/,
+    );
     expect(within(detailInv).getByTestId("ch-b-pos-total").textContent).toMatch(/Итого/);
     expect(within(detailInv).getByTestId("ch-b-unavailable-count").textContent).toMatch(
       /Нет в наличии: 1/,
     );
-    expect(within(detailInv).getByTestId("ch-b-invoice").textContent).toMatch(/Счёт от/);
+    const invoiceLink = within(detailInv).getByTestId("ch-b-invoice");
+    expect(invoiceLink).toHaveAttribute("href", "https://example.test/inv.pdf");
+    expect(invoiceLink.textContent).toMatch(/Счёт от/);
     expect(within(detailInv).getByTestId("ch-b-status-hint")).toBeTruthy();
     expect(within(detailInv).getByTestId("ch-b-copy-link")).toBeTruthy();
     await user.click(within(detailInv).getByTestId("ch-b-detail-back"));
+
+    const shippedRow = screen.getByTestId("ch-b-deal-dp-shipped");
+    expect(shippedRow.textContent).toMatch(/1 позиция/);
+
+    await user.click(screen.getByTestId("ch-b-deal-open-dp-long"));
+    const detailLong = await screen.findByTestId("ch-b-detail");
+    expect(within(detailLong).queryByTestId("ch-b-unavailable-count")).toBeNull();
+    expect(within(detailLong).getByText("Полотно Скандинавия 800 мм")).toBeTruthy();
+    expect(within(detailLong).getByTestId("ch-b-invoice")).toHaveAttribute(
+      "href",
+      "https://example.test/long-inv.pdf",
+    );
+    await user.click(within(detailLong).getByTestId("ch-b-detail-back"));
 
     await user.click(screen.getByTestId("ch-b-deal-open-dp-shipped"));
     const detail = await screen.findByTestId("ch-b-detail");
@@ -316,7 +365,7 @@ describe("clients door buys desk", () => {
       </ClientsPageChromeProvider>,
     );
     await screen.findByTestId("calc-buys-embed");
-    await user.click(screen.getByTestId("ch-b-deal-open-dp-invoiced"));
+    await user.click(screen.getByTestId("ch-b-deal-open-dp-long"));
     await screen.findByTestId("ch-b-detail");
     const markup = container.innerHTML;
     for (const theme of ["light", "dark"] as const) {

@@ -20,7 +20,8 @@ import {
 } from "@/lib/organization-door-purchases/desk-actions";
 import {
   DOOR_PURCHASE_SELLER_FILTER_ALL,
-  doorPurchaseDeskWhoLabel,
+  doorPurchaseDeskCardHeadMeta,
+  doorPurchaseDeskCardHeadTitle,
   doorPurchaseLineUnitSum,
   doorPurchaseUnavailableCount,
   doorPurchasesDeskFilterItems,
@@ -220,13 +221,13 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
           ← К закупкам
         </Button>
         <section className="panel stack" data-testid="ch-b-detail-head">
-          <span className={pillClass} data-testid="ch-b-detail-status">
-            {organizationDoorPurchaseStatusLabel(item.status)}
-          </span>
           <div className={detailStyles.cardMeta}>
-            <h2>{item.title}</h2>
-            <small>
-              {doorPurchaseDeskWhoLabel(item)} · {dateLabel}
+            <h2 data-testid="ch-b-detail-title">{doorPurchaseDeskCardHeadTitle(item)}</h2>
+            <span className={pillClass} data-testid="ch-b-detail-status">
+              {organizationDoorPurchaseStatusLabel(item.status)}
+            </span>
+            <small data-testid="ch-b-detail-meta">
+              {doorPurchaseDeskCardHeadMeta(item, dateLabel)}
             </small>
           </div>
         </section>
@@ -238,68 +239,89 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
         ) : null}
 
         <section className="panel stack" data-testid="ch-b-detail-lines">
-          <h3>Позиции</h3>
-          <table className={styles.buyPosTable} data-testid="ch-b-pos-table">
-            <thead>
-              <tr>
-                <th scope="col">Позиция</th>
-                <th scope="col">Кол-во</th>
-                {withAnswer ? (
-                  <>
-                    <th scope="col">Цена</th>
-                    <th scope="col">Наличие</th>
-                    <th scope="col">Сумма</th>
-                  </>
-                ) : null}
-              </tr>
-            </thead>
-            <tbody>
-              {item.lines.map((line) => {
-                const av = item.answer?.availability[line.k];
-                const price = item.answer?.prices[line.k];
-                const lineSum = doorPurchaseLineUnitSum(item, line);
-                return (
-                  <tr key={`${line.k}-${line.name}`} data-testid={`ch-b-line-${line.k}`}>
-                    <td>{line.name}</td>
-                    <td>
-                      {line.qty} {line.unit}
-                    </td>
+          <h3 className={styles.buyPosSectionTitle}>Позиции</h3>
+          <div
+            className={`${styles.buyPosGrid} ${withAnswer ? styles.buyPosGridAnswered : styles.buyPosGridPlain}`}
+            data-testid="ch-b-pos-table"
+          >
+            <div className={styles.buyPosHead} aria-hidden="true">
+              <span>Позиция</span>
+              <span>Кол-во</span>
+              {withAnswer ? (
+                <>
+                  <span>Цена</span>
+                  <span>Наличие</span>
+                  <span>Сумма</span>
+                </>
+              ) : null}
+            </div>
+            {item.lines.map((line) => {
+              const av = item.answer?.availability[line.k];
+              const price = item.answer?.prices[line.k];
+              const lineSum = doorPurchaseLineUnitSum(item, line);
+              const qtyLabel = `${line.qty} ${line.unit}`;
+              return (
+                <div
+                  key={`${line.k}-${line.name}`}
+                  className={styles.buyPosLine}
+                  data-testid={`ch-b-line-${line.k}`}
+                >
+                  <div className={styles.buyPosName}>{line.name}</div>
+                  <div className={styles.buyPosMetrics}>
+                    <span className={styles.buyPosMetric}>
+                      <span className={styles.buyPosMetricLabel}>Кол-во</span>
+                      {qtyLabel}
+                    </span>
                     {withAnswer ? (
                       <>
-                        <td>
+                        <span className={styles.buyPosMetric}>
+                          <span className={styles.buyPosMetricLabel}>Цена</span>
                           {av === "no" || price == null ? "—" : formatRub(price)}
-                        </td>
-                        <td>{av ? organizationDoorPurchaseAvailabilityLabel(av) : "—"}</td>
-                        <td>{lineSum == null ? "—" : formatRub(lineSum)}</td>
+                        </span>
+                        <span className={styles.buyPosMetric}>
+                          <span className={styles.buyPosMetricLabel}>Наличие</span>
+                          {av ? organizationDoorPurchaseAvailabilityLabel(av) : "—"}
+                        </span>
+                        <span className={styles.buyPosMetric}>
+                          <span className={styles.buyPosMetricLabel}>Сумма</span>
+                          {lineSum == null ? "—" : formatRub(lineSum)}
+                        </span>
                       </>
                     ) : null}
-                  </tr>
-                );
-              })}
-              {withAnswer ? (
-                <tr className={styles.buyPosTotal} data-testid="ch-b-pos-total">
-                  <td colSpan={4}>Итого</td>
-                  <td>{item.total == null ? "—" : formatRub(item.total)}</td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
+                  </div>
+                </div>
+              );
+            })}
+            {withAnswer ? (
+              <div className={styles.buyPosTotalRow} data-testid="ch-b-pos-total">
+                <span>Итого</span>
+                <span>{item.total == null ? "—" : formatRub(item.total)}</span>
+              </div>
+            ) : null}
+          </div>
           {withAnswer ? (
             <p className={styles.buyMeta} data-testid="ch-b-term">
               Срок поставки: {termLabel}
             </p>
           ) : null}
-          {withAnswer ? (
+          {withAnswer && missing > 0 ? (
             <p className={styles.buyMeta} data-testid="ch-b-unavailable-count">
               Нет в наличии: {missing}
             </p>
           ) : null}
           {item.invoice ? (
-            <p className={styles.buyMeta} data-testid="ch-b-invoice">
-              {(() => {
-                const short = invoiceShortLabel(item.invoice.at);
-                return short ? `Счёт от ${short}` : item.invoice.name;
-              })()}
+            <p className={styles.buyMeta}>
+              <a
+                href={item.invoice.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="ch-b-invoice"
+              >
+                {(() => {
+                  const short = invoiceShortLabel(item.invoice.at);
+                  return short ? `Счёт от ${short}` : item.invoice.name;
+                })()}
+              </a>
             </p>
           ) : null}
         </section>

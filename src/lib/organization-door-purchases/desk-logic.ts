@@ -3,6 +3,7 @@ import type {
   OrganizationDoorPurchaseStatus,
 } from "@/lib/organization-door-purchases/types";
 import { ORGANIZATION_DOOR_PURCHASE_STATUS_ORDER } from "@/lib/organization-door-purchases/status";
+import { pluralRu } from "@/lib/repair-projects/format";
 
 /** Все продавцы в отборе. */
 export const DOOR_PURCHASE_SELLER_FILTER_ALL = "";
@@ -94,13 +95,29 @@ export function doorPurchaseDeskWhoLabel(item: OrganizationDoorPurchaseListItem)
   return client || "Клиент не указан";
 }
 
+export function doorPurchaseLinesCountLabel(count: number): string {
+  return `${count} ${pluralRu(count, "позиция", "позиции", "позиций")}`;
+}
+
+export function doorPurchaseDeskCardHeadTitle(item: OrganizationDoorPurchaseListItem): string {
+  const seller = item.seller.trim() || "продавец не указан";
+  return `Заявка · ${seller}`;
+}
+
+export function doorPurchaseDeskCardHeadMeta(
+  item: OrganizationDoorPurchaseListItem,
+  dateLabel: string,
+): string {
+  return [item.title, doorPurchaseDeskWhoLabel(item), dateLabel].join(" · ");
+}
+
 export function doorPurchaseDeskRowSubtitle(
   item: OrganizationDoorPurchaseListItem,
   dateLabel: string,
 ): string {
   const parts: string[] = [
     item.title,
-    `${item.lines.length} позиций`,
+    doorPurchaseLinesCountLabel(item.lines.length),
     doorPurchaseDeskWhoLabel(item),
   ];
   const missing = doorPurchaseUnavailableCount(item);

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   DOOR_PURCHASE_SELLER_FILTER_UNSET,
+  doorPurchaseDeskCardHeadTitle,
+  doorPurchaseLinesCountLabel,
   doorPurchasesDeskFilterItems,
   doorPurchasesDeskPresentStatuses,
   doorPurchasesDeskSellerFilterKeys,
@@ -63,5 +65,15 @@ describe("doorPurchasesDeskFilterItems", () => {
     expect(doorPurchasesDeskStatusFilterCount(items, "received", "")).toBe(1);
     expect(doorPurchasesDeskStatusFilterCount(items, "off", "")).toBe(1);
     expect(doorPurchasesDeskStatusFilterCount(items, "all", "Оптовик")).toBe(2);
+  });
+
+  it("pluralizes line count and card title", () => {
+    expect(doorPurchaseLinesCountLabel(1)).toBe("1 позиция");
+    expect(doorPurchaseLinesCountLabel(2)).toBe("2 позиции");
+    expect(doorPurchaseLinesCountLabel(5)).toBe("5 позиций");
+    expect(doorPurchaseDeskCardHeadTitle(base("x", "draft", ""))).toBe(
+      "Заявка · продавец не указан",
+    );
+    expect(doorPurchaseDeskCardHeadTitle(base("x", "draft", "Оптовик"))).toBe("Заявка · Оптовик");
   });
 });
