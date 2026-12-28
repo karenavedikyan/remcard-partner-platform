@@ -83,6 +83,10 @@ vi.mock("@/lib/organization-door-quotes/api", () => ({
     items: e2eItems,
     canManageOrders: true,
   })),
+  fetchOrganizationDoorQuotesMine: vi.fn(async () => ({
+    items: [],
+    canManageOrders: true,
+  })),
   postOrganizationDoorQuoteStatus: vi.fn(),
 }));
 

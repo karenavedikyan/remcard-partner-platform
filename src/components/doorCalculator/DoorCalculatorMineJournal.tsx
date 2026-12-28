@@ -19,6 +19,7 @@ const EMPTY_COPY =
 type Props = {
   active: boolean;
   reloadToken: number;
+  initialFilter?: DoorMineJournalFilter;
   onJournalCount?: (count: number) => void;
   onOpenQuote: (id: string) => void;
 };
@@ -26,10 +27,11 @@ type Props = {
 export function DoorCalculatorMineJournal({
   active,
   reloadToken,
+  initialFilter,
   onJournalCount,
   onOpenQuote,
 }: Props) {
-  const [filter, setFilter] = useState<DoorMineJournalFilter>("all");
+  const [filter, setFilter] = useState<DoorMineJournalFilter>(initialFilter ?? "all");
   const [listState, setListState] = useState<"loading" | "ready" | "error">("loading");
   const [items, setItems] = useState<OrganizationDoorQuoteListItem[]>([]);
 
@@ -50,6 +52,10 @@ export function DoorCalculatorMineJournal({
       setListState("error");
     }
   }, [onJournalCount]);
+
+  useEffect(() => {
+    if (initialFilter) setFilter(initialFilter);
+  }, [initialFilter]);
 
   useEffect(() => {
     if (!active) return;

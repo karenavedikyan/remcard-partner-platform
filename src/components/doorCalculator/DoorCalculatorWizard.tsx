@@ -134,6 +134,7 @@ export function DoorCalculatorWizard({
     tab: DoorCalcDeskTab;
     journalCount: number;
     journalReloadToken: number;
+    journalFilter?: import("@/lib/organization-door-quotes/mine-journal-logic").DoorMineJournalFilter;
     onTabChange: (tab: DoorCalcDeskTab) => void;
     onJournalCount: (count: number) => void;
     onDraftSaved: () => void;
@@ -1724,6 +1725,7 @@ export function DoorCalculatorWizard({
             <DoorCalculatorMineJournal
               active
               reloadToken={calcDesk!.journalReloadToken}
+              initialFilter={calcDesk!.journalFilter}
               onJournalCount={calcDesk!.onJournalCount}
               onOpenQuote={calcDesk!.onOpenQuote}
             />

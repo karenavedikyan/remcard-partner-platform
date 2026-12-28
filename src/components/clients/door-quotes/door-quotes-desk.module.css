@@ -4,6 +4,18 @@
   min-width: 0;
 }
 
+.qhead {
+  display: flex;
+  align-items: center;
+  gap: var(--s3, 12px);
+  min-width: 0;
+}
+
+.qhead .filters {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .filters {
   display: flex;
   gap: var(--s2, 8px);
@@ -11,6 +23,84 @@
   scrollbar-width: none;
   padding-bottom: 2px;
   flex-wrap: wrap;
+}
+
+.newCalc {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2, 8px);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.drafts {
+  display: flex;
+  align-items: center;
+  gap: var(--s3, 12px);
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--s4, 16px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  font: inherit;
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.drafts:hover,
+.drafts:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.drafts span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.draftsIcon,
+.draftsChevron {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.draftsChevron {
+  margin-left: auto;
+}
+
+.emptyPanel .newCalc {
+  margin-top: var(--s4, 16px);
+}
+
+@media (min-width: 641px) {
+  .emptyPanel .newCalc {
+    align-self: flex-start;
+    width: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .qhead {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .qhead .newCalc {
+    order: -1;
+    width: 100%;
+  }
+
+  .emptyPanel .newCalc {
+    display: flex;
+    align-self: stretch;
+    width: 100%;
+    max-width: 100%;
+  }
 }
 
 .filters::-webkit-scrollbar {
@@ -154,6 +244,9 @@
 }
 
 .emptyPanel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg, 12px);

@@ -6,6 +6,7 @@ import {
   fetchOrganizationDoorQuotesMine,
   probeOrganizationDoorQuotes,
 } from "@/lib/organization-door-quotes/api";
+import type { DoorMineJournalFilter } from "@/lib/organization-door-quotes/mine-journal-logic";
 import { DoorCalculatorWizard } from "./DoorCalculatorWizard";
 import { usePartnerDoorCatalogModels } from "./usePartnerDoorCatalogModels";
 import { usePartnerDoorAccessories } from "./usePartnerDoorAccessories";
@@ -13,12 +14,21 @@ import { usePartnerDoorRates } from "./usePartnerDoorRates";
 
 export type DoorCalcDeskTab = "calc" | "journal";
 
+function journalFilterFromSearch(filterRaw: string | null | undefined): DoorMineJournalFilter | undefined {
+  if (filterRaw === "draft") return "draft";
+  return undefined;
+}
+
 export function DoorCalculatorLkWizard() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialQuoteId = searchParams?.get("quote")?.trim() || null;
   const initialResultView = searchParams?.get("view") === "buy" ? "buy" : null;
-  const [calcTab, setCalcTab] = useState<DoorCalcDeskTab>("calc");
+  const tabFromUrl = searchParams?.get("tab");
+  const journalFilterFromUrl = journalFilterFromSearch(searchParams?.get("filter"));
+  const [calcTab, setCalcTab] = useState<DoorCalcDeskTab>(
+    tabFromUrl === "journal" ? "journal" : "calc",
+  );
   const [quotesVisible, setQuotesVisible] = useState(false);
   const [journalCount, setJournalCount] = useState(0);
   const [journalReloadToken, setJournalReloadToken] = useState(0);
@@ -84,7 +94,8 @@ export function DoorCalculatorLkWizard() {
 
   useEffect(() => {
     if (initialQuoteId) setCalcTab("calc");
-  }, [initialQuoteId]);
+    else if (tabFromUrl === "journal") setCalcTab("journal");
+  }, [initialQuoteId, tabFromUrl]);
 
   const openQuote = useCallback(
     (id: string) => {
@@ -111,6 +122,7 @@ export function DoorCalculatorLkWizard() {
               onJournalCount: setJournalCount,
               onDraftSaved: () => setJournalReloadToken((x) => x + 1),
               onOpenQuote: openQuote,
+              journalFilter: journalFilterFromUrl,
             }
           : undefined
       }

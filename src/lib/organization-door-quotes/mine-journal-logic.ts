@@ -24,3 +24,7 @@ export function doorMineJournalFilterCount(
 ): number {
   return doorMineJournalFilterItems(items, filter).length;
 }
+
+export function doorMineJournalDraftCount(items: OrganizationDoorQuoteListItem[]): number {
+  return doorMineJournalFilterItems(items, "draft").length;
+}

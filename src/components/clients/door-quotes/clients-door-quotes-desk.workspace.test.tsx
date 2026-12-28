@@ -125,6 +125,10 @@ vi.mock("@/lib/organization-door-quotes/api", () => ({
     if (listFails) throw new RemcardApiError(500, "fail");
     return store.list(canManageOrders);
   }),
+  fetchOrganizationDoorQuotesMine: vi.fn(async () => ({
+    items: [],
+    canManageOrders: true,
+  })),
   postOrganizationDoorQuoteStatus: vi.fn(async (id: string, action: string) => ({
     item: store.mutate(id, action as "order" | "lost" | "back" | "done" | "reopen"),
   })),
