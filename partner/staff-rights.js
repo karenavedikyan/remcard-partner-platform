@@ -5,8 +5,8 @@ export const STAFF_RIGHT_GROUPS = [
   ["Клиенты и продажи", [
     ["clients", "Клиенты и сертификаты"],
     ["requests", "Заявки", "Видеть и отвечать на заявки с сайта и на материалы", true],
-    ["orders", "Заказы", "Создавать заказы и вести по стадиям", true],
-    ["quotes", "Цены и КП", "Видеть суммы в заказах и проектах, составлять и отправлять КП", true],
+    ["orders", "Заказы", "Переводить просчёты в заказы и отмечать выполненными. Включает «Цены и КП»", true],
+    ["quotes", "Цены и КП", "Видеть просчёты и заказы, суммы в проектах, составлять и отправлять КП", true],
     ["scan", "Сканирование"],
     ["sale", "Продажа и начисление"],
     ["own", "Свои операции"],
@@ -26,6 +26,8 @@ export function applyRightRules(set, key, on) {
   on ? set.add(key) : set.delete(key);
   if (on && (key === "cash" || key === "transfer")) set.add("ledger");
   if (!on && key === "ledger") { set.delete("cash"); set.delete("transfer"); }
+  if (on && key === "orders") set.add("quotes");
+  if (!on && key === "quotes") set.delete("orders");
   return set;
 }
 export function staffRightsFields(selected, employer, attr = "data-staff-right") {

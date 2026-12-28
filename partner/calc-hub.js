@@ -518,17 +518,17 @@ const dealRow = (j, acts) => { const [label, tone] = Q_ST[j.status] || STATUS[j.
 const dealBtn = (act, id, label, cls = "") => `<button type="button" class="btn ${cls}" data-ch-action="${act}:${id}" data-testid="ch-${act}-${id}">${label}</button>`;
 const dealsOf = (key, empty, set) => journalOf(key, empty).filter((j) => set.includes(j.status));
 export const calcDealsCount = (key, empty) => ({ quotes: dealsOf(key, empty, Q_OPEN).length, orders: dealsOf(key, empty, ["order"]).length });
-export function renderCalcQuotes(key, { empty = false } = {}) {
+export function renderCalcQuotes(key, { empty = false, manage = true } = {}) {
   const s = stateOf(key), all = dealsOf(key, empty, Q_ALL), f = s.qFilter === "lost" || s.qFilter === "all" ? s.qFilter : "open";
   if (!all.length) return `<div class="ch ch--embed" data-ch-embed data-testid="calc-quotes-embed"><section class="panel ch-empty" data-testid="ch-q-empty"><p class="muted">Здесь будут расчёты для клиентов, которые ещё думают. Посчитайте в калькуляторе и нажмите «В просчёты». Когда клиент согласится, просчёт станет заказом одной кнопкой.</p></section></div>`;
   const inF = (j, id) => (id === "open" ? Q_OPEN.includes(j.status) : id === "lost" ? j.status === "lost" : true), rows = all.filter((j) => inF(j, f));
   const chip = (id, label) => `<button type="button" class="ch-chip ${f === id ? "is-on" : ""}" data-ch-action="qfilter:${id}" data-testid="ch-q-filter-${id}" aria-pressed="${f === id}">${label} · ${all.filter((j) => inF(j, id)).length}</button>`;
   return `<div class="ch ch--embed" data-ch-embed data-testid="calc-quotes-embed"><div class="ch-filters">${chip("open", "Открытые")}${chip("lost", "Отказ")}${chip("all", "Все")}</div>
-    ${rows.length ? `<section class="panel ch-list ch-deals" data-testid="ch-quotes">${rows.map((j) => dealRow(j, j.status === "lost" ? dealBtn("q-back", j.id, "Вернуть") : `${dealBtn("q-order", j.id, "В заказ", "primary")}${dealBtn("q-lost", j.id, "Отказ")}`)).join("")}</section>` : `<section class="panel ch-empty"><p class="muted">Здесь пусто.</p></section>`}</div>`;
+    ${rows.length ? `<section class="panel ch-list ch-deals" data-testid="ch-quotes">${rows.map((j) => dealRow(j, j.status === "lost" ? dealBtn("q-back", j.id, "Вернуть") : `${manage ? dealBtn("q-order", j.id, "В заказ", "primary") : ""}${dealBtn("q-lost", j.id, "Отказ")}`)).join("")}</section>` : `<section class="panel ch-empty"><p class="muted">Здесь пусто.</p></section>`}</div>`;
 }
-export function renderCalcOrders(key, { empty = false } = {}) {
+export function renderCalcOrders(key, { empty = false, manage = true } = {}) {
   const all = dealsOf(key, empty, O_ALL).sort((a, b) => (a.status === b.status ? (b.no || 0) - (a.no || 0) : a.status === "order" ? -1 : 1));
-  return `<div class="ch ch--embed" data-ch-embed data-testid="calc-orders-embed">${all.length ? `<section class="panel ch-list ch-deals" data-testid="ch-orders">${all.map((j) => dealRow(j, j.status === "order" ? dealBtn("o-done", j.id, "Выполнен") : dealBtn("o-back", j.id, "Вернуть в работу"))).join("")}</section>`
+  return `<div class="ch ch--embed" data-ch-embed data-testid="calc-orders-embed">${all.length ? `<section class="panel ch-list ch-deals" data-testid="ch-orders">${all.map((j) => dealRow(j, !manage ? "" : j.status === "order" ? dealBtn("o-done", j.id, "Выполнен") : dealBtn("o-back", j.id, "Вернуть в работу"))).join("")}</section>`
     : `<section class="panel ch-empty" data-testid="ch-o-empty"><p class="muted">Заказ появляется из просчёта: когда клиент согласился, нажмите «В заказ» во вкладке «Просчёты».</p></section>`}</div>`;
 }
 /* Вкладка «Закупки»: все заявки продавцам, отбор по продавцу и по состоянию. Строка открывает карточку заявки (buyCard), из неё — расчёт в виде «Закупка». */
