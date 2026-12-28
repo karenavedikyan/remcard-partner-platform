@@ -2,6 +2,7 @@ import type {
   OrganizationDoorPurchaseListItem,
   OrganizationDoorPurchaseSaveResponse,
   OrganizationDoorPurchaseStatus,
+  OrganizationDoorPurchaseStatusResponse,
   OrganizationDoorPurchasesListResponse,
   PublicDoorPurchaseGetResponse,
 } from "@/lib/organization-door-purchases/types";
@@ -127,6 +128,13 @@ export function assertOrganizationDoorPurchaseSaveResponse(
 ): OrganizationDoorPurchaseSaveResponse {
   if (!isRecord(raw)) throw new Error("doorPurchases.save");
   return { item: assertItem(raw.item, "doorPurchases.save.item") };
+}
+
+export function assertOrganizationDoorPurchaseStatusResponse(
+  raw: unknown,
+): OrganizationDoorPurchaseStatusResponse {
+  if (!isRecord(raw)) throw new Error("doorPurchases.status");
+  return { item: assertItem(raw.item, "doorPurchases.status.item") };
 }
 
 export function assertPublicDoorPurchaseGetResponse(raw: unknown): PublicDoorPurchaseGetResponse {

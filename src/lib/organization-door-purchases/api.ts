@@ -1,12 +1,15 @@
-import { remcardFetch } from "@/lib/api-client";
+import { RemcardApiError, remcardFetch } from "@/lib/api-client";
 import {
   assertOrganizationDoorPurchaseSaveResponse,
+  assertOrganizationDoorPurchaseStatusResponse,
   assertOrganizationDoorPurchasesListResponse,
   assertPublicDoorPurchaseGetResponse,
 } from "@/lib/organization-door-purchases/contract";
 import type {
   OrganizationDoorPurchaseSaveBody,
   OrganizationDoorPurchaseSaveResponse,
+  OrganizationDoorPurchaseStatusAction,
+  OrganizationDoorPurchaseStatusResponse,
   OrganizationDoorPurchasesListResponse,
   PublicDoorPurchaseGetResponse,
 } from "@/lib/organization-door-purchases/types";
@@ -37,4 +40,31 @@ export async function fetchPublicDoorPurchase(token: string): Promise<PublicDoor
   );
   assertPublicDoorPurchaseGetResponse(res);
   return res;
+}
+
+export async function postOrganizationDoorPurchaseStatus(
+  id: string,
+  action: OrganizationDoorPurchaseStatusAction,
+): Promise<OrganizationDoorPurchaseStatusResponse> {
+  const res = await remcardFetch<OrganizationDoorPurchaseStatusResponse>(
+    `${ORGANIZATION_DOOR_PURCHASES_PATH}/${encodeURIComponent(id)}/status`,
+    { method: "POST", body: { action } },
+  );
+  assertOrganizationDoorPurchaseStatusResponse(res);
+  return res;
+}
+
+export type DoorPurchasesProbe = "allowed" | "forbidden" | "missing" | "error";
+
+export async function probeOrganizationDoorPurchases(): Promise<DoorPurchasesProbe> {
+  try {
+    await fetchOrganizationDoorPurchases();
+    return "allowed";
+  } catch (e) {
+    if (e instanceof RemcardApiError) {
+      if (e.status === 403) return "forbidden";
+      if (e.status === 404) return "missing";
+    }
+    return "error";
+  }
 }

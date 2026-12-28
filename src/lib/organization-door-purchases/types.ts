@@ -67,6 +67,10 @@ export type OrganizationDoorPurchaseStatusBody = {
   action: OrganizationDoorPurchaseStatusAction;
 };
 
+export type OrganizationDoorPurchaseStatusResponse = {
+  item: OrganizationDoorPurchaseListItem;
+};
+
 export type PublicDoorPurchaseLine = {
   k: string;
   name: string;

@@ -62,6 +62,10 @@ import {
   buildDoorPurchaseLines,
   doorPurchaseTotals,
 } from '@/lib/doorCalculator/door-purchase';
+import {
+  clearDoorPurchaseBuySeed,
+  readDoorPurchaseBuySeed,
+} from '@/lib/organization-door-purchases/buy-seed';
 import { DoorPurchaseResultCard } from './DoorPurchaseResultCard';
 import { DoorPurchaseSellerDialog } from './DoorPurchaseSellerDialog';
 import { DOOR_QUOTE_TITLE } from '@/lib/organization-door-quotes/copy';
@@ -109,6 +113,7 @@ export function DoorCalculatorWizard({
   doorRatesLoad,
   context = 'lk',
   initialQuoteId = null,
+  initialResultView = null,
   calcDesk,
 }: {
   catalog?: DoorCatalogModel[];
@@ -119,6 +124,7 @@ export function DoorCalculatorWizard({
   doorRatesLoad?: DoorRatesLoadProps;
   context?: 'lk' | 'site';
   initialQuoteId?: string | null;
+  initialResultView?: 'client' | 'buy' | null;
   calcDesk?: {
     tab: DoorCalcDeskTab;
     journalCount: number;
@@ -147,9 +153,12 @@ export function DoorCalculatorWizard({
   });
   const canShowPurchaseView =
     context === 'lk' && !w.installOnly && Boolean(doorRatesLoad?.canEdit);
-  const [resultView, setResultView] = useState<'client' | 'buy'>('client');
+  const [resultView, setResultView] = useState<'client' | 'buy'>(() =>
+    initialResultView === 'buy' && context === 'lk' ? 'buy' : 'client',
+  );
   const [purchaseDraft, setPurchaseDraft] = useState<Record<string, string>>({});
   const [purchaseSellerOpen, setPurchaseSellerOpen] = useState(false);
+  const buySeedAppliedRef = useRef(false);
   const buyViewActive = canShowPurchaseView && resultView === 'buy';
   const purchaseLines = useMemo(
     () =>
@@ -164,6 +173,30 @@ export function DoorCalculatorWizard({
   );
   const purchaseTotals = useMemo(() => doorPurchaseTotals(purchaseLines), [purchaseLines]);
   const purchaseQuoteReady = Boolean(doorQuotes.quoteId) && doorQuotes.quoteStatus !== null;
+
+  useEffect(() => {
+    if (initialResultView === 'buy' && canShowPurchaseView) {
+      setResultView('buy');
+    }
+  }, [initialResultView, canShowPurchaseView]);
+
+  useEffect(() => {
+    if (buySeedAppliedRef.current || !buyViewActive || w.step !== 4) return;
+    if (!purchaseLines.length) return;
+    const quoteId = doorQuotes.quoteId;
+    if (!quoteId) return;
+    const byK = readDoorPurchaseBuySeed(quoteId);
+    if (!byK) return;
+    const updates: Record<string, string> = {};
+    for (const line of purchaseLines) {
+      const v = byK[line.k];
+      if (v != null) updates[line.draftKey] = v;
+    }
+    if (!Object.keys(updates).length) return;
+    buySeedAppliedRef.current = true;
+    setPurchaseDraft((prev) => ({ ...prev, ...updates }));
+    clearDoorPurchaseBuySeed(quoteId);
+  }, [buyViewActive, w.step, doorQuotes.quoteId, purchaseLines]);
   const sellerOfferBase = useMemo(
     () => ({
       openings: w.openings,

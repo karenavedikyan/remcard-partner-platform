@@ -181,6 +181,7 @@ export function ClientsDirectionWorkspace({ accessMode }: Props) {
           initialAppealId={initialAppealId}
           initialPartnerId={initialPartnerId}
           includeMaterialRequests={businessPartnerType === "STORE"}
+          includeDoorPurchases={false}
           initialSiteLeadId={initialSiteLeadId}
         />
       );
