@@ -148,12 +148,11 @@ export function resolveCabinetChromeState(
   const staticMessenger = hasMessengerInAppStaticSignals(win);
   const mobileCoarse = isMobileCoarsePointerCabinet(win);
   const viewportGap = readVisualViewportLayoutGap(win).hasDiscrepancy;
-  const behavioralMessenger = mobileCoarse && viewportGap;
   return {
     staticMessenger,
     mobileCoarse,
     viewportGap,
-    messengerInApp: staticMessenger || behavioralMessenger,
+    messengerInApp: staticMessenger,
     vvBottomSync: mobileCoarse && viewportGap,
   };
 }
@@ -200,5 +199,5 @@ function buildBootUaExpression(): string {
   return MESSENGER_IN_APP_UA_PATTERNS.map((src) => `/${src}/i.test(ua)`).join("||");
 }
 
-/** Inline boot: static messenger markers + early mobile/visualViewport gap (scrollY===0). */
-export const MESSENGER_IN_APP_BOOT_SCRIPT = `(function(){try{var ua=navigator.userAgent||"";function staticSignals(){if(${buildBootUaExpression()})return true;if(window.Telegram&&window.Telegram.WebApp)return true;if(window.WebApp)return true;if("TelegramWebview" in window)return true;if("TelegramWebviewProxy" in window)return true;if("TelegramWebviewProxyProto" in window)return true;if("TelegramGameProxy" in window)return true;var h=location.hash||"",s=location.search||"",href=location.href||"";if(/tgWebApp/i.test(h+s+href))return true;var ref=document.referrer||"";if(/^https?:\\/\\/([^/]+\\.)?(t\\.me|telegram\\.org|telegram\\.me|web\\.telegram\\.org)\\//i.test(ref))return true;return false}function mobileCoarse(){return window.innerWidth<=${CABINET_MOBILE_MAX_WIDTH_PX}&&window.matchMedia&&window.matchMedia("(pointer: coarse)").matches}function vvGap(){var vv=window.visualViewport;if(!vv)return false;if((window.scrollY||0)>0)return false;var top=vv.offsetTop||0;var d=Math.abs(window.innerHeight-vv.height);return top>0||d>${VISUAL_VIEWPORT_GAP_THRESHOLD_PX}}var staticM=staticSignals();var gap=vvGap();var mobile=mobileCoarse();if(staticM||(mobile&&gap)){document.documentElement.setAttribute("${MESSENGER_IN_APP_HTML_ATTR}","1")}if(mobile&&gap){document.documentElement.setAttribute("${CABINET_VV_SYNC_HTML_ATTR}","1")}}catch(e){}})();`;
+/** Inline boot: static messenger markers; vv gap only for bottom/sheet sync (scrollY===0). */
+export const MESSENGER_IN_APP_BOOT_SCRIPT = `(function(){try{var ua=navigator.userAgent||"";function staticSignals(){if(${buildBootUaExpression()})return true;if(window.Telegram&&window.Telegram.WebApp)return true;if(window.WebApp)return true;if("TelegramWebview" in window)return true;if("TelegramWebviewProxy" in window)return true;if("TelegramWebviewProxyProto" in window)return true;if("TelegramGameProxy" in window)return true;var h=location.hash||"",s=location.search||"",href=location.href||"";if(/tgWebApp/i.test(h+s+href))return true;var ref=document.referrer||"";if(/^https?:\\/\\/([^/]+\\.)?(t\\.me|telegram\\.org|telegram\\.me|web\\.telegram\\.org)\\//i.test(ref))return true;return false}function mobileCoarse(){return window.innerWidth<=${CABINET_MOBILE_MAX_WIDTH_PX}&&window.matchMedia&&window.matchMedia("(pointer: coarse)").matches}function vvGap(){var vv=window.visualViewport;if(!vv)return false;if((window.scrollY||0)>0)return false;var top=vv.offsetTop||0;var d=Math.abs(window.innerHeight-vv.height);return top>0||d>${VISUAL_VIEWPORT_GAP_THRESHOLD_PX}}var staticM=staticSignals();var gap=vvGap();var mobile=mobileCoarse();if(staticM){document.documentElement.setAttribute("${MESSENGER_IN_APP_HTML_ATTR}","1")}if(mobile&&gap){document.documentElement.setAttribute("${CABINET_VV_SYNC_HTML_ATTR}","1")}}catch(e){}})();`;

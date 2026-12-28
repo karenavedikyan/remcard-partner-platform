@@ -2,10 +2,13 @@
  * Playwright: Telegram iOS UA + shifted visualViewport — sticky topbar bug vs messenger chrome fix.
  * Compares 390px (mobile) and 1386px (desktop); screenshots before/after require running on two commits.
  */
-import { mkdirSync, readFileSync } from "node:fs";
+import { execSync } from "node:child_process";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium, type Browser, type Page } from "playwright";
+import { MESSENGER_IN_APP_BOOT_SCRIPT } from "@/lib/messenger-in-app-browser";
 
 const TELEGRAM_IOS_UA =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Telegram-iOS";
@@ -90,11 +93,100 @@ async function installShiftedVisualViewport(page: Page, offsetTop: number, heigh
   );
 }
 
+function doorsCalculatorCabinetHtml(chromeBundleJs: string): string {
+  return `<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+${GLOBAL_ROOT_VARS}
+${APP_SHELL_CSS}
+${CABINET_CSS}
+body { margin: 0; font-family: system-ui, sans-serif; }
+.main-fill { min-height: 2400px; padding: 16px; }
+</style>
+<script>${MESSENGER_IN_APP_BOOT_SCRIPT}</script>
+<script>${chromeBundleJs}</script>
+</head>
+<body>
+<div class="shell" data-path="/doors-calculator">
+  <div class="main">
+    <header class="topbar" data-cabinet-sticky-topbar data-testid="topbar">Калькулятор дверей</header>
+    <main class="content"><div class="main-fill" data-testid="scroll-body">Doors calculator</div></main>
+  </div>
+</div>
+<script>
+(function () {
+  var chrome = window.__cabinetChrome;
+  var vvHeight = window.innerHeight;
+  var vv = {
+    height: vvHeight,
+    width: window.innerWidth,
+    offsetTop: 0,
+    offsetLeft: 0,
+    scale: 1,
+    pageLeft: 0,
+    pageTop: 0,
+    addEventListener: function (type, listener) { window.addEventListener(type, listener); },
+    removeEventListener: function (type, listener) { window.removeEventListener(type, listener); },
+    dispatchEvent: function () { return true; },
+  };
+  Object.defineProperty(window, "visualViewport", { configurable: true, value: vv });
+  function sync() {
+    var state = chrome.applyCabinetChromeHtmlFlags(window);
+    if (state.vvBottomSync || state.messengerInApp) {
+      chrome.syncCabinetVisualViewportBottomCss(window);
+    } else {
+      chrome.clearCabinetVisualViewportBottomCss(window);
+    }
+    return state;
+  }
+  function onScrollLikeHook() {
+  if (window.scrollY >= 100) {
+      vv.height = window.innerHeight - 17;
+      vv.scale = 1.02;
+    } else {
+      vv.height = window.innerHeight;
+      vv.scale = 1;
+    }
+    sync();
+  }
+  onScrollLikeHook();
+  window.addEventListener("scroll", onScrollLikeHook, { passive: true });
+  window.addEventListener("resize", onScrollLikeHook);
+})();
+</script>
+</body>
+</html>`;
+}
+
 describe("messenger cabinet chrome (Playwright)", () => {
   let browser: Browser;
+  let chromeBundleJs = "";
 
   beforeAll(async () => {
     mkdirSync(SCREENSHOT_DIR, { recursive: true });
+    const esbuildBin = path.join(process.cwd(), "node_modules/.bin/esbuild");
+    const entryFile = path.join(os.tmpdir(), `cabinet-chrome-entry-${process.pid}.ts`);
+    const outFile = path.join(os.tmpdir(), `cabinet-chrome-bundle-${process.pid}.js`);
+    writeFileSync(
+      entryFile,
+      `import * as chrome from ${JSON.stringify(path.join(process.cwd(), "src/lib/messenger-in-app-browser.ts"))};\n(window as unknown as { __cabinetChrome: typeof chrome }).__cabinetChrome = chrome;\n`,
+    );
+    execSync(
+      [
+        esbuildBin,
+        entryFile,
+        "--bundle",
+        "--platform=browser",
+        "--format=iife",
+        `--outfile=${outFile}`,
+        `--alias:@=${path.join(process.cwd(), "src")}`,
+      ].join(" "),
+      { cwd: process.cwd(), stdio: "pipe" },
+    );
+    chromeBundleJs = readFileSync(outFile, "utf8");
     browser = await chromium.launch();
   });
 
@@ -163,6 +255,89 @@ describe("messenger cabinet chrome (Playwright)", () => {
       fullPage: false,
     });
     await context.close();
+  });
+
+  it("keeps sticky topbar on /doors-calculator layout when scroll toggles visualViewport gap (390px touch)", async () => {
+    const html = doorsCalculatorCabinetHtml(chromeBundleJs);
+    const context = await browser.newContext({
+      userAgent: SAFARI_IOS_UA,
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    const page = await context.newPage();
+    await page.setContent(html);
+
+    await page.evaluate(() => window.scrollTo(0, 600));
+    await page.waitForFunction(() => window.scrollY >= 600);
+
+    const scrolledSafari = await page.evaluate(() => {
+      const top = document.querySelector("[data-testid=topbar]") as HTMLElement;
+      const ts = getComputedStyle(top);
+      return {
+        messengerAttr: document.documentElement.getAttribute("data-messenger-in-app"),
+        vvSyncAttr: document.documentElement.getAttribute("data-cabinet-vv-sync"),
+        topPosition: ts.position,
+        topValue: ts.top,
+        topRectTop: top.getBoundingClientRect().top,
+        scrollY: window.scrollY,
+        vvHeight: window.visualViewport?.height ?? 0,
+      };
+    });
+    expect(scrolledSafari.messengerAttr).toBeNull();
+    expect(scrolledSafari.vvSyncAttr).toBe("1");
+    expect(scrolledSafari.topPosition).toBe("sticky");
+    expect(scrolledSafari.topValue).toBe("0px");
+    expect(scrolledSafari.topRectTop).toBeGreaterThanOrEqual(-2);
+    expect(scrolledSafari.topRectTop).toBeLessThan(8);
+    expect(scrolledSafari.scrollY).toBeGreaterThanOrEqual(600);
+    expect(Math.abs(scrolledSafari.vvHeight - 844)).toBeGreaterThan(2);
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const atTopSafari = await page.evaluate(() => {
+      const top = document.querySelector("[data-testid=topbar]") as HTMLElement;
+      return {
+        messengerAttr: document.documentElement.getAttribute("data-messenger-in-app"),
+        topPosition: getComputedStyle(top).position,
+      };
+    });
+    expect(atTopSafari.messengerAttr).toBeNull();
+    expect(atTopSafari.topPosition).toBe("sticky");
+
+    await context.close();
+
+    const telegramContext = await browser.newContext({
+      userAgent: TELEGRAM_IOS_UA,
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    const tgPage = await telegramContext.newPage();
+    await tgPage.setContent(html);
+    await tgPage.evaluate(() => window.scrollTo(0, 600));
+    await tgPage.waitForFunction(() => window.scrollY >= 600);
+
+    const scrolledTelegram = await tgPage.evaluate(() => {
+      const top = document.querySelector("[data-testid=topbar]") as HTMLElement;
+      return {
+        messengerAttr: document.documentElement.getAttribute("data-messenger-in-app"),
+        topPosition: getComputedStyle(top).position,
+      };
+    });
+    expect(scrolledTelegram.messengerAttr).toBe("1");
+    expect(scrolledTelegram.topPosition).toBe("relative");
+
+    await tgPage.evaluate(() => window.scrollTo(0, 0));
+    const atTopTelegram = await tgPage.evaluate(() => {
+      const top = document.querySelector("[data-testid=topbar]") as HTMLElement;
+      return {
+        messengerAttr: document.documentElement.getAttribute("data-messenger-in-app"),
+        topPosition: getComputedStyle(top).position,
+      };
+    });
+    expect(atTopTelegram.messengerAttr).toBe("1");
+    expect(atTopTelegram.topPosition).toBe("relative");
+    await telegramContext.close();
   });
 
   it("keeps sticky topbar in mobile Safari without messenger flag at 390px", async () => {
