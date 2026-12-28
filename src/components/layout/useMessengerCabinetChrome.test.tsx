@@ -61,7 +61,7 @@ describe("useMessengerCabinetChrome", () => {
 
     render(<Harness />);
 
-    expect(document.documentElement.getAttribute(MESSENGER_IN_APP_HTML_ATTR)).toBe("1");
+    expect(document.documentElement.hasAttribute(MESSENGER_IN_APP_HTML_ATTR)).toBe(false);
     expect(document.documentElement.getAttribute(CABINET_VV_SYNC_HTML_ATTR)).toBe("1");
     expect(
       document.documentElement.style.getPropertyValue(CABINET_VISUAL_VIEWPORT_BOTTOM_VAR).trim(),

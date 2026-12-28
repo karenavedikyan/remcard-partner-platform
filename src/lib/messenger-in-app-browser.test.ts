@@ -136,13 +136,13 @@ describe("readVisualViewportLayoutGap", () => {
 });
 
 describe("resolveCabinetChromeState", () => {
-  it("enables full chrome on mobile Safari when visual viewport diverges", () => {
+  it("enables vv bottom sync without messenger flag when visual viewport diverges on mobile Safari", () => {
     const win = mockWin({
       visualViewport: { offsetTop: 80, height: 700 },
     });
     const state = resolveCabinetChromeState(win);
     expect(state.staticMessenger).toBe(false);
-    expect(state.messengerInApp).toBe(true);
+    expect(state.messengerInApp).toBe(false);
     expect(state.vvBottomSync).toBe(true);
   });
 
@@ -151,7 +151,7 @@ describe("resolveCabinetChromeState", () => {
       mockWin({ visualViewport: { offsetTop: 0, height: 800 } }),
     );
     expect(state.vvBottomSync).toBe(true);
-    expect(state.messengerInApp).toBe(true);
+    expect(state.messengerInApp).toBe(false);
   });
 
   it("leaves desktop Safari unchanged when gap is zero", () => {
@@ -196,7 +196,7 @@ describe("resolveCabinetChromeState", () => {
 });
 
 describe("applyCabinetChromeHtmlFlags", () => {
-  it("sets both html attributes when mobile gap is present", () => {
+  it("sets vv sync html attribute only when mobile gap is present without static messenger", () => {
     const attrs: Record<string, string | null> = {};
     const win = mockWin({
       visualViewport: { offsetTop: 50, height: 750 },
@@ -213,7 +213,7 @@ describe("applyCabinetChromeHtmlFlags", () => {
       },
     });
     applyCabinetChromeHtmlFlags(win);
-    expect(attrs[MESSENGER_IN_APP_HTML_ATTR]).toBe("1");
+    expect(attrs[MESSENGER_IN_APP_HTML_ATTR]).toBeNull();
     expect(attrs[CABINET_VV_SYNC_HTML_ATTR]).toBe("1");
   });
 
@@ -261,6 +261,7 @@ describe("MESSENGER_IN_APP_BOOT_SCRIPT", () => {
     expect(MESSENGER_IN_APP_BOOT_SCRIPT).toContain("tgWebApp");
     expect(MESSENGER_IN_APP_BOOT_SCRIPT).toContain(CABINET_VV_SYNC_HTML_ATTR);
     expect(MESSENGER_IN_APP_BOOT_SCRIPT).toContain(String(CABINET_MOBILE_MAX_WIDTH_PX));
+    expect(MESSENGER_IN_APP_BOOT_SCRIPT).not.toContain("if(staticM||(mobile&&gap))");
   });
 });
 
