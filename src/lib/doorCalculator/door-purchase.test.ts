@@ -92,6 +92,13 @@ describe('door purchase totals and draft keys', () => {
     const lines = buildDoorPurchaseLines(rows, model, accessories, {}, { [key]: '150' });
     expect(lines.find((l) => l.k === 'hinge')?.effectiveUnit).toBe(150);
   });
+
+  it('blade draft key uses catalog model id before catalog row is loaded', () => {
+    const blade = rows[0]!;
+    expect(doorPurchaseDraftKey(blade, {}, null, 'm1')).toBe('blade:m1');
+    const lines = buildDoorPurchaseLines(rows, null, accessories, {}, { 'blade:m1': '1000' }, 'm1');
+    expect(lines.find((l) => l.k === 'blade800')?.effectiveUnit).toBe(1000);
+  });
 });
 
 describe('formatDoorPurchaseCopyText', () => {

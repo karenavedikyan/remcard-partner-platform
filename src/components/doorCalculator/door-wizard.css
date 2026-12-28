@@ -342,6 +342,19 @@
 .door-wizard .bar__in--buy .bar__buy-sum span{color:var(--muted);font-weight:600}
 .door-wizard .bar__in--buy .bar__buy{flex:1.15;min-width:0}
 .door-wizard .door-purchase-seller-actions{flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.door-wizard .door-purchase-seller-actions .door-purchase-copy-link{
+  background:var(--primary);color:#fff;border:1px solid transparent;
+  min-height:46px;padding:.65rem 1.15rem;border-radius:var(--r-md);font-weight:700;font-size:.875rem
+}
+[data-theme=dark] .door-wizard .door-purchase-seller-actions .door-purchase-copy-link{color:#1a0d0b}
+.door-wizard .door-purchase-seller-actions .door-purchase-copy-link:hover:not(:disabled){
+  background:var(--primary-hover);color:#fff
+}
+[data-theme=dark] .door-wizard .door-purchase-seller-actions .door-purchase-copy-link:hover:not(:disabled){color:#1a0d0b}
+.door-wizard .door-purchase-seller-actions .door-purchase-copy-link:active:not(:disabled){
+  background:var(--primary-hover);color:#fff;transform:translateY(1px)
+}
+[data-theme=dark] .door-wizard .door-purchase-seller-actions .door-purchase-copy-link:active:not(:disabled){color:#1a0d0b}
 .door-wizard .dw-seller-dialog__title{margin:0;font-size:1.125rem;font-weight:800;letter-spacing:-.02em}
 .door-wizard .dw-seller-dialog__lock{display:flex;align-items:flex-start;gap:8px;margin:0;font-size:.8125rem;color:var(--muted);font-weight:600;line-height:1.4}
 .door-wizard .dw-seller-dialog__lock .i{flex:none;width:16px;height:16px;margin-top:2px;color:var(--muted)}

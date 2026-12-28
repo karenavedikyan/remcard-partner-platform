@@ -8,6 +8,7 @@ import { useMemo } from 'react';
 type Props = {
   rows: CalcRow[];
   model: DoorCatalogModel | null;
+  catalogModelId?: string | null;
   accessories: DoorAccessoryCatalogItem[];
   picks: DoorAccessoryPicks;
   draftByKey: Record<string, string>;
@@ -29,6 +30,7 @@ function purchaseUnitFieldValue(
 export function DoorPurchaseResultCard({
   rows,
   model,
+  catalogModelId = null,
   accessories,
   picks,
   draftByKey,
@@ -36,8 +38,8 @@ export function DoorPurchaseResultCard({
   formatRub,
 }: Props) {
   const lines = useMemo(
-    () => buildDoorPurchaseLines(rows, model, accessories, picks, draftByKey),
-    [rows, model, accessories, picks, draftByKey],
+    () => buildDoorPurchaseLines(rows, model, accessories, picks, draftByKey, catalogModelId),
+    [rows, model, catalogModelId, accessories, picks, draftByKey],
   );
   return (
     <div className="card" data-testid="door-purchase-card">

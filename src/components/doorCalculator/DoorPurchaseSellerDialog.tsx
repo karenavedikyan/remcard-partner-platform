@@ -28,6 +28,7 @@ type Props = {
     "seller" | "hideMe" | "purchaseLines" | "quoteId" | "showCustomerInDoc" | "showPartnerInDoc"
   >;
   onClose: () => void;
+  onCopyLinkSuccess?: () => void;
 };
 
 export function DoorPurchaseSellerDialog({
@@ -39,6 +40,7 @@ export function DoorPurchaseSellerDialog({
   purchaseLines,
   offerInput,
   onClose,
+  onCopyLinkSuccess,
 }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [seller, setSeller] = useState("");
@@ -189,12 +191,15 @@ export function DoorPurchaseSellerDialog({
             label="Скопировать ссылку"
             copiedLabel="Скопировано"
             variant="primary"
+            className="btn btn--primary door-purchase-copy-link"
+            hideStatus
             value={linkUrl}
             resolveValue={async () => {
               const url = await ensureSent();
               if (!url) throw new Error("Не удалось создать ссылку на заявку");
               return url;
             }}
+            onCopied={() => onCopyLinkSuccess?.()}
             disabled={busy || !quoteReady || !quoteId}
             data-testid="door-purchase-copy-link"
           />

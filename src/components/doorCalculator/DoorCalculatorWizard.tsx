@@ -158,8 +158,10 @@ export function DoorCalculatorWizard({
   );
   const [purchaseDraft, setPurchaseDraft] = useState<Record<string, string>>({});
   const [purchaseSellerOpen, setPurchaseSellerOpen] = useState(false);
+  const [purchaseCopySay, setPurchaseCopySay] = useState<string | null>(null);
   const buySeedAppliedRef = useRef(false);
   const buyViewActive = canShowPurchaseView && resultView === 'buy';
+  const purchaseCatalogModelId = !w.manual.on ? w.modelId : null;
   const purchaseLines = useMemo(
     () =>
       buildDoorPurchaseLines(
@@ -168,8 +170,16 @@ export function DoorCalculatorWizard({
         w.accessories,
         w.accessoryPicks,
         purchaseDraft,
+        purchaseCatalogModelId,
       ),
-    [w.displayRows, w.curModel, w.accessories, w.accessoryPicks, purchaseDraft],
+    [
+      w.displayRows,
+      w.curModel,
+      w.accessories,
+      w.accessoryPicks,
+      purchaseDraft,
+      purchaseCatalogModelId,
+    ],
   );
   const purchaseTotals = useMemo(() => doorPurchaseTotals(purchaseLines), [purchaseLines]);
   const purchaseQuoteReady = Boolean(doorQuotes.quoteId) && doorQuotes.quoteStatus !== null;
@@ -179,6 +189,21 @@ export function DoorCalculatorWizard({
       setResultView('buy');
     }
   }, [initialResultView, canShowPurchaseView]);
+
+  useEffect(() => {
+    if (w.manual.on || !w.curModel?.id) return;
+    const from = 'blade:manual';
+    const to = `blade:${w.curModel.id}`;
+    if (from === to) return;
+    setPurchaseDraft((prev) => {
+      if (!Object.prototype.hasOwnProperty.call(prev, from)) return prev;
+      const next = { ...prev };
+      const value = next[from];
+      delete next[from];
+      if (!Object.prototype.hasOwnProperty.call(next, to)) next[to] = value;
+      return next;
+    });
+  }, [w.manual.on, w.curModel?.id]);
 
   useEffect(() => {
     if (buySeedAppliedRef.current || !buyViewActive || w.step !== 4) return;
@@ -1183,6 +1208,7 @@ export function DoorCalculatorWizard({
             <DoorPurchaseResultCard
               rows={w.displayRows}
               model={w.curModel}
+              catalogModelId={purchaseCatalogModelId}
               accessories={w.accessories}
               picks={w.accessoryPicks}
               draftByKey={purchaseDraft}
@@ -1673,6 +1699,11 @@ export function DoorCalculatorWizard({
               <span>Калькулятор дверей</span>
             </nav>
           )}
+          {purchaseCopySay ? (
+            <p className="flash" role="status" data-testid="door-purchase-copy-say">
+              {purchaseCopySay}
+            </p>
+          ) : null}
           {calcDesk ? (
             <div className="or-tabs" role="tablist" aria-label="Калькулятор дверей">
               <button
@@ -1743,6 +1774,10 @@ export function DoorCalculatorWizard({
           purchaseLines={purchaseLines}
           offerInput={sellerOfferBase}
           onClose={() => setPurchaseSellerOpen(false)}
+          onCopyLinkSuccess={() => {
+            setPurchaseSellerOpen(false);
+            setPurchaseCopySay('Ссылка на заявку скопирована. Заявка сохранена в «Закупки».');
+          }}
         />
       ) : null}
     </div>
