@@ -23,8 +23,8 @@ import {
   syncProfileWizardSavedData,
   primeProfileWizardLogo,
   focusProfileWizardLogo,
-} from "./profile-wizard.js?v=ph6";
-import { renderStaffList, staffRightAllowed, applyRightRules, hideMoney } from "./staff-rights.js?v=sr2";
+} from "./profile-wizard.js?v=ph7";
+import { renderStaffList, staffRightAllowed, applyRightRules, hideMoney } from "./staff-rights.js?v=sr3";
 import {
   ensureCabinetPreviewDrafts,
   enterCabinetPreviewDrafts,

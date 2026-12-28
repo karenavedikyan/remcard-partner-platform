@@ -19,8 +19,8 @@ export const STAFF_RIGHT_GROUPS = [
   ["Управление", [["catalog", "Каталог"], ["terms", "Условия партнёрств"], ["team", "Доступы сотрудников"]]],
 ];
 export const staffRightLabels = Object.fromEntries(STAFF_RIGHT_GROUPS.flatMap(([, list]) => list.map(([k, l]) => [k, l])));
-/* У магазина нет «Проектов», поэтому и прав на них нет. */
-const hiddenFor = (employer, key) => employer === "store" && (key === "projects" || key === "projectsAll");
+/* У магазина нет «Проектов», у мастера нет просчётов дверей — этих прав им не показываем. */
+const hiddenFor = (employer, key) => (employer === "store" && (key === "projects" || key === "projectsAll")) || (employer === "specialist" && key === "orders");
 export const staffRightAllowed = (employer, key) => !hiddenFor(employer, key);
 export function applyRightRules(set, key, on) {
   on ? set.add(key) : set.delete(key);

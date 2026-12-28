@@ -1,4 +1,4 @@
-import { staffRightLabels as rightLabels, staffRightsFields, applyRightRules } from "./staff-rights.js?v=sr2";
+import { staffRightLabels as rightLabels, staffRightsFields, applyRightRules } from "./staff-rights.js?v=sr3";
 // Editable profile UI for the ZIP copy. No network calls or browser storage.
 import {
   normalizeContact,
