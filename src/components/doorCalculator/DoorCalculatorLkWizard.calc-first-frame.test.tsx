@@ -3,6 +3,7 @@
  * В-2: первый кадр LK-калькулятора со строкой вкладок и верным счётчиком.
  */
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { newOpening } from "@/lib/doorCalculator/calc";
 import type { DoorWizardSessionPayload } from "@/lib/doorCalculator/wizardSession";
@@ -17,10 +18,11 @@ import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quot
 const probeMock = vi.fn();
 const mineMock = vi.fn();
 const quoteDetailMock = vi.fn();
+const routerPushMock = vi.fn();
 let mockSearch = "";
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ push: routerPushMock, replace: vi.fn(), back: vi.fn() }),
   useSearchParams: () => new URLSearchParams(mockSearch),
   usePathname: () => "/doors-calculator",
 }));
@@ -68,6 +70,8 @@ vi.mock("@/components/doorCalculator/usePartnerDoorRates", () => ({
   }),
 }));
 
+const QUOTE_ID = "dq-open-from-desk";
+
 const mineItems: OrganizationDoorQuoteListItem[] = [
   {
     id: "a",
@@ -92,7 +96,7 @@ const mineItems: OrganizationDoorQuoteListItem[] = [
     updatedAt: "2026-01-01T00:00:00.000Z",
   },
   {
-    id: "c",
+    id: QUOTE_ID,
     client: "",
     title: "T",
     meta: "m",
@@ -114,8 +118,6 @@ const mineItems: OrganizationDoorQuoteListItem[] = [
     updatedAt: "2026-01-01T00:00:00.000Z",
   },
 ];
-
-const QUOTE_ID = "dq-open-from-desk";
 
 function quoteSessionState(): DoorWizardSessionPayload {
   return {
@@ -175,6 +177,7 @@ describe("DoorCalculatorLkWizard calc first frame (В-2)", () => {
     probeMock.mockReset();
     mineMock.mockReset();
     quoteDetailMock.mockReset();
+    routerPushMock.mockReset();
     probeMock.mockResolvedValue("allowed");
     mineMock.mockResolvedValue({ items: mineItems, canManageOrders: true });
     quoteDetailMock.mockResolvedValue(quoteDetailPayload());
@@ -254,6 +257,39 @@ describe("DoorCalculatorLkWizard calc first frame (В-2)", () => {
     assertStep1Absent();
     expect(screen.getByTestId("ch-tab-journal")).toHaveTextContent("Мои расчёты · 4");
     expect(screen.queryByTestId("door-calc-quote-loading")).toBeNull();
+  });
+
+  it("journal row: step 1 hidden until quote loads after navigation", async () => {
+    rememberDoorQuotesProbe("allowed");
+    rememberDoorQuotesMineList({ items: mineItems, canManageOrders: true });
+    mockSearch = "tab=journal";
+    const user = userEvent.setup();
+    let quoteResolve!: (v: ReturnType<typeof quoteDetailPayload>) => void;
+    quoteDetailMock.mockImplementation(
+      () =>
+        new Promise<ReturnType<typeof quoteDetailPayload>>((r) => {
+          quoteResolve = r;
+        }),
+    );
+
+    const { rerender } = render(<DoorCalculatorLkWizard />);
+    await waitFor(() => expect(screen.getByTestId("ch-journal")).toBeInTheDocument());
+    await user.click(screen.getByTestId(`ch-j-${QUOTE_ID}`));
+
+    expect(routerPushMock).toHaveBeenCalledWith(`/doors-calculator?quote=${QUOTE_ID}`);
+    assertStep1Absent();
+    expect(screen.getByTestId("door-calc-lk-loading")).toBeInTheDocument();
+    expect(screen.queryByTestId("door-calculator-wizard")).toBeNull();
+
+    mockSearch = `quote=${QUOTE_ID}`;
+    rerender(<DoorCalculatorLkWizard />);
+
+    expect(screen.getByTestId("door-calc-quote-loading")).toHaveTextContent("Загрузка…");
+    assertStep1Absent();
+
+    quoteResolve(quoteDetailPayload());
+    await waitFor(() => expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeInTheDocument());
+    assertStep1Absent();
   });
 
   it("?quote= и view=buy открывают закупку после загрузки", async () => {
