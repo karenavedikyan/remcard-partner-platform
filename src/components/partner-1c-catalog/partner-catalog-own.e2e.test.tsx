@@ -30,10 +30,12 @@ const VIEWPORTS = [
 
 const THEMES = ["light", "dark"] as const;
 
-const CATALOG_CSS = readFileSync(
+const CATALOG_CSS_RAW = readFileSync(
   path.join(process.cwd(), "src/components/partner-1c-catalog/Partner1cCatalog.module.css"),
   "utf8",
 );
+/** CSS Modules :global() is invalid in plain <style> — unwrap for Playwright snapshots. */
+const CATALOG_CSS = CATALOG_CSS_RAW.replace(/:global\(([^()]*)\)/g, "$1");
 const GLOBALS_CSS = readFileSync(path.join(process.cwd(), "src/app/globals.css"), "utf8");
 
 const ONBOARDING_SUB =
@@ -46,7 +48,7 @@ function catalogPageHtml(inner: string, theme: "light" | "dark"): string {
   return `<!DOCTYPE html><html lang="ru"${themeAttr}><head><meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <style>${GLOBALS_CSS}</style><style>${CATALOG_CSS}</style></head>
-<body>${inner}</body></html>`;
+<body><div class="catalogScope">${inner}</div></body></html>`;
 }
 
 function sectionHtml(container: HTMLElement): string {
@@ -183,6 +185,26 @@ async function assertNoHorizontalOverflow(page: import("playwright").Page) {
   expect(overflow).toBe(false);
 }
 
+async function stepCardTops(page: import("playwright").Page): Promise<number[]> {
+  return page.locator(".pc-steps li").evaluateAll((els) =>
+    els.map((el) => el.getBoundingClientRect().top),
+  );
+}
+
+async function assertStepsRowLayout(page: import("playwright").Page) {
+  const tops = await stepCardTops(page);
+  expect(tops.length).toBe(3);
+  expect(Math.abs(tops[0] - tops[1])).toBeLessThan(2);
+  expect(Math.abs(tops[1] - tops[2])).toBeLessThan(2);
+}
+
+async function assertStepsColumnLayout(page: import("playwright").Page) {
+  const tops = await stepCardTops(page);
+  expect(tops.length).toBe(3);
+  expect(tops[1]).toBeGreaterThan(tops[0] + 8);
+  expect(tops[2]).toBeGreaterThan(tops[1] + 8);
+}
+
 describe("partner own catalog without 1С (О-2)", () => {
   let browser: Browser;
   let artifactDir = "";
@@ -226,6 +248,11 @@ describe("partner own catalog without 1С (О-2)", () => {
         expect(await page.getByText(ONBOARDING_SUB).count()).toBeGreaterThan(0);
         expect(await page.getByText(STEP2).count()).toBeGreaterThan(0);
         expect(await page.getByTestId("pc-own-connect-1c").count()).toBe(1);
+        if (vp.label === "1386") {
+          await assertStepsRowLayout(page);
+        } else {
+          await assertStepsColumnLayout(page);
+        }
         await assertNoHorizontalOverflow(page);
 
         const manualFile = path.join(artifactDir, `own-manual-${vp.label}-${theme}.html`);
@@ -244,6 +271,15 @@ describe("partner own catalog without 1С (О-2)", () => {
             .count(),
         ).toBeGreaterThan(0);
         expect(await page.getByText("Не добавятся: 1.").count()).toBeGreaterThan(0);
+        const pickClass = await page.getByTestId("pc-own-upload-pick").getAttribute("class");
+        expect(pickClass ?? "").not.toMatch(/\bprimary\b/);
+        if (vp.label === "1386") {
+          const panelWidth = await page.getByTestId("pc-own-upload").evaluate((el) => {
+            const rect = el.getBoundingClientRect();
+            return rect.width;
+          });
+          expect(panelWidth).toBeLessThanOrEqual(640.5);
+        }
         await assertNoHorizontalOverflow(page);
 
         const flowFile = path.join(artifactDir, `own-catalog-${vp.label}-${theme}.html`);

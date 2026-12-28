@@ -13,7 +13,7 @@ import {
 } from "@/lib/partner-catalog-own/upload-row-presentation";
 import type { PartnerOwnCatalogUploadRow } from "@/lib/partner-catalog-own/types";
 import { num, plural, rub } from "@/lib/partner-1c-catalog/text";
-import { PcIconArrowLeft, PcIconUpload } from "./Partner1cIcons";
+import { PcIconArrowLeft } from "./Partner1cIcons";
 
 type Props = {
   onBack: () => void;
@@ -114,10 +114,9 @@ export function Partner1cCatalogOwnUpload({ onBack, onApplied }: Props) {
         />
         <label
           htmlFor={inputId}
-          className={`btn primary${step === "busy" ? " is-busy" : ""}`}
+          className={`btn${!rows ? " primary" : ""}${step === "busy" ? " is-busy" : ""}`}
           data-testid="pc-own-upload-pick"
         >
-          <PcIconUpload />
           {pickLabel}
         </label>
       </div>
@@ -140,7 +139,7 @@ export function Partner1cCatalogOwnUpload({ onBack, onApplied }: Props) {
                   {row.ok && row.price != null ? (
                     <span className="pc-own-row-price">{rub(row.price)}</span>
                   ) : (
-                    <small className="pc-own-row-skip">{ownCatalogUploadSkipHint(row)}</small>
+                    <span className="pc-own-row-skip">{ownCatalogUploadSkipHint(row)}</span>
                   )}
                 </div>
               </li>
