@@ -13,6 +13,7 @@ import {
   postOrganizationDoorQuote,
   probeOrganizationDoorQuotes,
 } from "@/lib/organization-door-quotes/api";
+import { initialLkQuotesVisibleFromMemory } from "@/lib/organization-door-quotes/lk-page-memory";
 import {
   DOOR_QUOTE_LOAD_ERROR_MESSAGE,
   DOOR_QUOTE_SAVE_ERROR_MESSAGE,
@@ -81,7 +82,9 @@ export function useDoorCalculatorQuotes(
 ) {
   const router = useRouter();
   const { buildSessionSnapshot, grandTotal, obj, applySessionSnapshot, resetWizard, step } = w;
-  const [quotesVisible, setQuotesVisible] = useState(false);
+  const [quotesVisible, setQuotesVisible] = useState(
+    () => context === "lk" && initialLkQuotesVisibleFromMemory(),
+  );
   const [quoteId, setQuoteId] = useState<string | null>(() =>
     context === "lk" && !opts?.startNewFromUrl ? readDoorQuoteActiveId() : null,
   );
