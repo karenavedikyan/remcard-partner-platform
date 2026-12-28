@@ -78,7 +78,9 @@ export function StoreClientsDeskWorkspace({
   const [appealsNewCount, setAppealsNewCount] = useState(0);
   const [requestsNewCount, setRequestsNewCount] = useState(0);
   const [requestsListEmpty, setRequestsListEmpty] = useState(false);
-  const [atPartnersMounted, setAtPartnersMounted] = useState(Boolean(initialPartnerId));
+  const [atPartnersMounted, setAtPartnersMounted] = useState(
+    () => Boolean(initialPartnerId) || initialDesk === "partners",
+  );
   const [probedAtPartners, setProbedAtPartners] = useState<boolean | null>(null);
   const [doorQuotesProbe, setDoorQuotesProbe] = useState<DoorQuotesProbe | "loading">("loading");
   const [doorReloadToken, setDoorReloadToken] = useState(0);
@@ -105,6 +107,8 @@ export function StoreClientsDeskWorkspace({
   const showDeskTabs =
     !subviewOpen &&
     (doorQuotesTabsVisible || resolvedDesk !== "appeals" || !allSectionsEmpty);
+  const partnersPanelMounted =
+    atPartnersAllowed && (atPartnersMounted || resolvedDesk === "partners");
 
   const setDeskTab = useCallback(
     (next: StoreClientsDeskTab) => {
@@ -151,7 +155,12 @@ export function StoreClientsDeskWorkspace({
       searchParams?.get("tab") ?? null,
     );
     if (!initialPartnerId) setDesk(fromUrl);
+    if (fromUrl === "partners") setAtPartnersMounted(true);
   }, [searchParams, initialPartnerId]);
+
+  useEffect(() => {
+    if (resolvedDesk === "partners") setAtPartnersMounted(true);
+  }, [resolvedDesk]);
 
   useEffect(() => {
     let cancelled = false;
@@ -299,7 +308,7 @@ export function StoreClientsDeskWorkspace({
           onListEmptyChange={setRequestsListEmpty}
         />
       </div>
-      {atPartnersMounted && atPartnersAllowed ? (
+      {partnersPanelMounted ? (
         <div hidden={activeDesk !== "partners"} data-testid="ld-panel-partners">
           <ObserverPartnersWorkspace
             showHeading={false}

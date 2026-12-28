@@ -246,6 +246,21 @@ describe("StoreClientsDeskWorkspace tabs", () => {
     expect(screen.getByTestId("mock-appeals-panel")).toBeInTheDocument();
   });
 
+  it("вход с ?desk=partners — панель партнёров видна", async () => {
+    window.history.replaceState(null, "", "/clients?desk=partners");
+    mockRequestsListEmpty = false;
+    render(
+      <ClientsPageChromeProvider accessMode="business">
+        <Probes />
+        <StoreClientsDeskWorkspace accessMode="business" atPartnersMode="always" />
+      </ClientsPageChromeProvider>,
+    );
+    expect(await screen.findByTestId("ld-tab-partners")).toHaveAttribute("aria-selected", "true");
+    const partnersPanel = await screen.findByTestId("ld-panel-partners");
+    expect(partnersPanel).not.toHaveAttribute("hidden");
+    expect(screen.getByTestId("mock-partners-panel")).toBeVisible();
+  });
+
   it("updates the address with replaceState when switching desk tabs", async () => {
     window.history.replaceState(null, "", "/clients");
     mockRequestsListEmpty = false;
