@@ -210,7 +210,7 @@ describe("clients door quotes new calc and drafts (НР-1)", () => {
 
     pushMock.mockClear();
     await user.click(screen.getByTestId("ch-q-new"));
-    expect(pushMock).toHaveBeenCalledWith("/doors-calculator");
+    expect(pushMock).toHaveBeenCalledWith("/doors-calculator?new=1");
 
     cleanup();
     mockSearch = "tab=journal&filter=draft";

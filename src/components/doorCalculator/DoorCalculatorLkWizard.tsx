@@ -23,6 +23,8 @@ export function DoorCalculatorLkWizard() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialQuoteId = searchParams?.get("quote")?.trim() || null;
+  const startNewFromUrl =
+    !initialQuoteId && searchParams?.get("new") === "1";
   const initialResultView = searchParams?.get("view") === "buy" ? "buy" : null;
   const tabFromUrl = searchParams?.get("tab");
   const journalFilterFromUrl = journalFilterFromSearch(searchParams?.get("filter"));
@@ -108,6 +110,7 @@ export function DoorCalculatorLkWizard() {
   return (
     <DoorCalculatorWizard
       {...wizardProps}
+      startNewFromUrl={startNewFromUrl}
       initialResultView={initialResultView}
       calcDesk={
         quotesVisible

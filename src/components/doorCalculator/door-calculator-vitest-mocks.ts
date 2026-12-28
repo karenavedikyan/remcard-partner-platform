@@ -7,10 +7,13 @@ export const routerPushMock = vi.fn();
 
 export const routerReplaceMock = vi.fn();
 
+/** Query string without leading `?` for useSearchParams in calculator tests. */
+export const doorCalcNavigationSearch = { value: "" };
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: routerPushMock, replace: routerReplaceMock, back: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(doorCalcNavigationSearch.value),
+  usePathname: () => "/doors-calculator",
 }));
 
 export const probeDoorQuotesMock = vi.fn(async () => "forbidden" as const);
