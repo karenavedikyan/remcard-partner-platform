@@ -68,6 +68,10 @@ import {
 } from '@/lib/organization-door-purchases/buy-seed';
 import { DoorPurchaseResultCard } from './DoorPurchaseResultCard';
 import { DoorPurchaseSellerDialog } from './DoorPurchaseSellerDialog';
+import {
+  DOOR_PURCHASE_COPY_TOAST_MS,
+  DOOR_PURCHASE_COPY_TOAST_TEXT,
+} from './door-purchase-copy-toast';
 import { DOOR_QUOTE_TITLE } from '@/lib/organization-door-quotes/copy';
 import { DoorOrganizationRates } from './DoorOrganizationRates';
 import type { DoorRateItem } from '@/lib/doorCalculator/partner-door-rates';
@@ -191,19 +195,10 @@ export function DoorCalculatorWizard({
   }, [initialResultView, canShowPurchaseView]);
 
   useEffect(() => {
-    if (w.manual.on || !w.curModel?.id) return;
-    const from = 'blade:manual';
-    const to = `blade:${w.curModel.id}`;
-    if (from === to) return;
-    setPurchaseDraft((prev) => {
-      if (!Object.prototype.hasOwnProperty.call(prev, from)) return prev;
-      const next = { ...prev };
-      const value = next[from];
-      delete next[from];
-      if (!Object.prototype.hasOwnProperty.call(next, to)) next[to] = value;
-      return next;
-    });
-  }, [w.manual.on, w.curModel?.id]);
+    if (!purchaseCopySay) return;
+    const id = window.setTimeout(() => setPurchaseCopySay(null), DOOR_PURCHASE_COPY_TOAST_MS);
+    return () => window.clearTimeout(id);
+  }, [purchaseCopySay]);
 
   useEffect(() => {
     if (buySeedAppliedRef.current || !buyViewActive || w.step !== 4) return;
@@ -1699,11 +1694,6 @@ export function DoorCalculatorWizard({
               <span>Калькулятор дверей</span>
             </nav>
           )}
-          {purchaseCopySay ? (
-            <p className="flash" role="status" data-testid="door-purchase-copy-say">
-              {purchaseCopySay}
-            </p>
-          ) : null}
           {calcDesk ? (
             <div className="or-tabs" role="tablist" aria-label="Калькулятор дверей">
               <button
@@ -1756,6 +1746,11 @@ export function DoorCalculatorWizard({
         </div>
       </div>
       <div id="bar">{showJournal ? null : bar}</div>
+      {purchaseCopySay ? (
+        <p className="dw-purchase-copy-toast" role="status" data-testid="door-purchase-copy-say">
+          {purchaseCopySay}
+        </p>
+      ) : null}
       <DoorQuoteSaveDialog
         open={doorQuotes.dialogOpen}
         total={w.grandTotal}
@@ -1776,7 +1771,7 @@ export function DoorCalculatorWizard({
           onClose={() => setPurchaseSellerOpen(false)}
           onCopyLinkSuccess={() => {
             setPurchaseSellerOpen(false);
-            setPurchaseCopySay('Ссылка на заявку скопирована. Заявка сохранена в «Закупки».');
+            setPurchaseCopySay(DOOR_PURCHASE_COPY_TOAST_TEXT);
           }}
         />
       ) : null}

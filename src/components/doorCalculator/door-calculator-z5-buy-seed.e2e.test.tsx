@@ -18,7 +18,13 @@ import {
   type DoorWizardSessionPayload,
 } from "@/lib/doorCalculator/wizardSession";
 import { writeDoorPurchaseBuySeed } from "@/lib/organization-door-purchases/buy-seed";
+import {
+  DOOR_PURCHASE_COPY_TOAST_MS,
+  DOOR_PURCHASE_COPY_TOAST_TEXT,
+} from "./door-purchase-copy-toast";
 import { DoorCalculatorWizard } from "./DoorCalculatorWizard";
+import * as copyToClipboardMod from "@/components/ui/copyToClipboard";
+import { DEFAULT_COPY_ERROR_MESSAGE } from "@/components/ui/useCopyToClipboard";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -59,6 +65,7 @@ function stubClipboardOk() {
     value: { writeText: vi.fn(async () => undefined) },
   });
 }
+
 
 function installDoorPurchaseFetch() {
   const origFetch = global.fetch.bind(global);
@@ -241,7 +248,7 @@ describe("door calculator buy seed from seller", () => {
     );
   });
 
-  it("closes seller dialog and shows notice after copy link succeeds", async () => {
+  it("closes seller dialog and shows toast after copy link succeeds", async () => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://prof.remcard.ru");
     stubClipboardOk();
     installDoorPurchaseFetch();
@@ -268,9 +275,78 @@ describe("door calculator buy seed from seller", () => {
     );
     await user.click(within(dialog).getByTestId("door-purchase-copy-link"));
     await waitFor(() => expect(dialog).not.toBeVisible());
-    expect(screen.getByTestId("door-purchase-copy-say").textContent).toBe(
-      "Ссылка на заявку скопирована. Заявка сохранена в «Закупки».",
+    const toast = screen.getByTestId("door-purchase-copy-say");
+    expect(toast.textContent).toBe(DOOR_PURCHASE_COPY_TOAST_TEXT);
+    expect(toast).toHaveClass("dw-purchase-copy-toast");
+    vi.unstubAllEnvs();
+  });
+
+  it("toast disappears after a few seconds", async () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://prof.remcard.ru");
+    stubClipboardOk();
+    installDoorPurchaseFetch();
+    writeDoorWizardSession(baseSession());
+    render(
+      <DoorCalculatorWizard
+        context="lk"
+        initialQuoteId={QUOTE_ID}
+        catalog={[model]}
+        catalogLoad={{ status: "ready" }}
+        accessories={accessories}
+        accessoriesLoad={{ status: "ready" }}
+        doorRates={[]}
+        doorRatesLoad={{ status: "ready", canEdit: true }}
+      />,
     );
+    await waitFor(() => expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeTruthy());
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId("door-result-view-buy"));
+    await user.click(screen.getByTestId("door-purchase-seller-open"));
+    const dialog = await screen.findByTestId("door-purchase-seller-dialog");
+    await waitFor(() =>
+      expect(within(dialog).getByTestId("door-purchase-copy-link")).not.toBeDisabled(),
+    );
+    await user.click(within(dialog).getByTestId("door-purchase-copy-link"));
+    await waitFor(() => expect(screen.getByTestId("door-purchase-copy-say")).toBeTruthy());
+    await waitFor(() => expect(screen.queryByTestId("door-purchase-copy-say")).toBeNull(), {
+      timeout: DOOR_PURCHASE_COPY_TOAST_MS + 500,
+    });
+    vi.unstubAllEnvs();
+  });
+
+  it("keeps dialog open with visible error when clipboard refuses", async () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://prof.remcard.ru");
+    vi.spyOn(copyToClipboardMod, "copyToClipboard").mockResolvedValue("error");
+    installDoorPurchaseFetch();
+    writeDoorWizardSession(baseSession());
+    render(
+      <DoorCalculatorWizard
+        context="lk"
+        initialQuoteId={QUOTE_ID}
+        catalog={[model]}
+        catalogLoad={{ status: "ready" }}
+        accessories={accessories}
+        accessoriesLoad={{ status: "ready" }}
+        doorRates={[]}
+        doorRatesLoad={{ status: "ready", canEdit: true }}
+      />,
+    );
+    await waitFor(() => expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeTruthy());
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId("door-result-view-buy"));
+    await user.click(screen.getByTestId("door-purchase-seller-open"));
+    const dialog = await screen.findByTestId("door-purchase-seller-dialog");
+    await waitFor(() =>
+      expect(within(dialog).getByTestId("door-purchase-copy-link")).not.toBeDisabled(),
+    );
+    await user.click(within(dialog).getByTestId("door-purchase-copy-link"));
+    await waitFor(() =>
+      expect(within(dialog).getByTestId("door-purchase-seller-error").textContent).toBe(
+        DEFAULT_COPY_ERROR_MESSAGE,
+      ),
+    );
+    expect(dialog).toBeVisible();
+    expect(screen.queryByTestId("door-purchase-copy-say")).toBeNull();
     vi.unstubAllEnvs();
   });
 });
