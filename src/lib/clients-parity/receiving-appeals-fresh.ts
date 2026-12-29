@@ -17,26 +17,24 @@ export function parseReceivingAppealsFreshCount(wire: unknown): number | undefin
   return Math.trunc(raw);
 }
 
-/** Client list sort: keep server fresh block on top; only sort the rest by updatedAt. */
-export function sortReceivingAppealsClientSide<T extends Pick<ReceivingAppealListRow, "fresh" | "updatedAt">>(
-  rows: T[],
-): T[] {
-  const fresh: T[] = [];
-  const rest: T[] = [];
-  for (const row of rows) {
-    if (row.fresh) fresh.push(row);
-    else rest.push(row);
-  }
-  rest.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
-  return [...fresh, ...rest];
+/** Client list sort — mirror server: fresh first, then updatedAt desc, then id desc. */
+export function sortReceivingAppealsClientSide<
+  T extends Pick<ReceivingAppealListRow, "fresh" | "updatedAt" | "id">,
+>(rows: T[]): T[] {
+  return [...rows].sort((a, b) => {
+    const freshA = a.fresh ? 1 : 0;
+    const freshB = b.fresh ? 1 : 0;
+    if (freshA !== freshB) return freshB - freshA;
+    const tA = new Date(a.updatedAt).getTime();
+    const tB = new Date(b.updatedAt).getTime();
+    if (tA !== tB) return tB - tA;
+    return b.id.localeCompare(a.id);
+  });
 }
 
 export function resolvedReceivingAppealsFreshCount(
-  data: Pick<ReceivingAppealsListResponse, "freshCount" | "appeals" | "profAppeals">,
-): number {
-  if (typeof data.freshCount === "number" && Number.isFinite(data.freshCount)) {
-    return Math.max(0, Math.trunc(data.freshCount));
-  }
-  const rows = data.profAppeals ?? data.appeals;
-  return rows.filter((row) => row.fresh).length;
+  data: Pick<ReceivingAppealsListResponse, "freshCount">,
+): number | undefined {
+  if (typeof data.freshCount !== "number" || !Number.isFinite(data.freshCount)) return undefined;
+  return Math.max(0, Math.trunc(data.freshCount));
 }

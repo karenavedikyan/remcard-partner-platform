@@ -423,10 +423,10 @@ export function BusinessOwnerHomeDashboard({
           const appeals = await fetchReceivingAppealsWorkspace({ bucket: "active" });
           if (!cancelled && generation === tileMetricsGenerationRef.current && appeals.ok) {
             next.appealsListComplete = !receivingListHasMore(appeals.data);
+            next.appealsFreshCount =
+              typeof appeals.data.freshCount === "number" ? appeals.data.freshCount : null;
             if (next.appealsListComplete) {
               next.appeals = appeals.data.appeals ?? [];
-              next.appealsFreshCount =
-                typeof appeals.data.freshCount === "number" ? appeals.data.freshCount : null;
             }
           }
         }

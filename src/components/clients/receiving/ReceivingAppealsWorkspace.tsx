@@ -130,7 +130,7 @@ type Props = {
   /** `/clients?direction=receiving&appealId=` — reopen detail after scanner return. */
   initialAppealId?: string | null;
   directionProbe?: "incoming";
-  /** Desk tab badge: first-page freshCount when the active list has no further pages. */
+  /** Desk tab badge: server freshCount from the first list page. */
   onAppealsFreshCountChange?: (count: number) => void;
 };
 
@@ -258,8 +258,8 @@ export function ReceivingAppealsWorkspace({
 
   useEffect(() => {
     if (!data || !onAppealsFreshCountChange) return;
-    if (receivingListHasMore(data)) return;
-    onAppealsFreshCountChange(resolvedReceivingAppealsFreshCount(data));
+    const count = resolvedReceivingAppealsFreshCount(data);
+    if (count != null) onAppealsFreshCountChange(count);
   }, [data, onAppealsFreshCountChange]);
 
   const reload = useCallback(async (opts?: { preserveMountedList?: boolean }) => {

@@ -53,7 +53,7 @@ describe("buildLeadHomeSections", () => {
     expect(tiles.find((t) => t.key === "clients")?.value).toBe("1");
   });
 
-  it("omits clients figure when the appeals list has another page", () => {
+  it("shows freshCount on clients tile when the appeals list has another page", () => {
     const { tiles } = buildLeadHomeSections({
       partnerType: "STORE",
       visibleNav: STORE_DESKTOP_NAV,
@@ -61,9 +61,27 @@ describe("buildLeadHomeSections", () => {
       tileMetrics: {
         activeProjects: null,
         catalogPositions: null,
-        appeals: [{ id: "a", fresh: true, stageId: "sys_new" } as never],
+        appeals: null,
         appealsListComplete: false,
-        appealsFreshCount: 1,
+        appealsFreshCount: 3,
+        materialRequestsNewCount: null,
+        siteClientLeadsNewCount: null,
+      },
+    });
+    expect(tiles.find((t) => t.key === "clients")?.value).toBe("3");
+  });
+
+  it("omits «в работе» on clients tile when the appeals list has another page and freshCount is zero", () => {
+    const { tiles } = buildLeadHomeSections({
+      partnerType: "STORE",
+      visibleNav: STORE_DESKTOP_NAV,
+      metricsPrimary: { state: "empty" },
+      tileMetrics: {
+        activeProjects: null,
+        catalogPositions: null,
+        appeals: [{ id: "a", fresh: false, stageId: "sys_work" } as never],
+        appealsListComplete: false,
+        appealsFreshCount: 0,
         materialRequestsNewCount: null,
         siteClientLeadsNewCount: null,
       },

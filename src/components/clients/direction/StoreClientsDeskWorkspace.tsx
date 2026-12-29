@@ -15,10 +15,7 @@ import {
   StoreClientsDeskTabs,
   type StoreClientsDeskTab,
 } from "@/components/clients/direction/StoreClientsDeskTabs";
-import {
-  fetchReceivingAppealsWorkspace,
-  receivingListHasMore,
-} from "@/lib/clients-parity/receiving-appeals-api";
+import { fetchReceivingAppealsWorkspace } from "@/lib/clients-parity/receiving-appeals-api";
 import { resolvedReceivingAppealsFreshCount } from "@/lib/clients-parity/receiving-appeals-fresh";
 import { fetchObserverReferredAppeals } from "@/lib/clients-parity/fetch-observer-appeals";
 import { isObserverDirectionIntroEligible } from "@/components/clients/new-partner-empty/clientsEmptyEligibility";
@@ -175,8 +172,9 @@ export function StoreClientsDeskWorkspace({
   useEffect(() => {
     let cancelled = false;
     void fetchReceivingAppealsWorkspace({ bucket: "active" }).then((res) => {
-      if (cancelled || !res.ok || receivingListHasMore(res.data)) return;
-      setAppealsNewCount(resolvedReceivingAppealsFreshCount(res.data));
+      if (cancelled || !res.ok) return;
+      const count = resolvedReceivingAppealsFreshCount(res.data);
+      if (count != null) setAppealsNewCount(count);
     });
     const loadRequestsBadge = async () => {
       let total = 0;

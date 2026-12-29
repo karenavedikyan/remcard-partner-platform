@@ -36,7 +36,7 @@ export type LeadHomeTileMetrics = {
   appeals: ReceivingAppealListRow[] | null;
   /** False when the appeals API returned another page — do not show a partial clients count. */
   appealsListComplete: boolean;
-  /** First-page freshCount from GET /api/pro/client-appeals when the list is complete. */
+  /** first-page freshCount from GET /api/pro/client-appeals (full filtered set on server). */
   appealsFreshCount?: number | null;
   /** Store: new material requests (combined with site leads in desk badge). */
   materialRequestsNewCount: number | null;
@@ -67,19 +67,17 @@ function clientsTileFigure(
   appealsListComplete: boolean,
   appealsFreshCount?: number | null,
 ): { value: string; unit: string } | null {
-  if (!appealsListComplete) return null;
-
-  const fresh =
-    appealsFreshCount != null
-      ? Math.max(0, Math.trunc(appealsFreshCount))
-      : appeals?.filter((a) => a.fresh).length ?? 0;
-
-  if (fresh > 0) {
-    return {
-      value: String(fresh),
-      unit: russianPlural(fresh, "новое обращение", "новых обращения", "новых обращений"),
-    };
+  if (appealsFreshCount != null) {
+    const fresh = Math.max(0, Math.trunc(appealsFreshCount));
+    if (fresh > 0) {
+      return {
+        value: String(fresh),
+        unit: russianPlural(fresh, "новое обращение", "новых обращения", "новых обращений"),
+      };
+    }
   }
+
+  if (!appealsListComplete) return null;
 
   const work =
     appeals?.filter((a) => isReceivingAppealActive(a) && !a.fresh).length ?? 0;
