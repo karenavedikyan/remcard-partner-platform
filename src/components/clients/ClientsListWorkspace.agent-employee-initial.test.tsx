@@ -10,7 +10,10 @@ import { remcardFetch } from "@/lib/api-client";
 import type { EmployeeIssuerStatus } from "@/lib/employee-issuer/types";
 import { ClientsListWorkspace } from "./ClientsListWorkspace";
 
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+}));
 vi.mock("@/lib/api-client", () => ({ remcardFetch: vi.fn(), RemcardApiError: class extends Error {} }));
 vi.mock("@/lib/agent-r03/api", () => ({ fetchAgentR03Status: vi.fn() }));
 vi.mock("@/lib/specialist-r06/api", () => ({ fetchSpecialistR06Status: vi.fn() }));

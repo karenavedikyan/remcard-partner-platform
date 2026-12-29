@@ -231,7 +231,7 @@ describe("StoreClientsDeskWorkspace tabs", () => {
     await waitFor(() => expect(screen.queryByText("Загрузка…")).not.toBeInTheDocument());
 
     const user = userEvent.setup();
-    for (const tab of ["requests", "appeals"] as const) {
+    for (const tab of ["quotes", "orders", "buys", "requests", "appeals"] as const) {
       await user.click(screen.getByTestId(`ld-tab-${tab}`));
     }
 
@@ -271,6 +271,10 @@ describe("StoreClientsDeskWorkspace tabs", () => {
       </ClientsPageChromeProvider>,
     );
     await screen.findByTestId("ld-tab-requests");
+    fireEvent.click(screen.getByTestId("ld-tab-orders"));
+    expect(window.location.pathname).toBe("/clients");
+    expect(window.location.search).toBe("?tab=orders");
+    expect(replace).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId("ld-tab-requests"));
     expect(window.location.search).toBe("?desk=requests");
   });

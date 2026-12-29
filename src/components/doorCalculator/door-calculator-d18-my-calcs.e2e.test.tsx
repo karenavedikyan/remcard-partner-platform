@@ -407,11 +407,11 @@ describe("door calculator D-18 my calcs", () => {
     await waitFor(() =>
       expect(screen.getByRole("heading", { name: /Сколько проёмов/i })).toBeInTheDocument(),
     );
-    mockSearch = "tab=journal";
+    doorCalcNavigationSearch.value = "tab=journal";
     rerender(<DoorCalculatorLkWizard />);
     await screen.findByTestId("ch-journal");
     await user.click(screen.getByTestId("ch-tab-calc"));
-    mockSearch = "";
+    doorCalcNavigationSearch.value = "";
     rerender(<DoorCalculatorLkWizard />);
     expect(screen.getByRole("heading", { name: /Сколько проёмов/i })).toBeInTheDocument();
   });
@@ -497,7 +497,7 @@ describe("door calculator D-18 my calcs", () => {
       ],
       canManageOrders: true,
     });
-    mockSearch = "tab=journal";
+    doorCalcNavigationSearch.value = "tab=journal";
     render(<DoorCalculatorLkWizard />);
     await screen.findByTestId("ch-journal");
     const wizardHtml = document.querySelector("[data-testid=door-calculator-wizard]")?.outerHTML ?? "";
@@ -542,7 +542,7 @@ describe("door calculator D-18 my calcs", () => {
   });
 
   it("layout snapshots empty journal", async () => {
-    mockSearch = "tab=journal";
+    doorCalcNavigationSearch.value = "tab=journal";
     render(<DoorCalculatorLkWizard />);
     await screen.findByTestId("ch-j-empty");
     const html =

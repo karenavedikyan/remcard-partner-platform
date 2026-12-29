@@ -9,6 +9,7 @@ import { cabinetPresentationFixture } from "@/lib/cabinet-presentation/test-fixt
 import { rememberDoorQuotesMineList, rememberDoorQuotesProbe, resetDoorQuotesLkPageMemoryForTests } from "@/lib/organization-door-quotes/lk-page-memory";
 import type { AuthUser } from "@/lib/types";
 import type { ProContextSnapshot } from "@/lib/profile-cabinet-access";
+import { storeOrgEmployeeContext } from "@/lib/cabinet-presentation/test-fixtures";
 
 const probeMock = vi.fn();
 const mineMock = vi.fn();
@@ -123,12 +124,7 @@ const ownerPro: ProContextSnapshot = {
   activeBranch: null,
 };
 
-const employeePro: ProContextSnapshot = {
-  role: "ORG_MEMBER",
-  organization: { id: "org-1", name: "Магазин", partnerType: "STORE", storeCategories: ["doors"] },
-  branches: [],
-  activeBranch: null,
-};
+const employeePro = storeOrgEmployeeContext;
 
 beforeEach(() => {
   mockSearch = "";
@@ -170,7 +166,14 @@ describe("calc section tabs (К-1)", () => {
   });
 
   it("employee with orders: quotes and orders tabs, no buys", async () => {
-    const presentation = cabinetPresentationFixture(ownerUser, employeePro);
+    const employeeProWithDoors: ProContextSnapshot = {
+      ...employeePro,
+      organization: {
+        ...employeePro.organization!,
+        storeCategories: ["doors"],
+      },
+    };
+    const presentation = cabinetPresentationFixture(ownerUser, employeeProWithDoors);
     rememberDoorQuotesProbe("allowed");
     rememberDoorQuotesMineList({ items: [], canManageOrders: true });
     render(
@@ -183,12 +186,17 @@ describe("calc section tabs (К-1)", () => {
     expect(screen.queryByTestId("ch-tab-buys")).toBeNull();
   });
 
-  it("/clients?tab=orders redirects to calculator orders tab", async () => {
+  it("/clients?tab=orders redirects to calculator orders tab when doors section is open", async () => {
     mockSearch = "tab=orders";
     const { ClientsLegacyDoorDeskRedirect } = await import(
       "@/components/clients/ClientsLegacyDoorDeskRedirect"
     );
-    render(<ClientsLegacyDoorDeskRedirect />);
+    const ownerPresentation = cabinetPresentationFixture(ownerUser, ownerPro);
+    render(
+      <CabinetPresentationProvider value={ownerPresentation}>
+        <ClientsLegacyDoorDeskRedirect />
+      </CabinetPresentationProvider>,
+    );
     await waitFor(() =>
       expect(replaceMock).toHaveBeenCalledWith("/doors-calculator?tab=orders"),
     );

@@ -9,6 +9,7 @@ import { ClientsDoorQuotesWorkspace } from "@/components/clients/door-quotes/Cli
 import deskSayStyles from "@/components/clients/door-quotes/door-quotes-desk.module.css";
 import { ClientsDoorQuoteFlash } from "@/components/clients/ClientsDoorQuoteFlash";
 import { useCabinetPresentation } from "@/components/layout/CabinetPresentationContext";
+import { shouldPreferBusinessWorkplaceDispatch } from "@/lib/cabinet-presentation/resolve";
 import {
   doorQuotesLkDeskBootstrap,
   type DoorQuotesLkDeskBootstrap,
@@ -76,7 +77,14 @@ export function DoorCalculatorLkWizard() {
   const [pendingJournalQuoteId, setPendingJournalQuoteId] = useState<string | null>(null);
   const [sayMessage, setSayMessage] = useState<string | null>(null);
 
-  const includeDoorPurchases = presentation?.proContext?.role === "ORG_OWNER";
+  const employeeWorkplace =
+    presentation &&
+    shouldPreferBusinessWorkplaceDispatch({
+      proContextRole: presentation.proContext?.role,
+      workplacePartnerType: presentation.workplacePartnerType,
+      workplacePartnerTypeSource: presentation.workplacePartnerTypeSource,
+    });
+  const includeDoorPurchases = !employeeWorkplace;
 
   const catalogLoad = usePartnerDoorCatalogModels();
   const accessoriesLoad = usePartnerDoorAccessories();

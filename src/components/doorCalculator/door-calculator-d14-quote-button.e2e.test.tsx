@@ -203,7 +203,7 @@ describe("door calculator D-14 quote button", () => {
     await waitFor(() => expect(postDoorQuoteMock).toHaveBeenCalledTimes(1));
     expect(postDoorQuoteMock.mock.calls[0]?.[0]?.sent).toBe(false);
     expect(postDoorQuoteMock.mock.calls[0]?.[0]?.client).toBe("Анна");
-    expect(routerPushMock).toHaveBeenCalledWith("/doors-calculator?tab=quotes");
+    expect(routerPushMock).toHaveBeenCalledWith("/clients?tab=quotes");
   });
 
   it("opens dialog without client and saves on confirm", async () => {
