@@ -12,6 +12,8 @@ import {
   doorOrderCardSumLabel,
 } from "@/lib/organization-door-quotes/order-logic";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
+import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
+import { Button } from "@/components/ui/Button";
 import { DealActionButton } from "./DoorQuoteDealRow";
 import { DoorOrderDialogClose } from "./DoorOrderDialogClose";
 import styles from "./door-quotes-desk.module.css";
@@ -26,6 +28,7 @@ type Props = {
   onEdit: () => void;
   onDone: () => void;
   onReopen: () => void;
+  onAddCalc: () => void;
 };
 
 export function DoorNoCalcOrderCardDialog({
@@ -38,6 +41,7 @@ export function DoorNoCalcOrderCardDialog({
   onEdit,
   onDone,
   onReopen,
+  onAddCalc,
 }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -102,6 +106,19 @@ export function DoorNoCalcOrderCardDialog({
         <div className={styles.orderCardActions}>
           {canManageOrders ? (
             <>
+              {item.status === "order" ? (
+                <Button
+                  type="button"
+                  variant="primary"
+                  className={styles.orderCardAddCalc}
+                  data-testid="ch-o-card-calc"
+                  disabled={busy}
+                  onClick={onAddCalc}
+                >
+                  <RtIconByName name="calculator" className={styles.orderCardAddCalcIcon} aria-hidden />
+                  Добавить расчёт
+                </Button>
+              ) : null}
               <button
                 type="button"
                 className={styles.orderCardEdit}

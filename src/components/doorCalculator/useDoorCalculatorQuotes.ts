@@ -25,12 +25,15 @@ import {
   writeDoorQuoteClientsFlash,
 } from "@/lib/organization-door-quotes/copy";
 import {
+  clearDoorQuoteSessionKeys,
   readDoorQuoteActiveId,
   readDoorQuoteBoundClient,
   writeDoorQuoteActiveId,
   writeDoorQuoteBoundClient,
 } from "@/lib/organization-door-quotes/quote-id-session";
+import type { DoorCalcAttachOrder } from "@/lib/door-calculator/order-attach";
 import type { OrganizationDoorQuoteStatus } from "@/lib/organization-door-quotes/types";
+import { doorOrderCalcAddedFlash } from "@/lib/organization-door-quotes/order-logic";
 import {
   buildDoorQuoteSaveBody,
   doorQuotePersistId,
@@ -48,6 +51,8 @@ type SaveJobInput = {
   clientOverride?: string;
   navigate: boolean;
   useSavingUi: boolean;
+  /** Только кнопка «В заказ № N»: id заказа без записи в сессию калькулятора. */
+  orderAttachId?: string | null;
 };
 
 type SaveJob = SaveJobInput & {
@@ -80,7 +85,12 @@ export function useDoorCalculatorQuotes(
   w: DoorWizardState,
   context: Context,
   initialQuoteId: string | null,
-  opts?: { onDraftSaved?: () => void; startNewFromUrl?: boolean },
+  opts?: {
+    onDraftSaved?: () => void;
+    startNewFromUrl?: boolean;
+    attachOrder?: DoorCalcAttachOrder | null;
+    onAttachOrderSaved?: (orderNo: number) => void;
+  },
 ) {
   const router = useRouter();
   const presentation = useCabinetPresentation();
@@ -127,6 +137,12 @@ export function useDoorCalculatorQuotes(
       (readDoorWizardSession()?.step ?? 0) >= 4,
   );
   const startNewFromUrlRef = useRef(Boolean(opts?.startNewFromUrl));
+  const attachOrderRef = useRef<DoorCalcAttachOrder | null>(opts?.attachOrder ?? null);
+  const prevAttachOrderIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    attachOrderRef.current = opts?.attachOrder ?? null;
+  }, [opts?.attachOrder]);
 
   quoteIdRef.current = quoteId;
   quoteStatusRef.current = quoteStatus;
@@ -167,6 +183,67 @@ export function useDoorCalculatorQuotes(
     draftTimerRef.current = null;
   }, []);
 
+  const clearOrderAttachQuoteBinding = useCallback(() => {
+    invalidateSaveQueue();
+    quoteIdRef.current = null;
+    quoteStatusRef.current = null;
+    boundClientRef.current = null;
+    setQuoteId(null);
+    setQuoteStatus(null);
+    setBoundClient(null);
+    clearDoorQuoteSessionKeys();
+    loadedQuoteRef.current = null;
+    statusHydratedRef.current = null;
+    draftSigRef.current = null;
+    draftSigBaselineRef.current = null;
+    setStep4Reached(false);
+    reloadStep4DraftRef.current = false;
+    draftSuppressedRef.current = false;
+  }, [invalidateSaveQueue]);
+
+  const beginOrderAttach = useCallback(
+    (_attach: DoorCalcAttachOrder) => {
+      clearDraftTimer();
+      invalidateSaveQueue();
+      clearDoorWizardSession();
+      clearDoorQuoteSessionKeys();
+      resetWizard();
+      draftSuppressedRef.current = true;
+      quoteIdRef.current = null;
+      quoteStatusRef.current = null;
+      boundClientRef.current = null;
+      setQuoteId(null);
+      setQuoteStatus(null);
+      setBoundClient(null);
+      loadedQuoteRef.current = null;
+      statusHydratedRef.current = null;
+      setStep4Reached(false);
+      reloadStep4DraftRef.current = false;
+      setInitialQuoteLoadPending(false);
+      setSaveError(null);
+    },
+    [clearDraftTimer, invalidateSaveQueue, resetWizard],
+  );
+
+  useLayoutEffect(() => {
+    const attach = opts?.attachOrder ?? null;
+    const attachId = attach?.id ?? null;
+    const prevId = prevAttachOrderIdRef.current;
+
+    if (prevId && !attachId) {
+      clearOrderAttachQuoteBinding();
+    } else if (attach && attachId !== prevId) {
+      beginOrderAttach(attach);
+    }
+
+    prevAttachOrderIdRef.current = attachId;
+  }, [
+    opts?.attachOrder,
+    opts?.attachOrder?.id,
+    beginOrderAttach,
+    clearOrderAttachQuoteBinding,
+  ]);
+
   const draftBlockedByHydration = Boolean(quoteId) && quoteStatus === null;
 
   useEffect(() => {
@@ -187,6 +264,7 @@ export function useDoorCalculatorQuotes(
   const draftEligible =
     context === "lk" &&
     quotesVisible &&
+    !attachOrderRef.current &&
     canAutoDraftQuote(quoteStatus, quoteId) &&
     !draftSuppressedRef.current &&
     !draftBlockedByHydration;
@@ -307,6 +385,18 @@ export function useDoorCalculatorQuotes(
 
   const finishAfterSave = useCallback(
     (locked: boolean, orderNo: number | null) => {
+      const attach = attachOrderRef.current;
+      if (attach && orderNo != null && !locked) {
+        writeDoorQuoteClientsFlash({
+          tab: "orders",
+          message: doorOrderCalcAddedFlash(orderNo),
+        });
+        opts?.onAttachOrderSaved?.(orderNo);
+        router.push(
+          doorQuotesDeskInCalculator ? "/doors-calculator?tab=orders" : "/clients?tab=orders",
+        );
+        return;
+      }
       if (locked && orderNo != null) {
         writeDoorQuoteClientsFlash({
           tab: "orders",
@@ -325,7 +415,7 @@ export function useDoorCalculatorQuotes(
         doorQuotesDeskInCalculator ? "/doors-calculator?tab=quotes" : "/clients?tab=quotes",
       );
     },
-    [router, doorQuotesDeskInCalculator],
+    [router, doorQuotesDeskInCalculator, opts],
   );
 
   const applySavedItem = useCallback(
@@ -342,12 +432,14 @@ export function useDoorCalculatorQuotes(
     const sameEpoch = job.epoch === saveEpochRef.current;
     const client =
       (job.clientOverride ?? "").trim() || resolveDoorQuoteClient(session.obj);
-    const persistId = doorQuotePersistId(
-      sameEpoch ? quoteIdRef.current ?? job.quoteIdAtSend : job.quoteIdAtSend,
-      sameEpoch ? boundClientRef.current ?? job.boundClientAtSend : job.boundClientAtSend,
-      client,
-      sameEpoch ? quoteStatusRef.current ?? job.quoteStatusAtSend : job.quoteStatusAtSend,
-    );
+    const persistId = job.orderAttachId
+      ? job.orderAttachId
+      : doorQuotePersistId(
+          sameEpoch ? quoteIdRef.current ?? job.quoteIdAtSend : job.quoteIdAtSend,
+          sameEpoch ? boundClientRef.current ?? job.boundClientAtSend : job.boundClientAtSend,
+          client,
+          sameEpoch ? quoteStatusRef.current ?? job.quoteStatusAtSend : job.quoteStatusAtSend,
+        );
     const body = buildDoorQuoteSaveBody({
       id: persistId,
       session,
@@ -469,13 +561,19 @@ export function useDoorCalculatorQuotes(
   }, [mayScheduleDraft, sessionSig, quoteId, saveDraftNow, clearDraftTimer]);
 
   const saveQuote = useCallback(
-    (input: { sent: boolean; clientOverride?: string; navigate: boolean }) =>
+    (input: {
+      sent: boolean;
+      clientOverride?: string;
+      navigate: boolean;
+      orderAttachId?: string | null;
+    }) =>
       enqueueSave({
         sent: input.sent,
         draft: false,
         clientOverride: input.clientOverride,
         navigate: input.navigate,
         useSavingUi: true,
+        orderAttachId: input.orderAttachId ?? null,
       }),
     [enqueueSave],
   );
@@ -483,6 +581,7 @@ export function useDoorCalculatorQuotes(
   const onQuoteClick = useCallback(() => {
     clearDraftTimer();
     setSaveError(null);
+    orderAttachDialogIdRef.current = null;
     const client = resolveDoorQuoteClient(obj);
     if (client) {
       void saveQuote({ sent: false, navigate: true });
@@ -500,11 +599,44 @@ export function useDoorCalculatorQuotes(
   );
 
   const onOfferPdfClick = useCallback(() => {
+    // Расчёт для заказа сохраняет только «В заказ № N», иначе PDF заводит лишний просчёт.
+    if (attachOrderRef.current) return;
     const client = resolveDoorQuoteClient(obj);
     if (!client || !quotesVisible) return;
     clearDraftTimer();
     void saveQuote({ sent: true, navigate: false });
   }, [obj, quotesVisible, saveQuote, clearDraftTimer]);
+
+  const onOrderAttachClick = useCallback(() => {
+    const attachId = attachOrderRef.current?.id;
+    if (!attachId) return;
+    clearDraftTimer();
+    setSaveError(null);
+    const client = resolveDoorQuoteClient(obj);
+    if (client) {
+      void saveQuote({ sent: false, navigate: true, orderAttachId: attachId });
+      return;
+    }
+    orderAttachDialogIdRef.current = attachId;
+    setDialogOpen(true);
+  }, [obj, saveQuote, clearDraftTimer]);
+
+  const orderAttachDialogIdRef = useRef<string | null>(null);
+
+  const onOrderAttachDialogSave = useCallback(
+    (client: string) => {
+      const attachId = orderAttachDialogIdRef.current;
+      if (!attachId) return;
+      clearDraftTimer();
+      void saveQuote({
+        sent: false,
+        clientOverride: client,
+        navigate: true,
+        orderAttachId: attachId,
+      });
+    },
+    [saveQuote, clearDraftTimer],
+  );
 
   const startNewQuote = useCallback(() => {
     clearDraftTimer();
@@ -548,6 +680,9 @@ export function useDoorCalculatorQuotes(
     onQuoteClick,
     onQuoteDialogSave,
     onOfferPdfClick,
+    attachOrder: opts?.attachOrder ?? null,
+    onOrderAttachClick,
+    onOrderAttachDialogSave,
     startNewQuote,
   };
 }

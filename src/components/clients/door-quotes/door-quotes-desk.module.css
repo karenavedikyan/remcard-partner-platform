@@ -498,6 +498,12 @@
   color: var(--danger, #c12b2f);
 }
 
+.orderFormHint {
+  margin: 0;
+  font-size: var(--text-sm, 0.875rem);
+  color: var(--muted);
+}
+
 .orderDialogFoot {
   display: flex;
   justify-content: flex-end;
@@ -522,6 +528,15 @@
   margin: 0;
   font-size: var(--text-sm, 0.875rem);
   color: var(--ink);
+}
+
+.orderCardAddCalc {
+  width: 100%;
+}
+
+.orderCardAddCalcIcon {
+  width: 20px;
+  height: 20px;
 }
 
 .orderCardEdit {

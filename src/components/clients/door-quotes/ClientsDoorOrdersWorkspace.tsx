@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { doorCalculatorQuoteOpenHref } from "@/lib/door-calculator/quote-open-href";
+import {
+  doorCalculatorOrderCalcOpenHref,
+  doorCalculatorQuoteOpenHref,
+} from "@/lib/door-calculator/quote-open-href";
+import { clearDoorWizardSession } from "@/lib/doorCalculator/wizardSession";
+import { clearDoorQuoteSessionKeys } from "@/lib/organization-door-quotes/quote-id-session";
 import { RemcardApiError } from "@/lib/api-client";
 import {
   fetchOrganizationDoorQuotes,
@@ -213,6 +218,12 @@ export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
         onEdit={() => openEdit(cardItem)}
         onDone={() => void runAction(cardItem.id, "done")}
         onReopen={() => void runAction(cardItem.id, "reopen")}
+        onAddCalc={() => {
+          setCardItem(null);
+          clearDoorWizardSession();
+          clearDoorQuoteSessionKeys();
+          router.push(doorCalculatorOrderCalcOpenHref(cardItem.id));
+        }}
       />
     ) : null;
 

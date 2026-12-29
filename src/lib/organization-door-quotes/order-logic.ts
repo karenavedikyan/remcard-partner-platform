@@ -19,7 +19,26 @@ export const DOOR_ORDERS_EMPTY_COPY =
 
 export const DOOR_ORDER_CONTACT_ERROR = "Укажите клиента или телефон";
 export const DOOR_ORDER_TITLE_ERROR = "Напишите, что делаем";
-export const DOOR_ORDER_NO_CALC_CARD_HINT = "Расчёта в заказе пока нет.";
+export const DOOR_ORDER_NO_CALC_CARD_HINT =
+  "Расчёта в заказе пока нет. Из расчёта делают КП, заявку продавцу и задание монтажникам; сумма заказа станет суммой расчёта.";
+
+export const DOOR_ORDER_FORM_CREATE_LATER_HINT =
+  "Расчёт можно добавить позже — в карточке заказа.";
+
+export function doorOrderAttachWhoLine(item: {
+  client: string;
+  phone: string;
+}): string {
+  const name = item.client.trim();
+  if (name) return name;
+  const phone = item.phone.trim();
+  if (!phone) return "клиент не указан";
+  return formatPhoneForDisplay(phone) || phone;
+}
+
+export function doorOrderCalcAddedFlash(orderNo: number): string {
+  return `Расчёт добавлен в заказ № ${orderNo}. Сумма заказа — по расчёту`;
+}
 
 export function doorOrderClientNameSuggestions(
   items: OrganizationDoorQuoteListItem[],

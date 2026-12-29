@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ClientsDoorOrdersWorkspace } from "@/components/clients/door-quotes/ClientsDoorOrdersWorkspace";
 import { ClientsDoorPurchasesWorkspace } from "@/components/clients/door-quotes/ClientsDoorPurchasesWorkspace";
@@ -14,10 +14,13 @@ import {
   doorQuotesLkDeskBootstrap,
   type DoorQuotesLkDeskBootstrap,
 } from "@/lib/organization-door-quotes/lk-page-memory";
+import type { DoorCalcAttachOrder } from "@/lib/door-calculator/order-attach";
 import {
+  fetchOrganizationDoorQuote,
   fetchOrganizationDoorQuotesMine,
   probeOrganizationDoorQuotes,
 } from "@/lib/organization-door-quotes/api";
+import { doorOrderCalcAddedFlash } from "@/lib/organization-door-quotes/order-logic";
 import type { DoorMineJournalFilter } from "@/lib/organization-door-quotes/mine-journal-logic";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 import { DoorCalculatorHubBack } from "./DoorCalculatorHubBack";
@@ -63,7 +66,8 @@ export function DoorCalculatorLkWizard() {
   const searchParams = useSearchParams();
   const presentation = useCabinetPresentation();
   const initialQuoteId = searchParams?.get("quote")?.trim() || null;
-  const startNewFromUrl = !initialQuoteId && searchParams?.get("new") === "1";
+  const orderIdFromUrl = searchParams?.get("order")?.trim() || null;
+  const startNewFromUrl = !initialQuoteId && !orderIdFromUrl && searchParams?.get("new") === "1";
   const initialResultView = searchParams?.get("view") === "buy" ? "buy" : null;
   const tabFromUrl = searchParams?.get("tab");
   const journalFilterFromUrl = journalFilterFromSearch(searchParams?.get("filter"));
@@ -82,6 +86,9 @@ export function DoorCalculatorLkWizard() {
   const [doorReloadToken, setDoorReloadToken] = useState(0);
   const [pendingJournalQuoteId, setPendingJournalQuoteId] = useState<string | null>(null);
   const [sayMessage, setSayMessage] = useState<string | null>(null);
+  const [attachOrder, setAttachOrder] = useState<DoorCalcAttachOrder | null>(null);
+  const [attachOrderLoading, setAttachOrderLoading] = useState(Boolean(orderIdFromUrl));
+  const suppressedOrderAttachIdRef = useRef<string | null>(null);
 
   const employeeWorkplace =
     presentation &&
@@ -182,8 +189,59 @@ export function DoorCalculatorLkWizard() {
     [searchParams],
   );
 
+  useEffect(() => {
+    if (!orderIdFromUrl) {
+      suppressedOrderAttachIdRef.current = null;
+      setAttachOrder(null);
+      setAttachOrderLoading(false);
+      return;
+    }
+    if (orderIdFromUrl === suppressedOrderAttachIdRef.current) {
+      setAttachOrder(null);
+      setAttachOrderLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setAttachOrderLoading(true);
+    void fetchOrganizationDoorQuote(orderIdFromUrl)
+      .then((res) => {
+        if (cancelled) return;
+        const item = res.item;
+        if (item.noCalc && item.status === "order" && item.orderNo != null) {
+          setAttachOrder({
+            id: item.id,
+            orderNo: item.orderNo,
+            client: item.client,
+            phone: item.phone,
+          });
+        } else {
+          setAttachOrder(null);
+        }
+        setAttachOrderLoading(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setAttachOrder(null);
+        setAttachOrderLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [orderIdFromUrl]);
+
+  const detachOrderAttach = useCallback(() => {
+    if (orderIdFromUrl) suppressedOrderAttachIdRef.current = orderIdFromUrl;
+    setAttachOrder(null);
+    replaceUrl((params) => {
+      params.delete("order");
+      if (!params.get("from")) params.set("from", "orders");
+    });
+  }, [orderIdFromUrl, replaceUrl]);
+
   const leaveCalcToHubTab = useCallback(
     (tab: Exclude<DoorCalcLkViewTab, "calc">) => {
+      if (orderIdFromUrl) suppressedOrderAttachIdRef.current = orderIdFromUrl;
+      setAttachOrder(null);
       setPendingJournalQuoteId(null);
       const params = new URLSearchParams();
       params.delete("filter");
@@ -196,7 +254,7 @@ export function DoorCalculatorLkWizard() {
       const qs = params.toString();
       router.replace(qs ? `/doors-calculator?${qs}` : "/doors-calculator");
     },
-    [router],
+    [router, orderIdFromUrl],
   );
 
   const setHubViewTab = useCallback(
@@ -213,6 +271,7 @@ export function DoorCalculatorLkWizard() {
       replaceUrl((params) => {
         params.delete("filter");
         params.delete("from");
+        params.delete("order");
         if (next === "calc") {
           params.delete("tab");
         } else if (next === "journal") {
@@ -238,13 +297,17 @@ export function DoorCalculatorLkWizard() {
       setViewTab("calc");
       return;
     }
+    if (orderIdFromUrl) {
+      setViewTab("calc");
+      return;
+    }
     if (initialQuoteId) {
       setViewTab("calc");
       return;
     }
     const fromUrl = parseHubTab(tabFromUrl);
     if (hubVisible) setViewTab(fromUrl);
-  }, [initialQuoteId, tabFromUrl, pendingJournalQuoteId, hubVisible]);
+  }, [initialQuoteId, orderIdFromUrl, tabFromUrl, pendingJournalQuoteId, hubVisible]);
 
   const openQuote = useCallback(
     (id: string) => {
@@ -286,15 +349,30 @@ export function DoorCalculatorLkWizard() {
     viewTab === "journal" ? "quotes" : viewTab === "calc" ? "calc" : viewTab;
 
   const showJournalPanel = hubVisible && viewTab === "journal" && !initialQuoteId;
-  const calcPanelHidden = viewTab !== "calc" && !initialQuoteId;
+  const calcPanelHidden = viewTab !== "calc" && !initialQuoteId && !orderIdFromUrl;
 
   const showCalcListBack =
-    hubVisible && viewTab === "calc" && Boolean(initialQuoteId) && calcReturnFrom !== null;
+    hubVisible &&
+    viewTab === "calc" &&
+    calcReturnFrom !== null &&
+    (Boolean(initialQuoteId) || Boolean(orderIdFromUrl));
 
   const waitingForJournalQuoteUrl =
     pendingJournalQuoteId !== null && initialQuoteId !== pendingJournalQuoteId;
 
-  if (deskBootstrap.status === "loading" || waitingForJournalQuoteUrl) {
+  const onAttachOrderSaved = useCallback(
+    (orderNo: number) => {
+      bumpDoorQuotes();
+      setSayMessage(doorOrderCalcAddedFlash(orderNo));
+    },
+    [bumpDoorQuotes],
+  );
+
+  if (
+    deskBootstrap.status === "loading" ||
+    waitingForJournalQuoteUrl ||
+    (orderIdFromUrl && attachOrderLoading)
+  ) {
     return (
       <p className="muted" data-testid="door-calc-lk-loading">
         Загрузка…
@@ -305,11 +383,15 @@ export function DoorCalculatorLkWizard() {
   if (!hubVisible) {
     return (
       <DoorCalculatorWizard
+        key={attachOrder?.id ?? orderIdFromUrl ?? "calc"}
         {...wizardProps}
         startNewFromUrl={startNewFromUrl}
         initialResultView={initialResultView}
         lkContentOnly={false}
         calcDesk={undefined}
+        attachOrder={attachOrder}
+        onDetachAttachOrder={orderIdFromUrl ? detachOrderAttach : undefined}
+        onAttachOrderSaved={onAttachOrderSaved}
       />
     );
   }
@@ -377,11 +459,15 @@ export function DoorCalculatorLkWizard() {
           ) : null}
           <div hidden={calcPanelHidden}>
             <DoorCalculatorWizard
+              key={attachOrder?.id ?? orderIdFromUrl ?? "calc"}
               {...wizardProps}
               startNewFromUrl={startNewFromUrl}
               initialResultView={initialResultView}
               lkContentOnly
               calcDesk={undefined}
+              attachOrder={attachOrder}
+              onDetachAttachOrder={orderIdFromUrl ? detachOrderAttach : undefined}
+              onAttachOrderSaved={onAttachOrderSaved}
               lkHubBackFrom={showCalcListBack ? calcReturnFrom : null}
               onLkHubBack={
                 showCalcListBack && calcReturnFrom
