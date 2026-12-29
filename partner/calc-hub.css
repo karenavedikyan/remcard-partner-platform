@@ -7,7 +7,14 @@
 .ch-tabs[data-less="1"][data-more="1"]{-webkit-mask-image:linear-gradient(to right,transparent,#000 44px,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,transparent,#000 44px,#000 calc(100% - 44px),transparent)}
 .ch [data-ch-pane]{display:grid;gap:var(--s4);min-width:0}
 .ch-strip,.ch-filters{display:flex;gap:var(--s2);overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-.ch-strip::-webkit-scrollbar,.ch-filters::-webkit-scrollbar{display:none}
+.ch-strip::-webkit-scrollbar,.ch-filters::-webkit-scrollbar,.ch-strip-list::-webkit-scrollbar{display:none}
+/* Лента своих расчётов листается сама; «Закрепить» и «Все» стоят справа от неё и чипы не перекрывают. */
+.ch-strip{overflow:visible;min-width:0}
+.ch-strip-list{display:flex;gap:var(--s2);flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
+.ch-strip-list:empty{display:none}
+.ch-strip-list[data-more="1"]{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+.ch-strip-list[data-less="1"]{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px);mask-image:linear-gradient(to right,transparent,#000 28px)}
+.ch-strip-list[data-less="1"][data-more="1"]{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
 .ch-chip{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;min-height:40px;padding:0 var(--s4);border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:var(--text-sm);font-weight:700;color:var(--ink);white-space:nowrap;cursor:pointer}
 .ch-chip svg{width:15px;height:15px}
 .ch-chip:hover{background:var(--offset)}
@@ -196,7 +203,6 @@ summary.ch-step .ch-step-ico,.ch-step.is-own .ch-step-ico{color:var(--accent)}
   .ch-dialog{min-width:0}
   .ch-dfoot .btn{flex:1 1 auto}
 }
-.ch-chip--all{position:sticky;right:0;box-shadow:-10px 0 10px -4px var(--bg)}
 /* Панель итога не закреплена: стоит под калькулятором в потоке страницы и не перекрывает обзор при прокрутке. */
 .ch.is-modal .ch-bar,[data-ch-root].is-modal .ch-bar{display:none}
 
@@ -227,6 +233,10 @@ main:has(>[data-ch-root]) > .page-header{display:none}
   .ch>[data-ch-part="ctx"]:empty{display:none}
   .ch>[data-ch-part="back"]{grid-row:1}
   .ch:has(>[data-ch-part="back"]:not(:empty))>.ch-tabs,.ch:has(>[data-ch-part="back"]:not(:empty))>[data-ch-pane="calc"]>.ch-strip{grid-row:2}
+  /* Лента не помещается рядом с вкладками — стоит своей строкой под ними. */
+  .ch[data-strip-own="1"]>.ch-tabs{grid-column:1/-1}
+  .ch[data-strip-own="1"]>[data-ch-pane="calc"]>.ch-strip{grid-column:1/-1;grid-row:2}
+  .ch[data-strip-own="1"]:has(>[data-ch-part="back"]:not(:empty))>[data-ch-pane="calc"]>.ch-strip{grid-row:3}
   .ch-back{margin:0}
   .ch-bar{margin-top:0}
   .ch-head{min-height:44px}

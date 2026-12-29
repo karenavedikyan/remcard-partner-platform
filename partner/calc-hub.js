@@ -144,7 +144,8 @@ function stripHtml(s) {
   const on = s.pinned.includes(s.cur);
   /* «Закрепить» стоит в ленте калькуляторов: шапка над расчётом появляется только вместе с итогом. */
   const pin = s.cur === "index" ? "" : `<button type="button" class="ch-pin ${on ? "is-on" : ""}" data-ch-action="pin" data-testid="ch-pin" aria-pressed="${on}" aria-label="${on ? "Открепить расчёт" : "Закрепить расчёт"}" title="${on ? "Открепить" : "Закрепить: раздел будет открываться с этого расчёта"}">${ic(on ? "pin-off" : "pin")}</button>`;
-  return `${mine(s).map(chip).join("")}${pin}<button type="button" class="ch-chip ch-chip--all ${s.cur === "index" ? "is-on" : ""}" data-ch-action="open:index" data-testid="ch-chip-index" aria-pressed="${s.cur === "index"}">${ic("layout-grid")}<span>Все</span></button>`;
+  /* Свои расчёты листаются в отдельной ленте, «Закрепить» и «Все» стоят рядом с ней и чипы не закрывают. */
+  return `<div class="ch-strip-list" data-ch-strip-list>${mine(s).map(chip).join("")}</div>${pin}<button type="button" class="ch-chip ch-chip--all ${s.cur === "index" ? "is-on" : ""}" data-ch-action="open:index" data-testid="ch-chip-index" aria-pressed="${s.cur === "index"}">${ic("layout-grid")}<span>Все</span></button>`;
 }
 function headHtml(s) {
   if (s.cur === "index") return `<div class="ch-title"><h2>Все калькуляторы</h2><small>Выберите расчёт — он появится в ленте «Мои»</small></div>`;
@@ -211,15 +212,30 @@ function tabsHtml(s) {
 
 /* ---------- отрисовка частями: рамка с калькулятором не перезагружается ---------- */
 const frame = { el: null, app: "", ready: false, fit: 0 };
-function set(name, html) { const el = part(name); if (!el) return; el.innerHTML = html; if (name === "tabs") tabsFit(el); }
+function set(name, html) { const el = part(name); if (!el) return; el.innerHTML = html; if (name === "tabs") tabsFit(el); if (name === "strip") stripFit(); }
 /* Ряд вкладок на телефоне листается вбок: выбранная вкладка всегда видна целиком, край с продолжением затухает. */
 function tabsEdge(el) { const rest = el.scrollWidth - el.clientWidth - el.scrollLeft; el.dataset.more = rest > 4 ? "1" : "0"; el.dataset.less = el.scrollLeft > 4 ? "1" : "0"; }
 function tabsFit(el) {
   if (!el.dataset.edge) { el.dataset.edge = "1"; el.addEventListener("scroll", () => tabsEdge(el), { passive: true }); window.addEventListener("resize", () => tabsEdge(el)); }
-  const on = el.querySelector(".or-tab.is-on");
+  const on = el.querySelector(".or-tab.is-on, .ch-chip.is-on");
   if (on && el.scrollWidth > el.clientWidth) { const a = on.getBoundingClientRect(), b = el.getBoundingClientRect(), gap = 36;
     if (a.left < b.left + gap) el.scrollLeft += a.left - b.left - gap; else if (a.right > b.right - gap) el.scrollLeft += a.right - b.right + gap; }
   tabsEdge(el);
+}
+/* Лента расчётов стоит в одной строке с вкладками, только если помещается целиком; иначе уходит на свою строку. */
+function stripFit() {
+  const r = root(), strip = part("strip"), tabs = part("tabs"); if (!r || !strip || !tabs) return;
+  const list = strip.querySelector("[data-ch-strip-list]"); if (!list) return;
+  if (!r.dataset.stripWatch) { r.dataset.stripWatch = "1";
+    if (typeof ResizeObserver === "function") new ResizeObserver(() => stripFit()).observe(r); else window.addEventListener("resize", stripFit); }
+  const span = (el) => { const k = [...el.children].filter((c) => c.offsetWidth); if (!k.length) return 0;
+    const gap = parseFloat(getComputedStyle(el).columnGap) || 0; return k.reduce((w, c) => w + c.getBoundingClientRect().width, 0) + gap * (k.length - 1); };
+  const rest = [...strip.children].filter((c) => c !== list && c.offsetWidth);
+  const gap = parseFloat(getComputedStyle(strip).columnGap) || 0;
+  const need = span(tabs) + (parseFloat(getComputedStyle(r).columnGap) || 0) + span(list) + rest.reduce((w, c) => w + c.getBoundingClientRect().width + gap, 0) + 2;
+  const own = need > r.clientWidth ? "1" : "0";
+  if (r.dataset.stripOwn !== own) r.dataset.stripOwn = own;
+  tabsFit(list);
 }
 function paintAll() {
   const s = S(), r = root(); if (!r) return;
