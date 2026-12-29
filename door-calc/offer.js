@@ -96,7 +96,7 @@
     /* QR-код ведёт на страницу документа по ссылке: КП — у клиента, заявка — у продавца, задание — у монтажников.
        Ссылку даёт кабинет (data.link); на отдельной странице макета стоит условная. */
     var link = kp || req || task ? String(data.link || "remcard.ru/r/" + (kp ? "kp" : req ? "z" : "m") + "0001").replace(/^https?:\/\//, "") : "";
-    var qr = link && window.rcQr ? '<div class="qr" data-testid="doc-qr"><span class="qr__t"><b>' + (kp ? "КП онлайн" : req ? "Заявка онлайн" : "Задание онлайн") + '</b>' + esc(link) + '</span><span class="qr__c">' + window.rcQr("https://" + link) + '</span></div>' : "";
+    var qr = link && window.rcQr ? '<div class="qr" data-testid="doc-qr"><span class="qr__t"><b>' + (kp ? "КП онлайн" : req ? "Заявка онлайн" : "Задание онлайн") + '</b>' + (req ? "наведите камеру телефона" : esc(link)) + '</span><span class="qr__c">' + window.rcQr("https://" + link) + '</span></div>' : "";
     $page.setAttribute("data-doc", doc);
     $page.innerHTML =
       '<div class="hd' + (hm ? " hd--rc" : "") + '">' + (hm ? "" : '<div class="logo">' + (!SITE && P.logo ? '<img src="' + P.logo + '" alt="">' : esc(initials(Q.company))) + '</div>' +
