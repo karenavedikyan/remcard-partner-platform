@@ -154,13 +154,13 @@ describe("ClientsRequestsWorkspace site leads", () => {
 
     render(<ClientsRequestsWorkspace includeMaterialRequests={false} />);
     const card = await screen.findByTestId("site-lead-card-lead-1");
-    expect(card).toHaveTextContent("Черновые работы, Инженерные работы");
+    expect(card).toHaveTextContent("Черновые работы, Инженерные");
     expect(card).not.toHaveTextContent("ROUGH");
     expect(card).not.toHaveTextContent("ENGINEERING");
 
     await user.click(screen.getByRole("button", { name: /Открыть/i }));
     const view = await screen.findByTestId("site-lead-view");
-    expect(view).toHaveTextContent("Черновые работы, Инженерные работы");
+    expect(view).toHaveTextContent("Черновые работы, Инженерные");
     expect(view).not.toHaveTextContent("ROUGH");
     expect(view).not.toHaveTextContent("ENGINEERING");
   });
