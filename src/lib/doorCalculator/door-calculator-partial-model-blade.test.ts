@@ -16,7 +16,7 @@ const model422: DoorCatalogModel = {
 
 const BLADE_PRICE = 8420;
 
-function opening(id: number, w: string): DoorOpening {
+function interOpening(id: number, w: string): DoorOpening {
   return {
     ...newOpening(id),
     type: 'inter',
@@ -32,39 +32,40 @@ function opening(id: number, w: string): DoorOpening {
   };
 }
 
-function bladeGoodsTotal(rows: ReturnType<typeof calcDoors>['rows'], prices: { blade: number }) {
-  return rows.reduce((sum, r) => {
-    if (r.pk !== 'blade' || r.billable === false) return sum;
-    return sum + prices.blade * r.q;
-  }, 0);
+function bladeTotal(rows: ReturnType<typeof calcDoors>['rows'], prices: { blade: number }) {
+  return totals(rows, prices, 0).total;
 }
 
-describe('calcDoors — модель на объект без размера на части проёмов', () => {
-  it('считает цену полотен только там, где модель подходит по размеру', () => {
-    const openings = [opening(1, '900'), opening(2, '700'), opening(3, '1600')];
+describe('calcDoors — цена полотна и catalogBladeUnbillable', () => {
+  it('неподходящий размер каталожной модели — полотно без цены', () => {
+    const openings = [interOpening(1, '900'), interOpening(2, '700'), interOpening(3, '1600')];
     const prices = { blade: BLADE_PRICE };
-
     const res = calcDoors(openings, model422, false);
-    const pricedBlades = res.rows.filter((r) => r.pk === 'blade' && r.billable !== false);
-    const unpricedBlades = res.rows.filter((r) => r.pk === 'blade' && r.billable === false);
 
-    expect(pricedBlades.reduce((a, r) => a + r.q, 0)).toBe(2);
-    expect(unpricedBlades.length).toBeGreaterThan(0);
-    expect(bladeGoodsTotal(res.rows, prices)).toBe(2 * BLADE_PRICE);
+    expect(res.rows.some((r) => r.k === 'blade|none|1600' && r.billable === false)).toBe(true);
+    expect(bladeTotal(res.rows, prices)).toBe(2 * BLADE_PRICE);
+  });
 
-    const allThree = totals(res.rows, prices, 0);
-    const ifAllPriced = totals(
-      res.rows.map((r) => ({ ...r, billable: undefined })),
-      prices,
-      0,
-    );
-    expect(allThree.total).toBe(ifAllPriced.total - BLADE_PRICE);
+  it('модели нет — вписанная цена полотна входит в итог', () => {
+    const o = interOpening(1, '900');
+    const prices = { blade: 5000 };
+    const res = calcDoors([o], null, false);
+    const blade = res.rows.find((r) => r.pk === 'blade');
 
-    openings[2] = opening(3, '900');
-    const res2 = calcDoors(openings, model422, false);
-    expect(res2.rows.filter((r) => r.pk === 'blade' && r.billable !== false).reduce((a, r) => a + r.q, 0)).toBe(
-      3,
-    );
-    expect(bladeGoodsTotal(res2.rows, prices)).toBe(3 * BLADE_PRICE);
+    expect(blade?.billable).not.toBe(false);
+    expect(blade?.k).toBe('blade800');
+    expect(bladeTotal(res.rows, prices)).toBe(5000);
+  });
+
+  it('модель есть, ширина проёма не заполнена — цена полотна входит в итог', () => {
+    const o = { ...interOpening(1, ''), w: '' };
+    const prices = { blade: 6000 };
+    const res = calcDoors([o], model422, false);
+    const blade = res.rows.find((r) => r.pk === 'blade');
+
+    expect(blade?.k).toBe('blade?');
+    expect(blade?.name).toBe('Полотно (ширина не определена)');
+    expect(blade?.billable).not.toBe(false);
+    expect(bladeTotal(res.rows, prices)).toBe(6000);
   });
 });

@@ -319,15 +319,25 @@ export function doorModelDetailPickLabel(
   return 'Выбрать эту дверь';
 }
 
-/** Модель считается для проёма только если размер из замера подходит (как doorOf в doors.js). */
+/** Каталожная модель выбрана, но для замера проёма в ней нет нужного размера — полотно без цены. */
+export function catalogBladeUnbillable(
+  model: DoorCatalogModel | null,
+  opening: DoorOpening,
+): boolean {
+  if (!model || model.manual) return false;
+  if (opening.type === 'arch') return false;
+  return !doorModelFitsOpening(model, opening);
+}
+
+/** Модель для проёма в UI (как doorOf в doors.js): без цены — только при catalogBladeUnbillable. */
 export function doorModelAppliesToOpening(
   model: DoorCatalogModel | null,
   opening: DoorOpening,
 ): boolean {
   if (!model) return false;
   if (opening.type === 'arch') return true;
-  if (model.manual) return true;
-  return doorModelFitsOpening(model, opening);
+  if (catalogBladeUnbillable(model, opening)) return false;
+  return true;
 }
 
 export function doorModelPickRank(model: DoorCatalogModel, openings: DoorOpening[]): 0 | 1 | 2 {

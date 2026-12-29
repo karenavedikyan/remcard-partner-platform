@@ -1,6 +1,6 @@
 import { BOX_DEPTH_MM, DEFAULT_DOBOR_SIZES, STANDARD_BLADE_GRID } from './constants';
 import { initBladePrice } from './door-accessories';
-import { doorModelAppliesToOpening } from './door-opening-pick';
+import { catalogBladeUnbillable } from './door-opening-pick';
 import { defaultInstallFields } from './install';
 import type {
   CalcResult,
@@ -63,27 +63,28 @@ export function calcDoors(
     rows[k].q += q;
   }
 
-  function addBladeForOpening(
+  function addSwingBlade(
     o: DoorOpening,
     info: OpeningCalcInfo,
-    width: number | null,
-    applies: boolean,
+    pick: BladePick,
+    unbillable: boolean,
   ) {
-    if (!width) {
-      add('blade?', 'Полотно', 1, false);
+    if (unbillable) {
+      const w = pick.w ?? bladeOf(null, o).w ?? (parseInt(o.w, 10) || null);
+      const label = w ? `${w} мм` : 'проёма';
+      add(w != null ? `blade|none|${w}` : 'blade|none|?', 'Полотно', 1, false);
       info.lines.push(
-        applies ? 'Полотно: ширина не определена' : 'Полотно · не подобрано',
+        w ? `Полотно ${label} · нет нужного размера` : 'Полотно · нет нужного размера',
       );
       return;
     }
-    const key = applies ? `blade${width}` : `blade|none|${width}`;
-    const name = applies ? `Полотно ${width} мм` : 'Полотно';
-    add(key, name, 1, applies);
-    info.lines.push(
-      applies
-        ? `Полотно ${width} мм`
-        : `Полотно ${width} мм · нет нужного размера`,
-    );
+    if (pick.w) {
+      add(`blade${pick.w}`, `Полотно ${pick.w} мм`, 1);
+      info.lines.push(`Полотно ${pick.w} мм`);
+    } else {
+      add('blade?', 'Полотно (ширина не определена)', 1);
+      info.lines.push('Полотно: ширина не определена');
+    }
   }
 
   openings.forEach((o, i) => {
@@ -98,22 +99,23 @@ export function calcDoors(
     const skipNalDobor = interKind === 'hidden';
 
     if (inter) {
-      const applies = doorModelAppliesToOpening(model, o);
-      const pick = bladeOf(applies ? model : null, o);
+      const unbillable = catalogBladeUnbillable(model, o);
+      const pick = bladeOf(model, o);
       if (interKind === 'double') {
         const left = parseInt(o.leftLeafMm, 10);
         const right = parseInt(o.rightLeafMm, 10);
         if (left && right) {
-          if (applies) {
+          if (unbillable) {
+            add(`blade|none|${left}`, 'Полотно', 1, false);
+            add(`blade|none|${right}`, 'Полотно', 1, false);
+            info.lines.push(`Полотна ${left} и ${right} мм · нет нужного размера`);
+          } else {
             add(`blade${left}`, `Полотно ${left} мм`, 1);
             add(`blade${right}`, `Полотно ${right} мм`, 1);
             info.lines.push(`Полотна ${left} и ${right} мм`);
-          } else {
-            addBladeForOpening(o, info, left, false);
-            addBladeForOpening(o, info, right, false);
           }
         } else {
-          add('blade?', 'Полотно', 2, false);
+          add('blade?', 'Полотно (ширина не определена)', 2);
           info.lines.push('Два полотна: ширина не указана');
         }
         boxQty += 2.5;
@@ -122,19 +124,19 @@ export function calcDoors(
         if (o.handle) add('handle', 'Ручка', 2);
         if (o.lock) add('lock', 'Замок', 1);
       } else if (interKind === 'hidden') {
-        addBladeForOpening(o, info, pick.w, applies);
+        addSwingBlade(o, info, pick, unbillable);
         info.lines.push('Скрытый короб в комплекте');
         if (o.hinge) add('hinge', 'Петли', 2);
         if (o.handle) add('handle', 'Ручка', 1);
         if (o.lock) add('lock', 'Замок', 1);
       } else if (interKind === 'sliding') {
-        addBladeForOpening(o, info, pick.w, applies);
+        addSwingBlade(o, info, pick, unbillable);
         add('coupe', 'Механизм купе', 1);
         info.lines.push('Механизм купе');
         if (o.handle) add('handle', 'Ручка', 1);
         if (o.lock) add('lock', 'Замок', 1);
       } else {
-        addBladeForOpening(o, info, pick.w, applies);
+        addSwingBlade(o, info, pick, unbillable);
         boxQty += 2.5;
         info.lines.push('Коробка');
         if (o.hinge) add('hinge', 'Петли', 2);

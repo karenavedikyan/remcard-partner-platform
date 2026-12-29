@@ -74,13 +74,17 @@ export function DoorSpecRow({
   flash,
 }: RowProps) {
   const kindLabel = KIND_LABEL[row.pk] ?? row.name;
-  const p = row.billable === false ? null : priceOfRow(prices, row.pk);
-  const sum =
-    p == null ? (
-      <span className="pill pill--warn">нет цены</span>
-    ) : (
-      formatRub(p * row.q)
-    );
+  const bladeNoSize = row.pk === 'blade' && row.billable === false;
+  const p = bladeNoSize ? null : priceOfRow(prices, row.pk);
+  const sum = bladeNoSize ? (
+    <span className="muted" data-testid="blade-no-size-note">
+      нет нужного размера
+    </span>
+  ) : p == null ? (
+    <span className="pill pill--warn">нет цены</span>
+  ) : (
+    formatRub(p * row.q)
+  );
 
   return (
     <div className={`srow${flash ? ' is-new' : ''}`} data-rk={row.k}>
@@ -88,18 +92,24 @@ export function DoorSpecRow({
         <b>{kindLabel}</b>
         <small>{row.q} шт</small>
       </div>
-      <span className="unit">
-        <input
-          data-pr={row.pk}
-          type="number"
-          inputMode="numeric"
-          value={prices[row.pk] ?? ''}
-          placeholder="цена"
-          aria-label={`Цена за штуку: ${kindLabel}`}
-          onChange={(e) => onPriceChange(e.target.value === '' ? '' : +e.target.value)}
-        />
-        <i>₽</i>
-      </span>
+      {bladeNoSize ? (
+        <span className="srow__pick srow__pick--hint" aria-hidden>
+          нет нужного размера
+        </span>
+      ) : (
+        <span className="unit">
+          <input
+            data-pr={row.pk}
+            type="number"
+            inputMode="numeric"
+            value={prices[row.pk] ?? ''}
+            placeholder="цена"
+            aria-label={`Цена за штуку: ${kindLabel}`}
+            onChange={(e) => onPriceChange(e.target.value === '' ? '' : +e.target.value)}
+          />
+          <i>₽</i>
+        </span>
+      )}
       <div className="srow__s">{sum}</div>
       <AccessoryCatalogPickLine
         rowKey={row.k}

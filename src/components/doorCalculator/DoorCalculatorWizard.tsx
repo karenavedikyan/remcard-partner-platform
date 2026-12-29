@@ -30,7 +30,7 @@ import type { PartnerDoorAccessoriesStatus } from './usePartnerDoorAccessories';
 import { DoorAccessoryPicker } from './DoorAccessoryPicker';
 import { DoorOpeningModelPicker } from './DoorOpeningModelPicker';
 import {
-  doorModelAppliesToOpening,
+  catalogBladeUnbillable,
   openingDisplayName,
 } from '@/lib/doorCalculator/door-opening-pick';
 import { DoorAccessoryPriceField, DoorSpecRow } from './DoorAccessorySpecRow';
@@ -1427,9 +1427,7 @@ export function DoorCalculatorWizard({
               : w.calcResult.per.map((inf) => {
                   const op = inf.o;
                   const modelForOp =
-                    w.curModel && doorModelAppliesToOpening(w.curModel, op)
-                      ? w.curModel
-                      : null;
+                    w.curModel && !catalogBladeUnbillable(w.curModel, op) ? w.curModel : null;
                   const bl = bladeOf(modelForOp, op);
                   const ask =
                     op.type === 'inter' &&
