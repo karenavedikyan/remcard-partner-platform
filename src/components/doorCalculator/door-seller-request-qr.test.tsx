@@ -107,6 +107,8 @@ function installDoorApiFetch(opts?: { draftToken?: string | null }) {
             title: "Двери и проёмы",
             meta: "1 проём",
             total: 10000,
+            phone: "",
+            noCalc: false,
             status: "draft",
             orderNo: null,
             createdAt: "2026-01-01T00:00:00.000Z",
