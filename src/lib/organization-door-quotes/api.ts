@@ -3,6 +3,7 @@ import {
   assertOrganizationDoorQuoteDetailResponse,
   assertOrganizationDoorQuoteSaveResponse,
   assertOrganizationDoorQuoteStatusResponse,
+  assertOrganizationDoorQuoteOrderResponse,
   assertOrganizationDoorQuotesListResponse,
 } from "@/lib/organization-door-quotes/contract";
 import {
@@ -16,6 +17,8 @@ import type {
   OrganizationDoorQuoteSaveResponse,
   OrganizationDoorQuoteStatusAction,
   OrganizationDoorQuoteStatusResponse,
+  OrganizationDoorQuoteOrderBody,
+  OrganizationDoorQuoteOrderResponse,
   OrganizationDoorQuotesListResponse,
 } from "@/lib/organization-door-quotes/types";
 
@@ -55,6 +58,29 @@ export async function postOrganizationDoorQuote(
     body,
   });
   assertOrganizationDoorQuoteSaveResponse(res);
+  return res;
+}
+
+export async function postOrganizationDoorQuoteOrder(
+  body: OrganizationDoorQuoteOrderBody,
+): Promise<OrganizationDoorQuoteOrderResponse> {
+  const res = await remcardFetch<OrganizationDoorQuoteOrderResponse>(
+    `${ORGANIZATION_DOOR_QUOTES_PATH}/orders`,
+    { method: "POST", body },
+  );
+  assertOrganizationDoorQuoteOrderResponse(res);
+  return res;
+}
+
+export async function patchOrganizationDoorQuoteOrder(
+  id: string,
+  body: OrganizationDoorQuoteOrderBody,
+): Promise<OrganizationDoorQuoteOrderResponse> {
+  const res = await remcardFetch<OrganizationDoorQuoteOrderResponse>(
+    `${ORGANIZATION_DOOR_QUOTES_PATH}/${encodeURIComponent(id)}`,
+    { method: "PATCH", body },
+  );
+  assertOrganizationDoorQuoteOrderResponse(res);
   return res;
 }
 

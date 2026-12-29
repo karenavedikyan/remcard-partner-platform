@@ -4,7 +4,8 @@
   min-width: 0;
 }
 
-.qhead {
+.qhead,
+.ohead {
   display: flex;
   align-items: center;
   gap: var(--s3, 12px);
@@ -25,7 +26,8 @@
   flex-wrap: wrap;
 }
 
-.newCalc {
+.newCalc,
+.newOrder {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -73,29 +75,34 @@
   margin-left: auto;
 }
 
-.emptyPanel .newCalc {
+.emptyPanel .newCalc,
+.emptyPanel .newOrder {
   margin-top: var(--s4, 16px);
 }
 
 @media (min-width: 641px) {
-  .emptyPanel .newCalc {
+  .emptyPanel .newCalc,
+  .emptyPanel .newOrder {
     align-self: flex-start;
     width: auto;
   }
 }
 
 @media (max-width: 640px) {
-  .qhead {
+  .qhead,
+  .ohead {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .qhead .newCalc {
+  .qhead .newCalc,
+  .ohead .newOrder {
     order: -1;
     width: 100%;
   }
 
-  .emptyPanel .newCalc {
+  .emptyPanel .newCalc,
+  .emptyPanel .newOrder {
     display: flex;
     align-self: stretch;
     width: 100%;
@@ -385,6 +392,186 @@
 
   .buyPosTotalRow span:first-child {
     grid-column: auto;
+  }
+}
+
+.orderDialog,
+.orderCardDialog {
+  width: min(100% - 32px, 480px);
+  max-height: min(92vh, 720px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg, 12px);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg, 0 16px 40px rgba(0, 0, 0, 0.12));
+}
+
+.orderDialog::backdrop,
+.orderCardDialog::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.orderDialogBody,
+.orderCardBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3, 12px);
+  padding: var(--s5, 20px);
+  max-height: min(92vh, 720px);
+  overflow: auto;
+}
+
+.orderDialogHead,
+.orderCardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s3, 12px);
+}
+
+.orderCardHeadMain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2, 8px);
+  min-width: 0;
+}
+
+.orderDialogHead h2,
+.orderCardHead h2 {
+  margin: 0;
+  font-size: var(--text-lg, 1.125rem);
+}
+
+.orderDialogClose {
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md, 10px);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0;
+}
+
+.orderDialogClose:hover,
+.orderDialogClose:focus-visible {
+  color: var(--ink);
+  border-color: var(--ink);
+  outline: none;
+}
+
+.orderField {
+  display: grid;
+  gap: 6px;
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 700;
+}
+
+.orderField input,
+.orderField textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md, 10px);
+  background: var(--surface);
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.orderField textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.orderFormError {
+  margin: 0;
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 700;
+  color: var(--danger, #c12b2f);
+}
+
+.orderDialogFoot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--s2, 8px);
+}
+
+.orderCardSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2, 8px) var(--s3, 12px);
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.orderCardSummary strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--text-base, 1rem);
+}
+
+.orderCardMeta {
+  margin: 0;
+  font-size: var(--text-sm, 0.875rem);
+  color: var(--ink);
+}
+
+.orderCardEdit {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 700;
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.orderCardEdit:hover:not(:disabled),
+.orderCardEdit:focus-visible {
+  color: var(--ink);
+  outline: none;
+}
+
+.orderCardEdit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.orderCardHint {
+  margin: 0;
+  font-size: var(--text-sm, 0.875rem);
+  color: var(--muted);
+}
+
+.orderCardActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2, 8px);
+  justify-content: flex-end;
+  margin-top: var(--s2, 8px);
+}
+
+@media (max-width: 640px) {
+  .orderDialogFoot .newOrder,
+  .orderCardActions :global(.button) {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
+  .orderCardActions {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 

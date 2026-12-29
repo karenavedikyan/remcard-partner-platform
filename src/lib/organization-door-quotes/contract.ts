@@ -5,6 +5,7 @@ import type {
   OrganizationDoorQuoteStatusResponse,
   OrganizationDoorQuoteStatus,
   OrganizationDoorQuotesListResponse,
+  OrganizationDoorQuoteOrderResponse,
 } from "@/lib/organization-door-quotes/types";
 
 const STATUSES = new Set<OrganizationDoorQuoteStatus>([
@@ -52,24 +53,38 @@ export function assertOrganizationDoorQuoteListItem(raw: unknown): OrganizationD
   if (!isRecord(raw)) throw new Error("doorQuotes.item");
   assertString(raw, "id", "doorQuotes.item");
   assertString(raw, "client", "doorQuotes.item");
+  assertString(raw, "phone", "doorQuotes.item");
   assertString(raw, "title", "doorQuotes.item");
   assertString(raw, "meta", "doorQuotes.item");
   assertNumber(raw, "total", "doorQuotes.item");
   const status = assertStatus(raw.status);
   const orderNo = assertOrderNo(raw.orderNo);
+  if (typeof raw.noCalc !== "boolean") {
+    throw new Error("doorQuotes.item.noCalc");
+  }
   assertString(raw, "createdAt", "doorQuotes.item");
   assertString(raw, "updatedAt", "doorQuotes.item");
   return {
     id: raw.id as string,
     client: raw.client as string,
+    phone: raw.phone as string,
     title: raw.title as string,
     meta: raw.meta as string,
     total: raw.total as number,
+    noCalc: raw.noCalc as boolean,
     status,
     orderNo,
     createdAt: raw.createdAt as string,
     updatedAt: raw.updatedAt as string,
   };
+}
+
+export function assertOrganizationDoorQuoteOrderResponse(
+  raw: unknown,
+): OrganizationDoorQuoteOrderResponse {
+  if (!isRecord(raw)) throw new Error("doorQuotes.order");
+  const item = assertOrganizationDoorQuoteListItem(raw.item);
+  return { item };
 }
 
 export function assertOrganizationDoorQuotesListResponse(

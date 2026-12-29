@@ -11,9 +11,11 @@ export type OrganizationDoorQuoteStatus =
 export type OrganizationDoorQuoteListItem = {
   id: string;
   client: string;
+  phone: string;
   title: string;
   meta: string;
   total: number;
+  noCalc: boolean;
   status: OrganizationDoorQuoteStatus;
   orderNo: number | null;
   createdAt: string;
@@ -52,5 +54,16 @@ export type OrganizationDoorQuoteStatusBody = {
 };
 
 export type OrganizationDoorQuoteStatusResponse = {
+  item: OrganizationDoorQuoteListItem;
+};
+
+export type OrganizationDoorQuoteOrderBody = {
+  client: string;
+  phone: string;
+  title: string;
+  total: number;
+};
+
+export type OrganizationDoorQuoteOrderResponse = {
   item: OrganizationDoorQuoteListItem;
 };

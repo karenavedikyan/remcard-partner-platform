@@ -70,9 +70,11 @@ function testSave(
   const item: OrganizationDoorQuoteListItem = {
     id,
     client: body.client,
+    phone: "",
     title: body.title,
     meta: body.meta,
     total: Math.round(body.total),
+    noCalc: false,
     status,
     orderNo: null,
     createdAt: ts,
@@ -128,7 +130,9 @@ const seed: OrganizationDoorQuoteListItem[] = [
   {
     id: "q1",
     client: "Анна Смирнова",
+    phone: "",
     title: "Двери и проёмы",
+    noCalc: false,
     meta: "3 проёма",
     total: 88525,
     status: "quote",
@@ -139,7 +143,9 @@ const seed: OrganizationDoorQuoteListItem[] = [
   {
     id: "q2",
     client: "Марина Ковалёва",
+    phone: "",
     title: "Двери и проёмы",
+    noCalc: false,
     meta: "4 проёма",
     total: 96400,
     status: "client",
