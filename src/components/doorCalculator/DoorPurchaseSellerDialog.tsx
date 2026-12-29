@@ -16,6 +16,12 @@ import { organizationDoorPurchaseLinesFromCalc } from "@/lib/organization-door-p
 import { doorPurchasePublicUrl } from "@/lib/organization-door-purchases/public-url";
 import { postOrganizationDoorPurchase } from "@/lib/organization-door-purchases/api";
 import { RemcardApiError } from "@/lib/api-client";
+import {
+  assignDocumentTabUrl,
+  closeDocumentTab,
+  DEFERRED_DOCUMENT_TAB_BLOCKED_MESSAGE,
+  openBlankDocumentTab,
+} from "@/lib/open-deferred-document-tab";
 
 type Props = {
   open: boolean;
@@ -71,18 +77,52 @@ export function DoorPurchaseSellerDialog({
     return readDoorSellerRequestPrivacy(quoteId) ?? DEFAULT_DOOR_SELLER_REQUEST_PRIVACY;
   };
 
-  const onOpenDraft = () => {
+  const onOpenDraft = async () => {
+    if (!quoteId) {
+      setError("Дождитесь сохранения расчёта и повторите.");
+      return;
+    }
+    const draftTab = openBlankDocumentTab();
+    if (!draftTab) {
+      setError(DEFERRED_DOCUMENT_TAB_BLOCKED_MESSAGE);
+      return;
+    }
     const privacy = privacyForQuote();
-    const href = doorSellerRequestOfferHref({
-      ...offerInput,
-      seller,
-      quoteId: quoteId ?? "",
-      showCustomerInDoc: privacy.showCustomer,
-      showPartnerInDoc: privacy.showPartner,
-      hideMe: hideMeFromSellerRequestPrivacy(privacy),
-      purchaseLines,
-    });
-    window.open(href, "_blank", "noopener,noreferrer");
+    const hideMe = hideMeFromSellerRequestPrivacy(privacy);
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await postOrganizationDoorPurchase({
+        quoteId,
+        seller: seller.trim(),
+        lines: linesForApi,
+        hideMe,
+        send: false,
+      });
+      const token = res.item.token;
+      if (!token) {
+        closeDocumentTab(draftTab);
+        setError("Сервер не вернул ссылку на заявку.");
+        return;
+      }
+      const link = doorPurchasePublicUrl(token);
+      const href = doorSellerRequestOfferHref({
+        ...offerInput,
+        seller,
+        quoteId,
+        showCustomerInDoc: privacy.showCustomer,
+        showPartnerInDoc: privacy.showPartner,
+        hideMe,
+        purchaseLines,
+        link,
+      });
+      assignDocumentTabUrl(draftTab, href);
+    } catch (caught) {
+      closeDocumentTab(draftTab);
+      setError(caught instanceof RemcardApiError ? caught.message : "Не удалось сохранить черновик.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const ensureSent = async (): Promise<string | null> => {
@@ -113,26 +153,6 @@ export function DoorPurchaseSellerDialog({
     } catch (caught) {
       setError(caught instanceof RemcardApiError ? caught.message : "Не удалось отправить заявку.");
       return null;
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const saveDraftOnServer = async () => {
-    if (!quoteId) return;
-    const hideMe = hideMeFromSellerRequestPrivacy(privacyForQuote());
-    setBusy(true);
-    setError(null);
-    try {
-      await postOrganizationDoorPurchase({
-        quoteId,
-        seller: seller.trim(),
-        lines: linesForApi,
-        hideMe,
-        send: false,
-      });
-    } catch (caught) {
-      setError(caught instanceof RemcardApiError ? caught.message : "Не удалось сохранить черновик.");
     } finally {
       setBusy(false);
     }
@@ -182,8 +202,7 @@ export function DoorPurchaseSellerDialog({
             data-testid="door-purchase-open-draft"
             disabled={busy || !quoteReady}
             onClick={() => {
-              onOpenDraft();
-              void saveDraftOnServer();
+              void onOpenDraft();
             }}
           >
             Открыть заявку

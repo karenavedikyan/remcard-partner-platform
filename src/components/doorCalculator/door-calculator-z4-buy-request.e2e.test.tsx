@@ -54,6 +54,18 @@ const prices = {
 
 const QUOTE_ID = "dq-z4";
 
+function mockDocumentTab() {
+  const tab = {
+    closed: false,
+    opener: window as Window | null,
+    location: { href: "about:blank" },
+    close: vi.fn(() => {
+      tab.closed = true;
+    }),
+  };
+  return tab;
+}
+
 function baseSession(): DoorWizardSessionPayload {
   return {
     v: 1,
@@ -157,7 +169,7 @@ function installDoorApiFetch() {
     if (path === "/api/pro/organization/door-purchases" && init?.method === "POST") {
       const body = JSON.parse(String(init.body ?? "{}")) as PurchasePostBody;
       purchasePosts.push(body);
-      const token = body.send ? `tok-${purchasePosts.length}` : null;
+      const token = body.send ? `tok-send-${purchasePosts.length}` : `tok-draft-${purchasePosts.length}`;
       return new Response(
         JSON.stringify({
           item: purchaseItem(token, body.send ? "sent" : "draft"),
@@ -248,11 +260,11 @@ describe("door calculator Z-4 seller request", () => {
     const dialog = await openSellerDialog(user);
     await user.type(within(dialog).getByTestId("door-purchase-seller"), "Оптовик");
 
-    const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+    const tab = mockDocumentTab();
+    vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
     await user.click(within(dialog).getByTestId("door-purchase-open-draft"));
-    expect(openSpy).toHaveBeenCalledTimes(1);
-    const hash = String(openSpy.mock.calls[0]?.[0] ?? "").split("#")[1] ?? "";
-    openSpy.mockRestore();
+    await waitFor(() => expect(tab.location.href).toMatch(/\/doors-calculator\/offer#/));
+    const hash = tab.location.href.split("#")[1] ?? "";
 
     const offerHost = document.createElement("div");
     document.body.appendChild(offerHost);
@@ -286,23 +298,22 @@ describe("door calculator Z-4 seller request", () => {
     const sent = purchasePosts.find((p) => p.send === true);
     expect(sent?.hideMe).toBe(true);
     expect(sent?.quoteId).toBe(QUOTE_ID);
-    expect(doorPurchasePublicUrl("tok-1")).toMatch(/zakupka\/tok-1/);
+    expect(doorPurchasePublicUrl("tok-send-1")).toMatch(/zakupka\/tok-send-1/);
   });
 
-  it("seller request document has no sale prices and opens window synchronously", async () => {
+  it("seller request document has no sale prices and opens after draft save", async () => {
     const user = await mountBuyView();
     const dialog = await openSellerDialog(user);
-    const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+    const tab = mockDocumentTab();
+    vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
     await user.click(within(dialog).getByTestId("door-purchase-open-draft"));
-    expect(openSpy).toHaveBeenCalledTimes(1);
-    const href = String(openSpy.mock.calls[0]?.[0] ?? "");
-    const payload = decodeOfferPayload(href.split("#")[1] ?? "");
+    await waitFor(() => expect(tab.location.href).toMatch(/\/doors-calculator\/offer#/));
+    const payload = decodeOfferPayload(tab.location.href.split("#")[1] ?? "");
     expect(payload?.doc).toBe("seller_request");
     expect(payload?.rows).toEqual([]);
-    openSpy.mockRestore();
 
     cleanup();
-    window.location.hash = href.split("#")[1] ?? "";
+    window.location.hash = tab.location.href.split("#")[1] ?? "";
     render(<DoorOfferPage context="lk" initialPartner={null} />);
     await waitFor(() => expect(screen.getByTestId("door-seller-request-doc")).toBeTruthy());
     const pageRoot = screen.getByTestId("door-offer-page");
