@@ -3,6 +3,7 @@
  * П-2 / П-5: подбор погонажа по doorKey комплекта.
  */
 import "./door-calculator-vitest-mocks";
+import { queryDoorCalcStep4Ready, waitForDoorCalcStep4 } from './door-calculator-test-helpers';
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -132,7 +133,7 @@ async function mountStep4(
   );
 
   await waitFor(() => {
-    expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeTruthy();
+    expect(queryDoorCalcStep4Ready()).toBeTruthy();
   });
 }
 

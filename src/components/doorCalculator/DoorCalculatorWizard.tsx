@@ -354,10 +354,6 @@ export function DoorCalculatorWizard({
     if (w.installOnly) go(4);
     else go(3);
   };
-  const backFromResult = () => {
-    if (w.installOnly) go(2);
-    else go(3);
-  };
   const catalogLoading = catalogLoad?.status === 'loading';
   const catalogError =
     catalogLoad?.status === 'error' ? catalogLoad.errorMessage ?? 'Не удалось загрузить модели' : null;
@@ -479,40 +475,132 @@ export function DoorCalculatorWizard({
     w.setStep(step);
   };
 
+  const handleWizardBack = () => {
+    if (w.step === 1) return;
+    if (w.accessoryPicker) {
+      w.closeAccessoryPicker();
+      return;
+    }
+    if (w.step === 3 && w.adding) {
+      w.setAdding(false);
+      w.setVi(w.prevVi);
+      w.load(w.variants[w.prevVi]);
+      go(4);
+      return;
+    }
+    if (w.step === 2 && w.cur > 0) {
+      w.setCur(w.cur - 1);
+      return;
+    }
+    if (w.step === 4 && w.installOnly) {
+      w.setCur(w.openings.length - 1);
+      go(2);
+      return;
+    }
+    if (w.step === 3) w.setCur(w.openings.length - 1);
+    go(w.step - 1);
+  };
+
+  const wizardBarNext = (() => {
+    if (w.accessoryPicker || w.step >= 4) return null;
+    if (w.step === 1) {
+      return {
+        label: showInstallUi ? 'Далее: замер' : 'Далее: размеры',
+        disabled: false,
+        onClick: () => {
+          w.setCur(0);
+          go(2);
+        },
+      };
+    }
+    if (w.step === 2) {
+      return {
+        label:
+          w.cur < w.openings.length - 1
+            ? `Далее: проём ${w.cur + 2}`
+            : w.installOnly
+              ? 'Далее: расчёт'
+              : 'Далее: модель',
+        disabled: false,
+        onClick: finishOpeningsStep,
+      };
+    }
+    return {
+      label: w.adding ? 'Добавить к сравнению' : 'Рассчитать',
+      disabled: !w.curModel,
+      onClick: () => {
+        if (w.adding) {
+          const added = w.snap();
+          const prevIdx = w.prevVi;
+          w.setVariants((vars) => {
+            const next = [...vars];
+            next[w.vi] = added;
+            return next;
+          });
+          w.setAdding(false);
+          w.setVi(prevIdx);
+          const prev = w.variants[prevIdx];
+          if (prev) w.load(prev);
+          go(4, { skipSave: true });
+          return;
+        }
+        go(4);
+      },
+    };
+  })();
+
+  const showLkStep4Head = context === 'lk' && w.step === 4 && !w.accessoryPicker;
+  const step4LkMeta = `${w.openings.length} ${plural(w.openings.length, 'проём', 'проёма', 'проёмов')}${
+    w.installOnly
+      ? ' · замер для установки'
+      : w.curModel?.name
+        ? ` · ${w.curModel.name}`
+        : ''
+  }`;
+
+  const step4Head = showLkStep4Head ? (
+    <div className="ch-head" data-testid="door-calc-step4-head">
+      <div className="ch-title">
+        <h2>Двери и проёмы</h2>
+        <small>{step4LkMeta}</small>
+      </div>
+      {canShowPurchaseView ? (
+        <div className="ch-seg" role="group" aria-label="Вид результата" data-testid="door-result-view-toggle">
+          <button
+            type="button"
+            className={resultView === 'client' ? 'is-on' : ''}
+            data-testid="door-result-view-client"
+            onClick={() => setResultView('client')}
+          >
+            Клиенту
+          </button>
+          <button
+            type="button"
+            className={resultView === 'buy' ? 'is-on' : ''}
+            data-testid="door-result-view-buy"
+            onClick={() => setResultView('buy')}
+          >
+            Закупка
+          </button>
+        </div>
+      ) : null}
+    </div>
+  ) : null;
+
   const topBar = (
-    <div className="wtop">
-      <button
-        type="button"
-        className="iconbtn"
-        aria-label="Назад"
-        disabled={w.step === 1}
-        onClick={() => {
-          if (w.accessoryPicker) {
-            w.closeAccessoryPicker();
-            return;
-          }
-          if (w.step === 3 && w.adding) {
-            w.setAdding(false);
-            w.setVi(w.prevVi);
-            w.load(w.variants[w.prevVi]);
-            go(4);
-            return;
-          }
-          if (w.step === 2 && w.cur > 0) {
-            w.setCur(w.cur - 1);
-            return;
-          }
-          if (w.step === 4 && w.installOnly) {
-            w.setCur(w.openings.length - 1);
-            go(2);
-            return;
-          }
-          if (w.step === 3) w.setCur(w.openings.length - 1);
-          go(w.step - 1);
-        }}
-      >
-        <IcChevronLeft className="i" />
-      </button>
+  <>
+      {step4Head}
+      <div className="wtop">
+      {w.step > 1 ? (
+        <button
+          type="button"
+          className="backbtn"
+          data-testid="wz-back"
+          onClick={handleWizardBack}
+        >
+          <IcChevronLeft className="i" /> <span>Назад</span>
+        </button>
+      ) : null}
       <div
         className="wprog"
         role="progressbar"
@@ -529,14 +617,12 @@ export function DoorCalculatorWizard({
         ))}
       </div>
       {w.accessoryPicker?.seq ? (
-        <button
-          type="button"
-          className="backbtn"
-          data-testid="acc-skip-top"
-          onClick={w.skipAccessoryPicker}
-        >
-          <span>Пропустить</span> <IcChevronRight className="i" />
-        </button>
+        <WizardTopNextButton label="Пропустить" onClick={w.skipAccessoryPicker} testId="acc-skip-top" />
+      ) : wizardBarNext ? (
+        <WizardTopNextButton
+          disabled={wizardBarNext.disabled}
+          onClick={wizardBarNext.onClick}
+        />
       ) : null}
       {context === 'lk' && lkHubBackFrom && onLkHubBack ? (
         <button
@@ -562,7 +648,8 @@ export function DoorCalculatorWizard({
           <IcX className="i" />
         </Link>
       )}
-    </div>
+      </div>
+    </>
   );
 
   const step1 = (
@@ -1096,46 +1183,38 @@ export function DoorCalculatorWizard({
 
   const step4 = (
     <section className="scr">
-      <span className="eyebrow">Шаг 4 из 4 · {STEPS[3]}</span>
-      <h1>Расчёт готов</h1>
-      {context === 'lk' && doorQuotes.quoteId ? (
-        <p className="res__new">
-          <button
-            type="button"
-            className="btn btn--ghost btn--sm"
-            data-testid="door-new-quote"
-            onClick={doorQuotes.startNewQuote}
-          >
-            Новый расчёт
-          </button>
-        </p>
-      ) : null}
-      <p className="lead">
-        {w.installOnly
-          ? `${w.openings.length} ${plural(w.openings.length, 'проём', 'проёма', 'проёмов')} · замер для установки`
-          : `${w.curModel?.name ?? ''}${w.curModel?.maker ? ` · ${w.curModel.maker}` : ''} · ${w.openings.length} ${plural(w.openings.length, 'проём', 'проёма', 'проёмов')}`}
-      </p>
-      {canShowPurchaseView ? (
-        <div className="res-view-toggle" data-testid="door-result-view-toggle">
-          <div className="seg" role="group" aria-label="Вид результата">
-            <button
-              type="button"
-              className={resultView === 'client' ? 'is-on' : ''}
-              data-testid="door-result-view-client"
-              onClick={() => setResultView('client')}
-            >
-              Клиенту
-            </button>
-            <button
-              type="button"
-              className={resultView === 'buy' ? 'is-on' : ''}
-              data-testid="door-result-view-buy"
-              onClick={() => setResultView('buy')}
-            >
-              Закупка
-            </button>
-          </div>
-        </div>
+      {context !== 'lk' ? (
+        <>
+          <span className="eyebrow">Шаг 4 из 4 · {STEPS[3]}</span>
+          <h1>Расчёт готов</h1>
+          <p className="lead">
+            {w.installOnly
+              ? `${w.openings.length} ${plural(w.openings.length, 'проём', 'проёма', 'проёмов')} · замер для установки`
+              : `${w.curModel?.name ?? ''}${w.curModel?.maker ? ` · ${w.curModel.maker}` : ''} · ${w.openings.length} ${plural(w.openings.length, 'проём', 'проёма', 'проёмов')}`}
+          </p>
+          {canShowPurchaseView ? (
+            <div className="res-view-toggle" data-testid="door-result-view-toggle">
+              <div className="seg" role="group" aria-label="Вид результата">
+                <button
+                  type="button"
+                  className={resultView === 'client' ? 'is-on' : ''}
+                  data-testid="door-result-view-client"
+                  onClick={() => setResultView('client')}
+                >
+                  Клиенту
+                </button>
+                <button
+                  type="button"
+                  className={resultView === 'buy' ? 'is-on' : ''}
+                  data-testid="door-result-view-buy"
+                  onClick={() => setResultView('buy')}
+                >
+                  Закупка
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </>
       ) : null}
       <div className="cmp" id="cmp">
         {!buyViewActive && !w.installOnly && w.variants.length > 1 ? <DoorCompareSection w={w} /> : null}
@@ -1244,6 +1323,16 @@ export function DoorCalculatorWizard({
                   }}
                 >
                   <IcPlus className="i" /> Добавить модель для сравнения
+                </button>
+              ) : null}
+              {context === 'lk' && doorQuotes.quoteId ? (
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  data-testid="door-new-quote"
+                  onClick={doorQuotes.startNewQuote}
+                >
+                  Новый расчёт
                 </button>
               ) : null}
             </div>
@@ -1540,66 +1629,25 @@ export function DoorCalculatorWizard({
         </button>
       </WizardBar>
     ) : null
-  ) : w.step === 1 ? (
-      <WizardBar>
-        <BarNextButton
-          label={showInstallUi ? 'Далее: замер' : 'Далее: размеры'}
-          onClick={() => {
-            w.setCur(0);
-            go(2);
-          }}
-        />
-      </WizardBar>
-    ) : w.step === 2 ? (
-      <WizardBar>
-        <button type="button" className="btn btn--ghost btn--lg bar__back" onClick={() => go(1)}>
-          <IcChevronLeft className="i" /> <span>Назад</span>
-        </button>
-        <BarNextButton
-          label={
-            w.cur < w.openings.length - 1
-              ? `Далее: проём ${w.cur + 2}`
-              : w.installOnly
-                ? 'Далее: расчёт'
-                : 'Далее: модель'
-          }
-          onClick={finishOpeningsStep}
-        />
-      </WizardBar>
-    ) : w.step === 3 ? (
+  ) : wizardBarNext ? (
       <WizardBar
         hint={
-          nextDisabledStep3
+          w.step === 3 && nextDisabledStep3
             ? w.adding
               ? 'Выберите модель для сравнения'
               : 'Выберите модель, чтобы получить расчёт'
             : undefined
         }
       >
-        <button type="button" className="btn btn--ghost btn--lg bar__back" onClick={() => go(2)}>
-          <IcChevronLeft className="i" /> <span>Назад</span>
-        </button>
-        <BarNextButton
-          label={w.adding ? 'Добавить к сравнению' : 'Рассчитать'}
-          disabled={nextDisabledStep3}
-          onClick={() => {
-            if (w.adding) {
-              const added = w.snap();
-              const prevIdx = w.prevVi;
-              w.setVariants((vars) => {
-                const next = [...vars];
-                next[w.vi] = added;
-                return next;
-              });
-              w.setAdding(false);
-              w.setVi(prevIdx);
-              const prev = w.variants[prevIdx];
-              if (prev) w.load(prev);
-              go(4, { skipSave: true });
-              return;
-            }
-            go(4);
-          }}
+        {w.step > 1 ? (
+          <button type="button" className="btn btn--ghost btn--lg bar__back" onClick={handleWizardBack}>
+            <IcChevronLeft className="i" /> <span>Назад</span>
+          </button>
+        ) : null}
+        <WizardBarNext
+          label={wizardBarNext.label}
+          disabled={wizardBarNext.disabled}
+          onClick={wizardBarNext.onClick}
         />
       </WizardBar>
     ) : buyViewActive ? (
@@ -1611,7 +1659,7 @@ export function DoorCalculatorWizard({
             : undefined
         }
       >
-        <button type="button" className="btn btn--ghost btn--lg bar__back" onClick={backFromResult}>
+        <button type="button" className="btn btn--ghost btn--lg bar__back" onClick={handleWizardBack}>
           <IcChevronLeft className="i" /> <span>Назад</span>
         </button>
         <div className="bar__buy-sum" data-testid="door-purchase-bar-summary">
@@ -1641,7 +1689,7 @@ export function DoorCalculatorWizard({
         }
         hintRole={doorQuotes.saveError && !doorQuotes.dialogOpen ? "alert" : undefined}
       >
-        <button type="button" className="btn btn--ghost btn--lg bar__back" onClick={backFromResult}>
+        <button type="button" className="btn btn--ghost btn--lg bar__back" onClick={handleWizardBack}>
           <IcChevronLeft className="i" /> <span>Назад</span>
         </button>
         {doorQuotes.attachOrder ? (
@@ -1921,7 +1969,7 @@ function AccessoryMissBar({
   );
 }
 
-function BarNextButton({
+function WizardBarNext({
   label,
   onClick,
   disabled,
@@ -1934,11 +1982,36 @@ function BarNextButton({
     <button
       type="button"
       className="btn btn--primary btn--lg bar__next"
+      data-testid="door-wizard-bar-next"
       disabled={disabled}
       onClick={onClick}
     >
       <span>{label}</span>
       <IcChevronRight className="i" />
+    </button>
+  );
+}
+
+function WizardTopNextButton({
+  label = 'Далее',
+  onClick,
+  disabled,
+  testId = 'wz-next-top',
+}: {
+  label?: string;
+  onClick: () => void;
+  disabled?: boolean;
+  testId?: string;
+}) {
+  return (
+    <button
+      type="button"
+      className="backbtn nextbtn"
+      data-testid={testId}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <span>{label}</span> <IcChevronRight className="i" />
     </button>
   );
 }
