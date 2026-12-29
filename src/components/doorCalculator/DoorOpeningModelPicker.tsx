@@ -176,6 +176,11 @@ export function DoorOpeningModelPicker({
               type="button"
               className={`btn btn--ghost pk__fb pc-filter-btn${filtersOpen ? ' is-on' : ''}`}
               aria-expanded={filtersOpen}
+              aria-label={
+                activeFilterCount
+                  ? `Фильтры, активно ${activeFilterCount}`
+                  : 'Фильтры'
+              }
               data-testid="door-filters"
               onClick={() => setFiltersOpen((v) => !v)}
             >
@@ -245,6 +250,28 @@ export function DoorOpeningModelPicker({
                 <IcX className="i" aria-hidden />
               </button>
             ))}
+            {filters.priceFrom.trim() ? (
+              <button
+                type="button"
+                className="tg tg--x"
+                data-testid="door-chip"
+                onClick={() => setFilters((f) => ({ ...f, priceFrom: '' }))}
+              >
+                <span>от {filters.priceFrom}</span>
+                <IcX className="i" aria-hidden />
+              </button>
+            ) : null}
+            {filters.priceTo.trim() ? (
+              <button
+                type="button"
+                className="tg tg--x"
+                data-testid="door-chip"
+                onClick={() => setFilters((f) => ({ ...f, priceTo: '' }))}
+              >
+                <span>до {filters.priceTo}</span>
+                <IcX className="i" aria-hidden />
+              </button>
+            ) : null}
             {activeFilterCount > 0 ? (
               <button type="button" className="tg tg--reset" data-testid="door-reset" onClick={resetFilters}>
                 Сбросить

@@ -333,13 +333,38 @@ export function DoorCalculatorWizard({
     pickerRow &&
     (w.priceLabels.find(([k]) => k === pickerRow.pk)?.[1] ?? pickerRow.name);
 
+  const scrollWizardToTop = () => {
+    try {
+      window.scrollTo(0, 0);
+    } catch {
+      /* jsdom */
+    }
+    const scrollEl = (el: HTMLElement | null | undefined) => {
+      if (!el) return;
+      try {
+        if (typeof el.scrollTo === 'function') el.scrollTo(0, 0);
+        else el.scrollTop = 0;
+      } catch {
+        el.scrollTop = 0;
+      }
+    };
+    scrollEl(rootRef.current);
+    scrollEl(rootRef.current?.querySelector<HTMLElement>('.wz') ?? null);
+    scrollEl(document.documentElement);
+    scrollEl(document.body);
+  };
+
   useEffect(() => {
     if (!w.accessoryPicker) return;
-    if (!/jsdom/i.test(navigator.userAgent)) {
-      window.scrollTo({ top: 0, behavior: 'auto' });
-    }
-    rootRef.current?.querySelector<HTMLElement>('.wz')?.scrollTo?.(0, 0);
+    scrollWizardToTop();
   }, [w.accessoryPicker?.rowKey, w.accessoryPicker?.seq?.i]);
+
+  useLayoutEffect(() => {
+    if (!w.doorPicker) return;
+    scrollWizardToTop();
+    const raf = requestAnimationFrame(() => scrollWizardToTop());
+    return () => cancelAnimationFrame(raf);
+  }, [w.doorPicker?.openingId, w.doorPicker?.advanceToStep4]);
 
   useEffect(() => {
     if (!w.accessoryPickFocusPk) return;

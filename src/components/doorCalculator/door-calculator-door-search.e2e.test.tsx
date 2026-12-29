@@ -204,7 +204,7 @@ describe("door calculator step 3 search and filters", () => {
     await user.type(panel.querySelector('input[placeholder="∞"]') as HTMLInputElement, "11300");
     await waitFor(() => expect(screen.getByTestId("pc-pick-i3")).toBeTruthy());
     expect(screen.queryByRole("button", { name: /Графит/i })).toBeNull();
-    expect(screen.getAllByTestId("door-chip").length).toBe(2);
+    expect(screen.getAllByTestId("door-chip").length).toBe(4);
 
     await user.click(screen.getAllByTestId("door-reset")[0]);
     await waitFor(() => expect(screen.queryAllByTestId("door-chip").length).toBe(0));
