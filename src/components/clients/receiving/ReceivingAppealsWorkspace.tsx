@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { resolvedReceivingAppealsFreshCount } from "@/lib/clients-parity/receiving-appeals-fresh";
 import {
   createReceivingAppeal,
   receivingRowCanManageLeads,
@@ -129,12 +130,15 @@ type Props = {
   /** `/clients?direction=receiving&appealId=` — reopen detail after scanner return. */
   initialAppealId?: string | null;
   directionProbe?: "incoming";
+  /** Desk tab badge: server freshCount from the first list page. */
+  onAppealsFreshCountChange?: (count: number) => void;
 };
 
 export function ReceivingAppealsWorkspace({
   previewData,
   initialAppealId,
   directionProbe,
+  onAppealsFreshCountChange,
 }: Props = {}) {
   const accessMode = useOwnerClientsMode() ?? "specialist";
   const businessPartnerType = useOwnerClientsBusinessPartnerType();
@@ -242,6 +246,7 @@ export function ReceivingAppealsWorkspace({
           // KPI / filter counts describe the full filtered set on the first page only.
           kpis: res.data.kpis ?? prev.kpis,
           remCardMatchCount: res.data.remCardMatchCount ?? prev.remCardMatchCount,
+          freshCount: res.data.freshCount ?? prev.freshCount,
           appeals: mergeReceivingAppealPages(prev.appeals, res.data.appeals),
           ...(mergedProf != null ? { profAppeals: mergedProf } : {}),
         };
@@ -250,6 +255,12 @@ export function ReceivingAppealsWorkspace({
     },
     [applyFatalListFailure],
   );
+
+  useEffect(() => {
+    if (!data || !onAppealsFreshCountChange) return;
+    const count = resolvedReceivingAppealsFreshCount(data);
+    if (count != null) onAppealsFreshCountChange(count);
+  }, [data, onAppealsFreshCountChange]);
 
   const reload = useCallback(async (opts?: { preserveMountedList?: boolean }) => {
     return applyListPage(listFilters, null, false, data?.settings, opts?.preserveMountedList === true);

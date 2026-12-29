@@ -534,6 +534,11 @@ export function ReceivingAppealsProfTable({
                       >
                         {row.appealTitle?.trim() || row.clientName}
                       </button>
+                      {row.fresh ? (
+                        <span className={styles.profFreshPill} data-testid="ca-prof-fresh-pill">
+                          Новое
+                        </span>
+                      ) : null}
                       {quickEditable ? <QuickEditPencil label="Изменить название обращения" onClick={(opener) => onOpenAppeal?.(row.id, "appealTitle", opener)} /> : null}
                     </div>
                     <div className="prof-name-sub muted">

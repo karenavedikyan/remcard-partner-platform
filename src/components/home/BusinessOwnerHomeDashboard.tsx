@@ -92,6 +92,7 @@ const EMPTY_TILE_METRICS: LeadHomeTileMetrics = {
   catalogPositions: null,
   appeals: null,
   appealsListComplete: false,
+  appealsFreshCount: null,
   materialRequestsNewCount: null,
 };
 
@@ -422,6 +423,8 @@ export function BusinessOwnerHomeDashboard({
           const appeals = await fetchReceivingAppealsWorkspace({ bucket: "active" });
           if (!cancelled && generation === tileMetricsGenerationRef.current && appeals.ok) {
             next.appealsListComplete = !receivingListHasMore(appeals.data);
+            next.appealsFreshCount =
+              typeof appeals.data.freshCount === "number" ? appeals.data.freshCount : null;
             if (next.appealsListComplete) {
               next.appeals = appeals.data.appeals ?? [];
             }
