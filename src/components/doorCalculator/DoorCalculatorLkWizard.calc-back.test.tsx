@@ -3,6 +3,7 @@
  * В-3: возврат из расчёта к спискам заказов, просчётов и закупок.
  */
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { queryDoorCalcStep4Ready, waitForDoorCalcStep4 } from './door-calculator-test-helpers';
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { newOpening } from "@/lib/doorCalculator/calc";
@@ -172,7 +173,7 @@ async function renderQuoteWithFrom(from: DoorCalcQuoteFromList, extra = "") {
   mockSearch = qs;
   const view = render(<DoorCalculatorLkWizard />);
   await waitFor(() => expect(screen.getByTestId("ch-back")).toHaveTextContent(DOOR_CALC_QUOTE_FROM_LABEL[from]));
-  await waitFor(() => expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeInTheDocument());
+  await waitForDoorCalcStep4();
   return view;
 }
 
@@ -230,7 +231,7 @@ describe("DoorCalculatorLkWizard calc back (В-3)", () => {
 
     mockSearch = `quote=${QUOTE_ID}`;
     render(<DoorCalculatorLkWizard />);
-    await waitFor(() => expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeInTheDocument());
+    await waitForDoorCalcStep4();
     expect(screen.queryByTestId("ch-back")).toBeNull();
 
     cleanup();

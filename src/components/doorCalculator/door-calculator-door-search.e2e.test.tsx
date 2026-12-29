@@ -3,6 +3,7 @@
  * Playwright: Д-10 — поиск и фильтры на шаге «Модель» @ 390 / 1386, light/dark.
  */
 import "./door-calculator-vitest-mocks";
+import { queryDoorCalcStep4Ready, waitForDoorCalcStep4 } from './door-calculator-test-helpers';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -212,7 +213,7 @@ describe("door calculator step 3 search and filters", () => {
     await user.click(screen.getByRole("button", { name: /Скандинавия Престиж/i }));
     await user.click(screen.getByRole("button", { name: "Рассчитать" }));
     await waitFor(() =>
-      expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeTruthy(),
+      expect(queryDoorCalcStep4Ready()).toBeTruthy(),
     );
   });
 });

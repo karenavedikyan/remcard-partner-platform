@@ -6,7 +6,9 @@ import {
   fetchDoorQuoteMock,
   probeDoorQuotesMock,
 } from "./door-calculator-vitest-mocks";
+import { queryDoorCalcStep4Ready, waitForDoorCalcStep4 } from './door-calculator-test-helpers';
 import "./door-calculator-vitest-mocks";
+import { queryDoorCalcStep4Ready, waitForDoorCalcStep4 } from './door-calculator-test-helpers';
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -290,7 +292,7 @@ describe("door calculator buy seed from seller", () => {
         doorRatesLoad={{ status: "ready", canEdit: true }}
       />,
     );
-    await waitFor(() => expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeTruthy());
+    await waitForDoorCalcStep4();
     const user = userEvent.setup();
     await user.click(screen.getByTestId("door-result-view-buy"));
     await user.click(screen.getByTestId("door-purchase-seller-open"));
@@ -330,7 +332,7 @@ describe("door calculator buy seed from seller", () => {
         doorRatesLoad={{ status: "ready", canEdit: true }}
       />,
     );
-    await waitFor(() => expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeTruthy());
+    await waitForDoorCalcStep4();
     const user = userEvent.setup();
     await user.click(screen.getByTestId("door-result-view-buy"));
     await user.click(screen.getByTestId("door-purchase-seller-open"));
@@ -363,7 +365,7 @@ describe("door calculator buy seed from seller", () => {
         doorRatesLoad={{ status: "ready", canEdit: true }}
       />,
     );
-    await waitFor(() => expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeTruthy());
+    await waitForDoorCalcStep4();
     const user = userEvent.setup();
     await user.click(screen.getByTestId("door-result-view-buy"));
     await user.click(screen.getByTestId("door-purchase-seller-open"));

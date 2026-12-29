@@ -3,6 +3,7 @@
  * У-2: режимы «Что считаем?», замер установки — Playwright @ 390 / 1386, light/dark.
  */
 import "./door-calculator-vitest-mocks";
+import { queryDoorCalcStep4Ready, waitForDoorCalcStep4 } from './door-calculator-test-helpers';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -292,7 +293,7 @@ describe("door calculator U-2 measure modes (Playwright)", () => {
     await user.click(screen.getByRole("button", { name: "Только установка" }));
     await user.click(screen.getByRole("button", { name: /Далее: замер/i }));
     await user.click(screen.getByRole("button", { name: /Далее: расчёт/i }));
-    expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeTruthy();
+    expect(queryDoorCalcStep4Ready()).toBeTruthy();
     expect(screen.queryByText("Спецификация")).toBeNull();
     expect(screen.getByText("Итого")).toBeTruthy();
     expect(screen.getByTestId("door-services-card")).toBeTruthy();

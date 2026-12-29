@@ -3,6 +3,7 @@
  * В-2: первый кадр LK-калькулятора со строкой вкладок и верным счётчиком.
  */
 import { render, screen, waitFor } from "@testing-library/react";
+import { queryDoorCalcStep4Ready, waitForDoorCalcStep4 } from './door-calculator-test-helpers';
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { newOpening } from "@/lib/doorCalculator/calc";
@@ -253,7 +254,7 @@ describe("DoorCalculatorLkWizard calc first frame (В-2)", () => {
     assertStep1Absent();
 
     quoteResolve(quoteDetailPayload());
-    await waitFor(() => expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeInTheDocument());
+    await waitForDoorCalcStep4();
 
     assertStep1Absent();
     expect(screen.getByTestId("ch-tab-quotes")).toBeInTheDocument();
@@ -289,7 +290,7 @@ describe("DoorCalculatorLkWizard calc first frame (В-2)", () => {
     assertStep1Absent();
 
     quoteResolve(quoteDetailPayload());
-    await waitFor(() => expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeInTheDocument());
+    await waitForDoorCalcStep4();
     assertStep1Absent();
   });
 
