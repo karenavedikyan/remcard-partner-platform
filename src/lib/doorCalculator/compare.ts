@@ -93,11 +93,15 @@ export function compareVariants(
       doorsAndInstallGoods,
     );
     const m = resolveModel(priced, catalog);
+    const mDisplay =
+      m && priced.catalogColor
+        ? { ...m, color: priced.catalogColor }
+        : m;
     const ops = applyVariantToOpenings(openings, priced);
     const res = calcDoors(ops, m, shareDobor, doorsAndInstallGoods);
     const t = totals(res.rows, priced.prices, discount);
     const g = COMPARE_ROW_GROUPS.map((c) => groupCell(res, priced.prices, c[1]));
-    return { i, m: m || { name: 'Модель не выбрана', maker: '' }, t, g };
+    return { i, m: mDisplay || { name: 'Модель не выбрана', maker: '' }, t, g };
   });
 }
 

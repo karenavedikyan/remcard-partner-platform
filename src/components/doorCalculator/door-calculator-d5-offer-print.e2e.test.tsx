@@ -3,6 +3,7 @@
  * Playwright: Д-5 — PDF предложения дверей из кабинета @ 390 / 1386, одна страница A4, «Межкомнатная» в одну строку.
  */
 import { execSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -201,7 +202,8 @@ describe("door calculator D-5 offer print (Playwright)", () => {
   beforeAll(async () => {
     artifactDir = resolveArtifactDir();
     removeArtifactDir = !process.env.DOOR_OFFER_D5_SNAP_DIR?.trim();
-    const esbuildBin = path.join(process.cwd(), "node_modules/.bin/esbuild");
+    const require = createRequire(import.meta.url);
+    const esbuildBin = require.resolve("esbuild/bin/esbuild");
     const outFile = path.join(os.tmpdir(), `door-offer-print-bundle-${process.pid}.js`);
     execSync(
       [

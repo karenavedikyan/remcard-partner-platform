@@ -3,6 +3,7 @@
  * Д-16: шаг «Расчёт готов» на 360 px в кабинете.
  */
 import "./door-calculator-vitest-mocks";
+import { queryDoorCalcStep4Ready, waitForDoorCalcStep4 } from './door-calculator-test-helpers';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -137,7 +138,7 @@ async function mountStep4Html(
       doorRatesLoad={withRates ? { status: "ready" } : undefined}
     />,
   );
-  await waitFor(() => expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeTruthy());
+  await waitForDoorCalcStep4();
   const root = document.querySelector('[data-testid="door-calculator-wizard"]');
   if (!root) throw new Error("door-calculator-wizard missing");
   return root.outerHTML;

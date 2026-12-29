@@ -111,6 +111,11 @@ export function useDoorWizard(
   const [step, setStep] = useState(() => saved?.step ?? 1);
   const [cur, setCur] = useState(() => saved?.cur ?? 0);
   const [modelId, setModelId] = useState<string | null>(() => saved?.modelId ?? null);
+  const [catalogColor, setCatalogColor] = useState<string | null>(() => saved?.catalogColor ?? null);
+  const [doorPicker, setDoorPicker] = useState<{
+    openingId: number;
+    advanceToStep4: boolean;
+  } | null>(null);
   const [manual, setManual] = useState(() => saved?.manual ?? { on: false, name: '', maker: '' });
   const [prices, setPrices] = useState<DoorPrices>(() => saved?.prices ?? {});
   const [pricesFor, setPricesFor] = useState<string | null>(() => saved?.pricesFor ?? null);
@@ -185,8 +190,11 @@ export function useDoorWizard(
         blades: null,
       };
     }
-    return catalog.find((x) => x.id === modelId) ?? null;
-  }, [manual, modelId, catalog]);
+    const base = catalog.find((x) => x.id === modelId) ?? null;
+    if (!base) return null;
+    if (catalogColor) return { ...base, color: catalogColor };
+    return base;
+  }, [manual, modelId, catalog, catalogColor]);
 
   const catalogSettled = options?.catalogSettled ?? true;
   const accessoriesSettled = options?.accessoriesSettled ?? true;
@@ -306,6 +314,7 @@ export function useDoorWizard(
       step,
       cur,
       modelId,
+      catalogColor,
       manual,
       prices,
       pricesFor,
@@ -334,6 +343,7 @@ export function useDoorWizard(
     step,
     cur,
     modelId,
+    catalogColor,
     manual,
     prices,
     pricesFor,
@@ -445,8 +455,9 @@ export function useDoorWizard(
       pricesFor,
       accessoryPicks: { ...accessoryPicks },
       bl,
+      catalogColor: catalogColor ?? null,
     };
-  }, [openings, modelId, manual, prices, pricesFor, accessoryPicks]);
+  }, [openings, modelId, manual, prices, pricesFor, accessoryPicks, catalogColor]);
 
   const load = useCallback((v: ModelVariantSnapshot) => {
     const touched = new Set<Exclude<PriceKey, 'blade'>>();
@@ -468,6 +479,7 @@ export function useDoorWizard(
     setOpenings((ops) =>
       ops.map((o) => ({ ...o, blade: v.bl[o.id] || '' }))
     );
+    setCatalogColor(v.catalogColor ?? null);
   }, []);
 
   const saveVariant = useCallback(() => {
@@ -701,13 +713,15 @@ export function useDoorWizard(
     setOpenings((ops) => ops.map((o) => (o.id === id ? { ...o, ...patch } : o)));
   };
 
-  const pickModel = (pick: 'manual' | string) => {
+  const pickModel = (pick: 'manual' | string, color?: string) => {
     if (pick === 'manual') {
       setManual({ on: true, name: '', maker: '' });
       setModelId(null);
+      setCatalogColor(null);
     } else {
       setManual({ on: false, name: '', maker: '' });
       setModelId(pick);
+      setCatalogColor(color?.trim() ? color : null);
     }
     setOpenings((ops) => ops.map((o) => ({ ...o, blade: '' })));
     setPrices({});
@@ -723,6 +737,26 @@ export function useDoorWizard(
     variants
       .filter((v, i) => i !== vi && !v.manual.on && v.modelId)
       .map((v) => v.modelId as string);
+
+  const openDoorPicker = (openingId: number, opts?: { advanceToStep4?: boolean }) => {
+    setDoorPicker({ openingId, advanceToStep4: opts?.advanceToStep4 ?? false });
+  };
+
+  const closeDoorPicker = () => setDoorPicker(null);
+
+  const selectDoorFromPicker = (modelIdPick: string, color: string) => {
+    const advance = doorPicker?.advanceToStep4 ?? false;
+    pickModel(modelIdPick, color);
+    setDoorPicker(null);
+    if (advance) setStep(4);
+  };
+
+  const manualDoorFromPicker = () => {
+    const advance = doorPicker?.advanceToStep4 ?? false;
+    pickModel('manual');
+    setDoorPicker(null);
+    if (advance) setStep(4);
+  };
 
   const formatRub = (n: number) =>
     `${Math.round(n).toLocaleString('ru-RU')} ₽`;
@@ -938,6 +972,8 @@ export function useDoorWizard(
     setVi(0);
     setAdding(false);
     setAccessoryPicker(null);
+    setDoorPicker(null);
+    setCatalogColor(null);
     setSvcAddons(defaultServiceAddons());
     setSvcCustom([]);
     setSvcOverrides({});
@@ -1008,6 +1044,12 @@ export function useDoorWizard(
     setOpeningCount,
     updateOpening,
     pickModel,
+    catalogColor,
+    doorPicker,
+    openDoorPicker,
+    closeDoorPicker,
+    selectDoorFromPicker,
+    manualDoorFromPicker,
     snap,
     load,
     saveVariant,

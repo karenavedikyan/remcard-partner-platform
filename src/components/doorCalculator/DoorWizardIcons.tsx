@@ -202,3 +202,25 @@ export function IcSliders(props: IconProps) {
     </WizardIcon>
   );
 }
+
+export function IcLayoutGrid(props: IconProps) {
+  return (
+    <WizardIcon {...props}>
+      <rect width="7" height="7" x="3" y="3" rx="1" />
+      <rect width="7" height="7" x="14" y="3" rx="1" />
+      <rect width="7" height="7" x="14" y="14" rx="1" />
+      <rect width="7" height="7" x="3" y="14" rx="1" />
+    </WizardIcon>
+  );
+}
+
+export function IcMaximize2(props: IconProps) {
+  return (
+    <WizardIcon {...props}>
+      <path d="M15 3h6v6" />
+      <path d="m21 3-7 7" />
+      <path d="m3 21 7-7" />
+      <path d="M9 21H3v-6" />
+    </WizardIcon>
+  );
+}

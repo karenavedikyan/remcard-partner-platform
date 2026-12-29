@@ -3,6 +3,7 @@
  * З-3: вид «Закупка» на шаге «Расчёт готов».
  */
 import "./door-calculator-vitest-mocks";
+import { queryDoorCalcStep4Ready, waitForDoorCalcStep4 } from './door-calculator-test-helpers';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -21,6 +22,7 @@ import {
   postDoorQuoteMock,
   probeDoorQuotesMock,
 } from "./door-calculator-vitest-mocks";
+import { queryDoorCalcStep4Ready, waitForDoorCalcStep4 } from './door-calculator-test-helpers';
 import { DoorCalculatorWizard } from "./DoorCalculatorWizard";
 
 const VIEWPORTS = [
@@ -117,7 +119,7 @@ async function mountStep4(
       doorRatesLoad={{ status: "ready", canEdit }}
     />,
   );
-  await waitFor(() => expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeTruthy());
+  await waitForDoorCalcStep4();
 }
 
 describe("door calculator Z-3 buy view", () => {

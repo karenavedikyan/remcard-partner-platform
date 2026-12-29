@@ -3,6 +3,7 @@
  * З-4: заявка продавцу из вида «Закупка» (только global fetch).
  */
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { queryDoorCalcStep4Ready, waitForDoorCalcStep4 } from './door-calculator-test-helpers';
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { newOpening } from "@/lib/doorCalculator/calc";
@@ -207,7 +208,7 @@ async function mountBuyView(opts?: { keepPrivacy?: boolean }) {
       initialQuoteId={QUOTE_ID}
     />,
   );
-  await waitFor(() => expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeTruthy());
+  await waitForDoorCalcStep4();
   const user = userEvent.setup();
   await user.click(screen.getByTestId("door-result-view-buy"));
   await waitFor(() => expect(screen.getByTestId("door-purchase-bar-summary")).toBeTruthy());

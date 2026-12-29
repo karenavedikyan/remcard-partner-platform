@@ -42,9 +42,11 @@ describe('DoorCalculatorWizard', () => {
     render(<DoorCalculatorWizard />);
     await user.click(screen.getByRole('button', { name: /Далее: размеры/i }));
     await user.click(screen.getByRole('button', { name: /Далее:/i }));
-    expect(screen.getByRole('heading', { name: /Какая модель/i })).toBeInTheDocument();
-    expect(screen.getByText(/Каталог пока пуст/i)).toBeInTheDocument();
-    const calcBtn = screen.getByRole('button', { name: /Рассчитать/i });
+    await screen.findByTestId('door-picker');
+    expect(screen.getByTestId('door-catalog-empty')).toBeInTheDocument();
+    await user.click(screen.getByTestId('pc-pick-cancel'));
+    expect(screen.getByRole('heading', { name: /Двери по проёмам/i })).toBeInTheDocument();
+    const calcBtn = await screen.findByTestId('door-wizard-bar-next');
     expect(calcBtn).toBeDisabled();
     await user.click(screen.getByText('Вне каталога'));
     expect(calcBtn).not.toBeDisabled();

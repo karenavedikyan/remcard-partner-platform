@@ -3,6 +3,19 @@
  */
 import { vi } from "vitest";
 
+if (typeof window !== "undefined") {
+  window.scrollTo = vi.fn((arg?: number | ScrollToOptions, y?: number) => {
+    const top =
+      typeof arg === "object" && arg != null && "top" in arg
+        ? Number(arg.top) || 0
+        : typeof arg === "number"
+          ? y ?? arg
+          : 0;
+    document.documentElement.scrollTop = top;
+    document.body.scrollTop = top;
+  }) as typeof window.scrollTo;
+}
+
 export const routerPushMock = vi.fn();
 
 export const routerReplaceMock = vi.fn();

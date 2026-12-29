@@ -3,6 +3,7 @@
  * Playwright: приёмка Д-12 / Д-7 — подбор комплектующих @ 390 / 1386, light/dark.
  */
 import "./door-calculator-vitest-mocks";
+import { queryDoorCalcStep4Ready, waitForDoorCalcStep4 } from './door-calculator-test-helpers';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -136,7 +137,7 @@ async function mountStep4Html(opts?: { withDefaults?: boolean }): Promise<string
   );
 
   await waitFor(() => {
-    expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeTruthy();
+    expect(queryDoorCalcStep4Ready()).toBeTruthy();
   });
 
   if (opts?.withDefaults) {
@@ -229,7 +230,7 @@ describe("door calculator D-7 accessories picker (Playwright)", () => {
     expect(document.querySelector("#bar")?.textContent ?? "").not.toMatch(/Предложение PDF/);
     expect(screen.queryByRole("link", { name: /Предложение PDF/i })).toBeNull();
 
-    await user.click(screen.getByLabelText("Назад"));
+    await user.click(screen.getByTestId("wz-back"));
     expect(screen.queryByTestId("acc-picker")).toBeNull();
     expect(screen.getByRole("link", { name: /Предложение PDF/i })).toBeTruthy();
   });
@@ -241,7 +242,7 @@ describe("door calculator D-7 accessories picker (Playwright)", () => {
     expect(screen.getByTestId("acc-picker")).toBeTruthy();
     await user.click(screen.getByTestId("acc-skip-top"));
     expect(screen.getByTestId("acc-picker")).toBeTruthy();
-    await user.click(screen.getByLabelText("Назад"));
+    await user.click(screen.getByTestId("wz-back"));
     expect(screen.queryByTestId("acc-picker")).toBeNull();
 
     const nalRow = document.querySelector('[data-rk="nal"]') as HTMLElement;
@@ -363,7 +364,7 @@ describe("door calculator D-7 accessories picker (Playwright)", () => {
       />,
     );
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeTruthy();
+      expect(queryDoorCalcStep4Ready()).toBeTruthy();
     });
   }
 

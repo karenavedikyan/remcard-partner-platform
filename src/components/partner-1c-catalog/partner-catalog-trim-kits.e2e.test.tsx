@@ -352,7 +352,7 @@ describe("partner catalog 1С upload and trim (П-8)", () => {
       />,
     );
 
-    await waitFor(() => expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("door-calc-step4-head")).toBeTruthy());
 
     const boxRow = document.querySelector('[data-rk="box"]') as HTMLElement;
     expect(within(boxRow).getByText("нет цены")).toBeTruthy();

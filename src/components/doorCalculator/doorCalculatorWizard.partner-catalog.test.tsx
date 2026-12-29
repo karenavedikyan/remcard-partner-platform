@@ -42,8 +42,11 @@ const fetchMock = vi.mocked(fetchPartnerDoorModels);
 async function gotoModelStep(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: /Далее: размеры/i }));
   for (let i = 0; i < 8; i += 1) {
-    if (screen.queryByRole("heading", { name: /Какая модель/i })) return;
-    await user.click(screen.getByRole("button", { name: /Далее:/i }));
+    if (screen.queryByTestId("door-picker")) return;
+    if (screen.queryByRole("heading", { name: /Двери по проёмам/i })) return;
+    const next = screen.queryByRole("button", { name: /Далее:/i });
+    if (!next) return;
+    await user.click(next);
   }
 }
 
@@ -62,7 +65,7 @@ describe("DoorCalculatorWizard — каталог партнёра на шаге
       />,
     );
     await gotoModelStep(user);
-    expect(screen.getByRole("button", { name: /Скандинавия/i })).toBeInTheDocument();
+    expect(screen.getByText("Скандинавия")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Шторм/i })).not.toBeInTheDocument();
     expect(document.querySelector(".mdoor-photo")).toHaveAttribute("src", "https://cdn.example/door.webp");
   });
@@ -71,9 +74,9 @@ describe("DoorCalculatorWizard — каталог партнёра на шаге
     const user = userEvent.setup();
     render(<DoorCalculatorWizard context="lk" catalog={[]} catalogLoad={{ status: "ready" }} />);
     await gotoModelStep(user);
-    expect(screen.getByText(/Каталог пока пуст/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Вне каталога/i })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Скандинавия/i })).not.toBeInTheDocument();
+    expect(screen.getByTestId("door-catalog-empty")).toBeInTheDocument();
+    expect(screen.getByTestId("pc-pick-manual")).toBeInTheDocument();
+    expect(screen.queryByTestId("pc-pick-m-inter")).not.toBeInTheDocument();
   });
 
   it("shows load error with retry and keeps wizard state", async () => {
@@ -95,9 +98,11 @@ describe("DoorCalculatorWizard — каталог партнёра на шаге
     expect(screen.getByTestId("door-catalog-error")).toHaveTextContent("Сбой сети");
     await user.click(screen.getByRole("button", { name: "Повторить" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("heading", { name: /Какая модель/i })).toBeInTheDocument();
-    await user.click(document.querySelector(".bar__back") as HTMLButtonElement);
-    expect(document.querySelectorAll(".dot").length).toBe(2);
+    expect(screen.getByTestId("door-catalog-error")).toBeInTheDocument();
+    await user.click(screen.getByTestId("wz-back"));
+    await waitFor(() => expect(screen.queryByTestId("door-picker")).toBeNull());
+    await user.click(screen.getByTestId("wz-back"));
+    await waitFor(() => expect(document.querySelectorAll(".dot").length).toBe(2));
   });
 
   it("DoorCalculatorLkWizard loads models from API", async () => {
@@ -106,6 +111,6 @@ describe("DoorCalculatorWizard — каталог партнёра на шаге
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     const user = userEvent.setup();
     await gotoModelStep(user);
-    expect(screen.getByRole("button", { name: /Скандинавия/i })).toBeInTheDocument();
+    expect(screen.getByText("Скандинавия")).toBeInTheDocument();
   });
 });

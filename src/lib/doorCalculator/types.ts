@@ -130,6 +130,7 @@ export type ModelVariantSnapshot = {
   pricesFor: string | null;
   accessoryPicks: DoorAccessoryPicks;
   bl: Record<number, string>;
+  catalogColor?: string | null;
 };
 
 export type OfferGoodsBlock = {
