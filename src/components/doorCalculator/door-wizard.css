@@ -7,8 +7,8 @@
 .door-wizard{font-family:var(--font);color:var(--ink);line-height:1.5;font-size:1rem;-webkit-font-smoothing:antialiased}
 .door-wizard.ctx-lk.embedded-in-cabinet{background:var(--bg);width:100%;max-width:100%;min-width:0;overflow-x:hidden}
 .door-wizard a{color:inherit;text-decoration:none}
-.door-wizard button,.door-wizard input,.door-wizard select{font:inherit;color:inherit}
-.door-wizard button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-color:transparent}
+:where(.door-wizard) button,.door-wizard input,.door-wizard select{font:inherit;color:inherit}
+:where(.door-wizard) button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-color:transparent}
 .door-wizard h1,.door-wizard h2,.door-wizard p,.door-wizard ul,.door-wizard dl,.door-wizard dd{margin:0}
 .door-wizard input,.door-wizard select{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:.65rem .9rem;width:100%;outline:none;min-height:46px;font-weight:600;font-size:1rem}
 .door-wizard input:focus,.door-wizard select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(193,43,47,.14)}
