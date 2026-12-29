@@ -136,7 +136,7 @@ function ctxHtml(s) {
   const c = s.ctx; if (!c) return "";
   const text = c.kind === "copy" ? `Копия расчёта от ${esc(c.from)}. Меняйте её — расчёт коллеги не изменится.${c.prices ? "" : " Цены для клиента не переданы — стоят ваши."}`
     : c.kind === "route" || c.kind === "stage" ? `Расчёт для проекта${c.name ? ` «${esc(c.name)}»` : ""}. Итог вернётся в проект.`
-    : c.kind === "order" ? `Расчёт для заказа${c.client ? ` · ${esc(c.client)}` : ""}. Итог вернётся в заказ.` : `Новый просчёт${c.client ? ` · ${esc(c.client)}` : ""}. Итог попадёт в «Просчёты».`;
+    : c.kind === "order" ? `Расчёт для заказа${c.no ? ` № ${c.no}` : ""}${c.client ? ` · ${esc(c.client)}` : ""}. Итог вернётся в заказ.` : `Новый просчёт${c.client ? ` · ${esc(c.client)}` : ""}. Итог попадёт в «Просчёты».`;
   return `<div class="ch-ctx" data-testid="ch-ctx">${ic(c.kind === "copy" ? "copy" : "corner-down-left")}<span>${text}</span><button type="button" class="ch-link" data-ch-action="ctx-off">${c.kind === "copy" ? "Закрыть" : "Отменить"}</button></div>`;
 }
 function stripHtml(s) {
@@ -182,7 +182,7 @@ function barHtml(s) {
     return `<div class="ch-bar-sum"><small>Монтажникам итого</small><strong data-testid="ch-total-crew">${rub(m.crew)}</strong><span data-testid="ch-task-state">работ: ${n}${to ? ` · задание: ${esc(to)}` : ""}</span></div>
     <div class="ch-bar-acts"><button type="button" class="btn primary" data-ch-action="crew" data-testid="ch-crew" ${n ? "" : "disabled"}>${ic("hard-hat")}<span>Задание монтажникам</span></button></div>`; }
   const off = "", t = cfg.target(), c = s.ctx, back = c && c.kind !== "copy";
-  const third = t ? `<button type="button" class="btn ${back ? "primary" : ""}" data-ch-action="place" data-testid="ch-place" ${off}>${ic(t === "order" || c?.kind === "order" || c?.kind === "quote" ? "clipboard-check" : "folder-plus")}<span>${back ? (c.kind === "order" ? "Вернуть в заказ" : c.kind === "quote" ? "В просчёты" : "Вернуть в проект") : t === "order" ? "В заказ" : "В проект"}</span></button>` : "";
+  const third = t || (back && c.jid) ? `<button type="button" class="btn ${back ? "primary" : ""}" data-ch-action="place" data-testid="ch-place" ${off}>${ic(t === "order" || c?.kind === "order" || c?.kind === "quote" ? "clipboard-check" : "folder-plus")}<span>${back ? (c.jid ? `В заказ № ${c.no}` : c.kind === "order" ? "Вернуть в заказ" : c.kind === "quote" ? "В просчёты" : "Вернуть в проект") : t === "order" ? "В заказ" : "В проект"}</span></button>` : "";
   /* «В просчёты» — в общем кабинете магазина и компании: расчёт сохраняется для клиента, который ещё думает, и позже становится заказом. */
   const quote = cfg.quotes?.() && !back ? `<button type="button" class="btn" data-ch-action="quote" data-testid="ch-quote">${ic("clipboard-list")}<span>В просчёты</span></button>` : "";
   return `<div class="ch-bar-sum"><small>Итого для клиента</small><strong data-testid="ch-total">${rub(sum.total)}</strong><span>${[sum.mat ? `материалы ${num(sum.mat)}` : "", sum.work ? `работы ${num(sum.work)}` : "", sum.days || ""].filter(Boolean).join(" · ")}</span></div>
@@ -193,7 +193,7 @@ const hubJournal = (s) => (cfg.empty?.() ? s.journal.filter((j) => !SEED_JOURNAL
 function journalHtml(s, list = hubJournal(s)) {
   const kinds = [["all", "Все"], ["draft", "Черновики"], cfg.quotes?.() ? ["quote", "Просчёты"] : null, ["client", "Клиенту"], ["peer", "Коллеге"], ["project", "В работе"], ["incoming", "От коллег"]].filter(Boolean);
   const match = (j) => s.filter === "all" || j.status === s.filter || (s.filter === "project" && O_ALL.includes(j.status)) || (s.filter === "quote" && j.status === "lost");
-  const rows = list.filter((j) => match(j) && lifeOf(j) !== "trash");
+  const rows = list.filter((j) => j.calcId && match(j) && lifeOf(j) !== "trash");
   return `<div class="ch-filters">${kinds.map(([id, label]) => `<button type="button" class="ch-chip ${s.filter === id ? "is-on" : ""}" data-ch-action="filter:${id}" aria-pressed="${s.filter === id}">${label}</button>`).join("")}</div>
     ${rows.length ? `<section class="panel ch-list" data-testid="ch-journal">${rows.map((j) => { const [label, tone] = STATUS[j.status]; return `<button type="button" class="ch-row" data-ch-action="jopen:${j.id}" data-testid="ch-j-${j.id}"><span class="ch-row-main"><strong>${esc(j.title)}</strong><small>${[j.meta, j.who, j.date].filter(Boolean).map(esc).join(" · ")}</small></span><span class="ch-row-side"><b>${rub(j.total)}</b><span class="pill ${tone}">${label}</span></span></button>`; }).join("")}</section>` : `<section class="panel ch-empty"><p class="muted">Здесь появятся расчёты: черновики и всё, что вы отправили клиенту, коллеге или в работу.</p></section>`}`;
 }
@@ -355,6 +355,7 @@ function setCur(id, keepView) {
 
 /* ---------- журнал ---------- */
 const sig = (sum) => `${Math.round(sum.total)}:${(sum.lines || []).length}:${(sum.works || []).length}`;
+const buyLines = (s, id, sum) => (sum.lines || []).map((l) => { const c = s.costs[id]?.buy?.[l.k]; return { k: String(l.k), n: l.n, qty: l.qty, unit: l.unit || "шт", sel: "", est: c != null ? c : l.cost != null ? Math.round(l.cost) : Math.round((l.price || 0) * 0.65) }; });
 function draft(s, id) {
   const sum = s.sums[id]; if (!sum) return;
   let j = s.journal.find((x) => x.id === s.drafts[id]);
@@ -363,7 +364,7 @@ function draft(s, id) {
   Object.assign(j, { title: sum.title || full(s, id), meta: sum.meta || "", total: sum.total, date: "сейчас", age: 0, state: s.states[id], sig: sig(sum) });
   if (j.by == null) j.by = mineBy();
   /* Позиции закупки запоминаются вместе с расчётом: по ним собирается сборная заявка продавцу. */
-  j.lines = (sum.lines || []).map((l) => { const c = s.costs[id]?.buy?.[l.k]; return { k: String(l.k), n: l.n, qty: l.qty, unit: l.unit || "шт", sel: "", est: c != null ? c : l.cost != null ? Math.round(l.cost) : Math.round((l.price || 0) * 0.65) }; });
+  j.lines = buyLines(s, id, sum);
 }
 function mark(s, status, who, doc) {
   const id = s.cur, sum = s.sums[id]; draft(s, id);
@@ -590,6 +591,7 @@ const copyText = (t) => { try { navigator.clipboard?.writeText(t)?.catch?.(() =>
 function place(s) {
   const sum = sumOf(s), c = s.ctx; if (!sum) return;
   const back = c && c.kind !== "copy" ? c : null, t = cfg.target();
+  if (back?.jid) return orderAttach(s, back);
   if (!back && t === "project") return cfg.openDialog("В проект", projectDialog(s)), paint(), stageReady();
   const how = back || { kind: "quote" };
   mark(s, how.kind === "route" || how.kind === "stage" ? "project" : "order", how.name || how.client || sum.client || "", "");
@@ -603,7 +605,7 @@ function place(s) {
 const SEED_JOURNAL = new Set(["j1", "j2", "j3", "jq2", "jo2", "jo1", "jd1", "jo3", "jo4", "jq1", "jq0", "jqx"]);
 const stateOf = (key) => { const was = cfg; cfg = { ...(cfg || {}), key: () => key }; const s = S(); cfg = was; return s; };
 const journalOf = (key, empty) => stateOf(key).journal.filter((j) => !(empty && SEED_JOURNAL.has(j.id)));
-export const calcJournalCount = (key, empty) => journalOf(key, empty).length;
+export const calcJournalCount = (key, empty) => journalOf(key, empty).filter((j) => j.calcId).length;
 /* Кнопка «Калькулятор» в других разделах (lead-desk.js): та же лента «Мои», что в разделе — закреплённые, недавние и расчёты по профилю партнёра. */
 export function calcHubPicks(key, defaults = []) {
   const was = cfg; cfg = { ...(cfg || {}), key: () => key, defaults: () => defaults };
@@ -693,7 +695,7 @@ function deskRowsOf(s, tab) {
     list = list.filter(f[2]);
   }
   const q = String(s.dQ[tab] || "").trim().toLowerCase();
-  if (q) list = list.filter((x) => (tab === "buys" ? [sellerName(x), x.title, buyWho(s, x)] : tab === "tasks" ? [x.crew, x.title, taskWho(s, x)] : [x.who, x.title, x.meta, x.no ? `№ ${x.no}` : ""]).join(" ").toLowerCase().includes(q));
+  if (q) list = list.filter((x) => (tab === "buys" ? [sellerName(x), x.title, buyWho(s, x)] : tab === "tasks" ? [x.crew, x.title, taskWho(s, x)] : [x.who, x.phone, x.what, x.title, x.meta, x.no ? `№ ${x.no}` : ""]).join(" ").toLowerCase().includes(q));
   const by = s.dBy[tab]; if (by && by !== "*") list = list.filter((x) => (x.by || "me") === by);
   list = list.filter((x) => inPer(x, s.dPer[tab] || "all"));
   const d = s.dDoc[tab]; if (d && (tab === "quotes" || tab === "orders")) list = list.filter((j) => { const has = docsOf(s, j)[d.replace("!", "")]; return d[0] === "!" ? !has : has; });
@@ -702,7 +704,7 @@ function deskRowsOf(s, tab) {
 function deskRow(s, tab, bucket, x, o) {
   const on = (s.dSel[tab] || []).includes(x.id), left = bucket === "trash" ? `в корзине ещё ${Math.max(1, TRASH_DAYS - (x.del || 0))} ${plural3(Math.max(1, TRASH_DAYS - (x.del || 0)), "день", "дня", "дней")}` : "";
   return `<div class="ch-deal cd-row${on ? " is-sel" : ""}" data-testid="${o.tid}" ${o.attr || ""}><label class="cd-check"><input type="checkbox" data-cd-sel="${esc(x.id)}" ${on ? "checked" : ""} aria-label="Выбрать: ${esc(o.title)}"></label>
-    <button type="button" class="ch-row ch-deal-main" data-ch-action="${bucket === "trash" ? "noop" : o.act}" data-testid="${o.openTid}"><span class="ch-row-main"><strong>${esc(o.title)}</strong><small>${[...o.sub, x.by || "", left].filter(Boolean).map(esc).join(" · ")}${o.marks || ""}</small></span><span class="ch-row-side"><b>${rub(o.sum)}</b><span class="pill ${o.pill[1]}">${o.pill[0]}</span></span></button>
+    <button type="button" class="ch-row ch-deal-main" data-ch-action="${bucket === "trash" ? "noop" : o.act}" data-testid="${o.openTid}"><span class="ch-row-main"><strong>${esc(o.title)}</strong><small>${[...o.sub, x.by || "", left].filter(Boolean).map(esc).join(" · ")}${o.marks || ""}</small></span><span class="ch-row-side"><b>${o.sumText || rub(o.sum)}</b><span class="pill ${o.pill[1]}">${o.pill[0]}</span></span></button>
     ${bucket === "active" && o.acts ? `<div class="ch-deal-acts">${o.acts}</div>` : ""}</div>`;
 }
 function rowOf(s, tab, bucket, x) {
@@ -715,7 +717,7 @@ function rowOf(s, tab, bucket, x) {
     return deskRow(s, tab, bucket, t, { tid: `ch-task-${t.id}`, attr: `data-task-status="${t.status}"`, act: `t-card:${t.id}`, openTid: `ch-task-open-${t.id}`, title: t.crew || "Исполнитель не назначен", sub: [t.title, taskWho(s, t), `работ: ${(t.works || []).length}`, t.date], sum: t.total, pill: T_ST[t.status], acts }); }
   const j = x, manage = canManage(tab), [label, tone] = Q_ST[j.status] || STATUS[j.status];
   const acts = tab === "quotes" ? (j.status === "lost" ? dealBtn("q-back", j.id, "Вернуть") : `${manage ? dealBtn("q-order", j.id, "В заказ", "primary") : ""}${dealBtn("q-lost", j.id, "Отказ")}`) : !manage ? "" : j.status === "order" ? dealBtn("o-done", j.id, "Выполнен") : dealBtn("o-back", j.id, "Вернуть в работу");
-  return deskRow(s, tab, bucket, j, { tid: `ch-deal-${j.id}`, attr: `data-deal-status="${j.status}"`, act: `jopen:${j.id}`, openTid: `ch-deal-open-${j.id}`, title: `${j.no ? `№ ${j.no} · ` : ""}${j.who || "Клиент не указан"}`, sub: [j.title, j.meta, j.date], marks: docMarks(s, j), sum: j.total, pill: [label, tone], acts });
+  return deskRow(s, tab, bucket, j, { tid: `ch-deal-${j.id}`, attr: `data-deal-status="${j.status}"`, act: `jopen:${j.id}`, openTid: `ch-deal-open-${j.id}`, title: `${j.no ? `№ ${j.no} · ` : ""}${j.who || j.phone || "Клиент не указан"}`, sub: [j.what && j.what !== j.title ? j.what : "", j.title, j.meta, j.date], marks: docMarks(s, j), sum: j.total, sumText: noCalc(j) && !j.total ? "без суммы" : "", pill: [label, tone], acts });
 }
 /* Действия с выбранными строками. Набор зависит от вкладки и от того, где строки: в работе, в архиве или в корзине. */
 const BULK_STATE = { quotes: [["order", "В заказ"], ["lost", "Отказ"], ["back", "Вернуть в работу"]], orders: [["done", "Выполнен"], ["order", "Вернуть в работу"]], buys: [["paid", "Оплачена"], ["received", "Получена"], ["off", "Отменить"], ["back", "Вернуть в работу"]], tasks: [["work", "В работе"], ["done", "Выполнено"]] };
@@ -744,11 +746,12 @@ function deskBody(s, tab) {
 }
 function deskList(s, tab) {
   const all = deskAll(s, tab), bucket = s.dBucket[tab] || "active", act = live(all), embedTid = `calc-${tab}-embed`;
-  const newBtn = tab === "quotes" ? cfg.newCalcBtn?.() || "" : tab === "buys" ? `<button type="button" class="btn primary cd-new-btn" data-ch-action="b-new" data-testid="cd-b-new">${ic("plus")}<span>Новая заявка</span></button>` : tab === "tasks" ? `<button type="button" class="btn primary cd-new-btn" data-ch-action="t-new" data-testid="cd-t-new">${ic("plus")}<span>Новое задание</span></button>` : "";
+  const newBtn = tab === "quotes" ? cfg.newCalcBtn?.() || "" : tab === "buys" ? `<button type="button" class="btn primary cd-new-btn" data-ch-action="b-new" data-testid="cd-b-new">${ic("plus")}<span>Новая заявка</span></button>` : tab === "tasks" ? `<button type="button" class="btn primary cd-new-btn" data-ch-action="t-new" data-testid="cd-t-new">${ic("plus")}<span>Новое задание</span></button>`
+    : tab === "orders" && canManage("orders") ? `<button type="button" class="btn primary cd-new-btn" data-ch-action="o-new" data-testid="cd-o-new">${ic("plus")}<span>Новый заказ</span></button>` : "";
   const drafts = tab === "quotes" ? jAll(s).filter((j) => j.status === "draft").length : 0;
   const draftsRow = drafts ? `<button type="button" class="ch-drafts" data-ch-action="q-drafts" data-testid="ch-q-drafts">${ic("file-pen-line")}<span>Незаконченные расчёты: ${drafts}</span>${ic("chevron-right")}</button>` : "";
   if (!all.length) { const text = { quotes: "Здесь будут расчёты для клиентов, которые ещё думают. Посчитайте в калькуляторе и нажмите «В просчёты». Когда клиент согласится, просчёт станет заказом одной кнопкой.",
-      orders: "Заказ появляется из просчёта: когда клиент согласился, нажмите «В заказ» во вкладке «Просчёты».", buys: "Здесь будут заявки продавцам. Соберите заявку из заказов, создайте с нуля или в расчёте откройте вид «Закупка».",
+      orders: "Заказ появляется из просчёта: когда клиент согласился, нажмите «В заказ» во вкладке «Просчёты». Заказ без просчёта создаёт кнопка «Новый заказ».", buys: "Здесь будут заявки продавцам. Соберите заявку из заказов, создайте с нуля или в расчёте откройте вид «Закупка».",
       tasks: "Здесь будут задания монтажникам. В расчёте откройте вид «Монтажникам» и нажмите «Задание монтажникам» или создайте задание с нуля." }[tab];
     return `<div class="ch ch--embed cd" data-ch-embed data-testid="${embedTid}">${draftsRow}<section class="panel ch-empty" data-testid="${{ quotes: "ch-q-empty", orders: "ch-o-empty", buys: "ch-b-empty", tasks: "ch-t-empty" }[tab]}"><p class="muted">${text}</p>${newBtn}</section></div>`; }
   let base = act;
@@ -778,19 +781,21 @@ function statsHtml(s) {
   const deals = kept(jAll(s)).filter((j) => [...Q_ALL, ...O_ALL].includes(j.status) && inP(j)), orders = deals.filter((j) => O_ALL.includes(j.status)), lost = deals.filter((j) => j.status === "lost"), open = deals.filter((j) => Q_OPEN.includes(j.status));
   const appeals = (cfg.appeals?.() || []).filter(inP), fromAppeals = deals.filter((j) => j.src && j.src !== "none").length;
   const buys = kept(bAll(s)).filter((b) => b.status !== "off" && inP(b)), tasks = kept(tAll(s)).filter(inP), kp = deals.filter((j) => docsOf(s, j).kp).length;
+  /* Заказ без просчёта («Новый заказ») считается в заказах, но не в просчётах и не в доле «просчёт → заказ». */
+  const viaQ = (list) => list.filter((j) => !j.direct), dealsQ = viaQ(deals), ordersQ = viaQ(orders), direct = orders.length - ordersQ.length;
   const card = (tid, label, value, lines, extra = "") => `<article class="cd-st" data-testid="${tid}"><small>${label}</small><strong>${value}</strong>${lines.filter(Boolean).map((l) => `<span>${l}</span>`).join("")}${extra}</article>`;
   const arrow = (text) => `<div class="cd-st-go" aria-hidden="true">${ic("arrow-right")}<small>${text}</small></div>`;
   const funnel = `<section class="cd-funnel" data-testid="cd-funnel">${card("cd-st-appeals", "Обращения", num(appeals.length), [`новых: ${appeals.filter((a) => a.fresh).length}`])}${arrow(appeals.length ? pct(fromAppeals, appeals.length) : "—")}
-    ${card("cd-st-quotes", "Просчёты", num(deals.length), [rub(sum(deals)), `клиент думает: ${open.length} · отказ: ${lost.length}`])}${arrow(pct(orders.length, deals.length))}
-    ${card("cd-st-orders", "Заказы", num(orders.length), [rub(sum(orders)), `в работе: ${orders.filter((j) => j.status === "order").length} · выполнено: ${orders.filter((j) => j.status === "done").length}`])}</section>`;
-  const docs = `<section class="cd-docsrow" data-testid="cd-st-docs">${card("cd-st-kp", "КП клиентам", num(kp), [`из просчётов: ${pct(kp, deals.length)}`])}${card("cd-st-buys", "Заявки продавцам", num(buys.length), [rub(sum(buys)), `ждут ответа или оплаты: ${buys.filter((b) => ["sent", "invoiced"].includes(b.status)).length}`])}${card("cd-st-tasks", "Задания монтажникам", num(tasks.length), [rub(sum(tasks)), `не назначено: ${tasks.filter((t) => t.status === "new").length} · в работе: ${tasks.filter((t) => t.status === "work").length}`])}</section>`;
+    ${card("cd-st-quotes", "Просчёты", num(dealsQ.length), [rub(sum(dealsQ)), `клиент думает: ${open.length} · отказ: ${lost.length}`])}${arrow(pct(ordersQ.length, dealsQ.length))}
+    ${card("cd-st-orders", "Заказы", num(orders.length), [rub(sum(orders)), `в работе: ${orders.filter((j) => j.status === "order").length} · выполнено: ${orders.filter((j) => j.status === "done").length}`, direct ? `без просчёта: ${direct}` : ""])}</section>`;
+  const docs = `<section class="cd-docsrow" data-testid="cd-st-docs">${card("cd-st-kp", "КП клиентам", num(kp), [`из просчётов: ${pct(viaQ(deals.filter((j) => docsOf(s, j).kp)).length, dealsQ.length)}`])}${card("cd-st-buys", "Заявки продавцам", num(buys.length), [rub(sum(buys)), `ждут ответа или оплаты: ${buys.filter((b) => ["sent", "invoiced"].includes(b.status)).length}`])}${card("cd-st-tasks", "Задания монтажникам", num(tasks.length), [rub(sum(tasks)), `не назначено: ${tasks.filter((t) => t.status === "new").length} · в работе: ${tasks.filter((t) => t.status === "work").length}`])}</section>`;
   const table = (tid, title, head, rows) => !rows.length ? "" : `<section class="panel cd-tblbox" data-testid="${tid}"><h3>${title}</h3><div class="cd-tblwrap"><table class="cd-tbl"><thead><tr>${head.map((h, k) => `<th${k ? ' class="is-num"' : ""}>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, k) => `<td${k ? ' class="is-num"' : ""}>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div></section>`;
   const srcRows = Object.keys(SRC).map((id) => { const d = deals.filter((j) => (j.src || "none") === id), o = d.filter((j) => O_ALL.includes(j.status)), a = appeals.filter((x) => x.origin === id).length;
-    return a || d.length ? [SRC[id], id === "none" ? "—" : num(a), num(d.length), num(o.length), rub(sum(o))] : null; }).filter(Boolean);
+    return a || d.length ? [SRC[id], id === "none" ? "—" : num(a), num(viaQ(d).length), num(o.length), rub(sum(o))] : null; }).filter(Boolean);
   const who = ["", ...new Set(deals.map((j) => j.by).filter(Boolean))];
-  const byRows = who.map((n) => { const d = deals.filter((j) => (j.by || "") === n), o = d.filter((j) => O_ALL.includes(j.status)); return d.length ? [esc(n || ownerLabel()), num(d.length), num(o.length), rub(sum(o)), pct(o.length, d.length)] : null; }).filter(Boolean);
+  const byRows = who.map((n) => { const d = deals.filter((j) => (j.by || "") === n), o = d.filter((j) => O_ALL.includes(j.status)); return d.length ? [esc(n || ownerLabel()), num(viaQ(d).length), num(o.length), rub(sum(o)), pct(viaQ(o).length, viaQ(d).length)] : null; }).filter(Boolean);
   return `<div class="ch ch--embed cd cd-stats" data-ch-embed data-testid="calc-stats-embed"><div class="ch-filters" data-testid="cd-st-per">${PERIODS.map(([id, label]) => `<button type="button" class="ch-chip ${per === id ? "is-on" : ""}" data-ch-action="stper:${id}" data-testid="cd-st-per-${id}" aria-pressed="${per === id}">${label}</button>`).join("")}</div>
-    ${funnel}<p class="ch-hint">${ic("info")}<span>Стрелки показывают долю: сколько обращений дошло до просчёта и сколько просчётов стало заказом. Записи из корзины не считаются.</span></p>${docs}
+    ${funnel}<p class="ch-hint">${ic("info")}<span>Стрелки показывают долю: сколько обращений дошло до просчёта и сколько просчётов стало заказом.${direct ? " Заказы без просчёта в долю не входят." : ""} Записи из корзины не считаются.</span></p>${docs}
     ${table("cd-st-src", "По источникам", ["Источник", "Обращения", "Просчёты", "Заказы", "Сумма заказов"], srcRows)}${table("cd-st-by", "По сотрудникам", ["Сотрудник", "Просчёты", "Заказы", "Сумма заказов", "В заказ"], byRows)}</div>`;
 }
 
@@ -863,6 +868,53 @@ function openDoc(payload, title) {
 const buyDoc = (b) => openDoc({ doc: "req", by: "inst", generic: 1, goods: true, title: b.jids?.length > 1 ? "Заявка" : b.title, meta: "", obj: {}, to: b.seller || "", toLogo: sellerLogo(b.seller), rows: (b.lines || []).map((l) => [l.n, Math.round(l.qty * 100) / 100, null, l.unit || "шт"]), svc: null, disc: 0, order: "", link: `remcard.ru/r/${b.id}k7z` }, "Заявка продавцу");
 const taskDoc = (s, t) => { const q = (n) => String(Math.round((Number(n) || 0) * 100) / 100).replace(".", ","), j = t.jid ? s.journal.find((x) => x.id === t.jid) : null;
   return openDoc({ doc: "task", by: "inst", generic: 1, goods: false, title: t.title, meta: j?.meta || "", obj: whoObj(j?.who || t.who || ""), to: t.crew || "", toLogo: crewLogo(t.crew), rows: [], svc: { rows: (t.works || []).map((w) => [w.n, `${q(w.qty)}${w.unit ? " " + w.unit : ""}`, Math.round(w.price), Math.round(w.qty * w.price)]), total: t.total, exec: { pay: t.total }, none: 0 }, rooms: [], crewNote: "", disc: 0, order: "", link: `remcard.ru/r/${t.id}k7m` }, "Задание монтажникам"); };
+
+/* ---------- заказ без просчёта ---------- */
+/* Клиент согласился сразу или работа без калькулятора: заказ создают короткой формой («Новый заказ»). Расчёт к нему добавляют позже из карточки заказа. */
+const noCalc = (j) => !j.calcId;
+const clientNames = (s) => [...new Set(jAll(s).map((j) => j.who).filter((w) => w && !/^[+\d]/.test(w)))];
+function orderNewDialog(s, j) {
+  return `<div class="stack ch-dialog cd-form" data-ch-embed data-testid="cd-order-new">
+    <label class="or-f"><span>Клиент</span><input data-ch-field="who" value="${esc(j?.who || "")}" placeholder="Имя" list="cd-clients" autocomplete="off" data-testid="cd-o-who"></label><datalist id="cd-clients">${clientNames(s).map((n) => `<option value="${esc(n)}"></option>`).join("")}</datalist>
+    <label class="or-f"><span>Телефон</span><input data-ch-field="phone" type="tel" inputmode="tel" value="${esc(j?.phone || "")}" placeholder="+7" data-testid="cd-o-phone"></label>
+    <label class="or-f"><span>Что делаем</span><input data-ch-field="what" value="${esc(j?.what || "")}" placeholder="Например, двери с установкой" data-testid="cd-o-what"></label>
+    <label class="or-f"><span>Сумма, ₽</span><input data-ch-field="total" type="number" inputmode="decimal" min="0" step="100" value="${j?.total || ""}" placeholder="Можно указать позже" data-testid="cd-o-total"></label>
+    ${j ? "" : `<p class="ch-hint">${ic("info")}<span>Расчёт можно добавить позже — в карточке заказа.</span></p>`}
+    <div class="ch-dfoot"><button type="button" class="btn primary" data-ch-action="o-new-ok:${esc(j?.id || "")}" data-testid="cd-o-new-ok">${ic("check")}<span>${j ? "Сохранить" : "Создать заказ"}</span></button></div></div>`;
+}
+/* Карточка заказа без расчёта: что известно о заказе и одно главное действие — добавить расчёт. */
+function orderCard(s, j) {
+  const [label, tone] = Q_ST[j.status], on = lifeOf(j) === "active" && canManage("orders");
+  return `<div class="stack ch-dialog ch-bc" data-ch-embed data-testid="cd-order-card" data-deal-status="${j.status}"><p class="ch-dsum"><span class="pill ${tone}">${label}</span> <strong>${esc(j.what || j.title)}</strong> · ${j.total ? rub(j.total) : "сумма не указана"}</p>
+    <div class="ch-bmeta"><span>Клиент: <b>${esc(j.who || "не указан")}</b></span>${j.phone ? `<span>Телефон: <b>${esc(j.phone)}</b></span>` : ""}<span>${esc(j.date)}</span></div>
+    <p class="ch-hint">${ic("info")}<span>Расчёта в заказе пока нет. ${cfg.buys?.() ? "Из расчёта делают КП, заявку продавцу и задание монтажникам" : "Из расчёта делают КП для клиента"}; сумма заказа станет суммой расчёта.</span></p>
+    ${on ? `<div class="ch-dfoot"><button type="button" class="ch-link" data-ch-action="o-edit:${esc(j.id)}" data-testid="cd-o-edit">Изменить</button>${j.status === "order" ? dealBtn("o-done", j.id, `${ic("check")}<span>Выполнен</span>`) : dealBtn("o-back", j.id, "Вернуть в работу")}<button type="button" class="btn primary" data-ch-action="o-card-calc:${esc(j.id)}" data-testid="cd-o-calc">${ic("calculator")}<span>Добавить расчёт</span></button></div>` : ""}</div>`;
+}
+/* Какой калькулятор открыть для заказа: те же расчёты, что в ленте раздела, и «Все калькуляторы». */
+function orderCalcDialog(s, j) {
+  const o = (id, icon, title) => `<button type="button" class="cd-opt" data-ch-action="o-calc:${esc(j.id)}~${esc(id)}" data-testid="cd-o-calc-${esc(id)}">${ic(icon)}<span><strong>${esc(title)}</strong></span>${ic("chevron-right")}</button>`;
+  return `<div class="stack ch-dialog cd-new" data-ch-embed data-testid="cd-order-calc">${mine(s).map((id) => o(id, "calculator", full(s, id))).join("")}${o("index", "layout-grid", "Все калькуляторы")}</div>`;
+}
+function orderCalc(s, j, calc) {
+  cfg.closeDialog?.();
+  if (calc !== "index") { delete s.states[calc]; delete s.sums[calc]; delete s.drafts[calc]; }
+  s.ctx = { kind: "order", jid: j.id, no: j.no, client: j.who || j.phone || "", src: j.src || "" };
+  s.from = "orders"; s.cur = calc; s.tab = "calc"; s.view = "client";
+  if (calc !== "index" && !s.recent.includes(calc)) s.recent.push(calc);
+  return openCalc();
+}
+/* «В заказ № N» в расчёте: расчёт становится расчётом этого заказа. Всё, что успели сделать из расчёта (КП, заявка, задание), остаётся при заказе. */
+function orderAttach(s, c) {
+  const id = s.cur, sum = s.sums[id], j = s.journal.find((x) => x.id === c.jid); if (!sum || !j) return null;
+  const d = s.journal.find((x) => x.id === s.drafts[id]);
+  if (d && d !== j && !O_ALL.includes(d.status)) { j.doc = d.doc || j.doc || "";
+    s.buys.forEach((b) => { if (b.jid === d.id) b.jid = j.id; }); s.tasksList.forEach((t) => { if (t.jid === d.id) t.jid = j.id; });
+    s.journal.splice(s.journal.indexOf(d), 1); }
+  s.drafts[id] = j.id;
+  Object.assign(j, { calcId: id, title: sum.title || full(s, id), meta: sum.meta || "", total: sum.total, state: s.states[id], sig: sig(sum), lines: buyLines(s, id, sum) });
+  s.ctx = null;
+  return goTab("orders", `Расчёт добавлен в заказ № ${j.no}. Сумма заказа — по расчёту`);
+}
 
 /* ---------- задания монтажникам ---------- */
 /* Задание из расчёта: работы и оплата из вида «Монтажникам». Одно задание на расчёт, повторное открытие его обновляет. */
@@ -970,6 +1022,19 @@ function deskAct(s, act, arg, el) {
     case "l-add": { const box = document.querySelector("#role-dialog [data-cd-lines]"); if (!box) return null; box.insertAdjacentHTML("beforeend", lineRow(arg)); paint(); box.lastElementChild.querySelector("[data-cd-n]").focus(); return null; }
     case "l-del": { const box = el.closest("[data-cd-lines]"); if (box && box.querySelectorAll("[data-cd-line]").length > 1) el.closest("[data-cd-line]").remove(); return null; }
     /* задания */
+    case "o-new": cfg.openDialog("Новый заказ", orderNewDialog(s)); return paint();
+    case "o-edit": { const j = s.journal.find((x) => x.id === arg); if (!j) return null; cfg.openDialog(`Заказ № ${j.no}`, orderNewDialog(s, j)); return paint(); }
+    case "o-new-ok": { const who = field("who")?.value.trim() || "", raw = field("phone")?.value.trim() || "", phone = raw.replace(/\D/g, "").length > 1 ? (window.rcPhone ? window.rcPhone.format(raw) : raw) : "";
+      const what = field("what")?.value.trim() || "", total = Math.max(0, Math.round(Number(field("total")?.value) || 0));
+      if (!who && !phone) return cfg.notify("Укажите клиента или телефон");
+      if (!what) return cfg.notify("Напишите, что делаем");
+      const was = arg ? s.journal.find((x) => x.id === arg) : null;
+      if (was) { Object.assign(was, { who, phone, what, title: what, total }); cfg.closeDialog?.(); cfg.notify(`Заказ № ${was.no} изменён`); return refresh(); }
+      const j = { id: `j${++s.seq}`, calcId: "", title: what, what, meta: "без расчёта", total, status: "order", no: ++s.ordSeq, who, phone, date: "сейчас", doc: "", age: 0, by: mineBy(), src: "none", direct: true };
+      s.journal.unshift(j); cfg.closeDialog?.(); s.oFilter = "all"; return goTab("orders", `Заказ № ${j.no} создан${who ? `: ${who}` : ""}`); }
+    case "o-card-calc": { const j = s.journal.find((x) => x.id === arg); if (!j) return null; const list = mine(s); if (list.length === 1) return orderCalc(s, j, list[0]);
+      cfg.openDialog(`Расчёт для заказа № ${j.no}`, orderCalcDialog(s, j)); return paint(); }
+    case "o-calc": { const [jid, calc] = String(arg).split("~"), j = s.journal.find((x) => x.id === jid); if (!j || !calc) return null; return orderCalc(s, j, calc); }
     case "t-new": cfg.openDialog("Новое задание монтажникам", blankDialog(s, "task")); wide(); return paint();
     case "t-blank-ok": { const works = formLines(true).map((l) => ({ n: l.n, qty: l.qty, unit: l.unit, price: l.price })); if (!works.length) return cfg.notify("Добавьте хотя бы одну работу с объёмом") || null;
       const crew = field("who")?.value.trim() || "", t = { id: `t${++s.taskSeq}`, jid: field("order")?.value || "", crew, title: field("title")?.value.trim() || works[0].n, who: field("place")?.value.trim() || "", status: crew ? "work" : "new", date: "сейчас", age: 0, by: mineBy(), manual: true, works };
@@ -1137,9 +1202,10 @@ export function hydrateCalcHub(config) {
         if (act === "q-order") { j.status = "order"; j.no = ++s.ordSeq; j.date = "сейчас"; return goTab("orders", `Заказ № ${j.no} создан${j.who ? `: ${j.who}` : ""}`); }
         j.status = act === "q-lost" ? "lost" : act === "q-back" ? (j.doc ? "client" : "quote") : act === "o-done" ? "done" : "order";
         cfg.notify(act === "q-lost" ? "Просчёт отмечен как отказ" : act === "q-back" ? "Просчёт возвращён в работу" : act === "o-done" ? `Заказ № ${j.no} выполнен` : `Заказ № ${j.no} снова в работе`);
+        if (el.closest("#role-dialog")) cfg.closeDialog?.();
         return refresh(); }
       if (embed && act === "q-drafts") { s.ctx = null; s.from = ""; s.tab = "journal"; s.filter = "draft"; return root() ? paintAll() : cfg.go(); }
-      if (embed && act === "jopen") { const j = s.journal.find((x) => x.id === arg); if (!j) return null; if (j.state) { s.states[j.calcId] = j.state; s.drafts[j.calcId] = j.id; } s.ctx = j.status === "incoming" ? { kind: "copy", from: j.who, prices: true } : null; s.from = el.closest('[data-testid="calc-orders-embed"]') ? "orders" : el.closest('[data-testid="calc-quotes-embed"]') ? "quotes" : el.closest('[data-testid="calc-tasks-embed"]') ? "tasks" : ""; cfg.closeDialog?.(); s.cur = j.calcId; s.tab = "calc"; s.view = "client"; if (!s.recent.includes(j.calcId)) s.recent.push(j.calcId); return openCalc(); }
+      if (embed && act === "jopen") { const j = s.journal.find((x) => x.id === arg); if (!j) return null; if (noCalc(j)) { cfg.openDialog(`Заказ № ${j.no}`, orderCard(s, j)); return paint(); } if (j.state) { s.states[j.calcId] = j.state; s.drafts[j.calcId] = j.id; } s.ctx = j.status === "incoming" ? { kind: "copy", from: j.who, prices: true } : null; s.from = el.closest('[data-testid="calc-orders-embed"]') ? "orders" : el.closest('[data-testid="calc-quotes-embed"]') ? "quotes" : el.closest('[data-testid="calc-tasks-embed"]') ? "tasks" : ""; cfg.closeDialog?.(); s.cur = j.calcId; s.tab = "calc"; s.view = "client"; if (!s.recent.includes(j.calcId)) s.recent.push(j.calcId); return openCalc(); }
       switch (act) {
         case "tab": s.tab = arg; if (arg !== "calc") s.from = ""; paintAll(); if (arg === "calc") { loadFrame(); viewport(); } return toTop();
         case "reload-frame": framePages.delete(frame.app === "doors" ? "../door-calc/wizard.html" : "../client/index.html"); frame.el = null; frame.ready = false; return loadFrame();
@@ -1149,7 +1215,7 @@ export function hydrateCalcHub(config) {
         case "filter": s.filter = arg; return paintAll();
         case "ctx-off": s.ctx = null; return paintAll();
         case "back-list": return goTab(s.from || "quotes");
-        case "jopen": { const j = s.journal.find((x) => x.id === arg); if (!j) return null; if (j.state) { s.states[j.calcId] = j.state; s.drafts[j.calcId] = j.id; } s.ctx = j.status === "incoming" ? { kind: "copy", from: j.who, prices: true } : null; return setCur(j.calcId); }
+        case "jopen": { const j = s.journal.find((x) => x.id === arg); if (!j) return null; if (noCalc(j)) { cfg.openDialog(`Заказ № ${j.no}`, orderCard(s, j)); return paint(); } if (j.state) { s.states[j.calcId] = j.state; s.drafts[j.calcId] = j.id; } s.ctx = j.status === "incoming" ? { kind: "copy", from: j.who, prices: true } : null; return setCur(j.calcId); }
         case "copy": { const m = money(s, sum), buy = arg === "buy", list = buy ? sum.lines : sum.works; copyText([sum.title, ...list.map((l) => `${l.n}: ${qty(l.qty)} ${l.unit || ""} × ${num(costOf(s, arg, l))} ₽`), `Итого: ${rub(buy ? m.buy : m.crew)}`].join("\n")); return cfg.notify(buy ? "Список закупки скопирован" : "Задание монтажникам скопировано"); }
         case "client": cfg.openDialog("Отправить клиенту", clientDialog(s)); return paint();
         case "seller": cfg.openDialog("Заявка продавцу", clientDialog(s, true)); return paint();
