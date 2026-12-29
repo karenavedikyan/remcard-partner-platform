@@ -21,6 +21,7 @@ import {
   siteClientLeadStatusLabel,
   siteClientLeadStatusTone,
 } from "@/lib/site-client-leads/status";
+import { siteClientLeadStageDisplay } from "@/lib/site-client-leads/stage-display";
 import { formatReplyCreatedAt } from "@/lib/repair-projects/material-reply-logic";
 import styles from "@/components/clients/material-requests/store-material-requests.module.css";
 
@@ -243,7 +244,7 @@ export function SiteClientLeadDetailView({ assignment, onBack, onUpdated }: Prop
             </div>
             <div>
               <dt>Этап</dt>
-              <dd>{lead.stage?.trim() || "—"}</dd>
+              <dd>{siteClientLeadStageDisplay(lead.stage) || "—"}</dd>
             </div>
             <div>
               <dt>Город</dt>
