@@ -599,6 +599,8 @@ export function useDoorCalculatorQuotes(
   );
 
   const onOfferPdfClick = useCallback(() => {
+    // Расчёт для заказа сохраняет только «В заказ № N», иначе PDF заводит лишний просчёт.
+    if (attachOrderRef.current) return;
     const client = resolveDoorQuoteClient(obj);
     if (!client || !quotesVisible) return;
     clearDraftTimer();
