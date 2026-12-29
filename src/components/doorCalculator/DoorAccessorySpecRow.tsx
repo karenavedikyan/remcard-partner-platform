@@ -90,9 +90,7 @@ export function DoorSpecRow({
         <small>{row.q} шт</small>
       </div>
       {bladeNoSize ? (
-        <span className="srow__pick srow__pick--hint" data-testid="blade-no-size-note">
-          нет нужного размера
-        </span>
+        <span className="unit" aria-hidden />
       ) : (
         <span className="unit">
           <input
@@ -108,13 +106,19 @@ export function DoorSpecRow({
         </span>
       )}
       <div className="srow__s">{sum}</div>
-      <AccessoryCatalogPickLine
-        rowKey={row.k}
-        pk={row.pk}
-        pickName={pickName}
-        catalogItems={items}
-        onOpenPicker={onOpenPicker}
-      />
+      {bladeNoSize ? (
+        <div className="srow__pick srow__pick--hint" data-testid="blade-no-size-note">
+          нет нужного размера
+        </div>
+      ) : (
+        <AccessoryCatalogPickLine
+          rowKey={row.k}
+          pk={row.pk}
+          pickName={pickName}
+          catalogItems={items}
+          onOpenPicker={onOpenPicker}
+        />
+      )}
     </div>
   );
 }
