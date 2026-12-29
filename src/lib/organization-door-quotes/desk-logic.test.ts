@@ -10,7 +10,9 @@ const items: OrganizationDoorQuoteListItem[] = [
   {
     id: "a",
     client: "A",
+    phone: "",
     title: "T",
+    noCalc: false,
     meta: "m",
     total: 1,
     status: "quote",
@@ -21,7 +23,9 @@ const items: OrganizationDoorQuoteListItem[] = [
   {
     id: "b",
     client: "B",
+    phone: "",
     title: "T",
+    noCalc: false,
     meta: "m",
     total: 2,
     status: "lost",
@@ -32,7 +36,9 @@ const items: OrganizationDoorQuoteListItem[] = [
   {
     id: "c",
     client: "C",
+    phone: "",
     title: "T",
+    noCalc: false,
     meta: "m",
     total: 3,
     status: "done",
@@ -43,7 +49,9 @@ const items: OrganizationDoorQuoteListItem[] = [
   {
     id: "d",
     client: "D",
+    phone: "",
     title: "T",
+    noCalc: false,
     meta: "m",
     total: 4,
     status: "order",

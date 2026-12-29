@@ -7,12 +7,13 @@ import {
   doorQuoteDeskStatusLabel,
   doorQuoteDeskStatusTone,
 } from "@/lib/organization-door-quotes/desk-status";
+import {
+  doorOrderRowSubtitle,
+  doorOrderRowTotalLabel,
+  doorOrderRowWho,
+} from "@/lib/organization-door-quotes/order-logic";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 import styles from "./door-quotes-desk.module.css";
-
-function subtitle(item: OrganizationDoorQuoteListItem, dateLabel: string): string {
-  return [item.title, item.meta, dateLabel].filter(Boolean).join(" · ");
-}
 
 type Props = {
   item: OrganizationDoorQuoteListItem;
@@ -30,8 +31,8 @@ export function DoorQuoteDealRow({ item, dateLabel, onOpen, actions }: Props) {
       : tone === "good"
         ? `${styles.statusPill} ${styles.statusPillGood}`
         : styles.statusPill;
-  const who =
-    item.orderNo != null ? `№ ${item.orderNo} · ${item.client || "Клиент не указан"}` : item.client || "Клиент не указан";
+  const who = doorOrderRowWho(item);
+  const noCalcTotal = doorOrderRowTotalLabel(item);
 
   return (
     <div
@@ -47,10 +48,10 @@ export function DoorQuoteDealRow({ item, dateLabel, onOpen, actions }: Props) {
       >
         <span className={styles.rowMain}>
           <strong>{who}</strong>
-          <small>{subtitle(item, dateLabel)}</small>
+          <small>{doorOrderRowSubtitle(item, dateLabel)}</small>
         </span>
         <span className={styles.rowSide}>
-          <b>{formatRub(item.total)}</b>
+          <b>{noCalcTotal || formatRub(item.total)}</b>
           <span className={pillClass} data-testid="ch-deal-status-pill">
             {label}
           </span>

@@ -39,7 +39,9 @@ function makeSeedStore() {
     {
       id: "jq1",
       client: "Дмитрий Орлов",
+      phone: "",
       title: "Двери и проёмы",
+      noCalc: false,
       meta: "3 проёма",
       total: 88525,
       status: "quote",
@@ -50,7 +52,9 @@ function makeSeedStore() {
     {
       id: "jo1",
       client: "Сергей Ильин",
+      phone: "",
       title: "Двери и проёмы",
+      noCalc: false,
       meta: "5 проёмов",
       total: 142300,
       status: "done",

@@ -9,7 +9,9 @@ describe("organization door quotes contract", () => {
       item: {
         id: "dq-1",
         client: "Клиент",
+        phone: "",
         title: "Двери и проёмы",
+        noCalc: false,
         meta: "2 проёма",
         total: 12000,
         status: "quote",
