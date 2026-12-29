@@ -1,7 +1,8 @@
 import './door-calculator-vitest-mocks';
 import { probeDoorQuotesMock } from './door-calculator-vitest-mocks';
 import type { ReactElement } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as oneWindowFit from '@/lib/door-calculator/one-window-fit';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { newOpening } from '@/lib/doorCalculator/calc';
@@ -27,6 +28,32 @@ function renderLkInCabinetShell(ui: ReactElement) {
 }
 
 describe('DoorCalculatorWizard', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('повторный замер resize не снимает is-fit и inline-высоту с хоста', async () => {
+    vi.spyOn(oneWindowFit, 'measureDoorCalcOneWindowFitHeight').mockReturnValue(600);
+    vi.spyOn(oneWindowFit, 'measureDoorCalcReserveBelowHost').mockReturnValue(90);
+    vi.spyOn(oneWindowFit, 'correctDoorCalcOneWindowFitHeight').mockImplementation(
+      (_host, proposed) => proposed,
+    );
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1386 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 900 });
+    renderLkInCabinetShell(<DoorCalculatorWizard context="lk" />);
+    const host = await waitFor(() => {
+      const el = document.querySelector('.door-calc-one-window') as HTMLElement | null;
+      if (!el?.classList.contains('is-fit')) throw new Error('waiting is-fit');
+      return el;
+    });
+    expect(host.style.getPropertyValue('--fit')).not.toBe('');
+    window.dispatchEvent(new Event('resize'));
+    await waitFor(() => {
+      expect(host.classList.contains('is-fit')).toBe(true);
+      expect(host.style.getPropertyValue('--fit')).not.toBe('');
+    });
+  });
+
   it('shows step 1 opening count', () => {
     render(<DoorCalculatorWizard />);
     expect(screen.getByRole('heading', { name: /Сколько проёмов/i })).toBeInTheDocument();

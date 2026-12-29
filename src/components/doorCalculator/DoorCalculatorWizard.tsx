@@ -352,6 +352,11 @@ export function DoorCalculatorWizard({
         setOneWindowFitH(0);
         return;
       }
+      const prevDom = {
+        isFit: host.classList.contains('is-fit'),
+        height: host.style.height,
+        fit: host.style.getPropertyValue('--fit'),
+      };
       host.classList.add('is-fit');
       let h = 0;
       try {
@@ -366,9 +371,11 @@ export function DoorCalculatorWizard({
         }
         h = correctDoorCalcOneWindowFitHeight(host, h);
       } finally {
-        host.classList.remove('is-fit');
-        host.style.height = '';
-        host.style.removeProperty('--fit');
+        if (prevDom.isFit) host.classList.add('is-fit');
+        else host.classList.remove('is-fit');
+        host.style.height = prevDom.height;
+        if (prevDom.fit) host.style.setProperty('--fit', prevDom.fit);
+        else host.style.removeProperty('--fit');
       }
       setOneWindowFitH(h);
     };
@@ -493,6 +500,18 @@ export function DoorCalculatorWizard({
         rootRef.current?.closest<HTMLElement>('.door-wizard') ?? rootRef.current;
       compactHost?.classList.toggle('is-compact2', compact);
 
+      const layoutStagebox = (b: HTMLElement, scw: number) => {
+        const g = b.closest<HTMLElement>('.s2__grid');
+        if (g) {
+          g.style.setProperty('--scw', `${scw}px`);
+          g.style.setProperty('--sch', `${Math.round(scw * (612 / 390))}px`);
+        }
+        const k = b.clientWidth / 390;
+        const st = b.firstElementChild as HTMLElement | null;
+        if (st) st.style.transform = `scale(${k})`;
+        b.style.height = `${Math.round(612 * k)}px`;
+      };
+
       document.querySelectorAll<HTMLElement>('.door-wizard .stagebox').forEach((b) => {
         const g = b.closest<HTMLElement>('.s2__grid');
         let scw = 400;
@@ -501,11 +520,12 @@ export function DoorCalculatorWizard({
             if (fitH) {
               const wz = rootRef.current?.querySelector<HTMLElement>('.wz');
               const ah = wz?.clientHeight ?? 0;
+              const headReserve = window.innerHeight < 800 ? 128 : 50;
               scw = Math.max(
-                240,
+                168,
                 Math.min(
                   400,
-                  Math.floor((ah - 50) * (390 / 612)),
+                  Math.floor((ah - headReserve) * (390 / 612)),
                   Math.round(g.clientWidth * (g.clientWidth < 920 ? 0.37 : 0.38)),
                 ),
               );
@@ -520,14 +540,25 @@ export function DoorCalculatorWizard({
               );
             }
           }
-          g.style.setProperty('--scw', `${scw}px`);
-          g.style.setProperty('--sch', `${Math.round(scw * (612 / 390))}px`);
         }
-        const k = b.clientWidth / 390;
-        const st = b.firstElementChild as HTMLElement | null;
-        if (st) st.style.transform = `scale(${k})`;
-        b.style.height = `${Math.round(612 * k)}px`;
+        layoutStagebox(b, scw);
       });
+
+      if (fitH && w.step === 2) {
+        const wz = rootRef.current?.querySelector<HTMLElement>('.wz--2');
+        const grid = rootRef.current?.querySelector<HTMLElement>('.s2__grid');
+        if (wz && grid) {
+          let scw = parseFloat(grid.style.getPropertyValue('--scw')) || 200;
+          let guard = 0;
+          while (wz.scrollHeight > wz.clientHeight + 1 && scw > 168 && guard++ < 64) {
+            scw -= 8;
+            document.querySelectorAll<HTMLElement>('.door-wizard .stagebox').forEach((b) => {
+              if (b.closest('.s2__grid') === grid) layoutStagebox(b, scw);
+            });
+            void wz.offsetHeight;
+          }
+        }
+      }
 
       const barEl = rootRef.current?.querySelector<HTMLElement>('#bar .bar');
       const more = moreRef.current;
