@@ -127,6 +127,28 @@
 .door-offer .rcb__t b span{color:var(--offer-brand)}
 .door-offer .rcb__t small{font-size:10px;font-weight:600;color:var(--offer-muted);letter-spacing:.01em}
 .door-offer .rcb svg{flex-shrink:0}
+.door-offer .hd--rc{align-items:center;border-bottom:3px solid var(--offer-brand)}
+.door-offer .hd--rc .hd__r{margin-left:0;text-align:left;max-width:none}
+.door-offer .rcb--lg .rcb__t b{font-size:22px}
+.door-offer .rcb--lg .rcb__t small{font-size:11.5px}
+.door-offer .box--to{display:flex;align-items:center;gap:12px}
+.door-offer .box--to__body{min-width:0;flex:1}
+.door-offer .tologo{
+  width:44px;height:44px;border-radius:10px;background:#f1f0ec;border:1px solid var(--offer-line);
+  display:grid;place-items:center;font-weight:800;font-size:15px;color:var(--offer-muted);flex-shrink:0;
+}
+.door-offer .ct--seller-request .seller-request-note{
+  font-size:11px;color:var(--offer-muted);margin:0 0 8px;line-height:1.4;
+}
+.door-offer .ft.ft--rc{
+  margin-top:12px;padding-top:10px;border-top:3px solid var(--offer-brand);
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--offer-muted);line-height:1.35;
+}
+.door-offer .ft--rc__mark{flex-shrink:0;display:grid;line-height:0}
+.door-offer .ft--rc__mark svg{display:block}
+.door-offer .ft--rc__text{flex:1;min-width:0}
+.door-offer .ft--rc__text b{font-weight:800;color:var(--offer-ink)}
+.door-offer .ft--rc__site{margin-left:auto;color:var(--offer-brand);font-weight:800;text-decoration:none;white-space:nowrap}
 .door-offer h1{font-size:21px;margin:12px 0 2px;color:#252923}
 .door-offer .meta{color:var(--offer-muted);font-size:12px;margin-bottom:12px}
 .door-offer .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
@@ -229,6 +251,15 @@
   .door-offer .openings-cards{display:flex;flex-direction:column;gap:10px;width:100%;max-width:100%}
   .door-offer table.spec-table:not(.spec-table--full){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
   .door-offer table.spec-table--full{display:table;width:100%;max-width:100%;overflow:visible}
+  .door-offer .page--seller-request .hd{align-items:flex-start;flex-wrap:wrap}
+  .door-offer .page--seller-request .hd__c{
+    flex:1 1 0;min-width:0;max-width:calc(100% - 78px);
+  }
+  .door-offer .page--seller-request .hd__c b{overflow-wrap:normal;word-break:normal}
+  .door-offer .page--seller-request .hd__r{
+    flex:1 1 100%;margin-left:0;padding-left:78px;max-width:100%;text-align:left;box-sizing:border-box;
+  }
+  .door-offer .page--seller-request .hd--rc .hd__r{padding-left:0}
 }
 .door-offer .offer-signatures{
   margin-top:20px;display:grid;gap:12px;font-size:12px;color:var(--muted);

@@ -11,8 +11,12 @@ import {
   readDoorSellerRequestPrivacy,
   writeDoorSellerRequestPrivacy,
 } from '@/lib/doorCalculator/door-seller-request-privacy';
+import { DoorOfferContactBlock } from './DoorOfferContactBlock';
+import { DoorOfferDocumentHeader } from './DoorOfferDocumentHeader';
 import { DoorOfferOpenings } from './DoorOfferOpenings';
 import { DoorOfferPrivacyToggle } from './DoorOfferPrivacyToggle';
+import { DoorOfferSellerRemcardBar } from './DoorOfferSellerRemcardBar';
+import { sellerInitials } from './sellerInitials';
 import './door-offer.css';
 
 const SITE_PARTNER = {
@@ -153,13 +157,30 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
         </div>
         <main>
           <div className="page-scale">
-            <article className="page">
+            <article className="page page--seller-request">
+              <DoorOfferDocumentHeader
+                partner={partner}
+                showSender={showPartner}
+                remcardSubtitle="расчёт и закупка для ремонта"
+              />
               <h1>Заявка продавцу</h1>
               <div className="meta">от {ds}</div>
-              <div className="box">
-                <small>Кому</small>
-                <b data-testid="door-seller-request-to">{data.seller?.trim() || 'Не указан'}</b>
-              </div>
+              {data.seller?.trim() ? (
+                <div className="box box--to">
+                  <div className="tologo" aria-hidden>
+                    {sellerInitials(data.seller)}
+                  </div>
+                  <div className="box--to__body">
+                    <small>Кому</small>
+                    <b data-testid="door-seller-request-to">{data.seller.trim()}</b>
+                  </div>
+                </div>
+              ) : (
+                <div className="box">
+                  <small>Кому</small>
+                  <b data-testid="door-seller-request-to">Не указан</b>
+                </div>
+              )}
               <h3>Проёмы</h3>
               <DoorOfferOpenings openings={data.per} />
               <h3>Позиции</h3>
@@ -244,10 +265,14 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
                     </div>
                   ) : null}
                 </section>
-              <p className="note">
-                Заявка — запрос цен и наличия, не заказ. Цены покупателя и работы в документ не
-                входят.
-              </p>
+              <div className="ct ct--seller-request" data-testid="door-seller-request-footer">
+                <p className="note seller-request-note">
+                  Заявка — запрос цен и наличия, не заказ. Цены покупателя и работы в документ не
+                  входят.
+                </p>
+                {showPartner ? <DoorOfferContactBlock partner={partner} /> : null}
+                <DoorOfferSellerRemcardBar />
+              </div>
             </article>
           </div>
         </main>
@@ -314,40 +339,10 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
       <main>
         <div className="page-scale">
         <article className="page">
-          <div className="hd">
-            <div className="logo">
-              {partner.logo ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={partner.logo} alt="" />
-              ) : (
-                (partner.company || '?').slice(0, 2).toUpperCase()
-              )}
-            </div>
-            <div className="hd__c">
-              <b>{partner.company || '—'}</b>
-              <span>{[partner.phone, partner.site].filter(Boolean).join(' · ') || '—'}</span>
-            </div>
-            <div className="hd__r">
-              <span className="rcb">
-                <svg width="32" height="32" viewBox="0 0 36 36" aria-hidden>
-                  <rect width="36" height="36" rx="10" fill="var(--offer-brand)" />
-                  <path
-                    d="M10 26V12l8-5 8 5v14h-5v-8h-6v8z"
-                    fill="none"
-                    stroke="#fff"
-                    strokeWidth="2.2"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <span className="rcb__t">
-                  <b>
-                    remcard<span>.</span>
-                  </b>
-                  <small>калькулятор ремонта</small>
-                </span>
-              </span>
-            </div>
-          </div>
+          <DoorOfferDocumentHeader
+            partner={partner}
+            remcardSubtitle="калькулятор ремонта"
+          />
           <h1>Коммерческое предложение</h1>
           <div className="meta">№ КП от {ds}</div>
           <div className="two">
@@ -510,39 +505,7 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
           ) : null}
           <div className="ct">
             <div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 8 }}>{partner.note}</div>
-            <div className="ct__in">
-              <b>Как с нами связаться</b>
-              {partner.manager ? (
-                <span>
-                  <em>Менеджер:</em> {partner.manager}
-                </span>
-              ) : null}
-              {partner.phone ? (
-                <span>
-                  <em>Телефон:</em> {partner.phone}
-                </span>
-              ) : null}
-              {partner.messenger ? (
-                <span>
-                  <em>Мессенджер:</em> {partner.messenger}
-                </span>
-              ) : null}
-              {partner.email ? (
-                <span>
-                  <em>E-mail:</em> {partner.email}
-                </span>
-              ) : null}
-              {partner.site ? (
-                <span>
-                  <em>Сайт:</em> {partner.site}
-                </span>
-              ) : null}
-              {partner.address ? (
-                <span>
-                  <em>Адрес:</em> {partner.address}
-                </span>
-              ) : null}
-            </div>
+            <DoorOfferContactBlock partner={partner} />
             <div className="ft">
               <span>{partner.company}</span>
               <span>Калькулятор дверей RemCard</span>
