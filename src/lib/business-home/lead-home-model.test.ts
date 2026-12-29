@@ -2,7 +2,6 @@
 import { describe, expect, it } from "vitest";
 import { COMPANY_DESKTOP_NAV, STORE_DESKTOP_NAV } from "@/lib/business-nav/sections";
 import { buildLeadHomeSections } from "@/lib/business-home/lead-home-model";
-import { RECEIVING_SYSTEM_STAGE } from "@/lib/clients-parity/receiving-appeals-api";
 
 describe("buildLeadHomeSections", () => {
   it("orders store tiles without projects and omits order/request chips", () => {
@@ -40,10 +39,11 @@ describe("buildLeadHomeSections", () => {
         activeProjects: 3,
         catalogPositions: null,
         appeals: [
-          { id: "a", stageId: RECEIVING_SYSTEM_STAGE.NEW } as never,
-          { id: "b", stageId: "sys_work" } as never,
+          { id: "a", fresh: true, stageId: "sys_new" } as never,
+          { id: "b", fresh: false, stageId: "sys_work" } as never,
         ],
         appealsListComplete: true,
+        appealsFreshCount: 1,
         materialRequestsNewCount: null,
         siteClientLeadsNewCount: null,
       },
@@ -61,8 +61,9 @@ describe("buildLeadHomeSections", () => {
       tileMetrics: {
         activeProjects: null,
         catalogPositions: null,
-        appeals: [{ id: "a", stageId: RECEIVING_SYSTEM_STAGE.NEW } as never],
+        appeals: [{ id: "a", fresh: true, stageId: "sys_new" } as never],
         appealsListComplete: false,
+        appealsFreshCount: 1,
         materialRequestsNewCount: null,
         siteClientLeadsNewCount: null,
       },

@@ -7,7 +7,6 @@ import type { BusinessHomePartnerType } from "@/lib/business-home/copy";
 import type { BusinessHomeMetricSlice } from "@/lib/business-home/metrics-types";
 import {
   isReceivingAppealActive,
-  RECEIVING_SYSTEM_STAGE,
   type ReceivingAppealListRow,
 } from "@/lib/clients-parity/receiving-appeals-api";
 import type { MasterNavItem } from "@/lib/master-nav/sections";
@@ -37,6 +36,8 @@ export type LeadHomeTileMetrics = {
   appeals: ReceivingAppealListRow[] | null;
   /** False when the appeals API returned another page — do not show a partial clients count. */
   appealsListComplete: boolean;
+  /** First-page freshCount from GET /api/pro/client-appeals when the list is complete. */
+  appealsFreshCount?: number | null;
   /** Store: new material requests (combined with site leads in desk badge). */
   materialRequestsNewCount: number | null;
   /** Shop / company: new site client leads (SENT). */
@@ -64,20 +65,24 @@ function formatRuInt(n: number): string {
 function clientsTileFigure(
   appeals: ReceivingAppealListRow[] | null,
   appealsListComplete: boolean,
+  appealsFreshCount?: number | null,
 ): { value: string; unit: string } | null {
-  if (!appealsListComplete || !appeals?.length) return null;
-  const fresh = appeals.filter(
-    (a) => isReceivingAppealActive(a) && a.stageId === RECEIVING_SYSTEM_STAGE.NEW,
-  ).length;
-  const work = appeals.filter(
-    (a) => isReceivingAppealActive(a) && a.stageId !== RECEIVING_SYSTEM_STAGE.NEW,
-  ).length;
+  if (!appealsListComplete) return null;
+
+  const fresh =
+    appealsFreshCount != null
+      ? Math.max(0, Math.trunc(appealsFreshCount))
+      : appeals?.filter((a) => a.fresh).length ?? 0;
+
   if (fresh > 0) {
     return {
       value: String(fresh),
       unit: russianPlural(fresh, "новое обращение", "новых обращения", "новых обращений"),
     };
   }
+
+  const work =
+    appeals?.filter((a) => isReceivingAppealActive(a) && !a.fresh).length ?? 0;
   if (work > 0) {
     return { value: String(work), unit: "в работе" };
   }
@@ -137,6 +142,7 @@ export function buildLeadHomeSections(params: {
       const fig = clientsTileFigure(
         tileMetrics.appeals,
         tileMetrics.appealsListComplete,
+        tileMetrics.appealsFreshCount,
       );
       if (fig) {
         value = fig.value;

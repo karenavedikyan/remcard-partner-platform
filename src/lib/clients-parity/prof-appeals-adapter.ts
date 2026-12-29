@@ -10,6 +10,7 @@ import {
   parseProductQuestionWire,
   type ProductQuestionWire,
 } from "./product-question-contract";
+import { parseAppealFreshFromWire, sortReceivingAppealsClientSide } from "./receiving-appeals-fresh";
 import type {
   ReceivingAppealDetailWire as ReceivingAppealDetailEnvelopeWire,
   ReceivingAppealHistoryEntry,
@@ -90,6 +91,7 @@ export type ReceivingAppealListItemWire = {
   referrerDisplayName?: string | null;
   createdAt: string;
   updatedAt: string;
+  fresh?: boolean;
   remCard: ReceivingAppealRemCardListWire;
   capabilities: ReceivingAppealLegacyCapabilitiesWire;
   p149Capabilities: ReceivingAppealP149CapabilitiesWire;
@@ -349,6 +351,7 @@ export function mapProfAppealListItemWire(wire: ReceivingAppealListItemWire): Pr
     : wire.requestText?.trim() || "—";
   const legacyCaps = parseReceivingRowCapabilities(wire.capabilities) ?? wire.capabilities;
   const profCapabilities = mergeProfCapabilities(legacyCaps, wire.p149Capabilities);
+  const freshFlag = parseAppealFreshFromWire(wire);
   const legacy: ReceivingAppealListRow = {
     id: wire.id,
     clientName: wire.clientDisplayName.trim() || "—",
@@ -370,6 +373,7 @@ export function mapProfAppealListItemWire(wire: ReceivingAppealListItemWire): Pr
     manualSourceKey: wire.manualSourceKey,
     receivingBranchId: wire.receivingBranchId,
     capabilities: { canManageLeads: legacyCaps.canManageLeads, canScan: legacyCaps.canScan },
+    ...(freshFlag !== undefined ? { fresh: freshFlag } : {}),
   };
   return {
     ...legacy,
@@ -523,7 +527,7 @@ export function filterProfAppealsClient(
   if (filters.requestFilter && filters.requestFilter !== "Все") {
     list = list.filter((r) => (r.requestText?.trim() || "—") === filters.requestFilter);
   }
-  return list.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+  return sortReceivingAppealsClientSide(list);
 }
 
 export function profRowCanBulkSelect(row: ProfAppealListRow): boolean {

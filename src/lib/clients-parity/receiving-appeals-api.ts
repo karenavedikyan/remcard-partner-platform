@@ -22,6 +22,10 @@ import {
 import { CLIENTS_CONTRACT_BLOCKERS } from "./contracts";
 import { isAllowedProxyRoute } from "@/lib/remcard-proxy";
 import {
+  parseAppealFreshFromWire,
+  parseReceivingAppealsFreshCount,
+} from "./receiving-appeals-fresh";
+import {
   coerceProfAppealsFromP149ListWire,
   isP149ListContractWire,
   parseProfFilterCounts,
@@ -198,6 +202,7 @@ export type ReceivingAppealListRowWire = {
   clientCity?: string | null;
   manualEntry?: boolean;
   productQuestion?: ProductQuestionWire | null;
+  fresh?: boolean;
 };
 
 /** Detail-only fields on `GET /:id` appeal object (K8 canonical). */
@@ -252,6 +257,8 @@ export type ReceivingAppealListRow = {
   capabilities?: ReceivingRowCapabilities;
   originKind?: "CERTIFICATE" | "MANUAL" | "PRODUCT_QUESTION";
   productQuestion?: ProductQuestionWire | null;
+  /** Server-computed «новое обращение» marker on list rows. */
+  fresh?: boolean;
 };
 
 /** Detail row — receiving-owner fields. P4 renders full payload. */
@@ -579,6 +586,8 @@ export type ReceivingAppealsListResponse = {
   /** p149 rows only — never synthesized from legacy appeals. */
   profAppeals?: ProfAppealListRow[];
   remCardMatchCount?: number;
+  /** First page only: count of fresh appeals in the active filtered set. */
+  freshCount?: number;
   /** K1 `83f279e8` — sole write gate until `access` lands. */
   readOnly: boolean;
   nextCursor?: string | null;
@@ -791,6 +800,7 @@ export type K1ClientAppealsListWire = {
   principal?: Partial<ReceivingSessionPrincipal>;
   /** Staff only: active branches readable in «Клиенты» (independent of working assignments). */
   branchScope?: { branches?: ReceivingStaffBranch[] };
+  freshCount?: number;
   data?: K1ClientAppealsListWire;
 };
 
@@ -908,6 +918,7 @@ export function mapReceivingAppealListRowFromWire(wire: ReceivingAppealListRowWi
     wire.paidAmountKopecks ??
     (typeof wire.paidAmount === "number" ? Math.round(wire.paidAmount * 100) : null);
   const capabilities = parseReceivingRowCapabilities(wire.capabilities);
+  const freshFlag = parseAppealFreshFromWire(wire);
   const row: ReceivingAppealListRow = {
     id: wire.id,
     clientName: (wire.clientDisplayName ?? wire.clientName ?? "").trim() || "—",
@@ -939,6 +950,7 @@ export function mapReceivingAppealListRowFromWire(wire: ReceivingAppealListRowWi
     originKind,
     ...(productQuestion ? { productQuestion } : {}),
     ...(capabilities ? { capabilities } : {}),
+    ...(freshFlag !== undefined ? { fresh: freshFlag } : {}),
   };
   return coerceReceivingAppealListRow(row);
 }
@@ -985,12 +997,14 @@ export function coerceK1ClientAppealsListPayload(
   const p149ListContract = isP149ListContractWire(list);
   const profAppeals = p149ListContract ? coerceProfAppealsFromP149ListWire(appealsWire) : undefined;
   const remCardMatchCount = parseProfFilterCounts(list) ?? undefined;
+  const freshCount = parseReceivingAppealsFreshCount(list);
   const readOnly = list.readOnly === true;
   const out: ReceivingAppealsListResponse = {
     appeals,
     ...(p149ListContract ? { p149ListContract: true } : {}),
     ...(profAppeals != null ? { profAppeals } : {}),
     ...(remCardMatchCount != null ? { remCardMatchCount } : {}),
+    ...(freshCount != null ? { freshCount } : {}),
     readOnly,
     nextCursor: list.nextCursor ?? null,
     tab: list.tab ?? null,

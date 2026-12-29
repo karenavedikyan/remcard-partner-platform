@@ -92,6 +92,7 @@ const EMPTY_TILE_METRICS: LeadHomeTileMetrics = {
   catalogPositions: null,
   appeals: null,
   appealsListComplete: false,
+  appealsFreshCount: null,
   materialRequestsNewCount: null,
 };
 
@@ -424,6 +425,8 @@ export function BusinessOwnerHomeDashboard({
             next.appealsListComplete = !receivingListHasMore(appeals.data);
             if (next.appealsListComplete) {
               next.appeals = appeals.data.appeals ?? [];
+              next.appealsFreshCount =
+                typeof appeals.data.freshCount === "number" ? appeals.data.freshCount : null;
             }
           }
         }

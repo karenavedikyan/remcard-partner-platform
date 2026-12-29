@@ -17,10 +17,9 @@ import {
 } from "@/components/clients/direction/StoreClientsDeskTabs";
 import {
   fetchReceivingAppealsWorkspace,
-  isReceivingAppealActive,
-  RECEIVING_SYSTEM_STAGE,
   receivingListHasMore,
 } from "@/lib/clients-parity/receiving-appeals-api";
+import { resolvedReceivingAppealsFreshCount } from "@/lib/clients-parity/receiving-appeals-fresh";
 import { fetchObserverReferredAppeals } from "@/lib/clients-parity/fetch-observer-appeals";
 import { isObserverDirectionIntroEligible } from "@/components/clients/new-partner-empty/clientsEmptyEligibility";
 import {
@@ -177,10 +176,7 @@ export function StoreClientsDeskWorkspace({
     let cancelled = false;
     void fetchReceivingAppealsWorkspace({ bucket: "active" }).then((res) => {
       if (cancelled || !res.ok || receivingListHasMore(res.data)) return;
-      const fresh = (res.data.appeals ?? []).filter(
-        (a) => isReceivingAppealActive(a) && a.stageId === RECEIVING_SYSTEM_STAGE.NEW,
-      ).length;
-      setAppealsNewCount(fresh);
+      setAppealsNewCount(resolvedReceivingAppealsFreshCount(res.data));
     });
     const loadRequestsBadge = async () => {
       let total = 0;
@@ -279,7 +275,11 @@ export function StoreClientsDeskWorkspace({
         </p>
       ) : null}
       <div hidden={activeDesk !== "appeals"} data-testid="ld-panel-appeals">
-        <ReceivingAppealsWorkspace initialAppealId={initialAppealId} directionProbe="incoming" />
+        <ReceivingAppealsWorkspace
+          initialAppealId={initialAppealId}
+          directionProbe="incoming"
+          onAppealsFreshCountChange={setAppealsNewCount}
+        />
       </div>
       {doorQuotesTabsVisible ? (
         <>

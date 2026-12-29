@@ -2366,3 +2366,18 @@
 .sourcesDialog :global(.field) {
   min-width: 0;
 }
+
+.profFreshPill {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-left: 0.35rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  border: 1px solid var(--line);
+  color: var(--accent-emphasis, var(--accent));
+  background: var(--tint);
+  vertical-align: middle;
+}
