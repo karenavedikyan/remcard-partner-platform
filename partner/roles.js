@@ -2578,7 +2578,7 @@ var wt = (e) =>
         bonus: "Бонусы",
         profile: "Профиль",
       }[e]) ||
-    Be[e][0],
+    (e === "calc" ? calcSectionTitle() : Be[e][0]),
   ot = () => ee[i.role].label,
   ie = () => ({
     ...(["specialist", "store", "company"].includes(i.role)
@@ -4629,6 +4629,13 @@ const HUB_BY_PRODUCT = { doors: ["doors"], tiles: ["tile"], flooring: ["laminate
 function calcByProfile() {
   const p = ie();
   return [...new Set([...(p.products || []).flatMap((x) => HUB_BY_PRODUCT[x] || []), ...(p.services || []).flatMap((x) => HUB_BY_WORK[x] || [])])];
+}
+/* Название раздела в меню, на главной и в нижнем меню: «Калькулятор ремонта». Если по профилю партнёра расчёт один,
+   раздел назван по направлению: «Калькулятор дверей», «Калькулятор плитки». Одно слово «Калькулятор» читается как обычный калькулятор. */
+const CALC_OF = { ceiling: "потолков", doors: "дверей", tile: "плитки", laminate: "ламината", wallpaper: "обоев", paint: "краски", plaster: "штукатурки", screed: "стяжки", baseboard: "плинтуса", lighting: "освещения", electrical: "электрики", warmfloor: "тёплого пола", debris: "вывоза мусора", lawn: "газона" };
+function calcSectionTitle() {
+  const own = calcHubDefaults();
+  return own.length === 1 && CALC_OF[own[0]] ? `Калькулятор ${CALC_OF[own[0]]}` : "Калькулятор ремонта";
 }
 function calcHubDefaults() {
   if (leadDesk()) { const own = calcByProfile(); return i.role === "company" ? ["all", ...(own.length ? own : ["ceiling", "doors", "tile"])] : own; }
