@@ -69,6 +69,7 @@ export type DoorOpening = {
 
 export type PriceKey =
   | 'blade'
+  | 'entry'
   | 'box'
   | 'd100'
   | 'd150'
@@ -91,6 +92,10 @@ export type CalcRow = {
   pk: PriceKey | 'blade';
   /** false — строка в спецификации и PDF без цены (полотно без модели по проёму). */
   billable?: boolean;
+  /** Заголовок строки спецификации (как r.t в прототипе). */
+  specTitle?: string;
+  /** Подзаголовок перед количеством (как r.s в прототипе). */
+  specSub?: string;
 };
 
 export type DobInfo = {

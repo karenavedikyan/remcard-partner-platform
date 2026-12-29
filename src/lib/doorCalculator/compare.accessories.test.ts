@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { newOpening } from "./calc";
+import { COMPARE_ROW_GROUPS } from "./constants";
 import { compareVariants, enrichVariantSnapshotPricing } from "./compare";
 import type { DoorAccessoryCatalogItem } from "./door-accessories";
 import type { DoorCatalogModel, ModelVariantSnapshot } from "./types";
@@ -83,6 +84,11 @@ describe("compareVariants — комплектующие", () => {
       true,
       accessories,
     );
-    expect(rows[0]?.g[2]?.none).toBe(0);
+    const doborIdx = COMPARE_ROW_GROUPS.findIndex(([label]) => label === "Добор");
+    expect(doborIdx).toBeGreaterThanOrEqual(0);
+    expect(rows[0]?.g[doborIdx]?.none).toBe(0);
+    const entryIdx = COMPARE_ROW_GROUPS.findIndex(([label]) => label === "Входная дверь");
+    expect(entryIdx).toBeGreaterThanOrEqual(0);
+    expect(rows[0]?.g[entryIdx]?.n).toBe(0);
   });
 });

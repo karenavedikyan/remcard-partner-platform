@@ -329,6 +329,38 @@ export function catalogBladeUnbillable(
   return !doorModelFitsOpening(model, opening);
 }
 
+/** Модель объекта для строки входной двери (другой section не подставляется). */
+export function entryModelForOpening(
+  model: DoorCatalogModel | null,
+  opening: DoorOpening,
+): DoorCatalogModel | null {
+  if (!model || opening.type !== 'entry') return null;
+  if (model.manual) return model;
+  if ((model.section ?? 'inter') !== 'entry') return null;
+  return model;
+}
+
+/** Размер входной двери по замеру проёма (ширина полотна из сетки blades). */
+export function entryDoorSizeForOpening(
+  model: DoorCatalogModel,
+  opening: DoorOpening,
+): number | null {
+  const w = parseInt(opening.w, 10);
+  if (!w || !model.blades?.length) return null;
+  const row = model.blades.find((r) => w >= r.from && (!r.to || w <= r.to));
+  return row?.w ?? null;
+}
+
+/** Входная дверь в спецификации без цены: модель выбрана, размера под замер нет. */
+export function catalogEntryUnbillable(
+  model: DoorCatalogModel | null,
+  opening: DoorOpening,
+): boolean {
+  const em = entryModelForOpening(model, opening);
+  if (!em || em.manual) return false;
+  return !doorModelFitsOpening(em, opening);
+}
+
 /** Модель для проёма в UI (как doorOf в doors.js): без цены — только при catalogBladeUnbillable. */
 export function doorModelAppliesToOpening(
   model: DoorCatalogModel | null,

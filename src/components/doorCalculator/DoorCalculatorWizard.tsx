@@ -1342,7 +1342,9 @@ export function DoorCalculatorWizard({
                 key={r.k}
                 row={r}
                 pickName={
-                  r.pk === 'blade' ? undefined : w.accessoryPicks[r.pk as Exclude<typeof r.pk, 'blade'>]
+                  r.pk === 'blade' || r.pk === 'entry'
+                    ? undefined
+                    : w.accessoryPicks[r.pk as Exclude<typeof r.pk, 'blade' | 'entry'>]
                 }
                 prices={w.prices}
                 items={w.accessories}

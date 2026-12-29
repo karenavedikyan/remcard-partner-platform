@@ -1,6 +1,12 @@
 import { BOX_DEPTH_MM, DEFAULT_DOBOR_SIZES, STANDARD_BLADE_GRID } from './constants';
 import { initBladePrice } from './door-accessories';
-import { catalogBladeUnbillable } from './door-opening-pick';
+import {
+  catalogBladeUnbillable,
+  catalogEntryUnbillable,
+  entryDoorSizeForOpening,
+  entryModelForOpening,
+} from './door-opening-pick';
+import { doorColorName } from './door-accessories';
 import { defaultInstallFields } from './install';
 import type {
   CalcResult,
@@ -37,7 +43,17 @@ export function dobEff(opening: DoorOpening): boolean {
   return !!d && d - BOX_DEPTH_MM > 10;
 }
 
-type RowAcc = Record<string, { k: string; name: string; q: number; billable?: boolean }>;
+type RowAcc = Record<
+  string,
+  {
+    k: string;
+    name: string;
+    q: number;
+    billable?: boolean;
+    specTitle?: string;
+    specSub?: string;
+  }
+>;
 
 /** Состав по виду двери — только при режиме «Двери и установка». */
 export function calcDoors(
@@ -45,6 +61,7 @@ export function calcDoors(
   model: DoorCatalogModel | null,
   shareDoborBetweenOpenings: boolean,
   doorsAndInstallGoods = false,
+  withDoorGoods = true,
 ): CalcResult {
   const rows: RowAcc = {};
   const order: string[] = [];
@@ -93,6 +110,46 @@ export function calcDoors(
     per.push(info);
 
     if (o.type === 'arch') info.lines.push('Без двери: облагораживание');
+
+    if (o.type === 'entry' && withDoorGoods) {
+      const em = entryModelForOpening(model, o);
+      if (!em) {
+        add('entry|none', 'Входная дверь', 1);
+        rows['entry|none']!.specTitle = 'Входная дверь';
+        rows['entry|none']!.specSub = 'не выбрана';
+        info.lines.push('Входная дверь: не выбрана');
+      } else if (em.manual) {
+        const k = `entry|man:${encodeURIComponent(em.name)}`;
+        add(k, `Входная дверь ${em.name}`, 1);
+        rows[k]!.specTitle = `Входная дверь ${em.name}`;
+        rows[k]!.specSub = em.maker;
+        info.lines.push(`Дверь: ${em.name}`);
+      } else if (catalogEntryUnbillable(model, o)) {
+        const size = entryDoorSizeForOpening(em, o);
+        const w = parseInt(o.w, 10) || null;
+        const k = size != null ? `entry|none|${size}` : w != null ? `entry|none|${w}` : 'entry|none|?';
+        add(k, 'Входная дверь', 1, false);
+        rows[k]!.specTitle = `Входная дверь ${em.name}`;
+        rows[k]!.specSub = 'нет нужного размера';
+        info.lines.push(
+          w
+            ? `Входная дверь · нет размера под проём ${w} мм`
+            : 'Входная дверь · нет нужного размера',
+        );
+      } else {
+        const size = entryDoorSizeForOpening(em, o);
+        const color = doorColorName(em) || em.color || '';
+        const k = ['entry', em.id, color, size ?? ''].join('|');
+        add(k, `Входная дверь ${em.name}`, 1);
+        rows[k]!.specTitle = `Входная дверь ${em.name}`;
+        rows[k]!.specSub = size ? `${color} · ${size}` : color || 'размер уточните';
+        info.lines.push(
+          size
+            ? `Входная дверь ${color ? color + ' · ' : ''}${size} мм`
+            : `Дверь: ${em.name}${color ? ', ' + color : ''}`,
+        );
+      }
+    }
 
     const interKind =
       inter && doorsAndInstallGoods ? o.interKind : inter ? 'swing' : null;
@@ -238,6 +295,9 @@ export function calcDoors(
   order.forEach((k) => {
     if (/^blade/.test(k)) out.push(rowWithPk(rows[k]));
   });
+  order.forEach((k) => {
+    if (/^entry/.test(k)) out.push(rowWithPk(rows[k]));
+  });
   if (boxQty) out.push({ k: 'box', name: 'Коробка', q: boxQty, pk: 'box' });
   Object.keys(dq)
     .sort((a, b) => +a - +b)
@@ -254,8 +314,19 @@ export function calcDoors(
   return { per, rows: out };
 }
 
-function rowWithPk(r: { k: string; name: string; q: number; billable?: boolean }): CalcRow {
-  const pk: CalcRow['pk'] = /^blade/.test(r.k) ? 'blade' : (r.k as PriceKey);
+function rowWithPk(r: {
+  k: string;
+  name: string;
+  q: number;
+  billable?: boolean;
+  specTitle?: string;
+  specSub?: string;
+}): CalcRow {
+  const pk: CalcRow['pk'] = /^blade/.test(r.k)
+    ? 'blade'
+    : /^entry/.test(r.k)
+      ? 'entry'
+      : (r.k as PriceKey);
   return { ...r, pk, billable: r.billable === false ? false : undefined };
 }
 
