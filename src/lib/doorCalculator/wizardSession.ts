@@ -22,6 +22,7 @@ export type DoorWizardSessionPayload = {
   step: number;
   cur: number;
   modelId: string | null;
+  catalogColor?: string | null;
   manual: { on: boolean; name: string; maker: string };
   prices: DoorPrices;
   pricesFor: string | null;

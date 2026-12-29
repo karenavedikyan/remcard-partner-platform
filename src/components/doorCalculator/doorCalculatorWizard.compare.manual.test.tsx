@@ -26,7 +26,12 @@ async function pickManualWithPrices(
   blade: string,
   box: string
 ) {
-  await user.click(screen.getByText('Вне каталога'));
+  const manualLink = screen.queryByTestId('pc-pick-manual');
+  if (manualLink) {
+    await user.click(manualLink);
+  } else {
+    await user.click(screen.getByText('Вне каталога'));
+  }
   await user.type(screen.getByPlaceholderText(/Престиж/i), name);
   const priceSection = screen.getByText('Цены за штуку').closest('details');
   expect(priceSection).toBeTruthy();

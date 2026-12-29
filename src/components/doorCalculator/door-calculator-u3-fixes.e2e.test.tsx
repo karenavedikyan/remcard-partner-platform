@@ -56,8 +56,7 @@ describe('u3 fixes', () => {
     await user.click(screen.getByRole('button', { name: 'Только двери' }));
     await user.click(screen.getByRole('button', { name: /Далее: размеры/i }));
     await user.click(screen.getByRole('button', { name: /Далее: модель/i }));
-    await user.click(screen.getByRole('button', { name: /Скандинавия/i }));
-    await user.click(screen.getByRole('button', { name: 'Рассчитать' }));
+    await user.click(screen.getByTestId(`pc-pick-${model.id}`));
     expect(screen.getByRole('heading', { name: 'Спецификация' })).toBeTruthy();
   });
 
@@ -82,8 +81,7 @@ describe('u3 fixes', () => {
     await user.clear(screen.getByLabelText(/Глубина/i));
     await user.type(screen.getByLabelText(/Глубина/i), '150');
     await user.click(screen.getByRole('button', { name: /Далее: модель/i }));
-    await user.click(screen.getByRole('button', { name: /Скандинавия/i }));
-    await user.click(screen.getByRole('button', { name: 'Рассчитать' }));
+    await user.click(screen.getByTestId(`pc-pick-${model.id}`));
     expect(screen.getAllByText(/Коробка/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Полотна \d+ и \d+ мм/)).toBeNull();
   });

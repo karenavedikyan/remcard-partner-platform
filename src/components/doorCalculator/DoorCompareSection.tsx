@@ -100,7 +100,9 @@ export function DoorCompareSection({ w }: { w: DoorWizardState }) {
                 <span className="vcard__t">
                   {on ? <span className="vcard__on">Расчёт ниже</span> : null}
                   <b>{m.name}</b>
-                  <small>{m.maker}</small>
+                  <small>
+                    {'color' in m && m.color?.trim() ? m.color : m.maker}
+                  </small>
                   <span className="vcard__sum">{w.formatRub(x.t.total)}</span>
                   {tag}
                 </span>
@@ -134,8 +136,9 @@ export function DoorCompareSection({ w }: { w: DoorWizardState }) {
               w.setPrevVi(w.vi);
               w.setVi(w.variants.length);
               w.setAdding(true);
-              w.pickModel('manual');
               w.setStep(3);
+              const id = w.openings[0]?.id;
+              if (id != null) w.openDoorPicker(id, { advanceToStep4: false });
             }}
           >
             <IcPlus className="i" />

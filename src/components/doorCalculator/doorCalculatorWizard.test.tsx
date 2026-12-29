@@ -42,7 +42,7 @@ describe('DoorCalculatorWizard', () => {
     render(<DoorCalculatorWizard />);
     await user.click(screen.getByRole('button', { name: /Далее: размеры/i }));
     await user.click(screen.getByRole('button', { name: /Далее:/i }));
-    expect(screen.getByRole('heading', { name: /Какая модель/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Двери по проёмам/i })).toBeInTheDocument();
     expect(screen.getByText(/Каталог пока пуст/i)).toBeInTheDocument();
     const calcBtn = screen.getByRole('button', { name: /Рассчитать/i });
     expect(calcBtn).toBeDisabled();

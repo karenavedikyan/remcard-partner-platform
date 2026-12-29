@@ -100,7 +100,7 @@ async function mountStep3WizardHtml(scenario: Scenario): Promise<string> {
   render(<DoorCalculatorWizard context="lk" catalog={catalog} catalogLoad={catalogLoad} />);
 
   await waitFor(() => {
-    expect(screen.getByRole("heading", { name: /Какая модель/i })).toBeTruthy();
+    expect(screen.getByTestId("door-picker")).toBeTruthy();
   });
 
   if (scenario === "error") {
@@ -160,7 +160,7 @@ describe("door calculator step 3 catalog layout", () => {
           expect(overflow.doc).toBeLessThanOrEqual(overflow.inner + 2);
 
           const wizard = page.getByTestId("door-calculator-wizard");
-          expect(await wizard.getByRole("heading", { name: /Какая модель/i }).count()).toBe(1);
+          expect(await wizard.getByTestId("door-picker").count()).toBe(1);
 
           if (scenario === "error") {
             expect(await page.getByRole("button", { name: "Повторить" }).count()).toBe(1);

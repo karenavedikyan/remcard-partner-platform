@@ -643,3 +643,58 @@
 .door-wizard .ch-retry{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 12px;margin-top:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font:inherit;font-weight:700;font-size:.875rem;color:var(--ink);cursor:pointer}
 .door-wizard .ch-retry:hover{border-color:var(--ink)}
 @media(max-width:680px){.door-wizard .ch-list__deal{display:block;padding-bottom:12px}.door-wizard .ch-row{align-items:flex-start;padding-bottom:8px}.door-wizard .ch-row__side{flex-direction:column;align-items:flex-end;gap:4px}}
+
+/* шаг «Двери»: список проёмов и экран выбора модели (как pc-pick в каталоге) */
+.door-wizard .linkbtn{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:0;color:var(--primary);font:inherit;font-weight:700;font-size:.875rem;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.door-wizard .dlist{display:grid;gap:12px;margin-top:20px}
+.door-wizard .dmain{display:flex;flex-direction:column;gap:10px;margin-bottom:4px}
+.door-wizard .drow--object{grid-template-columns:1fr auto}
+.door-wizard .drow--opening{padding-top:10px;padding-bottom:10px;border-style:dashed;background:transparent}
+.door-wizard .drow{display:grid;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface)}
+.door-wizard .drow__o{display:flex;align-items:flex-start;gap:10px}
+.door-wizard .drow__o .pr__n{width:28px;height:28px;border-radius:50%;background:var(--offset);display:grid;place-items:center;font-weight:800;font-size:.8125rem;flex:none}
+.door-wizard .drow__d{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.door-wizard .drow__pic{width:52px;height:72px;flex:none;border-radius:var(--r-sm);border:1px solid var(--line);overflow:hidden;display:flex;align-items:center;justify-content:center;background:#fff}
+.door-wizard .drow__pic .mdoor-photo{width:100%;height:100%;object-fit:contain}
+.door-wizard .drow__t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.door-wizard .drow__p{font-weight:800;font-size:.9375rem;white-space:nowrap}
+.door-wizard .drow__c{display:flex;flex-wrap:wrap;gap:8px}
+.door-wizard .wz--pk .scr.pc-section.is-pick{max-width:none}
+.door-wizard .pc-pickhead{display:grid;gap:6px;margin-top:8px}
+.door-wizard .pc-pickhead-row{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px}
+.door-wizard .pc-pickhead h2{margin:0;font-size:1.25rem;line-height:1.25;letter-spacing:-.01em;overflow-wrap:anywhere}
+.door-wizard .pc-pickhead p{margin:0;font-size:.875rem;line-height:1.4;color:var(--muted)}
+.door-wizard .pc-pickfind{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:18px}
+.door-wizard .pc-pickfind-q{flex:1 1 200px;min-width:0}
+.door-wizard .pc-pickfind-q .pk__q{margin:0}
+.door-wizard .pc-filter-btn.pc-filter-btn{flex:none}
+.door-wizard .pc-seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;background:var(--surface)}
+.door-wizard .pc-seg button{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 12px;border:0;border-right:1px solid var(--line);background:var(--surface);font:inherit;font-weight:700;font-size:.8125rem;color:var(--muted);cursor:pointer}
+.door-wizard .pc-seg button:last-child{border-right:0}
+.door-wizard .pc-seg button.selected{background:var(--ink);color:var(--on-ink)}
+.door-wizard .pc-pickline{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:12px;font-size:.875rem;font-weight:700}
+.door-wizard .pc-pickmanual{margin:20px 0 0;font-size:.875rem;color:var(--muted)}
+.door-wizard .pc-cards{display:grid;gap:12px;margin-top:16px;min-width:0}
+.door-wizard .pc-cards.pc-cards--sm{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.door-wizard .pc-card{position:relative;display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);overflow:hidden}
+.door-wizard .pc-card.is-picked{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.door-wizard .pc-card-photo{width:100%;aspect-ratio:10/11;padding:10px;border:0;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.door-wizard .pc-card-photo .mdoor-photo{max-width:100%;max-height:100%;object-fit:contain}
+.door-wizard .pc-card-zoom{position:absolute;top:6px;right:6px;z-index:1;width:32px;height:32px;padding:0;border:0;border-radius:9px;background:rgba(255,255,255,.94);box-shadow:0 0 0 1px rgba(0,0,0,.14);cursor:pointer;display:grid;place-items:center}
+.door-wizard .pc-card-body{padding:8px 10px 6px;display:grid;gap:4px}
+.door-wizard .pc-card-title strong{display:block;font-size:.875rem;line-height:1.25;overflow-wrap:anywhere}
+.door-wizard .pc-card-title small{display:block;font-size:.75rem;color:var(--muted)}
+.door-wizard .pc-card-foot{padding:0 8px 10px;display:flex;flex-wrap:wrap;gap:6px}
+.door-wizard .pc-pickcolors{display:grid;gap:4px;width:100%}
+.door-wizard .pc-btn-sm{min-height:36px;font-size:.75rem}
+.door-wizard .pc-btn-sm.primary{background:var(--primary);color:#fff}
+[data-theme=dark] .door-wizard .pc-btn-sm.primary{color:#1a0d0b}
+.door-wizard .dv{display:grid;gap:20px;margin-top:16px}
+.door-wizard .dv__main{min-height:240px;border:1px solid var(--line);border-radius:var(--r-lg);display:grid;place-items:center;background:#fff}
+@media(min-width:720px){.door-wizard .dv{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}}
+@media(max-width:560px){
+  .door-wizard .pc-pickfind{flex-wrap:nowrap}
+  .door-wizard .pc-pickfind-q{flex:1 1 0}
+  .door-wizard .pc-cards.pc-cards--sm{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .door-wizard .pc-seg button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}

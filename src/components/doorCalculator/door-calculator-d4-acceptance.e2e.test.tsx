@@ -221,7 +221,7 @@ async function mountStep3Html(catalog: DoorCatalogModel[]): Promise<string> {
   );
 
   await waitFor(() => {
-    expect(screen.getByRole("heading", { name: /Какая модель/i })).toBeTruthy();
+    expect(screen.getByTestId("door-picker")).toBeTruthy();
   });
 
   const root = document.querySelector('[data-testid="door-calculator-wizard"]');
@@ -409,7 +409,7 @@ describe("door calculator D-4 acceptance (Playwright)", () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: /Входная/i }));
     await user.click(screen.getByRole("button", { name: /Далее: модель/i }));
-    await waitFor(() => screen.getByRole("heading", { name: /Какая модель/i }));
+    await waitFor(() => screen.getByTestId("door-picker"));
     expect(screen.getByRole("button", { name: /Рассчитать/i })).toBeDisabled();
     expect(document.querySelector(".door-wizard .mcard.is-on")).toBeNull();
 

@@ -102,8 +102,7 @@ describe('door calculator u3 services', () => {
     await user.click(screen.getByRole('button', { name: 'Только двери' }));
     await user.click(screen.getByRole('button', { name: /Далее: размеры/i }));
     await user.click(screen.getByRole('button', { name: /Далее: модель/i }));
-    await user.click(screen.getByRole('button', { name: /Скандинавия/i }));
-    await user.click(screen.getByRole('button', { name: 'Рассчитать' }));
+    await user.click(screen.getByTestId(`pc-pick-${model.id}`));
     expect(screen.queryByTestId('door-services-card')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Спецификация' })).toBeTruthy();
   });
@@ -128,8 +127,7 @@ describe('door calculator u3 services', () => {
     await user.clear(screen.getByLabelText(/Глубина/i));
     await user.type(screen.getByLabelText(/Глубина/i), '150');
     await user.click(screen.getByRole('button', { name: /Далее: модель/i }));
-    await user.click(screen.getByRole('button', { name: /Скандинавия/i }));
-    await user.click(screen.getByRole('button', { name: 'Рассчитать' }));
+    await user.click(screen.getByTestId(`pc-pick-${model.id}`));
     await waitFor(() => expect(screen.getByTestId('door-services-card')).toBeTruthy());
     const grand = screen.getByText('Итого').parentElement?.querySelector('.sumc__total');
     expect(grand?.textContent).toMatch(/\d/);
