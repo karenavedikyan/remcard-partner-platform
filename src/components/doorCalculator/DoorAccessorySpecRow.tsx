@@ -76,15 +76,12 @@ export function DoorSpecRow({
   const kindLabel = KIND_LABEL[row.pk] ?? row.name;
   const bladeNoSize = row.pk === 'blade' && row.billable === false;
   const p = bladeNoSize ? null : priceOfRow(prices, row.pk);
-  const sum = bladeNoSize ? (
-    <span className="muted" data-testid="blade-no-size-note">
-      нет нужного размера
-    </span>
-  ) : p == null ? (
-    <span className="pill pill--warn">нет цены</span>
-  ) : (
-    formatRub(p * row.q)
-  );
+  const sum =
+    bladeNoSize || p == null ? (
+      <span className="pill pill--warn">нет цены</span>
+    ) : (
+      formatRub(p * row.q)
+    );
 
   return (
     <div className={`srow${flash ? ' is-new' : ''}`} data-rk={row.k}>
@@ -93,7 +90,7 @@ export function DoorSpecRow({
         <small>{row.q} шт</small>
       </div>
       {bladeNoSize ? (
-        <span className="srow__pick srow__pick--hint" aria-hidden>
+        <span className="srow__pick srow__pick--hint" data-testid="blade-no-size-note">
           нет нужного размера
         </span>
       ) : (

@@ -239,7 +239,7 @@ export function DoorOpeningModelPicker({
           ) : (
             <button
               type="button"
-              className={`btn btn--sm pc-btn-sm${partial ? '' : ' primary'}`}
+              className={`btn btn--sm pc-btn-sm${partial ? ' btn--ghost' : ' btn--primary'}`}
               disabled={!canPick}
               data-testid={`pc-pick-${model.id}`}
               aria-label={`Подтвердить выбор: ${model.name}`}

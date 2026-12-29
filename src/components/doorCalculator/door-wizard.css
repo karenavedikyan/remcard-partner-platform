@@ -717,7 +717,7 @@
 .door-wizard .pc-pickbox-head small,.door-wizard .pc-pickbox-note{font-size:.875rem;color:var(--muted)}
 .door-wizard .pc-pickbox-opts{display:flex;flex-wrap:wrap;gap:8px}
 .door-wizard .pc-pickbox-opts .btn{min-height:46px;text-align:left;white-space:normal}
-.door-wizard .pc-pickbox-opts .btn:not(.primary){background:var(--surface)}
+.door-wizard .pc-pickbox-opts .btn.btn--ghost{background:var(--surface)}
 .door-wizard .pc-pickbox .notice{margin:0;padding:12px 16px;border:0;border-left:3px solid var(--primary);border-radius:10px;background:var(--surface);color:var(--ink);font-size:.875rem;font-weight:700}
 .door-wizard .pc-pickbox-auto{margin:0;font-size:.875rem;font-weight:700}
 .door-wizard .pc-flabel{font-size:.75rem;font-weight:700;color:var(--muted)}

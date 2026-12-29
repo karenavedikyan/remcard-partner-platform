@@ -73,7 +73,7 @@ export function DoorOpeningModelDetail({
                     <button
                       key={c || 'default'}
                       type="button"
-                      className={`btn${!multiColor || c === color ? ' primary' : ''}`}
+                      className={`btn ${!multiColor || c === color ? 'btn--primary' : 'btn--ghost'}`}
                       data-testid={multiColor ? 'pc-pick-opt' : 'door-set'}
                       onClick={() => {
                         onColorChange(c);
