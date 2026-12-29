@@ -315,7 +315,7 @@ export function DoorCalculatorWizard({
     else {
       go(3);
       const target = w.openings[w.openings.length - 1]?.id ?? w.openings[0]?.id;
-      if (target != null && hasStepCatalog && !catalogLoading) {
+      if (target != null && (catalogLoading || hasStepCatalog)) {
         w.openDoorPicker(target, { advanceToStep4: true });
       }
     }
