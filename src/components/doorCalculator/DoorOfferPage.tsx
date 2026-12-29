@@ -12,6 +12,7 @@ import {
   writeDoorSellerRequestPrivacy,
 } from '@/lib/doorCalculator/door-seller-request-privacy';
 import { DoorOfferContactBlock } from './DoorOfferContactBlock';
+import { DoorOfferRequestQr } from './DoorOfferRequestQr';
 import { DoorOfferDocumentHeader } from './DoorOfferDocumentHeader';
 import { DoorOfferOpenings } from './DoorOfferOpenings';
 import { DoorOfferPrivacyToggle } from './DoorOfferPrivacyToggle';
@@ -270,7 +271,10 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
                   Заявка — запрос цен и наличия, не заказ. Цены покупателя и работы в документ не
                   входят.
                 </p>
-                {showPartner ? <DoorOfferContactBlock partner={partner} /> : null}
+                <div className="ct__row">
+                  {showPartner ? <DoorOfferContactBlock partner={partner} /> : null}
+                  {data.link?.trim() ? <DoorOfferRequestQr link={data.link.trim()} /> : null}
+                </div>
                 <DoorOfferSellerRemcardBar />
               </div>
             </article>

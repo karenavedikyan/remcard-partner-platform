@@ -195,6 +195,8 @@ export type OfferPayload = {
   showCustomerInDoc?: boolean;
   showPartnerInDoc?: boolean;
   purchaseLines?: OfferPurchaseLine[];
+  /** Публичная ссылка на заявку для QR в документе «Заявка продавцу». */
+  link?: string;
 };
 
 export type DoorModelSource = {

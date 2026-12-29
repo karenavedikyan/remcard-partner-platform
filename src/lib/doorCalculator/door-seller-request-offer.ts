@@ -27,6 +27,7 @@ export type DoorSellerRequestOfferInput = {
   showCustomerInDoc: boolean;
   showPartnerInDoc: boolean;
   purchaseLines: DoorPurchaseLine[];
+  link?: string;
 };
 
 export function buildDoorSellerRequestOfferPayload(input: DoorSellerRequestOfferInput): OfferPayload {
@@ -63,6 +64,7 @@ export function buildDoorSellerRequestOfferPayload(input: DoorSellerRequestOffer
     grandTotal: undefined,
     grandNone: undefined,
     disc: 0,
+    ...(input.link?.trim() ? { link: input.link.trim() } : {}),
   };
 }
 

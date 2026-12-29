@@ -157,7 +157,7 @@ function installDoorApiFetch() {
     if (path === "/api/pro/organization/door-purchases" && init?.method === "POST") {
       const body = JSON.parse(String(init.body ?? "{}")) as PurchasePostBody;
       purchasePosts.push(body);
-      const token = body.send ? `tok-${purchasePosts.length}` : null;
+      const token = body.send ? `tok-send-${purchasePosts.length}` : `tok-draft-${purchasePosts.length}`;
       return new Response(
         JSON.stringify({
           item: purchaseItem(token, body.send ? "sent" : "draft"),
@@ -250,7 +250,7 @@ describe("door calculator Z-4 seller request", () => {
 
     const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
     await user.click(within(dialog).getByTestId("door-purchase-open-draft"));
-    expect(openSpy).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(openSpy).toHaveBeenCalledTimes(1));
     const hash = String(openSpy.mock.calls[0]?.[0] ?? "").split("#")[1] ?? "";
     openSpy.mockRestore();
 
@@ -286,15 +286,15 @@ describe("door calculator Z-4 seller request", () => {
     const sent = purchasePosts.find((p) => p.send === true);
     expect(sent?.hideMe).toBe(true);
     expect(sent?.quoteId).toBe(QUOTE_ID);
-    expect(doorPurchasePublicUrl("tok-1")).toMatch(/zakupka\/tok-1/);
+    expect(doorPurchasePublicUrl("tok-send-1")).toMatch(/zakupka\/tok-send-1/);
   });
 
-  it("seller request document has no sale prices and opens window synchronously", async () => {
+  it("seller request document has no sale prices and opens after draft save", async () => {
     const user = await mountBuyView();
     const dialog = await openSellerDialog(user);
     const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
     await user.click(within(dialog).getByTestId("door-purchase-open-draft"));
-    expect(openSpy).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(openSpy).toHaveBeenCalledTimes(1));
     const href = String(openSpy.mock.calls[0]?.[0] ?? "");
     const payload = decodeOfferPayload(href.split("#")[1] ?? "");
     expect(payload?.doc).toBe("seller_request");
