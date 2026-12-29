@@ -19,11 +19,11 @@ describe('DoorCalculatorWizard top next', () => {
     expect(barNext()).toBeEnabled();
 
     await user.click(topNext());
-    expect(screen.getByRole('heading', { name: /Какая модель/i })).toBeInTheDocument();
-    expect(barNext()).toBeDisabled();
-    expect(topNext()).toBeDisabled();
+    expect(screen.getByTestId('door-picker')).toBeInTheDocument();
+    expect(screen.queryByTestId('door-wizard-bar-next')).toBeNull();
+    expect(screen.queryByTestId('wz-next-top')).toBeNull();
 
-    await user.click(screen.getByText('Вне каталога'));
+    await user.click(screen.getByTestId('pc-pick-manual'));
     expect(barNext()).toBeEnabled();
     expect(topNext()).toBeEnabled();
 

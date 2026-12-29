@@ -156,6 +156,10 @@ export function DoorOpeningModelPicker({
       ) : null}
       {catalogLoading ? (
         <p className="lead">Загружаем каталог моделей…</p>
+      ) : catalog.length === 0 && !catalogError ? (
+        <p className="note" data-testid="door-catalog-empty">
+          Каталог пока пуст — введите модель и цены вручную.
+        </p>
       ) : (
         <>
           <div className="pc-pickfind">
@@ -300,6 +304,30 @@ export function DoorOpeningModelPicker({
                 </div>
               </div>
             ) : null}
+            <div>
+              <div className="pk__n">Цена, ₽</div>
+              <div className="pk__price unit unit--pair">
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  placeholder="0"
+                  value={filters.priceFrom}
+                  onChange={(e) =>
+                    setFilters((f) => ({ ...f, priceFrom: e.target.value }))
+                  }
+                />
+                <span>—</span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  placeholder="∞"
+                  value={filters.priceTo}
+                  onChange={(e) =>
+                    setFilters((f) => ({ ...f, priceTo: e.target.value }))
+                  }
+                />
+              </div>
+            </div>
           </div>
           {countLine ? (
             <div className="pc-pickline">
@@ -386,6 +414,7 @@ export function DoorOpeningModelPicker({
                         className="btn btn--sm pc-btn-sm primary"
                         disabled={taken}
                         data-testid={`pc-pick-${model.id}`}
+                        aria-label={`Подтвердить выбор: ${model.name}`}
                         onClick={() => onPickModel(model.id, colors[0] ?? model.color ?? '')}
                       >
                         Выбрать

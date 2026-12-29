@@ -97,7 +97,7 @@ async function expectMcardsWithinViewport(page: import("playwright").Page): Prom
   const overflow = await page.evaluate(() => {
     const inner = window.innerWidth;
     const bad: number[] = [];
-    document.querySelectorAll(".door-wizard .mcard").forEach((el, i) => {
+    document.querySelectorAll(".door-wizard .pc-card, .door-wizard .mcard").forEach((el, i) => {
       const right = el.getBoundingClientRect().right;
       if (right > inner + 1) bad.push(i);
     });
@@ -410,8 +410,7 @@ describe("door calculator D-4 acceptance (Playwright)", () => {
     await user.click(screen.getByRole("button", { name: /Входная/i }));
     await user.click(screen.getByRole("button", { name: /Далее: модель/i }));
     await waitFor(() => screen.getByTestId("door-picker"));
-    expect(screen.getByRole("button", { name: /Рассчитать/i })).toBeDisabled();
-    expect(document.querySelector(".door-wizard .mcard.is-on")).toBeNull();
+    expect(document.querySelector(".door-wizard .pc-card.is-picked")).toBeNull();
 
     const root = document.querySelector('[data-testid="door-calculator-wizard"]');
     expect(root).toBeTruthy();
@@ -420,7 +419,8 @@ describe("door calculator D-4 acceptance (Playwright)", () => {
 
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await page.goto(`file://${file}`);
-    expect(await page.getByRole("button", { name: /Рассчитать/i }).isDisabled()).toBe(true);
+    expect(await page.getByTestId("door-picker").count()).toBe(1);
+    expect(await page.locator(".door-wizard .pc-card.is-picked").count()).toBe(0);
     await page.screenshot({
       path: path.join(artifactDir, "d4-opening-type-cleared-390-light.png"),
       fullPage: false,

@@ -441,6 +441,12 @@ export function DoorCalculatorWizard({
     w.setStep(step);
   };
 
+  const step3AutoPickRef = useRef(false);
+  const dismissDoorPicker = () => {
+    step3AutoPickRef.current = true;
+    w.closeDoorPicker();
+  };
+
   const handleWizardBack = () => {
     if (w.step === 1) return;
     if (w.accessoryPicker) {
@@ -448,7 +454,7 @@ export function DoorCalculatorWizard({
       return;
     }
     if (w.doorPicker) {
-      w.closeDoorPicker();
+      dismissDoorPicker();
       return;
     }
     if (w.step === 3 && w.adding) {
@@ -853,14 +859,13 @@ export function DoorCalculatorWizard({
 
   const modelOk = !!w.curModel;
   const taken = w.takenIds();
-  const step3AutoPickRef = useRef(false);
   useEffect(() => {
     if (w.step !== 3) {
       step3AutoPickRef.current = false;
       return;
     }
     if (step3AutoPickRef.current || w.doorPicker || w.installOnly || modelOk) return;
-    if (!hasStepCatalog || catalogLoading) return;
+    if (catalogLoading) return;
     const target = w.openings[0]?.id;
     if (target == null) return;
     step3AutoPickRef.current = true;
@@ -1507,7 +1512,7 @@ export function DoorCalculatorWizard({
         currentModelId={w.manual.on ? null : w.modelId}
         takenModelIds={taken}
         formatRub={w.formatRub}
-        onBack={w.closeDoorPicker}
+        onBack={dismissDoorPicker}
         onPickModel={w.selectDoorFromPicker}
         onPickManual={w.manualDoorFromPicker}
         eyebrow={doorPickerEyebrow}

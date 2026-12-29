@@ -67,7 +67,7 @@ describe("DoorCalculatorWizard — выбор двери одним нажати
     render(
       <DoorCalculatorWizard
         context="lk"
-        catalog={[catalogModelA]}
+        catalog={[catalogModelA, catalogModelB]}
         catalogLoad={{ status: "ready" }}
       />,
     );
@@ -78,13 +78,22 @@ describe("DoorCalculatorWizard — выбор двери одним нажати
     await user.click(screen.getByRole("button", { name: /Далее: модель/i }));
 
     expect(screen.getByTestId("door-picker")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Выбрать" }));
+    await user.click(screen.getByTestId(`pc-pick-${catalogModelA.id}`));
 
     expect(
       await screen.findByRole("progressbar", { name: "Шаг 4 из 4" }),
     ).toBeTruthy();
     expect(screen.getByTestId("door-calc-step4-head")).toBeTruthy();
     expect(screen.getByText(/Скандинавия/)).toBeTruthy();
+
+    await user.click(
+      screen.getByRole("button", { name: /Добавить модель для сравнения/i }),
+    );
+    await user.click(screen.getByTestId(`pc-pick-${catalogModelB.id}`));
+    await user.click(screen.getByRole("button", { name: /Добавить к сравнению/i }));
+    const names = Array.from(document.querySelectorAll(".vcard__t b")).map((n) => n.textContent);
+    expect(names).toContain("Скандинавия");
+    expect(names).toContain("Линия");
   });
 
   it("два проёма: сравнение хранит две модели с разными цветами", async () => {

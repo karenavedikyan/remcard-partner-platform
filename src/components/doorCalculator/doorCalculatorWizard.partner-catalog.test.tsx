@@ -74,9 +74,9 @@ describe("DoorCalculatorWizard — каталог партнёра на шаге
     const user = userEvent.setup();
     render(<DoorCalculatorWizard context="lk" catalog={[]} catalogLoad={{ status: "ready" }} />);
     await gotoModelStep(user);
-    expect(screen.getByText(/Каталог пока пуст/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Вне каталога/i })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Скандинавия/i })).not.toBeInTheDocument();
+    expect(screen.getByTestId("door-catalog-empty")).toBeInTheDocument();
+    expect(screen.getByTestId("pc-pick-manual")).toBeInTheDocument();
+    expect(screen.queryByTestId("pc-pick-m-inter")).not.toBeInTheDocument();
   });
 
   it("shows load error with retry and keeps wizard state", async () => {
@@ -99,8 +99,10 @@ describe("DoorCalculatorWizard — каталог партнёра на шаге
     await user.click(screen.getByRole("button", { name: "Повторить" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("door-catalog-error")).toBeInTheDocument();
-    await user.click(document.querySelector(".bar__back") as HTMLButtonElement);
-    expect(document.querySelectorAll(".dot").length).toBe(2);
+    await user.click(screen.getByTestId("wz-back"));
+    await waitFor(() => expect(screen.queryByTestId("door-picker")).toBeNull());
+    await user.click(screen.getByTestId("wz-back"));
+    await waitFor(() => expect(document.querySelectorAll(".dot").length).toBe(2));
   });
 
   it("DoorCalculatorLkWizard loads models from API", async () => {

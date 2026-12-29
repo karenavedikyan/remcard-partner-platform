@@ -117,7 +117,9 @@ async function wizardOuterHtml(): Promise<string> {
 }
 
 async function expectPkBarStyled(page: Page): Promise<void> {
-  const flex = await page.locator(".door-wizard .pk__bar").evaluate((el) => getComputedStyle(el).display);
+  const flex = await page
+    .locator(".door-wizard .pc-pickfind")
+    .evaluate((el) => getComputedStyle(el).display);
   expect(flex).toBe("flex");
 }
 
@@ -163,8 +165,10 @@ describe("door calculator step 3 search and filters", () => {
         await page.goto(`file://${file}`);
         await expectPkBarStyled(page);
         expect(await page.getByTestId("door-search").inputValue()).toContain("прест");
-        expect(await page.locator(".door-wizard .mcard").count()).toBe(2);
-        expect(await page.getByRole("button", { name: /Скандинавия Престиж/i }).count()).toBe(1);
+        expect(await page.locator(".door-wizard .pc-card").count()).toBe(1);
+        expect(
+          await page.getByRole("button", { name: /Подтвердить выбор: Скандинавия Престиж/i }).count(),
+        ).toBe(1);
         const overflow = await page.evaluate(() => ({
           doc: document.documentElement.scrollWidth,
           inner: window.innerWidth,
@@ -181,12 +185,14 @@ describe("door calculator step 3 search and filters", () => {
     renderWizard();
 
     await user.type(screen.getByTestId("door-search"), "прест");
-    await waitFor(() => expect(screen.getByRole("button", { name: /Скандинавия Престиж/i })).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByTestId("pc-pick-i1")).toBeTruthy(),
+    );
     expect(screen.queryByRole("button", { name: /Графит Лайт/i })).toBeNull();
 
     await user.clear(screen.getByTestId("door-search"));
     await user.type(screen.getByTestId("door-search"), "графитов");
-    await waitFor(() => expect(screen.getByRole("button", { name: /Графит Лайт/i })).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("pc-pick-i2")).toBeTruthy());
 
     await user.clear(screen.getByTestId("door-search"));
     await user.click(screen.getByTestId("door-filters"));
@@ -196,9 +202,9 @@ describe("door calculator step 3 search and filters", () => {
     const panel = screen.getByTestId("door-filter-panel");
     await user.type(panel.querySelector('input[placeholder="0"]') as HTMLInputElement, "10000");
     await user.type(panel.querySelector('input[placeholder="∞"]') as HTMLInputElement, "11300");
-    await waitFor(() => expect(screen.getByRole("button", { name: /Классика Дуб/i })).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("pc-pick-i3")).toBeTruthy());
     expect(screen.queryByRole("button", { name: /Графит/i })).toBeNull();
-    expect(screen.getAllByTestId("door-chip").length).toBe(4);
+    expect(screen.getAllByTestId("door-chip").length).toBe(2);
 
     await user.click(screen.getAllByTestId("door-reset")[0]);
     await waitFor(() => expect(screen.queryAllByTestId("door-chip").length).toBe(0));
@@ -210,8 +216,9 @@ describe("door calculator step 3 search and filters", () => {
 
     await user.clear(screen.getByTestId("door-search"));
     await user.type(screen.getByTestId("door-search"), "сканд");
-    await user.click(screen.getByRole("button", { name: /Скандинавия Престиж/i }));
-    await user.click(screen.getByRole("button", { name: "Рассчитать" }));
+    await user.click(screen.getByTestId("pc-pick-i1"));
+    await waitFor(() => expect(screen.queryByTestId("door-picker")).toBeNull());
+    await user.click(screen.getByTestId("door-wizard-bar-next"));
     await waitFor(() =>
       expect(queryDoorCalcStep4Ready()).toBeTruthy(),
     );

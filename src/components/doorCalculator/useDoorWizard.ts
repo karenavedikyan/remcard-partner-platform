@@ -744,26 +744,18 @@ export function useDoorWizard(
 
   const closeDoorPicker = () => setDoorPicker(null);
 
-  const advanceAfterDoorPick = (advance: boolean) => {
-    if (!advance) return;
-    queueMicrotask(() => {
-      saveVariant();
-      setStep(4);
-    });
-  };
-
   const selectDoorFromPicker = (modelIdPick: string, color: string) => {
     const advance = doorPicker?.advanceToStep4 ?? false;
     pickModel(modelIdPick, color);
     setDoorPicker(null);
-    advanceAfterDoorPick(advance);
+    if (advance) setStep(4);
   };
 
   const manualDoorFromPicker = () => {
     const advance = doorPicker?.advanceToStep4 ?? false;
     pickModel('manual');
     setDoorPicker(null);
-    advanceAfterDoorPick(advance);
+    if (advance) setStep(4);
   };
 
   const formatRub = (n: number) =>
