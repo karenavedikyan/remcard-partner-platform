@@ -1,0 +1,25 @@
+export type DoorCalcQuoteFromList = "orders" | "quotes" | "buys";
+
+const FROM_LIST = new Set<string>(["orders", "quotes", "buys"]);
+
+export const DOOR_CALC_QUOTE_FROM_LABEL: Record<DoorCalcQuoteFromList, string> = {
+  orders: "Все заказы",
+  quotes: "Все просчёты",
+  buys: "Все закупки",
+};
+
+export function parseDoorCalcQuoteFromList(raw: string | null | undefined): DoorCalcQuoteFromList | null {
+  if (!raw) return null;
+  return FROM_LIST.has(raw) ? (raw as DoorCalcQuoteFromList) : null;
+}
+
+export function doorCalculatorQuoteOpenHref(
+  quoteId: string,
+  opts?: { from?: DoorCalcQuoteFromList; view?: "buy" },
+): string {
+  const params = new URLSearchParams();
+  params.set("quote", quoteId);
+  if (opts?.from) params.set("from", opts.from);
+  if (opts?.view === "buy") params.set("view", "buy");
+  return `/doors-calculator?${params.toString()}`;
+}

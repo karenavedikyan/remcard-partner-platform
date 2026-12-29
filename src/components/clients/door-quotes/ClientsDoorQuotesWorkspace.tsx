@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { doorCalculatorQuoteOpenHref } from "@/lib/door-calculator/quote-open-href";
 import { useCabinetPresentation } from "@/components/layout/CabinetPresentationContext";
 import { RemcardApiError } from "@/lib/api-client";
 import { doorCalculatorFeatureVisible } from "@/lib/door-calculator/access";
@@ -42,6 +43,7 @@ export function ClientsDoorQuotesWorkspace({
   onOrderCreated,
 }: Props) {
   const router = useRouter();
+  const pathname = usePathname();
   const presentation = useCabinetPresentation();
   const doorCalculatorVisible = presentation ? doorCalculatorFeatureVisible(presentation) : false;
   const [filter, setFilter] = useState<DoorQuotesDeskFilter>("open");
@@ -87,9 +89,10 @@ export function ClientsDoorQuotesWorkspace({
 
   const openCalc = useCallback(
     (id: string) => {
-      router.push(`/doors-calculator?quote=${encodeURIComponent(id)}`);
+      const from = pathname === "/doors-calculator" ? ("quotes" as const) : undefined;
+      router.push(doorCalculatorQuoteOpenHref(id, { from }));
     },
-    [router],
+    [router, pathname],
   );
 
   const runAction = useCallback(

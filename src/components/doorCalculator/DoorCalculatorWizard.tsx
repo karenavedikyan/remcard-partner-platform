@@ -74,6 +74,7 @@ import {
 } from './door-purchase-copy-toast';
 import { useDoorPurchaseCopyToastBottom } from './useDoorPurchaseCopyToastBottom';
 import { DOOR_QUOTE_TITLE } from '@/lib/organization-door-quotes/copy';
+import type { DoorCalcQuoteFromList } from '@/lib/door-calculator/quote-open-href';
 import { DoorOrganizationRates } from './DoorOrganizationRates';
 import type { DoorRateItem } from '@/lib/doorCalculator/partner-door-rates';
 import type { PartnerDoorRatesStatus } from './usePartnerDoorRates';
@@ -121,6 +122,8 @@ export function DoorCalculatorWizard({
   startNewFromUrl = false,
   initialResultView = null,
   lkContentOnly = false,
+  lkHubBackFrom = null,
+  onLkHubBack,
   calcDesk,
 }: {
   catalog?: DoorCatalogModel[];
@@ -135,6 +138,8 @@ export function DoorCalculatorWizard({
   initialResultView?: 'client' | 'buy' | null;
   /** Wizard body only: parent renders cabinet chrome and hub tabs. */
   lkContentOnly?: boolean;
+  lkHubBackFrom?: DoorCalcQuoteFromList | null;
+  onLkHubBack?: () => void;
   calcDesk?: {
     tab: DoorCalcDeskTab;
     journalCount: number;
@@ -510,16 +515,30 @@ export function DoorCalculatorWizard({
           <span>Пропустить</span> <IcChevronRight className="i" />
         </button>
       ) : null}
-      <Link
-        href={closeHref}
-        className="iconbtn"
-        aria-label="Закрыть калькулятор"
-        onClick={() => {
-          if (context === 'lk') clearDoorWizardSession();
-        }}
-      >
-        <IcX className="i" />
-      </Link>
+      {context === 'lk' && lkHubBackFrom && onLkHubBack ? (
+        <button
+          type="button"
+          className="iconbtn"
+          aria-label="Закрыть калькулятор"
+          onClick={() => {
+            clearDoorWizardSession();
+            onLkHubBack();
+          }}
+        >
+          <IcX className="i" />
+        </button>
+      ) : (
+        <Link
+          href={closeHref}
+          className="iconbtn"
+          aria-label="Закрыть калькулятор"
+          onClick={() => {
+            if (context === 'lk') clearDoorWizardSession();
+          }}
+        >
+          <IcX className="i" />
+        </Link>
+      )}
     </div>
   );
 

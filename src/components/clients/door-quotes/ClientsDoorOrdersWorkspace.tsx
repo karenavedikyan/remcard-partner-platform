@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { doorCalculatorQuoteOpenHref } from "@/lib/door-calculator/quote-open-href";
 import { RemcardApiError } from "@/lib/api-client";
 import {
   fetchOrganizationDoorQuotes,
@@ -26,6 +27,7 @@ type Props = {
 
 export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
   const router = useRouter();
+  const pathname = usePathname();
   const [listState, setListState] = useState<"loading" | "ready" | "error">("loading");
   const [items, setItems] = useState<OrganizationDoorQuoteListItem[]>([]);
   const [canManageOrders, setCanManageOrders] = useState(false);
@@ -51,9 +53,10 @@ export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
 
   const openCalc = useCallback(
     (id: string) => {
-      router.push(`/doors-calculator?quote=${encodeURIComponent(id)}`);
+      const from = pathname === "/doors-calculator" ? ("orders" as const) : undefined;
+      router.push(doorCalculatorQuoteOpenHref(id, { from }));
     },
-    [router],
+    [router, pathname],
   );
 
   const runAction = useCallback(

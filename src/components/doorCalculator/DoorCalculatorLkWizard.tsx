@@ -20,7 +20,12 @@ import {
 } from "@/lib/organization-door-quotes/api";
 import type { DoorMineJournalFilter } from "@/lib/organization-door-quotes/mine-journal-logic";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
+import { DoorCalculatorHubBack } from "./DoorCalculatorHubBack";
 import { DoorCalculatorHubTabs, type DoorCalculatorHubTab } from "./DoorCalculatorHubTabs";
+import {
+  parseDoorCalcQuoteFromList,
+  type DoorCalcQuoteFromList,
+} from "@/lib/door-calculator/quote-open-href";
 import { DoorCalculatorMineJournal } from "./DoorCalculatorMineJournal";
 import { DoorCalculatorWizard } from "./DoorCalculatorWizard";
 import { IcChevronLeft, IcChevronRight } from "./DoorWizardIcons";
@@ -62,6 +67,7 @@ export function DoorCalculatorLkWizard() {
   const initialResultView = searchParams?.get("view") === "buy" ? "buy" : null;
   const tabFromUrl = searchParams?.get("tab");
   const journalFilterFromUrl = journalFilterFromSearch(searchParams?.get("filter"));
+  const calcReturnFrom = parseDoorCalcQuoteFromList(searchParams?.get("from"));
   const [deskBootstrap, setDeskBootstrap] = useState<DoorQuotesLkDeskBootstrap>(
     () => doorQuotesLkDeskBootstrap(),
   );
@@ -176,11 +182,37 @@ export function DoorCalculatorLkWizard() {
     [searchParams],
   );
 
+  const leaveCalcToHubTab = useCallback(
+    (tab: Exclude<DoorCalcLkViewTab, "calc">) => {
+      setPendingJournalQuoteId(null);
+      const params = new URLSearchParams();
+      params.delete("filter");
+      if (tab === "journal") {
+        params.set("tab", "journal");
+      } else {
+        params.set("tab", tab);
+      }
+      setViewTab(tab);
+      const qs = params.toString();
+      router.replace(qs ? `/doors-calculator?${qs}` : "/doors-calculator");
+    },
+    [router],
+  );
+
   const setHubViewTab = useCallback(
     (next: DoorCalcLkViewTab) => {
+      const onCalcQuote =
+        Boolean(initialQuoteId) ||
+        Boolean(searchParams?.get("from")) ||
+        Boolean(searchParams?.get("view"));
+      if (onCalcQuote && next !== "calc") {
+        leaveCalcToHubTab(next);
+        return;
+      }
       setViewTab(next);
       replaceUrl((params) => {
         params.delete("filter");
+        params.delete("from");
         if (next === "calc") {
           params.delete("tab");
         } else if (next === "journal") {
@@ -190,7 +222,14 @@ export function DoorCalculatorLkWizard() {
         }
       });
     },
-    [replaceUrl],
+    [replaceUrl, leaveCalcToHubTab, initialQuoteId, searchParams],
+  );
+
+  const returnToQuoteList = useCallback(
+    (from: DoorCalcQuoteFromList) => {
+      leaveCalcToHubTab(from);
+    },
+    [leaveCalcToHubTab],
   );
 
   useEffect(() => {
@@ -249,6 +288,9 @@ export function DoorCalculatorLkWizard() {
   const showJournalPanel = hubVisible && viewTab === "journal" && !initialQuoteId;
   const calcPanelHidden = viewTab !== "calc" && !initialQuoteId;
 
+  const showCalcListBack =
+    hubVisible && viewTab === "calc" && Boolean(initialQuoteId) && calcReturnFrom !== null;
+
   const waitingForJournalQuoteUrl =
     pendingJournalQuoteId !== null && initialQuoteId !== pendingJournalQuoteId;
 
@@ -281,6 +323,12 @@ export function DoorCalculatorLkWizard() {
             <IcChevronRight className="i" aria-hidden />
             <span>Калькулятор дверей</span>
           </nav>
+          {showCalcListBack && calcReturnFrom ? (
+            <DoorCalculatorHubBack
+              from={calcReturnFrom}
+              onClick={() => returnToQuoteList(calcReturnFrom)}
+            />
+          ) : null}
           <DoorCalculatorHubTabs
             tabs={hubTabs}
             active={hubChromeTab}
@@ -334,6 +382,12 @@ export function DoorCalculatorLkWizard() {
               initialResultView={initialResultView}
               lkContentOnly
               calcDesk={undefined}
+              lkHubBackFrom={showCalcListBack ? calcReturnFrom : null}
+              onLkHubBack={
+                showCalcListBack && calcReturnFrom
+                  ? () => returnToQuoteList(calcReturnFrom)
+                  : undefined
+              }
             />
           </div>
         </div>
