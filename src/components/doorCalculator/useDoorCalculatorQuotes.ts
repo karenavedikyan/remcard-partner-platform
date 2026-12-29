@@ -307,14 +307,14 @@ export function useDoorCalculatorQuotes(
           tab: "orders",
           message: doorQuoteLockedFlashMessage(orderNo),
         });
-        router.push("/clients?tab=orders");
+        router.push("/doors-calculator?tab=orders");
         return;
       }
       writeDoorQuoteClientsFlash({
         tab: "quotes",
         message: doorQuoteSavedFlashMessage(),
       });
-      router.push("/clients?tab=quotes");
+      router.push("/doors-calculator?tab=quotes");
     },
     [router],
   );

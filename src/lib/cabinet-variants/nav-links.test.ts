@@ -36,7 +36,7 @@ describe("cabinet variant nav hrefs", () => {
     "%s calc nav label matches prototype (href stays doors calculator)",
     (id) => {
       const calc = cabinetVariantNavItem("calc", CABINET_VARIANTS[id]);
-      expect(calc.label).toBe("Калькулятор");
+      expect(calc.label).toBe("Калькулятор дверей");
       expect(calc.href).toBe(DOORS_CALCULATOR_HREF);
     },
   );

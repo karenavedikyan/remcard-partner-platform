@@ -2,7 +2,7 @@
 
 import styles from "@/components/clients/material-requests/store-material-requests.module.css";
 
-export type StoreClientsDeskTab = "appeals" | "quotes" | "orders" | "buys" | "requests" | "partners";
+export type StoreClientsDeskTab = "appeals" | "requests" | "partners";
 
 type TabDef = { id: StoreClientsDeskTab; label: string; count?: number };
 

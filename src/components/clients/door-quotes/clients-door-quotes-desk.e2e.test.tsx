@@ -7,8 +7,11 @@ import path from "node:path";
 import { render, screen } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { chromium, type Browser } from "playwright";
-import { StoreClientsDeskWorkspace } from "@/components/clients/direction/StoreClientsDeskWorkspace";
-import { ClientsPageChromeProvider } from "@/components/clients/new-partner-empty/clientsPageChrome";
+import { DoorCalculatorLkWizard } from "@/components/doorCalculator/DoorCalculatorLkWizard";
+import { CabinetPresentationProvider } from "@/components/layout/CabinetPresentationContext";
+import { cabinetPresentationFixture } from "@/lib/cabinet-presentation/test-fixtures";
+import type { AuthUser } from "@/lib/types";
+import type { ProContextSnapshot } from "@/lib/profile-cabinet-access";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 import deskTabCss from "@/components/clients/material-requests/store-material-requests.module.css";
 import quotesCss from "./door-quotes-desk.module.css";
@@ -35,12 +38,8 @@ const e2eItems: OrganizationDoorQuoteListItem[] = [
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
-  useSearchParams: () => ({
-    get(name: string) {
-      return name === "tab" ? "quotes" : null;
-    },
-    toString: () => "tab=quotes",
-  }),
+  useSearchParams: () => new URLSearchParams("tab=quotes"),
+  usePathname: () => "/doors-calculator",
 }));
 
 vi.mock("@/lib/clients-parity/receiving-appeals-api", () => ({
@@ -65,16 +64,32 @@ vi.mock("@/lib/site-client-leads/api", () => ({
   fetchSiteClientLeads: vi.fn().mockResolvedValue({ assignments: [], total: 0 }),
 }));
 
-vi.mock("@/components/clients/receiving/ReceivingAppealsWorkspace", () => ({
-  ReceivingAppealsWorkspace: () => <div />,
+vi.mock("@/components/doorCalculator/usePartnerDoorCatalogModels", () => ({
+  usePartnerDoorCatalogModels: () => ({
+    models: [],
+    status: "ready" as const,
+    errorMessage: null,
+    reload: vi.fn(),
+  }),
 }));
 
-vi.mock("@/components/clients/observer/ObserverPartnersWorkspace", () => ({
-  ObserverPartnersWorkspace: () => <div />,
+vi.mock("@/components/doorCalculator/usePartnerDoorAccessories", () => ({
+  usePartnerDoorAccessories: () => ({
+    items: [],
+    status: "ready" as const,
+    errorMessage: null,
+    reload: vi.fn(),
+  }),
 }));
 
-vi.mock("@/components/clients/requests/ClientsRequestsWorkspace", () => ({
-  ClientsRequestsWorkspace: () => <div />,
+vi.mock("@/components/doorCalculator/usePartnerDoorRates", () => ({
+  usePartnerDoorRates: () => ({
+    items: [],
+    status: "ready" as const,
+    canEdit: true,
+    errorMessage: null,
+    reload: vi.fn(),
+  }),
 }));
 
 vi.mock("@/lib/organization-door-quotes/api", () => ({
@@ -136,6 +151,24 @@ html,body{margin:0;min-height:100%;background:var(--bg);padding:16px;box-sizing:
 </style></head><body>${markup}</body></html>`;
 }
 
+const ownerUser: AuthUser = {
+  id: "owner-1",
+  displayName: "Владелец",
+  role: "PRO",
+  partnerType: "STORE",
+  partnerActivities: ["STORE"],
+  city: null,
+  specializations: [],
+  storeCategories: ["doors"],
+};
+
+const ownerPro: ProContextSnapshot = {
+  role: "ORG_OWNER",
+  organization: { id: "org-1", name: "Магазин", partnerType: "STORE", storeCategories: ["doors"] },
+  branches: [],
+  activeBranch: null,
+};
+
 describe("clients door quotes desk e2e layout", () => {
   let browser: Browser;
 
@@ -149,9 +182,9 @@ describe("clients door quotes desk e2e layout", () => {
 
   it("desk with quotes tab has no horizontal overflow in real browser", async () => {
     const { container } = render(
-      <ClientsPageChromeProvider accessMode="business">
-        <StoreClientsDeskWorkspace accessMode="business" atPartnersMode="always" />
-      </ClientsPageChromeProvider>,
+      <CabinetPresentationProvider value={cabinetPresentationFixture(ownerUser, ownerPro)}>
+        <DoorCalculatorLkWizard />
+      </CabinetPresentationProvider>,
     );
     await screen.findByTestId("calc-quotes-embed", undefined, { timeout: 10_000 });
     const markup = container.innerHTML;

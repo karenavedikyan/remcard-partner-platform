@@ -403,20 +403,23 @@ describe("door calculator D-18 my calcs", () => {
       ],
       canManageOrders: true,
     });
-    render(<DoorCalculatorLkWizard />);
+    const { rerender } = render(<DoorCalculatorLkWizard />);
     await waitFor(() =>
       expect(screen.getByRole("heading", { name: /Сколько проёмов/i })).toBeInTheDocument(),
     );
-    await user.click(await screen.findByTestId("ch-tab-journal"));
+    mockSearch = "tab=journal";
+    rerender(<DoorCalculatorLkWizard />);
     await screen.findByTestId("ch-journal");
     await user.click(screen.getByTestId("ch-tab-calc"));
+    mockSearch = "";
+    rerender(<DoorCalculatorLkWizard />);
     expect(screen.getByRole("heading", { name: /Сколько проёмов/i })).toBeInTheDocument();
   });
 
   it("hides tabs without quotes permission", async () => {
     probeDoorQuotesMock.mockResolvedValue("forbidden");
     render(<DoorCalculatorLkWizard />);
-    await waitFor(() => expect(screen.queryByTestId("ch-tab-journal")).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId("ch-tab-quotes")).toBeNull());
     expect(screen.getByTestId("door-calculator-wizard")).toBeInTheDocument();
     expect(document.querySelector(".or-tabs")).toBeNull();
   });
@@ -494,9 +497,8 @@ describe("door calculator D-18 my calcs", () => {
       ],
       canManageOrders: true,
     });
+    mockSearch = "tab=journal";
     render(<DoorCalculatorLkWizard />);
-    const user = userEvent.setup();
-    await user.click(await screen.findByTestId("ch-tab-journal"));
     await screen.findByTestId("ch-journal");
     const wizardHtml = document.querySelector("[data-testid=door-calculator-wizard]")?.outerHTML ?? "";
     expect(wizardHtml).toContain("ch-chip");
@@ -540,9 +542,8 @@ describe("door calculator D-18 my calcs", () => {
   });
 
   it("layout snapshots empty journal", async () => {
+    mockSearch = "tab=journal";
     render(<DoorCalculatorLkWizard />);
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    await user.click(await screen.findByTestId("ch-tab-journal"));
     await screen.findByTestId("ch-j-empty");
     const html =
       document.querySelector("[data-testid=door-calculator-wizard]")?.outerHTML ?? "";

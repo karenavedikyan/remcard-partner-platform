@@ -217,8 +217,9 @@ describe("DoorCalculatorLkWizard calc first frame (В-2)", () => {
 
     await waitFor(() => expect(screen.getByTestId("door-calculator-wizard")).toBeInTheDocument());
     expect(screen.queryByTestId("door-calc-lk-loading")).toBeNull();
-    expect(screen.getByTestId("ch-tab-calc")).toBeInTheDocument();
-    expect(screen.getByTestId("ch-tab-journal")).toHaveTextContent("Мои расчёты · 4");
+    expect(screen.getByTestId("ch-tab-calc")).toHaveTextContent("Расчёт");
+    expect(screen.getByTestId("ch-tab-quotes")).toBeInTheDocument();
+    expect(screen.queryByTestId("ch-tab-journal")).toBeNull();
     expect(screen.getByRole("heading", { name: /Сколько проёмов/i })).toBeInTheDocument();
   });
 
@@ -228,7 +229,7 @@ describe("DoorCalculatorLkWizard calc first frame (В-2)", () => {
     render(<DoorCalculatorLkWizard />);
 
     expect(screen.queryByTestId("door-calc-lk-loading")).toBeNull();
-    expect(screen.getByTestId("ch-tab-journal")).toHaveTextContent("Мои расчёты · 4");
+    expect(screen.getByTestId("ch-tab-quotes")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Сколько проёмов/i })).toBeInTheDocument();
     await waitFor(() => expect(probeMock).toHaveBeenCalled());
     await waitFor(() => expect(mineMock).toHaveBeenCalled());
@@ -255,7 +256,7 @@ describe("DoorCalculatorLkWizard calc first frame (В-2)", () => {
     await waitFor(() => expect(screen.getByRole("heading", { name: /Расчёт готов/i })).toBeInTheDocument());
 
     assertStep1Absent();
-    expect(screen.getByTestId("ch-tab-journal")).toHaveTextContent("Мои расчёты · 4");
+    expect(screen.getByTestId("ch-tab-quotes")).toBeInTheDocument();
     expect(screen.queryByTestId("door-calc-quote-loading")).toBeNull();
   });
 
