@@ -9,6 +9,7 @@ import { ClientsRequestsWorkspace } from "@/components/clients/requests/ClientsR
 import { ClientsDoorQuotesWorkspace } from "@/components/clients/door-quotes/ClientsDoorQuotesWorkspace";
 import { ClientsDoorOrdersWorkspace } from "@/components/clients/door-quotes/ClientsDoorOrdersWorkspace";
 import { ClientsDoorPurchasesWorkspace } from "@/components/clients/door-quotes/ClientsDoorPurchasesWorkspace";
+import { useCabinetPresentation } from "@/components/layout/CabinetPresentationContext";
 import { fetchSiteClientLeads } from "@/lib/site-client-leads/api";
 import { countFreshSiteClientLeads } from "@/lib/site-client-leads/status";
 import {
@@ -32,6 +33,7 @@ import {
   probeOrganizationDoorQuotes,
   type DoorQuotesProbe,
 } from "@/lib/organization-door-quotes/api";
+import { doorCalculatorFeatureVisible } from "@/lib/door-calculator/access";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 import receivingStyles from "@/components/clients/receiving/receiving.module.css";
 import deskSayStyles from "@/components/clients/door-quotes/door-quotes-desk.module.css";
@@ -68,6 +70,8 @@ export function StoreClientsDeskWorkspace({
 }: Props) {
   const searchParams = useSearchParams();
   const chrome = useClientsPageChrome();
+  const presentation = useCabinetPresentation();
+  const doorCalcSectionOpen = presentation ? doorCalculatorFeatureVisible(presentation) : false;
   const initialDesk = parseStoreClientsDeskTab(
     searchParams?.get("desk") ?? null,
     searchParams?.get("tab") ?? null,
@@ -93,20 +97,21 @@ export function StoreClientsDeskWorkspace({
     doorQuotesProbe === "forbidden" ||
     doorQuotesProbe === "missing";
   const doorQuotesTabsVisible = !doorQuotesHidden;
-  const doorPurchasesTabVisible = includeDoorPurchases && doorQuotesTabsVisible;
+  const doorQuotesDeskVisible = doorQuotesTabsVisible && !doorCalcSectionOpen;
+  const doorPurchasesTabVisible = includeDoorPurchases && doorQuotesDeskVisible;
 
   const appealsEmpty = chrome?.incoming === "proven_empty";
   const partnersEmpty = !atPartnersAllowed || chrome?.atPartners === "proven_empty";
   const allSectionsEmpty = appealsEmpty && partnersEmpty && requestsListEmpty;
   const resolvedDesk: StoreClientsDeskTab = (() => {
     if (desk === "partners" && !atPartnersAllowed) return "appeals";
-    if ((desk === "quotes" || desk === "orders") && doorQuotesHidden) return "appeals";
+    if ((desk === "quotes" || desk === "orders") && !doorQuotesDeskVisible) return "appeals";
     if (desk === "buys" && !doorPurchasesTabVisible) return "appeals";
     return desk;
   })();
   const showDeskTabs =
     !subviewOpen &&
-    (doorQuotesTabsVisible || resolvedDesk !== "appeals" || !allSectionsEmpty);
+    (doorQuotesDeskVisible || resolvedDesk !== "appeals" || !allSectionsEmpty);
   const partnersPanelMounted =
     atPartnersAllowed && (atPartnersMounted || resolvedDesk === "partners");
 
@@ -241,7 +246,7 @@ export function StoreClientsDeskWorkspace({
     const out: Array<{ id: StoreClientsDeskTab; label: string; count?: number }> = [
       { id: "appeals", label: "Обращения", count: appealsNewCount },
     ];
-    if (doorQuotesTabsVisible) {
+    if (doorQuotesDeskVisible) {
       out.push({ id: "quotes", label: "Просчёты" }, { id: "orders", label: "Заказы" });
     }
     if (doorPurchasesTabVisible) {
@@ -256,7 +261,7 @@ export function StoreClientsDeskWorkspace({
     appealsNewCount,
     requestsNewCount,
     atPartnersAllowed,
-    doorQuotesTabsVisible,
+    doorQuotesDeskVisible,
     doorPurchasesTabVisible,
   ]);
 
@@ -281,7 +286,7 @@ export function StoreClientsDeskWorkspace({
       <div hidden={activeDesk !== "appeals"} data-testid="ld-panel-appeals">
         <ReceivingAppealsWorkspace initialAppealId={initialAppealId} directionProbe="incoming" />
       </div>
-      {doorQuotesTabsVisible ? (
+      {doorQuotesDeskVisible ? (
         <>
           <div hidden={activeDesk !== "quotes"} data-testid="ld-panel-quotes">
             <ClientsDoorQuotesWorkspace

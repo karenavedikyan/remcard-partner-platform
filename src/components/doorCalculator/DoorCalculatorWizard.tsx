@@ -120,6 +120,7 @@ export function DoorCalculatorWizard({
   initialQuoteId = null,
   startNewFromUrl = false,
   initialResultView = null,
+  lkContentOnly = false,
   calcDesk,
 }: {
   catalog?: DoorCatalogModel[];
@@ -132,6 +133,8 @@ export function DoorCalculatorWizard({
   initialQuoteId?: string | null;
   startNewFromUrl?: boolean;
   initialResultView?: 'client' | 'buy' | null;
+  /** Wizard body only: parent renders cabinet chrome and hub tabs. */
+  lkContentOnly?: boolean;
   calcDesk?: {
     tab: DoorCalcDeskTab;
     journalCount: number;
@@ -1665,15 +1668,7 @@ export function DoorCalculatorWizard({
   }
 
   if (w.subView === 'rates' && context === 'lk') {
-    return (
-      <div ref={rootRef} className={shellClass} data-testid="door-calculator-wizard">
-        <div className="page">
-          <div className="page__in">
-            <nav className="crumbs" aria-label="Раздел">
-              <Link href="/">Кабинет</Link>
-              <IcChevronRight className="i" aria-hidden />
-              <span>Калькулятор дверей</span>
-            </nav>
+  const ratesBody = (
             <DoorOrganizationRates
               items={doorRatesProp ?? []}
               canEdit={doorRatesLoad?.canEdit ?? false}
@@ -1683,9 +1678,89 @@ export function DoorCalculatorWizard({
                 w.setSubView('calc');
               }}
             />
+  );
+    if (lkContentOnly) {
+      return ratesBody;
+    }
+    return (
+      <div ref={rootRef} className={shellClass} data-testid="door-calculator-wizard">
+        <div className="page">
+          <div className="page__in">
+            <nav className="crumbs" aria-label="Раздел">
+              <Link href="/">Кабинет</Link>
+              <IcChevronRight className="i" aria-hidden />
+              <span>Калькулятор дверей</span>
+            </nav>
+            {ratesBody}
           </div>
         </div>
       </div>
+    );
+  }
+
+  const wizardStepPane = (
+    <>
+      {topBar}
+      {context === 'lk' && doorQuotes.loadError ? (
+        <div className="flash flash--warn" role="alert" data-testid="door-quote-load-error">
+          <IcInfo className="i" aria-hidden />
+          <span>{doorQuotes.loadError}</span>
+        </div>
+      ) : null}
+      <div className={`wz wz--${w.step}${w.accessoryPicker ? ' wz--ak' : ''}`}>{wizardStepBody}</div>
+    </>
+  );
+
+  const wizardDialogs = (
+    <>
+      {purchaseCopySay ? (
+        <p
+          className="dw-purchase-copy-toast"
+          role="status"
+          data-testid="door-purchase-copy-say"
+          style={
+            purchaseCopyToastBottom != null
+              ? ({ bottom: purchaseCopyToastBottom } satisfies CSSProperties)
+              : undefined
+          }
+        >
+          {purchaseCopySay}
+        </p>
+      ) : null}
+      <DoorQuoteSaveDialog
+        open={doorQuotes.dialogOpen}
+        total={w.grandTotal}
+        saving={doorQuotes.saving}
+        error={doorQuotes.dialogOpen ? doorQuotes.saveError : null}
+        onClose={() => doorQuotes.setDialogOpen(false)}
+        onSave={doorQuotes.onQuoteDialogSave}
+      />
+      {buyViewActive ? (
+        <DoorPurchaseSellerDialog
+          open={purchaseSellerOpen}
+          quoteId={doorQuotes.quoteId}
+          quoteReady={purchaseQuoteReady}
+          quoteTitle={DOOR_QUOTE_TITLE}
+          positionCount={purchaseLines.length}
+          purchaseLines={purchaseLines}
+          offerInput={sellerOfferBase}
+          onClose={() => setPurchaseSellerOpen(false)}
+          onCopyLinkSuccess={() => {
+            setPurchaseSellerOpen(false);
+            setPurchaseCopySay(DOOR_PURCHASE_COPY_TOAST_TEXT);
+          }}
+        />
+      ) : null}
+    </>
+  );
+
+  if (lkContentOnly) {
+    return (
+      <>
+        {wizardStepPane}
+        <div id="bar">{bar}</div>
+        {wizardDialogs}
+      </>
     );
   }
 
@@ -1741,64 +1816,12 @@ export function DoorCalculatorWizard({
               onOpenQuote={calcDesk!.onOpenQuote}
             />
           ) : (
-            <>
-              {topBar}
-              {context === 'lk' && doorQuotes.loadError ? (
-            <div
-              className="flash flash--warn"
-              role="alert"
-              data-testid="door-quote-load-error"
-            >
-              <IcInfo className="i" aria-hidden />
-              <span>{doorQuotes.loadError}</span>
-            </div>
-              ) : null}
-              <div className={`wz wz--${w.step}${w.accessoryPicker ? ' wz--ak' : ''}`}>
-                {wizardStepBody}
-              </div>
-            </>
+            wizardStepPane
           )}
         </div>
       </div>
       <div id="bar">{showJournal ? null : bar}</div>
-      {purchaseCopySay ? (
-        <p
-          className="dw-purchase-copy-toast"
-          role="status"
-          data-testid="door-purchase-copy-say"
-          style={
-            purchaseCopyToastBottom != null
-              ? ({ bottom: purchaseCopyToastBottom } satisfies CSSProperties)
-              : undefined
-          }
-        >
-          {purchaseCopySay}
-        </p>
-      ) : null}
-      <DoorQuoteSaveDialog
-        open={doorQuotes.dialogOpen}
-        total={w.grandTotal}
-        saving={doorQuotes.saving}
-        error={doorQuotes.dialogOpen ? doorQuotes.saveError : null}
-        onClose={() => doorQuotes.setDialogOpen(false)}
-        onSave={doorQuotes.onQuoteDialogSave}
-      />
-      {buyViewActive ? (
-        <DoorPurchaseSellerDialog
-          open={purchaseSellerOpen}
-          quoteId={doorQuotes.quoteId}
-          quoteReady={purchaseQuoteReady}
-          quoteTitle={DOOR_QUOTE_TITLE}
-          positionCount={purchaseLines.length}
-          purchaseLines={purchaseLines}
-          offerInput={sellerOfferBase}
-          onClose={() => setPurchaseSellerOpen(false)}
-          onCopyLinkSuccess={() => {
-            setPurchaseSellerOpen(false);
-            setPurchaseCopySay(DOOR_PURCHASE_COPY_TOAST_TEXT);
-          }}
-        />
-      ) : null}
+      {wizardDialogs}
     </div>
   );
 }

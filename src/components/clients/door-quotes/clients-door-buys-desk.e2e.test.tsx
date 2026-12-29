@@ -8,8 +8,11 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { chromium, type Browser } from "playwright";
-import { StoreClientsDeskWorkspace } from "@/components/clients/direction/StoreClientsDeskWorkspace";
-import { ClientsPageChromeProvider } from "@/components/clients/new-partner-empty/clientsPageChrome";
+import { DoorCalculatorLkWizard } from "@/components/doorCalculator/DoorCalculatorLkWizard";
+import { CabinetPresentationProvider } from "@/components/layout/CabinetPresentationContext";
+import { cabinetPresentationFixture } from "@/lib/cabinet-presentation/test-fixtures";
+import type { AuthUser } from "@/lib/types";
+import type { ProContextSnapshot } from "@/lib/profile-cabinet-access";
 import type { OrganizationDoorPurchaseListItem } from "@/lib/organization-door-purchases/types";
 import deskTabCss from "@/components/clients/material-requests/store-material-requests.module.css";
 import quotesCss from "./door-quotes-desk.module.css";
@@ -111,18 +114,14 @@ const ITEMS: OrganizationDoorPurchaseListItem[] = [
   },
 ];
 
-let mockSearch = "?tab=buys";
+let mockSearch = "tab=buys";
 let statusPosts: Array<{ id: string; action: string }> = [];
 const routerPush = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: routerPush }),
-  useSearchParams: () => ({
-    get(name: string) {
-      return new URLSearchParams(mockSearch.replace(/^\?/, "")).get(name);
-    },
-    toString: () => mockSearch.replace(/^\?/, ""),
-  }),
+  useSearchParams: () => new URLSearchParams(mockSearch),
+  usePathname: () => "/doors-calculator",
 }));
 
 vi.mock("@/lib/clients-parity/receiving-appeals-api", () => ({
@@ -147,21 +146,38 @@ vi.mock("@/lib/site-client-leads/api", () => ({
   fetchSiteClientLeads: vi.fn().mockResolvedValue({ assignments: [], total: 0 }),
 }));
 
-vi.mock("@/components/clients/receiving/ReceivingAppealsWorkspace", () => ({
-  ReceivingAppealsWorkspace: () => <div />,
+vi.mock("@/components/doorCalculator/usePartnerDoorCatalogModels", () => ({
+  usePartnerDoorCatalogModels: () => ({
+    models: [],
+    status: "ready" as const,
+    errorMessage: null,
+    reload: vi.fn(),
+  }),
 }));
 
-vi.mock("@/components/clients/observer/ObserverPartnersWorkspace", () => ({
-  ObserverPartnersWorkspace: () => <div />,
+vi.mock("@/components/doorCalculator/usePartnerDoorAccessories", () => ({
+  usePartnerDoorAccessories: () => ({
+    items: [],
+    status: "ready" as const,
+    errorMessage: null,
+    reload: vi.fn(),
+  }),
 }));
 
-vi.mock("@/components/clients/requests/ClientsRequestsWorkspace", () => ({
-  ClientsRequestsWorkspace: () => <div />,
+vi.mock("@/components/doorCalculator/usePartnerDoorRates", () => ({
+  usePartnerDoorRates: () => ({
+    items: [],
+    status: "ready" as const,
+    canEdit: true,
+    errorMessage: null,
+    reload: vi.fn(),
+  }),
 }));
 
 vi.mock("@/lib/organization-door-quotes/api", () => ({
   probeOrganizationDoorQuotes: vi.fn(async () => "allowed"),
   fetchOrganizationDoorQuotes: vi.fn(async () => ({ items: [], canManageOrders: true })),
+  fetchOrganizationDoorQuotesMine: vi.fn(async () => ({ items: [], canManageOrders: true })),
 }));
 
 vi.mock("@/lib/organization-door-purchases/api", () => ({
@@ -240,6 +256,39 @@ html,body{margin:0;min-height:100%;background:var(--bg);padding:16px;box-sizing:
 </style></head><body>${markup}</body></html>`;
 }
 
+const ownerUser: AuthUser = {
+  id: "owner-1",
+  displayName: "Владелец",
+  role: "PRO",
+  partnerType: "STORE",
+  partnerActivities: ["STORE"],
+  city: null,
+  specializations: [],
+  storeCategories: ["doors"],
+};
+
+const ownerPro: ProContextSnapshot = {
+  role: "ORG_OWNER",
+  organization: { id: "org-1", name: "Магазин", partnerType: "STORE", storeCategories: ["doors"] },
+  branches: [],
+  activeBranch: null,
+};
+
+const employeePro: ProContextSnapshot = {
+  role: "ORG_MEMBER",
+  organization: { id: "org-1", name: "Магазин", partnerType: "STORE", storeCategories: ["doors"] },
+  branches: [],
+  activeBranch: null,
+};
+
+function calcShell(pro: ProContextSnapshot = ownerPro) {
+  return (
+    <CabinetPresentationProvider value={cabinetPresentationFixture(ownerUser, pro)}>
+      <DoorCalculatorLkWizard />
+    </CabinetPresentationProvider>
+  );
+}
+
 describe("clients door buys desk", () => {
   let browser: Browser;
 
@@ -260,14 +309,10 @@ describe("clients door buys desk", () => {
 
   it("filters, send from draft, marks paid/received, detail table and calc", async () => {
     const user = userEvent.setup();
-    mockSearch = "?tab=buys";
-    render(
-      <ClientsPageChromeProvider accessMode="business">
-        <StoreClientsDeskWorkspace accessMode="business" atPartnersMode="always" />
-      </ClientsPageChromeProvider>,
-    );
+    mockSearch = "tab=buys";
+    render(calcShell());
     await screen.findByTestId("calc-buys-embed");
-    expect(screen.getByTestId("ld-tab-buys")).toBeTruthy();
+    expect(screen.getByTestId("ch-tab-buys")).toBeTruthy();
 
     expect(screen.getByTestId("ch-b-filters-seller")).toBeTruthy();
     expect(screen.getByTestId("ch-b-filter-seller-unset")).toBeTruthy();
@@ -343,27 +388,15 @@ describe("clients door buys desk", () => {
   });
 
   it("employee desk has no buys tab", () => {
-    mockSearch = "?tab=orders";
-    render(
-      <ClientsPageChromeProvider accessMode="business">
-        <StoreClientsDeskWorkspace
-          accessMode="business"
-          atPartnersMode="probe"
-          includeDoorPurchases={false}
-        />
-      </ClientsPageChromeProvider>,
-    );
-    expect(screen.queryByTestId("ld-tab-buys")).toBeNull();
+    mockSearch = "tab=orders";
+    render(calcShell(employeePro));
+    expect(screen.queryByTestId("ch-tab-buys")).toBeNull();
   });
 
   it("layout at 360 and 1386 in light and dark", async () => {
     const user = userEvent.setup();
-    mockSearch = "?tab=buys";
-    const { container } = render(
-      <ClientsPageChromeProvider accessMode="business">
-        <StoreClientsDeskWorkspace accessMode="business" atPartnersMode="always" />
-      </ClientsPageChromeProvider>,
-    );
+    mockSearch = "tab=buys";
+    const { container } = render(calcShell());
     await screen.findByTestId("calc-buys-embed");
     await user.click(screen.getByTestId("ch-b-deal-open-dp-long"));
     await screen.findByTestId("ch-b-detail");

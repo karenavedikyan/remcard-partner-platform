@@ -1,7 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { ClientsDoorOrdersWorkspace } from "@/components/clients/door-quotes/ClientsDoorOrdersWorkspace";
+import { ClientsDoorPurchasesWorkspace } from "@/components/clients/door-quotes/ClientsDoorPurchasesWorkspace";
+import { ClientsDoorQuotesWorkspace } from "@/components/clients/door-quotes/ClientsDoorQuotesWorkspace";
+import deskSayStyles from "@/components/clients/door-quotes/door-quotes-desk.module.css";
+import { ClientsDoorQuoteFlash } from "@/components/clients/ClientsDoorQuoteFlash";
+import { useCabinetPresentation } from "@/components/layout/CabinetPresentationContext";
+import { shouldPreferBusinessWorkplaceDispatch } from "@/lib/cabinet-presentation/resolve";
 import {
   doorQuotesLkDeskBootstrap,
   type DoorQuotesLkDeskBootstrap,
@@ -11,34 +19,46 @@ import {
   probeOrganizationDoorQuotes,
 } from "@/lib/organization-door-quotes/api";
 import type { DoorMineJournalFilter } from "@/lib/organization-door-quotes/mine-journal-logic";
+import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
+import { DoorCalculatorHubTabs, type DoorCalculatorHubTab } from "./DoorCalculatorHubTabs";
+import { DoorCalculatorMineJournal } from "./DoorCalculatorMineJournal";
 import { DoorCalculatorWizard } from "./DoorCalculatorWizard";
+import { IcChevronLeft, IcChevronRight } from "./DoorWizardIcons";
 import { usePartnerDoorCatalogModels } from "./usePartnerDoorCatalogModels";
 import { usePartnerDoorAccessories } from "./usePartnerDoorAccessories";
 import { usePartnerDoorRates } from "./usePartnerDoorRates";
+import "./door-wizard.css";
 
 export type DoorCalcDeskTab = "calc" | "journal";
+
+export type DoorCalcLkViewTab = DoorCalculatorHubTab | "journal";
 
 function journalFilterFromSearch(filterRaw: string | null | undefined): DoorMineJournalFilter | undefined {
   if (filterRaw === "draft") return "draft";
   return undefined;
 }
 
+function parseHubTab(raw: string | null | undefined): DoorCalcLkViewTab {
+  if (raw === "quotes" || raw === "orders" || raw === "buys" || raw === "journal") return raw;
+  return "calc";
+}
+
 function deskFromBootstrap(bootstrap: DoorQuotesLkDeskBootstrap): {
-  quotesVisible: boolean;
+  hubVisible: boolean;
   journalCount: number;
 } {
   if (bootstrap.status === "tabs") {
-    return { quotesVisible: true, journalCount: bootstrap.journalCount };
+    return { hubVisible: true, journalCount: bootstrap.journalCount };
   }
-  return { quotesVisible: false, journalCount: 0 };
+  return { hubVisible: false, journalCount: 0 };
 }
 
 export function DoorCalculatorLkWizard() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const presentation = useCabinetPresentation();
   const initialQuoteId = searchParams?.get("quote")?.trim() || null;
-  const startNewFromUrl =
-    !initialQuoteId && searchParams?.get("new") === "1";
+  const startNewFromUrl = !initialQuoteId && searchParams?.get("new") === "1";
   const initialResultView = searchParams?.get("view") === "buy" ? "buy" : null;
   const tabFromUrl = searchParams?.get("tab");
   const journalFilterFromUrl = journalFilterFromSearch(searchParams?.get("filter"));
@@ -46,13 +66,25 @@ export function DoorCalculatorLkWizard() {
     () => doorQuotesLkDeskBootstrap(),
   );
   const initialDesk = deskFromBootstrap(deskBootstrap);
-  const [calcTab, setCalcTab] = useState<DoorCalcDeskTab>(
-    tabFromUrl === "journal" ? "journal" : "calc",
-  );
-  const [quotesVisible, setQuotesVisible] = useState(initialDesk.quotesVisible);
+  const [viewTab, setViewTab] = useState<DoorCalcLkViewTab>(() => {
+    if (initialQuoteId) return "calc";
+    return parseHubTab(tabFromUrl);
+  });
+  const [hubVisible, setHubVisible] = useState(initialDesk.hubVisible);
   const [journalCount, setJournalCount] = useState(initialDesk.journalCount);
   const [journalReloadToken, setJournalReloadToken] = useState(0);
+  const [doorReloadToken, setDoorReloadToken] = useState(0);
   const [pendingJournalQuoteId, setPendingJournalQuoteId] = useState<string | null>(null);
+  const [sayMessage, setSayMessage] = useState<string | null>(null);
+
+  const employeeWorkplace =
+    presentation &&
+    shouldPreferBusinessWorkplaceDispatch({
+      proContextRole: presentation.proContext?.role,
+      workplacePartnerType: presentation.workplacePartnerType,
+      workplacePartnerTypeSource: presentation.workplacePartnerTypeSource,
+    });
+  const includeDoorPurchases = !employeeWorkplace;
 
   const catalogLoad = usePartnerDoorCatalogModels();
   const accessoriesLoad = usePartnerDoorAccessories();
@@ -88,7 +120,7 @@ export function DoorCalculatorLkWizard() {
   const applyBootstrap = useCallback((bootstrap: DoorQuotesLkDeskBootstrap) => {
     setDeskBootstrap(bootstrap);
     const desk = deskFromBootstrap(bootstrap);
-    setQuotesVisible(desk.quotesVisible);
+    setHubVisible(desk.hubVisible);
     setJournalCount(desk.journalCount);
   }, []);
 
@@ -117,7 +149,7 @@ export function DoorCalculatorLkWizard() {
   }, [applyBootstrap]);
 
   const refreshJournalCount = useCallback(async () => {
-    if (!quotesVisible) {
+    if (!hubVisible) {
       setJournalCount(0);
       return;
     }
@@ -127,26 +159,58 @@ export function DoorCalculatorLkWizard() {
     } catch {
       setJournalCount(0);
     }
-  }, [quotesVisible]);
+  }, [hubVisible]);
 
   useEffect(() => {
     void refreshJournalCount();
   }, [refreshJournalCount, journalReloadToken]);
 
+  const replaceUrl = useCallback(
+    (mutate: (params: URLSearchParams) => void) => {
+      const params = new URLSearchParams(searchParams?.toString() ?? "");
+      mutate(params);
+      const qs = params.toString();
+      const path = qs ? `/doors-calculator?${qs}` : "/doors-calculator";
+      window.history.replaceState(window.history.state, "", path);
+    },
+    [searchParams],
+  );
+
+  const setHubViewTab = useCallback(
+    (next: DoorCalcLkViewTab) => {
+      setViewTab(next);
+      replaceUrl((params) => {
+        params.delete("filter");
+        if (next === "calc") {
+          params.delete("tab");
+        } else if (next === "journal") {
+          params.set("tab", "journal");
+        } else {
+          params.set("tab", next);
+        }
+      });
+    },
+    [replaceUrl],
+  );
+
   useEffect(() => {
     if (pendingJournalQuoteId && initialQuoteId === pendingJournalQuoteId) {
       setPendingJournalQuoteId(null);
-      setCalcTab("calc");
+      setViewTab("calc");
       return;
     }
-    if (initialQuoteId) setCalcTab("calc");
-    else if (tabFromUrl === "journal") setCalcTab("journal");
-  }, [initialQuoteId, tabFromUrl, pendingJournalQuoteId]);
+    if (initialQuoteId) {
+      setViewTab("calc");
+      return;
+    }
+    const fromUrl = parseHubTab(tabFromUrl);
+    if (hubVisible) setViewTab(fromUrl);
+  }, [initialQuoteId, tabFromUrl, pendingJournalQuoteId, hubVisible]);
 
   const openQuote = useCallback(
     (id: string) => {
       if (id === initialQuoteId) {
-        setCalcTab("calc");
+        setViewTab("calc");
         return;
       }
       setPendingJournalQuoteId(id);
@@ -154,6 +218,36 @@ export function DoorCalculatorLkWizard() {
     },
     [router, initialQuoteId],
   );
+
+  const bumpDoorQuotes = useCallback(() => {
+    setDoorReloadToken((n) => n + 1);
+  }, []);
+
+  const onOrderCreated = useCallback(
+    (_item: OrganizationDoorQuoteListItem) => {
+      bumpDoorQuotes();
+      setHubViewTab("orders");
+    },
+    [bumpDoorQuotes, setHubViewTab],
+  );
+
+  const hubTabs = useMemo((): Array<{ id: DoorCalculatorHubTab; label: string }> => {
+    const out: Array<{ id: DoorCalculatorHubTab; label: string }> = [
+      { id: "calc", label: "Расчёт" },
+      { id: "quotes", label: "Просчёты" },
+      { id: "orders", label: "Заказы" },
+    ];
+    if (includeDoorPurchases) {
+      out.push({ id: "buys", label: "Закупки" });
+    }
+    return out;
+  }, [includeDoorPurchases]);
+
+  const hubChromeTab: DoorCalculatorHubTab =
+    viewTab === "journal" ? "quotes" : viewTab === "calc" ? "calc" : viewTab;
+
+  const showJournalPanel = hubVisible && viewTab === "journal" && !initialQuoteId;
+  const calcPanelHidden = viewTab !== "calc" && !initialQuoteId;
 
   const waitingForJournalQuoteUrl =
     pendingJournalQuoteId !== null && initialQuoteId !== pendingJournalQuoteId;
@@ -166,28 +260,84 @@ export function DoorCalculatorLkWizard() {
     );
   }
 
+  if (!hubVisible) {
+    return (
+      <DoorCalculatorWizard
+        {...wizardProps}
+        startNewFromUrl={startNewFromUrl}
+        initialResultView={initialResultView}
+        lkContentOnly={false}
+        calcDesk={undefined}
+      />
+    );
+  }
+
   return (
-    <DoorCalculatorWizard
-      {...wizardProps}
-      startNewFromUrl={startNewFromUrl}
-      initialResultView={initialResultView}
-      calcDesk={
-        quotesVisible
-          ? {
-              tab: calcTab,
-              journalCount,
-              journalReloadToken,
-              onTabChange: (tab) => {
-                setCalcTab(tab);
-                if (tab === "journal") setJournalReloadToken((x) => x + 1);
-              },
-              onJournalCount: setJournalCount,
-              onDraftSaved: () => setJournalReloadToken((x) => x + 1),
-              onOpenQuote: openQuote,
-              journalFilter: journalFilterFromUrl,
-            }
-          : undefined
-      }
-    />
+    <div className="door-wizard ctx-lk embedded-in-cabinet" data-testid="door-calculator-wizard">
+      <div className="page">
+        <div className="page__in">
+          <nav className="crumbs" aria-label="Раздел">
+            <Link href="/">Кабинет</Link>
+            <IcChevronRight className="i" aria-hidden />
+            <span>Калькулятор дверей</span>
+          </nav>
+          <DoorCalculatorHubTabs
+            tabs={hubTabs}
+            active={hubChromeTab}
+            onChange={(tab) => setHubViewTab(tab)}
+          />
+          <ClientsDoorQuoteFlash />
+          {sayMessage ? (
+            <p className={`notice ${deskSayStyles.say}`} role="status" data-testid="ch-desk-say">
+              {sayMessage}
+            </p>
+          ) : null}
+          {showJournalPanel ? (
+            <>
+              <button
+                type="button"
+                className="wtop backbtn"
+                data-testid="ch-journal-back"
+                onClick={() => setHubViewTab("quotes")}
+              >
+                <IcChevronLeft className="i" aria-hidden />
+                Все просчёты
+              </button>
+              <DoorCalculatorMineJournal
+                active
+                reloadToken={journalReloadToken}
+                initialFilter={journalFilterFromUrl}
+                onJournalCount={setJournalCount}
+                onOpenQuote={openQuote}
+              />
+            </>
+          ) : null}
+          <div hidden={viewTab !== "quotes"} data-testid="ch-panel-quotes">
+            <ClientsDoorQuotesWorkspace
+              reloadToken={doorReloadToken}
+              onSay={setSayMessage}
+              onOrderCreated={onOrderCreated}
+            />
+          </div>
+          <div hidden={viewTab !== "orders"} data-testid="ch-panel-orders">
+            <ClientsDoorOrdersWorkspace reloadToken={doorReloadToken} onSay={setSayMessage} />
+          </div>
+          {includeDoorPurchases ? (
+            <div hidden={viewTab !== "buys"} data-testid="ch-panel-buys">
+              <ClientsDoorPurchasesWorkspace reloadToken={doorReloadToken} onSay={setSayMessage} />
+            </div>
+          ) : null}
+          <div hidden={calcPanelHidden}>
+            <DoorCalculatorWizard
+              {...wizardProps}
+              startNewFromUrl={startNewFromUrl}
+              initialResultView={initialResultView}
+              lkContentOnly
+              calcDesk={undefined}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }

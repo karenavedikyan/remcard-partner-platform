@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useCabinetPresentation } from "@/components/layout/CabinetPresentationContext";
+import { doorCalculatorFeatureVisible } from "@/lib/door-calculator/access";
 import type { DoorWizardState } from "@/components/doorCalculator/useDoorWizard";
 import {
   clearDoorWizardSession,
@@ -81,6 +83,9 @@ export function useDoorCalculatorQuotes(
   opts?: { onDraftSaved?: () => void; startNewFromUrl?: boolean },
 ) {
   const router = useRouter();
+  const presentation = useCabinetPresentation();
+  const doorQuotesDeskInCalculator =
+    context === "lk" && presentation != null && doorCalculatorFeatureVisible(presentation);
   const { buildSessionSnapshot, grandTotal, obj, applySessionSnapshot, resetWizard, step } = w;
   const [quotesVisible, setQuotesVisible] = useState(
     () => context === "lk" && initialLkQuotesVisibleFromMemory(),
@@ -307,16 +312,20 @@ export function useDoorCalculatorQuotes(
           tab: "orders",
           message: doorQuoteLockedFlashMessage(orderNo),
         });
-        router.push("/clients?tab=orders");
+        router.push(
+          doorQuotesDeskInCalculator ? "/doors-calculator?tab=orders" : "/clients?tab=orders",
+        );
         return;
       }
       writeDoorQuoteClientsFlash({
         tab: "quotes",
         message: doorQuoteSavedFlashMessage(),
       });
-      router.push("/clients?tab=quotes");
+      router.push(
+        doorQuotesDeskInCalculator ? "/doors-calculator?tab=quotes" : "/clients?tab=quotes",
+      );
     },
-    [router],
+    [router, doorQuotesDeskInCalculator],
   );
 
   const applySavedItem = useCallback(

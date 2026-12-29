@@ -60,15 +60,13 @@ describe("clients desk five tabs layout", () => {
     await browser?.close();
   });
 
-  it("five desk tabs fit without horizontal overflow", async () => {
+  it("store clients desk tabs fit without horizontal overflow", async () => {
     const body = renderToStaticMarkup(
       createElement(StoreClientsDeskTabs, {
-        active: "quotes",
+        active: "requests",
         onChange: () => {},
         tabs: [
           { id: "appeals", label: "Обращения", count: 1 },
-          { id: "quotes", label: "Просчёты" },
-          { id: "orders", label: "Заказы" },
           { id: "requests", label: "Заявки", count: 2 },
           { id: "partners", label: "У партнёров" },
         ],

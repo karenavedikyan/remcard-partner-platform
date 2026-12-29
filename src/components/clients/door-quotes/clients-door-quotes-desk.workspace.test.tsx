@@ -2,16 +2,37 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ClientsDoorQuoteFlash } from "@/components/clients/ClientsDoorQuoteFlash";
-import { StoreClientsDeskWorkspace } from "@/components/clients/direction/StoreClientsDeskWorkspace";
-import { ClientsPageChromeProvider } from "@/components/clients/new-partner-empty/clientsPageChrome";
+import { DoorCalculatorLkWizard } from "@/components/doorCalculator/DoorCalculatorLkWizard";
+import { CabinetPresentationProvider } from "@/components/layout/CabinetPresentationContext";
+import { cabinetPresentationFixture } from "@/lib/cabinet-presentation/test-fixtures";
 import { RemcardApiError } from "@/lib/api-client";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 import { writeDoorQuoteClientsFlash } from "@/lib/organization-door-quotes/copy";
+import type { AuthUser } from "@/lib/types";
+import type { ProContextSnapshot } from "@/lib/profile-cabinet-access";
+import { resetDoorQuotesLkPageMemoryForTests } from "@/lib/organization-door-quotes/lk-page-memory";
 
-let mockSearch = "?tab=quotes";
+let mockSearch = "tab=quotes";
 const replace = vi.fn();
 const push = vi.fn();
+
+const ownerUser: AuthUser = {
+  id: "owner-1",
+  displayName: "Владелец",
+  role: "PRO",
+  partnerType: "STORE",
+  partnerActivities: ["STORE"],
+  city: null,
+  specializations: [],
+  storeCategories: ["doors"],
+};
+
+const ownerPro: ProContextSnapshot = {
+  role: "ORG_OWNER",
+  organization: { id: "org-1", name: "Магазин", partnerType: "STORE", storeCategories: ["doors"] },
+  branches: [],
+  activeBranch: null,
+};
 
 function makeSeedStore() {
   const items: OrganizationDoorQuoteListItem[] = [
@@ -75,46 +96,36 @@ let canManageOrders = true;
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, push }),
-  useSearchParams: () => ({
-    get(name: string) {
-      return new URLSearchParams(mockSearch.replace(/^\?/, "")).get(name);
-    },
-    toString: () => mockSearch.replace(/^\?/, ""),
+  useSearchParams: () => new URLSearchParams(mockSearch),
+  usePathname: () => "/doors-calculator",
+}));
+
+vi.mock("@/components/doorCalculator/usePartnerDoorCatalogModels", () => ({
+  usePartnerDoorCatalogModels: () => ({
+    models: [],
+    status: "ready" as const,
+    errorMessage: null,
+    reload: vi.fn(),
   }),
 }));
 
-vi.mock("@/lib/clients-parity/receiving-appeals-api", () => ({
-  fetchReceivingAppealsWorkspace: vi.fn().mockResolvedValue({
-    ok: true,
-    data: { appeals: [{ id: "a1", stageId: "sys_new" }], nextCursor: null },
+vi.mock("@/components/doorCalculator/usePartnerDoorAccessories", () => ({
+  usePartnerDoorAccessories: () => ({
+    items: [],
+    status: "ready" as const,
+    errorMessage: null,
+    reload: vi.fn(),
   }),
-  isReceivingAppealActive: () => true,
-  RECEIVING_SYSTEM_STAGE: { NEW: "sys_new" },
-  receivingListHasMore: () => false,
 }));
 
-vi.mock("@/lib/clients-parity/fetch-observer-appeals", () => ({
-  fetchObserverReferredAppeals: vi.fn().mockResolvedValue({ ok: true, appeals: [{ id: "p1" }] }),
-}));
-
-vi.mock("@/lib/organization-material-requests/api", () => ({
-  fetchOrganizationMaterialRequestsNewCount: vi.fn().mockResolvedValue({ newCount: 0 }),
-}));
-
-vi.mock("@/lib/site-client-leads/api", () => ({
-  fetchSiteClientLeads: vi.fn().mockResolvedValue({ assignments: [], total: 0 }),
-}));
-
-vi.mock("@/components/clients/receiving/ReceivingAppealsWorkspace", () => ({
-  ReceivingAppealsWorkspace: () => <div data-testid="mock-appeals-panel" />,
-}));
-
-vi.mock("@/components/clients/observer/ObserverPartnersWorkspace", () => ({
-  ObserverPartnersWorkspace: () => <div data-testid="mock-partners-panel" />,
-}));
-
-vi.mock("@/components/clients/requests/ClientsRequestsWorkspace", () => ({
-  ClientsRequestsWorkspace: () => <div data-testid="mock-requests-panel" />,
+vi.mock("@/components/doorCalculator/usePartnerDoorRates", () => ({
+  usePartnerDoorRates: () => ({
+    items: [],
+    status: "ready" as const,
+    canEdit: true,
+    errorMessage: null,
+    reload: vi.fn(),
+  }),
 }));
 
 const probeOrganizationDoorQuotesMock = vi.fn(async () => probeResult);
@@ -134,12 +145,12 @@ vi.mock("@/lib/organization-door-quotes/api", () => ({
   })),
 }));
 
-function shell(withFlash = false) {
+function shell() {
+  const presentation = cabinetPresentationFixture(ownerUser, ownerPro);
   return (
-    <ClientsPageChromeProvider accessMode="business">
-      {withFlash ? <ClientsDoorQuoteFlash /> : null}
-      <StoreClientsDeskWorkspace accessMode="business" atPartnersMode="always" />
-    </ClientsPageChromeProvider>
+    <CabinetPresentationProvider value={presentation}>
+      <DoorCalculatorLkWizard />
+    </CabinetPresentationProvider>
   );
 }
 
@@ -149,10 +160,11 @@ describe("clients door quotes desk", () => {
     listFails = false;
     probeResult = "allowed";
     canManageOrders = true;
-    mockSearch = "?tab=quotes";
+    mockSearch = "tab=quotes";
     replace.mockClear();
     push.mockClear();
     probeOrganizationDoorQuotesMock.mockClear();
+    resetDoorQuotesLkPageMemoryForTests();
     sessionStorage.clear();
   });
 
@@ -160,7 +172,7 @@ describe("clients door quotes desk", () => {
     const user = userEvent.setup();
     render(shell());
 
-    expect(await screen.findByTestId("ld-tab-quotes")).toBeInTheDocument();
+    expect(await screen.findByTestId("ch-tab-quotes")).toBeInTheDocument();
     await screen.findByTestId("ch-q-lost-jq1");
     await user.click(screen.getByTestId("ch-q-lost-jq1"));
     await waitFor(() =>
@@ -179,7 +191,7 @@ describe("clients door quotes desk", () => {
       expect(screen.getByTestId("ch-desk-say")).toHaveTextContent("Заказ № 47 создан: Дмитрий Орлов"),
     );
 
-    await user.click(screen.getByTestId("ld-tab-orders"));
+    await user.click(screen.getByTestId("ch-tab-orders"));
     await user.click(screen.getByTestId("ch-o-done-jq1"));
     await waitFor(() =>
       expect(screen.getByTestId("ch-desk-say")).toHaveTextContent("Заказ № 47 выполнен"),
@@ -210,30 +222,26 @@ describe("clients door quotes desk", () => {
     expect(await screen.findByTestId("ch-deal-jq1")).toBeInTheDocument();
   });
 
-  it("keeps desk tabs after order without re-probing door quotes", async () => {
+  it("keeps hub tabs after order without re-probing door quotes", async () => {
     const user = userEvent.setup();
     render(shell());
-    await screen.findByTestId("ld-tab-quotes");
-    expect(probeOrganizationDoorQuotesMock).toHaveBeenCalledTimes(1);
+    await screen.findByTestId("ch-tab-quotes");
+    const probeCallsAfterLoad = probeOrganizationDoorQuotesMock.mock.calls.length;
     await user.click(screen.getByTestId("ch-q-order-jq1"));
     await waitFor(() =>
       expect(screen.getByTestId("ch-desk-say")).toHaveTextContent("Заказ № 47 создан"),
     );
-    expect(screen.getByTestId("ld-tab-quotes")).toBeInTheDocument();
-    expect(screen.getByTestId("ld-tab-orders")).toBeInTheDocument();
-    expect(screen.getByTestId("clients-direction-workspace")).toHaveAttribute(
-      "data-ld-desk-tabs",
-      "visible",
-    );
-    expect(probeOrganizationDoorQuotesMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("ch-tab-quotes")).toBeInTheDocument();
+    expect(screen.getByTestId("ch-tab-orders")).toBeInTheDocument();
+    expect(probeOrganizationDoorQuotesMock.mock.calls.length).toBe(probeCallsAfterLoad);
   });
 
-  it("keeps tabs on probe error", async () => {
+  it("hub hidden on probe error", async () => {
     probeResult = "error";
     listFails = true;
     render(shell());
-    expect(await screen.findByTestId("ld-tab-quotes")).toBeInTheDocument();
-    expect(await screen.findByTestId("ch-q-load-error")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("door-calculator-wizard")).toBeInTheDocument());
+    expect(screen.queryByTestId("ch-tab-quotes")).toBeNull();
   });
 
   it("shows calculator save flash on quotes tab", async () => {
@@ -241,8 +249,8 @@ describe("clients door quotes desk", () => {
       tab: "quotes",
       message: "Расчёт сохранён в «Просчёты»",
     });
-    mockSearch = "?tab=quotes";
-    render(shell(true));
+    mockSearch = "tab=quotes";
+    render(shell());
     expect(await screen.findByTestId("clients-door-quote-flash")).toHaveTextContent(
       "Расчёт сохранён в «Просчёты»",
     );

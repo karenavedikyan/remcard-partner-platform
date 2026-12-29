@@ -588,7 +588,10 @@
 @media(max-width:560px){.door-wizard .miss{flex-wrap:wrap}.door-wizard .miss__t{flex:1 1 0}.door-wizard .miss .btn{width:100%}.door-wizard .acc{padding:10px 12px}}
 
 .door-wizard .or-tabs{display:flex;flex-wrap:wrap;gap:24px;border-bottom:1px solid var(--line);margin-bottom:18px}
-.door-wizard .or-tab{position:relative;display:inline-flex;align-items:center;gap:8px;padding:0 0 12px;margin:0;border:0;background:none;font:inherit;font-weight:700;font-size:.875rem;color:var(--muted);cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.door-wizard .or-tabs.or-tabs--hub{scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.door-wizard .or-tabs.or-tabs--hub::-webkit-scrollbar{display:none}
+@media(max-width:390px){.door-wizard .or-tabs.or-tabs--hub{flex-wrap:nowrap;overflow-x:auto;max-width:100%}}
+.door-wizard .or-tab{position:relative;display:inline-flex;align-items:center;gap:8px;padding:0 0 12px;margin:0;border:0;background:none;font:inherit;font-weight:700;font-size:.875rem;color:var(--muted);cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent;flex-shrink:0}
 .door-wizard .or-tab.is-on{color:var(--ink)}
 .door-wizard .or-tab.is-on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--primary);border-radius:2px 2px 0 0}
 .door-wizard .door-calculator-mine-journal{display:grid;gap:16px;margin-bottom:40px;min-width:0}

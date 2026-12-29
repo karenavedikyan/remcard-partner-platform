@@ -11,6 +11,7 @@ import {
 import { clientsListPageCopy } from "@/lib/business-clients/copy";
 import { ClientsPageChromeProvider, useClientsPageChrome } from "@/components/clients/new-partner-empty/clientsPageChrome";
 import { ClientsDoorQuoteFlash } from "@/components/clients/ClientsDoorQuoteFlash";
+import { ClientsLegacyDoorDeskRedirect } from "@/components/clients/ClientsLegacyDoorDeskRedirect";
 import styles from "@/components/clients/new-partner-empty/clients-list-chrome.module.css";
 
 export function ClientsListBody() {
@@ -39,6 +40,7 @@ export function ClientsListBody() {
           actionSlotRef={chrome?.setHeadingAction}
         />
       )}
+      <ClientsLegacyDoorDeskRedirect />
       <ClientsDoorQuoteFlash />
       <ClientsDirectionWorkspace accessMode={mode} />
     </>
