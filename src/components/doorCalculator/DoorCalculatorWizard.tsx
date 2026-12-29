@@ -75,6 +75,9 @@ import {
 import { useDoorPurchaseCopyToastBottom } from './useDoorPurchaseCopyToastBottom';
 import { DOOR_QUOTE_TITLE } from '@/lib/organization-door-quotes/copy';
 import type { DoorCalcQuoteFromList } from '@/lib/door-calculator/quote-open-href';
+import type { DoorCalcAttachOrder } from '@/lib/door-calculator/order-attach';
+import { DoorOrderAttachBanner } from './DoorOrderAttachBanner';
+import { formatPhoneForDisplay } from '@/lib/contact-phone-display';
 import { DoorOrganizationRates } from './DoorOrganizationRates';
 import type { DoorRateItem } from '@/lib/doorCalculator/partner-door-rates';
 import type { PartnerDoorRatesStatus } from './usePartnerDoorRates';
@@ -124,6 +127,9 @@ export function DoorCalculatorWizard({
   lkContentOnly = false,
   lkHubBackFrom = null,
   onLkHubBack,
+  attachOrder = null,
+  onDetachAttachOrder,
+  onAttachOrderSaved,
   calcDesk,
 }: {
   catalog?: DoorCatalogModel[];
@@ -140,6 +146,9 @@ export function DoorCalculatorWizard({
   lkContentOnly?: boolean;
   lkHubBackFrom?: DoorCalcQuoteFromList | null;
   onLkHubBack?: () => void;
+  attachOrder?: DoorCalcAttachOrder | null;
+  onDetachAttachOrder?: () => void;
+  onAttachOrderSaved?: (orderNo: number) => void;
   calcDesk?: {
     tab: DoorCalcDeskTab;
     journalCount: number;
@@ -155,7 +164,7 @@ export function DoorCalculatorWizard({
   const catalog = catalogProp ?? emptyDoorModelSource.listModels();
   const accessories = accessoriesProp ?? [];
   const w = useDoorWizard(catalog, {
-    persist: context === 'lk' && !startNewFromUrl,
+    persist: context === 'lk' && !startNewFromUrl && !attachOrder,
     catalogSettled: catalogLoad?.status !== 'loading',
     accessories,
     accessoriesSettled: accessoriesLoad?.status !== 'loading',
@@ -167,7 +176,21 @@ export function DoorCalculatorWizard({
   const doorQuotes = useDoorCalculatorQuotes(w, context, initialQuoteId, {
     onDraftSaved: calcDesk?.onDraftSaved,
     startNewFromUrl: context === 'lk' && startNewFromUrl,
+    attachOrder: attachOrder ?? undefined,
+    onAttachOrderSaved,
   });
+
+  useEffect(() => {
+    if (!attachOrder) return;
+    w.setObj((prev) => ({
+      ...prev,
+      client: attachOrder.client.trim() || prev.client,
+      phone: attachOrder.phone.trim()
+        ? formatPhoneForDisplay(attachOrder.phone.trim()) || attachOrder.phone.trim()
+        : prev.phone,
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- seed once per attach id
+  }, [attachOrder?.id]);
   const canShowPurchaseView =
     context === 'lk' && !w.installOnly && Boolean(doorRatesLoad?.canEdit);
   const [resultView, setResultView] = useState<'client' | 'buy'>(() =>
@@ -1621,7 +1644,18 @@ export function DoorCalculatorWizard({
         <button type="button" className="btn btn--ghost btn--lg bar__back" onClick={backFromResult}>
           <IcChevronLeft className="i" /> <span>Назад</span>
         </button>
-        {doorQuotes.quotesVisible ? (
+        {doorQuotes.attachOrder ? (
+          <button
+            type="button"
+            className="btn btn--primary btn--lg bar__next bar__pair"
+            data-testid="door-order-attach-save"
+            disabled={!offerReady || doorQuotes.saving}
+            onClick={doorQuotes.onOrderAttachClick}
+          >
+            <IcClipboardList className="i" />{' '}
+            <span>В заказ № {doorQuotes.attachOrder.orderNo}</span>
+          </button>
+        ) : doorQuotes.quotesVisible ? (
           <button
             type="button"
             className="btn btn--ghost btn--lg bar__next bar__pair bar__quote"
@@ -1719,6 +1753,9 @@ export function DoorCalculatorWizard({
 
   const wizardStepPane = (
     <>
+      {attachOrder && onDetachAttachOrder ? (
+        <DoorOrderAttachBanner order={attachOrder} onCancel={onDetachAttachOrder} />
+      ) : null}
       {topBar}
       {context === 'lk' && doorQuotes.loadError ? (
         <div className="flash flash--warn" role="alert" data-testid="door-quote-load-error">
@@ -1752,7 +1789,11 @@ export function DoorCalculatorWizard({
         saving={doorQuotes.saving}
         error={doorQuotes.dialogOpen ? doorQuotes.saveError : null}
         onClose={() => doorQuotes.setDialogOpen(false)}
-        onSave={doorQuotes.onQuoteDialogSave}
+        onSave={
+          doorQuotes.attachOrder
+            ? doorQuotes.onOrderAttachDialogSave
+            : doorQuotes.onQuoteDialogSave
+        }
       />
       {buyViewActive ? (
         <DoorPurchaseSellerDialog

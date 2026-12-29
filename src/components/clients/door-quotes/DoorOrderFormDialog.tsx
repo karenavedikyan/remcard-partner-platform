@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { canonicalizeRuContactPhone, formatPhoneInput } from "@/lib/contact-phone-display";
 import {
   parseDoorOrderTotalInput,
+  DOOR_ORDER_FORM_CREATE_LATER_HINT,
   validateDoorOrderForm,
   type DoorOrderFormFields,
 } from "@/lib/organization-door-quotes/order-logic";
@@ -175,6 +176,11 @@ export function DoorOrderFormDialog({
         {serverError ? (
           <p className={styles.orderFormError} role="alert" data-testid="ch-o-form-server-error">
             {serverError}
+          </p>
+        ) : null}
+        {mode === "create" ? (
+          <p className={styles.orderFormHint} data-testid="ch-o-form-later-hint">
+            {DOOR_ORDER_FORM_CREATE_LATER_HINT}
           </p>
         ) : null}
         <div className={styles.orderDialogFoot}>

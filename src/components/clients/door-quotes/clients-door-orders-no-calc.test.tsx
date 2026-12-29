@@ -1,15 +1,69 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createElement, type ReactNode } from "react";
+import { DoorCalculatorWizard } from "@/components/doorCalculator/DoorCalculatorWizard";
 import { ClientsDoorOrdersWorkspace } from "@/components/clients/door-quotes/ClientsDoorOrdersWorkspace";
-import { doorCalculatorQuoteOpenHref } from "@/lib/door-calculator/quote-open-href";
+import { newOpening } from "@/lib/doorCalculator/calc";
+import {
+  clearDoorWizardSession,
+  writeDoorWizardSession,
+  type DoorWizardSessionPayload,
+} from "@/lib/doorCalculator/wizardSession";
+import {
+  doorCalculatorOrderCalcOpenHref,
+  doorCalculatorQuoteOpenHref,
+} from "@/lib/door-calculator/quote-open-href";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
+import {
+  clearDoorQuoteSessionKeys,
+  readDoorQuoteActiveId,
+} from "@/lib/organization-door-quotes/quote-id-session";
+const postDoorQuoteMock = vi.fn(async (body: { id?: string }) => ({
+  item: {
+    id: body.id ?? "saved-calc",
+    client: "",
+    phone: "+79001112233",
+    title: "Двери и проёмы",
+    meta: "1 проём",
+    total: 12000,
+    noCalc: false,
+    status: "order" as const,
+    orderNo: 12,
+    createdAt: "2026-12-28T10:00:00.000Z",
+    updatedAt: "2026-12-29T12:00:00.000Z",
+  },
+  locked: false,
+}));
+
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    onClick,
+    ...rest
+  }: {
+    href: string;
+    children: ReactNode;
+    onClick?: (e: { preventDefault: () => void }) => void;
+    [key: string]: unknown;
+  }) =>
+    createElement(
+      "a",
+      {
+        href,
+        onClick: (e: { preventDefault: () => void }) => onClick?.(e),
+        ...rest,
+      },
+      children,
+    ),
+}));
 
 const push = vi.fn();
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
   usePathname: () => "/doors-calculator",
 }));
@@ -85,12 +139,33 @@ vi.mock("@/lib/organization-door-quotes/api", () => ({
     },
   ),
   postOrganizationDoorQuoteStatus: vi.fn(),
+  postOrganizationDoorQuote: (body: unknown) => postDoorQuoteMock(body as { id?: string }),
+  probeOrganizationDoorQuotes: vi.fn(async () => "allowed" as const),
+  fetchOrganizationDoorQuote: vi.fn(async (id: string) => ({
+    item: {
+      id,
+      client: "",
+      phone: "+79001112233",
+      title: "Монтаж",
+      meta: "",
+      total: 0,
+      noCalc: true,
+      status: "order" as const,
+      orderNo: 12,
+      createdAt: "2026-12-28T10:00:00.000Z",
+      updatedAt: "2026-12-28T10:00:00.000Z",
+      state: {},
+    },
+  })),
 }));
 
 describe("clients door orders without calc", () => {
   beforeEach(() => {
     store = { items: [], nextOrderNo: 12, canManageOrders: true };
     push.mockClear();
+    postDoorQuoteMock.mockClear();
+    clearDoorWizardSession();
+    clearDoorQuoteSessionKeys();
     if (!HTMLDialogElement.prototype.showModal) {
       HTMLDialogElement.prototype.showModal = function showModal() {
         this.open = true;
@@ -179,5 +254,68 @@ describe("clients door orders without calc", () => {
     const card = await screen.findByTestId("ch-o-order-card");
     expect(within(card).queryByTestId("ch-o-card-edit")).toBeNull();
     expect(within(card).queryByTestId("ch-o-done-ord-ro")).toBeNull();
+  });
+
+  it("order attach id is not stored in session after unmount", async () => {
+    const model = {
+      id: "i1",
+      name: "Скандинавия",
+      maker: "Тандор",
+      price: 9800,
+      blades: [{ w: 800, from: 851, to: 940 }],
+      section: "inter" as const,
+    };
+    const session: DoorWizardSessionPayload = {
+      v: 1,
+      openings: [{ ...newOpening(1), w: "900", h: "2100", depth: "250" }],
+      step: 4,
+      cur: 0,
+      modelId: "i1",
+      manual: { on: false, name: "", maker: "" },
+      obj: { client: "Пётр", phone: "", address: "" },
+      variants: [],
+      vi: 0,
+      calcMode: "doors_only",
+      installOnly: false,
+    };
+    const wizardBase = {
+      context: "lk" as const,
+      catalog: [model],
+      catalogLoad: { status: "ready" as const },
+      doorRates: [],
+      doorRatesLoad: { status: "ready" as const, canEdit: true },
+      accessories: [],
+      accessoriesLoad: { status: "ready" as const },
+    };
+
+    clearDoorQuoteSessionKeys();
+    const { unmount } = render(
+      <DoorCalculatorWizard
+        {...wizardBase}
+        attachOrder={{
+          id: "ord-a",
+          orderNo: 10,
+          client: "Иван",
+          phone: "",
+        }}
+        onDetachAttachOrder={() => {}}
+      />,
+    );
+    await waitFor(() => expect(screen.getByTestId("door-order-attach-banner")).toBeTruthy());
+    expect(readDoorQuoteActiveId()).toBeNull();
+    unmount();
+
+    writeDoorWizardSession(session);
+    clearDoorQuoteSessionKeys();
+    const user = userEvent.setup();
+    render(<DoorCalculatorWizard {...wizardBase} attachOrder={null} />);
+    await waitFor(() => expect(screen.getByTestId("door-quote-save")).toBeTruthy());
+
+    postDoorQuoteMock.mockClear();
+    await user.click(screen.getByTestId("door-quote-save"));
+    await waitFor(() => expect(postDoorQuoteMock).toHaveBeenCalled());
+    const body = postDoorQuoteMock.mock.calls[0]?.[0] as { id?: string; draft?: boolean };
+    expect(body.id).toBeUndefined();
+    expect(body.draft).toBeUndefined();
   });
 });

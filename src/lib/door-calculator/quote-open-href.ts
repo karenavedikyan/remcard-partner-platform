@@ -23,3 +23,10 @@ export function doorCalculatorQuoteOpenHref(
   if (opts?.view === "buy") params.set("view", "buy");
   return `/doors-calculator?${params.toString()}`;
 }
+
+export function doorCalculatorOrderCalcOpenHref(orderId: string): string {
+  const params = new URLSearchParams();
+  params.set("order", orderId);
+  params.set("from", "orders");
+  return `/doors-calculator?${params.toString()}`;
+}
