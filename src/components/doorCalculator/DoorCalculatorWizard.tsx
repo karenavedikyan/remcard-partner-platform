@@ -43,6 +43,12 @@ import {
   type DoorInstallWork,
 } from '@/lib/doorCalculator';
 import { clearDoorWizardSession } from '@/lib/doorCalculator/wizardSession';
+import {
+  correctDoorCalcOneWindowFitHeight,
+  measureDoorCalcOneWindowFitHeight,
+  measureDoorCalcReserveBelowHost,
+  withDoorCalcHostCollapsedForMeasure,
+} from '@/lib/door-calculator/one-window-fit';
 import { DoorQuoteSaveDialog } from './DoorQuoteSaveDialog';
 import { DoorCalculatorMineJournal } from './DoorCalculatorMineJournal';
 import type { DoorCalcDeskTab } from './DoorCalculatorLkWizard';
@@ -326,6 +332,74 @@ export function DoorCalculatorWizard({
   const stageRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
+  const [oneWindowFitH, setOneWindowFitH] = useState(0);
+
+  const oneWindowFitActive =
+    context === 'lk' &&
+    w.subView !== 'rates' &&
+    (w.step === 1 || w.step === 2) &&
+    !w.doorPicker &&
+    !w.accessoryPicker;
+
+  useLayoutEffect(() => {
+    if (!oneWindowFitActive) {
+      setOneWindowFitH(0);
+      return;
+    }
+    const measureFit = () => {
+      const host = rootRef.current;
+      if (!host) {
+        setOneWindowFitH(0);
+        return;
+      }
+      host.classList.add('is-fit');
+      let h = 0;
+      try {
+        h = withDoorCalcHostCollapsedForMeasure(host, () => {
+          const top = host.getBoundingClientRect().top;
+          const reserveBottom = measureDoorCalcReserveBelowHost(host);
+          return measureDoorCalcOneWindowFitHeight(top, reserveBottom);
+        });
+        if (!h) {
+          setOneWindowFitH(0);
+          return;
+        }
+        h = correctDoorCalcOneWindowFitHeight(host, h);
+      } finally {
+        host.classList.remove('is-fit');
+        host.style.height = '';
+        host.style.removeProperty('--fit');
+      }
+      setOneWindowFitH(h);
+    };
+    measureFit();
+    window.addEventListener('resize', measureFit);
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => measureFit())
+        : null;
+    const host = rootRef.current;
+    if (ro && host) {
+      ro.observe(host);
+      const page = host.closest('.page');
+      if (page) ro.observe(page);
+      const bar = host.querySelector('#bar');
+      if (bar) ro.observe(bar);
+      const footer = host.closest('main')?.parentElement?.querySelector('footer');
+      if (footer) ro.observe(footer);
+    }
+    return () => {
+      window.removeEventListener('resize', measureFit);
+      ro?.disconnect();
+    };
+  }, [
+    oneWindowFitActive,
+    w.step,
+    w.openings.length,
+    w.calcMode,
+    w.installOnly,
+  ]);
+
   const pickerRow = w.accessoryPicker
     ? w.calcResult.rows.find((r) => r.k === w.accessoryPicker!.rowKey)
     : null;
@@ -409,27 +483,45 @@ export function DoorCalculatorWizard({
 
   useLayoutEffect(() => {
     const fit = () => {
+      const fitH = oneWindowFitH;
       const compact =
-        window.innerWidth > 860 && window.innerHeight < 861 && w.step === 2;
-      rootRef.current?.classList.toggle('is-compact2', compact);
+        !fitH &&
+        window.innerWidth > 860 &&
+        window.innerHeight < 861 &&
+        w.step === 2;
+      const compactHost =
+        rootRef.current?.closest<HTMLElement>('.door-wizard') ?? rootRef.current;
+      compactHost?.classList.toggle('is-compact2', compact);
 
       document.querySelectorAll<HTMLElement>('.door-wizard .stagebox').forEach((b) => {
         const g = b.closest<HTMLElement>('.s2__grid');
         let scw = 400;
         if (g) {
-          if (window.innerWidth > 860) {
-            if (compact) {
+          if (window.innerWidth > 860 || fitH) {
+            if (fitH) {
+              const wz = rootRef.current?.querySelector<HTMLElement>('.wz');
+              const ah = wz?.clientHeight ?? 0;
+              scw = Math.max(
+                240,
+                Math.min(
+                  400,
+                  Math.floor((ah - 50) * (390 / 612)),
+                  Math.round(g.clientWidth * (g.clientWidth < 920 ? 0.37 : 0.38)),
+                ),
+              );
+            } else if (compact) {
               const top = b.getBoundingClientRect().top + window.scrollY;
               scw = Math.round((window.innerHeight - top - 12) * (390 / 612));
               scw = Math.max(300, Math.min(scw, Math.round(g.clientWidth * 0.52)));
             } else {
               scw = Math.max(
                 300,
-                Math.min(400, Math.round((window.innerHeight - 340) * (390 / 612)))
+                Math.min(400, Math.round((window.innerHeight - 340) * (390 / 612))),
               );
             }
           }
           g.style.setProperty('--scw', `${scw}px`);
+          g.style.setProperty('--sch', `${Math.round(scw * (612 / 390))}px`);
         }
         const k = b.clientWidth / 390;
         const st = b.firstElementChild as HTMLElement | null;
@@ -437,7 +529,7 @@ export function DoorCalculatorWizard({
         b.style.height = `${Math.round(612 * k)}px`;
       });
 
-      const barEl = rootRef.current?.querySelector<HTMLElement>('#bar > .bar');
+      const barEl = rootRef.current?.querySelector<HTMLElement>('#bar .bar');
       const more = moreRef.current;
       if (compact && more && barEl) {
         const r = more.getBoundingClientRect();
@@ -451,7 +543,7 @@ export function DoorCalculatorWizard({
     fit();
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
-  }, [w.step, w.cur, w.openings]);
+  }, [w.step, w.cur, w.openings, oneWindowFitH]);
 
   useEffect(() => {
     if (w.step === 4 && w.variants.length === 0) {
@@ -1839,18 +1931,42 @@ export function DoorCalculatorWizard({
     </>
   );
 
+  const oneWindowFitOn = oneWindowFitActive && oneWindowFitH > 0;
+
+  const oneWindowFitStyle: CSSProperties | undefined = oneWindowFitOn
+    ? ({
+        height: oneWindowFitH,
+        ['--fit' as string]: `${oneWindowFitH}px`,
+      } as CSSProperties)
+    : undefined;
+
+  const lkOneWindowFrame = (pane: ReactNode) => (
+    <div
+      ref={rootRef}
+      className={`door-calc-one-window${oneWindowFitOn ? ' is-fit' : ''}`}
+      style={oneWindowFitStyle}
+      data-testid="door-calc-one-window"
+    >
+      <div id="view">{pane}</div>
+      <div id="bar">{bar}</div>
+    </div>
+  );
+
   if (lkContentOnly) {
     return (
       <>
-        {wizardStepPane}
-        <div id="bar">{bar}</div>
+        {lkOneWindowFrame(wizardStepPane)}
         {wizardDialogs}
       </>
     );
   }
 
   return (
-    <div ref={rootRef} className={shellClass} data-testid="door-calculator-wizard">
+    <div
+      ref={context === 'site' ? rootRef : undefined}
+      className={shellClass}
+      data-testid="door-calculator-wizard"
+    >
       <div className="page">
         <div className="page__in">
           {context === 'site' ? (
@@ -1900,12 +2016,14 @@ export function DoorCalculatorWizard({
               onJournalCount={calcDesk!.onJournalCount}
               onOpenQuote={calcDesk!.onOpenQuote}
             />
+          ) : context === 'lk' ? (
+            lkOneWindowFrame(wizardStepPane)
           ) : (
             wizardStepPane
           )}
         </div>
       </div>
-      <div id="bar">{showJournal ? null : bar}</div>
+      <div id="bar">{showJournal || context === 'lk' ? null : bar}</div>
       {wizardDialogs}
     </div>
   );
@@ -2048,7 +2166,7 @@ function OpeningInstallFields({
   };
 
   return (
-    <div className="card install-card" data-testid="door-opening-install">
+    <div className="card install-card inst" data-testid="door-opening-install">
       <span className="eyebrow">Для установки</span>
       {showInstallOpening(opening) ? (
         <div className="fld">

@@ -1,8 +1,30 @@
 import './door-calculator-vitest-mocks';
+import { probeDoorQuotesMock } from './door-calculator-vitest-mocks';
+import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { newOpening } from '@/lib/doorCalculator/calc';
+import {
+  clearDoorWizardSession,
+  writeDoorWizardSession,
+  type DoorWizardSessionPayload,
+} from '@/lib/doorCalculator/wizardSession';
+import {
+  rememberDoorQuotesMineList,
+  rememberDoorQuotesProbe,
+  resetDoorQuotesLkPageMemoryForTests,
+} from '@/lib/organization-door-quotes/lk-page-memory';
 import { DoorCalculatorWizard } from './DoorCalculatorWizard';
+
+function renderLkInCabinetShell(ui: ReactElement) {
+  return render(
+    <div>
+      <main style={{ paddingBottom: 48 }}>{ui}</main>
+      <footer style={{ height: 30, margin: 0, padding: 0, boxSizing: 'border-box' }} />
+    </div>,
+  );
+}
 
 describe('DoorCalculatorWizard', () => {
   it('shows step 1 opening count', () => {
@@ -21,14 +43,50 @@ describe('DoorCalculatorWizard', () => {
     expect(document.querySelector('.s2__more')).toBeTruthy();
   });
 
-  it('step 2 toggles is-compact2 on short wide viewport', async () => {
+  it('step 4 в кабинете на 1386px: «В просчёты» и «Предложение PDF» видимы, is-fit выключен', async () => {
+    probeDoorQuotesMock.mockResolvedValue('allowed');
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1386 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 900 });
+    resetDoorQuotesLkPageMemoryForTests();
+    rememberDoorQuotesProbe('allowed');
+    rememberDoorQuotesMineList({ items: [], canManageOrders: true });
+    clearDoorWizardSession();
+    const session: DoorWizardSessionPayload = {
+      v: 1,
+      openings: [{ ...newOpening(1), w: '900', h: '2100', depth: '250' }],
+      step: 4,
+      cur: 0,
+      modelId: null,
+      manual: { on: true, name: 'Модель', maker: '' },
+      prices: {},
+      pricesFor: '',
+      disc: '',
+      share: true,
+      obj: { client: '', phone: '', address: '' },
+      variants: [],
+      vi: 0,
+      calcMode: 'doors_only',
+    };
+    writeDoorWizardSession(session);
+    renderLkInCabinetShell(<DoorCalculatorWizard context="lk" />);
+    await waitFor(() => expect(screen.getByTestId('door-quote-save')).toBeInTheDocument());
+    expect(document.querySelector('.door-calc-one-window.is-fit')).toBeNull();
+    const quote = screen.getByTestId('door-quote-save');
+    const pdf = screen.getByRole('link', { name: /Предложение PDF/i });
+    expect(quote).toBeVisible();
+    expect(pdf).toBeVisible();
+    const bar = document.querySelector('#bar');
+    expect(bar && getComputedStyle(bar).display).not.toBe('none');
+  });
+
+  it('step 2 в кабинете на широком экране: обёртка одного окна, без is-compact2', async () => {
     const user = userEvent.setup();
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1386 });
-    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 719 });
-    render(<DoorCalculatorWizard context="lk" />);
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 900 });
+    renderLkInCabinetShell(<DoorCalculatorWizard context="lk" />);
     await user.click(screen.getByRole('button', { name: /Далее: размеры/i }));
-    const root = document.querySelector('.door-wizard');
-    expect(root?.classList.contains('is-compact2')).toBe(true);
+    expect(document.querySelector('.door-calc-one-window')).toBeTruthy();
+    expect(document.querySelector('.door-wizard')?.classList.contains('is-compact2')).toBe(false);
   });
 
   it('lk breadcrumbs point to cabinet home', () => {

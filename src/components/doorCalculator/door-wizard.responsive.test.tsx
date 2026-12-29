@@ -7,6 +7,19 @@ const wizardCss = readFileSync(
   'utf8'
 );
 
+describe('DoorCalculatorWizard — одно окно на широком экране', () => {
+  it('is-fit: шаг 1 по центру, шаг 2 — сцена слева и «Для установки» справа', () => {
+    expect(wizardCss).toContain('.door-wizard .door-calc-one-window.is-fit{height:var(--fit)');
+    expect(wizardCss).toContain('.door-wizard .door-calc-one-window.is-fit .wz--1>.scr{max-width:560px;margin:0 auto;justify-content:center');
+    expect(wizardCss).toMatch(
+      /\.door-wizard \.door-calc-one-window\.is-fit \.s2__more>\.inst[\s\S]*grid-column:3/
+    );
+    expect(wizardCss).not.toMatch(/\.door-calc-one-window\.is-fit \.wz--3/);
+    expect(wizardCss).not.toMatch(/\[data-step="4"\]/);
+    expect(wizardCss).not.toMatch(/\.door-calc-one-window\.is-fit \.res__/);
+  });
+});
+
 describe('DoorCalculatorWizard — компактный и мобильный шаг 2', () => {
   it('включает is-compact2: скрывает крошки и переносит панель под правую колонку', () => {
     expect(wizardCss).toContain('.door-wizard.is-compact2 .crumbs{display:none}');
