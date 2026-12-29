@@ -687,11 +687,17 @@
 .door-wizard .pc-card-nums{min-width:0;font-variant-numeric:tabular-nums}
 .door-wizard .pc-card-nums strong{display:block;font-size:.875rem;font-weight:800;line-height:1.2;white-space:nowrap}
 .door-wizard .pc-card-foot{padding:0 8px 10px;display:flex;flex-wrap:wrap;gap:6px;min-width:0}
-.door-wizard .pc-pickcolors{display:grid;gap:4px;width:100%;min-width:0}
-.door-wizard .pc-pickcolors .pc-btn-sm{width:100%;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:6px;padding-right:6px}
-.door-wizard .pc-btn-sm{min-height:36px;font-size:.75rem;max-width:100%}
-.door-wizard .pc-btn-sm.primary{background:var(--primary);color:#fff}
-[data-theme=dark] .door-wizard .pc-btn-sm.primary{color:#1a0d0b}
+.door-wizard .pc-pickcolors{display:grid;gap:4px;flex:1 1 100%;width:100%;min-width:0}
+.door-wizard .pc-section.is-pick .pc-card-foot .btn.pc-btn-sm{flex:1 1 100%;justify-content:center;box-sizing:border-box;width:100%;max-width:100%;min-height:36px;padding:.35rem .5rem;font-size:.75rem;font-weight:700;background:var(--surface);border:1px solid var(--line);border-radius:10px;white-space:normal;line-height:1.2;text-align:center}
+.door-wizard .pc-section.is-pick .pc-card-foot .btn.pc-btn-sm:hover:not(:disabled){border-color:var(--ink)}
+.door-wizard .pc-section.is-pick .pc-card-foot .btn.pc-btn-sm.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.door-wizard .pc-section.is-pick .pc-card-foot .btn.pc-btn-sm.primary:hover:not(:disabled){background:var(--primary-hover);border-color:var(--primary-hover)}
+[data-theme=dark] .door-wizard .pc-section.is-pick .pc-card-foot .btn.pc-btn-sm.primary{color:#1a0d0b}
+.door-wizard .pc-section.is-pick .pc-cards--sm .pc-card-foot .btn.pc-btn-sm{font-size:.6875rem;padding-inline:.35rem}
+@media(pointer:coarse){
+  .door-wizard .pc-section.is-pick .pc-card-foot .btn.pc-btn-sm,
+  .door-wizard .pc-section.is-pick .pc-cards--sm .pc-card-foot .btn.pc-btn-sm{min-height:44px}
+}
 .door-wizard .dv{display:grid;gap:20px;margin-top:16px}
 .door-wizard .dv__main{min-height:240px;border:1px solid var(--line);border-radius:var(--r-lg);display:grid;place-items:center;background:#fff}
 @media(min-width:720px){.door-wizard .dv{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}}
@@ -706,7 +712,8 @@
   .door-wizard .pc-seg.pc-picksize{flex:none}
   .door-wizard .pc-cards.pc-cards--sm{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
   .door-wizard .pc-seg button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  .door-wizard .pc-cards.pc-cards--sm .pc-btn-sm{font-size:.6875rem;min-height:32px;padding-left:4px;padding-right:4px}
+  .door-wizard .pc-section.is-pick .pc-card-foot .btn.pc-btn-sm,
+  .door-wizard .pc-section.is-pick .pc-cards--sm .pc-card-foot .btn.pc-btn-sm{min-height:44px}
   .door-wizard .pc-cards.pc-cards--sm .pc-card-body{padding:6px 6px 4px}
   .door-wizard .pc-cards.pc-cards--sm .pc-card-foot{padding:0 6px 8px}
 }
