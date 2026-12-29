@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { doorCalculatorQuoteOpenHref } from "@/lib/door-calculator/quote-open-href";
 import { RemcardApiError } from "@/lib/api-client";
 import {
   fetchOrganizationDoorPurchases,
@@ -89,6 +90,7 @@ function statusActionSay(action: OrganizationDoorPurchaseStatusAction): string {
 
 export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props) {
   const router = useRouter();
+  const pathname = usePathname();
   const [statusFilter, setStatusFilter] = useState<DoorPurchasesDeskStatusFilter>("all");
   const [sellerFilter, setSellerFilter] = useState(DOOR_PURCHASE_SELLER_FILTER_ALL);
   const [listState, setListState] = useState<"loading" | "ready" | "error">("loading");
@@ -175,9 +177,10 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
     (item: OrganizationDoorPurchaseListItem) => {
       const byK = buildDoorPurchaseBuySeedByK(item.lines, item.answer);
       writeDoorPurchaseBuySeed(item.quoteId, byK);
-      router.push(`/doors-calculator?quote=${encodeURIComponent(item.quoteId)}&view=buy`);
+      const from = pathname === "/doors-calculator" ? ("buys" as const) : undefined;
+      router.push(doorCalculatorQuoteOpenHref(item.quoteId, { from, view: "buy" }));
     },
-    [router],
+    [router, pathname],
   );
 
   const renderRowActions = (id: string, status: OrganizationDoorPurchaseListItem["status"]) =>

@@ -12,6 +12,7 @@ import { useEffect } from "react";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn() }),
+  usePathname: () => "/clients",
   useSearchParams: () => ({
     get: () => null,
     toString: () => "",
