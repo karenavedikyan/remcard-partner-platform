@@ -13,6 +13,7 @@ import {
   postOrganizationDoorQuote,
   probeOrganizationDoorQuotes,
 } from "@/lib/organization-door-quotes/api";
+import { initialLkQuotesVisibleFromMemory } from "@/lib/organization-door-quotes/lk-page-memory";
 import {
   DOOR_QUOTE_LOAD_ERROR_MESSAGE,
   DOOR_QUOTE_SAVE_ERROR_MESSAGE,
@@ -81,7 +82,9 @@ export function useDoorCalculatorQuotes(
 ) {
   const router = useRouter();
   const { buildSessionSnapshot, grandTotal, obj, applySessionSnapshot, resetWizard, step } = w;
-  const [quotesVisible, setQuotesVisible] = useState(false);
+  const [quotesVisible, setQuotesVisible] = useState(
+    () => context === "lk" && initialLkQuotesVisibleFromMemory(),
+  );
   const [quoteId, setQuoteId] = useState<string | null>(() =>
     context === "lk" && !opts?.startNewFromUrl ? readDoorQuoteActiveId() : null,
   );
@@ -93,6 +96,9 @@ export function useDoorCalculatorQuotes(
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [initialQuoteLoadPending, setInitialQuoteLoadPending] = useState(
+    () => context === "lk" && Boolean(initialQuoteId),
+  );
 
   const quoteIdRef = useRef<string | null>(quoteId);
   const quoteStatusRef = useRef<OrganizationDoorQuoteStatus | null>(quoteStatus);
@@ -229,9 +235,16 @@ export function useDoorCalculatorQuotes(
   }, [initialQuoteId, invalidateSaveQueue]);
 
   useEffect(() => {
-    if (context !== "lk" || !initialQuoteId) return;
-    if (loadedQuoteRef.current === initialQuoteId) return;
+    if (context !== "lk" || !initialQuoteId) {
+      setInitialQuoteLoadPending(false);
+      return;
+    }
+    if (loadedQuoteRef.current === initialQuoteId) {
+      setInitialQuoteLoadPending(false);
+      return;
+    }
     let cancelled = false;
+    setInitialQuoteLoadPending(true);
     setLoadError(null);
     void fetchOrganizationDoorQuote(initialQuoteId)
       .then((res) => {
@@ -239,6 +252,7 @@ export function useDoorCalculatorQuotes(
         const session = parseDoorWizardSessionState(res.item.state);
         if (!session) {
           setLoadError(DOOR_QUOTE_LOAD_ERROR_MESSAGE);
+          setInitialQuoteLoadPending(false);
           return;
         }
         const applied = { ...session, step: 4 as const };
@@ -247,10 +261,12 @@ export function useDoorCalculatorQuotes(
         loadedQuoteRef.current = initialQuoteId;
         statusHydratedRef.current = initialQuoteId;
         if (res.item.status === "draft") setStep4Reached(true);
+        setInitialQuoteLoadPending(false);
       })
       .catch(() => {
         if (cancelled) return;
         setLoadError(DOOR_QUOTE_LOAD_ERROR_MESSAGE);
+        setInitialQuoteLoadPending(false);
       });
     return () => {
       cancelled = true;
@@ -519,6 +535,7 @@ export function useDoorCalculatorQuotes(
     saving,
     saveError,
     loadError,
+    initialQuoteLoadPending,
     onQuoteClick,
     onQuoteDialogSave,
     onOfferPdfClick,

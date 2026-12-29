@@ -1,3 +1,5 @@
+export type DoorQuotesProbe = "allowed" | "forbidden" | "missing" | "error";
+
 export type OrganizationDoorQuoteStatus =
   | "draft"
   | "quote"

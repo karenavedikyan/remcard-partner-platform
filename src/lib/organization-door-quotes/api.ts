@@ -5,7 +5,12 @@ import {
   assertOrganizationDoorQuoteStatusResponse,
   assertOrganizationDoorQuotesListResponse,
 } from "@/lib/organization-door-quotes/contract";
+import {
+  rememberDoorQuotesMineList,
+  rememberDoorQuotesProbe,
+} from "@/lib/organization-door-quotes/lk-page-memory";
 import type {
+  DoorQuotesProbe,
   OrganizationDoorQuoteDetailResponse,
   OrganizationDoorQuoteSaveBody,
   OrganizationDoorQuoteSaveResponse,
@@ -19,6 +24,7 @@ export const ORGANIZATION_DOOR_QUOTES_PATH = "/api/pro/organization/door-quotes"
 export async function fetchOrganizationDoorQuotes(): Promise<OrganizationDoorQuotesListResponse> {
   const res = await remcardFetch<OrganizationDoorQuotesListResponse>(ORGANIZATION_DOOR_QUOTES_PATH);
   assertOrganizationDoorQuotesListResponse(res);
+  rememberDoorQuotesProbe("allowed");
   return res;
 }
 
@@ -27,6 +33,7 @@ export async function fetchOrganizationDoorQuotesMine(): Promise<OrganizationDoo
     `${ORGANIZATION_DOOR_QUOTES_PATH}?mine=1`,
   );
   assertOrganizationDoorQuotesListResponse(res);
+  rememberDoorQuotesMineList(res);
   return res;
 }
 
@@ -63,18 +70,21 @@ export async function postOrganizationDoorQuoteStatus(
   return res;
 }
 
-export type DoorQuotesProbe = "allowed" | "forbidden" | "missing" | "error";
+export type { DoorQuotesProbe } from "@/lib/organization-door-quotes/types";
 
 /** GET list: 200 → allowed; 403/404 → hide UI; other → error. */
 export async function probeOrganizationDoorQuotes(): Promise<DoorQuotesProbe> {
   try {
     await fetchOrganizationDoorQuotes();
+    rememberDoorQuotesProbe("allowed");
     return "allowed";
   } catch (e) {
+    let probe: DoorQuotesProbe = "error";
     if (e instanceof RemcardApiError) {
-      if (e.status === 403) return "forbidden";
-      if (e.status === 404) return "missing";
+      if (e.status === 403) probe = "forbidden";
+      else if (e.status === 404) probe = "missing";
     }
-    return "error";
+    rememberDoorQuotesProbe(probe);
+    return probe;
   }
 }

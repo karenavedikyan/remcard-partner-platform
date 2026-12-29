@@ -1656,6 +1656,14 @@ export function DoorCalculatorWizard({
       ? 'door-wizard ctx-lk embedded-in-cabinet'
       : 'door-wizard ctx-site';
 
+  if (context === 'lk' && initialQuoteId && doorQuotes.initialQuoteLoadPending) {
+    return (
+      <p className="muted" data-testid="door-calc-quote-loading">
+        Загрузка…
+      </p>
+    );
+  }
+
   if (w.subView === 'rates' && context === 'lk') {
     return (
       <div ref={rootRef} className={shellClass} data-testid="door-calculator-wizard">

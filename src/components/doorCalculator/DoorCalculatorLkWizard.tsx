@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  doorQuotesLkDeskBootstrap,
+  type DoorQuotesLkDeskBootstrap,
+} from "@/lib/organization-door-quotes/lk-page-memory";
+import {
   fetchOrganizationDoorQuotesMine,
   probeOrganizationDoorQuotes,
 } from "@/lib/organization-door-quotes/api";
@@ -19,6 +23,16 @@ function journalFilterFromSearch(filterRaw: string | null | undefined): DoorMine
   return undefined;
 }
 
+function deskFromBootstrap(bootstrap: DoorQuotesLkDeskBootstrap): {
+  quotesVisible: boolean;
+  journalCount: number;
+} {
+  if (bootstrap.status === "tabs") {
+    return { quotesVisible: true, journalCount: bootstrap.journalCount };
+  }
+  return { quotesVisible: false, journalCount: 0 };
+}
+
 export function DoorCalculatorLkWizard() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -28,12 +42,17 @@ export function DoorCalculatorLkWizard() {
   const initialResultView = searchParams?.get("view") === "buy" ? "buy" : null;
   const tabFromUrl = searchParams?.get("tab");
   const journalFilterFromUrl = journalFilterFromSearch(searchParams?.get("filter"));
+  const [deskBootstrap, setDeskBootstrap] = useState<DoorQuotesLkDeskBootstrap>(
+    () => doorQuotesLkDeskBootstrap(),
+  );
+  const initialDesk = deskFromBootstrap(deskBootstrap);
   const [calcTab, setCalcTab] = useState<DoorCalcDeskTab>(
     tabFromUrl === "journal" ? "journal" : "calc",
   );
-  const [quotesVisible, setQuotesVisible] = useState(false);
-  const [journalCount, setJournalCount] = useState(0);
+  const [quotesVisible, setQuotesVisible] = useState(initialDesk.quotesVisible);
+  const [journalCount, setJournalCount] = useState(initialDesk.journalCount);
   const [journalReloadToken, setJournalReloadToken] = useState(0);
+  const [pendingJournalQuoteId, setPendingJournalQuoteId] = useState<string | null>(null);
 
   const catalogLoad = usePartnerDoorCatalogModels();
   const accessoriesLoad = usePartnerDoorAccessories();
@@ -66,16 +85,36 @@ export function DoorCalculatorLkWizard() {
     },
   };
 
+  const applyBootstrap = useCallback((bootstrap: DoorQuotesLkDeskBootstrap) => {
+    setDeskBootstrap(bootstrap);
+    const desk = deskFromBootstrap(bootstrap);
+    setQuotesVisible(desk.quotesVisible);
+    setJournalCount(desk.journalCount);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
-    void probeOrganizationDoorQuotes().then((probe) => {
+    const sync = async () => {
+      const probe = await probeOrganizationDoorQuotes();
       if (cancelled) return;
-      setQuotesVisible(probe === "allowed");
-    });
+      if (probe !== "allowed") {
+        applyBootstrap({ status: "no-tabs", probe });
+        return;
+      }
+      try {
+        const data = await fetchOrganizationDoorQuotesMine();
+        if (cancelled) return;
+        applyBootstrap({ status: "tabs", journalCount: data.items.length });
+      } catch {
+        if (cancelled) return;
+        applyBootstrap({ status: "no-tabs", probe: "error" });
+      }
+    };
+    void sync();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [applyBootstrap]);
 
   const refreshJournalCount = useCallback(async () => {
     if (!quotesVisible) {
@@ -95,17 +134,37 @@ export function DoorCalculatorLkWizard() {
   }, [refreshJournalCount, journalReloadToken]);
 
   useEffect(() => {
+    if (pendingJournalQuoteId && initialQuoteId === pendingJournalQuoteId) {
+      setPendingJournalQuoteId(null);
+      setCalcTab("calc");
+      return;
+    }
     if (initialQuoteId) setCalcTab("calc");
     else if (tabFromUrl === "journal") setCalcTab("journal");
-  }, [initialQuoteId, tabFromUrl]);
+  }, [initialQuoteId, tabFromUrl, pendingJournalQuoteId]);
 
   const openQuote = useCallback(
     (id: string) => {
-      setCalcTab("calc");
+      if (id === initialQuoteId) {
+        setCalcTab("calc");
+        return;
+      }
+      setPendingJournalQuoteId(id);
       router.push(`/doors-calculator?quote=${encodeURIComponent(id)}`);
     },
-    [router],
+    [router, initialQuoteId],
   );
+
+  const waitingForJournalQuoteUrl =
+    pendingJournalQuoteId !== null && initialQuoteId !== pendingJournalQuoteId;
+
+  if (deskBootstrap.status === "loading" || waitingForJournalQuoteUrl) {
+    return (
+      <p className="muted" data-testid="door-calc-lk-loading">
+        Загрузка…
+      </p>
+    );
+  }
 
   return (
     <DoorCalculatorWizard
