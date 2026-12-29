@@ -29,7 +29,10 @@ import type { PartnerDoorCatalogStatus } from './usePartnerDoorCatalogModels';
 import type { PartnerDoorAccessoriesStatus } from './usePartnerDoorAccessories';
 import { DoorAccessoryPicker } from './DoorAccessoryPicker';
 import { DoorOpeningModelPicker } from './DoorOpeningModelPicker';
-import { openingDisplayName } from '@/lib/doorCalculator/door-opening-pick';
+import {
+  doorModelAppliesToOpening,
+  openingDisplayName,
+} from '@/lib/doorCalculator/door-opening-pick';
 import { DoorAccessoryPriceField, DoorSpecRow } from './DoorAccessorySpecRow';
 import {
   DOOR_CALC_MODE_LABELS,
@@ -1423,7 +1426,11 @@ export function DoorCalculatorWizard({
                 })
               : w.calcResult.per.map((inf) => {
                   const op = inf.o;
-                  const bl = bladeOf(w.curModel, op);
+                  const modelForOp =
+                    w.curModel && doorModelAppliesToOpening(w.curModel, op)
+                      ? w.curModel
+                      : null;
+                  const bl = bladeOf(modelForOp, op);
                   const ask =
                     op.type === 'inter' &&
                     op.interKind !== 'double' &&

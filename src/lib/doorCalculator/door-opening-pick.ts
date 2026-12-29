@@ -319,6 +319,17 @@ export function doorModelDetailPickLabel(
   return 'Выбрать эту дверь';
 }
 
+/** Модель считается для проёма только если размер из замера подходит (как doorOf в doors.js). */
+export function doorModelAppliesToOpening(
+  model: DoorCatalogModel | null,
+  opening: DoorOpening,
+): boolean {
+  if (!model) return false;
+  if (opening.type === 'arch') return true;
+  if (model.manual) return true;
+  return doorModelFitsOpening(model, opening);
+}
+
 export function doorModelPickRank(model: DoorCatalogModel, openings: DoorOpening[]): 0 | 1 | 2 {
   return doorModelFitForPick(model, openings).rank;
 }

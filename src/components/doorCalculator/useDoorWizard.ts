@@ -762,7 +762,7 @@ export function useDoorWizard(
     `${Math.round(n).toLocaleString('ru-RU')} ₽`;
 
   const sumCell = (r: (typeof calcResult.rows)[0]) => {
-    const p = priceOfRow(prices, r.pk);
+    const p = r.billable === false ? null : priceOfRow(prices, r.pk);
     return p == null ? 'нет цены' : formatRub(p * r.q);
   };
 

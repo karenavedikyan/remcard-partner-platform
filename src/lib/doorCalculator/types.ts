@@ -89,6 +89,8 @@ export type CalcRow = {
   name: string;
   q: number;
   pk: PriceKey | 'blade';
+  /** false — строка в спецификации и PDF без цены (полотно без модели по проёму). */
+  billable?: boolean;
 };
 
 export type DobInfo = {

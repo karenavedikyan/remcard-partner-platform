@@ -74,7 +74,7 @@ export function DoorSpecRow({
   flash,
 }: RowProps) {
   const kindLabel = KIND_LABEL[row.pk] ?? row.name;
-  const p = priceOfRow(prices, row.pk);
+  const p = row.billable === false ? null : priceOfRow(prices, row.pk);
   const sum =
     p == null ? (
       <span className="pill pill--warn">нет цены</span>

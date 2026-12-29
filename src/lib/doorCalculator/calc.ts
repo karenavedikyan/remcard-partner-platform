@@ -1,5 +1,6 @@
 import { BOX_DEPTH_MM, DEFAULT_DOBOR_SIZES, STANDARD_BLADE_GRID } from './constants';
 import { initBladePrice } from './door-accessories';
+import { doorModelAppliesToOpening } from './door-opening-pick';
 import { defaultInstallFields } from './install';
 import type {
   CalcResult,
@@ -36,7 +37,7 @@ export function dobEff(opening: DoorOpening): boolean {
   return !!d && d - BOX_DEPTH_MM > 10;
 }
 
-type RowAcc = Record<string, { k: string; name: string; q: number }>;
+type RowAcc = Record<string, { k: string; name: string; q: number; billable?: boolean }>;
 
 /** Состав по виду двери — только при режиме «Двери и установка». */
 export function calcDoors(
@@ -52,12 +53,37 @@ export function calcDoors(
   let boxQty = 0;
   const groups: Record<number, OpeningCalcInfo[]> = {};
 
-  function add(k: string, name: string, q: number) {
+  function add(k: string, name: string, q: number, billable = true) {
     if (!rows[k]) {
-      rows[k] = { k, name, q: 0 };
+      rows[k] = { k, name, q: 0, billable };
       order.push(k);
+    } else if (!billable) {
+      rows[k].billable = false;
     }
     rows[k].q += q;
+  }
+
+  function addBladeForOpening(
+    o: DoorOpening,
+    info: OpeningCalcInfo,
+    width: number | null,
+    applies: boolean,
+  ) {
+    if (!width) {
+      add('blade?', 'Полотно', 1, false);
+      info.lines.push(
+        applies ? 'Полотно: ширина не определена' : 'Полотно · не подобрано',
+      );
+      return;
+    }
+    const key = applies ? `blade${width}` : `blade|none|${width}`;
+    const name = applies ? `Полотно ${width} мм` : 'Полотно';
+    add(key, name, 1, applies);
+    info.lines.push(
+      applies
+        ? `Полотно ${width} мм`
+        : `Полотно ${width} мм · нет нужного размера`,
+    );
   }
 
   openings.forEach((o, i) => {
@@ -72,15 +98,22 @@ export function calcDoors(
     const skipNalDobor = interKind === 'hidden';
 
     if (inter) {
+      const applies = doorModelAppliesToOpening(model, o);
+      const pick = bladeOf(applies ? model : null, o);
       if (interKind === 'double') {
         const left = parseInt(o.leftLeafMm, 10);
         const right = parseInt(o.rightLeafMm, 10);
         if (left && right) {
-          add(`blade${left}`, `Полотно ${left} мм`, 1);
-          add(`blade${right}`, `Полотно ${right} мм`, 1);
-          info.lines.push(`Полотна ${left} и ${right} мм`);
+          if (applies) {
+            add(`blade${left}`, `Полотно ${left} мм`, 1);
+            add(`blade${right}`, `Полотно ${right} мм`, 1);
+            info.lines.push(`Полотна ${left} и ${right} мм`);
+          } else {
+            addBladeForOpening(o, info, left, false);
+            addBladeForOpening(o, info, right, false);
+          }
         } else {
-          add('blade?', 'Полотно (ширина не определена)', 2);
+          add('blade?', 'Полотно', 2, false);
           info.lines.push('Два полотна: ширина не указана');
         }
         boxQty += 2.5;
@@ -89,40 +122,19 @@ export function calcDoors(
         if (o.handle) add('handle', 'Ручка', 2);
         if (o.lock) add('lock', 'Замок', 1);
       } else if (interKind === 'hidden') {
-        const pick = bladeOf(model, o);
-        if (pick.w) {
-          add(`blade${pick.w}`, `Полотно ${pick.w} мм`, 1);
-          info.lines.push(`Полотно ${pick.w} мм`);
-        } else {
-          add('blade?', 'Полотно (ширина не определена)', 1);
-          info.lines.push('Полотно: ширина не определена');
-        }
+        addBladeForOpening(o, info, pick.w, applies);
         info.lines.push('Скрытый короб в комплекте');
         if (o.hinge) add('hinge', 'Петли', 2);
         if (o.handle) add('handle', 'Ручка', 1);
         if (o.lock) add('lock', 'Замок', 1);
       } else if (interKind === 'sliding') {
-        const pick = bladeOf(model, o);
-        if (pick.w) {
-          add(`blade${pick.w}`, `Полотно ${pick.w} мм`, 1);
-          info.lines.push(`Полотно ${pick.w} мм`);
-        } else {
-          add('blade?', 'Полотно (ширина не определена)', 1);
-          info.lines.push('Полотно: ширина не определена');
-        }
+        addBladeForOpening(o, info, pick.w, applies);
         add('coupe', 'Механизм купе', 1);
         info.lines.push('Механизм купе');
         if (o.handle) add('handle', 'Ручка', 1);
         if (o.lock) add('lock', 'Замок', 1);
       } else {
-        const pick = bladeOf(model, o);
-        if (pick.w) {
-          add(`blade${pick.w}`, `Полотно ${pick.w} мм`, 1);
-          info.lines.push(`Полотно ${pick.w} мм`);
-        } else {
-          add('blade?', 'Полотно (ширина не определена)', 1);
-          info.lines.push('Полотно: ширина не определена');
-        }
+        addBladeForOpening(o, info, pick.w, applies);
         boxQty += 2.5;
         info.lines.push('Коробка');
         if (o.hinge) add('hinge', 'Петли', 2);
@@ -240,9 +252,9 @@ export function calcDoors(
   return { per, rows: out };
 }
 
-function rowWithPk(r: { k: string; name: string; q: number }): CalcRow {
+function rowWithPk(r: { k: string; name: string; q: number; billable?: boolean }): CalcRow {
   const pk: CalcRow['pk'] = /^blade/.test(r.k) ? 'blade' : (r.k as PriceKey);
-  return { ...r, pk };
+  return { ...r, pk, billable: r.billable === false ? false : undefined };
 }
 
 /** @deprecated use initBladePrice / buildAccessoryDefaults */
@@ -264,7 +276,7 @@ export function totals(
   let sum = 0;
   let none = 0;
   rows.forEach((r) => {
-    const p = priceOfRow(prices, r.pk);
+    const p = r.billable === false ? null : priceOfRow(prices, r.pk);
     if (p == null) none++;
     else sum += p * r.q;
   });

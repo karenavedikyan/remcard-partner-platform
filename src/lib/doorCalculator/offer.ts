@@ -57,7 +57,7 @@ export function buildOfferPayload(
   const goodsRows: OfferPayload['rows'] = installOnly
     ? []
     : displayRows.map((r) => {
-        const p = priceOfRow(prices, r.pk);
+        const p = r.billable === false ? null : priceOfRow(prices, r.pk);
         return [r.name, r.q, p] as [string, number, number | null];
       });
 
