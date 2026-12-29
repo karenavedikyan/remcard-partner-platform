@@ -16,6 +16,12 @@ import { organizationDoorPurchaseLinesFromCalc } from "@/lib/organization-door-p
 import { doorPurchasePublicUrl } from "@/lib/organization-door-purchases/public-url";
 import { postOrganizationDoorPurchase } from "@/lib/organization-door-purchases/api";
 import { RemcardApiError } from "@/lib/api-client";
+import {
+  assignDocumentTabUrl,
+  closeDocumentTab,
+  DEFERRED_DOCUMENT_TAB_BLOCKED_MESSAGE,
+  openBlankDocumentTab,
+} from "@/lib/open-deferred-document-tab";
 
 type Props = {
   open: boolean;
@@ -76,6 +82,11 @@ export function DoorPurchaseSellerDialog({
       setError("Дождитесь сохранения расчёта и повторите.");
       return;
     }
+    const draftTab = openBlankDocumentTab();
+    if (!draftTab) {
+      setError(DEFERRED_DOCUMENT_TAB_BLOCKED_MESSAGE);
+      return;
+    }
     const privacy = privacyForQuote();
     const hideMe = hideMeFromSellerRequestPrivacy(privacy);
     setBusy(true);
@@ -90,6 +101,7 @@ export function DoorPurchaseSellerDialog({
       });
       const token = res.item.token;
       if (!token) {
+        closeDocumentTab(draftTab);
         setError("Сервер не вернул ссылку на заявку.");
         return;
       }
@@ -104,8 +116,9 @@ export function DoorPurchaseSellerDialog({
         purchaseLines,
         link,
       });
-      window.open(href, "_blank", "noopener,noreferrer");
+      assignDocumentTabUrl(draftTab, href);
     } catch (caught) {
+      closeDocumentTab(draftTab);
       setError(caught instanceof RemcardApiError ? caught.message : "Не удалось сохранить черновик.");
     } finally {
       setBusy(false);

@@ -15,6 +15,7 @@ import {
   writeDoorWizardSession,
   type DoorWizardSessionPayload,
 } from "@/lib/doorCalculator/wizardSession";
+import { DEFERRED_DOCUMENT_TAB_BLOCKED_MESSAGE } from "@/lib/open-deferred-document-tab";
 import { doorPurchasePublicUrl } from "@/lib/organization-door-purchases/public-url";
 import { DoorCalculatorWizard } from "./DoorCalculatorWizard";
 import { DoorOfferPage } from "./DoorOfferPage";
@@ -47,6 +48,18 @@ const prices = {
 };
 
 const QUOTE_ID = "dq-qr2";
+
+function mockDocumentTab() {
+  const tab = {
+    closed: false,
+    opener: window as Window | null,
+    location: { href: "about:blank" },
+    close: vi.fn(() => {
+      tab.closed = true;
+    }),
+  };
+  return tab;
+}
 
 function baseSession(): DoorWizardSessionPayload {
   return {
@@ -231,19 +244,18 @@ describe("door seller request QR (QR-2)", () => {
 
   it("сохраняет черновик, открывает документ со ссылкой и показывает QR", async () => {
     const { user, dialog } = await mountBuyView();
-    const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+    const tab = mockDocumentTab();
+    vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
 
     await user.click(within(dialog).getByTestId("door-purchase-open-draft"));
-    await waitFor(() => expect(openSpy).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(purchasePosts.some((p) => p.send === false)).toBe(true));
     expect(purchasePosts.find((p) => p.send === false)?.send).toBe(false);
+    await waitFor(() => expect(tab.location.href).toMatch(/\/doors-calculator\/offer#/));
 
-    const href = String(openSpy.mock.calls[0]?.[0] ?? "");
-    const payload = decodeOfferPayload(href.split("#")[1] ?? "");
+    const payload = decodeOfferPayload(tab.location.href.split("#")[1] ?? "");
     const publicLink = doorPurchasePublicUrl("tok-draft-1");
     expect(payload?.link).toBe(publicLink);
     expect(payload?.link).toMatch(/zakupka\/tok-draft-1/);
-    openSpy.mockRestore();
 
     const hostWithLink = renderSellerDoc(publicLink, true);
     await waitFor(() => expect(within(hostWithLink).getByTestId("doc-qr")).toBeTruthy());
@@ -289,14 +301,14 @@ describe("door seller request QR (QR-2)", () => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://prof.remcard.ru");
     purchasePosts = installDoorApiFetch({ draftToken: null }).purchasePosts;
     const { user: user2, dialog: dialog2 } = await mountBuyView();
-    const blockedOpen = vi.spyOn(window, "open").mockImplementation(() => null);
+    const tabErr = mockDocumentTab();
+    vi.spyOn(window, "open").mockReturnValue(tabErr as unknown as Window);
     await user2.click(within(dialog2).getByTestId("door-purchase-open-draft"));
     await waitFor(() =>
       expect(within(dialog2).getByTestId("door-purchase-seller-error").textContent).toMatch(
         /Сервер не вернул ссылку на заявку/,
       ),
     );
-    expect(blockedOpen).not.toHaveBeenCalled();
-    blockedOpen.mockRestore();
+    expect(tabErr.close).toHaveBeenCalled();
   });
 });
