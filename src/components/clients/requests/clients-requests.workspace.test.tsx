@@ -128,6 +128,43 @@ describe("ClientsRequestsWorkspace site leads", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows Russian stage names for comma-separated site codes (no raw codes on screen)", async () => {
+    const user = userEvent.setup();
+    api.mockImplementation(async (path) => {
+      const base = path.split("?")[0];
+      if (base === "/api/leads") {
+        return {
+          assignments: [
+            {
+              ...LEAD_ROW,
+              lead: { ...LEAD_ROW.lead, stage: "ROUGH,ENGINEERING" },
+            },
+          ],
+          total: 1,
+        } as never;
+      }
+      if (base === "/api/leads/lead-1") {
+        return { ...LEAD_ROW.lead, stage: "ROUGH,ENGINEERING" } as never;
+      }
+      if (base === "/api/leads/lead-1/replies") {
+        return { replies: [] } as never;
+      }
+      throw new Error(`unexpected ${path}`);
+    });
+
+    render(<ClientsRequestsWorkspace includeMaterialRequests={false} />);
+    const card = await screen.findByTestId("site-lead-card-lead-1");
+    expect(card).toHaveTextContent("Черновые работы, Инженерные");
+    expect(card).not.toHaveTextContent("ROUGH");
+    expect(card).not.toHaveTextContent("ENGINEERING");
+
+    await user.click(screen.getByRole("button", { name: /Открыть/i }));
+    const view = await screen.findByTestId("site-lead-view");
+    expect(view).toHaveTextContent("Черновые работы, Инженерные");
+    expect(view).not.toHaveTextContent("ROUGH");
+    expect(view).not.toHaveTextContent("ENGINEERING");
+  });
+
   it("opens initial lead from deep link id", async () => {
     api.mockImplementation(async (path) => {
       const base = path.split("?")[0];

@@ -23,6 +23,7 @@ import {
   siteClientLeadStatusLabel,
   siteClientLeadStatusTone,
 } from "@/lib/site-client-leads/status";
+import { siteClientLeadStageDisplay } from "@/lib/site-client-leads/stage-display";
 import { formatReplyCreatedAt, positionsRu } from "@/lib/repair-projects/material-reply-logic";
 import { formatRub } from "@/lib/repair-projects/format";
 import styles from "@/components/clients/material-requests/store-material-requests.module.css";
@@ -213,8 +214,12 @@ export function ClientsRequestsWorkspace({
                     {lead.category?.trim() ? ` · ${lead.category.trim()}` : ""}
                   </span>
                   <span className="muted">
-                    {[lead.stage?.trim(), lead.addressCity?.trim()].filter(Boolean).join(" · ") ||
-                      "—"}
+                    {[
+                      siteClientLeadStageDisplay(lead.stage),
+                      lead.addressCity?.trim(),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "—"}
                   </span>
                 </div>
               </div>
