@@ -280,6 +280,30 @@ describe("door calculator D-7 accessories picker (Playwright)", () => {
     expect(screen.getByTestId("acc-miss")).toBeTruthy();
   });
 
+  function missPickCount(): number {
+    const el = screen.queryByTestId("acc-miss");
+    const m = el?.textContent?.match(/Не подобрано:\s*(\d+)/);
+    return m ? Number(m[1]) : 0;
+  }
+
+  it("vitest: выбор из каталога уменьшает «Не подобрано»", async () => {
+    const user = userEvent.setup();
+    await mountStep4Html({ withDefaults: false });
+    const before = missPickCount();
+    expect(before).toBeGreaterThan(0);
+
+    const nalRow = document.querySelector('[data-rk="nal"]') as HTMLElement;
+    await user.click(within(nalRow).getByTestId("acc-open"));
+    const item = screen
+      .getAllByTestId("acc-item")
+      .find((el) => el.textContent?.includes("Наличник телескопический"));
+    expect(item).toBeTruthy();
+    await user.click(item!);
+    await waitFor(() => expect(screen.queryByTestId("acc-picker")).toBeNull());
+
+    expect(missPickCount()).toBe(before - 1);
+  });
+
   it("vitest: весь каталог — позиция другого вида, сессия и PDF", async () => {
     const user = userEvent.setup();
     await mountStep4Html({ withDefaults: false });
