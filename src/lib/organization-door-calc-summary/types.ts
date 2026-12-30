@@ -9,9 +9,22 @@ export type DoorCalcSummaryEmployeeRow = {
   ordersShare: number | null;
 };
 
+export type DoorCalcSummaryBySourceRow = {
+  source: string;
+  appeals: number;
+  calculations: number;
+  orders: number;
+  ordersSum: number;
+};
+
 export type DoorCalcSummaryResponse = {
   period: DoorCalcSummaryPeriod;
-  appeals: { total: number; new: number };
+  appeals: {
+    total: number;
+    new: number;
+    appealsWithCalculation: number;
+    appealsWithCalculationShare: number | null;
+  };
   calculations: {
     count: number;
     sum: number;
@@ -33,4 +46,5 @@ export type DoorCalcSummaryResponse = {
     crewTasks: { count: number; sum: number; unassigned: number; inWork: number };
   };
   employees: DoorCalcSummaryEmployeeRow[];
+  bySources: DoorCalcSummaryBySourceRow[];
 };

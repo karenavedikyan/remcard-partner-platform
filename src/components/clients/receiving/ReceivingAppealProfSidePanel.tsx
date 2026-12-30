@@ -21,6 +21,7 @@ import { ReceivingAppealDetailHost } from "./ReceivingAppealDetailHost";
 import { ReceivingAppealProfDrawerForm } from "./ReceivingAppealProfDrawerForm";
 import { ReceivingAppealTimeline } from "./ReceivingAppealTimeline";
 import { ReceivingCommercialOfferDialog } from "./ReceivingCommercialOfferDialog";
+import { ReceivingAppealDoorCalcCard } from "./ReceivingAppealDoorCalcCard";
 import { CopyButton } from "@/components/ui/CopyButton";
 import styles from "./receiving.module.css";
 
@@ -299,6 +300,15 @@ export function ReceivingAppealProfSidePanel({
                     У этой роли нет права редактировать обращение.
                   </p>
                 ) : null}
+
+                <ReceivingAppealDoorCalcCard
+                  appealId={appealId}
+                  clientName={
+                    profDetail.appeal.clientDisplayName?.trim() ||
+                    row?.clientDisplayName?.trim() ||
+                    ""
+                  }
+                />
 
                 <ReceivingAppealProfDrawerForm
                   ref={formRef}

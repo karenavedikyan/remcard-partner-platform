@@ -110,7 +110,12 @@ const ownerPro: ProContextSnapshot = {
 
 const summaryFixture: DoorCalcSummaryResponse = {
   period: "all",
-  appeals: { total: 12, new: 3 },
+  appeals: {
+    total: 12,
+    new: 3,
+    appealsWithCalculation: 6,
+    appealsWithCalculationShare: 0.5,
+  },
   calculations: {
     count: 8,
     sum: 240_000,
@@ -131,6 +136,7 @@ const summaryFixture: DoorCalcSummaryResponse = {
     sellerRequests: { count: 2, sum: 30_000, waiting: 1 },
     crewTasks: { count: 1, sum: 15_000, unassigned: 0, inWork: 1 },
   },
+  bySources: [],
   employees: [
     {
       userId: "u1",
@@ -194,8 +200,7 @@ describe("door calculator summary (СВ-2)", () => {
     expect(embed).toHaveTextContent("50 %");
     expect(embed).toHaveTextContent("67 %");
     expect(embed).toHaveTextContent("из просчётов: 38 %");
-    expect(embed.textContent).not.toContain("—");
-    expect(embed.textContent).not.toMatch(/обращений дошло до просчёта/);
+    expect(embed).toHaveTextContent("обращений дошло до просчёта");
     expect(screen.getByText("Иван")).toBeInTheDocument();
   });
 });

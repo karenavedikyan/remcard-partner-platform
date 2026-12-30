@@ -180,6 +180,8 @@ export function DoorCalculatorWizard({
   context = 'lk',
   initialQuoteId = null,
   startNewFromUrl = false,
+  initialAppealId = null,
+  initialAppealClient = null,
   initialResultView = null,
   lkContentOnly = false,
   calcPanelVisible = true,
@@ -200,6 +202,8 @@ export function DoorCalculatorWizard({
   context?: 'lk' | 'site';
   initialQuoteId?: string | null;
   startNewFromUrl?: boolean;
+  initialAppealId?: string | null;
+  initialAppealClient?: string | null;
   initialResultView?: DoorResultView | null;
   /** Wizard body only: parent renders cabinet chrome and hub tabs. */
   lkContentOnly?: boolean;
@@ -385,6 +389,8 @@ export function DoorCalculatorWizard({
   const doorQuotes = useDoorCalculatorQuotes(w, context, initialQuoteId, {
     onDraftSaved: calcDesk?.onDraftSaved,
     startNewFromUrl: context === 'lk' && startNewFromUrl,
+    initialAppealId: context === 'lk' ? initialAppealId : null,
+    initialAppealClient: context === 'lk' ? initialAppealClient : null,
     attachOrder: attachOrder ?? undefined,
     onAttachOrderSaved,
     getPurchaseLinesForSave,

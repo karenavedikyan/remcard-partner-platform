@@ -23,6 +23,7 @@ export type OrganizationDoorQuoteListDocs = {
 
 export type OrganizationDoorQuoteListItem = {
   id: string;
+  appealId?: string | null;
   client: string;
   phone: string;
   title: string;
@@ -73,6 +74,7 @@ export type OrganizationDoorQuoteDetailResponse = {
 
 export type OrganizationDoorQuoteSaveBody = {
   id?: string;
+  appealId?: string;
   client: string;
   title: string;
   meta: string;

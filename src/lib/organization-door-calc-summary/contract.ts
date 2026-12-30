@@ -1,4 +1,5 @@
 import type {
+  DoorCalcSummaryBySourceRow,
   DoorCalcSummaryEmployeeRow,
   DoorCalcSummaryPeriod,
   DoorCalcSummaryResponse,
@@ -33,6 +34,19 @@ function assertPeriod(v: unknown): DoorCalcSummaryPeriod {
   return v as DoorCalcSummaryPeriod;
 }
 
+function assertBySourceRow(raw: unknown): DoorCalcSummaryBySourceRow {
+  if (!isRecord(raw)) throw new Error("doorCalcSummary.bySources");
+  const source = raw.source;
+  if (typeof source !== "string") throw new Error("doorCalcSummary.bySources.source");
+  return {
+    source,
+    appeals: assertFiniteNumber(raw, "appeals", "doorCalcSummary.bySources"),
+    calculations: assertFiniteNumber(raw, "calculations", "doorCalcSummary.bySources"),
+    orders: assertFiniteNumber(raw, "orders", "doorCalcSummary.bySources"),
+    ordersSum: assertFiniteNumber(raw, "ordersSum", "doorCalcSummary.bySources"),
+  };
+}
+
 function assertEmployeeRow(raw: unknown): DoorCalcSummaryEmployeeRow {
   if (!isRecord(raw)) throw new Error("doorCalcSummary.employee");
   const userId = raw.userId;
@@ -58,6 +72,7 @@ export function assertDoorCalcSummaryResponse(raw: unknown): DoorCalcSummaryResp
   if (!isRecord(raw.orders)) throw new Error("doorCalcSummary.orders");
   if (!isRecord(raw.documents)) throw new Error("doorCalcSummary.documents");
   if (!Array.isArray(raw.employees)) throw new Error("doorCalcSummary.employees");
+  if (!Array.isArray(raw.bySources)) throw new Error("doorCalcSummary.bySources");
 
   const sellerRequests = raw.documents.sellerRequests;
   const crewTasks = raw.documents.crewTasks;
@@ -70,6 +85,15 @@ export function assertDoorCalcSummaryResponse(raw: unknown): DoorCalcSummaryResp
     appeals: {
       total: assertFiniteNumber(raw.appeals, "total", "doorCalcSummary.appeals"),
       new: assertFiniteNumber(raw.appeals, "new", "doorCalcSummary.appeals"),
+      appealsWithCalculation: assertFiniteNumber(
+        raw.appeals,
+        "appealsWithCalculation",
+        "doorCalcSummary.appeals",
+      ),
+      appealsWithCalculationShare: assertShare(
+        raw.appeals.appealsWithCalculationShare,
+        "doorCalcSummary.appeals.appealsWithCalculationShare",
+      ),
     },
     calculations: {
       count: assertFiniteNumber(raw.calculations, "count", "doorCalcSummary.calculations"),
@@ -115,5 +139,6 @@ export function assertDoorCalcSummaryResponse(raw: unknown): DoorCalcSummaryResp
       },
     },
     employees: raw.employees.map(assertEmployeeRow),
+    bySources: raw.bySources.map(assertBySourceRow),
   };
 }
