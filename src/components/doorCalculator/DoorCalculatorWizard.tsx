@@ -102,6 +102,8 @@ import { parseDoorQuoteStatePurchaseLines } from '@/lib/organization-door-purcha
 import { DoorPurchaseResultCard } from './DoorPurchaseResultCard';
 import { DoorPurchaseSellerDialog } from './DoorPurchaseSellerDialog';
 import { DoorClientOfferDialog } from './DoorClientOfferDialog';
+import { DoorColleagueOfferDialog } from './DoorColleagueOfferDialog';
+import { DoorColleaguePreviewBanner } from './DoorColleaguePreviewBanner';
 import { doorOfferPartnerFromProfile, type DoorOfferPartnerFields } from '@/lib/door-calculator/partner-offer';
 import { remcardFetch } from '@/lib/api-client';
 import type { ProProfileResponse } from '@/lib/types';
@@ -123,6 +125,8 @@ import {
   resolveDoorQuoteClient,
 } from '@/lib/organization-door-quotes/copy';
 import { DOOR_CLIENT_OFFER_COPY_TOAST_TEXT } from '@/lib/organization-door-offers/copy-toast';
+import { DOOR_COLLEAGUE_COPY_TOAST_TEXT } from '@/lib/organization-door-colleagues/copy-toast';
+import { buildDoorColleagueLinkBody } from '@/lib/doorCalculator/door-colleague-offer';
 import type { DoorCalcQuoteFromList } from '@/lib/door-calculator/quote-open-href';
 import type { DoorCalcAttachOrder } from '@/lib/door-calculator/order-attach';
 import { DoorOrderAttachBanner } from './DoorOrderAttachBanner';
@@ -238,8 +242,13 @@ export function DoorCalculatorWizard({
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seed once per attach id
   }, [attachOrder?.id]);
+  const [colleaguePeerLook, setColleaguePeerLook] = useState<{
+    from: string;
+    showPrices: boolean;
+  } | null>(null);
   const canShowPurchaseView =
     context === 'lk' && !w.installOnly && Boolean(doorRatesLoad?.canEdit);
+  const ownerResultViews = canShowPurchaseView && !colleaguePeerLook;
   const [resultView, setResultView] = useState<DoorResultView>(() =>
     initialResultView && initialResultView !== 'client' && context === 'lk'
       ? initialResultView
@@ -252,13 +261,14 @@ export function DoorCalculatorWizard({
   const quoteHydratedRef = useRef<string | null>(null);
   const [purchaseSellerOpen, setPurchaseSellerOpen] = useState(false);
   const [clientOfferOpen, setClientOfferOpen] = useState(false);
+  const [colleagueOfferOpen, setColleagueOfferOpen] = useState(false);
   const [purchaseCopySay, setPurchaseCopySay] = useState<string | null>(null);
   const purchaseCopyToastBottom = useDoorPurchaseCopyToastBottom(Boolean(purchaseCopySay));
   const buySeedAppliedRef = useRef(false);
-  const buyViewActive = canShowPurchaseView && resultView === 'buy';
-  const crewViewActive = canShowPurchaseView && resultView === 'crew';
-  const profitViewActive = canShowPurchaseView && resultView === 'profit';
-  const masterViewActive = canShowPurchaseView && resultView !== 'client';
+  const buyViewActive = ownerResultViews && resultView === 'buy';
+  const crewViewActive = ownerResultViews && resultView === 'crew';
+  const profitViewActive = ownerResultViews && resultView === 'profit';
+  const masterViewActive = ownerResultViews && resultView !== 'client';
   const purchaseCatalogModelId = !w.manual.on ? w.modelId : null;
   const purchaseLines = useMemo(
     () =>
@@ -463,6 +473,7 @@ export function DoorCalculatorWizard({
   );
   const useClientOfferButton =
     context === 'lk' && !w.installOnly && !doorQuotes.attachOrder;
+  const usePeerButton = useClientOfferButton;
   const [clientOfferPartner, setClientOfferPartner] = useState<DoorOfferPartnerFields | null>(null);
   useEffect(() => {
     if (!useClientOfferButton) {
@@ -499,6 +510,22 @@ export function DoorCalculatorWizard({
         undefined,
       ),
     [sellerOfferBase],
+  );
+  const colleagueFromLabel =
+    clientOfferPartner?.manager?.trim() ||
+    clientOfferPartner?.company?.trim() ||
+    'Вы';
+  const buildColleagueLinkBodyForDialog = useCallback(
+    (showPrices: boolean) =>
+      buildDoorColleagueLinkBody({
+        session: w.buildSessionSnapshot(),
+        grandTotal: w.grandTotal,
+        showPrices,
+        purchaseLines: getPurchaseLinesForSave(),
+        crewLines: getCrewLinesForSave(),
+        crewTask: getCrewTaskForSave(),
+      }),
+    [w, getPurchaseLinesForSave, getCrewLinesForSave, getCrewTaskForSave],
   );
   useEffect(() => {
     if (!canShowPurchaseView) setResultView('client');
@@ -990,7 +1017,7 @@ export function DoorCalculatorWizard({
         <h2>Двери и проёмы</h2>
         <small>{step4LkMeta}</small>
       </div>
-      {canShowPurchaseView ? (
+      {ownerResultViews ? (
         <DoorResultViewToggle view={resultView} onChange={setResultView} />
       ) : null}
       {context === 'lk' && doorQuotes.quoteId && !resAsideVisible && !step4OneWindow ? (
@@ -1603,7 +1630,7 @@ export function DoorCalculatorWizard({
       profitViewActive={profitViewActive}
       masterViewActive={masterViewActive}
       resAsideVisible={resAsideVisible}
-      canShowPurchaseView={canShowPurchaseView}
+      canShowPurchaseView={ownerResultViews}
       resultView={resultView}
       setResultView={setResultView}
       doorsAndInstallGoods={doorsAndInstallGoods}
@@ -1843,6 +1870,8 @@ export function DoorCalculatorWizard({
         onOfferPdfClick={doorQuotes.onOfferPdfClick}
         useClientButton={useClientOfferButton}
         onClientClick={() => setClientOfferOpen(true)}
+        usePeerButton={usePeerButton}
+        onPeerClick={() => setColleagueOfferOpen(true)}
         oneWindowFit={step4OneWindow}
         clientTotalLabel={step4ClientTotalHint}
         quoteId={doorQuotes.quoteId}
@@ -1898,6 +1927,13 @@ export function DoorCalculatorWizard({
     <>
       {attachOrder && onDetachAttachOrder ? (
         <DoorOrderAttachBanner order={attachOrder} onCancel={onDetachAttachOrder} />
+      ) : null}
+      {colleaguePeerLook ? (
+        <DoorColleaguePreviewBanner
+          from={colleaguePeerLook.from}
+          showPrices={colleaguePeerLook.showPrices}
+          onClose={() => setColleaguePeerLook(null)}
+        />
       ) : null}
       {topBar}
       {lkContentOnly && calcDeskFlash ? (
@@ -1967,6 +2003,30 @@ export function DoorCalculatorWizard({
           onCopyLinkSuccess={() => {
             setClientOfferOpen(false);
             setPurchaseCopySay(DOOR_CLIENT_OFFER_COPY_TOAST_TEXT);
+          }}
+        />
+      ) : null}
+      {usePeerButton ? (
+        <DoorColleagueOfferDialog
+          open={colleagueOfferOpen}
+          quoteReady={offerReady}
+          total={w.grandTotal}
+          quoteTitle={DOOR_QUOTE_TITLE}
+          buildLinkBody={buildColleagueLinkBodyForDialog}
+          persistQuote={doorQuotes.persistColleagueQuote}
+          onClose={() => setColleagueOfferOpen(false)}
+          onCopyLinkSuccess={() => {
+            doorQuotes.markColleagueShared();
+            setColleagueOfferOpen(false);
+            setPurchaseCopySay(DOOR_COLLEAGUE_COPY_TOAST_TEXT);
+          }}
+          onPeerLook={(showPrices) => {
+            doorQuotes.markColleagueShared();
+            setColleaguePeerLook({ from: colleagueFromLabel, showPrices });
+            setResultView('client');
+            window.scrollTo({ top: 0, behavior: 'auto' });
+            document.documentElement.scrollTop = 0;
+            document.body.scrollTop = 0;
           }}
         />
       ) : null}

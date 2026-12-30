@@ -9,6 +9,8 @@ export type OrganizationDoorQuoteStatus =
   | "draft"
   | "quote"
   | "client"
+  | "peer"
+  | "incoming"
   | "lost"
   | "order"
   | "done";

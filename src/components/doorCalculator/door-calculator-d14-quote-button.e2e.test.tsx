@@ -378,14 +378,16 @@ describe("door calculator D-14 quote button", () => {
         const page = await browser.newPage();
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await page.goto(`file://${file}`);
-        expect(await page.getByTestId("door-bar-triple").count()).toBe(1);
+        expect(await page.getByTestId("door-bar-quad").count()).toBe(1);
         expect(await page.getByTestId("door-quote-save").count()).toBe(1);
         const clientBtn = page.getByTestId("ch-client");
         expect(await clientBtn.count()).toBe(1);
         expect(await clientBtn.innerText()).toMatch(/Клиенту/);
+        expect(await page.getByTestId("ch-peer").count()).toBe(1);
+        expect(await page.getByTestId("ch-peer").innerText()).toMatch(/Коллеге/);
         expect(await page.getByTestId("door-quote-save").innerText()).toMatch(/В просчёты/);
 
-        const barIn = page.locator(".bar__in--triple");
+        const barIn = page.locator(".bar__in--quad");
         const barInWidth = await barIn.evaluate((el) => el.getBoundingClientRect().width);
         if (vp.width >= 768) {
           expect(barInWidth).toBeLessThanOrEqual(560 + 2);
@@ -398,9 +400,9 @@ describe("door calculator D-14 quote button", () => {
         const barRight = (barBox?.x ?? 0) + (barBox?.width ?? 0);
         expect(barRight).toBeLessThanOrEqual(vp.width + 2);
 
-        const buttons = page.locator("#bar .bar__in--triple .btn");
+        const buttons = page.locator("#bar .bar__in--quad .btn");
         const n = await buttons.count();
-        expect(n).toBe(3);
+        expect(n).toBe(4);
         for (let i = 0; i < n; i++) {
           const btn = buttons.nth(i);
           const fit = await btn.evaluate((el) => ({

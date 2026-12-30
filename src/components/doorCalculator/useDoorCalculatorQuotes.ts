@@ -657,6 +657,22 @@ export function useDoorCalculatorQuotes(
     [clearDraftTimer, enqueueSave],
   );
 
+  const persistColleagueQuote = useCallback(async (): Promise<string | null> => {
+    clearDraftTimer();
+    setSaveError(null);
+    const res = await enqueueSave({
+      sent: false,
+      draft: false,
+      navigate: false,
+      useSavingUi: true,
+    });
+    return res.ok ? res.id : null;
+  }, [clearDraftTimer, enqueueSave]);
+
+  const markColleagueShared = useCallback(() => {
+    setQuoteStatus("peer");
+  }, []);
+
   const onOrderAttachClick = useCallback(() => {
     const attachId = attachOrderRef.current?.id;
     if (!attachId) return;
@@ -731,6 +747,8 @@ export function useDoorCalculatorQuotes(
     onQuoteDialogSave,
     onOfferPdfClick,
     persistClientQuote,
+    persistColleagueQuote,
+    markColleagueShared,
     attachOrder: opts?.attachOrder ?? null,
     onOrderAttachClick,
     onOrderAttachDialogSave,
