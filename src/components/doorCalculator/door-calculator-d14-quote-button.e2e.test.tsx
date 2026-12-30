@@ -6,7 +6,7 @@ import "./door-calculator-vitest-mocks";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   afterAll,
@@ -269,12 +269,14 @@ describe("door calculator D-14 quote button", () => {
     expect(routerPushMock).not.toHaveBeenCalled();
   });
 
-  it("PDF with client saves sent=true without navigation", async () => {
+  it("диалог «Клиенту» сохраняет расчёт sent=true без навигации при копировании ссылки", async () => {
     const user = userEvent.setup();
     await mountStep4({ client: "Анна", phone: "", address: "" });
-    await user.click(screen.getByRole("link", { name: /Предложение PDF/i }));
-    await waitFor(() => expect(postDoorQuoteMock).toHaveBeenCalledTimes(1));
-    expect(postDoorQuoteMock.mock.calls[0]?.[0]?.sent).toBe(true);
+    await user.click(screen.getByTestId("ch-client"));
+    const dialog = await screen.findByTestId("door-client-offer-dialog");
+    await user.click(within(dialog).getByTestId("ch-client-ok"));
+    await waitFor(() => expect(postDoorQuoteMock).toHaveBeenCalled());
+    expect(postDoorQuoteMock.mock.calls.some((c) => c[0]?.sent === true)).toBe(true);
     expect(routerPushMock).not.toHaveBeenCalled();
   });
 
@@ -354,7 +356,7 @@ describe("door calculator D-14 quote button", () => {
       <DoorCalculatorWizard context="lk" catalog={[model]} catalogLoad={{ status: "ready" }} />,
     );
     await waitFor(() => expect(screen.queryByTestId("door-quote-save")).toBeNull());
-    expect(screen.getByRole("link", { name: /Предложение PDF/i })).toBeTruthy();
+    expect(screen.getByTestId("ch-client")).toBeTruthy();
   });
 
   for (const theme of THEMES) {
@@ -378,9 +380,9 @@ describe("door calculator D-14 quote button", () => {
         await page.goto(`file://${file}`);
         expect(await page.getByTestId("door-bar-triple").count()).toBe(1);
         expect(await page.getByTestId("door-quote-save").count()).toBe(1);
-        const pdf = page.getByRole("link", { name: /Предложение PDF/i });
-        expect(await pdf.count()).toBe(1);
-        expect(await pdf.innerText()).toMatch(/Предложение PDF/);
+        const clientBtn = page.getByTestId("ch-client");
+        expect(await clientBtn.count()).toBe(1);
+        expect(await clientBtn.innerText()).toMatch(/Клиенту/);
         expect(await page.getByTestId("door-quote-save").innerText()).toMatch(/В просчёты/);
 
         const barIn = page.locator(".bar__in--triple");

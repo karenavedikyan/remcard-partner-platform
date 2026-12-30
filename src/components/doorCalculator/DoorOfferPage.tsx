@@ -40,11 +40,16 @@ function rub(n: number) {
 type DoorOfferPageProps = {
   context?: 'site' | 'lk';
   initialPartner?: DoorOfferPartnerFields | null;
+  initialData?: OfferPayload | null;
 };
 
-export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOfferPageProps = {}) {
+export function DoorOfferPage({
+  context = 'lk',
+  initialPartner = null,
+  initialData = null,
+}: DoorOfferPageProps = {}) {
   const calculatorHref = context === 'lk' ? '/doors-calculator' : '/calculators/doors';
-  const [data, setData] = useState<OfferPayload | null>(null);
+  const [data, setData] = useState<OfferPayload | null>(initialData);
   const [partner, setPartner] = useState<DoorOfferPartnerFields>(
     initialPartner ?? (context === 'lk' ? emptyPartner() : SITE_PARTNER),
   );
@@ -54,9 +59,13 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
   }, [initialPartner]);
 
   useEffect(() => {
+    if (initialData) {
+      setData(initialData);
+      return;
+    }
     const h = typeof window !== 'undefined' ? window.location.hash.slice(1) : '';
     if (h) setData(decodeOfferPayload(h));
-  }, []);
+  }, [initialData]);
 
   useEffect(() => {
     if (context !== 'lk' || !data) return;

@@ -3,6 +3,7 @@ import {
   IcChevronLeft,
   IcClipboardList,
   IcFileText,
+  IcSend,
 } from "@/components/doorCalculator/DoorWizardIcons";
 import type { DoorCalcAttachOrder } from "@/lib/door-calculator/order-attach";
 import { WizardBar } from "./WizardBar";
@@ -21,6 +22,8 @@ type QuoteBarProps = {
   onOrderAttachClick: () => void;
   onQuoteClick: () => void;
   onOfferPdfClick: () => void;
+  useClientButton: boolean;
+  onClientClick: () => void;
   oneWindowFit: boolean;
   clientTotalLabel: string;
   quoteId: string | null;
@@ -41,6 +44,8 @@ export function DoorCalculatorStep4QuoteBar({
   onOrderAttachClick,
   onQuoteClick,
   onOfferPdfClick,
+  useClientButton,
+  onClientClick,
   oneWindowFit,
   clientTotalLabel,
   quoteId,
@@ -88,7 +93,18 @@ export function DoorCalculatorStep4QuoteBar({
           <IcClipboardList className="i" /> <span>В просчёты</span>
         </button>
       ) : null}
-      {installOnly ? (
+      {useClientButton ? (
+        <button
+          type="button"
+          className={`${pdfClass} bar__client`}
+          data-testid="ch-client"
+          disabled={!offerReady || offerBlocked}
+          title={offerBlocked ? "Укажите цены" : undefined}
+          onClick={onClientClick}
+        >
+          <IcSend className="i" /> <span>Клиенту</span>
+        </button>
+      ) : installOnly ? (
         offerReady ? (
           <Link
             href={offerHref}

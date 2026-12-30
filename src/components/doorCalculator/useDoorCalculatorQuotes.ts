@@ -641,6 +641,22 @@ export function useDoorCalculatorQuotes(
     void saveQuote({ sent: true, navigate: false });
   }, [obj, quotesVisible, saveQuote, clearDraftTimer]);
 
+  const persistClientQuote = useCallback(
+    async (clientOverride: string): Promise<string | null> => {
+      clearDraftTimer();
+      setSaveError(null);
+      const res = await enqueueSave({
+        sent: true,
+        draft: false,
+        clientOverride,
+        navigate: false,
+        useSavingUi: true,
+      });
+      return res.ok ? res.id : null;
+    },
+    [clearDraftTimer, enqueueSave],
+  );
+
   const onOrderAttachClick = useCallback(() => {
     const attachId = attachOrderRef.current?.id;
     if (!attachId) return;
@@ -714,6 +730,7 @@ export function useDoorCalculatorQuotes(
     onQuoteClick,
     onQuoteDialogSave,
     onOfferPdfClick,
+    persistClientQuote,
     attachOrder: opts?.attachOrder ?? null,
     onOrderAttachClick,
     onOrderAttachDialogSave,
