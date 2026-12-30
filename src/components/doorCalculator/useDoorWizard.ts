@@ -70,7 +70,13 @@ import {
   splitDoorGroupPick,
   type DoorGroupKey,
   type DoorMainPicks,
+  type DoorOpeningPicks,
 } from '@/lib/doorCalculator/door-main-picks';
+import {
+  openingHasOwnModelPick,
+  shouldUsePerOpeningModelResolver,
+} from '@/lib/doorCalculator/door-opening-models';
+import { openingDisplayName } from '@/lib/doorCalculator/door-opening-pick';
 
 let uid = 0;
 let customLineUid = 0;
@@ -168,10 +174,13 @@ export function useDoorWizard(
     }
     return saved.catalogColor ?? null;
   });
+  const [openingPicks, setOpeningPicks] = useState<DoorOpeningPicks>(() => saved?.openingPicks ?? {});
+  const [doorFlash, setDoorFlash] = useState<{ ok: boolean; text: string } | null>(null);
   const [doorPicker, setDoorPicker] = useState<{
     openingId: number;
     group: DoorGroupKey | null;
     advanceToStep4: boolean;
+    forOpeningOnly?: boolean;
   } | null>(null);
   const [manual, setManual] = useState(() => {
     if (!saved) return { on: false, name: '', maker: '' };
@@ -268,10 +277,19 @@ export function useDoorWizard(
     return base;
   }, [manual, modelId, catalog, catalogColor, mainPicks, openings]);
 
+  const perOpeningResolve = shouldUsePerOpeningModelResolver(openings, openingPicks);
+
   const modelForOpening = useCallback(
     (o: DoorOpening) =>
-      resolveCatalogModelForOpening(o, openings, catalog, mainPicks, curModel),
-    [openings, catalog, mainPicks, curModel],
+      resolveCatalogModelForOpening(
+        o,
+        openings,
+        catalog,
+        mainPicks,
+        curModel,
+        openingPicks,
+      ),
+    [openings, catalog, mainPicks, curModel, openingPicks],
   );
 
   const modelsReady = splitDoorGroupPick(openings)
@@ -298,9 +316,17 @@ export function useDoorWizard(
       share,
       doorsAndInstallGoods,
       calcMode !== 'install_only',
-      split ? modelForOpening : undefined,
+      perOpeningResolve ? modelForOpening : undefined,
     );
-  }, [openings, curModel, share, doorsAndInstallGoods, calcMode, modelForOpening]);
+  }, [
+    openings,
+    curModel,
+    share,
+    doorsAndInstallGoods,
+    calcMode,
+    modelForOpening,
+    perOpeningResolve,
+  ]);
 
   const calcRowSig = useMemo(
     () => calcRowPriceKeysSignature(calcResult.rows),
@@ -486,6 +512,7 @@ export function useDoorWizard(
       catalogColor: legacy.catalogColor ?? undefined,
       manual: legacy.manual,
       main: mainPicks,
+      openingPicks,
       prices,
       pricesFor,
       accessoryPicks,
@@ -516,6 +543,7 @@ export function useDoorWizard(
     catalogColor,
     manual,
     mainPicks,
+    openingPicks,
     prices,
     pricesFor,
     accessoryPicks,
@@ -635,8 +663,9 @@ export function useDoorWizard(
       accessoryPicks: { ...accessoryPicks },
       bl,
       catalogColor: legacy.catalogColor ?? null,
+      openingPicks: { ...openingPicks },
     };
-  }, [openings, mainPicks, manual, prices, pricesFor, accessoryPicks, catalog]);
+  }, [openings, mainPicks, manual, prices, pricesFor, accessoryPicks, openingPicks, catalog]);
 
   const load = useCallback((v: ModelVariantSnapshot) => {
     const touched = new Set<Exclude<PriceKey, 'blade'>>();
@@ -667,6 +696,7 @@ export function useDoorWizard(
       ops.map((o) => ({ ...o, blade: v.bl[o.id] || '' }))
     );
     setCatalogColor(legacy.catalogColor ?? null);
+    setOpeningPicks({ ...(v.openingPicks ?? {}) });
   }, [openings, catalog]);
 
   const saveVariant = useCallback(() => {
@@ -692,7 +722,6 @@ export function useDoorWizard(
   }, [variants, openings, catalog, disc, share, accessories, vi, snap, doorsAndInstallGoods]);
 
   const offerHref = useMemo(() => {
-    const split = splitDoorGroupPick(openings);
     const payload = buildOfferPayload(
       openings,
       curModel,
@@ -715,7 +744,7 @@ export function useDoorWizard(
           }
         : null,
       undefined,
-      split ? modelForOpening : undefined,
+      perOpeningResolve ? modelForOpening : undefined,
     );
     return `/doors-calculator/offer#${encodeOfferPayload(payload)}`;
   }, [
@@ -739,6 +768,7 @@ export function useDoorWizard(
     doorRatesReady,
     modelForOpening,
     mainPicks,
+    perOpeningResolve,
   ]);
 
   const setPriceKey = useCallback((pk: PriceKey, value: number | '') => {
@@ -970,7 +1000,11 @@ export function useDoorWizard(
 
   const openDoorPicker = (
     openingId: number,
-    opts?: { advanceToStep4?: boolean; group?: DoorGroupKey },
+    opts?: {
+      advanceToStep4?: boolean;
+      group?: DoorGroupKey;
+      forOpeningOnly?: boolean;
+    },
   ) => {
     const op = openings.find((o) => o.id === openingId) ?? openings[0];
     const group =
@@ -980,6 +1014,7 @@ export function useDoorWizard(
       openingId: op?.id ?? openingId,
       group,
       advanceToStep4: opts?.advanceToStep4 ?? false,
+      forOpeningOnly: opts?.forOpeningOnly ?? false,
     });
   };
 
@@ -996,6 +1031,36 @@ export function useDoorWizard(
   const selectDoorFromPicker = (modelIdPick: string, color: string) => {
     const advance = doorPicker?.advanceToStep4 ?? false;
     const group = doorPicker?.group ?? undefined;
+    const forOpeningOnly = doorPicker?.forOpeningOnly ?? false;
+    const openingId = doorPicker?.openingId;
+    if (forOpeningOnly && openingId != null) {
+      const pick = {
+        modelId: modelIdPick,
+        catalogColor: color?.trim() ? color : null,
+        manual: { on: false, name: '', maker: '' },
+      };
+      flushSync(() => {
+        setOpeningPicks((prev) => ({ ...prev, [openingId]: pick }));
+        resetAfterModelPick();
+      });
+      setDoorPicker(null);
+      const op = openings.find((o) => o.id === openingId);
+      const idx = openings.findIndex((o) => o.id === openingId);
+      const nm =
+        catalog.find((m) => m.id === modelIdPick)?.name ??
+        modelIdPick;
+      if (op) {
+        setDoorFlash({
+          ok: true,
+          text:
+            op.type === 'arch'
+              ? `Погонаж модели «${nm}» выбран для проёма «${openingDisplayName(op, idx >= 0 ? idx : 0)}».`
+              : `Другая модель «${nm}» выбрана для проёма «${openingDisplayName(op, idx >= 0 ? idx : 0)}».`,
+        });
+      }
+      if (advance) setStep(4);
+      return;
+    }
     const split = splitDoorGroupPick(openings);
     let nextMain = mainPicks;
     if (split && group) {
@@ -1025,6 +1090,20 @@ export function useDoorWizard(
   const manualDoorFromPicker = () => {
     const advance = doorPicker?.advanceToStep4 ?? false;
     const group = doorPicker?.group ?? undefined;
+    const forOpeningOnly = doorPicker?.forOpeningOnly ?? false;
+    const openingId = doorPicker?.openingId;
+    if (forOpeningOnly && openingId != null) {
+      flushSync(() => {
+        setOpeningPicks((prev) => ({
+          ...prev,
+          [openingId]: { ...emptyGroupPick(), manual: { on: true, name: '', maker: '' } },
+        }));
+        resetAfterModelPick();
+      });
+      setDoorPicker(null);
+      if (advance) setStep(4);
+      return;
+    }
     const split = splitDoorGroupPick(openings);
     let nextMain = mainPicks;
     if (split && group) {
@@ -1227,6 +1306,7 @@ export function useDoorWizard(
       catalog,
     );
     setMainPicks(main);
+    setOpeningPicks({ ...(payload.openingPicks ?? {}) });
     const legacy = primaryLegacyModelFromMain(main, normalizedOpenings, catalog);
     setModelId(legacy.modelId);
     setManual({ ...legacy.manual });
@@ -1267,6 +1347,8 @@ export function useDoorWizard(
     setCur(0);
     setModelId(null);
     setMainPicks(emptyMainPicks());
+    setOpeningPicks({});
+    setDoorFlash(null);
     setManual({ on: false, name: '', maker: '' });
     setPrices({});
     setPricesFor(null);
@@ -1289,6 +1371,32 @@ export function useDoorWizard(
     setSvcAdjShowSeparate(true);
     setSubView('calc');
   }, []);
+
+  const toggleOpeningOtherModel = useCallback(
+    (openingId: number) => {
+      if (openingHasOwnModelPick(openingId, openingPicks)) {
+        setOpeningPicks((prev) => {
+          const next = { ...prev };
+          delete next[openingId];
+          return next;
+        });
+        const op = openings.find((o) => o.id === openingId);
+        const idx = openings.findIndex((o) => o.id === openingId);
+        if (op) {
+          setDoorFlash({
+            ok: true,
+            text: `Проём «${openingDisplayName(op, idx >= 0 ? idx : 0)}» снова считается по модели объекта.`,
+          });
+        }
+        resetAfterModelPick();
+        return;
+      }
+      openDoorPicker(openingId, { forOpeningOnly: true, advanceToStep4: false });
+    },
+    [openingPicks, openings, openDoorPicker],
+  );
+
+  const clearDoorFlash = useCallback(() => setDoorFlash(null), []);
 
   return {
     openings,
@@ -1321,8 +1429,12 @@ export function useDoorWizard(
     setCmpOpen,
     curModel,
     mainPicks,
+    openingPicks,
     modelsReady,
     modelForOpening,
+    doorFlash,
+    clearDoorFlash,
+    toggleOpeningOtherModel,
     splitDoorGroupPick: splitDoorGroupPick(openings),
     catalog,
     calcResult,

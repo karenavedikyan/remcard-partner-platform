@@ -8,6 +8,16 @@ import {
 } from './door-main-picks';
 import type { DoorCatalogModel, DoorOpening } from './types';
 
+export const DEFAULT_ENTRY_LEAF_HEIGHT_MM = 2050;
+export const DEFAULT_INTER_LEAF_HEIGHT_MM = 2000;
+
+export function doorCatalogLeafHeightMm(model: DoorCatalogModel): number {
+  if (model.leafHeightMm != null && model.leafHeightMm > 0) return model.leafHeightMm;
+  return (model.section ?? 'inter') === 'entry'
+    ? DEFAULT_ENTRY_LEAF_HEIGHT_MM
+    : DEFAULT_INTER_LEAF_HEIGHT_MM;
+}
+
 export function openingDisplayName(opening: DoorOpening, index: number): string {
   return opening.room.trim() || `Проём ${index + 1}`;
 }
@@ -81,7 +91,12 @@ export function doorPickerSubtitleForWizard(
 export function doorPickerScopeOpenings(
   openings: DoorOpening[],
   pickGroup?: DoorGroupKey | null,
+  singleOpeningId?: number | null,
 ): DoorOpening[] {
+  if (singleOpeningId != null) {
+    const one = openings.find((o) => o.id === singleOpeningId);
+    return one ? [one] : openings;
+  }
   if (pickGroup && splitDoorGroupPick(openings)) {
     return openingsInDoorGroup(openings, pickGroup);
   }
@@ -104,8 +119,9 @@ export function filterCatalogForWizard(
   opening: DoorOpening,
   openings: DoorOpening[],
   pickGroup?: DoorGroupKey | null,
+  singleOpeningId?: number | null,
 ): DoorCatalogModel[] {
-  const scope = doorPickerScopeOpenings(openings, pickGroup);
+  const scope = doorPickerScopeOpenings(openings, pickGroup, singleOpeningId);
   if (pickGroup && splitDoorGroupPick(openings)) {
     const section = pickGroup === 'entry' ? 'entry' : 'inter';
     return models.filter((m) => (m.section ?? 'inter') === section);
@@ -134,6 +150,26 @@ export type DoorModelFitOne = {
   st: DoorModelFitStatus;
   text: string;
 };
+
+function openingHeightGapMm(opening: DoorOpening): number {
+  return opening.type === 'entry' ? 10 : 50;
+}
+
+export function doorOpeningHeightFit(
+  model: DoorCatalogModel,
+  opening: DoorOpening,
+): DoorModelFitOne | null {
+  if (opening.type === 'arch') return null;
+  const h = parseInt(opening.h, 10);
+  if (!h) return null;
+  const leafH = doorCatalogLeafHeightMm(model);
+  const gap = openingHeightGapMm(opening);
+  if (h >= leafH + gap) return null;
+  if (opening.type === 'entry') {
+    return { st: 'height', text: `Дверь ${leafH} мм выше проёма` };
+  }
+  return { st: 'height', text: `Полотно ${leafH} мм выше проёма` };
+}
 
 export type DoorModelFitAggregate = DoorModelFitOne & {
   rank: 0 | 1 | 2;
@@ -184,6 +220,8 @@ export function doorModelFitOpening(
     if (!row) {
       return { st: 'size', text: `Нет размера под проём ${w} мм` };
     }
+    const heightFit = doorOpeningHeightFit(model, opening);
+    if (heightFit) return heightFit;
     return { st: 'ok', text: `Дверь ${row.w} мм` };
   }
   if (opening.type === 'inter' && opening.interKind === 'double') {
@@ -197,6 +235,8 @@ export function doorModelFitOpening(
       const miss = !lw ? left : right;
       return { st: 'size', text: `Нет полотна ${miss} мм` };
     }
+    const heightFit = doorOpeningHeightFit(model, opening);
+    if (heightFit) return heightFit;
     return { st: 'ok', text: `Полотна ${left} и ${right} мм` };
   }
   const pick = bladeOf(model, opening);
@@ -207,6 +247,8 @@ export function doorModelFitOpening(
       ? { st: 'size', text: `Нет полотна ${need.w} мм` }
       : { st: 'size', text: 'Нет нужного размера' };
   }
+  const heightFit = doorOpeningHeightFit(model, opening);
+  if (heightFit) return heightFit;
   return { st: 'ok', text: `Полотно ${pick.w} мм` };
 }
 
@@ -431,7 +473,8 @@ export function doorModelFitsOpening(
     if (!model.blades?.length) return true;
     const w = parseInt(opening.w, 10);
     if (!w) return true;
-    return model.blades.some((row) => w >= row.from && (!row.to || w <= row.to));
+    if (!model.blades.some((row) => w >= row.from && (!row.to || w <= row.to))) return false;
+    return !doorOpeningHeightFit(model, opening);
   }
   if (opening.interKind === 'double') {
     const left = parseInt(opening.leftLeafMm, 10);
@@ -440,11 +483,13 @@ export function doorModelFitsOpening(
     if (!model.blades?.length) return true;
     const lw = model.blades.some((b) => b.w === left);
     const rw = model.blades.some((b) => b.w === right);
-    return lw && rw;
+    if (!lw || !rw) return false;
+    return !doorOpeningHeightFit(model, opening);
   }
   const pick = bladeOf(model, opening);
   if (pick.src === 'nowidth') return true;
-  return pick.w !== null && pick.src !== 'out';
+  if (pick.w === null || pick.src === 'out') return false;
+  return !doorOpeningHeightFit(model, opening);
 }
 
 export function filterCatalogForOpening(

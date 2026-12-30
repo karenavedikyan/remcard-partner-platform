@@ -62,6 +62,7 @@ export function DoorOpeningModelPicker({
   onPickManual,
   eyebrow,
   pickGroup = null,
+  pickOpeningId = null,
 }: {
   opening: DoorOpening;
   openingIndex: number;
@@ -78,6 +79,7 @@ export function DoorOpeningModelPicker({
   onPickManual: () => void;
   eyebrow: ReactNode;
   pickGroup?: DoorGroupKey | null;
+  pickOpeningId?: number | null;
 }) {
   const [cardSize, setCardSize] = useState<CardSize>('sm');
   const [query, setQuery] = useState('');
@@ -87,12 +89,12 @@ export function DoorOpeningModelPicker({
   const [detailColor, setDetailColor] = useState('');
 
   const scopeOpenings = useMemo(
-    () => doorPickerScopeOpenings(openings, pickGroup),
-    [openings, pickGroup],
+    () => doorPickerScopeOpenings(openings, pickGroup, pickOpeningId),
+    [openings, pickGroup, pickOpeningId],
   );
   const baseList = useMemo(
-    () => filterCatalogForWizard(catalog, opening, openings, pickGroup),
-    [catalog, opening, openings, pickGroup],
+    () => filterCatalogForWizard(catalog, opening, openings, pickGroup, pickOpeningId),
+    [catalog, opening, openings, pickGroup, pickOpeningId],
   );
   const makerOptions = useMemo(() => uniqueDoorCatalogMakers(baseList), [baseList]);
   const coatOptions = useMemo(() => uniqueDoorCatalogCoats(baseList), [baseList]);
