@@ -37,6 +37,9 @@ import {
   activeDoorGroups,
   doorGroupStepCount,
   doorGroupStepTitle,
+  doorMainModelSubtitle,
+  doorMainModelUseCount,
+  doorMainUseLine,
   groupHasPick,
   openingsInDoorGroup,
   pendingDoorGroup,
@@ -1203,8 +1206,8 @@ export function DoorCalculatorWizard({
             {activeDoorGroups(w.openings).map((g) => {
               const pick = w.mainPicks[g];
               const model = resolveCatalogModelForGroupPick(pick, stepCatalog, g);
-              const manualOn = Boolean(pick?.manual.on);
               const hasPick = groupHasPick(pick);
+              const useStats = model ? doorMainModelUseCount(w.openings, g, model) : null;
               return (
                 <div
                   key={g}
@@ -1225,11 +1228,10 @@ export function DoorCalculatorWizard({
                         </span>
                         <span className="dmain__t">
                           <b>{model.name}</b>
-                          <small>
-                            {manualOn
-                              ? 'Вне каталога'
-                              : pick?.catalogColor || model.color || model.maker}
-                          </small>
+                          <small>{doorMainModelSubtitle(pick, model)}</small>
+                          {useStats ? (
+                            <small data-testid="door-main-use">{doorMainUseLine(useStats)}</small>
+                          ) : null}
                         </span>
                       </>
                     ) : (

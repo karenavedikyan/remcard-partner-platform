@@ -1,3 +1,4 @@
+import { doorModelAppliesToOpening } from './door-opening-pick';
 import type { DoorCatalogModel, DoorOpening } from './types';
 
 export type DoorGroupKey = 'inter' | 'entry';
@@ -209,22 +210,52 @@ export function doorGroupStepTitle(group: DoorGroupKey, openings: DoorOpening[])
   return 'Проёмы без двери';
 }
 
+function pluralRu(n: number, one: string, few: string, many: string): string {
+  const m10 = n % 10;
+  const m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+  return many;
+}
+
+/** Сколько проёмов группы используют модель объекта (как use в doors.js mainHtml). */
+export function doorMainModelUseCount(
+  openings: DoorOpening[],
+  group: DoorGroupKey,
+  model: DoorCatalogModel | null,
+): { use: number; total: number } | null {
+  if (!model) return null;
+  const ops = openingsInDoorGroup(openings, group);
+  if (!ops.length) return null;
+  const use = ops.filter((o) => doorModelAppliesToOpening(model, o)).length;
+  return { use, total: ops.length };
+}
+
+export function doorMainUseLine(stats: { use: number; total: number }): string {
+  if (stats.use === stats.total) return 'Стоит во всех проёмах';
+  return `Стоит в ${stats.use} из ${stats.total} проёмов`;
+}
+
+export function doorMainModelSubtitle(
+  pick: DoorGroupPick | null,
+  model: DoorCatalogModel,
+): string {
+  if (pick?.manual.on || model.manual) {
+    const maker = pick?.manual.maker?.trim() || model.maker?.trim();
+    return maker ? `Вне каталога · ${maker}` : 'Вне каталога';
+  }
+  return pick?.catalogColor?.trim() || model.color || model.maker || '';
+}
+
 export function doorGroupStepCount(openings: DoorOpening[], group: DoorGroupKey): string {
   const ops = openingsInDoorGroup(openings, group);
   const doors = ops.filter((o) => o.type !== 'arch').length;
   const arch = ops.length - doors;
-  const plural = (n: number, one: string, few: string, many: string) => {
-    const m10 = n % 10;
-    const m100 = n % 100;
-    if (m10 === 1 && m100 !== 11) return one;
-    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
-    return many;
-  };
   if (doors) {
-    const w = plural(doors, 'проём', 'проёма', 'проёмов');
+    const w = pluralRu(doors, 'проём', 'проёма', 'проёмов');
     return arch ? `${doors} ${w} и ${arch} без двери` : `${doors} ${w}`;
   }
-  return `${arch} ${plural(arch, 'проём', 'проёма', 'проёмов')}`;
+  return `${arch} ${pluralRu(arch, 'проём', 'проёма', 'проёмов')}`;
 }
 
 /** Сводная модель для совместимости (первая выбранная группа или единственная). */
