@@ -1,4 +1,5 @@
 import { remcardFetch } from "@/lib/api-client";
+import type { DoorDeskResponsibleBulkApi } from "@/lib/organization-door-desk-lifecycle/desk-responsible-bulk-api";
 import {
   assertOrganizationDoorQuotesResponsibleOptionsResponse,
   assertOrganizationDoorQuotesResponsibleResponse,
@@ -28,3 +29,8 @@ export async function postOrganizationDoorQuotesResponsible(
   assertOrganizationDoorQuotesResponsibleResponse(res);
   return res;
 }
+
+export const organizationDoorQuotesResponsibleBulkApi: DoorDeskResponsibleBulkApi = {
+  fetchOptions: fetchOrganizationDoorQuotesResponsibleOptions,
+  postBulk: postOrganizationDoorQuotesResponsible,
+};

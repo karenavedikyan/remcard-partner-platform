@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { doorCalculatorQuoteOpenHref } from "@/lib/door-calculator/quote-open-href";
+import { useCabinetPresentation } from "@/components/layout/CabinetPresentationContext";
 import { RemcardApiError } from "@/lib/api-client";
 import { postOrganizationDoorPurchasesBulk } from "@/lib/organization-door-desk-lifecycle/api";
 import type { DoorDeskBucket } from "@/lib/organization-door-desk-lifecycle/types";
@@ -31,6 +32,13 @@ import {
   doorPurchaseDeskRowActions,
 } from "@/lib/organization-door-purchases/desk-actions";
 import { fetchOrganizationDoorQuotes } from "@/lib/organization-door-quotes/api";
+import {
+  doorDeskListMatchesStaffFilter,
+  doorDeskResponsibleOwnerFilterLabel,
+  doorDeskStaffFilterOptionsFromItems,
+  type DoorDeskStaffFilterValue,
+} from "@/lib/organization-door-quotes/desk-responsible";
+import { organizationDoorPurchasesResponsibleBulkApi } from "@/lib/organization-door-purchases/desk-responsible-api";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 import {
   doorPurchaseDeskListApplyToolsFilters,
@@ -71,6 +79,8 @@ import { DoorDeskBulkDownloadSelect } from "./DoorDeskBulkDownloadSelect";
 import { DoorDeskBulkStateSelect } from "./DoorDeskBulkStateSelect";
 import { useDoorDeskBulkPurchaseStatusApply } from "./useDoorDeskBulkStatusApply";
 import { DoorDeskListTools } from "./DoorDeskListTools";
+import { DoorDeskResponsibleBulkSelect } from "./DoorDeskResponsibleBulkSelect";
+import { DoorDeskStaffFilterSelect } from "./DoorDeskStaffFilterSelect";
 import { DoorDeskSelectableRow } from "./DoorDeskSelectableRow";
 import { DoorDeskTrashHint } from "./DoorDeskTrashHint";
 import { DealActionButton } from "./DoorQuoteDealRow";
@@ -112,6 +122,8 @@ function statusActionSay(action: OrganizationDoorPurchaseStatusAction): string {
 export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay, onListChange }: Props) {
   const router = useRouter();
   const pathname = usePathname();
+  const presentation = useCabinetPresentation();
+  const ownerFilterLabel = doorDeskResponsibleOwnerFilterLabel(presentation?.proContext);
   const [statusFilter, setStatusFilter] = useState<DoorPurchasesDeskStatusFilter>("all");
   const [sellerFilter, setSellerFilter] = useState(DOOR_PURCHASE_SELLER_FILTER_ALL);
   const [bucket, setBucket] = useState<DoorDeskBucket>("active");
@@ -127,6 +139,9 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay, onListCh
   const [mergeBusy, setMergeBusy] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [period, setPeriod] = useState<DoorDeskListPeriod>("all");
+  const [staffFilter, setStaffFilter] = useState<DoorDeskStaffFilterValue>("*");
+  const [responsibleBusy, setResponsibleBusy] = useState(false);
+  const [canManageOrders, setCanManageOrders] = useState(false);
 
   useReportClientsSubview("incoming", Boolean(selectedId));
 
@@ -141,6 +156,9 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay, onListCh
       setCanDelete(data.canDelete);
       if (quotesRes) {
         setQuotesById(new Map(quotesRes.items.map((q) => [q.id, q])));
+        setCanManageOrders(quotesRes.canManageOrders);
+      } else {
+        setCanManageOrders(false);
       }
       setListState("ready");
     } catch (caught) {
@@ -162,6 +180,11 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay, onListCh
 
   const activeItems = useMemo(() => doorDeskFilterByBucket(items, "active"), [items]);
   const bucketItems = useMemo(() => doorDeskFilterByBucket(items, bucket), [items, bucket]);
+
+  const staffFilterOptions = useMemo(
+    () => doorDeskStaffFilterOptionsFromItems(items, ownerFilterLabel),
+    [items, ownerFilterLabel],
+  );
 
   const sellerKeys = useMemo(() => doorPurchasesDeskSellerFilterKeys(activeItems), [activeItems]);
 
@@ -186,10 +209,17 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay, onListCh
     [bucketItems, statusFilter, sellerFilter],
   );
 
-  const rows = useMemo(
-    () => doorPurchaseDeskListApplyToolsFilters(rowsByChips, { query: searchQuery, period, quotesById }),
-    [rowsByChips, searchQuery, period, quotesById],
-  );
+  const rows = useMemo(() => {
+    let list = doorPurchaseDeskListApplyToolsFilters(rowsByChips, {
+      query: searchQuery,
+      period,
+      quotesById,
+    });
+    if (staffFilter !== "*") {
+      list = list.filter((j) => doorDeskListMatchesStaffFilter(j, staffFilter));
+    }
+    return list;
+  }, [rowsByChips, searchQuery, period, quotesById, staffFilter]);
 
   const rowIds = useMemo(() => rows.map((r) => r.id), [rows]);
 
@@ -453,6 +483,16 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay, onListCh
         variant="buys"
         query={searchQuery}
         period={period}
+        staffFilter={
+          <DoorDeskStaffFilterSelect
+            value={staffFilter}
+            options={staffFilterOptions}
+            onChange={(value) => {
+              setStaffFilter(value);
+              bulk.clearSelection();
+            }}
+          />
+        }
         onQueryChange={(value) => {
           setSearchQuery(value);
           bulk.clearSelection();
@@ -470,7 +510,7 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay, onListCh
         allSelected={bulk.allSelected}
         canManageArchive={bulk.canManageArchive}
         canDelete={bulk.canDelete}
-        busy={bulk.busy || bulkStatus.busy || mergeBusy}
+        busy={bulk.busy || bulkStatus.busy || mergeBusy || responsibleBusy}
         onToggleAll={bulk.toggleAll}
         onClear={bulk.clearSelection}
         onArchive={() => void bulk.run("archive")}
@@ -484,14 +524,25 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay, onListCh
               {bucket === "active" ? (
                 <DoorDeskBulkStateSelect
                   tab="buys"
-                  disabled={bulk.busy || bulkStatus.busy}
+                  disabled={bulk.busy || bulkStatus.busy || responsibleBusy}
                   onPick={(action) => void bulkStatus.apply(action)}
+                />
+              ) : null}
+              {canManageOrders && bucket === "active" ? (
+                <DoorDeskResponsibleBulkSelect
+                  api={organizationDoorPurchasesResponsibleBulkApi}
+                  selectedIds={bulk.selectedInView}
+                  ownerLabel={ownerFilterLabel}
+                  busy={bulk.busy || bulkStatus.busy || responsibleBusy || bulkPdf.busy}
+                  onBusyChange={setResponsibleBusy}
+                  onDone={(message) => onSay?.(message)}
+                  onReload={load}
                 />
               ) : null}
               {bucket !== "trash" ? (
                 <DoorDeskBulkDownloadSelect
                   pdfLabel="Заявки в PDF"
-                  disabled={bulk.busy || bulkStatus.busy || bulkPdf.busy}
+                  disabled={bulk.busy || bulkStatus.busy || responsibleBusy || bulkPdf.busy}
                   onExcel={() =>
                     downloadDoorDeskPurchaseListExcel(
                       selectedPurchaseRows,
@@ -509,7 +560,7 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay, onListCh
           <DoorDeskBulkBarPurchasesMerge
             bucket={bucket}
             selectedCount={bulk.selectedCount}
-            busy={bulk.busy || bulkStatus.busy || mergeBusy}
+            busy={bulk.busy || bulkStatus.busy || mergeBusy || responsibleBusy}
             onMerge={() => void runPurchasesMerge()}
           />
         }

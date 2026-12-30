@@ -22,7 +22,7 @@ type Props = {
   period: DoorDeskListPeriod;
   onQueryChange: (value: string) => void;
   onPeriodChange: (value: DoorDeskListPeriod) => void;
-  /** Отбор «Все сотрудники» между поиском и периодом (просчёты и заказы). */
+  /** Отбор «Все сотрудники» между поиском и периодом (просчёты, заказы, закупки и задания). */
   staffFilter?: ReactNode;
   /** Отбор «Все документы» после периода (просчёты и заказы). */
   docFilter?: ReactNode;

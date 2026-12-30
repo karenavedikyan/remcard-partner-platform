@@ -58,6 +58,7 @@ import { DoorDeskBulkDownloadSelect } from "./DoorDeskBulkDownloadSelect";
 import { DoorDeskBulkStateSelect } from "./DoorDeskBulkStateSelect";
 import { useDoorDeskBulkQuoteStatusApply } from "./useDoorDeskBulkStatusApply";
 import { DoorDeskListTools } from "./DoorDeskListTools";
+import { organizationDoorQuotesResponsibleBulkApi } from "@/lib/organization-door-quotes/desk-responsible-api";
 import { DoorDeskResponsibleBulkSelect } from "./DoorDeskResponsibleBulkSelect";
 import { DoorDeskDocFilterSelect } from "./DoorDeskDocFilterSelect";
 import { DoorDeskStaffFilterSelect } from "./DoorDeskStaffFilterSelect";
@@ -405,6 +406,7 @@ export function ClientsDoorQuotesWorkspace({
               ) : null}
               {canManageOrders && bucket === "active" ? (
                 <DoorDeskResponsibleBulkSelect
+                  api={organizationDoorQuotesResponsibleBulkApi}
                   selectedIds={bulk.selectedInView}
                   ownerLabel={ownerFilterLabel}
                   busy={bulk.busy || bulkStatus.busy || responsibleBusy || bulkPdf.busy}

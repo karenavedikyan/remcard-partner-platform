@@ -10,6 +10,7 @@ import {
   organizationCalcCrewTaskStatusLabel,
   organizationCalcCrewTaskStatusTone,
 } from "@/lib/organization-calc-crew-tasks/status";
+import { doorDeskRowResponsibleSubtitle } from "@/lib/organization-door-quotes/desk-responsible";
 import type { OrganizationCalcCrewTaskListItem } from "@/lib/organization-calc-crew-tasks/types";
 import { DoorDeskStatusPill } from "./DoorDeskStatusPill";
 import styles from "./door-quotes-desk.module.css";
@@ -51,7 +52,13 @@ export function DoorCrewTaskDeskRow({
         <span className={styles.rowMain}>
           <strong>{calcCrewTaskExecutorDisplayName(item.executor)}</strong>
           <small>
-            {[calcCrewTaskDeskRowSubtitle(item, dateLabel), subtitleExtra].filter(Boolean).join(" · ")}
+            {[
+              calcCrewTaskDeskRowSubtitle(item, dateLabel),
+              doorDeskRowResponsibleSubtitle(item),
+              subtitleExtra,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </small>
         </span>
         <span className={styles.rowSide}>

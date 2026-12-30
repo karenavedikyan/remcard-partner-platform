@@ -1,4 +1,5 @@
 import { readDoorDeskLifecycleFields } from "@/lib/organization-door-desk-lifecycle/contract";
+import { assertOrganizationDoorPurchaseResponsible } from "@/lib/organization-door-purchases/desk-responsible-contract";
 import type {
   OrganizationDoorPurchaseFromQuotesPlanResponse,
   OrganizationDoorPurchaseFromQuotesResponse,
@@ -136,6 +137,7 @@ function assertItem(raw: unknown, label: string): OrganizationDoorPurchaseListIt
   assertString(raw, "title", label);
   assertString(raw, "date", label);
   const lifecycle = readDoorDeskLifecycleFields(raw);
+  const responsible = assertOrganizationDoorPurchaseResponsible(raw.responsible);
   return {
     id: raw.id as string,
     quoteId,
@@ -155,6 +157,7 @@ function assertItem(raw: unknown, label: string): OrganizationDoorPurchaseListIt
         ? null
         : (raw.invoice as OrganizationDoorPurchaseListItem["invoice"]),
     ...lifecycle,
+    responsible,
   };
 }
 

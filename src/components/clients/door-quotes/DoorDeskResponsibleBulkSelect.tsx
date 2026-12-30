@@ -2,14 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { RemcardApiError } from "@/lib/api-client";
-import {
-  fetchOrganizationDoorQuotesResponsibleOptions,
-  postOrganizationDoorQuotesResponsible,
-} from "@/lib/organization-door-quotes/desk-responsible-api";
+import type { DoorDeskResponsibleBulkApi } from "@/lib/organization-door-desk-lifecycle/desk-responsible-bulk-api";
 import type { OrganizationDoorQuotePerson } from "@/lib/organization-door-quotes/types";
 import { DoorDeskBulkSelect } from "./DoorDeskBulkSelect";
 
 type Props = {
+  api: DoorDeskResponsibleBulkApi;
   selectedIds: string[];
   ownerLabel: string;
   busy?: boolean;
@@ -19,6 +17,7 @@ type Props = {
 };
 
 export function DoorDeskResponsibleBulkSelect({
+  api,
   selectedIds,
   ownerLabel,
   busy,
@@ -33,7 +32,7 @@ export function DoorDeskResponsibleBulkSelect({
     let cancelled = false;
     void (async () => {
       try {
-        const res = await fetchOrganizationDoorQuotesResponsibleOptions();
+        const res = await api.fetchOptions();
         if (!cancelled) {
           setUsers(res.users);
           setLoaded(true);
@@ -45,7 +44,7 @@ export function DoorDeskResponsibleBulkSelect({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [api]);
 
   const apply = useCallback(
     async (value: string) => {
@@ -53,7 +52,7 @@ export function DoorDeskResponsibleBulkSelect({
       onBusyChange?.(true);
       try {
         const responsibleUserId = value === "me" ? null : value;
-        const res = await postOrganizationDoorQuotesResponsible({
+        const res = await api.postBulk({
           ids: selectedIds,
           responsibleUserId,
         });
@@ -72,7 +71,7 @@ export function DoorDeskResponsibleBulkSelect({
         onBusyChange?.(false);
       }
     },
-    [onBusyChange, onDone, onReload, selectedIds],
+    [api, onBusyChange, onDone, onReload, selectedIds],
   );
 
   if (!loaded) return null;

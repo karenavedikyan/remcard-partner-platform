@@ -1,3 +1,10 @@
+import type {
+  OrganizationDoorQuotePerson,
+  OrganizationDoorQuotesResponsibleBody,
+  OrganizationDoorQuotesResponsibleOptionsResponse,
+  OrganizationDoorQuotesResponsibleResponse,
+} from "@/lib/organization-door-quotes/types";
+
 export type OrganizationDoorPurchaseStatus =
   | "draft"
   | "sent"
@@ -40,6 +47,13 @@ export type OrganizationDoorPurchaseInvoice = {
   at: string;
 };
 
+export type OrganizationDoorPurchasesResponsibleOptionsResponse =
+  OrganizationDoorQuotesResponsibleOptionsResponse;
+
+export type OrganizationDoorPurchasesResponsibleBody = OrganizationDoorQuotesResponsibleBody;
+
+export type OrganizationDoorPurchasesResponsibleResponse = OrganizationDoorQuotesResponsibleResponse;
+
 export type OrganizationDoorPurchaseListItem = {
   id: string;
   quoteId: string | null;
@@ -59,6 +73,7 @@ export type OrganizationDoorPurchaseListItem = {
   deletedAt: string | null;
   purgeAt: string | null;
   daysLeft: number | null;
+  responsible: OrganizationDoorQuotePerson | null;
 };
 
 export type OrganizationDoorPurchasesListResponse = {

@@ -10,6 +10,7 @@ import {
   organizationDoorPurchaseStatusLabel,
   organizationDoorPurchaseStatusTone,
 } from "@/lib/organization-door-purchases/status";
+import { doorDeskRowResponsibleSubtitle } from "@/lib/organization-door-quotes/desk-responsible";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 import type { OrganizationDoorPurchaseListItem } from "@/lib/organization-door-purchases/types";
 import { DoorDeskStatusPill } from "./DoorDeskStatusPill";
@@ -37,7 +38,12 @@ export function DoorPurchaseDeskRow({
   const tone = organizationDoorPurchaseStatusTone(item.status);
   const label = organizationDoorPurchaseStatusLabel(item.status);
   const sum = item.total == null ? "—" : formatRub(item.total);
-  const subtitle = [doorPurchaseDeskRowSubtitle(item, dateLabel, quotesById), subtitleExtra]
+  const responsibleLabel = doorDeskRowResponsibleSubtitle(item);
+  const subtitle = [
+    doorPurchaseDeskRowSubtitle(item, dateLabel, quotesById),
+    responsibleLabel,
+    subtitleExtra,
+  ]
     .filter(Boolean)
     .join(" · ");
 
