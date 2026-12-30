@@ -10,8 +10,8 @@ const { summaryFixture } = vi.hoisted(() => {
     appeals: {
       total: 12,
       new: 3,
-      appealsWithCalculation: 6,
-      appealsWithCalculationShare: 0.5,
+      withCalculation: 6,
+      withCalculationShare: 0.5,
     },
     calculations: {
       count: 8,

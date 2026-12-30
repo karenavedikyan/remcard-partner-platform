@@ -22,8 +22,8 @@ export type DoorCalcSummaryResponse = {
   appeals: {
     total: number;
     new: number;
-    appealsWithCalculation: number;
-    appealsWithCalculationShare: number | null;
+    withCalculation: number;
+    withCalculationShare: number | null;
   };
   calculations: {
     count: number;

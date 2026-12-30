@@ -5,7 +5,7 @@ describe("assertDoorCalcSummaryResponse bySources", () => {
   it("parses appeals funnel share and bySources rows", () => {
     const res = assertDoorCalcSummaryResponse({
       period: "30",
-      appeals: { total: 10, new: 2, appealsWithCalculation: 4, appealsWithCalculationShare: 0.4 },
+      appeals: { total: 10, new: 2, withCalculation: 4, withCalculationShare: 0.4 },
       calculations: {
         count: 5,
         sum: 100,
@@ -25,8 +25,8 @@ describe("assertDoorCalcSummaryResponse bySources", () => {
         { source: "none", appeals: 0, calculations: 1, orders: 0, ordersSum: 0 },
       ],
     });
-    expect(res.appeals.appealsWithCalculation).toBe(4);
-    expect(res.appeals.appealsWithCalculationShare).toBe(0.4);
+    expect(res.appeals.withCalculation).toBe(4);
+    expect(res.appeals.withCalculationShare).toBe(0.4);
     expect(res.bySources).toHaveLength(2);
     expect(res.bySources[0]).toMatchObject({
       source: "site",

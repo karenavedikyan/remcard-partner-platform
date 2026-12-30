@@ -147,7 +147,7 @@ export function DoorCalculatorSummaryPanel({ active, reloadToken }: Props) {
   const direct = data.orders.withoutCalc;
   const appealsCalcArrow =
     data.appeals.total > 0
-      ? formatDoorCalcSummaryShareOptional(data.appeals.appealsWithCalculationShare) ?? "—"
+      ? formatDoorCalcSummaryShareOptional(data.appeals.withCalculationShare) ?? "—"
       : "—";
   const quoteOrderArrow = formatDoorCalcSummaryShareOptional(data.calculations.quoteToOrderShare);
   const proposalsFromCalc = formatDoorCalcSummaryShareOptional(

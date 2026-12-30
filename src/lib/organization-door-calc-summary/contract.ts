@@ -85,14 +85,14 @@ export function assertDoorCalcSummaryResponse(raw: unknown): DoorCalcSummaryResp
     appeals: {
       total: assertFiniteNumber(raw.appeals, "total", "doorCalcSummary.appeals"),
       new: assertFiniteNumber(raw.appeals, "new", "doorCalcSummary.appeals"),
-      appealsWithCalculation: assertFiniteNumber(
+      withCalculation: assertFiniteNumber(
         raw.appeals,
-        "appealsWithCalculation",
+        "withCalculation",
         "doorCalcSummary.appeals",
       ),
-      appealsWithCalculationShare: assertShare(
-        raw.appeals.appealsWithCalculationShare,
-        "doorCalcSummary.appeals.appealsWithCalculationShare",
+      withCalculationShare: assertShare(
+        raw.appeals.withCalculationShare,
+        "doorCalcSummary.appeals.withCalculationShare",
       ),
     },
     calculations: {
