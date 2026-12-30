@@ -915,6 +915,10 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
     },
     {
       methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/organization\/door-purchases\/merge$/,
+    },
+    {
+      methods: new Set(["POST"]),
       pattern: /^\/api\/pro\/organization\/door-purchases\/[\w-]+\/status$/,
     },
     {

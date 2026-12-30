@@ -3,6 +3,7 @@ import type {
   OrganizationDoorPurchaseFromQuotesPlanResponse,
   OrganizationDoorPurchaseFromQuotesResponse,
   OrganizationDoorPurchaseListItem,
+  OrganizationDoorPurchaseMergeResponse,
   OrganizationDoorPurchaseSaveResponse,
   OrganizationDoorPurchaseSellerLineGroup,
   OrganizationDoorPurchaseStatus,
@@ -174,6 +175,13 @@ export function assertOrganizationDoorPurchaseSaveResponse(
 ): OrganizationDoorPurchaseSaveResponse {
   if (!isRecord(raw)) throw new Error("doorPurchases.save");
   return { item: assertItem(raw.item, "doorPurchases.save.item") };
+}
+
+export function assertOrganizationDoorPurchaseMergeResponse(
+  raw: unknown,
+): OrganizationDoorPurchaseMergeResponse {
+  if (!isRecord(raw)) throw new Error("doorPurchases.merge");
+  return { item: assertItem(raw.item, "doorPurchases.merge.item") };
 }
 
 export function assertOrganizationDoorPurchaseFromQuotesPlanResponse(

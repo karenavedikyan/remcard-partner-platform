@@ -44,6 +44,7 @@ import type {
 } from "@/lib/organization-door-purchases/types";
 import { doorPurchasesDeskSellerDisplayName } from "@/lib/organization-door-purchases/desk-logic";
 import { pluralRu } from "@/lib/repair-projects/format";
+import type { DoorPurchaseNewRequestEntry } from "./door-purchase-new-request-entry";
 import styles from "./door-quotes-desk.module.css";
 
 type Step = "new" | "from" | "merge" | "blank";
@@ -63,6 +64,7 @@ type BlankLine = {
 
 type Props = {
   open: boolean;
+  entry?: DoorPurchaseNewRequestEntry;
   onClose: () => void;
   onCreated?: () => void;
   onSay?: (message: string) => void;
@@ -86,9 +88,16 @@ function partsBreakdownLabel(
     .join(" · ");
 }
 
-export function DoorPurchaseNewRequestDialog({ open, onClose, onCreated, onSay }: Props) {
+export function DoorPurchaseNewRequestDialog({
+  open,
+  entry = null,
+  onClose,
+  onCreated,
+  onSay,
+}: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const pendingQuotePreselect = useRef<string[] | null>(null);
   const [step, setStep] = useState<Step>("new");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -112,6 +121,9 @@ export function DoorPurchaseNewRequestDialog({ open, onClose, onCreated, onSay }
   const [catalogLoading, setCatalogLoading] = useState(false);
 
   const dialogTitle = useMemo(() => {
+    if (entry?.kind === "fromQuotes" && step === "from" && entry.dialogTitle?.trim()) {
+      return entry.dialogTitle.trim();
+    }
     switch (step) {
       case "new":
         return "Новая заявка продавцу";
@@ -124,7 +136,7 @@ export function DoorPurchaseNewRequestDialog({ open, onClose, onCreated, onSay }
       default:
         return "Новая заявка";
     }
-  }, [step]);
+  }, [step, entry]);
 
   const resetState = useCallback(() => {
     setStep("new");
@@ -143,6 +155,7 @@ export function DoorPurchaseNewRequestDialog({ open, onClose, onCreated, onSay }
     setBlankLines([newBlankLine()]);
     setCatalogQ("");
     setCatalogHits([]);
+    pendingQuotePreselect.current = null;
   }, []);
 
   useEffect(() => {
@@ -150,6 +163,10 @@ export function DoorPurchaseNewRequestDialog({ open, onClose, onCreated, onSay }
     if (!dialog) return;
     if (open) {
       resetState();
+      if (entry?.kind === "fromQuotes") {
+        pendingQuotePreselect.current = [...entry.quoteIds];
+        setStep("from");
+      }
       if (!dialog.open) {
         if (typeof dialog.showModal === "function") dialog.showModal();
         else dialog.setAttribute("open", "");
@@ -158,7 +175,7 @@ export function DoorPurchaseNewRequestDialog({ open, onClose, onCreated, onSay }
       if (typeof dialog.close === "function") dialog.close();
       else dialog.removeAttribute("open");
     }
-  }, [open, resetState]);
+  }, [open, resetState, entry]);
 
   const loadPickSources = useCallback(async () => {
     setPickLoading(true);
@@ -205,7 +222,12 @@ export function DoorPurchaseNewRequestDialog({ open, onClose, onCreated, onSay }
           initial.add(row.item.id);
         }
       }
-      setSelectedIds(initial);
+      if (pendingQuotePreselect.current?.length) {
+        setSelectedIds(new Set(pendingQuotePreselect.current));
+        pendingQuotePreselect.current = null;
+      } else {
+        setSelectedIds(initial);
+      }
     } catch (caught) {
       setError(caught instanceof RemcardApiError ? caught.message : "Не удалось загрузить список");
     } finally {
