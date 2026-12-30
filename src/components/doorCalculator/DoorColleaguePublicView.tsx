@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RepairProjectPublicChrome } from "@/components/repair-projects/public/RepairProjectPublicChrome";
 import { DoorOfferPage } from "@/components/doorCalculator/DoorOfferPage";
-import { doorColleaguePublicOfferPayload } from "@/lib/doorCalculator/door-colleague-public-offer";
 import { RemcardApiError } from "@/lib/api-client";
 import {
   fetchPublicDoorColleague,
@@ -55,11 +54,6 @@ export function DoorColleaguePublicView({ token }: Props) {
     document.body.scrollTop = 0;
     void load();
   }, [load]);
-
-  const offer = useMemo(() => {
-    if (view.kind !== "ready") return null;
-    return doorColleaguePublicOfferPayload(view.data, []);
-  }, [view]);
 
   const onAccept = async () => {
     setAcceptBusy(true);
@@ -139,13 +133,11 @@ export function DoorColleaguePublicView({ token }: Props) {
             </p>
           ) : null}
         </header>
-        {offer ? (
-          <DoorOfferPage context="public" initialData={offer} />
-        ) : (
-          <p className="muted" data-testid="door-colleague-public-offer-missing">
-            Не удалось показать детали расчёта.
-          </p>
-        )}
+        <DoorOfferPage
+          context="public"
+          initialData={data.offer}
+          hidePricing={!data.showPrices}
+        />
       </div>
     </RepairProjectPublicChrome>
   );

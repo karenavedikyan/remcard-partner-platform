@@ -1,3 +1,4 @@
+import type { OfferPayload } from "@/lib/doorCalculator/types";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 
 export type OrganizationDoorColleagueLinkBody = {
@@ -6,6 +7,7 @@ export type OrganizationDoorColleagueLinkBody = {
   total: number;
   state: Record<string, unknown>;
   showPrices: boolean;
+  offer: OfferPayload;
 };
 
 export type OrganizationDoorColleagueLinkResponse = {
@@ -23,6 +25,7 @@ export type PublicDoorColleagueGetResponse = {
   total: number | null;
   showPrices: boolean;
   state: Record<string, unknown>;
+  offer: OfferPayload;
 };
 
 export type OrganizationDoorColleagueAcceptBody = {

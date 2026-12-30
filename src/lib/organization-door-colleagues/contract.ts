@@ -1,3 +1,4 @@
+import { assertOfferPayload } from "@/lib/organization-door-offers/contract";
 import { assertOrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/contract";
 import type {
   OrganizationDoorColleagueAcceptResponse,
@@ -30,6 +31,7 @@ export function assertPublicDoorColleagueGetResponse(raw: unknown): PublicDoorCo
   }
   if (typeof raw.showPrices !== "boolean") throw new Error("doorColleague.public.showPrices");
   if (!isRecord(raw.state)) throw new Error("doorColleague.public.state");
+  const offer = assertOfferPayload(raw.offer, "doorColleague.public");
   return {
     from: { name: raw.from.name },
     title: raw.title,
@@ -37,6 +39,7 @@ export function assertPublicDoorColleagueGetResponse(raw: unknown): PublicDoorCo
     total: raw.total === null ? null : Math.round(raw.total),
     showPrices: raw.showPrices,
     state: raw.state,
+    offer,
   };
 }
 

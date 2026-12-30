@@ -521,11 +521,9 @@ export function DoorCalculatorWizard({
         session: w.buildSessionSnapshot(),
         grandTotal: w.grandTotal,
         showPrices,
-        purchaseLines: getPurchaseLinesForSave(),
-        crewLines: getCrewLinesForSave(),
-        crewTask: getCrewTaskForSave(),
+        offer: buildClientOfferPayload({ client: "", phone: "", address: "" }),
       }),
-    [w, getPurchaseLinesForSave, getCrewLinesForSave, getCrewTaskForSave],
+    [w, buildClientOfferPayload],
   );
   useEffect(() => {
     if (!canShowPurchaseView) setResultView('client');

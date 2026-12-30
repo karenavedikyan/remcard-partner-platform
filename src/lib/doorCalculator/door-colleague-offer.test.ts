@@ -1,10 +1,23 @@
 import { describe, expect, it } from "vitest";
+import { buildOfferPayload } from "@/lib/doorCalculator/offer";
 import { newOpening } from "@/lib/doorCalculator/calc";
+import type { DoorCatalogModel } from "@/lib/doorCalculator";
 import {
   buildDoorColleagueLinkBody,
   doorColleagueStateForLink,
 } from "@/lib/doorCalculator/door-colleague-offer";
+import { doorClientOfferSnapshotForApi } from "@/lib/doorCalculator/door-client-offer";
 import type { DoorWizardSessionPayload } from "@/lib/doorCalculator/wizardSession";
+
+const model: DoorCatalogModel = {
+  id: "m1",
+  name: "Шторм-2",
+  maker: "Тандор",
+  price: 10000,
+  purchasePrice: 6100,
+  blades: [{ w: 800, from: 800, to: 900 }],
+  section: "inter",
+};
 
 function sampleSession(): DoorWizardSessionPayload {
   return {
@@ -25,6 +38,20 @@ function sampleSession(): DoorWizardSessionPayload {
   } as DoorWizardSessionPayload;
 }
 
+function colleagueOfferSnapshot() {
+  const obj = { client: "", phone: "", address: "" };
+  return doorClientOfferSnapshotForApi(
+    buildOfferPayload(
+      sampleSession().openings,
+      model,
+      { blade: 10000, box: 1200 },
+      "",
+      true,
+      obj,
+    ),
+  );
+}
+
 describe("door colleague offer", () => {
   it("doorColleagueStateForLink убирает закупку и контакты клиента", () => {
     const state = doorColleagueStateForLink(sampleSession()) as {
@@ -36,15 +63,21 @@ describe("door colleague offer", () => {
     expect(state.obj?.phone).toBe("");
   });
 
-  it("buildDoorColleagueLinkBody передаёт showPrices и мета", () => {
+  it("buildDoorColleagueLinkBody передаёт offer с названием модели из каталога", () => {
+    const offer = colleagueOfferSnapshot();
+    expect(offer.model.name).toBe("Шторм-2");
+
     const body = buildDoorColleagueLinkBody({
       session: sampleSession(),
       grandTotal: 50000,
-      showPrices: false,
+      showPrices: true,
+      offer,
     });
-    expect(body.showPrices).toBe(false);
+    expect(body.showPrices).toBe(true);
     expect(body.total).toBe(50000);
     expect(body.title).toMatch(/Двери/);
     expect(body.meta).toMatch(/проём/);
+    expect(body.offer.model.name).toBe("Шторм-2");
+    expect(body.offer.purchaseLines).toBeUndefined();
   });
 });

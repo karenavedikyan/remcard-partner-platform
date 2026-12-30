@@ -48,6 +48,16 @@ describe("door colleague offer dialog", () => {
           total: 88525,
           showPrices,
           state: { v: 1 },
+          offer: {
+            obj: { client: "", phone: "", address: "" },
+            model: { name: "Шторм-2", maker: "Тандор" },
+            disc: 0,
+            per: [],
+            rows: [],
+            goods: { sum: 0, total: 88525, none: 0, disc: 0, discAmount: 0 },
+            grandTotal: 88525,
+            grandNone: 0,
+          },
         })}
         persistQuote={persistColleagueQuote}
         onClose={() => {}}
@@ -64,6 +74,7 @@ describe("door colleague offer dialog", () => {
     await waitFor(() => expect(persistColleagueQuote).toHaveBeenCalled());
     await waitFor(() => expect(postColleagueLinkMock).toHaveBeenCalled());
     expect(postColleagueLinkMock.mock.calls[0]?.[0]?.showPrices).toBe(true);
+    expect(postColleagueLinkMock.mock.calls[0]?.[0]?.offer?.model?.name).toBe("Шторм-2");
 
     await user.click(screen.getByTestId("door-colleague-offer-prices"));
     await user.click(screen.getByTestId("ch-peer-look"));
