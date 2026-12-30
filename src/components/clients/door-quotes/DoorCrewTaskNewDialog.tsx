@@ -167,12 +167,18 @@ export function DoorCrewTaskNewDialog({ open, executorChips, onClose, onCreated,
   };
 
   return (
-    <dialog ref={dialogRef} className={styles.orderDialog} aria-labelledby={titleId}>
-      <div className={styles.orderDialogHead}>
-        <h2 id={titleId}>Новое задание монтажникам</h2>
-        <DoorOrderDialogClose onClick={onClose} />
-      </div>
+    <dialog
+      ref={dialogRef}
+      className={styles.orderDialog}
+      aria-labelledby={titleId}
+      data-testid="door-crew-task-new-dialog"
+      onClose={onClose}
+    >
       <div className={`stack ${styles.orderDialogBody}`}>
+        <header className={styles.orderDialogHead}>
+          <h2 id={titleId}>Новое задание монтажникам</h2>
+          <DoorOrderDialogClose onClick={onClose} />
+        </header>
         <div className={styles.cdForm} data-testid="cd-task-blank">
           {error ? <p className={styles.deskDialogError}>{error}</p> : null}
           <label className={styles.orF}>
