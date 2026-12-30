@@ -12,6 +12,7 @@ export const DOOR_QUOTE_FIXTURE_AUTHOR: OrganizationDoorQuotePerson = {
 export const doorQuoteWirePersonFields = {
   author: DOOR_QUOTE_FIXTURE_AUTHOR,
   responsible: null,
+  docs: { kp: false, buy: false, task: false },
 } as const;
 
 /** Тестовый list-item с обязательными author и responsible. */
