@@ -4,6 +4,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { doorCalculatorQuoteOpenHref } from "@/lib/door-calculator/quote-open-href";
 import { RemcardApiError } from "@/lib/api-client";
+import { postOrganizationDoorPurchasesBulk } from "@/lib/organization-door-desk-lifecycle/api";
+import type { DoorDeskBucket } from "@/lib/organization-door-desk-lifecycle/types";
+import {
+  doorDeskBucketCount,
+  doorDeskBucketEmptyMessage,
+  doorDeskFilterByBucket,
+  doorDeskOpenAllowed,
+  doorDeskTrashRowHint,
+} from "@/lib/organization-door-desk-lifecycle/logic";
 import {
   fetchOrganizationDoorPurchases,
   postOrganizationDoorPurchaseStatus,
@@ -63,9 +72,15 @@ import { formatIsoDateRu, formatRub } from "@/lib/repair-projects/format";
 import { Button } from "@/components/ui/Button";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { useReportClientsSubview } from "@/components/clients/new-partner-empty/clientsPageChrome";
+import { DoorDeskBucketChips } from "./DoorDeskBucketChips";
+import { DoorDeskBulkBar } from "./DoorDeskBulkBar";
+import { DoorDeskBulkConfirmDialog } from "./DoorDeskBulkConfirmDialog";
 import { DoorDeskListTools } from "./DoorDeskListTools";
+import { DoorDeskSelectableRow } from "./DoorDeskSelectableRow";
+import { DoorDeskTrashHint } from "./DoorDeskTrashHint";
 import { DealActionButton } from "./DoorQuoteDealRow";
 import { DoorPurchaseDeskRow } from "./DoorPurchaseDeskRow";
+import { useDoorDeskBulkSelection } from "./useDoorDeskBulkSelection";
 import { DoorPurchaseNewRequestDialog } from "./DoorPurchaseNewRequestDialog";
 import { DoorPurchasesNewRequestButton } from "./DoorQuotesDeskActions";
 import styles from "./door-quotes-desk.module.css";
@@ -110,8 +125,10 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
   const pathname = usePathname();
   const [statusFilter, setStatusFilter] = useState<DoorPurchasesDeskStatusFilter>("all");
   const [sellerFilter, setSellerFilter] = useState(DOOR_PURCHASE_SELLER_FILTER_ALL);
+  const [bucket, setBucket] = useState<DoorDeskBucket>("active");
   const [listState, setListState] = useState<"loading" | "ready" | "error">("loading");
   const [items, setItems] = useState<OrganizationDoorPurchaseListItem[]>([]);
+  const [canDelete, setCanDelete] = useState(false);
   const [quotesById, setQuotesById] = useState<Map<string, OrganizationDoorQuoteListItem>>(
     () => new Map(),
   );
@@ -131,6 +148,7 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
         fetchOrganizationDoorQuotes().catch(() => null),
       ]);
       setItems(data.items);
+      setCanDelete(data.canDelete);
       if (quotesRes) {
         setQuotesById(new Map(quotesRes.items.map((q) => [q.id, q])));
       }
@@ -148,11 +166,14 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
     void load();
   }, [load, reloadToken]);
 
-  const sellerKeys = useMemo(() => doorPurchasesDeskSellerFilterKeys(items), [items]);
+  const activeItems = useMemo(() => doorDeskFilterByBucket(items, "active"), [items]);
+  const bucketItems = useMemo(() => doorDeskFilterByBucket(items, bucket), [items, bucket]);
+
+  const sellerKeys = useMemo(() => doorPurchasesDeskSellerFilterKeys(activeItems), [activeItems]);
 
   const itemsForSeller = useMemo(
-    () => doorPurchasesDeskItemsForSeller(items, sellerFilter),
-    [items, sellerFilter],
+    () => doorPurchasesDeskItemsForSeller(bucketItems, sellerFilter),
+    [bucketItems, sellerFilter],
   );
 
   const statusOptions = useMemo(
@@ -167,14 +188,26 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
   }, [statusFilter, statusOptions]);
 
   const rowsByChips = useMemo(
-    () => doorPurchasesDeskFilterItems(items, statusFilter, sellerFilter),
-    [items, statusFilter, sellerFilter],
+    () => doorPurchasesDeskFilterItems(bucketItems, statusFilter, sellerFilter),
+    [bucketItems, statusFilter, sellerFilter],
   );
 
   const rows = useMemo(
     () => doorPurchaseDeskListApplyToolsFilters(rowsByChips, { query: searchQuery, period, quotesById }),
     [rowsByChips, searchQuery, period, quotesById],
   );
+
+  const rowIds = useMemo(() => rows.map((r) => r.id), [rows]);
+  const bulk = useDoorDeskBulkSelection({
+    tab: "buys",
+    bucket,
+    rowIds,
+    canManageArchive: true,
+    canDelete,
+    onReload: load,
+    onSay,
+    runBulk: (action, ids) => postOrganizationDoorPurchasesBulk({ action, ids }),
+  });
 
   const selected = useMemo(
     () => (selectedId ? items.find((x) => x.id === selectedId) ?? null : null),
@@ -484,79 +517,140 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
       <div className={styles.bhead}>
         {newRequestUi}
       </div>
-      <div className={styles.filters} data-testid="ch-b-filters-seller">
-        <button
-          type="button"
-          className={`${styles.chip}${sellerFilter === DOOR_PURCHASE_SELLER_FILTER_ALL ? ` ${styles.chipOn}` : ""}`}
-          data-testid="ch-b-filter-seller-all"
-          aria-pressed={sellerFilter === DOOR_PURCHASE_SELLER_FILTER_ALL}
-          onClick={() => setSellerFilter(DOOR_PURCHASE_SELLER_FILTER_ALL)}
-        >
-          {doorPurchasesDeskSellerLabel(DOOR_PURCHASE_SELLER_FILTER_ALL)} ·{" "}
-          {doorPurchasesDeskSellerFilterCount(items, DOOR_PURCHASE_SELLER_FILTER_ALL)}
-        </button>
-        {sellerKeys.map((key) => (
-          <button
-            key={key}
-            type="button"
-            className={`${styles.chip}${sellerFilter === key ? ` ${styles.chipOn}` : ""}`}
-            data-testid={sellerFilterTestId(key)}
-            aria-pressed={sellerFilter === key}
-            onClick={() => setSellerFilter(key)}
-          >
-            {doorPurchasesDeskSellerLabel(key)} · {doorPurchasesDeskSellerFilterCount(items, key)}
-          </button>
-        ))}
-      </div>
-      <div className={styles.filters} data-testid="ch-b-filters-status">
-        <button
-          type="button"
-          className={`${styles.chip}${statusFilter === "all" ? ` ${styles.chipOn}` : ""}`}
-          data-testid="ch-b-filter-status-all"
-          aria-pressed={statusFilter === "all"}
-          onClick={() => setStatusFilter("all")}
-        >
-          Все · {doorPurchasesDeskStatusFilterCount(items, "all", sellerFilter)}
-        </button>
-        {statusOptions.map((status) => (
-          <button
-            key={status}
-            type="button"
-            className={`${styles.chip}${statusFilter === status ? ` ${styles.chipOn}` : ""}`}
-            data-testid={`ch-b-filter-status-${status}`}
-            aria-pressed={statusFilter === status}
-            onClick={() => setStatusFilter(status)}
-          >
-            {organizationDoorPurchaseStatusLabel(status)} ·{" "}
-            {doorPurchasesDeskStatusFilterCount(items, status, sellerFilter)}
-          </button>
-        ))}
+      {bucket === "active" ? (
+        <>
+          <div className={styles.filters} data-testid="ch-b-filters-seller">
+            <button
+              type="button"
+              className={`${styles.chip}${sellerFilter === DOOR_PURCHASE_SELLER_FILTER_ALL ? ` ${styles.chipOn}` : ""}`}
+              data-testid="ch-b-filter-seller-all"
+              aria-pressed={sellerFilter === DOOR_PURCHASE_SELLER_FILTER_ALL}
+              onClick={() => setSellerFilter(DOOR_PURCHASE_SELLER_FILTER_ALL)}
+            >
+              {doorPurchasesDeskSellerLabel(DOOR_PURCHASE_SELLER_FILTER_ALL)} ·{" "}
+              {doorPurchasesDeskSellerFilterCount(activeItems, DOOR_PURCHASE_SELLER_FILTER_ALL)}
+            </button>
+            {sellerKeys.map((key) => (
+              <button
+                key={key}
+                type="button"
+                className={`${styles.chip}${sellerFilter === key ? ` ${styles.chipOn}` : ""}`}
+                data-testid={sellerFilterTestId(key)}
+                aria-pressed={sellerFilter === key}
+                onClick={() => setSellerFilter(key)}
+              >
+                {doorPurchasesDeskSellerLabel(key)} ·{" "}
+                {doorPurchasesDeskSellerFilterCount(activeItems, key)}
+              </button>
+            ))}
+          </div>
+          <div className={styles.filters} data-testid="ch-b-filters-status">
+            <button
+              type="button"
+              className={`${styles.chip}${statusFilter === "all" ? ` ${styles.chipOn}` : ""}`}
+              data-testid="ch-b-filter-status-all"
+              aria-pressed={statusFilter === "all"}
+              onClick={() => setStatusFilter("all")}
+            >
+              Все · {doorPurchasesDeskStatusFilterCount(activeItems, "all", sellerFilter)}
+            </button>
+            {statusOptions.map((status) => (
+              <button
+                key={status}
+                type="button"
+                className={`${styles.chip}${statusFilter === status ? ` ${styles.chipOn}` : ""}`}
+                data-testid={`ch-b-filter-status-${status}`}
+                aria-pressed={statusFilter === status}
+                onClick={() => setStatusFilter(status)}
+              >
+                {organizationDoorPurchaseStatusLabel(status)} ·{" "}
+                {doorPurchasesDeskStatusFilterCount(activeItems, status, sellerFilter)}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : null}
+      <div className={`${styles.filters} ${styles.filtersWithBuckets}`} data-testid="ch-b-statuses">
+        <DoorDeskBucketChips
+          bucket={bucket}
+          archiveCount={doorDeskBucketCount(items, "arch")}
+          trashCount={doorDeskBucketCount(items, "trash")}
+          onBucketChange={(next) => {
+            setBucket(next);
+            bulk.clearSelection();
+          }}
+        />
       </div>
       <DoorDeskListTools
         variant="buys"
         query={searchQuery}
         period={period}
-        onQueryChange={setSearchQuery}
-        onPeriodChange={setPeriod}
+        onQueryChange={(value) => {
+          setSearchQuery(value);
+          bulk.clearSelection();
+        }}
+        onPeriodChange={(value) => {
+          setPeriod(value);
+          bulk.clearSelection();
+        }}
+      />
+      {bucket === "trash" ? <DoorDeskTrashHint /> : null}
+      <DoorDeskBulkBar
+        bucket={bucket}
+        selectedCount={bulk.selectedCount}
+        rowCount={rows.length}
+        allSelected={bulk.allSelected}
+        canManageArchive={bulk.canManageArchive}
+        canDelete={bulk.canDelete}
+        busy={bulk.busy}
+        onToggleAll={bulk.toggleAll}
+        onClear={bulk.clearSelection}
+        onArchive={() => void bulk.run("archive")}
+        onUnarchive={() => void bulk.run("unarchive")}
+        onTrash={() => bulk.setConfirm("trash")}
+        onRestore={() => void bulk.run("restore")}
+        onPurge={() => bulk.setConfirm("purge")}
       />
       <section className={styles.listPanel} data-testid="ch-b-list">
         {rows.length === 0 ? (
-          <p className="muted" style={{ padding: "16px 0" }}>
-            Нет заявок с такими отборами.
+          <p className="muted" style={{ padding: "16px 0" }} data-testid="cd-empty">
+            {bucket === "active" ? "Нет заявок с такими отборами." : doorDeskBucketEmptyMessage(bucket)}
           </p>
         ) : (
-          rows.map((j) => (
-            <DoorPurchaseDeskRow
-              key={j.id}
-              item={j}
-              dateLabel={formatIsoDateRu(j.date) ?? j.date}
-              quotesById={quotesById}
-              onOpen={setSelectedId}
-              actions={renderRowActions(j.id, j.status)}
-            />
-          ))
+          rows.map((j) => {
+            const sellerTitle = j.seller || "Продавец не указан";
+            const openAllowed = doorDeskOpenAllowed(bucket);
+            return (
+              <DoorDeskSelectableRow
+                key={j.id}
+                id={j.id}
+                selected={bulk.selectedInView.includes(j.id)}
+                onToggle={bulk.toggleOne}
+                ariaLabel={`Выбрать: ${sellerTitle}`}
+              >
+                <DoorPurchaseDeskRow
+                  item={j}
+                  dateLabel={formatIsoDateRu(j.date) ?? j.date}
+                  quotesById={quotesById}
+                  onOpen={setSelectedId}
+                  openDisabled={!openAllowed}
+                  subtitleExtra={bucket === "trash" ? doorDeskTrashRowHint(j) : null}
+                  actions={bucket === "active" ? renderRowActions(j.id, j.status) : null}
+                />
+              </DoorDeskSelectableRow>
+            );
+          })
         )}
       </section>
+      <DoorDeskBulkConfirmDialog
+        open={bulk.confirm != null}
+        kind={bulk.confirm ?? "trash"}
+        tab="buys"
+        count={bulk.selectedCount}
+        busy={bulk.busy}
+        onClose={() => bulk.setConfirm(null)}
+        onConfirm={() => void bulk.run(bulk.confirm === "purge" ? "purge" : "trash")}
+      />
     </div>
   );
 }

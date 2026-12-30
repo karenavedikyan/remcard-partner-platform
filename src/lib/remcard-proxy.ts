@@ -891,6 +891,10 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
     },
     {
       methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/organization\/door-quotes\/bulk$/,
+    },
+    {
+      methods: new Set(["POST"]),
       pattern: /^\/api\/pro\/organization\/door-quotes\/orders$/,
     },
     {
@@ -904,6 +908,10 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
     {
       methods: new Set(["GET", "POST"]),
       pattern: /^\/api\/pro\/organization\/door-purchases$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/organization\/door-purchases\/bulk$/,
     },
     {
       methods: new Set(["POST"]),

@@ -1,3 +1,4 @@
+import { readDoorDeskLifecycleFields } from "@/lib/organization-door-desk-lifecycle/contract";
 import type {
   OrganizationDoorPurchaseFromQuotesPlanResponse,
   OrganizationDoorPurchaseFromQuotesResponse,
@@ -133,6 +134,7 @@ function assertItem(raw: unknown, label: string): OrganizationDoorPurchaseListIt
   assertString(raw, "seller", label);
   assertString(raw, "title", label);
   assertString(raw, "date", label);
+  const lifecycle = readDoorDeskLifecycleFields(raw);
   return {
     id: raw.id as string,
     quoteId,
@@ -151,6 +153,7 @@ function assertItem(raw: unknown, label: string): OrganizationDoorPurchaseListIt
       raw.invoice === null || raw.invoice === undefined
         ? null
         : (raw.invoice as OrganizationDoorPurchaseListItem["invoice"]),
+    ...lifecycle,
   };
 }
 
@@ -159,8 +162,10 @@ export function assertOrganizationDoorPurchasesListResponse(
 ): OrganizationDoorPurchasesListResponse {
   if (!isRecord(raw)) throw new Error("doorPurchases.list");
   if (!Array.isArray(raw.items)) throw new Error("doorPurchases.list.items");
+  const canDelete = typeof raw.canDelete === "boolean" ? raw.canDelete : false;
   return {
     items: raw.items.map((it, i) => assertItem(it, `doorPurchases.list.items[${i}]`)),
+    canDelete,
   };
 }
 

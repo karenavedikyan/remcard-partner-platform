@@ -1,3 +1,4 @@
+import { readDoorDeskLifecycleFields } from "@/lib/organization-door-desk-lifecycle/contract";
 import type {
   OrganizationDoorQuoteListItem,
   OrganizationDoorQuoteDetailResponse,
@@ -64,6 +65,7 @@ export function assertOrganizationDoorQuoteListItem(raw: unknown): OrganizationD
   }
   assertString(raw, "createdAt", "doorQuotes.item");
   assertString(raw, "updatedAt", "doorQuotes.item");
+  const lifecycle = readDoorDeskLifecycleFields(raw);
   return {
     id: raw.id as string,
     client: raw.client as string,
@@ -76,6 +78,7 @@ export function assertOrganizationDoorQuoteListItem(raw: unknown): OrganizationD
     orderNo,
     createdAt: raw.createdAt as string,
     updatedAt: raw.updatedAt as string,
+    ...lifecycle,
   };
 }
 
@@ -96,7 +99,8 @@ export function assertOrganizationDoorQuotesListResponse(
   if (typeof raw.canManageOrders !== "boolean") {
     throw new Error("doorQuotes.list.canManageOrders");
   }
-  return { items, canManageOrders: raw.canManageOrders };
+  const canDelete = typeof raw.canDelete === "boolean" ? raw.canDelete : false;
+  return { items, canManageOrders: raw.canManageOrders, canDelete };
 }
 
 export function assertOrganizationDoorQuoteDetailResponse(
