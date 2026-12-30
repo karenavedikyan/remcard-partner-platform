@@ -47,6 +47,7 @@ export function draftQuoteStateSignature(
 
 export function buildDoorQuoteSaveBody(input: {
   id?: string | null;
+  appealId?: string | null;
   session: DoorWizardSessionPayload;
   grandTotal: number;
   sent: boolean;
@@ -64,8 +65,10 @@ export function buildDoorQuoteSaveBody(input: {
   if (input.purchaseLines != null) state = { ...state, purchaseLines: input.purchaseLines };
   if (input.crewLines != null) state = { ...state, crewLines: input.crewLines };
   if (input.crewTask != null) state = { ...state, crewTask: input.crewTask };
+  const appealId = input.appealId?.trim() || "";
   return {
     ...(input.id ? { id: input.id } : {}),
+    ...(appealId ? { appealId } : {}),
     client,
     title: DOOR_QUOTE_TITLE,
     meta: doorQuoteOpeningsMeta(input.session.openings.length),

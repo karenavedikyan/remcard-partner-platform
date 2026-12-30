@@ -96,8 +96,16 @@ export function assertOrganizationDoorQuoteListItem(raw: unknown): OrganizationD
   const responsible = assertResponsible(raw.responsible);
   const docs = assertDocs(raw.docs);
   const lifecycle = readDoorDeskLifecycleFields(raw);
+  const appealId =
+    typeof raw.appealId === "string"
+      ? raw.appealId
+      : raw.appealId === null
+        ? null
+        : undefined;
+
   return {
     id: raw.id as string,
+    ...(appealId !== undefined ? { appealId } : {}),
     client: raw.client as string,
     phone: raw.phone as string,
     title: raw.title as string,

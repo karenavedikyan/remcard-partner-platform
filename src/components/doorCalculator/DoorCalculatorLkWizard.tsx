@@ -95,6 +95,8 @@ export function DoorCalculatorLkWizard() {
   const initialQuoteId = searchParams?.get("quote")?.trim() || null;
   const orderIdFromUrl = searchParams?.get("order")?.trim() || null;
   const startNewFromUrl = !initialQuoteId && !orderIdFromUrl && searchParams?.get("new") === "1";
+  const initialAppealId = startNewFromUrl ? searchParams?.get("appealId")?.trim() || null : null;
+  const initialAppealClient = startNewFromUrl ? searchParams?.get("client")?.trim() || null : null;
   const initialResultView = searchParams?.get("view") === "buy" ? "buy" : null;
   const tabFromUrl = searchParams?.get("tab");
   const journalFilterFromUrl = journalFilterFromSearch(searchParams?.get("filter"));
@@ -469,6 +471,8 @@ export function DoorCalculatorLkWizard() {
         key={attachOrder?.id ?? orderIdFromUrl ?? "calc"}
         {...wizardProps}
         startNewFromUrl={startNewFromUrl}
+        initialAppealId={initialAppealId}
+        initialAppealClient={initialAppealClient}
         initialResultView={initialResultView}
         lkContentOnly={false}
         calcDesk={undefined}
@@ -574,6 +578,8 @@ export function DoorCalculatorLkWizard() {
               key={attachOrder?.id ?? orderIdFromUrl ?? "calc"}
               {...wizardProps}
               startNewFromUrl={startNewFromUrl}
+              initialAppealId={initialAppealId}
+              initialAppealClient={initialAppealClient}
               initialResultView={initialResultView}
               lkContentOnly
               calcPanelVisible={!calcPanelHidden}
