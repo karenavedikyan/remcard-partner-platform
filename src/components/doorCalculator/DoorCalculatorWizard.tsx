@@ -136,9 +136,11 @@ import { DoorCalculatorStep4Result } from './DoorCalculatorStep4Result';
 import { DoorCalculatorStep4QuoteBar } from './DoorCalculatorStep4Bar';
 import type { DoorRateItem } from '@/lib/doorCalculator/partner-door-rates';
 import type { PartnerDoorRatesStatus } from './usePartnerDoorRates';
+import { doorCalculatorCabinetSectionTitle } from '@/lib/door-calculator/cabinet-section-title';
 import './door-wizard.css';
 
 const STEPS = ['Проёмы', 'Размеры', 'Модель', 'Расчёт'];
+const DEFAULT_CABINET_SECTION_TITLE = doorCalculatorCabinetSectionTitle(['doors']);
 
 function plural(n: number, a: string, b: string, c: string) {
   const m10 = n % 10;
@@ -187,6 +189,7 @@ export function DoorCalculatorWizard({
   onDetachAttachOrder,
   onAttachOrderSaved,
   calcDesk,
+  cabinetSectionTitle = DEFAULT_CABINET_SECTION_TITLE,
 }: {
   catalog?: DoorCatalogModel[];
   catalogLoad?: DoorCatalogLoadProps;
@@ -217,6 +220,8 @@ export function DoorCalculatorWizard({
     onDraftSaved: () => void;
     onOpenQuote: (id: string) => void;
   };
+  /** Подпись раздела в крошках и aria (кабинет). */
+  cabinetSectionTitle?: string;
 } = {}) {
   const closeHref = context === 'lk' ? '/' : '/calculators';
   const catalog = catalogProp ?? emptyDoorModelSource.listModels();
@@ -1912,7 +1917,7 @@ export function DoorCalculatorWizard({
             <nav className="crumbs" aria-label="Раздел">
               <Link href="/">Кабинет</Link>
               <IcChevronRight className="i" aria-hidden />
-              <span>Калькулятор дверей</span>
+              <span>{cabinetSectionTitle}</span>
             </nav>
             {ratesBody}
           </div>
@@ -2117,11 +2122,11 @@ export function DoorCalculatorWizard({
             <nav className="crumbs" aria-label="Раздел">
               <Link href="/">Кабинет</Link>
               <IcChevronRight className="i" aria-hidden />
-              <span>Калькулятор дверей</span>
+              <span>{cabinetSectionTitle}</span>
             </nav>
           )}
           {calcDesk ? (
-            <div className="or-tabs" role="tablist" aria-label="Калькулятор дверей">
+            <div className="or-tabs" role="tablist" aria-label={cabinetSectionTitle}>
               <button
                 type="button"
                 role="tab"

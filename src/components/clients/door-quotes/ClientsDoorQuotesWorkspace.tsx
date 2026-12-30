@@ -80,6 +80,7 @@ type Props = {
   onSay?: (message: string) => void;
   onOrderCreated?: (item: OrganizationDoorQuoteListItem) => void;
   onPurchasesChanged?: () => void;
+  onListChange?: (items: OrganizationDoorQuoteListItem[]) => void;
 };
 
 export function ClientsDoorQuotesWorkspace({
@@ -89,6 +90,7 @@ export function ClientsDoorQuotesWorkspace({
   onSay,
   onOrderCreated,
   onPurchasesChanged,
+  onListChange,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -138,6 +140,10 @@ export function ClientsDoorQuotesWorkspace({
   useEffect(() => {
     void load();
   }, [load, reloadToken]);
+
+  useEffect(() => {
+    if (listState === "ready") onListChange?.(items);
+  }, [items, listState, onListChange]);
 
   const deskAll = useMemo(
     () => items.filter((j) => ["quote", "client", "lost"].includes(j.status)),

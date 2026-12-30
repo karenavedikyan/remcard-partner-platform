@@ -12,6 +12,7 @@ import {
 } from "@/lib/organization-door-purchases/status";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 import type { OrganizationDoorPurchaseListItem } from "@/lib/organization-door-purchases/types";
+import { DoorDeskStatusPill } from "./DoorDeskStatusPill";
 import styles from "./door-quotes-desk.module.css";
 
 type Props = {
@@ -35,12 +36,6 @@ export function DoorPurchaseDeskRow({
 }: Props) {
   const tone = organizationDoorPurchaseStatusTone(item.status);
   const label = organizationDoorPurchaseStatusLabel(item.status);
-  const pillClass =
-    tone === "accent"
-      ? `${styles.statusPill} ${styles.statusPillAccent}`
-      : tone === "good"
-        ? `${styles.statusPill} ${styles.statusPillGood}`
-        : styles.statusPill;
   const sum = item.total == null ? "—" : formatRub(item.total);
   const subtitle = [doorPurchaseDeskRowSubtitle(item, dateLabel, quotesById), subtitleExtra]
     .filter(Boolean)
@@ -67,9 +62,7 @@ export function DoorPurchaseDeskRow({
         </span>
         <span className={styles.rowSide}>
           <b>{sum}</b>
-          <span className={pillClass} data-testid="ch-b-deal-status-pill">
-            {label}
-          </span>
+          <DoorDeskStatusPill label={label} tone={tone} testId="ch-b-deal-status-pill" />
         </span>
       </button>
       {actions ? <div className={styles.dealActs}>{actions}</div> : null}

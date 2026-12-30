@@ -11,6 +11,7 @@ import {
   organizationCalcCrewTaskStatusTone,
 } from "@/lib/organization-calc-crew-tasks/status";
 import type { OrganizationCalcCrewTaskListItem } from "@/lib/organization-calc-crew-tasks/types";
+import { DoorDeskStatusPill } from "./DoorDeskStatusPill";
 import styles from "./door-quotes-desk.module.css";
 
 type Props = {
@@ -32,13 +33,6 @@ export function DoorCrewTaskDeskRow({
 }: Props) {
   const tone = organizationCalcCrewTaskStatusTone(item.status);
   const label = organizationCalcCrewTaskStatusLabel(item.status);
-  const pillClass =
-    tone === "accent"
-      ? `${styles.statusPill} ${styles.statusPillAccent}`
-      : tone === "good"
-        ? `${styles.statusPill} ${styles.statusPillGood}`
-        : styles.statusPill;
-
   return (
     <div
       className={styles.deal}
@@ -62,9 +56,7 @@ export function DoorCrewTaskDeskRow({
         </span>
         <span className={styles.rowSide}>
           <b>{formatRub(item.total)}</b>
-          <span className={pillClass} data-testid="ch-task-status-pill">
-            {label}
-          </span>
+          <DoorDeskStatusPill label={label} tone={tone} testId="ch-task-status-pill" />
         </span>
       </button>
       {actions ? <div className={styles.dealActs}>{actions}</div> : null}

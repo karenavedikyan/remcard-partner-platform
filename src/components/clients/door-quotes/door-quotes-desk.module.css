@@ -320,10 +320,14 @@
 
 .rowSide {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--s3, 12px);
   flex-shrink: 0;
+}
+
+.rowSide .statusPill {
+  white-space: nowrap;
 }
 
 .rowSide b {
@@ -536,6 +540,10 @@
   box-shadow: var(--shadow-lg, 0 16px 40px rgba(0, 0, 0, 0.12));
 }
 
+.orderCardDialogWide {
+  width: min(780px, calc(100% - 32px));
+}
+
 .orderDialog::backdrop,
 .orderCardDialog::backdrop {
   background: rgba(0, 0, 0, 0.45);
@@ -701,6 +709,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--s2, 8px);
+  align-items: center;
   justify-content: flex-end;
   margin-top: var(--s2, 8px);
 }
@@ -1039,6 +1048,50 @@
   background: var(--offset, var(--surface));
 }
 
+.chBtRowWorks {
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+}
+
+.chBtRowWorks span:not(:first-child),
+.chBtRowWorks b,
+.chBtFoot strong {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.chBtFoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s2, 8px);
+  padding: var(--s3, 12px);
+  font-weight: 700;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.cdWorks .chBtRowWorks {
+  grid-template-columns: minmax(0, 1fr) 84px 108px 96px;
+}
+
+.cdWorks .chBtRowWorks > span {
+  text-align: right;
+}
+
+@media (max-width: 520px) {
+  .cdWorks .chBtHead {
+    display: none;
+  }
+
+  .cdWorks .chBtRowWorks {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+  }
+
+  .cdWorks .chBtRowWorks > strong {
+    grid-column: 1 / -1;
+  }
+}
+
 .cdParts {
   display: block;
   margin-top: 4px;
@@ -1330,7 +1383,7 @@
   min-width: 0;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 680px) {
   .dealRow {
     display: grid;
     grid-template-columns: 32px minmax(0, 1fr);
@@ -1342,9 +1395,23 @@
     grid-column: 2;
   }
 
-  .dealRow :global(.dealMain) {
+  .dealRow .dealMain {
     flex-wrap: wrap;
     row-gap: var(--s1, 4px);
+    align-items: flex-start;
+  }
+
+  .dealRow .rowMain {
+    flex: 1 1 100%;
+  }
+
+  .dealRow .rowSide {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--s2, 8px);
+    width: 100%;
+    text-align: left;
   }
 
   .dealRowSel {
