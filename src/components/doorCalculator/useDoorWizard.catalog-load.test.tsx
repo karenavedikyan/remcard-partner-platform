@@ -39,6 +39,24 @@ function seedSession(pricesBlade = 12345) {
   });
 }
 
+const entryModelMixed: DoorCatalogModel = {
+  id: "entry-m",
+  name: "Входная",
+  maker: "B",
+  price: 20_000,
+  blades: null,
+  section: "entry",
+};
+
+const interModelMixed: DoorCatalogModel = {
+  id: "inter-m",
+  name: "Межкомнатная",
+  maker: "A",
+  price: 10_000,
+  blades: null,
+  section: "inter",
+};
+
 describe("useDoorWizard — каталог догружается", () => {
   beforeEach(() => {
     sessionStorage.clear();
@@ -66,6 +84,45 @@ describe("useDoorWizard — каталог догружается", () => {
     const raw = JSON.parse(sessionStorage.getItem(DOOR_WIZARD_SESSION_KEY)!);
     expect(raw.prices.blade).toBe(12345);
     expect(raw.pricesFor).toBe("m1");
+  });
+
+  it("смешанные проёмы: повторное открытие не затирает цены из-за смены pricesFor", async () => {
+    writeDoorWizardSession({
+      v: 1,
+      openings: [
+        { ...newOpening(1, "Кухня"), type: "inter", w: "800", h: "2000" },
+        { ...newOpening(2, "Холл"), type: "entry", w: "900", h: "2100" },
+      ],
+      step: 4,
+      cur: 0,
+      modelId: "entry-m",
+      manual: { on: false, name: "", maker: "" },
+      prices: { blade: 11_111, entry: 22_222 },
+      pricesFor: "entry-m",
+      disc: "",
+      share: true,
+      obj: { client: "", phone: "", address: "" },
+      variants: [],
+      vi: 0,
+    });
+
+    const catalog = [interModelMixed, entryModelMixed];
+    const { result, rerender } = renderHook(
+      ({ cat, settled }: { cat: DoorCatalogModel[]; settled: boolean }) =>
+        useDoorWizard(cat, { persist: true, catalogSettled: settled }),
+      { initialProps: { cat: [] as DoorCatalogModel[], settled: false } },
+    );
+
+    expect(result.current.prices.entry).toBe(22_222);
+
+    rerender({ cat: catalog, settled: true });
+    await waitFor(() => {
+      expect(result.current.mainPicks.entry?.modelId).toBe("entry-m");
+    });
+    await waitFor(() => {
+      expect(result.current.prices.blade).toBe(11_111);
+      expect(result.current.prices.entry).toBe(22_222);
+    });
   });
 });
 

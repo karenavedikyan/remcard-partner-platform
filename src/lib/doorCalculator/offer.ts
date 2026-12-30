@@ -48,6 +48,7 @@ export function buildOfferPayload(
   rateItems: DoorRateItem[] = [],
   servicesInput: BuildOfferServicesInput | null = null,
   executor?: { company: string; phone: string },
+  resolveModel?: (opening: DoorOpening) => DoorCatalogModel | null,
 ): OfferPayload {
   const res = calcDoors(
     openings,
@@ -55,6 +56,7 @@ export function buildOfferPayload(
     shareDobor,
     doorsAndInstallGoods || installOnly,
     !installOnly,
+    resolveModel,
   );
   const displayRows = applyAccessoryRowNames(res.rows, accessoryPicks);
   const goodsT = totals(displayRows, prices, discount);

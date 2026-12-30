@@ -1,4 +1,11 @@
 import { bladeOf } from './calc';
+import {
+  doorGroupStepCount,
+  doorGroupStepTitle,
+  openingsInDoorGroup,
+  splitDoorGroupPick,
+  type DoorGroupKey,
+} from './door-main-picks';
 import type { DoorCatalogModel, DoorOpening } from './types';
 
 export function openingDisplayName(opening: DoorOpening, index: number): string {
@@ -38,8 +45,12 @@ export function doorPickerTitleForWizard(
   opening: DoorOpening,
   index: number,
   openings: DoorOpening[],
+  pickGroup?: DoorGroupKey | null,
 ): string {
-  if (openings.length > 1) return 'Модель на весь объект';
+  if (pickGroup && splitDoorGroupPick(openings)) {
+    return doorGroupStepTitle(pickGroup, openings);
+  }
+  if (openings.length > 1 && !splitDoorGroupPick(openings)) return 'Модель на весь объект';
   return doorPickerTitle(opening, index);
 }
 
@@ -54,12 +65,27 @@ function pluralOpenings(n: number): string {
 export function doorPickerSubtitleForWizard(
   opening: DoorOpening,
   openings: DoorOpening[],
+  pickGroup?: DoorGroupKey | null,
 ): string {
-  if (openings.length > 1) {
+  if (pickGroup && splitDoorGroupPick(openings)) {
+    return doorGroupStepCount(openings, pickGroup);
+  }
+  if (openings.length > 1 && !splitDoorGroupPick(openings)) {
     const n = openings.length;
     return `${n} ${pluralOpenings(n)}`;
   }
   return doorPickerSubtitle(opening);
+}
+
+/** Проёмы, по которым оценивается модель в текущем экране выбора. */
+export function doorPickerScopeOpenings(
+  openings: DoorOpening[],
+  pickGroup?: DoorGroupKey | null,
+): DoorOpening[] {
+  if (pickGroup && splitDoorGroupPick(openings)) {
+    return openingsInDoorGroup(openings, pickGroup);
+  }
+  return openings;
 }
 
 function catalogSectionForOpening(opening: DoorOpening): 'entry' | 'inter' | null {
@@ -77,10 +103,16 @@ export function filterCatalogForWizard(
   models: DoorCatalogModel[],
   opening: DoorOpening,
   openings: DoorOpening[],
+  pickGroup?: DoorGroupKey | null,
 ): DoorCatalogModel[] {
-  if (openings.length > 1) {
+  const scope = doorPickerScopeOpenings(openings, pickGroup);
+  if (pickGroup && splitDoorGroupPick(openings)) {
+    const section = pickGroup === 'entry' ? 'entry' : 'inter';
+    return models.filter((m) => (m.section ?? 'inter') === section);
+  }
+  if (scope.length > 1 && !splitDoorGroupPick(openings)) {
     return models.filter((m) =>
-      openings.every((o) => o.type === 'arch' || modelSectionOk(m, o)),
+      scope.every((o) => o.type === 'arch' || modelSectionOk(m, o)),
     );
   }
   return filterCatalogForOpening(models, opening);

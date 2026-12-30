@@ -218,14 +218,15 @@ export function DoorCalculatorStep4Result({
           })
         : w.calcResult.per.map((inf) => {
             const op = inf.o;
+            const resolved = w.modelForOpening(op);
             const modelForOp =
-              w.curModel && !catalogBladeUnbillable(w.curModel, op) ? w.curModel : null;
+              resolved && !catalogBladeUnbillable(resolved, op) ? resolved : null;
             const bl = bladeOf(modelForOp, op);
             const ask =
               op.type === "inter" &&
               op.interKind !== "double" &&
               (bl.src === "std" || bl.src === "manual" || bl.src === "out" || bl.src === "nowidth");
-            const { opts } = bladeOptionsForOpening(w.curModel, op);
+            const { opts } = bladeOptionsForOpening(resolved, op);
             const bladeHint =
               bl.src === "std"
                 ? " · по стандартной сетке"

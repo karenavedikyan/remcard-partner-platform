@@ -130,9 +130,12 @@ export type Totals = {
 
 export type DoorAccessoryPicks = Partial<Record<Exclude<PriceKey, 'blade'>, string>>;
 
+export type { DoorGroupPick, DoorMainPicks, DoorGroupKey } from './door-main-picks';
+
 export type ModelVariantSnapshot = {
   modelId: string | null;
   manual: { on: boolean; name: string; maker: string };
+  main?: import('./door-main-picks').DoorMainPicks | null;
   prices: DoorPrices;
   pricesFor: string | null;
   accessoryPicks: DoorAccessoryPicks;

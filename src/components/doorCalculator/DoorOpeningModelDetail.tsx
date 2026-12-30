@@ -7,6 +7,7 @@ import {
   modelColorOptions,
 } from '@/lib/doorCalculator/door-opening-pick';
 import type { DoorCatalogModel, DoorOpening } from '@/lib/doorCalculator';
+import type { DoorGroupKey } from '@/lib/doorCalculator/door-main-picks';
 import { DoorModelThumb } from './DoorMini';
 import { IcChevronLeft } from './DoorWizardIcons';
 
@@ -19,9 +20,11 @@ export function DoorOpeningModelDetail({
   onBack,
   onSelect,
   formatRub,
+  pickGroup = null,
 }: {
   openings: DoorOpening[];
   openingIndex: number;
+  pickGroup?: DoorGroupKey | null;
   model: DoorCatalogModel;
   color: string;
   onColorChange: (color: string) => void;
@@ -32,8 +35,13 @@ export function DoorOpeningModelDetail({
   const colors = modelColorOptions(model);
   const { auto, warn, pickLabel, canPick } = doorModelPickBoxCopy(model, openings);
   const multiColor = colors.length > 1;
-  const title = doorPickerTitleForWizard(openings[openingIndex]!, openingIndex, openings);
-  const sub = doorPickerSubtitleForWizard(openings[openingIndex]!, openings);
+  const title = doorPickerTitleForWizard(
+    openings[openingIndex]!,
+    openingIndex,
+    openings,
+    pickGroup,
+  );
+  const sub = doorPickerSubtitleForWizard(openings[openingIndex]!, openings, pickGroup);
 
   return (
     <section className="scr pk pk--door" data-testid="door-view">

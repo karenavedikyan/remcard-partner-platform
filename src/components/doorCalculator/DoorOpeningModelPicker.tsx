@@ -14,12 +14,14 @@ import {
   doorModelFitForPick,
   doorModelPickButtonLabel,
   doorModelPickRank,
+  doorPickerScopeOpenings,
   doorPickerSubtitleForWizard,
   doorPickerTitleForWizard,
   filterCatalogForWizard,
   modelColorOptions,
 } from '@/lib/doorCalculator/door-opening-pick';
 import type { DoorCatalogModel, DoorOpening } from '@/lib/doorCalculator';
+import type { DoorGroupKey } from '@/lib/doorCalculator/door-main-picks';
 import { DoorCatalogSearchField } from './DoorCatalogSearchField';
 import { DoorOpeningModelDetail } from './DoorOpeningModelDetail';
 import { DoorModelThumb } from './DoorMini';
@@ -59,6 +61,7 @@ export function DoorOpeningModelPicker({
   onPickModel,
   onPickManual,
   eyebrow,
+  pickGroup = null,
 }: {
   opening: DoorOpening;
   openingIndex: number;
@@ -74,6 +77,7 @@ export function DoorOpeningModelPicker({
   onPickModel: (modelId: string, color: string) => void;
   onPickManual: () => void;
   eyebrow: ReactNode;
+  pickGroup?: DoorGroupKey | null;
 }) {
   const [cardSize, setCardSize] = useState<CardSize>('sm');
   const [query, setQuery] = useState('');
@@ -82,9 +86,13 @@ export function DoorOpeningModelPicker({
   const [detailModelId, setDetailModelId] = useState<string | null>(null);
   const [detailColor, setDetailColor] = useState('');
 
+  const scopeOpenings = useMemo(
+    () => doorPickerScopeOpenings(openings, pickGroup),
+    [openings, pickGroup],
+  );
   const baseList = useMemo(
-    () => filterCatalogForWizard(catalog, opening, openings),
-    [catalog, opening, openings],
+    () => filterCatalogForWizard(catalog, opening, openings, pickGroup),
+    [catalog, opening, openings, pickGroup],
   );
   const makerOptions = useMemo(() => uniqueDoorCatalogMakers(baseList), [baseList]);
   const coatOptions = useMemo(() => uniqueDoorCatalogCoats(baseList), [baseList]);
@@ -94,16 +102,16 @@ export function DoorOpeningModelPicker({
     [baseList, query, filters],
   );
 
-  const multiObject = openings.length > 1;
+  const multiObject = scopeOpenings.length > 1;
   const { goodModels, offModels } = useMemo(() => {
     const goodModels: DoorCatalogModel[] = [];
     const offModels: DoorCatalogModel[] = [];
     for (const m of filtered) {
-      if (doorModelPickRank(m, openings) > 0) offModels.push(m);
+      if (doorModelPickRank(m, scopeOpenings) > 0) offModels.push(m);
       else goodModels.push(m);
     }
     return { goodModels, offModels };
-  }, [filtered, openings]);
+  }, [filtered, scopeOpenings]);
 
   const detailModel = detailModelId
     ? catalog.find((m) => m.id === detailModelId) ?? null
@@ -114,8 +122,9 @@ export function DoorOpeningModelPicker({
     const color = detailColor || colors[0] || detailModel.color || '';
     return (
       <DoorOpeningModelDetail
-        openings={openings}
-        openingIndex={openingIndex}
+        openings={scopeOpenings}
+        openingIndex={Math.max(0, scopeOpenings.indexOf(opening))}
+        pickGroup={pickGroup}
         model={detailModel}
         color={color}
         onColorChange={setDetailColor}
@@ -132,7 +141,7 @@ export function DoorOpeningModelPicker({
   };
 
   const tryPick = (model: DoorCatalogModel, color: string) => {
-    if (!doorModelCanPickFromList(model, openings)) return;
+    if (!doorModelCanPickFromList(model, scopeOpenings)) return;
     const colors = modelColorOptions(model);
     if (colors.length === 1 && !takenModelIds.includes(model.id)) {
       onPickModel(model.id, colors[0]!);
@@ -157,10 +166,10 @@ export function DoorOpeningModelPicker({
     const taken = takenModelIds.includes(model.id);
     const colors = modelColorOptions(model);
     const on = currentModelId === model.id;
-    const rank = doorModelPickRank(model, openings);
+    const rank = doorModelPickRank(model, scopeOpenings);
     const nofit = rank > 0;
-    const canPick = doorModelCanPickFromList(model, openings) && !taken;
-    const fit = doorModelFitForPick(model, openings);
+    const canPick = doorModelCanPickFromList(model, scopeOpenings) && !taken;
+    const fit = doorModelFitForPick(model, scopeOpenings);
     const showFitNote =
       !!fit.text && (nofit || fit.st !== 'ok' || cardSize !== 'sm');
     const pickNote =
@@ -172,7 +181,7 @@ export function DoorOpeningModelPicker({
           ) : null}
         </>
       ) : null;
-    const pickLabel = doorModelPickButtonLabel(model, openings);
+    const pickLabel = doorModelPickButtonLabel(model, scopeOpenings);
     const partial = rank === 1;
     return (
       <article
@@ -262,9 +271,9 @@ export function DoorOpeningModelPicker({
             <IcChevronLeft className="i" aria-hidden />
             Вернуться в расчёт
           </button>
-          <h2>{doorPickerTitleForWizard(opening, openingIndex, openings)}</h2>
+          <h2>{doorPickerTitleForWizard(opening, openingIndex, openings, pickGroup)}</h2>
         </div>
-        <p className="muted">{doorPickerSubtitleForWizard(opening, openings)}</p>
+        <p className="muted">{doorPickerSubtitleForWizard(opening, openings, pickGroup)}</p>
       </div>
       {catalogError ? (
         <div className="flash flash--warn" role="alert" data-testid="door-catalog-error">

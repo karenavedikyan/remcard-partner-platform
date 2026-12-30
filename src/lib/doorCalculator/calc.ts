@@ -62,11 +62,23 @@ export function calcDoors(
   shareDoborBetweenOpenings: boolean,
   doorsAndInstallGoods = false,
   withDoorGoods = true,
+  resolveModel?: (opening: DoorOpening) => DoorCatalogModel | null,
 ): CalcResult {
+  const modelOf = (o: DoorOpening) => (resolveModel ? resolveModel(o) : model);
   const rows: RowAcc = {};
   const order: string[] = [];
   const per: OpeningCalcInfo[] = [];
-  const sizes = (model && model.dobors) || [...DEFAULT_DOBOR_SIZES];
+  let sizes: number[] = [...DEFAULT_DOBOR_SIZES];
+  if (model?.dobors?.length) sizes = model.dobors;
+  if (resolveModel) {
+    for (const o of openings) {
+      const m = modelOf(o);
+      if (m?.dobors?.length) {
+        sizes = m.dobors;
+        break;
+      }
+    }
+  }
   let boxQty = 0;
   const groups: Record<number, OpeningCalcInfo[]> = {};
 
@@ -112,7 +124,8 @@ export function calcDoors(
     if (o.type === 'arch') info.lines.push('Без двери: облагораживание');
 
     if (o.type === 'entry' && withDoorGoods) {
-      const em = entryModelForOpening(model, o);
+      const opModel = modelOf(o);
+      const em = entryModelForOpening(opModel, o);
       if (!em) {
         add('entry|none', 'Входная дверь', 1);
         rows['entry|none']!.specTitle = 'Входная дверь';
@@ -124,7 +137,7 @@ export function calcDoors(
         rows[k]!.specTitle = `Входная дверь ${em.name}`;
         rows[k]!.specSub = em.maker;
         info.lines.push(`Дверь: ${em.name}`);
-      } else if (catalogEntryUnbillable(model, o)) {
+      } else if (catalogEntryUnbillable(opModel, o)) {
         const size = entryDoorSizeForOpening(em, o);
         const w = parseInt(o.w, 10) || null;
         const k = size != null ? `entry|none|${size}` : w != null ? `entry|none|${w}` : 'entry|none|?';
@@ -156,8 +169,9 @@ export function calcDoors(
     const skipNalDobor = interKind === 'hidden';
 
     if (inter) {
-      const unbillable = catalogBladeUnbillable(model, o);
-      const pick = bladeOf(model, o);
+      const opModel = modelOf(o);
+      const unbillable = catalogBladeUnbillable(opModel, o);
+      const pick = bladeOf(opModel, o);
       if (interKind === 'double') {
         const left = parseInt(o.leftLeafMm, 10);
         const right = parseInt(o.rightLeafMm, 10);
