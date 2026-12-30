@@ -10,17 +10,19 @@ import {
   organizationDoorPurchaseStatusLabel,
   organizationDoorPurchaseStatusTone,
 } from "@/lib/organization-door-purchases/status";
+import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 import type { OrganizationDoorPurchaseListItem } from "@/lib/organization-door-purchases/types";
 import styles from "./door-quotes-desk.module.css";
 
 type Props = {
   item: OrganizationDoorPurchaseListItem;
   dateLabel: string;
+  quotesById: ReadonlyMap<string, OrganizationDoorQuoteListItem>;
   onOpen: (id: string) => void;
   actions?: ReactNode;
 };
 
-export function DoorPurchaseDeskRow({ item, dateLabel, onOpen, actions }: Props) {
+export function DoorPurchaseDeskRow({ item, dateLabel, quotesById, onOpen, actions }: Props) {
   const tone = organizationDoorPurchaseStatusTone(item.status);
   const label = organizationDoorPurchaseStatusLabel(item.status);
   const pillClass =
@@ -45,7 +47,7 @@ export function DoorPurchaseDeskRow({ item, dateLabel, onOpen, actions }: Props)
       >
         <span className={styles.rowMain}>
           <strong>{doorPurchasesDeskSellerDisplayName(item.seller)}</strong>
-          <small>{doorPurchaseDeskRowSubtitle(item, dateLabel)}</small>
+          <small>{doorPurchaseDeskRowSubtitle(item, dateLabel, quotesById)}</small>
         </span>
         <span className={styles.rowSide}>
           <b>{sum}</b>

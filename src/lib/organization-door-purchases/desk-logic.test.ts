@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DOOR_PURCHASE_SELLER_FILTER_UNSET,
+  doorPurchaseDeskBuyWhoLabel,
   doorPurchaseDeskCardHeadTitle,
   doorPurchaseLinesCountLabel,
   doorPurchasesDeskFilterItems,
@@ -8,6 +9,7 @@ import {
   doorPurchasesDeskSellerFilterKeys,
   doorPurchasesDeskStatusFilterCount,
 } from "@/lib/organization-door-purchases/desk-logic";
+import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 import type { OrganizationDoorPurchaseListItem } from "@/lib/organization-door-purchases/types";
 
 const base = (
@@ -17,6 +19,7 @@ const base = (
 ): OrganizationDoorPurchaseListItem => ({
   id,
   quoteId: "q1",
+  quoteIds: ["q1"],
   orderNo: null,
   client: "Клиент",
   seller,
@@ -75,5 +78,71 @@ describe("doorPurchasesDeskFilterItems", () => {
       "Заявка · продавец не указан",
     );
     expect(doorPurchaseDeskCardHeadTitle(base("x", "draft", "Оптовик"))).toBe("Заявка · Оптовик");
+  });
+
+  it("buyWho: several orders with numbers", () => {
+    const quotes = new Map<string, OrganizationDoorQuoteListItem>([
+      [
+        "qa",
+        {
+          id: "qa",
+          client: "Иван",
+          phone: "",
+          title: "",
+          meta: "",
+          total: 0,
+          noCalc: false,
+          status: "order",
+          orderNo: 5,
+          createdAt: "",
+          updatedAt: "",
+        },
+      ],
+      [
+        "qb",
+        {
+          id: "qb",
+          client: "Пётр",
+          phone: "",
+          title: "",
+          meta: "",
+          total: 0,
+          noCalc: false,
+          status: "order",
+          orderNo: 7,
+          createdAt: "",
+          updatedAt: "",
+        },
+      ],
+    ]);
+    const item = {
+      ...base("m", "draft"),
+      quoteId: null,
+      quoteIds: ["qa", "qb"],
+    };
+    expect(doorPurchaseDeskBuyWhoLabel(item, quotes)).toBe("заказы № 5, № 7");
+  });
+
+  it("buyWho: single quote via quoteIds when quoteId null", () => {
+    const quotes = new Map<string, OrganizationDoorQuoteListItem>([
+      [
+        "q1",
+        {
+          id: "q1",
+          client: "Мария",
+          phone: "",
+          title: "",
+          meta: "",
+          total: 0,
+          noCalc: false,
+          status: "order",
+          orderNo: 12,
+          createdAt: "",
+          updatedAt: "",
+        },
+      ],
+    ]);
+    const item = { ...base("m", "draft"), quoteId: null, quoteIds: ["q1"] };
+    expect(doorPurchaseDeskBuyWhoLabel(item, quotes)).toBe("заказ № 12 · Мария");
   });
 });

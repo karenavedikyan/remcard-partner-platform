@@ -11,6 +11,8 @@
 :where(.door-wizard) button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-color:transparent}
 .door-wizard h1,.door-wizard h2,.door-wizard p,.door-wizard ul,.door-wizard dl,.door-wizard dd{margin:0}
 .door-wizard input,.door-wizard select{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:.65rem .9rem;width:100%;outline:none;min-height:46px;font-weight:600;font-size:1rem}
+.door-wizard input[type=checkbox],.door-wizard input[type=radio]{width:20px;height:20px;min-height:0;min-width:20px;max-width:20px;padding:0;border:0;border-radius:0;background:transparent;flex:none;box-shadow:none;font-weight:inherit;font-size:inherit}
+.door-wizard input[type=checkbox]:focus,.door-wizard input[type=radio]:focus{border-color:transparent;box-shadow:none}
 .door-wizard input:focus,.door-wizard select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(193,43,47,.14)}
 .door-wizard input::placeholder{color:var(--muted);opacity:.75;font-weight:500}
 .door-wizard input[type=number]{-moz-appearance:textfield}

@@ -1,12 +1,18 @@
 import type { ApiErrorBody } from "@/lib/api-client";
 import { RemcardApiError, remcardFetch } from "@/lib/api-client";
 import {
+  assertOrganizationDoorPurchaseFromQuotesPlanResponse,
+  assertOrganizationDoorPurchaseFromQuotesResponse,
   assertOrganizationDoorPurchaseSaveResponse,
   assertOrganizationDoorPurchaseStatusResponse,
   assertOrganizationDoorPurchasesListResponse,
   assertPublicDoorPurchaseGetResponse,
 } from "@/lib/organization-door-purchases/contract";
 import type {
+  OrganizationDoorPurchaseFromQuotesBody,
+  OrganizationDoorPurchaseFromQuotesPlanBody,
+  OrganizationDoorPurchaseFromQuotesPlanResponse,
+  OrganizationDoorPurchaseFromQuotesResponse,
   OrganizationDoorPurchaseSaveBody,
   OrganizationDoorPurchaseSaveResponse,
   OrganizationDoorPurchaseStatusAction,
@@ -32,6 +38,26 @@ export async function postOrganizationDoorPurchase(
   });
   assertOrganizationDoorPurchaseSaveResponse(res);
   return res;
+}
+
+export async function postOrganizationDoorPurchaseFromQuotesPlan(
+  body: OrganizationDoorPurchaseFromQuotesPlanBody,
+): Promise<OrganizationDoorPurchaseFromQuotesPlanResponse> {
+  const res = await remcardFetch<OrganizationDoorPurchaseFromQuotesPlanResponse>(
+    `${ORGANIZATION_DOOR_PURCHASES_PATH}/from-quotes/plan`,
+    { method: "POST", body },
+  );
+  return assertOrganizationDoorPurchaseFromQuotesPlanResponse(res);
+}
+
+export async function postOrganizationDoorPurchaseFromQuotes(
+  body: OrganizationDoorPurchaseFromQuotesBody,
+): Promise<OrganizationDoorPurchaseFromQuotesResponse> {
+  const res = await remcardFetch<OrganizationDoorPurchaseFromQuotesResponse>(
+    `${ORGANIZATION_DOOR_PURCHASES_PATH}/from-quotes`,
+    { method: "POST", body },
+  );
+  return assertOrganizationDoorPurchaseFromQuotesResponse(res);
 }
 
 export async function fetchPublicDoorPurchase(token: string): Promise<PublicDoorPurchaseGetResponse> {
