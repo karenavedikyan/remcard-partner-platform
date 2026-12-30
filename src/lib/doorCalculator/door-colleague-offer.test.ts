@@ -68,11 +68,13 @@ describe("door colleague offer", () => {
     expect(offer.model.name).toBe("Шторм-2");
 
     const body = buildDoorColleagueLinkBody({
+      quoteId: "dq-peer-src",
       session: sampleSession(),
       grandTotal: 50000,
       showPrices: true,
       offer,
     });
+    expect(body.quoteId).toBe("dq-peer-src");
     expect(body.showPrices).toBe(true);
     expect(body.total).toBe(50000);
     expect(body.title).toMatch(/Двери/);

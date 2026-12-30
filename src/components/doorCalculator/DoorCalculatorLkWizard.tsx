@@ -21,6 +21,10 @@ import {
   fetchOrganizationDoorQuotesMine,
   probeOrganizationDoorQuotes,
 } from "@/lib/organization-door-quotes/api";
+import {
+  clearDoorQuoteClientsFlash,
+  readDoorQuoteClientsFlash,
+} from "@/lib/organization-door-quotes/copy";
 import { doorOrderCalcAddedFlash } from "@/lib/organization-door-quotes/order-logic";
 import type { DoorMineJournalFilter } from "@/lib/organization-door-quotes/mine-journal-logic";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
@@ -53,6 +57,11 @@ export type DoorCalcLkViewTab = DoorCalculatorHubTab | "journal";
 
 function journalFilterFromSearch(filterRaw: string | null | undefined): DoorMineJournalFilter | undefined {
   if (filterRaw === "draft") return "draft";
+  if (filterRaw === "quote") return "quote";
+  if (filterRaw === "client") return "client";
+  if (filterRaw === "peer") return "peer";
+  if (filterRaw === "project") return "project";
+  if (filterRaw === "incoming") return "incoming";
   return undefined;
 }
 
@@ -338,6 +347,14 @@ export function DoorCalculatorLkWizard() {
       setViewTab("calc");
     }
   }, [includeDoorPurchases, viewTab]);
+
+  useEffect(() => {
+    const flash = readDoorQuoteClientsFlash();
+    if (!flash || flash.tab !== "journal" || viewTab !== "journal") return;
+    setSayMessage(flash.message);
+    clearDoorQuoteClientsFlash();
+    setJournalReloadToken((n) => n + 1);
+  }, [viewTab]);
 
   useEffect(() => {
     if (pendingJournalQuoteId && initialQuoteId === pendingJournalQuoteId) {

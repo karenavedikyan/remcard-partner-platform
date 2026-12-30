@@ -660,14 +660,15 @@ export function useDoorCalculatorQuotes(
   const persistColleagueQuote = useCallback(async (): Promise<string | null> => {
     clearDraftTimer();
     setSaveError(null);
+    const hasClient = Boolean(resolveDoorQuoteClient(obj));
     const res = await enqueueSave({
       sent: false,
-      draft: false,
+      draft: !hasClient,
       navigate: false,
       useSavingUi: true,
     });
     return res.ok ? res.id : null;
-  }, [clearDraftTimer, enqueueSave]);
+  }, [clearDraftTimer, enqueueSave, obj]);
 
   const markColleagueShared = useCallback(() => {
     setQuoteStatus("peer");

@@ -1,6 +1,13 @@
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 
-export type DoorMineJournalFilter = "all" | "draft" | "quote" | "client" | "project";
+export type DoorMineJournalFilter =
+  | "all"
+  | "draft"
+  | "quote"
+  | "client"
+  | "peer"
+  | "project"
+  | "incoming";
 
 export function doorMineJournalFilterItems(
   items: OrganizationDoorQuoteListItem[],
@@ -12,6 +19,8 @@ export function doorMineJournalFilterItems(
     return items.filter((j) => j.status === "quote" || j.status === "lost");
   }
   if (filter === "client") return items.filter((j) => j.status === "client");
+  if (filter === "peer") return items.filter((j) => j.status === "peer");
+  if (filter === "incoming") return items.filter((j) => j.status === "incoming");
   if (filter === "project") {
     return items.filter((j) => j.status === "order" || j.status === "done");
   }

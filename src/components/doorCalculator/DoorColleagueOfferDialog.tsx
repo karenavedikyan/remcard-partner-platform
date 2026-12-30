@@ -15,7 +15,7 @@ type Props = {
   quoteReady: boolean;
   total: number;
   quoteTitle: string;
-  buildLinkBody: (showPrices: boolean) => OrganizationDoorColleagueLinkBody;
+  buildLinkBody: (showPrices: boolean, quoteId: string) => OrganizationDoorColleagueLinkBody;
   persistQuote: () => Promise<string | null>;
   onClose: () => void;
   onCopyLinkSuccess?: () => void;
@@ -68,7 +68,7 @@ export function DoorColleagueOfferDialog({
         return null;
       }
       void id;
-      const res = await postOrganizationDoorColleagueLink(buildLinkBody(showPrices));
+      const res = await postOrganizationDoorColleagueLink(buildLinkBody(showPrices, id));
       const token = res.token?.trim();
       if (!token) {
         setError("Сервер не вернул ссылку для коллеги.");
@@ -160,7 +160,7 @@ export function DoorColleagueOfferDialog({
             hideStatus
             onCopied={() => onCopyLinkSuccess?.()}
             onCopyFailed={() => {
-              setError(DEFAULT_COPY_ERROR_MESSAGE);
+              setError((prev) => prev ?? DEFAULT_COPY_ERROR_MESSAGE);
             }}
             disabled={busy || !quoteReady}
             data-testid="ch-peer-ok"

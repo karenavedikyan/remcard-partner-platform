@@ -33,6 +33,19 @@
   gap: 10px;
 }
 
+.rt-worker-public .door-colleague-public__accept {
+  min-height: 48px;
+  width: 100%;
+  font-size: var(--text-base);
+}
+
+@media (min-width: 391px) {
+  .rt-worker-public .door-colleague-public__accept {
+    width: auto;
+    min-width: 240px;
+  }
+}
+
 .door-colleague-public__say {
   margin: 10px 0 0;
   font-size: 0.875rem;
