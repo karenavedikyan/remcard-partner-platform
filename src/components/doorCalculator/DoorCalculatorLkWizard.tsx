@@ -34,6 +34,7 @@ import {
   type DoorCalcQuoteFromList,
 } from "@/lib/door-calculator/quote-open-href";
 import { DoorCalculatorMineJournal } from "./DoorCalculatorMineJournal";
+import { DoorCalculatorSummaryPanel } from "./DoorCalculatorSummaryPanel";
 import { DoorCalculatorWizard } from "./DoorCalculatorWizard";
 import { IcChevronLeft, IcChevronRight } from "./DoorWizardIcons";
 import { usePartnerDoorCatalogModels } from "./usePartnerDoorCatalogModels";
@@ -51,7 +52,14 @@ function journalFilterFromSearch(filterRaw: string | null | undefined): DoorMine
 }
 
 function parseHubTab(raw: string | null | undefined): DoorCalcLkViewTab {
-  if (raw === "quotes" || raw === "orders" || raw === "buys" || raw === "tasks" || raw === "journal")
+  if (
+    raw === "quotes" ||
+    raw === "orders" ||
+    raw === "buys" ||
+    raw === "tasks" ||
+    raw === "stats" ||
+    raw === "journal"
+  )
     return raw;
   return "calc";
 }
@@ -293,6 +301,11 @@ export function DoorCalculatorLkWizard() {
         return;
       }
       setViewTab(next);
+      try {
+        window.scrollTo(0, 0);
+      } catch {
+        /* jsdom */
+      }
       replaceUrl((params) => {
         params.delete("filter");
         params.delete("from");
@@ -315,6 +328,12 @@ export function DoorCalculatorLkWizard() {
     },
     [leaveCalcToHubTab],
   );
+
+  useEffect(() => {
+    if (!includeDoorPurchases && viewTab === "stats") {
+      setViewTab("calc");
+    }
+  }, [includeDoorPurchases, viewTab]);
 
   useEffect(() => {
     if (pendingJournalQuoteId && initialQuoteId === pendingJournalQuoteId) {
@@ -371,6 +390,7 @@ export function DoorCalculatorLkWizard() {
         label: "Задания",
         count: crewTasksOpenCount > 0 ? crewTasksOpenCount : undefined,
       });
+      out.push({ id: "stats", label: "Сводка" });
     }
     return out;
   }, [includeDoorPurchases, crewTasksOpenCount]);
@@ -494,6 +514,11 @@ export function DoorCalculatorLkWizard() {
                 onSay={setSayMessage}
                 onListChange={onCrewTasksListChange}
               />
+            </div>
+          ) : null}
+          {includeDoorPurchases ? (
+            <div hidden={viewTab !== "stats"} data-testid="ch-panel-stats">
+              <DoorCalculatorSummaryPanel active={viewTab === "stats"} reloadToken={doorReloadToken} />
             </div>
           ) : null}
           <div hidden={calcPanelHidden}>
