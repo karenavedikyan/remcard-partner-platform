@@ -39,6 +39,7 @@ import {
   type DoorOrderFormFields,
 } from "@/lib/organization-door-quotes/order-logic";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
+import { downloadDoorDeskDealListExcel } from "@/lib/organization-door-desk-lifecycle/list-excel";
 import { formatIsoDateRu } from "@/lib/repair-projects/format";
 import { Button } from "@/components/ui/Button";
 import { DoorNoCalcOrderCardDialog } from "./DoorNoCalcOrderCardDialog";
@@ -47,6 +48,9 @@ import { DoorQuotesNewOrderButton } from "./DoorQuotesDeskActions";
 import { DoorDeskBucketChips } from "./DoorDeskBucketChips";
 import { DoorDeskBulkBar } from "./DoorDeskBulkBar";
 import { DoorDeskBulkConfirmDialog } from "./DoorDeskBulkConfirmDialog";
+import { DoorDeskBulkDownloadSelect } from "./DoorDeskBulkDownloadSelect";
+import { DoorDeskBulkStateSelect } from "./DoorDeskBulkStateSelect";
+import { useDoorDeskBulkQuoteStatusApply } from "./useDoorDeskBulkStatusApply";
 import { DoorDeskListTools } from "./DoorDeskListTools";
 import { DoorDeskSelectableRow } from "./DoorDeskSelectableRow";
 import { DoorDeskTrashHint } from "./DoorDeskTrashHint";
@@ -120,6 +124,33 @@ export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
     onSay,
     runBulk: (action, ids) => postOrganizationDoorQuotesBulk({ action, ids }),
   });
+
+  const patchQuote = useCallback((next: OrganizationDoorQuoteListItem) => {
+    setItems((prev) => prev.map((x) => (x.id === next.id ? next : x)));
+    setCardItem((cur) => (cur?.id === next.id ? next : cur));
+  }, []);
+
+  const bulkStatus = useDoorDeskBulkQuoteStatusApply({
+    selectedIds: bulk.selectedInView,
+    items,
+    canManageOrders,
+    postStatus: postOrganizationDoorQuoteStatus,
+    onPatch: patchQuote,
+    onSay,
+    onClearSelection: bulk.clearSelection,
+    externalBusy: bulk.busy,
+  });
+
+  const selectedOrderRows = useMemo(
+    () => rows.filter((r) => bulk.selectedInView.includes(r.id)),
+    [rows, bulk.selectedInView],
+  );
+
+  const orderDateLabel = useCallback(
+    (item: OrganizationDoorQuoteListItem) =>
+      formatIsoDateRu(item.createdAt.slice(0, 10)) ?? item.createdAt.slice(0, 10),
+    [],
+  );
   const clientSuggestions = useMemo(() => doorOrderClientNameSuggestions(items), [items]);
 
   const openRow = useCallback(
@@ -348,14 +379,35 @@ export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
           allSelected={bulk.allSelected}
           canManageArchive={bulk.canManageArchive}
           canDelete={bulk.canDelete}
-          busy={bulk.busy}
+          busy={bulk.busy || bulkStatus.busy}
           onToggleAll={bulk.toggleAll}
           onClear={bulk.clearSelection}
           onArchive={() => void bulk.run("archive")}
           onUnarchive={() => void bulk.run("unarchive")}
           onTrash={() => bulk.setConfirm("trash")}
           onRestore={() => void bulk.run("restore")}
-          onPurge={() => bulk.setConfirm("purge")}
+          onPurge={() => void bulk.setConfirm("purge")}
+          leadingActs={
+            bulk.selectedCount ? (
+              <>
+                {bucket === "active" && canManageOrders ? (
+                  <DoorDeskBulkStateSelect
+                    tab="orders"
+                    disabled={bulk.busy || bulkStatus.busy}
+                    onPick={(action) => void bulkStatus.apply(action)}
+                  />
+                ) : null}
+                {bucket !== "trash" ? (
+                  <DoorDeskBulkDownloadSelect
+                    disabled={bulk.busy || bulkStatus.busy}
+                    onExcel={() =>
+                      downloadDoorDeskDealListExcel("orders", selectedOrderRows, orderDateLabel)
+                    }
+                  />
+                ) : null}
+              </>
+            ) : null
+          }
         />
         <section className={styles.listPanel} data-testid="ch-orders">
           {rows.length === 0 ? (
