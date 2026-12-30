@@ -29,10 +29,7 @@ import type { PartnerDoorCatalogStatus } from './usePartnerDoorCatalogModels';
 import type { PartnerDoorAccessoriesStatus } from './usePartnerDoorAccessories';
 import { DoorAccessoryPicker } from './DoorAccessoryPicker';
 import { DoorOpeningModelPicker } from './DoorOpeningModelPicker';
-import {
-  catalogBladeUnbillable,
-  openingDisplayName,
-} from '@/lib/doorCalculator/door-opening-pick';
+import { openingDisplayName } from '@/lib/doorCalculator/door-opening-pick';
 import { DoorAccessoryPriceField, DoorSpecRow } from './DoorAccessorySpecRow';
 import {
   DOOR_CALC_MODE_LABELS,

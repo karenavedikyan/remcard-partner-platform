@@ -8,6 +8,7 @@ import {
   IcPlus,
 } from "@/components/doorCalculator/DoorWizardIcons";
 import { bladeOf, perOpeningGoodsLinesForUi } from "@/lib/doorCalculator";
+import { catalogBladeUnbillable } from "@/lib/doorCalculator/door-opening-pick";
 import { formatInstallMeasureSummary } from "@/lib/doorCalculator";
 import { DoorAccessoryPriceField, DoorSpecRow } from "./DoorAccessorySpecRow";
 import { DoorCompareSection } from "./DoorCompareSection";
@@ -217,7 +218,9 @@ export function DoorCalculatorStep4Result({
           })
         : w.calcResult.per.map((inf) => {
             const op = inf.o;
-            const bl = bladeOf(w.curModel, op);
+            const modelForOp =
+              w.curModel && !catalogBladeUnbillable(w.curModel, op) ? w.curModel : null;
+            const bl = bladeOf(modelForOp, op);
             const ask =
               op.type === "inter" &&
               op.interKind !== "double" &&
