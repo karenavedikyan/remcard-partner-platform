@@ -2,7 +2,7 @@ import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quot
 
 export type DoorDeskListPeriod = "all" | "0" | "7" | "30";
 
-export type DoorDeskListToolsVariant = "quotes" | "orders" | "buys";
+export type DoorDeskListToolsVariant = "quotes" | "orders" | "buys" | "tasks";
 
 export const DOOR_DESK_LIST_PERIODS: ReadonlyArray<{ id: DoorDeskListPeriod; label: string }> = [
   { id: "all", label: "Всё время" },

@@ -72,6 +72,14 @@ vi.mock("@/components/clients/door-quotes/ClientsDoorPurchasesWorkspace", () => 
   ClientsDoorPurchasesWorkspace: () => <div data-testid="mock-buys-panel" />,
 }));
 
+vi.mock("@/components/clients/door-quotes/ClientsDoorCrewTasksWorkspace", () => ({
+  ClientsDoorCrewTasksWorkspace: () => <div data-testid="mock-tasks-panel" />,
+}));
+
+vi.mock("@/lib/organization-calc-crew-tasks/api", () => ({
+  fetchOrganizationCalcCrewTasks: vi.fn().mockResolvedValue({ items: [] }),
+}));
+
 vi.mock("@/lib/clients-parity/receiving-appeals-api", () => ({
   fetchReceivingAppealsWorkspace: vi.fn().mockResolvedValue({
     ok: true,
@@ -135,7 +143,7 @@ beforeEach(() => {
 });
 
 describe("calc section tabs (К-1)", () => {
-  it("owner: four hub tabs on /doors-calculator, clients desk has no moved tabs", async () => {
+  it("owner: five hub tabs on /doors-calculator, clients desk has no moved tabs", async () => {
     rememberDoorQuotesProbe("allowed");
     rememberDoorQuotesMineList({ items: [], canManageOrders: true });
     const ownerPresentation = cabinetPresentationFixture(ownerUser, ownerPro);
@@ -148,6 +156,7 @@ describe("calc section tabs (К-1)", () => {
     expect(screen.getByTestId("ch-tab-quotes")).toBeInTheDocument();
     expect(screen.getByTestId("ch-tab-orders")).toBeInTheDocument();
     expect(screen.getByTestId("ch-tab-buys")).toBeInTheDocument();
+    expect(screen.getByTestId("ch-tab-tasks")).toBeInTheDocument();
     expect(screen.queryByTestId("ch-tab-journal")).toBeNull();
 
     cleanup();
@@ -184,6 +193,7 @@ describe("calc section tabs (К-1)", () => {
     await waitFor(() => expect(screen.getByTestId("ch-tab-quotes")).toBeInTheDocument());
     expect(screen.getByTestId("ch-tab-orders")).toBeInTheDocument();
     expect(screen.queryByTestId("ch-tab-buys")).toBeNull();
+    expect(screen.queryByTestId("ch-tab-tasks")).toBeNull();
   });
 
   it("/clients?tab=orders redirects to calculator orders tab when doors section is open", async () => {
