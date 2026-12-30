@@ -796,6 +796,28 @@
   flex: none;
 }
 
+/* Чекбоксы в диалоге внутри .door-wizard: сброс правил полей калькулятора */
+:global(.door-wizard) .cdPick input[type="checkbox"],
+:global(.door-wizard) .cdPick input[type="radio"] {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  min-width: 20px;
+  max-width: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  flex: none;
+  box-shadow: none;
+}
+
+:global(.door-wizard) .cdPick input[type="checkbox"]:focus,
+:global(.door-wizard) .cdPick input[type="radio"]:focus {
+  border-color: transparent;
+  box-shadow: none;
+}
+
 .chHint {
   display: flex;
   align-items: flex-start;

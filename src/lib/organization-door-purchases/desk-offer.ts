@@ -7,6 +7,7 @@ export function buildDoorPurchaseDeskSellerOfferPayload(
   item: OrganizationDoorPurchaseListItem,
 ): OfferPayload {
   const link = item.token ? doorPurchasePublicUrl(item.token) : undefined;
+  const quoteId = item.quoteId?.trim() ?? "";
   return {
     obj: { client: item.client.trim(), phone: "", address: "" },
     model: { name: item.title, maker: "" },
@@ -16,8 +17,8 @@ export function buildDoorPurchaseDeskSellerOfferPayload(
     doc: "seller_request",
     seller: item.seller.trim(),
     hideMe: false,
-    quoteId: item.quoteId?.trim() ?? "",
-    showCustomerInDoc: true,
+    quoteId,
+    showCustomerInDoc: Boolean(quoteId),
     showPartnerInDoc: true,
     purchaseLines: item.lines.map((line) => ({
       k: line.k,

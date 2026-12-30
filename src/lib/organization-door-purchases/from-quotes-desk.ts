@@ -45,7 +45,7 @@ export function purchaseLineCountFromQuoteState(state: Record<string, unknown>):
 
 export function purchasePositionsLabel(count: number): string {
   if (count <= 0) return "позиций закупки нет";
-  return pluralRu(count, "позиция", "позиции", "позиций");
+  return `${count} ${pluralRu(count, "позиция", "позиции", "позиций")}`;
 }
 
 export function purchasePickDefaultSelected(
