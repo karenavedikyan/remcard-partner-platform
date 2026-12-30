@@ -287,7 +287,7 @@ export function itemsForPriceKey(
   items: DoorAccessoryCatalogItem[],
   model?: DoorCatalogModel | null,
 ): DoorAccessoryCatalogItem[] {
-  if (pk === 'blade') return [];
+  if (pk === 'blade' || pk === 'entry') return [];
   const ofKind = items.filter((x) => x.kind === pk);
   if (!model || !POGONAGE_KINDS.has(pk as DoorAccessoryKind)) return ofKind;
   return sortPogonageForPicker(ofKind, model);
@@ -303,11 +303,15 @@ export function buildAccessoryDefaults(
   const prices: DoorPrices = {};
   const picks: DoorAccessoryPicks = {};
   if (model && !model.manual) {
-    prices.blade = model.price;
+    const section = model.section ?? 'inter';
+    const hasBillableBlade = rows.some((r) => r.pk === 'blade' && r.billable !== false);
+    const hasBillableEntry = rows.some((r) => r.pk === 'entry' && r.billable !== false);
+    if (section !== 'entry' && hasBillableBlade) prices.blade = model.price;
+    if (section === 'entry' && hasBillableEntry) prices.entry = model.price;
   }
   const seen = new Set<PriceKey>();
   rows.forEach((r) => {
-    if (r.pk === 'blade' || seen.has(r.pk)) return;
+    if (r.pk === 'blade' || r.pk === 'entry' || seen.has(r.pk)) return;
     seen.add(r.pk);
     const item = pickDefaultAccessory(r.pk as DoorAccessoryKind, model, accessories, bladeHeight);
     if (item) {
@@ -320,7 +324,7 @@ export function buildAccessoryDefaults(
 
 export function applyAccessoryRowNames(rows: CalcRow[], picks: DoorAccessoryPicks): CalcRow[] {
   return rows.map((r) => {
-    if (r.pk === 'blade') return r;
+    if (r.pk === 'blade' || r.pk === 'entry') return r;
     const name = picks[r.pk as Exclude<PriceKey, 'blade'>];
     return name ? { ...r, name } : r;
   });
@@ -328,7 +332,11 @@ export function applyAccessoryRowNames(rows: CalcRow[], picks: DoorAccessoryPick
 
 export function initBladePrice(model: DoorCatalogModel | null): DoorPrices {
   const prices: DoorPrices = {};
-  if (model && !model.manual) prices.blade = model.price;
+  if (model && !model.manual) {
+    const section = model.section ?? 'inter';
+    if (section === 'entry') prices.entry = model.price;
+    else prices.blade = model.price;
+  }
   return prices;
 }
 
@@ -341,10 +349,11 @@ export function accessoriesCatalogSignature(items: DoorAccessoryCatalogItem[]): 
     .join('\u001e');
 }
 
-export function calcRowPriceKeys(rows: CalcRow[]): Exclude<PriceKey, 'blade'>[] {
-  const keys = new Set<Exclude<PriceKey, 'blade'>>();
+export function calcRowPriceKeys(rows: CalcRow[]): Exclude<PriceKey, 'blade' | 'entry'>[] {
+  const keys = new Set<Exclude<PriceKey, 'blade' | 'entry'>>();
   rows.forEach((r) => {
-    if (r.pk !== 'blade') keys.add(r.pk as Exclude<PriceKey, 'blade'>);
+    if (r.pk === 'blade' || r.pk === 'entry') return;
+    keys.add(r.pk as Exclude<PriceKey, 'blade' | 'entry'>);
   });
   return [...keys].sort();
 }
@@ -382,9 +391,16 @@ export function mergeAccessoryDefaults(
   ) {
     prices.blade = built.prices.blade;
   }
+  if (
+    (prices.entry == null || prices.entry === '') &&
+    built.prices.entry != null &&
+    !Object.prototype.hasOwnProperty.call(prices, 'entry')
+  ) {
+    prices.entry = built.prices.entry;
+  }
   const seen = new Set<PriceKey>();
   rows.forEach((r) => {
-    if (r.pk === 'blade' || seen.has(r.pk)) return;
+    if (r.pk === 'blade' || r.pk === 'entry' || seen.has(r.pk)) return;
     seen.add(r.pk);
     const pk = r.pk as Exclude<PriceKey, 'blade'>;
     if (!canApplyAccessoryDefault(pk, prices, picks, touched)) return;

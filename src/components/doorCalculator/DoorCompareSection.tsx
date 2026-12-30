@@ -15,7 +15,13 @@ function plural(n: number, a: string, b: string, c: string) {
   return c;
 }
 
-export function DoorCompareSection({ w }: { w: DoorWizardState }) {
+export function DoorCompareSection({
+  w,
+  oneWindow = false,
+}: {
+  w: DoorWizardState;
+  oneWindow?: boolean;
+}) {
   const d = w.compareRows;
   if (d.length < 2) return null;
 
@@ -68,9 +74,13 @@ export function DoorCompareSection({ w }: { w: DoorWizardState }) {
   return (
     <>
       <div className="cmp__h">
-        <h2>Сравнение моделей</h2>
+        <h2>{oneWindow ? 'Сравнение вариантов' : 'Сравнение моделей'}</h2>
         <small>
-          {d.length} {plural(d.length, 'модель', 'модели', 'моделей')} · скидка общая
+          {d.length}{' '}
+          {oneWindow
+            ? plural(d.length, 'вариант', 'варианта', 'вариантов')
+            : plural(d.length, 'модель', 'модели', 'моделей')}{' '}
+          · скидка общая
         </small>
       </div>
       <div className="vrow">
@@ -98,7 +108,9 @@ export function DoorCompareSection({ w }: { w: DoorWizardState }) {
               >
                 <span className="vcard__pic">{pic(m)}</span>
                 <span className="vcard__t">
-                  {on ? <span className="vcard__on">Расчёт ниже</span> : null}
+                  {on ? (
+                    <span className="vcard__on">{oneWindow ? 'В расчёте' : 'Расчёт ниже'}</span>
+                  ) : null}
                   <b>{m.name}</b>
                   <small>
                     {'color' in m && m.color?.trim() ? m.color : m.maker}

@@ -74,9 +74,14 @@ export function DoorSpecRow({
   flash,
 }: RowProps) {
   const kindLabel = KIND_LABEL[row.pk] ?? row.name;
-  const p = priceOfRow(prices, row.pk);
+  const title = row.specTitle ?? kindLabel;
+  const qtyLabel = row.specSub ? `${row.specSub} · ${row.q} шт` : `${row.q} шт`;
+  const doorNoSize =
+    (row.pk === 'blade' || row.pk === 'entry') && row.billable === false;
+  const entryUnpicked = row.pk === 'entry' && row.k === 'entry|none';
+  const p = doorNoSize ? null : priceOfRow(prices, row.pk);
   const sum =
-    p == null ? (
+    doorNoSize || p == null ? (
       <span className="pill pill--warn">нет цены</span>
     ) : (
       formatRub(p * row.q)
@@ -85,29 +90,46 @@ export function DoorSpecRow({
   return (
     <div className={`srow${flash ? ' is-new' : ''}`} data-rk={row.k}>
       <div className="srow__n">
-        <b>{kindLabel}</b>
-        <small>{row.q} шт</small>
+        <b>{title}</b>
+        <small>{qtyLabel}</small>
       </div>
-      <span className="unit">
-        <input
-          data-pr={row.pk}
-          type="number"
-          inputMode="numeric"
-          value={prices[row.pk] ?? ''}
-          placeholder="цена"
-          aria-label={`Цена за штуку: ${kindLabel}`}
-          onChange={(e) => onPriceChange(e.target.value === '' ? '' : +e.target.value)}
-        />
-        <i>₽</i>
-      </span>
+      {doorNoSize ? (
+        <span className="unit" aria-hidden />
+      ) : (
+        <span className="unit">
+          <input
+            data-pr={row.pk}
+            type="number"
+            inputMode="numeric"
+            value={prices[row.pk] ?? ''}
+            placeholder="цена"
+            aria-label={`Цена за штуку: ${title}`}
+            onChange={(e) => onPriceChange(e.target.value === '' ? '' : +e.target.value)}
+          />
+          <i>₽</i>
+        </span>
+      )}
       <div className="srow__s">{sum}</div>
-      <AccessoryCatalogPickLine
-        rowKey={row.k}
-        pk={row.pk}
-        pickName={pickName}
-        catalogItems={items}
-        onOpenPicker={onOpenPicker}
-      />
+      {doorNoSize ? (
+        <div
+          className="srow__pick srow__pick--hint"
+          data-testid={row.pk === 'entry' ? 'entry-no-size-note' : 'blade-no-size-note'}
+        >
+          нет нужного размера
+        </div>
+      ) : entryUnpicked ? (
+        <div className="srow__pick is-none" data-testid="entry-unpicked-note">
+          <span>не выбрана</span>
+        </div>
+      ) : row.pk === 'blade' || row.pk === 'entry' ? null : (
+        <AccessoryCatalogPickLine
+          rowKey={row.k}
+          pk={row.pk}
+          pickName={pickName}
+          catalogItems={items}
+          onOpenPicker={onOpenPicker}
+        />
+      )}
     </div>
   );
 }

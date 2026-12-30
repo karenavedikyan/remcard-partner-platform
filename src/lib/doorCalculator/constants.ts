@@ -14,6 +14,7 @@ export const DEFAULT_DOBOR_SIZES = [100, 150, 200] as const;
 
 export const PRICE_LABELS: [PriceKey | 'blade', string][] = [
   ['blade', 'Полотно'],
+  ['entry', 'Входная дверь'],
   ['box', 'Коробка'],
   ['d100', 'Добор 100'],
   ['d150', 'Добор 150'],
@@ -30,6 +31,7 @@ export const PRICE_LABELS: [PriceKey | 'blade', string][] = [
 
 export const COMPARE_ROW_GROUPS: [string, RegExp][] = [
   ['Полотна', /^blade/],
+  ['Входная дверь', /^entry/],
   ['Коробка', /^box$/],
   ['Добор', /^d\d/],
   ['Стыковочная планка', /^planka$/],

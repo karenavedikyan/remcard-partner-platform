@@ -408,11 +408,11 @@ export function useDoorCalculatorQuotes(
         return;
       }
       writeDoorQuoteClientsFlash({
-        tab: "quotes",
+        tab: doorQuotesDeskInCalculator ? "calc" : "quotes",
         message: doorQuoteSavedFlashMessage(),
       });
       router.push(
-        doorQuotesDeskInCalculator ? "/doors-calculator?tab=quotes" : "/clients?tab=quotes",
+        doorQuotesDeskInCalculator ? "/doors-calculator" : "/clients?tab=quotes",
       );
     },
     [router, doorQuotesDeskInCalculator, opts],

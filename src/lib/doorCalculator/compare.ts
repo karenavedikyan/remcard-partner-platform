@@ -112,7 +112,7 @@ function groupCell(res: CalcResult, prices: DoorPrices, re: RegExp): CompareGrou
   let none = 0;
   const det: string[] = [];
   rs.forEach((r) => {
-    const pr = priceOfRow(prices, r.pk);
+    const pr = r.billable === false ? null : priceOfRow(prices, r.pk);
     q += r.q;
     if (pr == null) none++;
     else sum += pr * r.q;

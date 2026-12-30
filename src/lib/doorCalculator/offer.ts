@@ -49,7 +49,13 @@ export function buildOfferPayload(
   servicesInput: BuildOfferServicesInput | null = null,
   executor?: { company: string; phone: string },
 ): OfferPayload {
-  const res = calcDoors(openings, model, shareDobor, doorsAndInstallGoods || installOnly);
+  const res = calcDoors(
+    openings,
+    model,
+    shareDobor,
+    doorsAndInstallGoods || installOnly,
+    !installOnly,
+  );
   const displayRows = applyAccessoryRowNames(res.rows, accessoryPicks);
   const goodsT = totals(displayRows, prices, discount);
   const withInterKind = Boolean(servicesInput && rateItems.length);
@@ -57,7 +63,7 @@ export function buildOfferPayload(
   const goodsRows: OfferPayload['rows'] = installOnly
     ? []
     : displayRows.map((r) => {
-        const p = priceOfRow(prices, r.pk);
+        const p = r.billable === false ? null : priceOfRow(prices, r.pk);
         return [r.name, r.q, p] as [string, number, number | null];
       });
 

@@ -14,12 +14,20 @@ export function ClientsDoorQuoteFlash() {
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    const flash = readDoorQuoteClientsFlash();
+    if (!flash) {
+      setMessage(null);
+      return;
+    }
+    if (flash.tab === "calc") {
+      setMessage(null);
+      return;
+    }
     if (tab !== "quotes" && tab !== "orders") {
       setMessage(null);
       return;
     }
-    const flash = readDoorQuoteClientsFlash();
-    if (flash && flash.tab === tab) {
+    if (flash.tab === tab) {
       setMessage(flash.message);
       clearDoorQuoteClientsFlash();
     } else {

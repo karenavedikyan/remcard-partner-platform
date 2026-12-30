@@ -1,17 +1,17 @@
 'use client';
 
 import {
-  doorPickerSubtitle,
-  doorPickerTitle,
+  doorModelPickBoxCopy,
+  doorPickerSubtitleForWizard,
+  doorPickerTitleForWizard,
   modelColorOptions,
-  openingDisplayName,
 } from '@/lib/doorCalculator/door-opening-pick';
 import type { DoorCatalogModel, DoorOpening } from '@/lib/doorCalculator';
 import { DoorModelThumb } from './DoorMini';
 import { IcChevronLeft } from './DoorWizardIcons';
 
 export function DoorOpeningModelDetail({
-  opening,
+  openings,
   openingIndex,
   model,
   color,
@@ -20,16 +20,20 @@ export function DoorOpeningModelDetail({
   onSelect,
   formatRub,
 }: {
-  opening: DoorOpening;
+  openings: DoorOpening[];
   openingIndex: number;
   model: DoorCatalogModel;
   color: string;
   onColorChange: (color: string) => void;
   onBack: () => void;
-  onSelect: () => void;
+  onSelect: (pickColor: string) => void;
   formatRub: (n: number) => string;
 }) {
   const colors = modelColorOptions(model);
+  const { auto, warn, pickLabel, canPick } = doorModelPickBoxCopy(model, openings);
+  const multiColor = colors.length > 1;
+  const title = doorPickerTitleForWizard(openings[openingIndex]!, openingIndex, openings);
+  const sub = doorPickerSubtitleForWizard(openings[openingIndex]!, openings);
 
   return (
     <section className="scr pk pk--door" data-testid="door-view">
@@ -46,37 +50,54 @@ export function DoorOpeningModelDetail({
         <div className="dv__info">
           <h1>{model.name}</h1>
           <p className="lead">{model.maker}</p>
-          <p className="dv__for muted">{doorPickerTitle(opening, openingIndex)}</p>
-          <p className="muted">{doorPickerSubtitle(opening)}</p>
-          {colors.length > 1 ? (
-            <div className="fld">
-              <span className="fld__l">Цвет</span>
-              <div className="opts">
-                {colors.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    className={`opt${c === color ? ' is-on' : ''}`}
-                    onClick={() => onColorChange(c)}
-                  >
-                    {c}
-                  </button>
-                ))}
-              </div>
+          <section className="pc-pickbox" data-testid="pc-pick-box">
+            <div className="pc-pickbox-head">
+              <strong>{title}</strong>
+              {auto ? null : <small>{sub}</small>}
             </div>
-          ) : null}
-          <div className="dv__price">
-            <b data-testid="door-price">от {formatRub(model.price)}</b>
-            <small>Размер из замера проёма «{openingDisplayName(opening, openingIndex)}»</small>
-          </div>
-          <button
-            type="button"
-            className="btn btn--primary btn--lg"
-            data-testid="door-set"
-            onClick={onSelect}
-          >
-            Выбрать эту дверь
-          </button>
+            {auto ? (
+              <p className="pc-pickbox-auto" data-testid="pc-pick-auto">
+                {auto}
+              </p>
+            ) : null}
+            {warn ? (
+              <p className="notice accent" data-testid="pc-pick-warn">
+                {warn}
+              </p>
+            ) : null}
+            {canPick ? (
+              <>
+                {multiColor ? <span className="pc-flabel">Выберите цвет</span> : null}
+                <div className="pc-pickbox-opts">
+                  {(multiColor ? colors : [color || colors[0] || model.color || '']).map((c) => (
+                    <button
+                      key={c || 'default'}
+                      type="button"
+                      className={`btn ${!multiColor || c === color ? 'btn--primary' : 'btn--ghost'}`}
+                      data-testid={multiColor ? 'pc-pick-opt' : 'door-set'}
+                      onClick={() => {
+                        onColorChange(c);
+                        onSelect(c);
+                      }}
+                    >
+                      {multiColor
+                        ? [c, formatRub(model.price)].join(' · ')
+                        : [pickLabel, formatRub(model.price)].filter(Boolean).join(' · ')}
+                    </button>
+                  ))}
+                </div>
+                <small className="pc-pickbox-note">
+                  {multiColor
+                    ? 'Размер из замера. Погонаж и фурнитура посчитаются в расчёте.'
+                    : 'Погонаж и фурнитура посчитаются в расчёте.'}
+                </small>
+              </>
+            ) : (
+              <button type="button" className="btn btn--lg" data-testid="door-set" disabled>
+                {pickLabel}
+              </button>
+            )}
+          </section>
         </div>
       </div>
     </section>
