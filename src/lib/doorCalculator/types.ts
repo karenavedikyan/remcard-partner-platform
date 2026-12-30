@@ -1,3 +1,5 @@
+import type { DoorOfferPartnerFields } from "@/lib/door-calculator/partner-offer";
+
 export type DoorOpeningType = 'inter' | 'entry' | 'arch';
 
 export type DoorCalcMode = 'doors_and_install' | 'doors_only' | 'install_only';
@@ -214,6 +216,8 @@ export type OfferPayload = {
   purchaseLines?: OfferPurchaseLine[];
   /** Публичная ссылка на заявку для QR в документе «Заявка продавцу». */
   link?: string;
+  /** Профиль организации в клиентском КП (публичная ссылка). */
+  partner?: DoorOfferPartnerFields;
 };
 
 export type DoorModelSource = {

@@ -8,6 +8,7 @@ import {
   doorClientOfferSnapshotForApi,
   doorClientWhoToObj,
 } from "@/lib/doorCalculator/door-client-offer";
+import type { DoorOfferPartnerFields } from "@/lib/door-calculator/partner-offer";
 import type { OfferPayload } from "@/lib/doorCalculator/types";
 import { encodeOfferPayload } from "@/lib/doorCalculator/offer";
 import { postOrganizationDoorQuoteOfferLink } from "@/lib/organization-door-offers/api";
@@ -30,6 +31,7 @@ type Props = {
   initialWho: string;
   baseObj: { client: string; phone: string; address: string };
   buildOffer: (obj: { client: string; phone: string; address: string }) => OfferPayload;
+  partnerFields?: DoorOfferPartnerFields | null;
   persistQuote: (who: string) => Promise<string | null>;
   onClose: () => void;
   onCopyLinkSuccess?: () => void;
@@ -44,6 +46,7 @@ export function DoorClientOfferDialog({
   initialWho,
   baseObj,
   buildOffer,
+  partnerFields = null,
   persistQuote,
   onClose,
   onCopyLinkSuccess,
@@ -75,7 +78,10 @@ export function DoorClientOfferDialog({
 
   const objForWho = () => doorClientWhoToObj(who, baseObj);
 
-  const offerPayload = () => doorClientOfferSnapshotForApi(buildOffer(objForWho()));
+  const offerPayload = () => {
+    const snapshot = doorClientOfferSnapshotForApi(buildOffer(objForWho()));
+    return partnerFields ? { ...snapshot, partner: partnerFields } : snapshot;
+  };
 
   const ensurePublicLink = async (): Promise<string | null> => {
     setBusy(true);

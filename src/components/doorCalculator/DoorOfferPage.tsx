@@ -38,7 +38,7 @@ function rub(n: number) {
 }
 
 type DoorOfferPageProps = {
-  context?: 'site' | 'lk';
+  context?: 'site' | 'lk' | 'public';
   initialPartner?: DoorOfferPartnerFields | null;
   initialData?: OfferPayload | null;
 };
@@ -49,14 +49,23 @@ export function DoorOfferPage({
   initialData = null,
 }: DoorOfferPageProps = {}) {
   const calculatorHref = context === 'lk' ? '/doors-calculator' : '/calculators/doors';
+  const isPublicDoc = context === 'public';
   const [data, setData] = useState<OfferPayload | null>(initialData);
-  const [partner, setPartner] = useState<DoorOfferPartnerFields>(
-    initialPartner ?? (context === 'lk' ? emptyPartner() : SITE_PARTNER),
-  );
+  const [partner, setPartner] = useState<DoorOfferPartnerFields>(() => {
+    if (initialData?.partner) return initialData.partner;
+    if (initialPartner) return initialPartner;
+    if (context === 'lk') return emptyPartner();
+    if (isPublicDoc) return emptyPartner();
+    return SITE_PARTNER;
+  });
 
   useEffect(() => {
+    if (initialData?.partner) {
+      setPartner(initialData.partner);
+      return;
+    }
     if (initialPartner) setPartner(initialPartner);
-  }, [initialPartner]);
+  }, [initialData, initialPartner]);
 
   useEffect(() => {
     if (initialData) {
@@ -139,7 +148,7 @@ export function DoorOfferPage({
     return (
       <OfferShell context={context}>
         <p>Загрузка предложения… Откройте страницу из калькулятора дверей.</p>
-        <Link href={calculatorHref}>К калькулятору</Link>
+        {isPublicDoc ? null : <Link href={calculatorHref}>К калькулятору</Link>}
       </OfferShell>
     );
   }
@@ -317,22 +326,25 @@ export function DoorOfferPage({
     return (
       <OfferShell context={context}>
         <p>Загрузка предложения… Откройте страницу из калькулятора дверей.</p>
-        <Link href={calculatorHref}>К калькулятору</Link>
+        {isPublicDoc ? null : <Link href={calculatorHref}>К калькулятору</Link>}
       </OfferShell>
     );
   }
 
   return (
     <OfferShell context={context}>
-      <div className="screen">
-        <div className="screen__bar">
-          <Link href={calculatorHref} className="back">
-            ← К калькулятору
-          </Link>
+      <div className={`screen${isPublicDoc ? ' screen--public' : ''}`}>
+        <div className={`screen__bar${isPublicDoc ? ' screen__bar--end' : ''}`}>
+          {isPublicDoc ? null : (
+            <Link href={calculatorHref} className="back">
+              ← К калькулятору
+            </Link>
+          )}
           <button type="button" className="btn" id="print" onClick={() => window.print()}>
             Сохранить как PDF
           </button>
         </div>
+        {isPublicDoc ? null : (
         <aside className="edit">
           <h2>Профиль партнёра</h2>
           <p className="note">
@@ -368,6 +380,7 @@ export function DoorOfferPage({
             />
           </label>
         </aside>
+        )}
       </div>
       <main>
         <div className="page-scale">
@@ -565,12 +578,17 @@ function emptyPartner(): DoorOfferPartnerFields {
   };
 }
 
-function OfferShell({ children, context = 'lk' }: { children: ReactNode; context?: 'site' | 'lk' }) {
+function OfferShell({
+  children,
+  context = 'lk',
+}: {
+  children: ReactNode;
+  context?: 'site' | 'lk' | 'public';
+}) {
+  const ctxClass =
+    context === 'lk' ? 'door-offer ctx-lk' : context === 'public' ? 'door-offer ctx-public' : 'door-offer';
   return (
-    <div
-      className={context === 'lk' ? 'door-offer ctx-lk' : 'door-offer'}
-      data-testid="door-offer-page"
-    >
+    <div className={ctxClass} data-testid="door-offer-page">
       {children}
     </div>
   );

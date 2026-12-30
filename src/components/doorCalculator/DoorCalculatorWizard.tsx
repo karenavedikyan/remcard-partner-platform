@@ -102,6 +102,9 @@ import { parseDoorQuoteStatePurchaseLines } from '@/lib/organization-door-purcha
 import { DoorPurchaseResultCard } from './DoorPurchaseResultCard';
 import { DoorPurchaseSellerDialog } from './DoorPurchaseSellerDialog';
 import { DoorClientOfferDialog } from './DoorClientOfferDialog';
+import { doorOfferPartnerFromProfile, type DoorOfferPartnerFields } from '@/lib/door-calculator/partner-offer';
+import { remcardFetch } from '@/lib/api-client';
+import type { ProProfileResponse } from '@/lib/types';
 import { buildOfferPayload } from '@/lib/doorCalculator/offer';
 import { DoorResultViewToggle } from './DoorResultViewToggle';
 import { DoorCrewResultCard } from './DoorCrewResultCard';
@@ -460,6 +463,24 @@ export function DoorCalculatorWizard({
   );
   const useClientOfferButton =
     context === 'lk' && !w.installOnly && !doorQuotes.attachOrder;
+  const [clientOfferPartner, setClientOfferPartner] = useState<DoorOfferPartnerFields | null>(null);
+  useEffect(() => {
+    if (!useClientOfferButton) {
+      setClientOfferPartner(null);
+      return;
+    }
+    let cancelled = false;
+    void remcardFetch<ProProfileResponse>('/api/pro/profile')
+      .then((profile) => {
+        if (!cancelled) setClientOfferPartner(doorOfferPartnerFromProfile(profile));
+      })
+      .catch(() => {
+        if (!cancelled) setClientOfferPartner(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [useClientOfferButton]);
   const buildClientOfferPayload = useCallback(
     (obj: { client: string; phone: string; address: string }) =>
       buildOfferPayload(
@@ -1940,6 +1961,7 @@ export function DoorCalculatorWizard({
           initialWho={resolveDoorQuoteClient(w.obj)}
           baseObj={w.obj}
           buildOffer={buildClientOfferPayload}
+          partnerFields={clientOfferPartner}
           persistQuote={doorQuotes.persistClientQuote}
           onClose={() => setClientOfferOpen(false)}
           onCopyLinkSuccess={() => {

@@ -73,6 +73,11 @@ describe("door client offer link", () => {
     expect(clean.doc).toBeUndefined();
     expect(clean.crewTaskExecutor).toBeUndefined();
     expect(clean.rows.length).toBeGreaterThan(0);
+    const withPartner = sanitizeDoorClientOfferSnapshot({
+      ...sampleOffer(),
+      partner: { company: "ООО Тест", manager: "", phone: "", messenger: "", email: "", site: "", address: "", note: "", logo: "" },
+    });
+    expect(withPartner.partner?.company).toBe("ООО Тест");
   });
 
   it("копирует ссылку после сохранения расчёта; API получает снимок без закупки", async () => {

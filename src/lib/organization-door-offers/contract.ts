@@ -1,4 +1,3 @@
-import type { DoorOfferPartnerFields } from "@/lib/door-calculator/partner-offer";
 import type { OfferPayload } from "@/lib/doorCalculator/types";
 import { assertOrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/contract";
 import type {
@@ -16,12 +15,6 @@ function assertOfferPayload(raw: unknown, label: string): OfferPayload {
   return raw as OfferPayload;
 }
 
-function readOptionalPartner(raw: unknown): DoorOfferPartnerFields | null | undefined {
-  if (raw === null || raw === undefined) return raw;
-  if (!isRecord(raw)) throw new Error("doorOffers.public.partner");
-  return raw as DoorOfferPartnerFields;
-}
-
 export function assertOrganizationDoorQuoteOfferLinkResponse(
   raw: unknown,
 ): OrganizationDoorQuoteOfferLinkResponse {
@@ -34,6 +27,5 @@ export function assertOrganizationDoorQuoteOfferLinkResponse(
 export function assertPublicDoorOfferGetResponse(raw: unknown): PublicDoorOfferGetResponse {
   if (!isRecord(raw)) throw new Error("doorOffers.public");
   const offer = assertOfferPayload(raw.offer, "doorOffers.public");
-  const partner = readOptionalPartner(raw.partner);
-  return { offer, partner };
+  return { offer };
 }

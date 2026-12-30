@@ -1,4 +1,3 @@
-import type { DoorOfferPartnerFields } from "@/lib/door-calculator/partner-offer";
 import type { OfferPayload } from "@/lib/doorCalculator/types";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 
@@ -13,5 +12,4 @@ export type OrganizationDoorQuoteOfferLinkResponse = {
 
 export type PublicDoorOfferGetResponse = {
   offer: OfferPayload;
-  partner?: DoorOfferPartnerFields | null;
 };
