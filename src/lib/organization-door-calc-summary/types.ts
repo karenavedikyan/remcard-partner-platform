@@ -28,6 +28,7 @@ export type DoorCalcSummaryResponse = {
   };
   documents: {
     proposalsToClients: number;
+    proposalsFromCalcShare?: number | null;
     sellerRequests: { count: number; sum: number; waiting: number };
     crewTasks: { count: number; sum: number; unassigned: number; inWork: number };
   };

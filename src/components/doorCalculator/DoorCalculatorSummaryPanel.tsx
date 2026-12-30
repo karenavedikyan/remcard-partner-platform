@@ -5,7 +5,7 @@ import { RemcardApiError } from "@/lib/api-client";
 import { fetchOrganizationDoorCalcSummary } from "@/lib/organization-door-calc-summary/api";
 import {
   formatDoorCalcSummaryCount,
-  formatDoorCalcSummaryShare,
+  formatDoorCalcSummaryShareOptional,
   formatRub,
 } from "@/lib/organization-door-calc-summary/format";
 import type {
@@ -48,13 +48,25 @@ function StatCard({
   );
 }
 
-function FunnelArrow({ text }: { text: string }) {
+function FunnelArrow({ text }: { text?: string | null }) {
   return (
     <div className="cd-st-go" aria-hidden="true">
       <IcChevronRight className="i" aria-hidden />
-      <small>{text}</small>
+      {text ? <small>{text}</small> : null}
     </div>
   );
+}
+
+function summaryHintText(data: DoorCalcSummaryResponse): string {
+  const parts: string[] = [];
+  if (data.calculations.quoteToOrderShare != null) {
+    parts.push("Стрелка показывает долю: сколько просчётов стало заказом.");
+  }
+  if (data.orders.withoutCalc) {
+    parts.push("Заказы без просчёта в долю не входят.");
+  }
+  parts.push("Записи из корзины не считаются.");
+  return parts.join(" ");
 }
 
 export function DoorCalculatorSummaryPanel({ active, reloadToken }: Props) {
@@ -107,13 +119,16 @@ export function DoorCalculatorSummaryPanel({ active, reloadToken }: Props) {
   }
 
   const direct = data.orders.withoutCalc;
-  const quoteOrderArrow = formatDoorCalcSummaryShare(data.calculations.quoteToOrderShare);
+  const quoteOrderArrow = formatDoorCalcSummaryShareOptional(data.calculations.quoteToOrderShare);
+  const proposalsFromCalc = formatDoorCalcSummaryShareOptional(
+    data.documents.proposalsFromCalcShare,
+  );
+  const kpLines = proposalsFromCalc ? [`из просчётов: ${proposalsFromCalc}`] : [];
   const ordersLines = [
     formatRub(data.orders.sum),
     `в работе: ${data.orders.inWork} · выполнено: ${data.orders.completed}`,
     direct ? `без просчёта: ${direct}` : "",
   ];
-  const hintTail = direct ? " Заказы без просчёта в долю не входят." : "";
 
   const employeeRows = data.employees.filter(
     (e) => e.calculations > 0 || e.orders > 0,
@@ -143,7 +158,7 @@ export function DoorCalculatorSummaryPanel({ active, reloadToken }: Props) {
           value={formatDoorCalcSummaryCount(data.appeals.total)}
           lines={[`новых: ${data.appeals.new}`]}
         />
-        <FunnelArrow text="—" />
+        <FunnelArrow />
         <StatCard
           testId="cd-st-quotes"
           label="Просчёты"
@@ -159,9 +174,7 @@ export function DoorCalculatorSummaryPanel({ active, reloadToken }: Props) {
 
       <p className="ch-hint">
         <IcInfo className="i" aria-hidden />
-        <span>
-          {`Стрелки показывают долю: сколько обращений дошло до просчёта и сколько просчётов стало заказом.${hintTail} Записи из корзины не считаются.`}
-        </span>
+        <span>{summaryHintText(data)}</span>
       </p>
 
       <section className="cd-docsrow" data-testid="cd-st-docs">
@@ -169,7 +182,7 @@ export function DoorCalculatorSummaryPanel({ active, reloadToken }: Props) {
           testId="cd-st-kp"
           label="КП клиентам"
           value={formatDoorCalcSummaryCount(data.documents.proposalsToClients)}
-          lines={["из просчётов: —"]}
+          lines={kpLines}
         />
         <StatCard
           testId="cd-st-buys"
@@ -212,7 +225,9 @@ export function DoorCalculatorSummaryPanel({ active, reloadToken }: Props) {
                     <td className="is-num">{formatDoorCalcSummaryCount(row.calculations)}</td>
                     <td className="is-num">{formatDoorCalcSummaryCount(row.orders)}</td>
                     <td className="is-num">{formatRub(row.ordersSum)}</td>
-                    <td className="is-num">{formatDoorCalcSummaryShare(row.ordersShare)}</td>
+                    <td className="is-num">
+                      {formatDoorCalcSummaryShareOptional(row.ordersShare) ?? ""}
+                    </td>
                   </tr>
                 ))}
               </tbody>

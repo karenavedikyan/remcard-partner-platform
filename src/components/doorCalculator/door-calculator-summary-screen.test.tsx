@@ -14,6 +14,10 @@ import type { AuthUser } from "@/lib/types";
 import type { ProContextSnapshot } from "@/lib/profile-cabinet-access";
 import { storeOrgEmployeeContext } from "@/lib/cabinet-presentation/test-fixtures";
 import type { DoorCalcSummaryResponse } from "@/lib/organization-door-calc-summary/types";
+import {
+  formatDoorCalcSummaryShare,
+  formatDoorCalcSummaryShareOptional,
+} from "@/lib/organization-door-calc-summary/format";
 
 const probeMock = vi.fn();
 const mineMock = vi.fn();
@@ -112,7 +116,7 @@ const summaryFixture: DoorCalcSummaryResponse = {
     sum: 240_000,
     clientThinking: 2,
     lost: 1,
-    quoteToOrderShare: 50,
+    quoteToOrderShare: 0.5,
   },
   orders: {
     count: 4,
@@ -123,6 +127,7 @@ const summaryFixture: DoorCalcSummaryResponse = {
   },
   documents: {
     proposalsToClients: 5,
+    proposalsFromCalcShare: 0.375,
     sellerRequests: { count: 2, sum: 30_000, waiting: 1 },
     crewTasks: { count: 1, sum: 15_000, unassigned: 0, inWork: 1 },
   },
@@ -133,7 +138,7 @@ const summaryFixture: DoorCalcSummaryResponse = {
       calculations: 3,
       orders: 2,
       ordersSum: 80_000,
-      ordersShare: 67,
+      ordersShare: 0.67,
     },
   ],
 };
@@ -146,7 +151,10 @@ beforeEach(() => {
 });
 
 describe("door calculator summary (СВ-2)", () => {
-  it("owner sees API figures on summary tab; employee does not see the tab", async () => {
+  it("formats server fraction shares and hides dash placeholders on screen", async () => {
+    expect(formatDoorCalcSummaryShare(0.5)).toBe("50 %");
+    expect(formatDoorCalcSummaryShare(0.67)).toBe("67 %");
+    expect(formatDoorCalcSummaryShareOptional(null)).toBeNull();
     const employeePro: ProContextSnapshot = {
       ...storeOrgEmployeeContext,
       organization: {
@@ -182,8 +190,12 @@ describe("door calculator summary (СВ-2)", () => {
     expect(screen.getByTestId("cd-st-appeals").querySelector("strong")?.textContent).toBe("12");
     expect(screen.getByTestId("cd-st-quotes").querySelector("strong")?.textContent).toBe("8");
     expect(screen.getByTestId("cd-st-orders").querySelector("strong")?.textContent).toBe("4");
-    expect(screen.getByText("50 %")).toBeInTheDocument();
+    const embed = screen.getByTestId("calc-stats-embed");
+    expect(embed).toHaveTextContent("50 %");
+    expect(embed).toHaveTextContent("67 %");
+    expect(embed).toHaveTextContent("из просчётов: 38 %");
+    expect(embed.textContent).not.toContain("—");
+    expect(embed.textContent).not.toMatch(/обращений дошло до просчёта/);
     expect(screen.getByText("Иван")).toBeInTheDocument();
-    expect(screen.getByText("67 %")).toBeInTheDocument();
   });
 });

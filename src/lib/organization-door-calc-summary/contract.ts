@@ -94,6 +94,14 @@ export function assertDoorCalcSummaryResponse(raw: unknown): DoorCalcSummaryResp
         "proposalsToClients",
         "doorCalcSummary.documents",
       ),
+      ...("proposalsFromCalcShare" in raw.documents
+        ? {
+            proposalsFromCalcShare: assertShare(
+              raw.documents.proposalsFromCalcShare,
+              "doorCalcSummary.documents.proposalsFromCalcShare",
+            ),
+          }
+        : {}),
       sellerRequests: {
         count: assertFiniteNumber(sellerRequests, "count", "doorCalcSummary.sellerRequests"),
         sum: assertFiniteNumber(sellerRequests, "sum", "doorCalcSummary.sellerRequests"),
