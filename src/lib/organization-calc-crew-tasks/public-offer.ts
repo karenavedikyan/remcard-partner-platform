@@ -28,6 +28,7 @@ export function buildCalcCrewTaskPublicOfferPayload(
     token: null,
     createdAt: "",
     updatedAt: "",
+    responsible: null,
   };
   return buildCalcCrewTaskDeskOfferPayload(stub, "");
 }

@@ -1,3 +1,17 @@
+import type {
+  OrganizationDoorQuotePerson,
+  OrganizationDoorQuotesResponsibleBody,
+  OrganizationDoorQuotesResponsibleOptionsResponse,
+  OrganizationDoorQuotesResponsibleResponse,
+} from "@/lib/organization-door-quotes/types";
+
+export type OrganizationCalcCrewTasksResponsibleOptionsResponse =
+  OrganizationDoorQuotesResponsibleOptionsResponse;
+
+export type OrganizationCalcCrewTasksResponsibleBody = OrganizationDoorQuotesResponsibleBody;
+
+export type OrganizationCalcCrewTasksResponsibleResponse = OrganizationDoorQuotesResponsibleResponse;
+
 export type OrganizationCalcCrewTaskStatus = "new" | "work" | "done";
 
 export type OrganizationCalcCrewTaskWorkLine = {
@@ -26,6 +40,7 @@ export type OrganizationCalcCrewTaskListItem = {
   token: string | null;
   createdAt: string;
   updatedAt: string;
+  responsible: OrganizationDoorQuotePerson | null;
 };
 
 export type PublicCalcCrewTaskGetResponse = {

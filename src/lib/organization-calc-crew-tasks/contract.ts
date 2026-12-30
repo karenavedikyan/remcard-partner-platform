@@ -1,3 +1,4 @@
+import { assertOrganizationCalcCrewTaskResponsible } from "@/lib/organization-calc-crew-tasks/desk-responsible-contract";
 import type {
   OrganizationCalcCrewTaskListItem,
   OrganizationCalcCrewTaskSaveResponse,
@@ -86,6 +87,7 @@ function assertItem(raw: unknown, label: string): OrganizationCalcCrewTaskListIt
     throw new Error(`${label}.quoteId`);
   }
   assertNumber(raw, "total", label);
+  const responsible = assertOrganizationCalcCrewTaskResponsible(raw.responsible);
   return {
     id: raw.id as string,
     quoteId: quoteId as string | null,
@@ -112,6 +114,7 @@ function assertItem(raw: unknown, label: string): OrganizationCalcCrewTaskListIt
     token: assertToken(raw.token),
     createdAt: raw.createdAt as string,
     updatedAt: raw.updatedAt as string,
+    responsible,
   };
 }
 

@@ -1,8 +1,12 @@
 import type { ProContextSnapshot } from "@/lib/profile-cabinet-access";
-import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
+import type { OrganizationDoorQuotePerson } from "@/lib/organization-door-quotes/types";
 
 /** Значение отбора «Сотрудник»: все, владелец или userId сотрудника. */
 export type DoorDeskStaffFilterValue = "*" | "me" | string;
+
+export type DoorDeskResponsibleListItem = {
+  responsible: OrganizationDoorQuotePerson | null;
+};
 
 export function doorDeskResponsibleOwnerFilterLabel(proContext: ProContextSnapshot | null | undefined): string {
   const role = proContext?.role;
@@ -10,12 +14,12 @@ export function doorDeskResponsibleOwnerFilterLabel(proContext: ProContextSnapsh
   return "Владелец";
 }
 
-export function doorDeskListItemStaffFilterKey(item: OrganizationDoorQuoteListItem): DoorDeskStaffFilterValue {
+export function doorDeskListItemStaffFilterKey(item: DoorDeskResponsibleListItem): DoorDeskStaffFilterValue {
   return item.responsible?.userId ?? "me";
 }
 
 export function doorDeskListMatchesStaffFilter(
-  item: OrganizationDoorQuoteListItem,
+  item: DoorDeskResponsibleListItem,
   filter: DoorDeskStaffFilterValue,
 ): boolean {
   if (filter === "*") return true;
@@ -23,7 +27,7 @@ export function doorDeskListMatchesStaffFilter(
 }
 
 export function doorDeskStaffFilterOptionsFromItems(
-  items: OrganizationDoorQuoteListItem[],
+  items: DoorDeskResponsibleListItem[],
   ownerLabel: string,
 ): Array<{ value: DoorDeskStaffFilterValue; label: string }> {
   const options: Array<{ value: DoorDeskStaffFilterValue; label: string }> = [
@@ -40,6 +44,6 @@ export function doorDeskStaffFilterOptionsFromItems(
   return options;
 }
 
-export function doorDeskRowResponsibleSubtitle(item: OrganizationDoorQuoteListItem): string {
+export function doorDeskRowResponsibleSubtitle(item: DoorDeskResponsibleListItem): string {
   return item.responsible?.name?.trim() ?? "";
 }

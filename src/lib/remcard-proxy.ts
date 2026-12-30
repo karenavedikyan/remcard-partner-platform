@@ -950,6 +950,18 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
       pattern: /^\/api\/pro\/organization\/door-purchases\/bulk$/,
     },
     {
+      methods: new Set(["GET"]),
+      pattern: /^\/api\/pro\/organization\/door-purchases\/responsible-options$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/organization\/door-purchases\/responsible$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/organization\/door-purchases\/[\w-]+\/responsible$/,
+    },
+    {
       methods: new Set(["POST"]),
       pattern: /^\/api\/pro\/organization\/door-purchases\/merge$/,
     },
@@ -980,6 +992,18 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
     {
       methods: new Set(["POST"]),
       pattern: /^\/api\/pro\/organization\/calc-crew-tasks\/bulk$/,
+    },
+    {
+      methods: new Set(["GET"]),
+      pattern: /^\/api\/pro\/organization\/calc-crew-tasks\/responsible-options$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/organization\/calc-crew-tasks\/responsible$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/organization\/calc-crew-tasks\/[\w-]+\/responsible$/,
     },
     {
       methods: new Set(["GET", "PATCH"]),
