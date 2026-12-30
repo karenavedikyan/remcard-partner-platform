@@ -20,9 +20,19 @@ type Props = {
   quotesById: ReadonlyMap<string, OrganizationDoorQuoteListItem>;
   onOpen: (id: string) => void;
   actions?: ReactNode;
+  subtitleExtra?: string | null;
+  openDisabled?: boolean;
 };
 
-export function DoorPurchaseDeskRow({ item, dateLabel, quotesById, onOpen, actions }: Props) {
+export function DoorPurchaseDeskRow({
+  item,
+  dateLabel,
+  quotesById,
+  onOpen,
+  actions,
+  subtitleExtra,
+  openDisabled,
+}: Props) {
   const tone = organizationDoorPurchaseStatusTone(item.status);
   const label = organizationDoorPurchaseStatusLabel(item.status);
   const pillClass =
@@ -32,6 +42,9 @@ export function DoorPurchaseDeskRow({ item, dateLabel, quotesById, onOpen, actio
         ? `${styles.statusPill} ${styles.statusPillGood}`
         : styles.statusPill;
   const sum = item.total == null ? "—" : formatRub(item.total);
+  const subtitle = [doorPurchaseDeskRowSubtitle(item, dateLabel, quotesById), subtitleExtra]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div
@@ -43,11 +56,14 @@ export function DoorPurchaseDeskRow({ item, dateLabel, quotesById, onOpen, actio
         type="button"
         className={styles.dealMain}
         data-testid={`ch-b-deal-open-${item.id}`}
-        onClick={() => onOpen(item.id)}
+        disabled={openDisabled}
+        onClick={() => {
+          if (!openDisabled) onOpen(item.id);
+        }}
       >
         <span className={styles.rowMain}>
           <strong>{doorPurchasesDeskSellerDisplayName(item.seller)}</strong>
-          <small>{doorPurchaseDeskRowSubtitle(item, dateLabel, quotesById)}</small>
+          <small>{subtitle}</small>
         </span>
         <span className={styles.rowSide}>
           <b>{sum}</b>

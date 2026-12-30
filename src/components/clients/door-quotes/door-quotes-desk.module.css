@@ -1135,3 +1135,181 @@
 .cdCatalogHits li:last-child button {
   border-bottom: 0;
 }
+
+.chipBucket {
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.chipBucket.chipOn {
+  border-style: solid;
+  color: var(--surface);
+}
+
+.bulk {
+  display: flex;
+  align-items: center;
+  gap: var(--s3, 12px);
+  flex-wrap: wrap;
+  min-height: 44px;
+  padding: 0 var(--s1, 4px);
+  min-width: 0;
+}
+
+.bulkOn {
+  display: grid;
+  gap: var(--s2, 8px);
+  padding: var(--s3, 12px) var(--s4, 16px);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.bulkHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3, 12px);
+  min-width: 0;
+}
+
+.bulkAll {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2, 8px);
+  min-height: 40px;
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bulkOn .bulkAll {
+  color: var(--ink);
+}
+
+.bulkClear {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 700;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.bulkActs {
+  display: flex;
+  align-items: center;
+  gap: var(--s2, 8px);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.bulkActs :global(.button) {
+  min-height: 40px;
+  padding: 0 var(--s3, 12px);
+  font-size: var(--text-sm, 0.875rem);
+  white-space: nowrap;
+}
+
+.bulkAll input,
+.dealCheck input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+  flex: none;
+  cursor: pointer;
+}
+
+.dealRow {
+  display: flex;
+  align-items: stretch;
+  gap: var(--s3, 12px);
+  border-bottom: 1px solid var(--line);
+}
+
+.dealRow:last-child {
+  border-bottom: 0;
+}
+
+.dealRowSel {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  margin-inline: calc(var(--s5, 20px) * -1);
+  padding-inline: var(--s5, 20px);
+}
+
+.dealCheck {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  min-height: 44px;
+  flex: none;
+  cursor: pointer;
+}
+
+.dealRow .deal {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 0;
+}
+
+.trashHint {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2, 8px);
+  margin: 0;
+  font-size: var(--text-sm, 0.875rem);
+  color: var(--muted);
+}
+
+.trashHint svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 2px;
+}
+
+.filtersWithBuckets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2, 8px);
+  align-items: center;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .dealRow {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--s2, 8px);
+  }
+
+  .dealRow .dealActs {
+    grid-column: 2;
+  }
+
+  .dealRow :global(.dealMain) {
+    flex-wrap: wrap;
+    row-gap: var(--s1, 4px);
+  }
+
+  .dealRowSel {
+    margin-inline: calc(var(--s4, 16px) * -1);
+    padding-inline: var(--s4, 16px);
+  }
+
+  .bulkActs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bulkActs :global(.button) {
+    justify-content: center;
+    min-width: 0;
+  }
+}

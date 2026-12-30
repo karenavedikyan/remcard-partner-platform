@@ -20,9 +20,18 @@ type Props = {
   dateLabel: string;
   onOpen: (id: string) => void;
   actions?: ReactNode;
+  subtitleExtra?: string | null;
+  openDisabled?: boolean;
 };
 
-export function DoorQuoteDealRow({ item, dateLabel, onOpen, actions }: Props) {
+export function DoorQuoteDealRow({
+  item,
+  dateLabel,
+  onOpen,
+  actions,
+  subtitleExtra,
+  openDisabled,
+}: Props) {
   const tone = doorQuoteDeskStatusTone(item.status);
   const label = doorQuoteDeskStatusLabel(item.status);
   const pillClass =
@@ -33,6 +42,7 @@ export function DoorQuoteDealRow({ item, dateLabel, onOpen, actions }: Props) {
         : styles.statusPill;
   const who = doorOrderRowWho(item);
   const noCalcTotal = doorOrderRowTotalLabel(item);
+  const subtitle = [doorOrderRowSubtitle(item, dateLabel), subtitleExtra].filter(Boolean).join(" · ");
 
   return (
     <div
@@ -44,11 +54,14 @@ export function DoorQuoteDealRow({ item, dateLabel, onOpen, actions }: Props) {
         type="button"
         className={styles.dealMain}
         data-testid={`ch-deal-open-${item.id}`}
-        onClick={() => onOpen(item.id)}
+        disabled={openDisabled}
+        onClick={() => {
+          if (!openDisabled) onOpen(item.id);
+        }}
       >
         <span className={styles.rowMain}>
           <strong>{who}</strong>
-          <small>{doorOrderRowSubtitle(item, dateLabel)}</small>
+          <small>{subtitle}</small>
         </span>
         <span className={styles.rowSide}>
           <b>{noCalcTotal || formatRub(item.total)}</b>

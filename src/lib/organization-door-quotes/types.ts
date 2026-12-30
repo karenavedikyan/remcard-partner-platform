@@ -20,11 +20,16 @@ export type OrganizationDoorQuoteListItem = {
   orderNo: number | null;
   createdAt: string;
   updatedAt: string;
+  archivedAt: string | null;
+  deletedAt: string | null;
+  purgeAt: string | null;
+  daysLeft: number | null;
 };
 
 export type OrganizationDoorQuotesListResponse = {
   items: OrganizationDoorQuoteListItem[];
   canManageOrders: boolean;
+  canDelete: boolean;
 };
 
 export type OrganizationDoorQuoteDetailResponse = {

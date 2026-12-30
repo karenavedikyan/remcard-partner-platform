@@ -6,6 +6,15 @@ import { doorCalculatorQuoteOpenHref } from "@/lib/door-calculator/quote-open-hr
 import { useCabinetPresentation } from "@/components/layout/CabinetPresentationContext";
 import { RemcardApiError } from "@/lib/api-client";
 import { doorCalculatorFeatureVisible } from "@/lib/door-calculator/access";
+import { postOrganizationDoorQuotesBulk } from "@/lib/organization-door-desk-lifecycle/api";
+import type { DoorDeskBucket } from "@/lib/organization-door-desk-lifecycle/types";
+import {
+  doorDeskBucketCount,
+  doorDeskBucketEmptyMessage,
+  doorDeskFilterByBucket,
+  doorDeskOpenAllowed,
+  doorDeskTrashRowHint,
+} from "@/lib/organization-door-desk-lifecycle/logic";
 import {
   fetchOrganizationDoorQuotes,
   fetchOrganizationDoorQuotesMine,
@@ -25,9 +34,15 @@ import { doorMineJournalDraftCount } from "@/lib/organization-door-quotes/mine-j
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 import { formatIsoDateRu } from "@/lib/repair-projects/format";
 import { Button } from "@/components/ui/Button";
+import { DoorDeskBucketChips } from "./DoorDeskBucketChips";
+import { DoorDeskBulkBar } from "./DoorDeskBulkBar";
+import { DoorDeskBulkConfirmDialog } from "./DoorDeskBulkConfirmDialog";
 import { DoorDeskListTools } from "./DoorDeskListTools";
+import { DoorDeskSelectableRow } from "./DoorDeskSelectableRow";
+import { DoorDeskTrashHint } from "./DoorDeskTrashHint";
 import { DoorQuotesDraftsRow, DoorQuotesNewCalcButton } from "./DoorQuotesDeskActions";
 import { DealActionButton, DoorQuoteDealRow } from "./DoorQuoteDealRow";
+import { useDoorDeskBulkSelection } from "./useDoorDeskBulkSelection";
 import styles from "./door-quotes-desk.module.css";
 import "@/components/repair-projects/repair-projects.global.css";
 
@@ -52,12 +67,14 @@ export function ClientsDoorQuotesWorkspace({
   const presentation = useCabinetPresentation();
   const doorCalculatorVisible = presentation ? doorCalculatorFeatureVisible(presentation) : false;
   const [filter, setFilter] = useState<DoorQuotesDeskFilter>("open");
+  const [bucket, setBucket] = useState<DoorDeskBucket>("active");
   const [searchQuery, setSearchQuery] = useState("");
   const [period, setPeriod] = useState<DoorDeskListPeriod>("all");
   const [listState, setListState] = useState<"loading" | "ready" | "error">("loading");
   const [items, setItems] = useState<OrganizationDoorQuoteListItem[]>([]);
   const [draftCount, setDraftCount] = useState(0);
   const [canManageOrders, setCanManageOrders] = useState(false);
+  const [canDelete, setCanDelete] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -66,6 +83,7 @@ export function ClientsDoorQuotesWorkspace({
       const data = await fetchOrganizationDoorQuotes();
       setItems(data.items);
       setCanManageOrders(data.canManageOrders);
+      setCanDelete(data.canDelete);
       onCanManageOrders?.(data.canManageOrders);
       let nextDraftCount = 0;
       if (doorCalculatorVisible) {
@@ -87,15 +105,35 @@ export function ClientsDoorQuotesWorkspace({
     void load();
   }, [load, reloadToken]);
 
-  const allQuoteItems = useMemo(
+  const deskAll = useMemo(
     () => items.filter((j) => ["quote", "client", "lost"].includes(j.status)),
     [items],
   );
 
+  const activeDeskAll = useMemo(
+    () => doorDeskFilterByBucket(deskAll, "active"),
+    [deskAll],
+  );
+
   const rows = useMemo(() => {
-    const byChip = doorQuotesDeskFilterItems(items, filter);
+    const inBucket = doorDeskFilterByBucket(deskAll, bucket);
+    const byChip =
+      bucket === "active" ? doorQuotesDeskFilterItems(inBucket, filter) : inBucket;
     return doorQuoteDeskListApplyToolsFilters(byChip, { query: searchQuery, period });
-  }, [items, filter, searchQuery, period]);
+  }, [deskAll, bucket, filter, searchQuery, period]);
+
+  const rowIds = useMemo(() => rows.map((r) => r.id), [rows]);
+
+  const bulk = useDoorDeskBulkSelection({
+    tab: "quotes",
+    bucket,
+    rowIds,
+    canManageArchive: canManageOrders,
+    canDelete,
+    onReload: load,
+    onSay,
+    runBulk: (action, ids) => postOrganizationDoorQuotesBulk({ action, ids }),
+  });
 
   const openCalc = useCallback(
     (id: string) => {
@@ -135,9 +173,22 @@ export function ClientsDoorQuotesWorkspace({
     [onOrderCreated, onSay],
   );
 
+  const setDeskFilter = useCallback((next: DoorQuotesDeskFilter) => {
+    setFilter(next);
+    setBucket("active");
+    bulk.clearSelection();
+  }, [bulk]);
+
+  const setDeskBucket = useCallback((next: DoorDeskBucket) => {
+    setBucket(next);
+    bulk.clearSelection();
+  }, [bulk]);
+
   const newCalcButton = doorCalculatorVisible ? <DoorQuotesNewCalcButton /> : null;
   const draftsRow =
-    doorCalculatorVisible && draftCount > 0 ? <DoorQuotesDraftsRow count={draftCount} /> : null;
+    doorCalculatorVisible && draftCount > 0 && bucket === "active" ? (
+      <DoorQuotesDraftsRow count={draftCount} />
+    ) : null;
 
   if (listState === "loading") {
     return <p className="muted">Загрузка…</p>;
@@ -156,7 +207,7 @@ export function ClientsDoorQuotesWorkspace({
     );
   }
 
-  if (!allQuoteItems.length) {
+  if (!deskAll.length) {
     return (
       <div className={styles.embed} data-testid="calc-quotes-embed">
         {draftsRow}
@@ -175,19 +226,32 @@ export function ClientsDoorQuotesWorkspace({
       className={`${styles.chip}${filter === id ? ` ${styles.chipOn}` : ""}`}
       data-testid={`ch-q-filter-${id}`}
       aria-pressed={filter === id}
-      onClick={() => setFilter(id)}
+      onClick={() => setDeskFilter(id)}
     >
-      {label} · {doorQuotesDeskFilterCount(items, id)}
+      {label} · {doorQuotesDeskFilterCount(activeDeskAll, id)}
     </button>
   );
+
+  const openAllowed = doorDeskOpenAllowed(bucket);
+  const showRowActions = bucket === "active";
 
   return (
     <div className={styles.embed} data-testid="calc-quotes-embed">
       <div className={styles.qhead}>
-        <div className={styles.filters}>
-          {chip("open", "Открытые")}
-          {chip("lost", "Отказ")}
-          {chip("all", "Все")}
+        <div className={`${styles.filters} ${styles.filtersWithBuckets}`} data-testid="cd-states">
+          {bucket === "active" ? (
+            <>
+              {chip("open", "Открытые")}
+              {chip("lost", "Отказ")}
+              {chip("all", "Все")}
+            </>
+          ) : null}
+          <DoorDeskBucketChips
+            bucket={bucket}
+            archiveCount={doorDeskBucketCount(deskAll, "arch")}
+            trashCount={doorDeskBucketCount(deskAll, "trash")}
+            onBucketChange={setDeskBucket}
+          />
         </div>
         {newCalcButton}
       </div>
@@ -195,54 +259,102 @@ export function ClientsDoorQuotesWorkspace({
         variant="quotes"
         query={searchQuery}
         period={period}
-        onQueryChange={setSearchQuery}
-        onPeriodChange={setPeriod}
+        onQueryChange={(value) => {
+          setSearchQuery(value);
+          bulk.clearSelection();
+        }}
+        onPeriodChange={(value) => {
+          setPeriod(value);
+          bulk.clearSelection();
+        }}
       />
       {draftsRow}
+      {bucket === "trash" ? <DoorDeskTrashHint /> : null}
+      <DoorDeskBulkBar
+        bucket={bucket}
+        selectedCount={bulk.selectedCount}
+        rowCount={rows.length}
+        allSelected={bulk.allSelected}
+        canManageArchive={bulk.canManageArchive}
+        canDelete={bulk.canDelete}
+        busy={bulk.busy}
+        onToggleAll={bulk.toggleAll}
+        onClear={bulk.clearSelection}
+        onArchive={() => void bulk.run("archive")}
+        onUnarchive={() => void bulk.run("unarchive")}
+        onTrash={() => bulk.setConfirm("trash")}
+        onRestore={() => void bulk.run("restore")}
+        onPurge={() => bulk.setConfirm("purge")}
+      />
       {rows.length ? (
         <section className={styles.listPanel} data-testid="ch-quotes">
-          {rows.map((j) => (
-            <DoorQuoteDealRow
-              key={j.id}
-              item={j}
-              dateLabel={formatIsoDateRu(j.createdAt.slice(0, 10)) ?? j.createdAt.slice(0, 10)}
-              onOpen={openCalc}
-              actions={
-                j.status === "lost" ? (
-                  <DealActionButton
-                    testId={`ch-q-back-${j.id}`}
-                    label="Вернуть"
-                    onClick={() => void runAction(j.id, "back")}
-                    busy={busyId === j.id}
-                  />
-                ) : (
-                  <>
-                    {canManageOrders ? (
-                      <DealActionButton
-                        testId={`ch-q-order-${j.id}`}
-                        label="В заказ"
-                        variant="primary"
-                        onClick={() => void runAction(j.id, "order")}
-                        busy={busyId === j.id}
-                      />
-                    ) : null}
-                    <DealActionButton
-                      testId={`ch-q-lost-${j.id}`}
-                      label="Отказ"
-                      onClick={() => void runAction(j.id, "lost")}
-                      busy={busyId === j.id}
-                    />
-                  </>
-                )
-              }
-            />
-          ))}
+          {rows.map((j) => {
+            const dateLabel = formatIsoDateRu(j.createdAt.slice(0, 10)) ?? j.createdAt.slice(0, 10);
+            const who = j.client || j.phone || "Клиент не указан";
+            return (
+              <DoorDeskSelectableRow
+                key={j.id}
+                id={j.id}
+                selected={bulk.selectedInView.includes(j.id)}
+                onToggle={bulk.toggleOne}
+                ariaLabel={`Выбрать: ${who}`}
+              >
+                <DoorQuoteDealRow
+                  item={j}
+                  dateLabel={dateLabel}
+                  onOpen={openCalc}
+                  openDisabled={!openAllowed}
+                  subtitleExtra={bucket === "trash" ? doorDeskTrashRowHint(j) : null}
+                  actions={
+                    showRowActions ? (
+                      j.status === "lost" ? (
+                        <DealActionButton
+                          testId={`ch-q-back-${j.id}`}
+                          label="Вернуть"
+                          onClick={() => void runAction(j.id, "back")}
+                          busy={busyId === j.id}
+                        />
+                      ) : (
+                        <>
+                          {canManageOrders ? (
+                            <DealActionButton
+                              testId={`ch-q-order-${j.id}`}
+                              label="В заказ"
+                              variant="primary"
+                              onClick={() => void runAction(j.id, "order")}
+                              busy={busyId === j.id}
+                            />
+                          ) : null}
+                          <DealActionButton
+                            testId={`ch-q-lost-${j.id}`}
+                            label="Отказ"
+                            onClick={() => void runAction(j.id, "lost")}
+                            busy={busyId === j.id}
+                          />
+                        </>
+                      )
+                    ) : null
+                  }
+                />
+              </DoorDeskSelectableRow>
+            );
+          })}
         </section>
       ) : (
-        <section className={styles.emptyPanel}>
-          <p>Здесь пусто.</p>
+        <section className={styles.emptyPanel} data-testid="cd-empty">
+          <p>{doorDeskBucketEmptyMessage(bucket)}</p>
         </section>
       )}
+      <DoorDeskBulkConfirmDialog
+        open={bulk.confirm != null}
+        kind={bulk.confirm ?? "trash"}
+        tab="quotes"
+        count={bulk.selectedCount}
+        busy={bulk.busy}
+        linkedHint
+        onClose={() => bulk.setConfirm(null)}
+        onConfirm={() => void bulk.run(bulk.confirm === "purge" ? "purge" : "trash")}
+      />
     </div>
   );
 }

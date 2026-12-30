@@ -9,6 +9,15 @@ import {
 import { clearDoorWizardSession } from "@/lib/doorCalculator/wizardSession";
 import { clearDoorQuoteSessionKeys } from "@/lib/organization-door-quotes/quote-id-session";
 import { RemcardApiError } from "@/lib/api-client";
+import { postOrganizationDoorQuotesBulk } from "@/lib/organization-door-desk-lifecycle/api";
+import type { DoorDeskBucket } from "@/lib/organization-door-desk-lifecycle/types";
+import {
+  doorDeskBucketCount,
+  doorDeskBucketEmptyMessage,
+  doorDeskFilterByBucket,
+  doorDeskOpenAllowed,
+  doorDeskTrashRowHint,
+} from "@/lib/organization-door-desk-lifecycle/logic";
 import {
   fetchOrganizationDoorQuotes,
   patchOrganizationDoorQuoteOrder,
@@ -35,8 +44,14 @@ import { Button } from "@/components/ui/Button";
 import { DoorNoCalcOrderCardDialog } from "./DoorNoCalcOrderCardDialog";
 import { DoorOrderFormDialog } from "./DoorOrderFormDialog";
 import { DoorQuotesNewOrderButton } from "./DoorQuotesDeskActions";
+import { DoorDeskBucketChips } from "./DoorDeskBucketChips";
+import { DoorDeskBulkBar } from "./DoorDeskBulkBar";
+import { DoorDeskBulkConfirmDialog } from "./DoorDeskBulkConfirmDialog";
 import { DoorDeskListTools } from "./DoorDeskListTools";
+import { DoorDeskSelectableRow } from "./DoorDeskSelectableRow";
+import { DoorDeskTrashHint } from "./DoorDeskTrashHint";
 import { DealActionButton, DoorQuoteDealRow } from "./DoorQuoteDealRow";
+import { useDoorDeskBulkSelection } from "./useDoorDeskBulkSelection";
 import styles from "./door-quotes-desk.module.css";
 import "@/components/repair-projects/repair-projects.global.css";
 
@@ -55,9 +70,11 @@ type Props = {
 export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
   const router = useRouter();
   const pathname = usePathname();
+  const [bucket, setBucket] = useState<DoorDeskBucket>("active");
   const [listState, setListState] = useState<"loading" | "ready" | "error">("loading");
   const [items, setItems] = useState<OrganizationDoorQuoteListItem[]>([]);
   const [canManageOrders, setCanManageOrders] = useState(false);
+  const [canDelete, setCanDelete] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [formMode, setFormMode] = useState<"create" | "edit">("create");
@@ -76,6 +93,7 @@ export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
       const data = await fetchOrganizationDoorQuotes();
       setItems(data.items);
       setCanManageOrders(data.canManageOrders);
+      setCanDelete(data.canDelete);
       setListState("ready");
     } catch {
       setListState("error");
@@ -86,11 +104,22 @@ export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
     void load();
   }, [load, reloadToken]);
 
-  const allOrderItems = useMemo(() => doorQuoteDeskOrderItems(items), [items]);
-  const rows = useMemo(
-    () => doorQuoteDeskListApplyToolsFilters(allOrderItems, { query: searchQuery, period }),
-    [allOrderItems, searchQuery, period],
-  );
+  const deskAll = useMemo(() => doorQuoteDeskOrderItems(items), [items]);
+  const rows = useMemo(() => {
+    const inBucket = doorDeskFilterByBucket(deskAll, bucket);
+    return doorQuoteDeskListApplyToolsFilters(inBucket, { query: searchQuery, period });
+  }, [deskAll, bucket, searchQuery, period]);
+  const rowIds = useMemo(() => rows.map((r) => r.id), [rows]);
+  const bulk = useDoorDeskBulkSelection({
+    tab: "orders",
+    bucket,
+    rowIds,
+    canManageArchive: canManageOrders,
+    canDelete,
+    onReload: load,
+    onSay,
+    runBulk: (action, ids) => postOrganizationDoorQuotesBulk({ action, ids }),
+  });
   const clientSuggestions = useMemo(() => doorOrderClientNameSuggestions(items), [items]);
 
   const openRow = useCallback(
@@ -197,7 +226,7 @@ export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
   );
 
   const newOrderButton =
-    canManageOrders && listState === "ready" ? (
+    canManageOrders && listState === "ready" && bucket === "active" ? (
       <DoorQuotesNewOrderButton onClick={openCreate} />
     ) : null;
 
@@ -263,7 +292,7 @@ export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
     );
   }
 
-  if (!allOrderItems.length) {
+  if (!deskAll.length) {
     return (
       <>
         <div className={styles.embed} data-testid="calc-orders-embed">
@@ -278,55 +307,117 @@ export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
     );
   }
 
+  const openAllowed = doorDeskOpenAllowed(bucket);
+  const showRowActions = bucket === "active";
+
   return (
     <>
       <div className={styles.embed} data-testid="calc-orders-embed">
-        {newOrderButton ? <div className={styles.ohead}>{newOrderButton}</div> : null}
+        <div className={styles.ohead}>
+          {newOrderButton}
+          <div className={`${styles.filters} ${styles.filtersWithBuckets}`} data-testid="cd-states">
+            <DoorDeskBucketChips
+              bucket={bucket}
+              archiveCount={doorDeskBucketCount(deskAll, "arch")}
+              trashCount={doorDeskBucketCount(deskAll, "trash")}
+              onBucketChange={(next) => {
+                setBucket(next);
+                bulk.clearSelection();
+              }}
+            />
+          </div>
+        </div>
         <DoorDeskListTools
           variant="orders"
           query={searchQuery}
           period={period}
-          onQueryChange={setSearchQuery}
-          onPeriodChange={setPeriod}
+          onQueryChange={(value) => {
+            setSearchQuery(value);
+            bulk.clearSelection();
+          }}
+          onPeriodChange={(value) => {
+            setPeriod(value);
+            bulk.clearSelection();
+          }}
+        />
+        {bucket === "trash" ? <DoorDeskTrashHint /> : null}
+        <DoorDeskBulkBar
+          bucket={bucket}
+          selectedCount={bulk.selectedCount}
+          rowCount={rows.length}
+          allSelected={bulk.allSelected}
+          canManageArchive={bulk.canManageArchive}
+          canDelete={bulk.canDelete}
+          busy={bulk.busy}
+          onToggleAll={bulk.toggleAll}
+          onClear={bulk.clearSelection}
+          onArchive={() => void bulk.run("archive")}
+          onUnarchive={() => void bulk.run("unarchive")}
+          onTrash={() => bulk.setConfirm("trash")}
+          onRestore={() => void bulk.run("restore")}
+          onPurge={() => bulk.setConfirm("purge")}
         />
         <section className={styles.listPanel} data-testid="ch-orders">
           {rows.length === 0 ? (
-            <p className="muted" style={{ padding: "16px 0" }}>
-              Здесь пусто.
+            <p className="muted" style={{ padding: "16px 0" }} data-testid="cd-empty">
+              {doorDeskBucketEmptyMessage(bucket)}
             </p>
           ) : null}
-          {rows.map((j) => (
-            <DoorQuoteDealRow
-              key={j.id}
-              item={j}
-              dateLabel={formatIsoDateRu(j.createdAt.slice(0, 10)) ?? j.createdAt.slice(0, 10)}
-              onOpen={(id) => {
-                const item = rows.find((x) => x.id === id);
-                if (item) openRow(item);
-              }}
-              actions={
-                canManageOrders ? (
-                  j.status === "order" ? (
-                    <DealActionButton
-                      testId={`ch-o-done-${j.id}`}
-                      label="Выполнен"
-                      onClick={() => void runAction(j.id, "done")}
-                      busy={busyId === j.id}
-                    />
-                  ) : (
-                    <DealActionButton
-                      testId={`ch-o-back-${j.id}`}
-                      label="Вернуть в работу"
-                      onClick={() => void runAction(j.id, "reopen")}
-                      busy={busyId === j.id}
-                    />
-                  )
-                ) : null
-              }
-            />
-          ))}
+          {rows.map((j) => {
+            const dateLabel = formatIsoDateRu(j.createdAt.slice(0, 10)) ?? j.createdAt.slice(0, 10);
+            const who = j.client || j.phone || "Клиент не указан";
+            return (
+              <DoorDeskSelectableRow
+                key={j.id}
+                id={j.id}
+                selected={bulk.selectedInView.includes(j.id)}
+                onToggle={bulk.toggleOne}
+                ariaLabel={`Выбрать: ${who}`}
+              >
+                <DoorQuoteDealRow
+                  item={j}
+                  dateLabel={dateLabel}
+                  onOpen={(id) => {
+                    const item = rows.find((x) => x.id === id);
+                    if (item) openRow(item);
+                  }}
+                  openDisabled={!openAllowed}
+                  subtitleExtra={bucket === "trash" ? doorDeskTrashRowHint(j) : null}
+                  actions={
+                    showRowActions && canManageOrders ? (
+                      j.status === "order" ? (
+                        <DealActionButton
+                          testId={`ch-o-done-${j.id}`}
+                          label="Выполнен"
+                          onClick={() => void runAction(j.id, "done")}
+                          busy={busyId === j.id}
+                        />
+                      ) : (
+                        <DealActionButton
+                          testId={`ch-o-back-${j.id}`}
+                          label="Вернуть в работу"
+                          onClick={() => void runAction(j.id, "reopen")}
+                          busy={busyId === j.id}
+                        />
+                      )
+                    ) : null
+                  }
+                />
+              </DoorDeskSelectableRow>
+            );
+          })}
         </section>
       </div>
+      <DoorDeskBulkConfirmDialog
+        open={bulk.confirm != null}
+        kind={bulk.confirm ?? "trash"}
+        tab="orders"
+        count={bulk.selectedCount}
+        busy={bulk.busy}
+        linkedHint
+        onClose={() => bulk.setConfirm(null)}
+        onConfirm={() => void bulk.run(bulk.confirm === "purge" ? "purge" : "trash")}
+      />
       {formDialog}
       {cardDialog}
     </>

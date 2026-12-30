@@ -55,10 +55,15 @@ export type OrganizationDoorPurchaseListItem = {
   token: string | null;
   answer: OrganizationDoorPurchaseAnswer | null;
   invoice: OrganizationDoorPurchaseInvoice | null;
+  archivedAt: string | null;
+  deletedAt: string | null;
+  purgeAt: string | null;
+  daysLeft: number | null;
 };
 
 export type OrganizationDoorPurchasesListResponse = {
   items: OrganizationDoorPurchaseListItem[];
+  canDelete: boolean;
 };
 
 export type OrganizationDoorPurchaseSaveBody = {
