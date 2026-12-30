@@ -2,16 +2,6 @@
  * @vitest-environment jsdom
  * Э-3: готовый расчёт в одно окно (кабинет, is-fit) · Playwright 1280×720 и 1386×900.
  */
-vi.mock("@/lib/door-calculator/one-window-fit", async (importOriginal) => {
-  const mod = await importOriginal<typeof import("@/lib/door-calculator/one-window-fit")>();
-  return {
-    ...mod,
-    measureDoorCalcOneWindowFitHeight: () => 520,
-    correctDoorCalcOneWindowFitHeight: (_host: HTMLElement, proposed: number) =>
-      proposed > 0 ? proposed : 520,
-  };
-});
-
 import "./door-calculator-vitest-mocks";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -38,7 +28,7 @@ import {
   withDoorCalcHostCollapsedForMeasure,
 } from "@/lib/door-calculator/one-window-fit";
 import { doorQuoteSavedFlashMessage } from "@/lib/organization-door-quotes/copy";
-import { fetchDoorQuoteMock, probeDoorQuotesMock } from "./door-calculator-vitest-mocks";
+import { probeDoorQuotesMock } from "./door-calculator-vitest-mocks";
 import { DoorCalculatorWizard } from "./DoorCalculatorWizard";
 
 const VIEWPORTS = [
@@ -182,6 +172,13 @@ function renderLkInCabinetShell(ui: ReactElement) {
   );
 }
 
+async function expectWtopChromeInViewport(page: Page) {
+  await expectVisibleInViewport(page, ".wtop");
+  await expectVisibleInViewport(page, '[data-testid="wz-back"]');
+  await expectVisibleInViewport(page, ".wprog");
+  await expectVisibleInViewport(page, '[aria-label="Закрыть калькулятор"]');
+}
+
 async function expectVisibleInViewport(page: Page, selector: string) {
   const ok = await page.evaluate((sel) => {
     const el = document.querySelector(sel);
@@ -234,22 +231,6 @@ async function mountStep4Html(
 ): Promise<string> {
   const twoVariants = opts.twoVariants ?? false;
   const buyView = opts.buyView ?? false;
-  if (opts.savedFlash) {
-    fetchDoorQuoteMock.mockResolvedValueOnce({
-      item: {
-        id: "q-save",
-        client: "Клиент",
-        title: "Двери и проёмы",
-        meta: "1 проём",
-        total: 50_000,
-        status: "quote",
-        orderNo: null,
-        createdAt: "2026-12-26T10:00:00.000Z",
-        updatedAt: "2026-12-26T10:00:00.000Z",
-        state: step4Session({ twoVariants }),
-      },
-    });
-  }
   clearDoorWizardSession();
   writeDoorWizardSession(step4Session({ twoVariants }));
   cleanup();
@@ -264,7 +245,6 @@ async function mountStep4Html(
         doorRates={[...MOCK_RATES]}
         doorRatesLoad={{ status: "ready", canEdit: true }}
         initialResultView={buyView ? "buy" : null}
-        initialQuoteId={opts.savedFlash ? "q-save" : null}
         lkContentOnly
         calcPanelVisible
       />
@@ -283,7 +263,16 @@ async function mountStep4Html(
   );
   if (buyView) {
     await waitFor(() => expect(screen.getByTestId("door-purchase-card")).toBeTruthy());
+  } else if (twoVariants) {
+    await waitFor(() => expect(container.querySelector('[data-testid="res-tabs"]')).toBeTruthy(), {
+      timeout: 10_000,
+    });
   }
+  await waitFor(() => {
+    const host = container.querySelector('[data-testid="door-calc-one-window"]') as HTMLElement | null;
+    expect(host?.classList.contains("is-fit")).toBe(true);
+    expect(host?.style.height).not.toBe("");
+  });
   ensureDoorCalcOneWindowFitMarked();
   const host = container.querySelector('[data-testid="door-calc-one-window"]');
   if (!host) throw new Error("door-calc-one-window missing");
@@ -326,6 +315,7 @@ describe("door calculator E-3 result one window", () => {
       await page.setContent(cabinetPageHtml(inner));
       expect(await page.locator(".door-calc-one-window.is-fit").count()).toBe(1);
       await assertNoPageScroll(page);
+      await expectWtopChromeInViewport(page);
 
       const tabCount = await page.locator('[data-testid="res-tabs"] button').count();
       if (tabCount > 0) {
@@ -358,12 +348,13 @@ describe("door calculator E-3 result one window", () => {
     });
 
     it(`step 4 сохранение: флеш и is-fit @ ${vp.label}×${vp.height}`, async () => {
-      const inner = await mountStep4Html({ twoVariants: true, savedFlash: true }, vp);
+      const inner = await mountStep4Html({ savedFlash: true }, vp);
       const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
       await page.setContent(cabinetPageHtml(inner));
       expect(await page.locator(".door-calc-one-window.is-fit").count()).toBe(1);
       expect(await page.getByTestId("clients-door-quote-flash").count()).toBe(1);
       await assertNoPageScroll(page);
+      await expectWtopChromeInViewport(page);
       await expectVisibleInViewport(page, '[data-testid="door-quote-save"]');
       await page.close();
     });
@@ -374,6 +365,7 @@ describe("door calculator E-3 result one window", () => {
       await page.setContent(cabinetPageHtml(inner));
       expect(await page.locator(".door-calc-one-window.is-fit").count()).toBe(1);
       await assertNoPageScroll(page);
+      await expectWtopChromeInViewport(page);
       await expectVisibleInViewport(page, '[data-testid="door-result-view-toggle"]');
       await expectVisibleInViewport(page, '[data-testid="door-purchase-seller-open"]');
       await expectVisibleInViewport(page, ".bar__buy-sum");

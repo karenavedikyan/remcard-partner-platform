@@ -808,7 +808,9 @@
 .door-wizard .door-calc-one-window.is-fit .wz--4 .res--buy{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 .door-wizard .door-calc-one-window.is-fit .wz--4 .res--buy .res__main{min-height:0;overflow:auto;scrollbar-width:thin}
 .door-wizard .door-calc-one-window.is-fit .wz--4 .res--buy .res__main>[data-testid="door-purchase-card"]{margin:0}
-.door-wizard.ctx-lk.embedded-in-cabinet .door-calc-one-window.is-fit[data-step="4"] .wtop{display:none}
+.door-wizard .door-calc-one-window.is-fit[data-step="4"] .ch-head{margin-bottom:6px}
+.door-wizard .door-calc-one-window.is-fit[data-step="4"] .wtop{flex:none;margin-bottom:8px}
+.door-wizard .door-calc-one-window.is-fit[data-step="4"] .door-calc-desk-flash{margin-bottom:6px}
 .door-wizard .door-calc-one-window.is-fit[data-step="4"] .bar__in{max-width:min(100%,940px);flex-wrap:wrap}
 .door-wizard .door-calc-one-window.is-fit[data-step="4"] .bar__in--buy{max-width:min(100%,980px)}
 .door-wizard .door-calc-one-window.is-fit[data-step="4"] .bar__h{margin-top:4px}
