@@ -48,6 +48,7 @@ function makeSeedStore() {
       orderNo: null,
       createdAt: "2026-12-26T10:00:00.000Z",
       updatedAt: "2026-12-26T10:00:00.000Z",
+      docs: { kp: false, buy: false, task: false },
     },
     {
       id: "jo1",
@@ -61,6 +62,7 @@ function makeSeedStore() {
       orderNo: 46,
       createdAt: "2026-12-14T10:00:00.000Z",
       updatedAt: "2026-12-14T10:00:00.000Z",
+      docs: { kp: false, buy: false, task: false },
     },
   ];
   let nextOrderNo = 47;

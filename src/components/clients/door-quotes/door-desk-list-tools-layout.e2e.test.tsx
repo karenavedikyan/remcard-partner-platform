@@ -31,6 +31,7 @@ const e2eItems: OrganizationDoorQuoteListItem[] = [
     orderNo: null,
     createdAt: "2026-12-26T10:00:00.000Z",
     updatedAt: "2026-12-26T10:00:00.000Z",
+    docs: { kp: false, buy: false, task: false },
   },
 ];
 

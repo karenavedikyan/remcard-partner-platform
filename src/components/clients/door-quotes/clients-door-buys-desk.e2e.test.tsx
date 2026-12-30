@@ -428,6 +428,7 @@ describe("clients door buys desk", () => {
           orderNo: 12,
           createdAt: "",
           updatedAt: "",
+          docs: { kp: false, buy: false, task: false },
         },
       ],
       canManageOrders: true,
@@ -445,6 +446,7 @@ describe("clients door buys desk", () => {
         orderNo: 12,
         createdAt: "",
         updatedAt: "",
+        docs: { kp: false, buy: false, task: false },
         state: {
           purchaseLines: Array.from({ length: 7 }, (_, i) => ({
             k: `box-${i}`,

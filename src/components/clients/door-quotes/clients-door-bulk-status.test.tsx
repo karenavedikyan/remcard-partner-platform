@@ -58,6 +58,7 @@ function makeItems(): OrganizationDoorQuoteListItem[] {
     deletedAt: null,
     purgeAt: null,
     daysLeft: null,
+    docs: { kp: false, buy: false, task: false },
   });
   return [mk("jq-a", "Клиент А"), mk("jq-b", "Клиент Б")];
 }
