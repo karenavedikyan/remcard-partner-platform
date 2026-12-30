@@ -109,17 +109,34 @@ function assertToken(v: unknown): string | null {
   return v;
 }
 
+function assertQuoteId(v: unknown, label: string): string | null {
+  if (v === null) return null;
+  if (typeof v !== "string") throw new Error(`${label}.quoteId`);
+  return v;
+}
+
+function assertQuoteIds(v: unknown, label: string): string[] {
+  if (v === undefined) return [];
+  if (!Array.isArray(v)) throw new Error(`${label}.quoteIds`);
+  return v.map((id, i) => {
+    if (typeof id !== "string") throw new Error(`${label}.quoteIds[${i}]`);
+    return id;
+  });
+}
+
 function assertItem(raw: unknown, label: string): OrganizationDoorPurchaseListItem {
   if (!isRecord(raw)) throw new Error(label);
   assertString(raw, "id", label);
-  assertString(raw, "quoteId", label);
+  const quoteId = assertQuoteId(raw.quoteId, label);
+  const quoteIds = assertQuoteIds(raw.quoteIds, label);
   assertString(raw, "client", label);
   assertString(raw, "seller", label);
   assertString(raw, "title", label);
   assertString(raw, "date", label);
   return {
     id: raw.id as string,
-    quoteId: raw.quoteId as string,
+    quoteId,
+    quoteIds,
     orderNo: assertOrderNo(raw.orderNo),
     client: raw.client as string,
     seller: raw.seller as string,

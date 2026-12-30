@@ -42,7 +42,8 @@ export type OrganizationDoorPurchaseInvoice = {
 
 export type OrganizationDoorPurchaseListItem = {
   id: string;
-  quoteId: string;
+  quoteId: string | null;
+  quoteIds: string[];
   orderNo: number | null;
   client: string;
   seller: string;

@@ -19,10 +19,14 @@ import {
   doorPurchaseDeskShowCopyLink,
   doorPurchaseDeskStatusHint,
 } from "@/lib/organization-door-purchases/desk-actions";
+import { fetchOrganizationDoorQuotes } from "@/lib/organization-door-quotes/api";
+import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 import {
   DOOR_PURCHASE_SELLER_FILTER_ALL,
   doorPurchaseDeskCardHeadMeta,
   doorPurchaseDeskCardHeadTitle,
+  doorPurchaseDeskLinePartsLabel,
+  doorPurchaseDeskShowLineParts,
   doorPurchaseLineUnitSum,
   doorPurchaseUnavailableCount,
   doorPurchasesDeskFilterItems,
@@ -44,7 +48,13 @@ import type {
   OrganizationDoorPurchaseListItem,
   OrganizationDoorPurchaseStatusAction,
 } from "@/lib/organization-door-purchases/types";
+import { doorPurchaseDeskSellerOfferHref } from "@/lib/organization-door-purchases/desk-offer";
 import { doorPurchasePublicUrl } from "@/lib/organization-door-purchases/public-url";
+import {
+  assignDocumentTabUrl,
+  DEFERRED_DOCUMENT_TAB_BLOCKED_MESSAGE,
+  openBlankDocumentTab,
+} from "@/lib/open-deferred-document-tab";
 import { formatIsoDateRu, formatRub } from "@/lib/repair-projects/format";
 import { Button } from "@/components/ui/Button";
 import { CopyButton } from "@/components/ui/CopyButton";
@@ -97,6 +107,9 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
   const [sellerFilter, setSellerFilter] = useState(DOOR_PURCHASE_SELLER_FILTER_ALL);
   const [listState, setListState] = useState<"loading" | "ready" | "error">("loading");
   const [items, setItems] = useState<OrganizationDoorPurchaseListItem[]>([]);
+  const [quotesById, setQuotesById] = useState<Map<string, OrganizationDoorQuoteListItem>>(
+    () => new Map(),
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [newRequestOpen, setNewRequestOpen] = useState(false);
@@ -106,8 +119,14 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
   const load = useCallback(async () => {
     setListState("loading");
     try {
-      const data = await fetchOrganizationDoorPurchases();
+      const [data, quotesRes] = await Promise.all([
+        fetchOrganizationDoorPurchases(),
+        fetchOrganizationDoorQuotes().catch(() => null),
+      ]);
       setItems(data.items);
+      if (quotesRes) {
+        setQuotesById(new Map(quotesRes.items.map((q) => [q.id, q])));
+      }
       setListState("ready");
     } catch (caught) {
       if (caught instanceof RemcardApiError && caught.status === 403) {
@@ -178,12 +197,25 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
 
   const openCalcBuy = useCallback(
     (item: OrganizationDoorPurchaseListItem) => {
+      if (!item.quoteId) return;
       const byK = buildDoorPurchaseBuySeedByK(item.lines, item.answer);
       writeDoorPurchaseBuySeed(item.quoteId, byK);
       const from = pathname === "/doors-calculator" ? ("buys" as const) : undefined;
       router.push(doorCalculatorQuoteOpenHref(item.quoteId, { from, view: "buy" }));
     },
     [router, pathname],
+  );
+
+  const openPurchaseDoc = useCallback(
+    (item: OrganizationDoorPurchaseListItem) => {
+      const tab = openBlankDocumentTab();
+      if (!tab) {
+        onSay?.(DEFERRED_DOCUMENT_TAB_BLOCKED_MESSAGE);
+        return;
+      }
+      assignDocumentTabUrl(tab, doorPurchaseDeskSellerOfferHref(item));
+    },
+    [onSay],
   );
 
   const renderRowActions = (id: string, status: OrganizationDoorPurchaseListItem["status"]) =>
@@ -233,7 +265,7 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
               {organizationDoorPurchaseStatusLabel(item.status)}
             </span>
             <small data-testid="ch-b-detail-meta">
-              {doorPurchaseDeskCardHeadMeta(item, dateLabel)}
+              {doorPurchaseDeskCardHeadMeta(item, dateLabel, quotesById)}
             </small>
           </div>
         </section>
@@ -272,7 +304,14 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
                   className={styles.buyPosLine}
                   data-testid={`ch-b-line-${line.k}`}
                 >
-                  <div className={styles.buyPosName}>{line.name}</div>
+                  <div className={styles.buyPosName}>
+                    {line.name}
+                    {doorPurchaseDeskShowLineParts(item) && line.parts?.length ? (
+                      <small className={styles.cdParts}>
+                        {doorPurchaseDeskLinePartsLabel(line, quotesById)}
+                      </small>
+                    ) : null}
+                  </div>
                   <div className={styles.buyPosMetrics}>
                     <span className={styles.buyPosMetric}>
                       <span className={styles.buyPosMetricLabel}>Кол-во</span>
@@ -361,14 +400,25 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
               data-testid="ch-b-copy-link"
             />
           ) : null}
-          <Button
-            type="button"
-            variant="secondary"
-            data-testid="ch-b-open-calc"
-            onClick={() => openCalcBuy(item)}
-          >
-            Открыть расчёт
-          </Button>
+          {item.quoteId ? (
+            <Button
+              type="button"
+              variant="secondary"
+              data-testid="ch-b-open-calc"
+              onClick={() => openCalcBuy(item)}
+            >
+              Открыть расчёт
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="secondary"
+              data-testid="ch-b-open-doc"
+              onClick={() => openPurchaseDoc(item)}
+            >
+              Открыть заявку
+            </Button>
+          )}
         </div>
       </div>
     );
@@ -481,6 +531,7 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
               key={j.id}
               item={j}
               dateLabel={formatIsoDateRu(j.date) ?? j.date}
+              quotesById={quotesById}
               onOpen={setSelectedId}
               actions={renderRowActions(j.id, j.status)}
             />

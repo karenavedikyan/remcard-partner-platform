@@ -28,6 +28,7 @@ const ITEMS: OrganizationDoorPurchaseListItem[] = [
   {
     id: "dp-draft",
     quoteId: "dq-draft",
+    quoteIds: ["dq-draft"],
     orderNo: 7,
     client: "Клиент Тест",
     seller: "",
@@ -43,6 +44,7 @@ const ITEMS: OrganizationDoorPurchaseListItem[] = [
   {
     id: "dp-invoiced",
     quoteId: "dq-z5",
+    quoteIds: ["dq-z5"],
     orderNo: null,
     client: "Клиент Тест",
     seller: "Оптовик Юг",
@@ -65,6 +67,7 @@ const ITEMS: OrganizationDoorPurchaseListItem[] = [
   {
     id: "dp-shipped",
     quoteId: "dq-z5b",
+    quoteIds: ["dq-z5b"],
     orderNo: 12,
     client: "Иван",
     seller: "Оптовик Юг",
@@ -84,6 +87,7 @@ const ITEMS: OrganizationDoorPurchaseListItem[] = [
   {
     id: "dp-long",
     quoteId: "dq-long",
+    quoteIds: ["dq-long"],
     orderNo: 40,
     client: "Иван",
     seller: "Оптовик Юг",

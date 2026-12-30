@@ -28,6 +28,7 @@ import {
   postOrganizationDoorPurchaseFromQuotes,
   postOrganizationDoorPurchaseFromQuotesPlan,
 } from "@/lib/organization-door-purchases/api";
+import { doorPurchaseBlankLinesWithOrderParts } from "@/lib/organization-door-purchases/blank-order-lines";
 import {
   doorPurchasePickOrders,
   doorPurchasePickQuotes,
@@ -101,6 +102,9 @@ export function DoorPurchaseNewRequestDialog({ open, onClose, onCreated, onSay }
   const [quotesById, setQuotesById] = useState<Map<string, OrganizationDoorQuoteListItem>>(new Map());
 
   const [seller, setSeller] = useState("");
+  const [blankOrderQuoteId, setBlankOrderQuoteId] = useState("");
+  const [blankOrders, setBlankOrders] = useState<OrganizationDoorQuoteListItem[]>([]);
+  const [blankOrdersLoading, setBlankOrdersLoading] = useState(false);
   const [blankLines, setBlankLines] = useState<BlankLine[]>(() => [newBlankLine()]);
   const [sellerChips, setSellerChips] = useState<string[]>([]);
   const [catalogQ, setCatalogQ] = useState("");
@@ -133,6 +137,9 @@ export function DoorPurchaseNewRequestDialog({ open, onClose, onCreated, onSay }
     setMergeGroups([]);
     setQuotesById(new Map());
     setSeller("");
+    setBlankOrderQuoteId("");
+    setBlankOrders([]);
+    setBlankOrdersLoading(false);
     setBlankLines([newBlankLine()]);
     setCatalogQ("");
     setCatalogHits([]);
@@ -279,7 +286,10 @@ export function DoorPurchaseNewRequestDialog({ open, onClose, onCreated, onSay }
   };
 
   const runBlankSave = async () => {
-    const lines = blankLinesForApi();
+    const lines = doorPurchaseBlankLinesWithOrderParts(
+      blankLinesForApi(),
+      blankOrderQuoteId.trim() || null,
+    );
     if (!lines.length) {
       setError("Добавьте хотя бы одну позицию");
       return;
@@ -302,6 +312,26 @@ export function DoorPurchaseNewRequestDialog({ open, onClose, onCreated, onSay }
       setBusy(false);
     }
   };
+
+  useEffect(() => {
+    if (!open || step !== "blank") return;
+    let cancelled = false;
+    setBlankOrdersLoading(true);
+    void fetchOrganizationDoorQuotes()
+      .then((res) => {
+        if (cancelled) return;
+        setBlankOrders(doorPurchasePickOrders(res.items));
+      })
+      .catch(() => {
+        if (!cancelled) setBlankOrders([]);
+      })
+      .finally(() => {
+        if (!cancelled) setBlankOrdersLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, step]);
 
   useEffect(() => {
     if (step !== "blank" || !catalogQ.trim()) {
@@ -375,7 +405,9 @@ export function DoorPurchaseNewRequestDialog({ open, onClose, onCreated, onSay }
   };
 
   const orderRows = pickRows.filter((r) => r.item.status === "order");
-  const quoteOnlyRows = pickRows.filter((r) => DOOR_QUOTE_OPEN.has(r.item.status));
+  const quoteOnlyRows = pickRows.filter((r) =>
+    doorPurchasePickQuotes([r.item]).some((q) => q.id === r.item.id),
+  );
 
   return (
     <dialog
@@ -594,6 +626,27 @@ export function DoorPurchaseNewRequestDialog({ open, onClose, onCreated, onSay }
                 </div>
               </div>
             ) : null}
+            <label className={styles.orF}>
+              <span>К заказу</span>
+              <select
+                value={blankOrderQuoteId}
+                disabled={busy || blankOrdersLoading}
+                data-testid="cd-blank-order"
+                onChange={(e) => setBlankOrderQuoteId(e.target.value)}
+              >
+                <option value="">Без заказа</option>
+                {blankOrders.map((order) => {
+                  const client = order.client.trim() || "Клиент не указан";
+                  const label =
+                    order.orderNo != null ? `№ ${order.orderNo} · ${client}` : client;
+                  return (
+                    <option key={order.id} value={order.id}>
+                      {label}
+                    </option>
+                  );
+                })}
+              </select>
+            </label>
             <div className={styles.cdLines}>
               <div className={`${styles.cdLine} ${styles.cdLineHead}`}>
                 <span>Название</span>
@@ -710,5 +763,3 @@ export function DoorPurchaseNewRequestDialog({ open, onClose, onCreated, onSay }
     </dialog>
   );
 }
-
-const DOOR_QUOTE_OPEN = new Set<OrganizationDoorQuoteListItem["status"]>(["quote", "client", "lost"]);

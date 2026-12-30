@@ -6,7 +6,6 @@ import { parseDoorQuoteStatePurchaseLines } from "@/lib/organization-door-purcha
 export const DOOR_QUOTE_PURCHASE_PICK_STATUSES = new Set<OrganizationDoorQuoteListItem["status"]>([
   "quote",
   "client",
-  "lost",
 ]);
 
 export function doorPurchasePickOrders(
@@ -24,11 +23,20 @@ export function doorPurchasePickQuotes(
   return items.filter((j) => DOOR_QUOTE_PURCHASE_PICK_STATUSES.has(j.status));
 }
 
+function purchaseLinkedToQuoteId(
+  purchase: OrganizationDoorPurchaseListItem,
+  quoteId: string,
+): boolean {
+  if (purchase.quoteId === quoteId) return true;
+  if (purchase.quoteIds.includes(quoteId)) return true;
+  return purchase.lines.some((line) => line.parts?.some((part) => part.quoteId === quoteId));
+}
+
 export function purchasesLinkedToQuote(
   purchases: OrganizationDoorPurchaseListItem[],
   quoteId: string,
 ): OrganizationDoorPurchaseListItem[] {
-  return purchases.filter((p) => p.quoteId === quoteId);
+  return purchases.filter((p) => purchaseLinkedToQuoteId(p, quoteId));
 }
 
 export function purchaseLineCountFromQuoteState(state: Record<string, unknown>): number {

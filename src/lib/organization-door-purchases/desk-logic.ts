@@ -1,4 +1,6 @@
+import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 import type {
+  OrganizationDoorPurchaseLine,
   OrganizationDoorPurchaseListItem,
   OrganizationDoorPurchaseStatus,
 } from "@/lib/organization-door-purchases/types";
@@ -95,6 +97,64 @@ export function doorPurchaseDeskWhoLabel(item: OrganizationDoorPurchaseListItem)
   return client || "Клиент не указан";
 }
 
+export function doorPurchaseDeskQuoteIds(item: OrganizationDoorPurchaseListItem): string[] {
+  if (item.quoteIds.length) return item.quoteIds;
+  if (item.quoteId) return [item.quoteId];
+  return [];
+}
+
+/** Подпись «для какого заказа» (buyWho в прототипе). */
+export function doorPurchaseDeskBuyWhoLabel(
+  item: OrganizationDoorPurchaseListItem,
+  quotesById: ReadonlyMap<string, OrganizationDoorQuoteListItem>,
+): string {
+  const ids = doorPurchaseDeskQuoteIds(item);
+  if (ids.length > 1) {
+    const quotes = ids
+      .map((id) => quotesById.get(id))
+      .filter((q): q is OrganizationDoorQuoteListItem => Boolean(q));
+    if (quotes.length && quotes.every((q) => q.orderNo != null)) {
+      return `заказы ${quotes.map((q) => `№ ${q.orderNo}`).join(", ")}`;
+    }
+    return `расчётов: ${ids.length}`;
+  }
+  if (ids.length === 1) {
+    const q = quotesById.get(ids[0]!);
+    if (q?.orderNo != null) {
+      const client = q.client.trim();
+      return client ? `заказ № ${q.orderNo} · ${client}` : `заказ № ${q.orderNo}`;
+    }
+    if (q) {
+      return q.client.trim() || "";
+    }
+  }
+  if (item.orderNo != null) {
+    const client = item.client.trim();
+    return client ? `заказ № ${item.orderNo} · ${client}` : `заказ № ${item.orderNo}`;
+  }
+  return item.client.trim() || "";
+}
+
+export function doorPurchaseDeskShowLineParts(item: OrganizationDoorPurchaseListItem): boolean {
+  return doorPurchaseDeskQuoteIds(item).length > 1;
+}
+
+export function doorPurchaseDeskLinePartsLabel(
+  line: OrganizationDoorPurchaseLine,
+  quotesById: ReadonlyMap<string, OrganizationDoorQuoteListItem>,
+): string {
+  const parts = line.parts ?? [];
+  return parts
+    .map((p) => {
+      const q = quotesById.get(p.quoteId);
+      const orderLabel =
+        q?.orderNo != null ? `№ ${q.orderNo}` : q?.client?.trim() || "заказ";
+      const qtyLabel = Number.isInteger(p.qty) ? String(p.qty) : String(p.qty).replace(".", ",");
+      return `${orderLabel}: ${qtyLabel}`;
+    })
+    .join(" · ");
+}
+
 export function doorPurchaseLinesCountLabel(count: number): string {
   return `${count} ${pluralRu(count, "позиция", "позиции", "позиций")}`;
 }
@@ -107,19 +167,23 @@ export function doorPurchaseDeskCardHeadTitle(item: OrganizationDoorPurchaseList
 export function doorPurchaseDeskCardHeadMeta(
   item: OrganizationDoorPurchaseListItem,
   dateLabel: string,
+  quotesById: ReadonlyMap<string, OrganizationDoorQuoteListItem>,
 ): string {
-  return [item.title, doorPurchaseDeskWhoLabel(item), dateLabel].join(" · ");
+  const who = doorPurchaseDeskBuyWhoLabel(item, quotesById);
+  return [item.title, who, dateLabel].filter(Boolean).join(" · ");
 }
 
 export function doorPurchaseDeskRowSubtitle(
   item: OrganizationDoorPurchaseListItem,
   dateLabel: string,
+  quotesById: ReadonlyMap<string, OrganizationDoorQuoteListItem>,
 ): string {
+  const who = doorPurchaseDeskBuyWhoLabel(item, quotesById);
   const parts: string[] = [
     item.title,
     doorPurchaseLinesCountLabel(item.lines.length),
-    doorPurchaseDeskWhoLabel(item),
-  ];
+    who,
+  ].filter(Boolean);
   const missing = doorPurchaseUnavailableCount(item);
   if (missing > 0) parts.push(`нет в наличии: ${missing}`);
   parts.push(dateLabel);
