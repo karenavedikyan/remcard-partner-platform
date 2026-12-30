@@ -86,6 +86,7 @@
   }
 }
 .door-offer .screen__bar{display:flex;flex-direction:column;gap:10px;padding:16px;border-bottom:1px solid var(--offer-line)}
+.door-offer .screen__bar--end{align-items:flex-end}
 .door-offer .back{color:var(--offer-brand);font-weight:700;text-decoration:none}
 .door-offer .btn{
   font:inherit;font-weight:800;border-radius:10px;padding:10px 16px;border:1px solid var(--offer-brand);

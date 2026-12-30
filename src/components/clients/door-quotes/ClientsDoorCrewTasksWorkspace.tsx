@@ -47,6 +47,8 @@ import {
 } from "@/lib/open-deferred-document-tab";
 import { formatIsoDateRu, formatRub } from "@/lib/repair-projects/format";
 import { Button } from "@/components/ui/Button";
+import { CopyButton } from "@/components/ui/CopyButton";
+import { calcCrewTaskPublicUrl } from "@/lib/organization-calc-crew-tasks/public-url";
 import { useReportClientsSubview } from "@/components/clients/new-partner-empty/clientsPageChrome";
 import { DoorDeskListTools } from "./DoorDeskListTools";
 import { DealActionButton } from "./DoorQuoteDealRow";
@@ -308,6 +310,14 @@ export function ClientsDoorCrewTasksWorkspace({
             >
               Открыть расчёт
             </Button>
+          ) : null}
+          {item.token ? (
+            <CopyButton
+              value={calcCrewTaskPublicUrl(item.token)}
+              label="Скопировать ссылку"
+              variant="secondary"
+              data-testid="cd-task-link"
+            />
           ) : null}
           <Button
             type="button"

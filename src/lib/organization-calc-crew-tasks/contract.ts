@@ -5,6 +5,7 @@ import type {
   OrganizationCalcCrewTaskStatus,
   OrganizationCalcCrewTaskStatusResponse,
   OrganizationCalcCrewTaskWorkLine,
+  PublicCalcCrewTaskGetResponse,
 } from "@/lib/organization-calc-crew-tasks/types";
 
 const STATUSES = new Set<OrganizationCalcCrewTaskStatus>(["new", "work", "done"]);
@@ -44,6 +45,12 @@ function assertOrderNo(v: unknown): number | null {
   if (typeof v !== "number" || !Number.isFinite(v)) {
     throw new Error("calcCrewTasks.orderNo");
   }
+  return v;
+}
+
+function assertToken(v: unknown): string | null {
+  if (v === null) return null;
+  if (typeof v !== "string") throw new Error("calcCrewTasks.token");
   return v;
 }
 
@@ -102,8 +109,31 @@ function assertItem(raw: unknown, label: string): OrganizationCalcCrewTaskListIt
           : (() => {
               throw new Error(`${label}.daysLeft`);
             })(),
+    token: assertToken(raw.token),
     createdAt: raw.createdAt as string,
     updatedAt: raw.updatedAt as string,
+  };
+}
+
+export function assertPublicCalcCrewTaskGetResponse(
+  raw: unknown,
+): PublicCalcCrewTaskGetResponse {
+  if (!isRecord(raw)) throw new Error("calcCrewTasks.public");
+  assertString(raw, "title", "calcCrewTasks.public");
+  assertString(raw, "executor", "calcCrewTasks.public");
+  assertString(raw, "context", "calcCrewTasks.public");
+  assertNumber(raw, "total", "calcCrewTasks.public");
+  const from = raw.from;
+  if (from !== null && typeof from !== "string") {
+    throw new Error("calcCrewTasks.public.from");
+  }
+  return {
+    title: raw.title as string,
+    executor: raw.executor as string,
+    context: raw.context as string,
+    works: assertWorks(raw.works),
+    total: raw.total as number,
+    from: from as string | null,
   };
 }
 

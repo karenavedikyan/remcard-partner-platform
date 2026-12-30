@@ -58,6 +58,7 @@ vi.mock("@/lib/organization-calc-crew-tasks/api", async (importOriginal) => {
         deletedAt: null,
         purgeAt: null,
         daysLeft: null,
+        token: null,
         createdAt: "2026-03-20T10:00:00.000Z",
         updatedAt: "2026-03-20T10:00:00.000Z",
       };
