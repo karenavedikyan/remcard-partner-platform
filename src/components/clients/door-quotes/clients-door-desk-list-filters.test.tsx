@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ClientsDoorQuotesWorkspace } from "@/components/clients/door-quotes/ClientsDoorQuotesWorkspace";
 import { CabinetPresentationProvider } from "@/components/layout/CabinetPresentationContext";
 import { cabinetPresentationFixture } from "@/lib/cabinet-presentation/test-fixtures";
+import { doorQuoteListItemFixture } from "@/lib/organization-door-quotes/test-fixtures";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 
 vi.mock("next/navigation", () => ({
@@ -29,45 +30,33 @@ const monthAgo = new Date(todayStart);
 monthAgo.setDate(monthAgo.getDate() - 20);
 
 const seedItems: OrganizationDoorQuoteListItem[] = [
-  {
+  doorQuoteListItemFixture({
     id: "q-today",
     client: "Сегодняшний клиент",
-    phone: "",
-    title: "Двери и проёмы",
-    meta: "2 проёма",
-    total: 10000,
-    noCalc: false,
     status: "quote",
-    orderNo: null,
+    total: 10000,
+    meta: "2 проёма",
     createdAt: isoAtLocalNoon(todayStart),
     updatedAt: isoAtLocalNoon(todayStart),
-  },
-  {
+  }),
+  doorQuoteListItemFixture({
     id: "q-old",
     client: "Старый клиент",
-    phone: "",
-    title: "Двери и проёмы",
-    meta: "1 проём",
-    total: 5000,
-    noCalc: false,
     status: "client",
-    orderNo: null,
+    total: 5000,
+    meta: "1 проём",
     createdAt: isoAtLocalNoon(monthAgo),
     updatedAt: isoAtLocalNoon(monthAgo),
-  },
-  {
+  }),
+  doorQuoteListItemFixture({
     id: "q-lost",
     client: "Отказ сегодня",
-    phone: "",
-    title: "Двери и проёмы",
-    meta: "1 проём",
-    total: 3000,
-    noCalc: false,
     status: "lost",
-    orderNo: null,
+    total: 3000,
+    meta: "1 проём",
     createdAt: isoAtLocalNoon(todayStart),
     updatedAt: isoAtLocalNoon(todayStart),
-  },
+  }),
 ];
 
 vi.mock("@/lib/organization-door-quotes/api", () => ({

@@ -3,12 +3,15 @@
  * In-memory reference for the door-quotes API contract (tests only; not production).
  */
 import { describe, expect, it } from "vitest";
+import { doorQuoteListItemFixture } from "@/lib/organization-door-quotes/test-fixtures";
 import type {
   OrganizationDoorQuoteListItem,
   OrganizationDoorQuoteSaveBody,
   OrganizationDoorQuoteStatus,
   OrganizationDoorQuoteStatusAction,
 } from "@/lib/organization-door-quotes/types";
+
+const DEFAULT_AUTHOR = { userId: "test-user", name: "Тест" };
 
 type TestOrgStore = {
   items: OrganizationDoorQuoteListItem[];
@@ -67,19 +70,18 @@ function testSave(
   const id = newId();
   const status: OrganizationDoorQuoteStatus = body.sent ? "client" : "quote";
   if (body.sent) store.sentHistory.add(id);
-  const item: OrganizationDoorQuoteListItem = {
+  const item: OrganizationDoorQuoteListItem = doorQuoteListItemFixture({
     id,
     client: body.client,
-    phone: "",
     title: body.title,
     meta: body.meta,
     total: Math.round(body.total),
-    noCalc: false,
     status,
-    orderNo: null,
     createdAt: ts,
     updatedAt: ts,
-  };
+    author: DEFAULT_AUTHOR,
+    responsible: null,
+  });
   store.items.unshift(item);
   return { ok: true as const, item, locked: false };
 }
@@ -127,32 +129,24 @@ function testApplyStatus(store: TestOrgStore, id: string, action: OrganizationDo
 }
 
 const seed: OrganizationDoorQuoteListItem[] = [
-  {
+  doorQuoteListItemFixture({
     id: "q1",
     client: "Анна Смирнова",
-    phone: "",
-    title: "Двери и проёмы",
-    noCalc: false,
     meta: "3 проёма",
     total: 88525,
     status: "quote",
-    orderNo: null,
     createdAt: "2026-12-26T10:00:00.000Z",
     updatedAt: "2026-12-26T10:00:00.000Z",
-  },
-  {
+  }),
+  doorQuoteListItemFixture({
     id: "q2",
     client: "Марина Ковалёва",
-    phone: "",
-    title: "Двери и проёмы",
-    noCalc: false,
     meta: "4 проёма",
     total: 96400,
     status: "client",
-    orderNo: null,
     createdAt: "2026-12-25T10:00:00.000Z",
     updatedAt: "2026-12-25T10:00:00.000Z",
-  },
+  }),
 ];
 
 describe("organization door-quotes server contract (test stub)", () => {

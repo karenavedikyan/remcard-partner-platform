@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { doorQuoteListItemFixture } from "@/lib/organization-door-quotes/test-fixtures";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 import {
   doorDeskListMatchesPeriod,
@@ -7,19 +8,7 @@ import {
 } from "@/lib/organization-door-quotes/desk-list-filters";
 
 function quote(partial: Partial<OrganizationDoorQuoteListItem> & Pick<OrganizationDoorQuoteListItem, "id">) {
-  return {
-    client: "",
-    phone: "",
-    title: "Двери",
-    meta: "",
-    total: 0,
-    noCalc: false,
-    status: "quote" as const,
-    orderNo: null,
-    createdAt: "2026-12-30T12:00:00.000Z",
-    updatedAt: "2026-12-30T12:00:00.000Z",
-    ...partial,
-  };
+  return doorQuoteListItemFixture(partial);
 }
 
 describe("doorDeskListRecordAgeDays", () => {

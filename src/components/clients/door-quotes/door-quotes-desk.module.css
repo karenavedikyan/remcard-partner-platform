@@ -1215,6 +1215,20 @@
   white-space: nowrap;
 }
 
+.bulkActs .bulkSelect {
+  width: auto;
+  max-width: 190px;
+  min-height: 40px;
+  min-width: 0;
+  padding: 0 var(--s3, 12px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm, 0.875rem);
+}
+
 .bulkAll input,
 .dealCheck input {
   width: 20px;
@@ -1311,5 +1325,10 @@
   .bulkActs :global(.button) {
     justify-content: center;
     min-width: 0;
+  }
+
+  .bulkActs .bulkSelect {
+    width: 100%;
+    max-width: none;
   }
 }

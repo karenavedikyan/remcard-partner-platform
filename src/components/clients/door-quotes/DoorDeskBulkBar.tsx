@@ -21,6 +21,8 @@ type Props = {
   onTrash?: () => void;
   onRestore?: () => void;
   onPurge?: () => void;
+  /** Доп. массовые действия (ответственный, состояние и т.д.) — в одной панели с кнопками. */
+  trailingActs?: ReactNode;
 };
 
 export function DoorDeskBulkBar({
@@ -38,6 +40,7 @@ export function DoorDeskBulkBar({
   onTrash,
   onRestore,
   onPurge,
+  trailingActs,
 }: Props) {
   if (!rowCount) return null;
 
@@ -119,7 +122,10 @@ export function DoorDeskBulkBar({
   return (
     <div className={`${styles.bulk} ${styles.bulkOn}`} data-testid="cd-bulk">
       {head}
-      <div className={styles.bulkActs}>{acts}</div>
+      <div className={styles.bulkActs}>
+        {acts}
+        {trailingActs}
+      </div>
     </div>
   );
 }
