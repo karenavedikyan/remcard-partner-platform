@@ -101,6 +101,11 @@ import { doorQuoteStatePurchaseLinesFromCalc } from '@/lib/organization-door-pur
 import { parseDoorQuoteStatePurchaseLines } from '@/lib/organization-door-purchases/quote-purchase-lines';
 import { DoorPurchaseResultCard } from './DoorPurchaseResultCard';
 import { DoorPurchaseSellerDialog } from './DoorPurchaseSellerDialog';
+import { DoorClientOfferDialog } from './DoorClientOfferDialog';
+import { doorOfferPartnerFromProfile, type DoorOfferPartnerFields } from '@/lib/door-calculator/partner-offer';
+import { remcardFetch } from '@/lib/api-client';
+import type { ProProfileResponse } from '@/lib/types';
+import { buildOfferPayload } from '@/lib/doorCalculator/offer';
 import { DoorResultViewToggle } from './DoorResultViewToggle';
 import { DoorCrewResultCard } from './DoorCrewResultCard';
 import { DoorProfitResultCard } from './DoorProfitResultCard';
@@ -115,7 +120,9 @@ import {
   DOOR_QUOTE_TITLE,
   clearDoorQuoteClientsFlash,
   readDoorQuoteClientsFlash,
+  resolveDoorQuoteClient,
 } from '@/lib/organization-door-quotes/copy';
+import { DOOR_CLIENT_OFFER_COPY_TOAST_TEXT } from '@/lib/organization-door-offers/copy-toast';
 import type { DoorCalcQuoteFromList } from '@/lib/door-calculator/quote-open-href';
 import type { DoorCalcAttachOrder } from '@/lib/door-calculator/order-attach';
 import { DoorOrderAttachBanner } from './DoorOrderAttachBanner';
@@ -244,6 +251,7 @@ export function DoorCalculatorWizard({
   const [crewTaskOpen, setCrewTaskOpen] = useState(false);
   const quoteHydratedRef = useRef<string | null>(null);
   const [purchaseSellerOpen, setPurchaseSellerOpen] = useState(false);
+  const [clientOfferOpen, setClientOfferOpen] = useState(false);
   const [purchaseCopySay, setPurchaseCopySay] = useState<string | null>(null);
   const purchaseCopyToastBottom = useDoorPurchaseCopyToastBottom(Boolean(purchaseCopySay));
   const buySeedAppliedRef = useRef(false);
@@ -452,6 +460,45 @@ export function DoorCalculatorWizard({
       w.svcAdjPct,
       w.svcAdjShowSeparate,
     ],
+  );
+  const useClientOfferButton =
+    context === 'lk' && !w.installOnly && !doorQuotes.attachOrder;
+  const [clientOfferPartner, setClientOfferPartner] = useState<DoorOfferPartnerFields | null>(null);
+  useEffect(() => {
+    if (!useClientOfferButton) {
+      setClientOfferPartner(null);
+      return;
+    }
+    let cancelled = false;
+    void remcardFetch<ProProfileResponse>('/api/pro/profile')
+      .then((profile) => {
+        if (!cancelled) setClientOfferPartner(doorOfferPartnerFromProfile(profile));
+      })
+      .catch(() => {
+        if (!cancelled) setClientOfferPartner(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [useClientOfferButton]);
+  const buildClientOfferPayload = useCallback(
+    (obj: { client: string; phone: string; address: string }) =>
+      buildOfferPayload(
+        sellerOfferBase.openings,
+        sellerOfferBase.model,
+        sellerOfferBase.prices,
+        sellerOfferBase.discount,
+        sellerOfferBase.shareDobor,
+        obj,
+        sellerOfferBase.accessoryPicks,
+        sellerOfferBase.doorsAndInstallGoods,
+        sellerOfferBase.installOnly,
+        sellerOfferBase.rateItems,
+        sellerOfferBase.servicesInput,
+        undefined,
+        undefined,
+      ),
+    [sellerOfferBase],
   );
   useEffect(() => {
     if (!canShowPurchaseView) setResultView('client');
@@ -1794,6 +1841,8 @@ export function DoorCalculatorWizard({
         onOrderAttachClick={doorQuotes.onOrderAttachClick}
         onQuoteClick={doorQuotes.onQuoteClick}
         onOfferPdfClick={doorQuotes.onOfferPdfClick}
+        useClientButton={useClientOfferButton}
+        onClientClick={() => setClientOfferOpen(true)}
         oneWindowFit={step4OneWindow}
         clientTotalLabel={step4ClientTotalHint}
         quoteId={doorQuotes.quoteId}
@@ -1902,6 +1951,25 @@ export function DoorCalculatorWizard({
             : doorQuotes.onQuoteDialogSave
         }
       />
+      {useClientOfferButton ? (
+        <DoorClientOfferDialog
+          open={clientOfferOpen}
+          quoteId={doorQuotes.quoteId}
+          quoteReady={offerReady}
+          total={w.grandTotal}
+          quoteTitle={DOOR_QUOTE_TITLE}
+          initialWho={resolveDoorQuoteClient(w.obj)}
+          baseObj={w.obj}
+          buildOffer={buildClientOfferPayload}
+          partnerFields={clientOfferPartner}
+          persistQuote={doorQuotes.persistClientQuote}
+          onClose={() => setClientOfferOpen(false)}
+          onCopyLinkSuccess={() => {
+            setClientOfferOpen(false);
+            setPurchaseCopySay(DOOR_CLIENT_OFFER_COPY_TOAST_TEXT);
+          }}
+        />
+      ) : null}
       {buyViewActive ? (
         <DoorPurchaseSellerDialog
           open={purchaseSellerOpen}
