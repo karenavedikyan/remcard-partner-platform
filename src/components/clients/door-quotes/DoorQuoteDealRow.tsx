@@ -14,6 +14,7 @@ import {
 } from "@/lib/organization-door-quotes/order-logic";
 import { doorDeskRowResponsibleSubtitle } from "@/lib/organization-door-quotes/desk-responsible";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
+import { DoorDeskDocMarks } from "./DoorDeskDocMarks";
 import styles from "./door-quotes-desk.module.css";
 
 type Props = {
@@ -65,7 +66,10 @@ export function DoorQuoteDealRow({
       >
         <span className={styles.rowMain}>
           <strong>{who}</strong>
-          <small>{subtitle}</small>
+          <small>
+            {subtitle}
+            <DoorDeskDocMarks docs={item.docs} />
+          </small>
         </span>
         <span className={styles.rowSide}>
           <b>{noCalcTotal || formatRub(item.total)}</b>
