@@ -80,7 +80,7 @@ export function assertOrganizationDoorQuoteListItem(raw: unknown): OrganizationD
   }
   assertString(raw, "createdAt", "doorQuotes.item");
   assertString(raw, "updatedAt", "doorQuotes.item");
-  const author = assertDoorQuotePerson(raw.author, "doorQuotes.item.author");
+  const author = assertResponsible(raw.author);
   const responsible = assertResponsible(raw.responsible);
   const lifecycle = readDoorDeskLifecycleFields(raw);
   return {

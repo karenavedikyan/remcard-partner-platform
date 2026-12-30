@@ -8,6 +8,7 @@ vi.mock("@/lib/client-csrf", () => ({
 }));
 
 import { postOrganizationDoorQuote, postOrganizationDoorQuoteStatus } from "@/lib/organization-door-quotes/api";
+import { doorQuoteWirePersonFields } from "@/lib/organization-door-quotes/test-fixtures";
 import { postOrganizationMaterialRequestReply } from "@/lib/organization-material-requests/api";
 import {
   batchPartnerCatalogShowWithoutPhoto,
@@ -54,6 +55,7 @@ describe("remcardFetch JSON bodies (single stringify)", () => {
       orderNo: null,
       createdAt: "2026-01-01T00:00:00.000Z",
       updatedAt: "2026-01-01T00:00:00.000Z",
+      ...doorQuoteWirePersonFields,
     };
     const fetchMock = vi.fn().mockResolvedValue(okJson({ item: doorItem, locked: false }));
     vi.stubGlobal("fetch", fetchMock);
@@ -87,6 +89,7 @@ describe("remcardFetch JSON bodies (single stringify)", () => {
       orderNo: null,
       createdAt: "2026-01-01T00:00:00.000Z",
       updatedAt: "2026-01-01T00:00:00.000Z",
+      ...doorQuoteWirePersonFields,
     };
     const fetchMock = vi.fn().mockResolvedValue(okJson({ item: doorItem }));
     vi.stubGlobal("fetch", fetchMock);

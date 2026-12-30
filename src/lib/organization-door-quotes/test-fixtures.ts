@@ -3,10 +3,16 @@ import type {
   OrganizationDoorQuotePerson,
 } from "@/lib/organization-door-quotes/types";
 
-const DEFAULT_AUTHOR: OrganizationDoorQuotePerson = {
+export const DOOR_QUOTE_FIXTURE_AUTHOR: OrganizationDoorQuotePerson = {
   userId: "user-owner",
   name: "Владелец",
 };
+
+/** author/responsible в JSON-ответах моков fetch (как на section/kalkulyator-be). */
+export const doorQuoteWirePersonFields = {
+  author: DOOR_QUOTE_FIXTURE_AUTHOR,
+  responsible: null,
+} as const;
 
 /** Тестовый list-item с обязательными author и responsible. */
 export function doorQuoteListItemFixture(
@@ -27,7 +33,7 @@ export function doorQuoteListItemFixture(
     deletedAt: null,
     purgeAt: null,
     daysLeft: null,
-    author: DEFAULT_AUTHOR,
+    author: DOOR_QUOTE_FIXTURE_AUTHOR,
     responsible: null,
     ...partial,
   };

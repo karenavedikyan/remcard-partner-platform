@@ -29,7 +29,7 @@ export type OrganizationDoorQuoteListItem = {
   deletedAt: string | null;
   purgeAt: string | null;
   daysLeft: number | null;
-  author: OrganizationDoorQuotePerson;
+  author: OrganizationDoorQuotePerson | null;
   responsible: OrganizationDoorQuotePerson | null;
 };
 
