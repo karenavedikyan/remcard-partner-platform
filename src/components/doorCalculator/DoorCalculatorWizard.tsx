@@ -534,8 +534,9 @@ export function DoorCalculatorWizard({
         grandTotal: w.grandTotal,
         showPrices,
         offer: buildClientOfferPayload({ client: "", phone: "", address: "" }),
+        partner: clientOfferPartner,
       }),
-    [w, buildClientOfferPayload],
+    [w, buildClientOfferPayload, clientOfferPartner],
   );
   useEffect(() => {
     if (!canShowPurchaseView) setResultView('client');

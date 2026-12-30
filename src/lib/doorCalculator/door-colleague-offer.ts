@@ -1,4 +1,5 @@
 import { doorClientOfferSnapshotForApi } from "@/lib/doorCalculator/door-client-offer";
+import type { DoorOfferPartnerFields } from "@/lib/door-calculator/partner-offer";
 import type { OfferPayload } from "@/lib/doorCalculator/types";
 import type { DoorWizardSessionPayload } from "@/lib/doorCalculator/wizardSession";
 import {
@@ -27,7 +28,9 @@ export function buildDoorColleagueLinkBody(input: {
   grandTotal: number;
   showPrices: boolean;
   offer: OfferPayload;
+  partner?: DoorOfferPartnerFields | null;
 }): OrganizationDoorColleagueLinkBody {
+  const offer = doorClientOfferSnapshotForApi(input.offer);
   return {
     quoteId: input.quoteId.trim(),
     title: DOOR_QUOTE_TITLE,
@@ -35,6 +38,6 @@ export function buildDoorColleagueLinkBody(input: {
     total: Math.round(input.grandTotal),
     state: doorColleagueStateForLink(input.session),
     showPrices: input.showPrices,
-    offer: doorClientOfferSnapshotForApi(input.offer),
+    offer: input.partner ? { ...offer, partner: input.partner } : offer,
   };
 }
