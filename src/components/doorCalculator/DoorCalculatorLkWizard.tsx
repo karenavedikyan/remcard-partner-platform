@@ -464,6 +464,7 @@ export function DoorCalculatorLkWizard() {
               startNewFromUrl={startNewFromUrl}
               initialResultView={initialResultView}
               lkContentOnly
+              calcPanelVisible={!calcPanelHidden}
               calcDesk={undefined}
               attachOrder={attachOrder}
               onDetachAttachOrder={orderIdFromUrl ? detachOrderAttach : undefined}

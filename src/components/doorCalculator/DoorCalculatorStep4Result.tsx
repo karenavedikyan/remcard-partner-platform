@@ -140,7 +140,9 @@ export function DoorCalculatorStep4Result({
           key={r.k}
           row={r}
           pickName={
-            r.pk === "blade" ? undefined : w.accessoryPicks[r.pk as Exclude<typeof r.pk, "blade">]
+            r.pk === "blade" || r.pk === "entry"
+              ? undefined
+              : w.accessoryPicks[r.pk as Exclude<typeof r.pk, "blade" | "entry">]
           }
           prices={w.prices}
           items={w.accessories}
@@ -415,10 +417,8 @@ export function DoorCalculatorStep4Result({
       </aside>
     ) : null;
 
-  const mainStacked = (
-    <>
-      {buyViewActive ? (
-        <DoorPurchaseResultCard
+  const purchaseCard = buyViewActive ? (
+    <DoorPurchaseResultCard
           rows={w.displayRows}
           model={w.curModel}
           catalogModelId={purchaseCatalogModelId}
@@ -430,7 +430,11 @@ export function DoorCalculatorStep4Result({
           }
           formatRub={w.formatRub}
         />
-      ) : null}
+  ) : null;
+
+  const mainStacked = (
+    <>
+      {purchaseCard}
       {specCard}
       {measureGapsCard}
       {showSvc ? (
@@ -479,7 +483,7 @@ export function DoorCalculatorStep4Result({
         ? pane(
             "cmp",
             <div className="cmp" id="cmp">
-              <DoorCompareSection w={w} />
+              <DoorCompareSection w={w} oneWindow={oneWindow} />
             </div>,
           )
         : null}
@@ -549,7 +553,9 @@ export function DoorCalculatorStep4Result({
         className={`res${w.installOnly ? " res--install-only" : ""}${showInstallUi ? " res--with-services" : ""}${buyViewActive ? " res--buy" : ""}`}
       >
         {aside}
-        <div className="res__main">{oneWindow ? mainTabbed : mainStacked}</div>
+        <div className="res__main">
+          {buyViewActive && oneWindow ? purchaseCard : oneWindow ? mainTabbed : mainStacked}
+        </div>
       </div>
     </section>
   );

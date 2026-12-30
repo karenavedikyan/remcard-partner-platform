@@ -10,6 +10,10 @@ import {
   type DoorCatalogFilters,
 } from '@/lib/doorCalculator/door-catalog-filter';
 import {
+  doorModelCanPickFromList,
+  doorModelFitForPick,
+  doorModelPickButtonLabel,
+  doorModelPickRank,
   doorPickerSubtitleForWizard,
   doorPickerTitleForWizard,
   filterCatalogForWizard,
@@ -90,6 +94,17 @@ export function DoorOpeningModelPicker({
     [baseList, query, filters],
   );
 
+  const multiObject = openings.length > 1;
+  const { goodModels, offModels } = useMemo(() => {
+    const goodModels: DoorCatalogModel[] = [];
+    const offModels: DoorCatalogModel[] = [];
+    for (const m of filtered) {
+      if (doorModelPickRank(m, openings) > 0) offModels.push(m);
+      else goodModels.push(m);
+    }
+    return { goodModels, offModels };
+  }, [filtered, openings]);
+
   const detailModel = detailModelId
     ? catalog.find((m) => m.id === detailModelId) ?? null
     : null;
@@ -99,13 +114,13 @@ export function DoorOpeningModelPicker({
     const color = detailColor || colors[0] || detailModel.color || '';
     return (
       <DoorOpeningModelDetail
-        opening={opening}
+        openings={openings}
         openingIndex={openingIndex}
         model={detailModel}
         color={color}
         onColorChange={setDetailColor}
         onBack={() => setDetailModelId(null)}
-        onSelect={() => onPickModel(detailModel.id, color)}
+        onSelect={(pickColor) => onPickModel(detailModel.id, pickColor)}
         formatRub={formatRub}
       />
     );
@@ -117,6 +132,7 @@ export function DoorOpeningModelPicker({
   };
 
   const tryPick = (model: DoorCatalogModel, color: string) => {
+    if (!doorModelCanPickFromList(model, openings)) return;
     const colors = modelColorOptions(model);
     if (colors.length === 1 && !takenModelIds.includes(model.id)) {
       onPickModel(model.id, colors[0]!);
@@ -128,8 +144,114 @@ export function DoorOpeningModelPicker({
 
   const countLine =
     filtered.length > 0
-      ? `${filtered.length} ${pluralModels(filtered.length)} ${pluralFits(filtered.length)} по размеру`
+      ? multiObject
+        ? goodModels.length > 0
+          ? `${goodModels.length} ${pluralModels(goodModels.length)} ${pluralFits(goodModels.length)} по размеру`
+          : 'По размеру ничего не подошло'
+        : goodModels.length > 0
+          ? `${goodModels.length} ${pluralModels(goodModels.length)} ${pluralFits(goodModels.length)} по размеру`
+          : 'По размеру ничего не подошло'
       : '';
+
+  const renderModelCard = (model: DoorCatalogModel) => {
+    const taken = takenModelIds.includes(model.id);
+    const colors = modelColorOptions(model);
+    const on = currentModelId === model.id;
+    const rank = doorModelPickRank(model, openings);
+    const nofit = rank > 0;
+    const canPick = doorModelCanPickFromList(model, openings) && !taken;
+    const fit = doorModelFitForPick(model, openings);
+    const showFitNote =
+      !!fit.text && (nofit || fit.st !== 'ok' || cardSize !== 'sm');
+    const pickNote =
+      on || showFitNote ? (
+        <>
+          {on ? <small className="pc-pickfit is-cur">Сейчас в расчёте</small> : null}
+          {showFitNote ? (
+            <small className={`pc-pickfit is-${fit.st}`}>{fit.text}</small>
+          ) : null}
+        </>
+      ) : null;
+    const pickLabel = doorModelPickButtonLabel(model, openings);
+    const partial = rank === 1;
+    return (
+      <article
+        key={model.id}
+        className={`pc-card${on ? ' is-picked' : ''}${taken ? ' is-taken' : ''}${nofit ? ' is-nofit' : ''}`}
+        data-testid={`pc-card-${model.id}`}
+      >
+        <button
+          type="button"
+          className="pc-card-photo"
+          disabled={!canPick}
+          data-testid={`pc-pick-photo-${model.id}`}
+          aria-label={`Выбрать: ${model.name}`}
+          onClick={() => {
+            if (canPick) tryPick(model, colors[0] ?? '');
+          }}
+        >
+          <DoorModelThumb model={model} />
+        </button>
+        <button
+          type="button"
+          className="pc-card-zoom"
+          data-testid={`pc-pick-more-${model.id}`}
+          aria-label={`Фото и характеристики: ${model.name}`}
+          title="Фото и характеристики"
+          onClick={() => {
+            setDetailModelId(model.id);
+            setDetailColor(colors[0] ?? model.color ?? '');
+          }}
+        >
+          <IcMaximize2 className="i" aria-hidden />
+        </button>
+        <div className="pc-card-body">
+          <div className="pc-card-title">
+            <strong>{model.name}</strong>
+            <small>{model.maker}</small>
+          </div>
+          <div className="pc-card-nums">
+            <strong>от {formatRub(model.price)}</strong>
+          </div>
+          {pickNote}
+        </div>
+        <div className="pc-card-foot">
+          {colors.length > 1 ? (
+            <div
+              className="pc-pickcolors"
+              role="group"
+              aria-label="Выбрать цвет"
+              data-testid={`pc-pick-${model.id}`}
+            >
+              {colors.slice(0, 4).map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className="btn btn--sm pc-btn-sm"
+                  data-testid="pc-pick-color"
+                  disabled={!canPick}
+                  onClick={() => onPickModel(model.id, c)}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <button
+              type="button"
+              className={`btn btn--sm pc-btn-sm${partial ? ' btn--ghost' : ' btn--primary'}`}
+              disabled={!canPick}
+              data-testid={`pc-pick-${model.id}`}
+              aria-label={`Подтвердить выбор: ${model.name}`}
+              onClick={() => onPickModel(model.id, colors[0] ?? model.color ?? '')}
+            >
+              {pickLabel}
+            </button>
+          )}
+        </div>
+      </article>
+    );
+  };
 
   return (
     <section className="scr pc-section is-pick" data-testid="door-picker">
@@ -374,84 +496,21 @@ export function DoorOpeningModelPicker({
               </button>
             </p>
           ) : null}
-          <div className={`pc-cards mgrid${cardSize === 'sm' ? ' pc-cards--sm' : ''}`}>
-            {filtered.map((model) => {
-              const taken = takenModelIds.includes(model.id);
-              const colors = modelColorOptions(model);
-              const on = currentModelId === model.id;
-              return (
-                <article
-                  key={model.id}
-                  className={`pc-card${on ? ' is-picked' : ''}${taken ? ' is-taken' : ''}`}
-                  data-testid={`pc-card-${model.id}`}
-                >
-                  <button
-                    type="button"
-                    className="pc-card-photo"
-                    disabled={taken}
-                    data-testid={`pc-pick-photo-${model.id}`}
-                    aria-label={`Выбрать: ${model.name}`}
-                    onClick={() => {
-                      if (!taken) tryPick(model, colors[0] ?? '');
-                    }}
-                  >
-                    <DoorModelThumb model={model} />
-                  </button>
-                  <button
-                    type="button"
-                    className="pc-card-zoom"
-                    data-testid={`pc-pick-more-${model.id}`}
-                    aria-label={`Фото и характеристики: ${model.name}`}
-                    title="Фото и характеристики"
-                    onClick={() => {
-                      setDetailModelId(model.id);
-                      setDetailColor(colors[0] ?? model.color ?? '');
-                    }}
-                  >
-                    <IcMaximize2 className="i" aria-hidden />
-                  </button>
-                  <div className="pc-card-body">
-                    <div className="pc-card-title">
-                      <strong>{model.name}</strong>
-                      <small>{model.maker}</small>
-                    </div>
-                    <div className="pc-card-nums">
-                      <strong>от {formatRub(model.price)}</strong>
-                    </div>
-                  </div>
-                  <div className="pc-card-foot">
-                    {colors.length > 1 ? (
-                      <div className="pc-pickcolors" role="group" aria-label="Выбрать цвет" data-testid={`pc-pick-${model.id}`}>
-                        {colors.slice(0, 4).map((c) => (
-                          <button
-                            key={c}
-                            type="button"
-                            className="btn btn--sm pc-btn-sm"
-                            data-testid="pc-pick-color"
-                            disabled={taken}
-                            onClick={() => onPickModel(model.id, c)}
-                          >
-                            {c}
-                          </button>
-                        ))}
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn btn--sm pc-btn-sm primary"
-                        disabled={taken}
-                        data-testid={`pc-pick-${model.id}`}
-                        aria-label={`Подтвердить выбор: ${model.name}`}
-                        onClick={() => onPickModel(model.id, colors[0] ?? model.color ?? '')}
-                      >
-                        Выбрать
-                      </button>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+          {goodModels.length > 0 ? (
+            <div className={`pc-cards mgrid${cardSize === 'sm' ? ' pc-cards--sm' : ''}`}>
+              {goodModels.map(renderModelCard)}
+            </div>
+          ) : null}
+          {offModels.length > 0 ? (
+            <>
+              <h3 className="pc-pickoff" data-testid="pc-pick-off">
+                Нет нужного размера · {offModels.length}
+              </h3>
+              <div className={`pc-cards mgrid${cardSize === 'sm' ? ' pc-cards--sm' : ''}`}>
+                {offModels.map(renderModelCard)}
+              </div>
+            </>
+          ) : null}
         </>
       )}
       <p className="pc-pickmanual">

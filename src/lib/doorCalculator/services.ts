@@ -420,7 +420,7 @@ export function perOpeningGoodsLinesForUi(lines: string[]): string[] {
 }
 
 const INSTALL_ONLY_GOODS_LINE =
-  /^(Дверь|Погонаж|Полотно|Полотна |Два полотна|Коробка)/;
+  /^(Дверь|Погонаж|Полотно|Полотна |Два полотна|Коробка|Входная дверь)/;
 
 export function filterPerLinesForInstallOnly(lines: string[]): string[] {
   return lines.filter((l) => !INSTALL_ONLY_GOODS_LINE.test(l));

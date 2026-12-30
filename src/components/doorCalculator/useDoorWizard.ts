@@ -209,8 +209,9 @@ export function useDoorWizard(
   const installIncluded = calcMode !== 'doors_only';
 
   const calcResult = useMemo(
-    () => calcDoors(openings, curModel, share, doorsAndInstallGoods),
-    [openings, curModel, share, doorsAndInstallGoods],
+    () =>
+      calcDoors(openings, curModel, share, doorsAndInstallGoods, calcMode !== 'install_only'),
+    [openings, curModel, share, doorsAndInstallGoods, calcMode],
   );
 
   const calcRowSig = useMemo(
@@ -379,7 +380,7 @@ export function useDoorWizard(
     if (!catalogHasAccessories) return [];
     return calcResult.rows
       .filter((r) => {
-        if (r.pk === 'blade' || r.pk === 'coupe') return false;
+        if (r.pk === 'blade' || r.pk === 'entry' || r.pk === 'coupe') return false;
         if (!accessoryKindHasCatalog(r.pk as DoorAccessoryKind, accessories)) {
           return false;
         }
@@ -550,14 +551,14 @@ export function useDoorWizard(
   ]);
 
   const setPriceKey = useCallback((pk: PriceKey, value: number | '') => {
-    if (pk !== 'blade') {
-      accessoryTouchedRef.current.add(pk as Exclude<PriceKey, 'blade'>);
+    if (pk !== 'blade' && pk !== 'entry') {
+      accessoryTouchedRef.current.add(pk as Exclude<PriceKey, 'blade' | 'entry'>);
     }
     setPrices((prev) => ({ ...prev, [pk]: value }));
   }, []);
 
   const pickAccessory = useCallback((pk: PriceKey, item: DoorAccessoryCatalogItem) => {
-    if (pk === 'blade') return;
+    if (pk === 'blade' || pk === 'entry') return;
     accessoryTouchedRef.current.add(pk as Exclude<PriceKey, 'blade'>);
     setAccessoryPicks((prev) => {
       const next = { ...prev, [pk]: item.name };
@@ -570,7 +571,14 @@ export function useDoorWizard(
   const openAccessoryPicker = useCallback(
     (rowKey: string, seq?: AccessoryPickerSeq | null) => {
       const row = calcResult.rows.find((r) => r.k === rowKey);
-      if (!row || row.pk === 'blade' || row.pk === 'coupe' || !catalogHasAccessories) return;
+      if (
+        !row ||
+        row.pk === 'blade' ||
+        row.pk === 'entry' ||
+        row.pk === 'coupe' ||
+        !catalogHasAccessories
+      )
+        return;
       const own = itemsForPriceKey(row.pk as PriceKey, accessories, curModel);
       setAccessoryPicker({
         rowKey,
@@ -636,7 +644,7 @@ export function useDoorWizard(
       const ak = accessoryPickerRef.current;
       if (!ak) return;
       const row = calcResult.rows.find((r) => r.k === ak.rowKey);
-      if (row && row.pk !== 'blade') {
+      if (row && row.pk !== 'blade' && row.pk !== 'entry') {
         flushSync(() => pickAccessory(row.pk, item));
       }
       advanceAccessoryPicker(true);
@@ -648,8 +656,8 @@ export function useDoorWizard(
     const ak = accessoryPickerRef.current;
     if (!ak || ak.seq) return;
     const row = calcResult.rows.find((r) => r.k === ak.rowKey);
-    if (!row || row.pk === 'blade') return;
-    const pk = row.pk as Exclude<PriceKey, 'blade'>;
+    if (!row || row.pk === 'blade' || row.pk === 'entry') return;
+    const pk = row.pk as Exclude<PriceKey, 'blade' | 'entry'>;
     accessoryTouchedRef.current.add(pk);
     setAccessoryPicks((prev) => {
       const next = { ...prev, [pk]: '' };
@@ -762,7 +770,7 @@ export function useDoorWizard(
     `${Math.round(n).toLocaleString('ru-RU')} ₽`;
 
   const sumCell = (r: (typeof calcResult.rows)[0]) => {
-    const p = priceOfRow(prices, r.pk);
+    const p = r.billable === false ? null : priceOfRow(prices, r.pk);
     return p == null ? 'нет цены' : formatRub(p * r.q);
   };
 

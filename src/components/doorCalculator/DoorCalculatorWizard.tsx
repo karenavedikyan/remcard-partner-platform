@@ -2,7 +2,7 @@
 
 import type { CSSProperties, ReactNode } from 'react';
 import Link from 'next/link';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   IcCheck,
   IcChevronLeft,
@@ -29,7 +29,10 @@ import type { PartnerDoorCatalogStatus } from './usePartnerDoorCatalogModels';
 import type { PartnerDoorAccessoriesStatus } from './usePartnerDoorAccessories';
 import { DoorAccessoryPicker } from './DoorAccessoryPicker';
 import { DoorOpeningModelPicker } from './DoorOpeningModelPicker';
-import { openingDisplayName } from '@/lib/doorCalculator/door-opening-pick';
+import {
+  catalogBladeUnbillable,
+  openingDisplayName,
+} from '@/lib/doorCalculator/door-opening-pick';
 import { DoorAccessoryPriceField, DoorSpecRow } from './DoorAccessorySpecRow';
 import {
   DOOR_CALC_MODE_LABELS,
@@ -71,7 +74,11 @@ import {
   DOOR_PURCHASE_COPY_TOAST_TEXT,
 } from './door-purchase-copy-toast';
 import { useDoorPurchaseCopyToastBottom } from './useDoorPurchaseCopyToastBottom';
-import { DOOR_QUOTE_TITLE } from '@/lib/organization-door-quotes/copy';
+import {
+  DOOR_QUOTE_TITLE,
+  clearDoorQuoteClientsFlash,
+  readDoorQuoteClientsFlash,
+} from '@/lib/organization-door-quotes/copy';
 import type { DoorCalcQuoteFromList } from '@/lib/door-calculator/quote-open-href';
 import type { DoorCalcAttachOrder } from '@/lib/door-calculator/order-attach';
 import { DoorOrderAttachBanner } from './DoorOrderAttachBanner';
@@ -125,6 +132,7 @@ export function DoorCalculatorWizard({
   startNewFromUrl = false,
   initialResultView = null,
   lkContentOnly = false,
+  calcPanelVisible = true,
   lkHubBackFrom = null,
   onLkHubBack,
   attachOrder = null,
@@ -144,6 +152,8 @@ export function DoorCalculatorWizard({
   initialResultView?: 'client' | 'buy' | null;
   /** Wizard body only: parent renders cabinet chrome and hub tabs. */
   lkContentOnly?: boolean;
+  /** Вкладка «Расчёт» в кабинете видима (не hidden). */
+  calcPanelVisible?: boolean;
   lkHubBackFrom?: DoorCalcQuoteFromList | null;
   onLkHubBack?: () => void;
   attachOrder?: DoorCalcAttachOrder | null;
@@ -335,23 +345,44 @@ export function DoorCalculatorWizard({
   const rootRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
   const [oneWindowFitH, setOneWindowFitH] = useState(0);
+  const [calcDeskFlash, setCalcDeskFlash] = useState<string | null>(null);
+
+  const consumeCalcDeskFlash = useCallback(() => {
+    const flash = readDoorQuoteClientsFlash();
+    if (flash?.tab === 'calc') {
+      setCalcDeskFlash(flash.message);
+      clearDoorQuoteClientsFlash();
+      return;
+    }
+    setCalcDeskFlash(null);
+  }, []);
+
+  useEffect(() => {
+    if (!lkContentOnly || !calcPanelVisible) return;
+    consumeCalcDeskFlash();
+  }, [lkContentOnly, calcPanelVisible, consumeCalcDeskFlash, doorQuotes.quoteId]);
 
   const oneWindowFitActive =
     context === 'lk' &&
     w.subView !== 'rates' &&
     !w.doorPicker &&
     !w.accessoryPicker &&
-    (w.step === 1 || w.step === 2 || (w.step === 4 && !buyViewActive));
+    (w.step === 1 || w.step === 2 || w.step === 4);
 
   useLayoutEffect(() => {
     if (!oneWindowFitActive) {
       setOneWindowFitH(0);
       return;
     }
+    if (!calcPanelVisible) {
+      return;
+    }
     const measureFit = () => {
       const host = rootRef.current;
       if (!host) {
-        setOneWindowFitH(0);
+        return;
+      }
+      if (host.closest('[hidden]')) {
         return;
       }
       const prevDom = {
@@ -408,6 +439,8 @@ export function DoorCalculatorWizard({
     w.calcMode,
     w.installOnly,
     buyViewActive,
+    calcPanelVisible,
+    calcDeskFlash,
   ]);
 
   const pickerRow = w.accessoryPicker
@@ -738,7 +771,8 @@ export function DoorCalculatorWizard({
     };
   })();
 
-  const step4OneWindow = oneWindowFitActive && oneWindowFitH > 0 && w.step === 4;
+  const step4OneWindow =
+    oneWindowFitActive && oneWindowFitH > 0 && w.step === 4 && calcPanelVisible;
   const showLkStep4Head = context === 'lk' && w.step === 4 && !w.accessoryPicker;
   const step4LkMeta = `${w.openings.length} ${plural(w.openings.length, 'проём', 'проёма', 'проёмов')}${
     w.installOnly
@@ -1343,6 +1377,7 @@ export function DoorCalculatorWizard({
     />
   );
 
+
   const step4ClientTotalHint = `Итого для клиента: ${w.formatRub(
     showInstallUi ? w.grandTotal : w.calcTotals.total,
   )}`;
@@ -1485,6 +1520,16 @@ export function DoorCalculatorWizard({
         >
           <IcClipboardList className="i" /> <span>Заявка продавцу</span>
         </button>
+        {step4OneWindow && doorQuotes.quoteId ? (
+          <button
+            type="button"
+            className="btn btn--ghost btn--lg bar__next bar__new"
+            data-testid="door-new-quote"
+            onClick={doorQuotes.startNewQuote}
+          >
+            <span>Новый расчёт</span>
+          </button>
+        ) : null}
       </WizardBar>
     ) : (
       <DoorCalculatorStep4QuoteBar
@@ -1558,6 +1603,15 @@ export function DoorCalculatorWizard({
         <DoorOrderAttachBanner order={attachOrder} onCancel={onDetachAttachOrder} />
       ) : null}
       {topBar}
+      {lkContentOnly && calcDeskFlash ? (
+        <p
+          className="flash flash--ok door-calc-desk-flash"
+          role="status"
+          data-testid="clients-door-quote-flash"
+        >
+          {calcDeskFlash}
+        </p>
+      ) : null}
       {context === 'lk' && doorQuotes.loadError ? (
         <div className="flash flash--warn" role="alert" data-testid="door-quote-load-error">
           <IcInfo className="i" aria-hidden />

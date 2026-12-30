@@ -31,11 +31,12 @@ export function doorPurchaseDraftKey(
   model: DoorCatalogModel | null,
   catalogModelId?: string | null,
 ): string {
-  if (row.pk === 'blade') {
-    if (model?.id) return `blade:${model.id}`;
+  if (row.pk === 'blade' || row.pk === 'entry') {
+    const prefix = row.pk;
+    if (model?.id) return `${prefix}:${model.id}`;
     const pendingId = catalogModelId?.trim();
-    if (pendingId) return `blade:${pendingId}`;
-    return 'blade:manual';
+    if (pendingId) return `${prefix}:${pendingId}`;
+    return `${prefix}:manual`;
   }
   const pk = row.pk as Exclude<PriceKey, 'blade'>;
   const pick = picks[pk] ?? '';
@@ -47,7 +48,7 @@ function accessoryItemForRow(
   accessories: DoorAccessoryCatalogItem[],
   picks: DoorAccessoryPicks,
 ): DoorAccessoryCatalogItem | null {
-  if (row.pk === 'blade' || row.pk === 'coupe') return null;
+  if (row.pk === 'blade' || row.pk === 'entry' || row.pk === 'coupe') return null;
   const pk = row.pk as DoorAccessoryKind;
   const pickName = picks[pk];
   if (!pickName) return null;
@@ -60,7 +61,7 @@ export function catalogPurchaseUnitForCalcRow(
   accessories: DoorAccessoryCatalogItem[],
   picks: DoorAccessoryPicks,
 ): number | null {
-  if (row.pk === 'blade') {
+  if (row.pk === 'blade' || row.pk === 'entry') {
     if (!model || model.manual) return null;
     const p = model.purchasePrice;
     return typeof p === 'number' && Number.isFinite(p) ? p : null;

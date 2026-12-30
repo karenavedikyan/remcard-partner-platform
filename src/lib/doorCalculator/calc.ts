@@ -1,5 +1,12 @@
 import { BOX_DEPTH_MM, DEFAULT_DOBOR_SIZES, STANDARD_BLADE_GRID } from './constants';
 import { initBladePrice } from './door-accessories';
+import {
+  catalogBladeUnbillable,
+  catalogEntryUnbillable,
+  entryDoorSizeForOpening,
+  entryModelForOpening,
+} from './door-opening-pick';
+import { doorColorName } from './door-accessories';
 import { defaultInstallFields } from './install';
 import type {
   CalcResult,
@@ -36,7 +43,17 @@ export function dobEff(opening: DoorOpening): boolean {
   return !!d && d - BOX_DEPTH_MM > 10;
 }
 
-type RowAcc = Record<string, { k: string; name: string; q: number }>;
+type RowAcc = Record<
+  string,
+  {
+    k: string;
+    name: string;
+    q: number;
+    billable?: boolean;
+    specTitle?: string;
+    specSub?: string;
+  }
+>;
 
 /** Состав по виду двери — только при режиме «Двери и установка». */
 export function calcDoors(
@@ -44,6 +61,7 @@ export function calcDoors(
   model: DoorCatalogModel | null,
   shareDoborBetweenOpenings: boolean,
   doorsAndInstallGoods = false,
+  withDoorGoods = true,
 ): CalcResult {
   const rows: RowAcc = {};
   const order: string[] = [];
@@ -52,12 +70,38 @@ export function calcDoors(
   let boxQty = 0;
   const groups: Record<number, OpeningCalcInfo[]> = {};
 
-  function add(k: string, name: string, q: number) {
+  function add(k: string, name: string, q: number, billable = true) {
     if (!rows[k]) {
-      rows[k] = { k, name, q: 0 };
+      rows[k] = { k, name, q: 0, billable };
       order.push(k);
+    } else if (!billable) {
+      rows[k].billable = false;
     }
     rows[k].q += q;
+  }
+
+  function addSwingBlade(
+    o: DoorOpening,
+    info: OpeningCalcInfo,
+    pick: BladePick,
+    unbillable: boolean,
+  ) {
+    if (unbillable) {
+      const w = pick.w ?? bladeOf(null, o).w ?? (parseInt(o.w, 10) || null);
+      const label = w ? `${w} мм` : 'проёма';
+      add(w != null ? `blade|none|${w}` : 'blade|none|?', 'Полотно', 1, false);
+      info.lines.push(
+        w ? `Полотно ${label} · нет нужного размера` : 'Полотно · нет нужного размера',
+      );
+      return;
+    }
+    if (pick.w) {
+      add(`blade${pick.w}`, `Полотно ${pick.w} мм`, 1);
+      info.lines.push(`Полотно ${pick.w} мм`);
+    } else {
+      add('blade?', 'Полотно (ширина не определена)', 1);
+      info.lines.push('Полотно: ширина не определена');
+    }
   }
 
   openings.forEach((o, i) => {
@@ -67,18 +111,66 @@ export function calcDoors(
 
     if (o.type === 'arch') info.lines.push('Без двери: облагораживание');
 
+    if (o.type === 'entry' && withDoorGoods) {
+      const em = entryModelForOpening(model, o);
+      if (!em) {
+        add('entry|none', 'Входная дверь', 1);
+        rows['entry|none']!.specTitle = 'Входная дверь';
+        rows['entry|none']!.specSub = 'не выбрана';
+        info.lines.push('Входная дверь: не выбрана');
+      } else if (em.manual) {
+        const k = `entry|man:${encodeURIComponent(em.name)}`;
+        add(k, `Входная дверь ${em.name}`, 1);
+        rows[k]!.specTitle = `Входная дверь ${em.name}`;
+        rows[k]!.specSub = em.maker;
+        info.lines.push(`Дверь: ${em.name}`);
+      } else if (catalogEntryUnbillable(model, o)) {
+        const size = entryDoorSizeForOpening(em, o);
+        const w = parseInt(o.w, 10) || null;
+        const k = size != null ? `entry|none|${size}` : w != null ? `entry|none|${w}` : 'entry|none|?';
+        add(k, 'Входная дверь', 1, false);
+        rows[k]!.specTitle = `Входная дверь ${em.name}`;
+        rows[k]!.specSub = 'нет нужного размера';
+        info.lines.push(
+          w
+            ? `Входная дверь · нет размера под проём ${w} мм`
+            : 'Входная дверь · нет нужного размера',
+        );
+      } else {
+        const size = entryDoorSizeForOpening(em, o);
+        const color = doorColorName(em) || em.color || '';
+        const k = ['entry', em.id, color, size ?? ''].join('|');
+        add(k, `Входная дверь ${em.name}`, 1);
+        rows[k]!.specTitle = `Входная дверь ${em.name}`;
+        rows[k]!.specSub = size ? `${color} · ${size}` : color || 'размер уточните';
+        info.lines.push(
+          size
+            ? `Входная дверь ${color ? color + ' · ' : ''}${size} мм`
+            : `Дверь: ${em.name}${color ? ', ' + color : ''}`,
+        );
+      }
+    }
+
     const interKind =
       inter && doorsAndInstallGoods ? o.interKind : inter ? 'swing' : null;
     const skipNalDobor = interKind === 'hidden';
 
     if (inter) {
+      const unbillable = catalogBladeUnbillable(model, o);
+      const pick = bladeOf(model, o);
       if (interKind === 'double') {
         const left = parseInt(o.leftLeafMm, 10);
         const right = parseInt(o.rightLeafMm, 10);
         if (left && right) {
-          add(`blade${left}`, `Полотно ${left} мм`, 1);
-          add(`blade${right}`, `Полотно ${right} мм`, 1);
-          info.lines.push(`Полотна ${left} и ${right} мм`);
+          if (unbillable) {
+            add(`blade|none|${left}`, 'Полотно', 1, false);
+            add(`blade|none|${right}`, 'Полотно', 1, false);
+            info.lines.push(`Полотна ${left} и ${right} мм · нет нужного размера`);
+          } else {
+            add(`blade${left}`, `Полотно ${left} мм`, 1);
+            add(`blade${right}`, `Полотно ${right} мм`, 1);
+            info.lines.push(`Полотна ${left} и ${right} мм`);
+          }
         } else {
           add('blade?', 'Полотно (ширина не определена)', 2);
           info.lines.push('Два полотна: ширина не указана');
@@ -89,40 +181,19 @@ export function calcDoors(
         if (o.handle) add('handle', 'Ручка', 2);
         if (o.lock) add('lock', 'Замок', 1);
       } else if (interKind === 'hidden') {
-        const pick = bladeOf(model, o);
-        if (pick.w) {
-          add(`blade${pick.w}`, `Полотно ${pick.w} мм`, 1);
-          info.lines.push(`Полотно ${pick.w} мм`);
-        } else {
-          add('blade?', 'Полотно (ширина не определена)', 1);
-          info.lines.push('Полотно: ширина не определена');
-        }
+        addSwingBlade(o, info, pick, unbillable);
         info.lines.push('Скрытый короб в комплекте');
         if (o.hinge) add('hinge', 'Петли', 2);
         if (o.handle) add('handle', 'Ручка', 1);
         if (o.lock) add('lock', 'Замок', 1);
       } else if (interKind === 'sliding') {
-        const pick = bladeOf(model, o);
-        if (pick.w) {
-          add(`blade${pick.w}`, `Полотно ${pick.w} мм`, 1);
-          info.lines.push(`Полотно ${pick.w} мм`);
-        } else {
-          add('blade?', 'Полотно (ширина не определена)', 1);
-          info.lines.push('Полотно: ширина не определена');
-        }
+        addSwingBlade(o, info, pick, unbillable);
         add('coupe', 'Механизм купе', 1);
         info.lines.push('Механизм купе');
         if (o.handle) add('handle', 'Ручка', 1);
         if (o.lock) add('lock', 'Замок', 1);
       } else {
-        const pick = bladeOf(model, o);
-        if (pick.w) {
-          add(`blade${pick.w}`, `Полотно ${pick.w} мм`, 1);
-          info.lines.push(`Полотно ${pick.w} мм`);
-        } else {
-          add('blade?', 'Полотно (ширина не определена)', 1);
-          info.lines.push('Полотно: ширина не определена');
-        }
+        addSwingBlade(o, info, pick, unbillable);
         boxQty += 2.5;
         info.lines.push('Коробка');
         if (o.hinge) add('hinge', 'Петли', 2);
@@ -224,6 +295,9 @@ export function calcDoors(
   order.forEach((k) => {
     if (/^blade/.test(k)) out.push(rowWithPk(rows[k]));
   });
+  order.forEach((k) => {
+    if (/^entry/.test(k)) out.push(rowWithPk(rows[k]));
+  });
   if (boxQty) out.push({ k: 'box', name: 'Коробка', q: boxQty, pk: 'box' });
   Object.keys(dq)
     .sort((a, b) => +a - +b)
@@ -240,9 +314,20 @@ export function calcDoors(
   return { per, rows: out };
 }
 
-function rowWithPk(r: { k: string; name: string; q: number }): CalcRow {
-  const pk: CalcRow['pk'] = /^blade/.test(r.k) ? 'blade' : (r.k as PriceKey);
-  return { ...r, pk };
+function rowWithPk(r: {
+  k: string;
+  name: string;
+  q: number;
+  billable?: boolean;
+  specTitle?: string;
+  specSub?: string;
+}): CalcRow {
+  const pk: CalcRow['pk'] = /^blade/.test(r.k)
+    ? 'blade'
+    : /^entry/.test(r.k)
+      ? 'entry'
+      : (r.k as PriceKey);
+  return { ...r, pk, billable: r.billable === false ? false : undefined };
 }
 
 /** @deprecated use initBladePrice / buildAccessoryDefaults */
@@ -264,7 +349,7 @@ export function totals(
   let sum = 0;
   let none = 0;
   rows.forEach((r) => {
-    const p = priceOfRow(prices, r.pk);
+    const p = r.billable === false ? null : priceOfRow(prices, r.pk);
     if (p == null) none++;
     else sum += p * r.q;
   });
