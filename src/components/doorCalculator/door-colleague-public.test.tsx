@@ -204,6 +204,29 @@ describe("door colleague public page", () => {
     await user.click(screen.getByTestId("door-colleague-accept"));
     await waitFor(() => expect(acceptMock).toHaveBeenCalledWith({ token: "tok-peer" }));
     expect(writeDoorQuoteClientsFlash).toHaveBeenCalled();
-    expect(routerPush).toHaveBeenCalledWith("/clients?tab=quotes");
+    expect(routerPush).toHaveBeenCalledWith("/doors-calculator?tab=journal&filter=incoming");
+    expect(writeDoorQuoteClientsFlash).toHaveBeenCalledWith(
+      expect.objectContaining({ tab: "journal" }),
+    );
+  });
+
+  it("кнопка принятия с классами публичной темы", async () => {
+    const payload = assertPublicDoorColleagueGetResponse({
+      from: { name: "ООО Ремдвери" },
+      title: "Двери и проёмы",
+      meta: "1 проём",
+      total: 1000,
+      showPrices: true,
+      state: { v: 1 },
+      offer: offerWithPrices(),
+    });
+    fetchPublicMock.mockResolvedValue(payload);
+    render(<DoorColleaguePublicView token="tok-style" />);
+    await waitFor(() =>
+      expect(screen.queryByTestId("door-colleague-public-loading")).not.toBeInTheDocument(),
+    );
+    const btn = screen.getByTestId("door-colleague-accept");
+    expect(btn).toHaveClass("btn", "primary", "door-colleague-public__accept");
+    expect(screen.getByTestId("pj-public")).toBeInTheDocument();
   });
 });

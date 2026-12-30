@@ -521,8 +521,9 @@ export function DoorCalculatorWizard({
     clientOfferPartner?.company?.trim() ||
     'Вы';
   const buildColleagueLinkBodyForDialog = useCallback(
-    (showPrices: boolean) =>
+    (showPrices: boolean, quoteId: string) =>
       buildDoorColleagueLinkBody({
+        quoteId,
         session: w.buildSessionSnapshot(),
         grandTotal: w.grandTotal,
         showPrices,

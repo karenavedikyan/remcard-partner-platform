@@ -107,7 +107,9 @@ export function DoorCalculatorMineJournal({
         {chip("draft", "Черновики")}
         {chip("quote", "Просчёты")}
         {chip("client", "Клиенту")}
+        {chip("peer", "Коллеге")}
         {chip("project", "В работе")}
+        {chip("incoming", "От коллег")}
       </div>
       {rows.length ? (
         <section className="ch-list">

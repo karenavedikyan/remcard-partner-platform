@@ -53,7 +53,7 @@ const publicMarkup = `
     <h1>Двери и проёмы</h1>
     <p class="door-colleague-public__meta">2 проёма · 54 900 ₽</p>
     <div class="door-colleague-public__actions">
-      <button type="button" class="btn btn--primary" data-testid="door-colleague-accept">Принять в кабинет</button>
+      <button type="button" class="btn primary door-colleague-public__accept" data-testid="door-colleague-accept">Принять в кабинет</button>
     </div>
   </header>
 </div>`;

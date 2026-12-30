@@ -15,6 +15,7 @@ import {
 } from "@/lib/organization-door-colleagues/copy-toast";
 import { formatDoorQuoteRub } from "@/lib/organization-door-quotes/copy";
 import { writeDoorQuoteClientsFlash } from "@/lib/organization-door-quotes/copy";
+import "@/components/repair-projects/repair-projects.global.css";
 import "./door-offer.css";
 import "./door-colleague-public.css";
 
@@ -62,10 +63,10 @@ export function DoorColleaguePublicView({ token }: Props) {
       const res = await postOrganizationDoorColleagueAccept({ token });
       void res;
       writeDoorQuoteClientsFlash({
-        tab: "quotes",
+        tab: "journal",
         message: DOOR_COLLEAGUE_ACCEPT_FLASH_MESSAGE,
       });
-      router.push("/clients?tab=quotes");
+      router.push("/doors-calculator?tab=journal&filter=incoming");
     } catch (caught) {
       if (caught instanceof RemcardApiError && caught.status === 401) {
         const returnTo = `/colleague/${encodeURIComponent(token)}`;
@@ -119,7 +120,7 @@ export function DoorColleaguePublicView({ token }: Props) {
           <div className="door-colleague-public__actions">
             <button
               type="button"
-              className="btn btn--primary"
+              className="btn primary door-colleague-public__accept"
               data-testid="door-colleague-accept"
               disabled={acceptBusy}
               onClick={() => void onAccept()}

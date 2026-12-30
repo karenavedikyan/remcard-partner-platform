@@ -2,6 +2,7 @@ import type { OfferPayload } from "@/lib/doorCalculator/types";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 
 export type OrganizationDoorColleagueLinkBody = {
+  quoteId: string;
   title: string;
   meta: string;
   total: number;

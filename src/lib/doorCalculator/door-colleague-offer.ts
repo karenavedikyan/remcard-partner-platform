@@ -22,12 +22,14 @@ export function doorColleagueStateForLink(session: DoorWizardSessionPayload): Re
 }
 
 export function buildDoorColleagueLinkBody(input: {
+  quoteId: string;
   session: DoorWizardSessionPayload;
   grandTotal: number;
   showPrices: boolean;
   offer: OfferPayload;
 }): OrganizationDoorColleagueLinkBody {
   return {
+    quoteId: input.quoteId.trim(),
     title: DOOR_QUOTE_TITLE,
     meta: doorQuoteOpeningsMeta(input.session.openings.length),
     total: Math.round(input.grandTotal),
