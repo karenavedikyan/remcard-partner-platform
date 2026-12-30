@@ -63,7 +63,7 @@ describe('DoorCalculatorWizard — сравнение «вне каталога�
     await user.clear(disc!);
     await user.type(disc!, '10');
 
-    await user.click(screen.getByRole('button', { name: /Добавить модель для сравнения/i }));
+    await user.click(screen.getByRole('button', { name: /Добавить вариант для сравнения/i }));
     await pickManualWithPrices(user, 'Тест 2', '6000', '2500');
     await user.click(screen.getByRole('button', { name: /Добавить к сравнению/i }));
 

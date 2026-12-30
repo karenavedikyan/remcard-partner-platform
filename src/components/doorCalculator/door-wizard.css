@@ -228,6 +228,11 @@
 .door-wizard .sumc__disc input::placeholder{color:inherit;opacity:.5}
 .door-wizard .sumc__disc .unit i{color:inherit;opacity:.7}
 .door-wizard .res__edit{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.door-wizard .res__tabs{display:none}
+.door-wizard .res__pane+.res__pane{margin-top:16px}
+.door-wizard .res__pane>.card:first-child,.door-wizard .res__pane>#gapsBox:first-child:empty+.card{margin-top:0}
+.door-wizard .res__pane[data-pane="cmp"]:empty{display:none}
+.door-wizard .res__pane[data-pane="cmp"]:empty+.res__pane{margin-top:0}
 .door-wizard .shead,.door-wizard .srow{display:grid;grid-template-columns:minmax(0,1fr) 124px 104px;gap:12px;align-items:center}
 .door-wizard .shead{font-size:.6875rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding-bottom:8px}
 .door-wizard .shead span:last-child,.door-wizard .srow__s{text-align:right}
@@ -747,6 +752,38 @@
 .door-wizard .door-calc-one-window.is-fit .wz--1 .quick{margin-top:14px}
 .door-wizard .door-calc-one-window.is-fit .wz--1 .quick button{height:44px}
 .door-wizard .door-calc-one-window.is-fit .wz--2{overflow-x:hidden;overflow-y:auto;scrollbar-width:thin}
+.door-wizard .door-calc-one-window.is-fit .wz--4{overflow:hidden;flex:1;min-height:0}
+.door-wizard .door-calc-one-window.is-fit .wz--4>.scr{height:100%;min-height:0;display:flex;flex-direction:column}
+.door-wizard .door-calc-one-window.is-fit .wz--4 .scr>.eyebrow,.door-wizard .door-calc-one-window.is-fit .wz--4 .scr>h1,.door-wizard .door-calc-one-window.is-fit .wz--4 .scr>.lead{display:none}
+.door-wizard .door-calc-one-window.is-fit .wz--4 .cmp{margin-top:0}
+.door-wizard .door-calc-one-window.is-fit .wz--4 .cmp__h{margin-bottom:8px}
+.door-wizard .door-calc-one-window.is-fit .wz--4 .ctbl{margin-top:10px}
+.door-wizard .door-calc-one-window.is-fit .wz--4 .res{flex:1;min-height:0;margin-top:0;gap:20px;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:minmax(0,1fr);align-items:stretch}
+.door-wizard .door-calc-one-window.is-fit .wz--4 .res__main{display:flex;flex-direction:column;min-height:0}
+.door-wizard .door-calc-one-window.is-fit .wz--4 .res__tabs{display:flex;gap:4px;flex:none;margin-bottom:10px;padding:4px;border-radius:var(--r-md);background:var(--offset);border:1px solid var(--line)}
+.door-wizard .door-calc-one-window.is-fit .wz--4 .res__tabs button{flex:1;min-height:36px;border-radius:calc(var(--r-md) - 4px);font-weight:700;font-size:.875rem;color:var(--muted);background:none;border:0;white-space:nowrap;cursor:pointer}
+.door-wizard .door-calc-one-window.is-fit .wz--4 .res__tabs button.is-on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-sm)}
+.door-wizard .door-calc-one-window.is-fit .wz--4 .res__pane{display:none;flex:1;min-height:0;overflow:auto;margin:0;scrollbar-width:thin}
+.door-wizard .door-calc-one-window.is-fit .wz--4 .res__pane.is-on{display:block}
+.door-wizard .door-calc-one-window.is-fit .wz--4 .res__side{position:static;align-content:start;overflow:hidden auto;gap:8px;scrollbar-width:thin}
+.door-wizard .door-calc-one-window.is-fit .wz--4 .sumc{padding:16px 18px}
+.door-wizard .door-calc-one-window.is-fit .wz--4 .sumc__total{font-size:2rem;margin:4px 0 10px}
+.door-wizard .door-calc-one-window.is-fit .wz--4 .sumc__rows{padding-top:10px;gap:4px;font-size:.875rem}
+.door-wizard .door-calc-one-window.is-fit .wz--4 .sumc__disc{margin-top:8px}
+.door-wizard .door-calc-one-window.is-fit .wz--4 .sumc__disc input{min-height:38px}
+.door-wizard .door-calc-one-window.is-fit .wz--4 .sumc__warn{margin-top:8px;padding:6px 10px}
+.door-wizard .door-calc-one-window.is-fit .wz--4 .res__side>*{min-width:0}
+.door-wizard .door-calc-one-window.is-fit .wz--4 .res__edit{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.door-wizard .door-calc-one-window.is-fit .wz--4 .res__edit .btn{padding-inline:.5rem;min-width:0;white-space:nowrap}
+.door-wizard .door-calc-one-window.is-fit .wz--4 .res__pane .card{padding:16px 18px}
+.door-wizard .door-calc-one-window.is-fit .wz--4 .res__pane details.pl>summary{pointer-events:none}
+.door-wizard .door-calc-one-window.is-fit .wz--4 .res__pane details.pl>summary .i{display:none}
+.door-wizard .door-calc-one-window.is-fit[data-step="4"] .bar__in{max-width:min(100%,940px);flex-wrap:wrap}
+.door-wizard .door-calc-one-window.is-fit[data-step="4"] .bar__h{margin-top:4px}
+.door-wizard .door-calc-one-window.is-fit .wz--4.wz--ak{overflow:auto}
+.door-wizard .door-calc-one-window.is-fit .wz--4.wz--ak>.scr{height:auto;min-height:100%}
+.door-wizard .door-calc-one-window.is-fit .wz--4.wz--ak .scr>.eyebrow{display:inline-flex}
+.door-wizard .door-calc-one-window.is-fit .wz--4.wz--ak .scr>h1,.door-wizard .door-calc-one-window.is-fit .wz--4.wz--ak .scr>.lead{display:block}
 .door-wizard .door-calc-one-window.is-fit .wz--2>.scr{height:100%;min-height:0}
 .door-wizard .door-calc-one-window.is-fit .s2__grid{flex:1;min-height:0;grid-template-columns:minmax(0,var(--scw,330px)) minmax(0,1fr) minmax(0,1fr);grid-template-areas:none;grid-template-rows:auto auto auto auto minmax(0,1fr);gap:8px 24px;align-items:start}
 .door-wizard .door-calc-one-window.is-fit .s2__grid:has(.install-card){width:100%;max-width:100%;min-width:0;box-sizing:border-box}
@@ -781,7 +818,10 @@
 @media(min-width:1146px){
  .door-wizard.ctx-lk.embedded-in-cabinet:has(.door-calc-one-window.is-fit) .or-tabs{margin-bottom:10px}
 }
-@media(max-width:920px){
+ @media(max-width:920px){
+ .door-wizard .door-calc-one-window.is-fit .wz--4 .res{grid-template-areas:"main side";grid-template-columns:minmax(0,1fr) 300px;gap:14px}
+ .door-wizard .door-calc-one-window.is-fit .wz--4 .res__tabs button{font-size:.8125rem}
+ .door-wizard .door-calc-one-window.is-fit .wz--4 .res__edit .btn{font-size:.75rem;padding-inline:.3rem;gap:4px}
  .door-wizard .door-calc-one-window.is-fit .s2__grid{gap:8px 16px;grid-template-columns:var(--scw,330px) minmax(0,1.2fr) minmax(0,1fr)}
  .door-wizard .door-calc-one-window.is-fit .s2__grid:not(:has(.inst)):not(:has(.install-card)){gap:10px 24px}
  .door-wizard .door-calc-one-window.is-fit .s2 .seg button{padding:.35rem .2rem;font-size:.75rem;min-width:0}

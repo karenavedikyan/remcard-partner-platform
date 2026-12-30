@@ -77,6 +77,8 @@ import type { DoorCalcAttachOrder } from '@/lib/door-calculator/order-attach';
 import { DoorOrderAttachBanner } from './DoorOrderAttachBanner';
 import { formatPhoneForDisplay } from '@/lib/contact-phone-display';
 import { DoorOrganizationRates } from './DoorOrganizationRates';
+import { DoorCalculatorStep4Result } from './DoorCalculatorStep4Result';
+import { DoorCalculatorStep4QuoteBar } from './DoorCalculatorStep4Bar';
 import type { DoorRateItem } from '@/lib/doorCalculator/partner-door-rates';
 import type { PartnerDoorRatesStatus } from './usePartnerDoorRates';
 import './door-wizard.css';
@@ -337,9 +339,9 @@ export function DoorCalculatorWizard({
   const oneWindowFitActive =
     context === 'lk' &&
     w.subView !== 'rates' &&
-    (w.step === 1 || w.step === 2) &&
     !w.doorPicker &&
-    !w.accessoryPicker;
+    !w.accessoryPicker &&
+    (w.step === 1 || w.step === 2 || (w.step === 4 && !buyViewActive));
 
   useLayoutEffect(() => {
     if (!oneWindowFitActive) {
@@ -405,6 +407,7 @@ export function DoorCalculatorWizard({
     w.openings.length,
     w.calcMode,
     w.installOnly,
+    buyViewActive,
   ]);
 
   const pickerRow = w.accessoryPicker
@@ -614,6 +617,9 @@ export function DoorCalculatorWizard({
         } else if (w.step === 1) {
           const wz = fitHost.querySelector<HTMLElement>('.wz--1');
           if (wz) tuneFitWizardScroll(fitHost, wz);
+        } else if (w.step === 4) {
+          const wz = fitHost.querySelector<HTMLElement>('.wz--4');
+          if (wz) void wz.offsetHeight;
         }
       }
 
@@ -732,6 +738,7 @@ export function DoorCalculatorWizard({
     };
   })();
 
+  const step4OneWindow = oneWindowFitActive && oneWindowFitH > 0 && w.step === 4;
   const showLkStep4Head = context === 'lk' && w.step === 4 && !w.accessoryPicker;
   const step4LkMeta = `${w.openings.length} ${plural(w.openings.length, 'проём', 'проёма', 'проёмов')}${
     w.installOnly
@@ -767,7 +774,7 @@ export function DoorCalculatorWizard({
           </button>
         </div>
       ) : null}
-      {context === 'lk' && doorQuotes.quoteId && !resAsideVisible ? (
+      {context === 'lk' && doorQuotes.quoteId && !resAsideVisible && !step4OneWindow ? (
         <button
           type="button"
           className="btn btn--ghost btn--sm"
@@ -1300,400 +1307,45 @@ export function DoorCalculatorWizard({
     </section>
   );
 
-  const svcAdjNote =
-    w.svcTotals.adjPct > 0
-      ? `, ${w.svcAdjMode === 'discount' ? 'скидка' : 'надбавка'} ${w.svcTotals.adjPct} %`
-      : '';
+  const startCompareVariant = () => {
+    w.saveVariant();
+    w.setPrevVi(w.vi);
+    w.setVi(w.variants.length);
+    w.setAdding(true);
+    go(3);
+    const id = w.openings[0]?.id;
+    if (id != null) w.openDoorPicker(id, { advanceToStep4: false });
+  };
 
   const step4 = (
-    <section className="scr">
-      {context !== 'lk' ? (
-        <>
-          <span className="eyebrow">Шаг 4 из 4 · {STEPS[3]}</span>
-          <h1>Расчёт готов</h1>
-          <p className="lead">
-            {w.installOnly
-              ? `${w.openings.length} ${plural(w.openings.length, 'проём', 'проёма', 'проёмов')} · замер для установки`
-              : `${w.curModel?.name ?? ''}${w.curModel?.maker ? ` · ${w.curModel.maker}` : ''} · ${w.openings.length} ${plural(w.openings.length, 'проём', 'проёма', 'проёмов')}`}
-          </p>
-          {canShowPurchaseView ? (
-            <div className="res-view-toggle" data-testid="door-result-view-toggle">
-              <div className="seg" role="group" aria-label="Вид результата">
-                <button
-                  type="button"
-                  className={resultView === 'client' ? 'is-on' : ''}
-                  data-testid="door-result-view-client"
-                  onClick={() => setResultView('client')}
-                >
-                  Клиенту
-                </button>
-                <button
-                  type="button"
-                  className={resultView === 'buy' ? 'is-on' : ''}
-                  data-testid="door-result-view-buy"
-                  onClick={() => setResultView('buy')}
-                >
-                  Закупка
-                </button>
-              </div>
-            </div>
-          ) : null}
-        </>
-      ) : null}
-      <div className="cmp" id="cmp">
-        {!buyViewActive && !w.installOnly && w.variants.length > 1 ? <DoorCompareSection w={w} /> : null}
-      </div>
-      <div
-        className={`res${w.installOnly ? ' res--install-only' : ''}${showInstallUi ? ' res--with-services' : ''}${buyViewActive ? ' res--buy' : ''}`}
-      >
-        {resAsideVisible ? (
-          <aside className="res__side">
-            <div className="sumc">
-              <span className="eyebrow">Итого</span>
-              <div className="sumc__total">
-                {w.formatRub(showInstallUi ? w.grandTotal : w.calcTotals.total)}
-              </div>
-              {showInstallUi ? (
-                <dl className="sumc__rows">
-                  {w.installOnly ? (
-                    <div>
-                      <dt>Проёмов</dt>
-                      <dd>{w.openings.length}</dd>
-                    </div>
-                  ) : (
-                    <div>
-                      <dt>
-                        Товары
-                        {w.calcTotals.dp ? `, скидка ${w.calcTotals.dp} %` : ''}
-                      </dt>
-                      <dd>{w.formatRub(w.calcTotals.total)}</dd>
-                    </div>
-                  )}
-                  <div>
-                    <dt>Услуги{svcAdjNote}</dt>
-                    <dd>{w.formatRub(w.svcTotals.total)}</dd>
-                  </div>
-                </dl>
-              ) : (
-                <>
-                  <dl className="sumc__rows">
-                    <div>
-                      <dt>Без скидки</dt>
-                      <dd>{w.formatRub(w.calcTotals.sum)}</dd>
-                    </div>
-                    <div>
-                      <dt>Скидка {w.calcTotals.dp ? `${w.calcTotals.dp} %` : ''}</dt>
-                      <dd>{w.calcTotals.dsc ? `− ${w.formatRub(w.calcTotals.dsc)}` : '—'}</dd>
-                    </div>
-                  </dl>
-                  {w.calcTotals.dsc ? (
-                    <div className="sumc__gain">
-                      <IcCheck className="i" aria-hidden /> Выгода клиента:{' '}
-                      {w.formatRub(w.calcTotals.dsc)}
-                    </div>
-                  ) : null}
-                </>
-              )}
-              {showInstallUi ? (
-                w.grandNone ? (
-                  <div className="sumc__warn">
-                    Цена не задана: {w.grandNone} поз. Сумма посчитана без них.
-                  </div>
-                ) : null
-              ) : w.calcTotals.none ? (
-                <div className="sumc__warn">
-                  Цена не задана: {w.calcTotals.none} поз. Сумма посчитана без них.
-                </div>
-              ) : null}
-              {!w.installOnly ? (
-                <label className="sumc__disc">
-                  <span>{showInstallUi ? 'Скидка на товары, %' : 'Скидка, %'}</span>
-                  <span className="unit">
-                    <input
-                      data-disc
-                      type="number"
-                      inputMode="decimal"
-                      min={0}
-                      max={100}
-                      value={w.disc}
-                      placeholder="0"
-                      onChange={(e) => w.setDisc(e.target.value)}
-                    />
-                    <i>%</i>
-                  </span>
-                </label>
-              ) : null}
-            </div>
-            <div className="res__edit">
-              <button type="button" className="btn btn--ghost btn--sm" onClick={() => go(2)}>
-                <IcPencil className="i" /> {showInstallUi ? 'Изменить замер' : 'Изменить проёмы'}
-              </button>
-              {!w.installOnly ? (
-                <button type="button" className="btn btn--ghost btn--sm" onClick={() => go(3)}>
-                  <IcDoorOpen className="i" /> Сменить модель
-                </button>
-              ) : null}
-              {!w.installOnly && w.variants.length < 2 ? (
-                <button
-                  type="button"
-                  className="btn btn--ghost btn--sm res__add"
-                  onClick={() => {
-                    w.saveVariant();
-                    w.setPrevVi(w.vi);
-                    w.setVi(w.variants.length);
-                    w.setAdding(true);
-                    go(3);
-                    const id = w.openings[0]?.id;
-                    if (id != null) w.openDoorPicker(id, { advanceToStep4: false });
-                  }}
-                >
-                  <IcPlus className="i" /> Добавить модель для сравнения
-                </button>
-              ) : null}
-              {context === 'lk' && doorQuotes.quoteId ? (
-                <button
-                  type="button"
-                  className="btn btn--ghost btn--sm"
-                  data-testid="door-new-quote"
-                  onClick={doorQuotes.startNewQuote}
-                >
-                  Новый расчёт
-                </button>
-              ) : null}
-            </div>
-          </aside>
-        ) : null}
-        <div className="res__main">
-          {buyViewActive ? (
-            <DoorPurchaseResultCard
-              rows={w.displayRows}
-              model={w.curModel}
-              catalogModelId={purchaseCatalogModelId}
-              accessories={w.accessories}
-              picks={w.accessoryPicks}
-              draftByKey={purchaseDraft}
-              onDraftChange={(draftKey, value) =>
-                setPurchaseDraft((prev) => ({ ...prev, [draftKey]: value }))
-              }
-              formatRub={w.formatRub}
-            />
-          ) : null}
-          {!buyViewActive && !w.installOnly ? (
-          <div className="card">
-            <div className="card__h">
-              <h2>{showInstallUi ? 'Товары' : 'Спецификация'}</h2>
-              <small>Количество по заказу, округлено вверх</small>
-            </div>
-            <div id="specTop">
-              {w.accessoryPickNote ? (
-                <div
-                  className={`flash${w.accessoryPickNote.ok ? '' : ' flash--warn'}`}
-                  data-testid="acc-flash"
-                >
-                  <IcCheck className="i" aria-hidden />
-                  <span>{w.accessoryPickNote.text}</span>
-                </div>
-              ) : null}
-              {w.catalogHasAccessories && w.missedAccessoryRowKeys.length > 0 ? (
-                <AccessoryMissBar
-                  count={w.missedAccessoryRowKeys.length}
-                  names={w.displayRows
-                    .filter((r) => w.missedAccessoryRowKeys.includes(r.k))
-                    .map((r) => {
-                      const label =
-                        w.priceLabels.find(([k]) => k === r.pk)?.[1] ?? r.name;
-                      return label.toLowerCase();
-                    })
-                    .filter((n, i, arr) => arr.indexOf(n) === i)}
-                  onStart={w.startAccessoryPickSequence}
-                />
-              ) : null}
-            </div>
-            <div className="shead">
-              <span>Позиция</span>
-              <span>Цена за шт.</span>
-              <span>Сумма</span>
-            </div>
-            {w.displayRows.map((r) => (
-              <DoorSpecRow
-                key={r.k}
-                row={r}
-                pickName={
-                  r.pk === 'blade' ? undefined : w.accessoryPicks[r.pk as Exclude<typeof r.pk, 'blade'>]
-                }
-                prices={w.prices}
-                items={w.accessories}
-                formatRub={w.formatRub}
-                flash={w.accessoryPickFlashKey === r.k}
-                onOpenPicker={w.openAccessoryPicker}
-                onPriceChange={(v) => w.setPriceKey(r.pk, v)}
-              />
-            ))}
-            <label className="chk">
-              <input
-                type="checkbox"
-                checked={w.share}
-                onChange={(e) => w.setShare(e.target.checked)}
-              />
-              <span>Делить добор между проёмами</span>
-            </label>
-          </div>
-          ) : null}
-          {!buyViewActive && showInstallUi && w.measureGaps.length ? (
-            <div className="card measure-gaps">
-              <div className="card__h">
-                <h2>В замере есть пропуски</h2>
-              </div>
-              <ul>
-                {w.measureGaps.map((g) => (
-                  <li key={g.openingId}>
-                    <button
-                      type="button"
-                      className="linkish"
-                      onClick={() => {
-                        w.setCur(g.openingIndex);
-                        go(2);
-                      }}
-                    >
-                      {g.room}
-                    </button>
-                    : {g.missing.join(', ')}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-          {!buyViewActive && showInstallUi ? (
-            <DoorServicesCard
-              w={w}
-              ratesLink={context === 'lk'}
-              onOpenRates={() => w.setSubView('rates')}
-              onRetryRates={doorRatesLoad?.onRetry}
-            />
-          ) : null}
-          {!buyViewActive ? (
-          <div className="card">
-            <div className="card__h">
-              <h2>По проёмам</h2>
-            </div>
-            {w.installOnly
-              ? w.openings.map((op, i) => {
-                  const measureLines = formatInstallMeasureSummary(op);
-                  return (
-                    <div key={op.id} className="pr" data-id={op.id}>
-                      <div className="pr__h">
-                        <span className="pr__n">{i + 1}</span>
-                        <b>{op.room || `Проём ${i + 1}`}</b>
-                        <small>
-                          {op.w || '?'} × {op.h || '?'}
-                          {op.depth ? ` · стена ${op.depth}` : ''}
-                        </small>
-                      </div>
-                      {measureLines.length ? (
-                        <ul>
-                          {measureLines.map((l) => (
-                            <li key={l}>{l}</li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="note">Замер заполнен частично</p>
-                      )}
-                    </div>
-                  );
-                })
-              : w.calcResult.per.map((inf) => {
-                  const op = inf.o;
-                  const bl = bladeOf(w.curModel, op);
-                  const ask =
-                    op.type === 'inter' &&
-                    op.interKind !== 'double' &&
-                    (bl.src === 'std' || bl.src === 'manual' || bl.src === 'out' || bl.src === 'nowidth');
-                  const { opts } = bladeOptionsForOpening(w.curModel, op);
-                  const bladeHint =
-                    bl.src === 'std'
-                      ? ' · по стандартной сетке'
-                      : bl.src === 'out'
-                        ? ' · проём вне диапазона'
-                        : '';
-                  const installLines = showInstallUi ? formatInstallMeasureSummary(op) : [];
-                  return (
-                    <div key={op.id} className="pr" data-id={op.id}>
-                      <div className="pr__h">
-                        <span className="pr__n">{inf.i + 1}</span>
-                        <b>{op.room || `Проём ${inf.i + 1}`}</b>
-                        <small>
-                          {op.w || '?'} × {op.h || '?'}
-                          {op.depth ? ` · стена ${op.depth}` : ''}
-                        </small>
-                      </div>
-                      <ul>
-                        {(doorsAndInstallGoods
-                          ? [...perOpeningGoodsLinesForUi(inf.lines), ...installLines]
-                          : inf.lines
-                        ).map((l) => (
-                          <li key={l}>{l}</li>
-                        ))}
-                      </ul>
-                      {ask ? (
-                        <label className="f f--inline">
-                          Ширина полотна{bladeHint}
-                          <select
-                            value={op.blade || (bl.w ? String(bl.w) : '')}
-                            onChange={(e) => w.updateOpening(op.id, { blade: e.target.value })}
-                          >
-                            {!bl.w ? <option value="">выберите</option> : null}
-                            {opts.map((x) => (
-                              <option key={x} value={x}>
-                                {x} мм
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      ) : null}
-                    </div>
-                  );
-                })}
-          </div>
-          ) : null}
-          {!buyViewActive ? (
-          <details className="card pl">
-            <summary>
-              <span>
-                <b>{context === 'lk' ? 'Данные заказчика' : 'Ваши данные'}</b>
-                <small>Попадут в предложение, необязательно</small>
-              </span>
-              <IcChevronRight className="i" aria-hidden />
-            </summary>
-            <div className="g2" style={{ marginTop: 14 }}>
-              <label className="f">
-                {context === 'lk' ? 'Заказчик' : 'Имя'}
-                <input
-                  value={w.obj.client}
-                  onChange={(e) => w.setObj({ ...w.obj, client: e.target.value })}
-                />
-              </label>
-              <label className="f">
-                Телефон
-                <input
-                  inputMode="tel"
-                  value={w.obj.phone}
-                  onChange={(e) => w.setObj({ ...w.obj, phone: e.target.value })}
-                />
-              </label>
-              <label className="f f--wide">
-                Адрес объекта
-                <input
-                  value={w.obj.address}
-                  onChange={(e) => w.setObj({ ...w.obj, address: e.target.value })}
-                />
-              </label>
-            </div>
-          </details>
-          ) : null}
-        </div>
-      </div>
-    </section>
+    <DoorCalculatorStep4Result
+      w={w}
+      context={context}
+      oneWindow={step4OneWindow}
+      showInstallUi={showInstallUi}
+      buyViewActive={buyViewActive}
+      resAsideVisible={resAsideVisible}
+      canShowPurchaseView={canShowPurchaseView}
+      resultView={resultView}
+      setResultView={setResultView}
+      doorsAndInstallGoods={doorsAndInstallGoods}
+      purchaseCatalogModelId={purchaseCatalogModelId}
+      purchaseDraft={purchaseDraft}
+      setPurchaseDraft={setPurchaseDraft}
+      doorRatesLoad={doorRatesLoad}
+      quoteId={doorQuotes.quoteId}
+      onStartNewQuote={doorQuotes.startNewQuote}
+      onGoStep={go}
+      onAddCompareVariant={startCompareVariant}
+      accessoryMissBar={(count, names, onStart) => (
+        <AccessoryMissBar count={count} names={names} onStart={onStart} />
+      )}
+    />
   );
+
+  const step4ClientTotalHint = `Итого для клиента: ${w.formatRub(
+    showInstallUi ? w.grandTotal : w.calcTotals.total,
+  )}`;
 
   const nextDisabledStep3 = !modelOk;
   const pickerStepLabel =
@@ -1835,77 +1487,25 @@ export function DoorCalculatorWizard({
         </button>
       </WizardBar>
     ) : (
-      <WizardBar
-        layout={doorQuotes.quotesVisible ? "triple" : "default"}
-        hint={
-          doorQuotes.saveError && !doorQuotes.dialogOpen ? doorQuotes.saveError : undefined
-        }
-        hintRole={doorQuotes.saveError && !doorQuotes.dialogOpen ? "alert" : undefined}
-      >
-        <button type="button" className="btn btn--ghost btn--lg bar__back" onClick={handleWizardBack}>
-          <IcChevronLeft className="i" /> <span>Назад</span>
-        </button>
-        {doorQuotes.attachOrder ? (
-          <button
-            type="button"
-            className="btn btn--primary btn--lg bar__next bar__pair"
-            data-testid="door-order-attach-save"
-            disabled={!offerReady || doorQuotes.saving}
-            onClick={doorQuotes.onOrderAttachClick}
-          >
-            <IcClipboardList className="i" />{' '}
-            <span>В заказ № {doorQuotes.attachOrder.orderNo}</span>
-          </button>
-        ) : doorQuotes.quotesVisible ? (
-          <button
-            type="button"
-            className="btn btn--ghost btn--lg bar__next bar__pair bar__quote"
-            data-testid="door-quote-save"
-            disabled={!offerReady || doorQuotes.saving}
-            onClick={doorQuotes.onQuoteClick}
-          >
-            <IcClipboardList className="i" /> <span>В просчёты</span>
-          </button>
-        ) : null}
-        {w.installOnly ? (
-          offerReady ? (
-            <Link
-              href={w.offerHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`btn btn--primary btn--lg bar__next bar__pdf${doorQuotes.quotesVisible ? " bar__pair" : ""}`}
-              onClick={() => doorQuotes.onOfferPdfClick()}
-            >
-              <IcFileText className="i" /> <span>Предложение PDF</span>
-            </Link>
-          ) : (
-            <button
-              type="button"
-              className={`btn btn--primary btn--lg bar__next bar__pdf${doorQuotes.quotesVisible ? " bar__pair" : ""}`}
-              disabled
-            >
-              <IcFileText className="i" /> <span>Предложение PDF</span>
-            </button>
-          )
-        ) : (
-          <Link
-            href={w.offerHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`btn btn--primary btn--lg bar__next bar__pdf${doorQuotes.quotesVisible ? " bar__pair" : ""}${offerBlocked ? " is-disabled" : ""}`}
-            aria-disabled={offerBlocked}
-            onClick={(e) => {
-              if (offerBlocked) {
-                e.preventDefault();
-                return;
-              }
-              doorQuotes.onOfferPdfClick();
-            }}
-          >
-            <IcFileText className="i" /> <span>Предложение PDF</span>
-          </Link>
-        )}
-      </WizardBar>
+      <DoorCalculatorStep4QuoteBar
+        installOnly={w.installOnly}
+        quotesVisible={doorQuotes.quotesVisible}
+        attachOrder={doorQuotes.attachOrder}
+        offerReady={offerReady}
+        offerBlocked={offerBlocked}
+        offerHref={w.offerHref}
+        saving={doorQuotes.saving}
+        saveError={doorQuotes.saveError}
+        dialogOpen={doorQuotes.dialogOpen}
+        onBack={handleWizardBack}
+        onOrderAttachClick={doorQuotes.onOrderAttachClick}
+        onQuoteClick={doorQuotes.onQuoteClick}
+        onOfferPdfClick={doorQuotes.onOfferPdfClick}
+        oneWindowFit={step4OneWindow}
+        clientTotalLabel={step4ClientTotalHint}
+        quoteId={doorQuotes.quoteId}
+        onStartNewQuote={doorQuotes.startNewQuote}
+      />
     );
 
   const shellClass =
@@ -2033,6 +1633,7 @@ export function DoorCalculatorWizard({
       ref={rootRef}
       className={`door-calc-one-window${oneWindowFitOn ? ' is-fit' : ''}`}
       style={oneWindowFitStyle}
+      data-step={w.step}
       data-testid="door-calc-one-window"
     >
       <div id="view">{pane}</div>

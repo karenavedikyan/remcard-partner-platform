@@ -87,7 +87,7 @@ describe("DoorCalculatorWizard — выбор двери одним нажати
     expect(screen.getByText(/Скандинавия/)).toBeTruthy();
 
     await user.click(
-      screen.getByRole("button", { name: /Добавить модель для сравнения/i }),
+      screen.getByRole("button", { name: /Добавить вариант для сравнения/i }),
     );
     await user.click(screen.getByTestId(`pc-pick-${catalogModelB.id}`));
     await user.click(screen.getByRole("button", { name: /Добавить к сравнению/i }));
@@ -112,7 +112,7 @@ describe("DoorCalculatorWizard — выбор двери одним нажати
 
     await screen.findByRole("progressbar", { name: "Шаг 4 из 4" });
     await user.click(
-      screen.getByRole("button", { name: /Добавить модель для сравнения/i }),
+      screen.getByRole("button", { name: /Добавить вариант для сравнения/i }),
     );
     await user.click(screen.getByTestId(`pc-pick-${catalogModelB.id}`));
     await user.click(screen.getByRole("button", { name: /Добавить к сравнению/i }));

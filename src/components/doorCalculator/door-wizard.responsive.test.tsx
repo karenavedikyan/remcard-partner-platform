@@ -15,8 +15,11 @@ describe('DoorCalculatorWizard — одно окно на широком экр�
       /\.door-wizard \.door-calc-one-window\.is-fit \.s2__more>\.inst[\s\S]*grid-column:3/
     );
     expect(wizardCss).not.toMatch(/\.door-calc-one-window\.is-fit \.wz--3/);
-    expect(wizardCss).not.toMatch(/\[data-step="4"\]/);
-    expect(wizardCss).not.toMatch(/\.door-calc-one-window\.is-fit \.res__/);
+    expect(wizardCss).toContain('.door-wizard .door-calc-one-window.is-fit .wz--4{overflow:hidden');
+    expect(wizardCss).toContain(
+      '.door-wizard .door-calc-one-window.is-fit .wz--4 .res__tabs{display:flex',
+    );
+    expect(wizardCss).toContain('[data-step="4"]');
   });
 });
 

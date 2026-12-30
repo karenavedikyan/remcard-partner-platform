@@ -97,6 +97,11 @@ const prices = {
   coupe: 3500,
 };
 
+const MOCK_RATES = [
+  { code: "inst_swing", name: "Установка распашной", unit: "шт", price: 10_000 },
+  { code: "measure", name: "Замер", unit: "выезд", price: 2_000 },
+] as const;
+
 function cabinetPageHtml(wizardInner: string, hubTabs = false): string {
   const hub = hubTabs
     ? `<div class="clients-hub-tabs" data-testid="clients-desk-tabs">Расчёт · Просчёты · Заказы · Закупки</div>`
@@ -200,8 +205,12 @@ async function mountWizardOuterHtml(
   const w = await waitFor(() => {
     const el = container.querySelector('[data-testid="door-calculator-wizard"]');
     if (!el) throw new Error("wizard missing");
-    const step = container.querySelector(".wz--2, .wz--1");
-    if (step?.classList.contains("wz--1") || step?.classList.contains("wz--2")) {
+    const step = container.querySelector(".wz--2, .wz--1, .wz--4");
+    if (
+      step?.classList.contains("wz--1") ||
+      step?.classList.contains("wz--2") ||
+      step?.classList.contains("wz--4")
+    ) {
       ensureDoorCalcOneWindowFitMarked();
     }
     return el;
@@ -249,19 +258,34 @@ describe("door calculator E-2 one window in cabinet", () => {
     rememberDoorQuotesMineList({ items: [], canManageOrders: true });
   });
 
-  it("step 4 @ 1386×900: «В просчёты» и «Предложение PDF» видимы, is-fit выключен", async () => {
+  it("step 4 @ 1386×900: «В просчёты» и «Предложение PDF» видимы, без прокрутки страницы", async () => {
     clearDoorWizardSession();
     writeDoorWizardSession(step4Session());
     cleanup();
-    render(<DoorCalculatorWizard context="lk" catalog={[model]} catalogLoad={{ status: "ready" }} />);
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1386 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 900 });
+    const { container } = renderLkInCabinetShell(
+      <DoorCalculatorWizard
+        context="lk"
+        catalog={[model]}
+        catalogLoad={{ status: "ready" }}
+        doorRates={[...MOCK_RATES]}
+        doorRatesLoad={{ status: "ready" }}
+        lkContentOnly
+      />,
+    );
     await waitFor(() => expect(screen.getByTestId("door-quote-save")).toBeTruthy());
-    const inner = document.querySelector('[data-testid="door-calculator-wizard"]')!.outerHTML;
+    ensureDoorCalcOneWindowFitMarked();
+    const host = container.querySelector('[data-testid="door-calc-one-window"]');
+    if (!host) throw new Error("door-calc-one-window missing");
+    const inner = `<div class="door-wizard ctx-lk embedded-in-cabinet">${host.outerHTML}</div>`;
     cleanup();
 
     const page = await browser.newPage({ viewport: { width: 1386, height: 900 } });
     await page.setContent(cabinetPageHtml(inner));
     expect(await page.getByTestId("door-quote-save").count()).toBe(1);
-    expect(await page.locator(".door-calc-one-window.is-fit").count()).toBe(0);
+    expect(await page.locator(".door-calc-one-window.is-fit").count()).toBe(1);
+    await assertNoPageScroll(page);
     const quoteVisible = await page.evaluate(() => {
       const btn = document.querySelector('[data-testid="door-quote-save"]');
       if (!(btn instanceof HTMLElement)) return false;

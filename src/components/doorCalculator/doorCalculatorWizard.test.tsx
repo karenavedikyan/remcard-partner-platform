@@ -70,7 +70,7 @@ describe('DoorCalculatorWizard', () => {
     expect(document.querySelector('.s2__more')).toBeTruthy();
   });
 
-  it('step 4 в кабинете на 1386px: «В просчёты» и «Предложение PDF» видимы, is-fit выключен', async () => {
+  it('step 4 в кабинете на 1386px: «В просчёты» и «Предложение PDF» видимы, одно окно с вкладками', async () => {
     probeDoorQuotesMock.mockResolvedValue('allowed');
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1386 });
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 900 });
@@ -97,7 +97,10 @@ describe('DoorCalculatorWizard', () => {
     writeDoorWizardSession(session);
     renderLkInCabinetShell(<DoorCalculatorWizard context="lk" />);
     await waitFor(() => expect(screen.getByTestId('door-quote-save')).toBeInTheDocument());
-    expect(document.querySelector('.door-calc-one-window.is-fit')).toBeNull();
+    await waitFor(() =>
+      expect(document.querySelector('.door-calc-one-window.is-fit')).toBeTruthy(),
+    );
+    expect(screen.getByTestId('res-tabs')).toBeInTheDocument();
     const quote = screen.getByTestId('door-quote-save');
     const pdf = screen.getByRole('link', { name: /Предложение PDF/i });
     expect(quote).toBeVisible();
