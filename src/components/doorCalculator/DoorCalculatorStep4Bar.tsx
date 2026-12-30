@@ -3,6 +3,8 @@ import {
   IcChevronLeft,
   IcClipboardList,
   IcFileText,
+  IcSend,
+  IcUsers,
 } from "@/components/doorCalculator/DoorWizardIcons";
 import type { DoorCalcAttachOrder } from "@/lib/door-calculator/order-attach";
 import { WizardBar } from "./WizardBar";
@@ -21,6 +23,10 @@ type QuoteBarProps = {
   onOrderAttachClick: () => void;
   onQuoteClick: () => void;
   onOfferPdfClick: () => void;
+  useClientButton: boolean;
+  onClientClick: () => void;
+  usePeerButton: boolean;
+  onPeerClick: () => void;
   oneWindowFit: boolean;
   clientTotalLabel: string;
   quoteId: string | null;
@@ -41,6 +47,10 @@ export function DoorCalculatorStep4QuoteBar({
   onOrderAttachClick,
   onQuoteClick,
   onOfferPdfClick,
+  useClientButton,
+  onClientClick,
+  usePeerButton,
+  onPeerClick,
   oneWindowFit,
   clientTotalLabel,
   quoteId,
@@ -58,12 +68,11 @@ export function DoorCalculatorStep4QuoteBar({
     !installOnly && offerBlocked ? " is-disabled" : ""
   }`;
 
+  const barLayout =
+    usePeerButton && quotesVisible ? "quad" : quotesVisible ? "triple" : "default";
+
   return (
-    <WizardBar
-      layout={quotesVisible ? "triple" : "default"}
-      hint={hint}
-      hintRole={hint ? hintRole : undefined}
-    >
+    <WizardBar layout={barLayout} hint={hint} hintRole={hint ? hintRole : undefined}>
       <button type="button" className="btn btn--ghost btn--lg bar__back" onClick={onBack}>
         <IcChevronLeft className="i" /> <span>Назад</span>
       </button>
@@ -88,7 +97,31 @@ export function DoorCalculatorStep4QuoteBar({
           <IcClipboardList className="i" /> <span>В просчёты</span>
         </button>
       ) : null}
-      {installOnly ? (
+      {useClientButton ? (
+        <button
+          type="button"
+          className={`${pdfClass} bar__client`}
+          data-testid="ch-client"
+          disabled={!offerReady || offerBlocked}
+          title={offerBlocked ? "Укажите цены" : undefined}
+          onClick={onClientClick}
+        >
+          <IcSend className="i" /> <span>Клиенту</span>
+        </button>
+      ) : null}
+      {usePeerButton ? (
+        <button
+          type="button"
+          className="btn btn--ghost btn--lg bar__next bar__pair bar__peer"
+          data-testid="ch-peer"
+          disabled={!offerReady || offerBlocked}
+          title={offerBlocked ? "Укажите цены" : undefined}
+          onClick={onPeerClick}
+        >
+          <IcUsers className="i" /> <span>Коллеге</span>
+        </button>
+      ) : null}
+      {!useClientButton ? installOnly ? (
         offerReady ? (
           <Link
             href={offerHref}
@@ -121,7 +154,7 @@ export function DoorCalculatorStep4QuoteBar({
         >
           <IcFileText className="i" /> <span>Предложение PDF</span>
         </Link>
-      )}
+      ) : null}
       {oneWindowFit && quoteId && onStartNewQuote ? (
         <button
           type="button"

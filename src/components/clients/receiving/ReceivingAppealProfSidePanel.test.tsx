@@ -16,6 +16,8 @@ vi.mock("@/lib/clients-parity/receiving-appeals-api", async (importOriginal) => 
   };
 });
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 vi.mock("./ReceivingAppealDetailHost", () => ({
   ReceivingAppealDetailHost: () => <div data-testid="mock-detail-host" />,
 }));

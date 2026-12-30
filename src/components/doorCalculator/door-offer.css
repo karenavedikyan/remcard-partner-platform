@@ -86,6 +86,11 @@
   }
 }
 .door-offer .screen__bar{display:flex;flex-direction:column;gap:10px;padding:16px;border-bottom:1px solid var(--offer-line)}
+.door-offer .screen__bar--end{align-items:flex-end}
+.door-offer.ctx-public .screen{
+  position:static;width:auto;max-width:none;border-right:none;overflow:visible;padding:0;
+}
+.door-offer.ctx-public main{margin-left:0;padding:24px}
 .door-offer .back{color:var(--offer-brand);font-weight:700;text-decoration:none}
 .door-offer .btn{
   font:inherit;font-weight:800;border-radius:10px;padding:10px 16px;border:1px solid var(--offer-brand);
@@ -217,6 +222,16 @@
 .door-offer .ct__in span em{font-style:normal;color:var(--offer-muted)}
 .door-offer .ft{margin-top:10px;font-size:10px;color:var(--offer-muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 @page{size:A4;margin:0}
+.door-offer-bulk__problems{
+  max-width:900px;margin:12px auto 0;padding:12px 16px;border-radius:12px;
+  background:var(--offer-green-soft, #f4f1e8);color:var(--offer-ink, #252923);font-size:14px;
+}
+.door-offer-bulk__problems ul{margin:8px 0 0;padding-left:18px}
+.door-offer-bulk__problems li+li{margin-top:6px}
+.door-offer-bulk__problems span{display:block;color:var(--offer-muted,#6a6f66);font-size:13px}
+.door-offer-bulk__bar{max-width:900px;margin:0 auto}
+.door-offer-bulk__docs{max-width:900px;margin:0 auto}
+.door-offer-bulk__doc+.door-offer-bulk__doc{margin-top:24px;padding-top:24px;border-top:1px solid var(--offer-line,#ddd8ce)}
 @media print{
   html.door-offer-printing body>*:not(#door-offer-print){display:none!important}
   html.door-offer-printing,html.door-offer-printing body{
@@ -244,6 +259,20 @@
   .door-offer .openings-cards{display:none!important}
   .door-offer .openings-table{display:table!important;width:100%}
   .door-offer .offer-privacy__toggle{display:none!important}
+  html.door-offer-bulk-printing #door-offer-print{
+    height:auto!important;max-height:none!important;overflow:visible!important;
+  }
+  html.door-offer-bulk-printing #door-offer-print .page{
+    page-break-after:always;break-after:page;height:auto!important;min-height:296mm!important;
+  }
+  html.door-offer-bulk-printing #door-offer-print .page:last-child{
+    page-break-after:avoid;break-after:avoid-page;
+  }
+  html.door-offer-bulk-printing .door-offer-bulk__bar,
+  html.door-offer-bulk-printing .door-offer-bulk__problems{display:none!important}
+  html.door-offer-bulk-printing .door-offer-bulk__doc{
+    margin:0!important;padding:0!important;border:0!important;
+  }
 }
 @media(max-width:900px){
   .door-offer .screen{position:static;width:auto;max-width:100%}

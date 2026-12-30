@@ -658,6 +658,8 @@ describe("remcard proxy transport checks", () => {
       true,
     );
     assert.equal(isAllowedProxyRoute("GET", "/api/public/door-purchases/tok-door-abc"), true);
+    assert.equal(isAllowedProxyRoute("GET", "/api/public/door-offers/tok-offer-abc"), true);
+    assert.equal(isAllowedProxyRoute("GET", "/api/public/door-colleague/tok-colleague-abc"), true);
     assert.equal(
       isAllowedProxyRoute("POST", "/api/public/door-purchases/tok-door-abc/answer"),
       true,
@@ -666,6 +668,7 @@ describe("remcard proxy transport checks", () => {
       isAllowedProxyRoute("POST", "/api/public/door-purchases/tok-door-abc/shipped"),
       true,
     );
+    assert.equal(isAllowedProxyRoute("GET", "/api/public/calc-crew-tasks/tok-crew-abc"), true);
     assert.equal(isAllowedProxyRoute("GET", "/api/pro/repair-projects/tasks"), true);
     assert.equal(
       isAllowedProxyRoute("POST", "/api/pro/repair-projects/pr-abc123/assign"),
@@ -873,8 +876,18 @@ describe("remcard proxy transport checks", () => {
       ),
       true,
     );
+    assert.equal(isAllowedProxyRoute("GET", "/api/pro/organization/door-calc/summary"), true);
     assert.equal(isAllowedProxyRoute("GET", "/api/pro/organization/door-quotes"), true);
     assert.equal(isAllowedProxyRoute("POST", "/api/pro/organization/door-quotes"), true);
+    assert.equal(isAllowedProxyRoute("POST", "/api/pro/organization/door-quotes/bulk"), true);
+    assert.equal(
+      isAllowedProxyRoute("GET", "/api/pro/organization/door-quotes/responsible-options"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/organization/door-quotes/responsible"),
+      true,
+    );
     assert.equal(
       isAllowedProxyRoute("POST", "/api/pro/organization/door-quotes/orders"),
       true,
@@ -891,8 +904,34 @@ describe("remcard proxy transport checks", () => {
       isAllowedProxyRoute("POST", "/api/pro/organization/door-quotes/dq-abc123/status"),
       true,
     );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/organization/door-quotes/dq-abc123/offer-link"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/organization/door-quotes/colleague-link"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/organization/door-quotes/colleague-accept"),
+      true,
+    );
     assert.equal(isAllowedProxyRoute("GET", "/api/pro/organization/door-purchases"), true);
     assert.equal(isAllowedProxyRoute("POST", "/api/pro/organization/door-purchases"), true);
+    assert.equal(isAllowedProxyRoute("POST", "/api/pro/organization/door-purchases/bulk"), true);
+    assert.equal(isAllowedProxyRoute("POST", "/api/pro/organization/door-purchases/merge"), true);
+    assert.equal(
+      isAllowedProxyRoute("GET", "/api/pro/organization/door-purchases/responsible-options"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/organization/door-purchases/responsible"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/organization/door-purchases/dp-abc123/responsible"),
+      true,
+    );
     assert.equal(
       isAllowedProxyRoute("POST", "/api/pro/organization/door-purchases/dp-abc123/status"),
       true,
@@ -903,6 +942,24 @@ describe("remcard proxy transport checks", () => {
     );
     assert.equal(
       isAllowedProxyRoute("POST", "/api/pro/organization/door-purchases/from-quotes/plan"),
+      true,
+    );
+    assert.equal(isAllowedProxyRoute("GET", "/api/pro/organization/calc-crew-tasks"), true);
+    assert.equal(isAllowedProxyRoute("POST", "/api/pro/organization/calc-crew-tasks"), true);
+    assert.equal(
+      isAllowedProxyRoute("GET", "/api/pro/organization/calc-crew-tasks/responsible-options"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/organization/calc-crew-tasks/responsible"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/organization/calc-crew-tasks/ct-abc123/responsible"),
+      true,
+    );
+    assert.equal(
+      isAllowedProxyRoute("POST", "/api/pro/organization/calc-crew-tasks/ct-abc123/status"),
       true,
     );
     assert.equal(

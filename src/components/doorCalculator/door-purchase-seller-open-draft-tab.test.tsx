@@ -16,6 +16,7 @@ import {
 } from "@/lib/doorCalculator/wizardSession";
 import { DEFERRED_DOCUMENT_TAB_BLOCKED_MESSAGE } from "@/lib/open-deferred-document-tab";
 import { doorPurchasePublicUrl } from "@/lib/organization-door-purchases/public-url";
+import { doorQuoteWirePersonFields } from "@/lib/organization-door-quotes/test-fixtures";
 import { DoorCalculatorWizard } from "./DoorCalculatorWizard";
 
 vi.mock("next/navigation", () => ({
@@ -104,6 +105,7 @@ function installFetch(opts: { draftToken?: string | null; blockUntil?: () => Pro
             orderNo: null,
             createdAt: "2026-01-01T00:00:00.000Z",
             updatedAt: "2026-01-01T00:00:00.000Z",
+            ...doorQuoteWirePersonFields,
             state: baseSession(),
           },
         }),
@@ -127,6 +129,7 @@ function installFetch(opts: { draftToken?: string | null; blockUntil?: () => Pro
             orderNo: null,
             createdAt: "2026-01-01T00:00:00.000Z",
             updatedAt: "2026-01-01T00:00:00.000Z",
+            ...doorQuoteWirePersonFields,
             state: body.state ?? baseSession(),
           },
         }),

@@ -116,6 +116,15 @@ export function IcInfo(props: IconProps) {
   );
 }
 
+export function IcSend(props: IconProps) {
+  return (
+    <WizardIcon {...props}>
+      <path d="m22 2-7 20-4-9-9-4Z" />
+      <path d="M22 2 11 13" />
+    </WizardIcon>
+  );
+}
+
 export function IcSearch(props: IconProps) {
   return (
     <WizardIcon {...props}>
@@ -221,6 +230,55 @@ export function IcMaximize2(props: IconProps) {
       <path d="m21 3-7 7" />
       <path d="m3 21 7-7" />
       <path d="M9 21H3v-6" />
+    </WizardIcon>
+  );
+}
+
+export function IcUsers(props: IconProps) {
+  return (
+    <WizardIcon {...props}>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </WizardIcon>
+  );
+}
+
+export function IcUserRound(props: IconProps) {
+  return (
+    <WizardIcon {...props}>
+      <circle cx={12} cy={8} r={4} />
+      <path d="M6 20v-1a6 6 0 0 1 12 0v1" />
+    </WizardIcon>
+  );
+}
+
+export function IcShoppingCart(props: IconProps) {
+  return (
+    <WizardIcon {...props}>
+      <circle cx={8} cy={21} r={1} />
+      <circle cx={19} cy={21} r={1} />
+      <path d="M2 2h2l2.4 12h11.2a2 2 0 0 0 2-1.6L22 6H6" />
+    </WizardIcon>
+  );
+}
+
+export function IcHardHat(props: IconProps) {
+  return (
+    <WizardIcon {...props}>
+      <path d="M2 18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2H2Z" />
+      <path d="M10 10V4a2 2 0 0 1 4 0v6" />
+      <path d="M4 15v-3a8 8 0 0 1 16 0v3" />
+    </WizardIcon>
+  );
+}
+
+export function IcTrendingUp(props: IconProps) {
+  return (
+    <WizardIcon {...props}>
+      <path d="m22 7-8.5 8.5-5-5L2 17" />
+      <path d="M16 7h6v6" />
     </WizardIcon>
   );
 }

@@ -51,6 +51,28 @@ const items: OrganizationDoorQuoteListItem[] = [
     createdAt: "d",
     updatedAt: "d",
   },
+  {
+    id: "5",
+    client: "C",
+    title: "T",
+    meta: "1",
+    total: 1,
+    status: "peer",
+    orderNo: null,
+    createdAt: "e",
+    updatedAt: "e",
+  },
+  {
+    id: "6",
+    client: "",
+    title: "T",
+    meta: "1",
+    total: 1,
+    status: "incoming",
+    orderNo: null,
+    createdAt: "f",
+    updatedAt: "f",
+  },
 ];
 
 describe("doorMineJournalFilterItems", () => {
@@ -58,7 +80,9 @@ describe("doorMineJournalFilterItems", () => {
     expect(doorMineJournalFilterItems(items, "draft")).toHaveLength(1);
     expect(doorMineJournalFilterItems(items, "quote")).toHaveLength(2);
     expect(doorMineJournalFilterItems(items, "project")).toHaveLength(1);
-    expect(doorMineJournalFilterCount(items, "all")).toBe(4);
+    expect(doorMineJournalFilterItems(items, "peer")).toHaveLength(1);
+    expect(doorMineJournalFilterItems(items, "incoming")).toHaveLength(1);
+    expect(doorMineJournalFilterCount(items, "all")).toBe(6);
     expect(doorMineJournalDraftCount(items)).toBe(1);
   });
 });

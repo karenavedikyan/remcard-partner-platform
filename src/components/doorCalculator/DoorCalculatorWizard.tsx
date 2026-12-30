@@ -29,12 +29,14 @@ import type { PartnerDoorCatalogStatus } from './usePartnerDoorCatalogModels';
 import type { PartnerDoorAccessoriesStatus } from './usePartnerDoorAccessories';
 import { DoorAccessoryPicker } from './DoorAccessoryPicker';
 import { DoorOpeningModelPicker } from './DoorOpeningModelPicker';
+import { DoorWizardOpeningDoorRow } from './DoorWizardOpeningDoorRow';
 import {
   catalogBladeUnbillable,
   openingDisplayName,
 } from '@/lib/doorCalculator/door-opening-pick';
 import {
   activeDoorGroups,
+  doorGroupForOpening,
   doorGroupStepCount,
   doorGroupStepTitle,
   doorMainModelSubtitle,
@@ -44,7 +46,9 @@ import {
   openingsInDoorGroup,
   pendingDoorGroup,
   resolveCatalogModelForGroupPick,
+  groupPick,
 } from '@/lib/doorCalculator/door-main-picks';
+import { doorGroupsWithMultipleOpenings } from '@/lib/doorCalculator/door-opening-models';
 import { DoorAccessoryPriceField, DoorSpecRow } from './DoorAccessorySpecRow';
 import {
   DOOR_CALC_MODE_LABELS,
@@ -74,14 +78,41 @@ import { DoorServicesCard } from './DoorServicesCard';
 import {
   buildDoorPurchaseLines,
   doorPurchaseTotals,
+  formatDoorPurchaseCopyText,
 } from '@/lib/doorCalculator/door-purchase';
+import { buildDoorCrewLines, crewTaskCopyText, doorCrewTotals } from '@/lib/doorCalculator/door-crew';
+import { doorProfitReadiness } from '@/lib/doorCalculator/door-profit';
+import type { DoorResultView } from '@/lib/doorCalculator/door-result-view';
+import {
+  crewDraftFromQuoteState,
+  purchaseDraftFromQuoteState,
+} from '@/lib/doorCalculator/door-result-quote-hydrate';
+import {
+  doorQuoteStateCrewLinesFromCalc,
+  parseDoorQuoteStateCrewLines,
+  parseDoorQuoteStateCrewTask,
+} from '@/lib/organization-door-quotes/quote-crew-lines';
+import type { DoorQuoteStateCrewTaskRef } from '@/lib/organization-door-quotes/quote-crew-lines';
 import {
   clearDoorPurchaseBuySeed,
   readDoorPurchaseBuySeed,
 } from '@/lib/organization-door-purchases/buy-seed';
 import { doorQuoteStatePurchaseLinesFromCalc } from '@/lib/organization-door-purchases/quote-purchase-lines';
+import { parseDoorQuoteStatePurchaseLines } from '@/lib/organization-door-purchases/quote-purchase-lines';
 import { DoorPurchaseResultCard } from './DoorPurchaseResultCard';
 import { DoorPurchaseSellerDialog } from './DoorPurchaseSellerDialog';
+import { DoorClientOfferDialog } from './DoorClientOfferDialog';
+import { DoorColleagueOfferDialog } from './DoorColleagueOfferDialog';
+import { DoorColleaguePreviewBanner } from './DoorColleaguePreviewBanner';
+import { doorOfferPartnerFromProfile, type DoorOfferPartnerFields } from '@/lib/door-calculator/partner-offer';
+import { remcardFetch } from '@/lib/api-client';
+import type { ProProfileResponse } from '@/lib/types';
+import { buildOfferPayload } from '@/lib/doorCalculator/offer';
+import { DoorResultViewToggle } from './DoorResultViewToggle';
+import { DoorCrewResultCard } from './DoorCrewResultCard';
+import { DoorProfitResultCard } from './DoorProfitResultCard';
+import { DoorCrewTaskDialog } from './DoorCrewTaskDialog';
+import { IcHardHat } from '@/components/doorCalculator/DoorWizardIcons';
 import {
   DOOR_PURCHASE_COPY_TOAST_MS,
   DOOR_PURCHASE_COPY_TOAST_TEXT,
@@ -91,7 +122,11 @@ import {
   DOOR_QUOTE_TITLE,
   clearDoorQuoteClientsFlash,
   readDoorQuoteClientsFlash,
+  resolveDoorQuoteClient,
 } from '@/lib/organization-door-quotes/copy';
+import { DOOR_CLIENT_OFFER_COPY_TOAST_TEXT } from '@/lib/organization-door-offers/copy-toast';
+import { DOOR_COLLEAGUE_COPY_TOAST_TEXT } from '@/lib/organization-door-colleagues/copy-toast';
+import { buildDoorColleagueLinkBody } from '@/lib/doorCalculator/door-colleague-offer';
 import type { DoorCalcQuoteFromList } from '@/lib/door-calculator/quote-open-href';
 import type { DoorCalcAttachOrder } from '@/lib/door-calculator/order-attach';
 import { DoorOrderAttachBanner } from './DoorOrderAttachBanner';
@@ -101,9 +136,11 @@ import { DoorCalculatorStep4Result } from './DoorCalculatorStep4Result';
 import { DoorCalculatorStep4QuoteBar } from './DoorCalculatorStep4Bar';
 import type { DoorRateItem } from '@/lib/doorCalculator/partner-door-rates';
 import type { PartnerDoorRatesStatus } from './usePartnerDoorRates';
+import { doorCalculatorCabinetSectionTitle } from '@/lib/door-calculator/cabinet-section-title';
 import './door-wizard.css';
 
 const STEPS = ['Проёмы', 'Размеры', 'Модель', 'Расчёт'];
+const DEFAULT_CABINET_SECTION_TITLE = doorCalculatorCabinetSectionTitle(['doors']);
 
 function plural(n: number, a: string, b: string, c: string) {
   const m10 = n % 10;
@@ -143,6 +180,8 @@ export function DoorCalculatorWizard({
   context = 'lk',
   initialQuoteId = null,
   startNewFromUrl = false,
+  initialAppealId = null,
+  initialAppealClient = null,
   initialResultView = null,
   lkContentOnly = false,
   calcPanelVisible = true,
@@ -152,6 +191,7 @@ export function DoorCalculatorWizard({
   onDetachAttachOrder,
   onAttachOrderSaved,
   calcDesk,
+  cabinetSectionTitle = DEFAULT_CABINET_SECTION_TITLE,
 }: {
   catalog?: DoorCatalogModel[];
   catalogLoad?: DoorCatalogLoadProps;
@@ -162,7 +202,9 @@ export function DoorCalculatorWizard({
   context?: 'lk' | 'site';
   initialQuoteId?: string | null;
   startNewFromUrl?: boolean;
-  initialResultView?: 'client' | 'buy' | null;
+  initialAppealId?: string | null;
+  initialAppealClient?: string | null;
+  initialResultView?: DoorResultView | null;
   /** Wizard body only: parent renders cabinet chrome and hub tabs. */
   lkContentOnly?: boolean;
   /** Вкладка «Расчёт» в кабинете видима (не hidden). */
@@ -182,6 +224,8 @@ export function DoorCalculatorWizard({
     onDraftSaved: () => void;
     onOpenQuote: (id: string) => void;
   };
+  /** Подпись раздела в крошках и aria (кабинет). */
+  cabinetSectionTitle?: string;
 } = {}) {
   const closeHref = context === 'lk' ? '/' : '/calculators';
   const catalog = catalogProp ?? emptyDoorModelSource.listModels();
@@ -207,17 +251,33 @@ export function DoorCalculatorWizard({
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seed once per attach id
   }, [attachOrder?.id]);
+  const [colleaguePeerLook, setColleaguePeerLook] = useState<{
+    from: string;
+    showPrices: boolean;
+  } | null>(null);
   const canShowPurchaseView =
     context === 'lk' && !w.installOnly && Boolean(doorRatesLoad?.canEdit);
-  const [resultView, setResultView] = useState<'client' | 'buy'>(() =>
-    initialResultView === 'buy' && context === 'lk' ? 'buy' : 'client',
+  const ownerResultViews = canShowPurchaseView && !colleaguePeerLook;
+  const [resultView, setResultView] = useState<DoorResultView>(() =>
+    initialResultView && initialResultView !== 'client' && context === 'lk'
+      ? initialResultView
+      : 'client',
   );
   const [purchaseDraft, setPurchaseDraft] = useState<Record<string, string>>({});
+  const [crewDraft, setCrewDraft] = useState<Record<string, string>>({});
+  const [crewTaskRefState, setCrewTaskRefState] = useState<DoorQuoteStateCrewTaskRef | null>(null);
+  const [crewTaskOpen, setCrewTaskOpen] = useState(false);
+  const quoteHydratedRef = useRef<string | null>(null);
   const [purchaseSellerOpen, setPurchaseSellerOpen] = useState(false);
+  const [clientOfferOpen, setClientOfferOpen] = useState(false);
+  const [colleagueOfferOpen, setColleagueOfferOpen] = useState(false);
   const [purchaseCopySay, setPurchaseCopySay] = useState<string | null>(null);
   const purchaseCopyToastBottom = useDoorPurchaseCopyToastBottom(Boolean(purchaseCopySay));
   const buySeedAppliedRef = useRef(false);
-  const buyViewActive = canShowPurchaseView && resultView === 'buy';
+  const buyViewActive = ownerResultViews && resultView === 'buy';
+  const crewViewActive = ownerResultViews && resultView === 'crew';
+  const profitViewActive = ownerResultViews && resultView === 'profit';
+  const masterViewActive = ownerResultViews && resultView !== 'client';
   const purchaseCatalogModelId = !w.manual.on ? w.modelId : null;
   const purchaseLines = useMemo(
     () =>
@@ -239,24 +299,120 @@ export function DoorCalculatorWizard({
     ],
   );
   const purchaseTotals = useMemo(() => doorPurchaseTotals(purchaseLines), [purchaseLines]);
+  const crewLines = useMemo(
+    () => (w.installIncluded && w.doorRatesReady ? buildDoorCrewLines(w.serviceRows, crewDraft) : []),
+    [w.installIncluded, w.doorRatesReady, w.serviceRows, crewDraft],
+  );
+  const crewTotals = useMemo(() => doorCrewTotals(crewLines), [crewLines]);
+  const crewRooms = useMemo(
+    () => w.openings.map((o) => o.room?.trim()).filter((r): r is string => Boolean(r)),
+    [w.openings],
+  );
+  const profitReadiness = useMemo(
+    () =>
+      doorProfitReadiness(
+        w.grandTotal,
+        purchaseLines,
+        crewLines,
+        crewLines.length > 0,
+      ),
+    [w.grandTotal, purchaseLines, crewLines],
+  );
   const getPurchaseLinesForSave = useCallback(
     () => (canShowPurchaseView ? doorQuoteStatePurchaseLinesFromCalc(purchaseLines) : null),
     [canShowPurchaseView, purchaseLines],
   );
+  const getCrewLinesForSave = useCallback(
+    () => (canShowPurchaseView ? doorQuoteStateCrewLinesFromCalc(crewLines) : null),
+    [canShowPurchaseView, crewLines],
+  );
+  const getCrewTaskForSave = useCallback(
+    () => (canShowPurchaseView ? crewTaskRefState : null),
+    [canShowPurchaseView, crewTaskRefState],
+  );
+  const draftExtrasSig = useMemo(() => {
+    if (!canShowPurchaseView) return null;
+    return JSON.stringify({
+      purchase: doorQuoteStatePurchaseLinesFromCalc(purchaseLines),
+      crew: doorQuoteStateCrewLinesFromCalc(crewLines),
+      crewTask: crewTaskRefState,
+    });
+  }, [canShowPurchaseView, purchaseLines, crewLines, crewTaskRefState]);
+  const hydrateQuoteExtraState = useCallback(
+    (quoteId: string, state: Record<string, unknown>) => {
+      if (quoteHydratedRef.current === quoteId) return;
+      quoteHydratedRef.current = quoteId;
+      const savedPurchase = parseDoorQuoteStatePurchaseLines(state);
+      if (savedPurchase.length) {
+        setPurchaseDraft(
+          purchaseDraftFromQuoteState(
+            savedPurchase,
+            w.displayRows,
+            w.curModel,
+            w.accessories,
+            w.accessoryPicks,
+            purchaseCatalogModelId,
+          ),
+        );
+      }
+      const savedCrew = parseDoorQuoteStateCrewLines(state);
+      if (savedCrew.length) setCrewDraft(crewDraftFromQuoteState(savedCrew));
+      const task = parseDoorQuoteStateCrewTask(state);
+      if (task) setCrewTaskRefState(task);
+    },
+    [
+      w.displayRows,
+      w.curModel,
+      w.accessories,
+      w.accessoryPicks,
+      purchaseCatalogModelId,
+    ],
+  );
+  const copyPurchaseList = useCallback(async () => {
+    const text = formatDoorPurchaseCopyText(purchaseLines, w.formatRub);
+    try {
+      await navigator.clipboard.writeText(text);
+      setPurchaseCopySay(DOOR_PURCHASE_COPY_TOAST_TEXT);
+    } catch {
+      setPurchaseCopySay('Не удалось скопировать');
+    }
+  }, [purchaseLines, w.formatRub]);
+  const copyCrewTask = useCallback(async () => {
+    const text = crewTaskCopyText(crewLines);
+    try {
+      await navigator.clipboard.writeText(text);
+      setPurchaseCopySay('Задание скопировано');
+    } catch {
+      setPurchaseCopySay('Не удалось скопировать');
+    }
+  }, [crewLines]);
   const doorQuotes = useDoorCalculatorQuotes(w, context, initialQuoteId, {
     onDraftSaved: calcDesk?.onDraftSaved,
     startNewFromUrl: context === 'lk' && startNewFromUrl,
+    initialAppealId: context === 'lk' ? initialAppealId : null,
+    initialAppealClient: context === 'lk' ? initialAppealClient : null,
     attachOrder: attachOrder ?? undefined,
     onAttachOrderSaved,
     getPurchaseLinesForSave,
+    getCrewLinesForSave,
+    getCrewTaskForSave,
+    onQuoteStateHydrated: hydrateQuoteExtraState,
+    draftExtrasSig,
   });
   const purchaseQuoteReady = Boolean(doorQuotes.quoteId) && doorQuotes.quoteStatus !== null;
 
   useEffect(() => {
-    if (initialResultView === 'buy' && canShowPurchaseView) {
-      setResultView('buy');
+    if (initialResultView && initialResultView !== 'client' && canShowPurchaseView) {
+      setResultView(initialResultView);
     }
   }, [initialResultView, canShowPurchaseView]);
+
+  useEffect(() => {
+    if (w.step !== 4 || !masterViewActive) return;
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    const host = rootRef.current?.querySelector('.res__main');
+    if (host instanceof HTMLElement) host.scrollTop = 0;
+  }, [resultView, w.step, masterViewActive]);
 
   useEffect(() => {
     if (!purchaseCopySay) return;
@@ -325,6 +481,62 @@ export function DoorCalculatorWizard({
       w.svcAdjPct,
       w.svcAdjShowSeparate,
     ],
+  );
+  const useClientOfferButton =
+    context === 'lk' && !w.installOnly && !doorQuotes.attachOrder;
+  const usePeerButton = useClientOfferButton;
+  const [clientOfferPartner, setClientOfferPartner] = useState<DoorOfferPartnerFields | null>(null);
+  useEffect(() => {
+    if (!useClientOfferButton) {
+      setClientOfferPartner(null);
+      return;
+    }
+    let cancelled = false;
+    void remcardFetch<ProProfileResponse>('/api/pro/profile')
+      .then((profile) => {
+        if (!cancelled) setClientOfferPartner(doorOfferPartnerFromProfile(profile));
+      })
+      .catch(() => {
+        if (!cancelled) setClientOfferPartner(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [useClientOfferButton]);
+  const buildClientOfferPayload = useCallback(
+    (obj: { client: string; phone: string; address: string }) =>
+      buildOfferPayload(
+        sellerOfferBase.openings,
+        sellerOfferBase.model,
+        sellerOfferBase.prices,
+        sellerOfferBase.discount,
+        sellerOfferBase.shareDobor,
+        obj,
+        sellerOfferBase.accessoryPicks,
+        sellerOfferBase.doorsAndInstallGoods,
+        sellerOfferBase.installOnly,
+        sellerOfferBase.rateItems,
+        sellerOfferBase.servicesInput,
+        undefined,
+        undefined,
+      ),
+    [sellerOfferBase],
+  );
+  const colleagueFromLabel =
+    clientOfferPartner?.manager?.trim() ||
+    clientOfferPartner?.company?.trim() ||
+    'Вы';
+  const buildColleagueLinkBodyForDialog = useCallback(
+    (showPrices: boolean, quoteId: string) =>
+      buildDoorColleagueLinkBody({
+        quoteId,
+        session: w.buildSessionSnapshot(),
+        grandTotal: w.grandTotal,
+        showPrices,
+        offer: buildClientOfferPayload({ client: "", phone: "", address: "" }),
+        partner: clientOfferPartner,
+      }),
+    [w, buildClientOfferPayload, clientOfferPartner],
   );
   useEffect(() => {
     if (!canShowPurchaseView) setResultView('client');
@@ -466,7 +678,7 @@ export function DoorCalculatorWizard({
     w.openings.length,
     w.calcMode,
     w.installOnly,
-    buyViewActive,
+    masterViewActive,
     calcPanelVisible,
     calcDeskFlash,
   ]);
@@ -749,7 +961,7 @@ export function DoorCalculatorWizard({
     go(w.step - 1);
   };
 
-  const resAsideVisible = !buyViewActive && (showInstallUi || !w.installOnly);
+  const resAsideVisible = !masterViewActive && (showInstallUi || !w.installOnly);
 
   const wizardBarNext = (() => {
     if (w.accessoryPicker || w.doorPicker || w.step >= 4) return null;
@@ -816,25 +1028,8 @@ export function DoorCalculatorWizard({
         <h2>Двери и проёмы</h2>
         <small>{step4LkMeta}</small>
       </div>
-      {canShowPurchaseView ? (
-        <div className="ch-seg" role="group" aria-label="Вид результата" data-testid="door-result-view-toggle">
-          <button
-            type="button"
-            className={resultView === 'client' ? 'is-on' : ''}
-            data-testid="door-result-view-client"
-            onClick={() => setResultView('client')}
-          >
-            Клиенту
-          </button>
-          <button
-            type="button"
-            className={resultView === 'buy' ? 'is-on' : ''}
-            data-testid="door-result-view-buy"
-            onClick={() => setResultView('buy')}
-          >
-            Закупка
-          </button>
-        </div>
+      {ownerResultViews ? (
+        <DoorResultViewToggle view={resultView} onChange={setResultView} />
       ) : null}
       {context === 'lk' && doorQuotes.quoteId && !resAsideVisible && !step4OneWindow ? (
         <button
@@ -1192,9 +1387,29 @@ export function DoorCalculatorWizard({
           : hasStepCatalog
             ? w.adding
               ? 'Проёмы и комплектация те же. Выберите другую модель для сравнения.'
-              : 'Проверьте выбор по проёмам. Модель можно сменить или указать вручную.'
+              : doorGroupsWithMultipleOpenings(w.openings).length
+                ? 'Одна модель на весь объект, размеры подставятся из замера. Если проёму нужна другая модель, отметьте это у проёма.'
+                : 'Проверьте выбор по проёмам. Модель можно сменить или указать вручную.'
             : 'Каталог пока пуст — введите модель и цены вручную.'}
       </p>
+      {w.doorFlash ? (
+        <div
+          className={`flash${w.doorFlash.ok ? '' : ' flash--warn'}`}
+          role="status"
+          data-testid="door-flash"
+        >
+          <IcCheck className="i" aria-hidden />
+          <span>{w.doorFlash.text}</span>
+          <button
+            type="button"
+            className="iconbtn"
+            aria-label="Закрыть"
+            onClick={w.clearDoorFlash}
+          >
+            <IcX className="i" aria-hidden />
+          </button>
+        </div>
+      ) : null}
       {catalogError ? (
         <div className="flash flash--warn" role="alert" data-testid="door-catalog-error">
           <span>{catalogError}</span>
@@ -1205,163 +1420,113 @@ export function DoorCalculatorWizard({
           ) : null}
         </div>
       ) : null}
-      {hasStepCatalog && w.splitDoorGroupPick ? (
-        <>
-          <div className="dmains">
-            {activeDoorGroups(w.openings).map((g) => {
-              const pick = w.mainPicks[g];
-              const model = resolveCatalogModelForGroupPick(pick, stepCatalog, g);
-              const hasPick = groupHasPick(pick);
-              const useStats = model ? doorMainModelUseCount(w.openings, g, model) : null;
-              return (
-                <div
-                  key={g}
-                  className={`dmain${hasPick ? '' : ' is-empty'}`}
-                  data-testid="door-main"
-                  data-g={g}
-                >
-                  <div className="dmain__h">
-                    <span className="eyebrow">Модель на весь объект</span>
-                    <b>{doorGroupStepTitle(g, w.openings)}</b>
-                    <small>{doorGroupStepCount(w.openings, g)}</small>
-                  </div>
-                  <div className="dmain__d">
-                    {model ? (
-                      <>
-                        <span className="drow__pic dmain__pic">
-                          <DoorModelThumb model={model} />
-                        </span>
-                        <span className="dmain__t">
-                          <b>{model.name}</b>
-                          <small>{doorMainModelSubtitle(pick, model)}</small>
-                          {useStats ? (
-                            <small data-testid="door-main-use">{doorMainUseLine(useStats)}</small>
-                          ) : null}
-                        </span>
-                      </>
-                    ) : (
-                      <span className="dmain__t dmain__t--no">Модель не выбрана</span>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    className={`btn ${hasPick ? 'btn--ghost' : 'btn--primary'}`}
-                    data-testid="door-main-pick"
-                    onClick={() => {
-                      const op = openingsInDoorGroup(w.openings, g)[0];
-                      if (op) w.openDoorPicker(op.id, { group: g, advanceToStep4: false });
-                    }}
-                  >
-                    {hasPick ? 'Заменить модель' : 'Выбрать модель'}
-                  </button>
+      {hasStepCatalog && modelOk && doorGroupsWithMultipleOpenings(w.openings).length ? (
+        <div className="dmains">
+          {doorGroupsWithMultipleOpenings(w.openings).map((g) => {
+            const pick = w.mainPicks[g];
+            const model = resolveCatalogModelForGroupPick(pick, stepCatalog, g);
+            const hasPick = groupHasPick(pick);
+            const useStats = model
+              ? doorMainModelUseCount(w.openings, g, model, w.openingPicks)
+              : null;
+            return (
+              <div
+                key={g}
+                className={`dmain${hasPick ? '' : ' is-empty'}`}
+                data-testid="door-main"
+                data-g={g}
+              >
+                <div className="dmain__h">
+                  <span className="eyebrow">Модель на весь объект</span>
+                  <b>{doorGroupStepTitle(g, w.openings)}</b>
+                  <small>{doorGroupStepCount(w.openings, g)}</small>
                 </div>
+                <div className="dmain__d">
+                  {model ? (
+                    <>
+                      <span className="drow__pic dmain__pic">
+                        <DoorModelThumb model={model} />
+                      </span>
+                      <span className="dmain__t">
+                        <b>{model.name}</b>
+                        <small>{doorMainModelSubtitle(pick, model)}</small>
+                        {useStats ? (
+                          <small data-testid="door-main-use">{doorMainUseLine(useStats)}</small>
+                        ) : null}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="dmain__t dmain__t--no">Модель не выбрана</span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className={`btn ${hasPick ? 'btn--ghost' : 'btn--primary'}`}
+                  data-testid="door-main-pick"
+                  onClick={() => {
+                    const op = openingsInDoorGroup(w.openings, g)[0];
+                    if (op) {
+                      w.openDoorPicker(op.id, {
+                        group: w.splitDoorGroupPick ? g : undefined,
+                        advanceToStep4: false,
+                      });
+                    }
+                  }}
+                >
+                  {hasPick ? 'Заменить модель' : 'Выбрать модель'}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+      {hasStepCatalog && modelOk ? (
+        <>
+          {doorGroupsWithMultipleOpenings(w.openings).length ? (
+            <h2 className="dlist__h">Проёмы</h2>
+          ) : null}
+          <div
+            className={`dlist${doorGroupsWithMultipleOpenings(w.openings).length ? ' dlist--sub' : ''}`}
+            data-testid="door-list"
+          >
+            {w.openings.map((op, idx) => {
+              const g = doorGroupForOpening(op);
+              const pick = groupPick(w.mainPicks, g);
+              const mainModel = w.splitDoorGroupPick
+                ? resolveCatalogModelForGroupPick(pick, stepCatalog, g)
+                : w.curModel;
+              const multiGroup = doorGroupsWithMultipleOpenings(w.openings).includes(g);
+              return (
+                <DoorWizardOpeningDoorRow
+                  key={op.id}
+                  opening={op}
+                  index={idx}
+                  openings={w.openings}
+                  openingPicks={w.openingPicks}
+                  mainModel={mainModel}
+                  mainPick={pick}
+                  resolvedModel={w.modelForOpening(op)}
+                  formatRub={w.formatRub}
+                  onPickOpening={() =>
+                    w.openDoorPicker(op.id, {
+                      group: w.splitDoorGroupPick ? g : undefined,
+                      forOpeningOnly: multiGroup,
+                      advanceToStep4: false,
+                    })
+                  }
+                  onPickOtherToggle={() => w.toggleOpeningOtherModel(op.id)}
+                  onChangeOpeningModel={() =>
+                    w.openDoorPicker(op.id, {
+                      group: w.splitDoorGroupPick ? g : undefined,
+                      forOpeningOnly: multiGroup,
+                      advanceToStep4: false,
+                    })
+                  }
+                />
               );
             })}
           </div>
-          <h2 className="dlist__h">Проёмы</h2>
-          <div className="dlist dlist--sub" data-testid="door-list">
-            {w.openings.map((op, idx) => (
-              <div key={op.id} className="drow drow--opening" data-testid="door-row">
-                <div className="drow__o">
-                  <span className="pr__n">{idx + 1}</span>
-                  <span>
-                    <b>{openingDisplayName(op, idx)}</b>
-                    <small>
-                      {op.type === 'entry'
-                        ? 'Входная'
-                        : op.type === 'arch'
-                          ? 'Без двери'
-                          : 'Межкомнатная'}
-                    </small>
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
         </>
-      ) : null}
-      {hasStepCatalog && !w.splitDoorGroupPick && modelOk && w.curModel ? (
-        <div className="dlist" data-testid="door-list">
-          {(() => {
-            const cur = w.curModel!;
-            const modelBlock = (
-              <>
-                <div className="drow__d">
-                  <span className="drow__pic">
-                    <DoorModelThumb model={cur} />
-                  </span>
-                  <span className="drow__t">
-                    <b>{cur.name}</b>
-                    <small>
-                      {w.manual.on
-                        ? 'Вне каталога'
-                        : w.catalogColor || cur.color || cur.maker}
-                    </small>
-                  </span>
-                  <span className="drow__p">от {w.formatRub(cur.price)}</span>
-                </div>
-                <div className="drow__c">
-                  <button
-                    type="button"
-                    className="btn btn--ghost btn--sm"
-                    data-testid="door-change"
-                    onClick={() => {
-                      const id = w.openings[0]?.id;
-                      if (id != null) w.openDoorPicker(id, { advanceToStep4: false });
-                    }}
-                  >
-                    Сменить модель
-                  </button>
-                </div>
-              </>
-            );
-            if (w.openings.length > 1) {
-              return (
-                <>
-                  <div className="dmain" data-testid="door-object-model">
-                    <span className="eyebrow">Модель на весь объект</span>
-                    <div className="drow drow--object">{modelBlock}</div>
-                  </div>
-                  {w.openings.map((op, idx) => (
-                    <div key={op.id} className="drow drow--opening" data-testid="door-row">
-                      <div className="drow__o">
-                        <span className="pr__n">{idx + 1}</span>
-                        <span>
-                          <b>{openingDisplayName(op, idx)}</b>
-                          <small>
-                            {op.type === 'entry'
-                              ? 'Входная'
-                              : op.type === 'arch'
-                                ? 'Без двери'
-                                : 'Межкомнатная'}
-                          </small>
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </>
-              );
-            }
-            return w.openings.map((op, idx) => (
-              <div key={op.id} className="drow" data-testid="door-row">
-                <div className="drow__o">
-                  <span className="pr__n">{idx + 1}</span>
-                  <span>
-                    <b>{openingDisplayName(op, idx)}</b>
-                    <small>
-                      {op.type === 'entry'
-                        ? 'Входная'
-                        : op.type === 'arch'
-                          ? 'Без двери'
-                          : 'Межкомнатная'}
-                    </small>
-                  </span>
-                </div>
-                {modelBlock}
-              </div>
-            ));
-          })()}
-        </div>
       ) : null}
       {hasStepCatalog && !modelOk && !catalogLoading && !w.splitDoorGroupPick ? (
         <button
@@ -1472,14 +1637,24 @@ export function DoorCalculatorWizard({
       oneWindow={step4OneWindow}
       showInstallUi={showInstallUi}
       buyViewActive={buyViewActive}
+      crewViewActive={crewViewActive}
+      profitViewActive={profitViewActive}
+      masterViewActive={masterViewActive}
       resAsideVisible={resAsideVisible}
-      canShowPurchaseView={canShowPurchaseView}
+      canShowPurchaseView={ownerResultViews}
       resultView={resultView}
       setResultView={setResultView}
       doorsAndInstallGoods={doorsAndInstallGoods}
       purchaseCatalogModelId={purchaseCatalogModelId}
       purchaseDraft={purchaseDraft}
       setPurchaseDraft={setPurchaseDraft}
+      crewDraft={crewDraft}
+      setCrewDraft={setCrewDraft}
+      crewLines={crewLines}
+      crewRooms={crewRooms}
+      profitReadiness={profitReadiness}
+      onCopyPurchaseList={() => void copyPurchaseList()}
+      onCopyCrewTask={() => void copyCrewTask()}
       doorRatesLoad={doorRatesLoad}
       quoteId={doorQuotes.quoteId}
       onStartNewQuote={doorQuotes.startNewQuote}
@@ -1516,11 +1691,13 @@ export function DoorCalculatorWizard({
         catalogError={catalogError}
         onRetryCatalog={catalogLoad?.onRetry}
         currentModelId={
-          w.doorPicker.group && w.splitDoorGroupPick
-            ? w.mainPicks[w.doorPicker.group]?.modelId ?? null
-            : w.manual.on
-              ? null
-              : w.modelId
+          w.doorPicker.forOpeningOnly
+            ? (w.openingPicks[w.doorPicker.openingId]?.modelId ?? null)
+            : w.doorPicker.group && w.splitDoorGroupPick
+              ? w.mainPicks[w.doorPicker.group]?.modelId ?? null
+              : w.manual.on
+                ? null
+                : w.modelId
         }
         takenModelIds={taken}
         formatRub={w.formatRub}
@@ -1529,6 +1706,7 @@ export function DoorCalculatorWizard({
         onPickManual={w.manualDoorFromPicker}
         eyebrow={doorPickerEyebrow}
         pickGroup={w.doorPicker.group}
+        pickOpeningId={w.doorPicker.forOpeningOnly ? w.doorPicker.openingId : null}
       />
     ) : null;
 
@@ -1652,6 +1830,40 @@ export function DoorCalculatorWizard({
           </button>
         ) : null}
       </WizardBar>
+    ) : crewViewActive ? (
+      <WizardBar layout="buy">
+        <button type="button" className="btn btn--ghost btn--lg bar__back" onClick={handleWizardBack}>
+          <IcChevronLeft className="i" /> <span>Назад</span>
+        </button>
+        <div className="bar__buy-sum" data-testid="door-crew-bar-summary">
+          <strong data-testid="ch-total-crew">
+            Монтажникам итого: {w.formatRub(crewTotals.total)}
+          </strong>
+          <span data-testid="ch-task-state">
+            работ: {crewLines.length}
+            {crewTaskRefState?.executor ? ` · задание: ${crewTaskRefState.executor}` : ''}
+          </span>
+        </div>
+        <button
+          type="button"
+          className="btn btn--primary btn--lg bar__next bar__buy"
+          data-testid="door-crew-task-open-bar"
+          disabled={crewLines.length === 0}
+          onClick={() => setCrewTaskOpen(true)}
+        >
+          <IcHardHat className="i" /> <span>Задание монтажникам</span>
+        </button>
+        {step4OneWindow && doorQuotes.quoteId ? (
+          <button
+            type="button"
+            className="btn btn--ghost btn--lg bar__next bar__new"
+            data-testid="door-new-quote"
+            onClick={doorQuotes.startNewQuote}
+          >
+            <span>Новый расчёт</span>
+          </button>
+        ) : null}
+      </WizardBar>
     ) : (
       <DoorCalculatorStep4QuoteBar
         installOnly={w.installOnly}
@@ -1667,6 +1879,10 @@ export function DoorCalculatorWizard({
         onOrderAttachClick={doorQuotes.onOrderAttachClick}
         onQuoteClick={doorQuotes.onQuoteClick}
         onOfferPdfClick={doorQuotes.onOfferPdfClick}
+        useClientButton={useClientOfferButton}
+        onClientClick={() => setClientOfferOpen(true)}
+        usePeerButton={usePeerButton}
+        onPeerClick={() => setColleagueOfferOpen(true)}
         oneWindowFit={step4OneWindow}
         clientTotalLabel={step4ClientTotalHint}
         quoteId={doorQuotes.quoteId}
@@ -1709,7 +1925,7 @@ export function DoorCalculatorWizard({
             <nav className="crumbs" aria-label="Раздел">
               <Link href="/">Кабинет</Link>
               <IcChevronRight className="i" aria-hidden />
-              <span>Калькулятор дверей</span>
+              <span>{cabinetSectionTitle}</span>
             </nav>
             {ratesBody}
           </div>
@@ -1722,6 +1938,13 @@ export function DoorCalculatorWizard({
     <>
       {attachOrder && onDetachAttachOrder ? (
         <DoorOrderAttachBanner order={attachOrder} onCancel={onDetachAttachOrder} />
+      ) : null}
+      {colleaguePeerLook ? (
+        <DoorColleaguePreviewBanner
+          from={colleaguePeerLook.from}
+          showPrices={colleaguePeerLook.showPrices}
+          onClose={() => setColleaguePeerLook(null)}
+        />
       ) : null}
       {topBar}
       {lkContentOnly && calcDeskFlash ? (
@@ -1775,6 +1998,49 @@ export function DoorCalculatorWizard({
             : doorQuotes.onQuoteDialogSave
         }
       />
+      {useClientOfferButton ? (
+        <DoorClientOfferDialog
+          open={clientOfferOpen}
+          quoteId={doorQuotes.quoteId}
+          quoteReady={offerReady}
+          total={w.grandTotal}
+          quoteTitle={DOOR_QUOTE_TITLE}
+          initialWho={resolveDoorQuoteClient(w.obj)}
+          baseObj={w.obj}
+          buildOffer={buildClientOfferPayload}
+          partnerFields={clientOfferPartner}
+          persistQuote={doorQuotes.persistClientQuote}
+          onClose={() => setClientOfferOpen(false)}
+          onCopyLinkSuccess={() => {
+            setClientOfferOpen(false);
+            setPurchaseCopySay(DOOR_CLIENT_OFFER_COPY_TOAST_TEXT);
+          }}
+        />
+      ) : null}
+      {usePeerButton ? (
+        <DoorColleagueOfferDialog
+          open={colleagueOfferOpen}
+          quoteReady={offerReady}
+          total={w.grandTotal}
+          quoteTitle={DOOR_QUOTE_TITLE}
+          buildLinkBody={buildColleagueLinkBodyForDialog}
+          persistQuote={doorQuotes.persistColleagueQuote}
+          onClose={() => setColleagueOfferOpen(false)}
+          onCopyLinkSuccess={() => {
+            doorQuotes.markColleagueShared();
+            setColleagueOfferOpen(false);
+            setPurchaseCopySay(DOOR_COLLEAGUE_COPY_TOAST_TEXT);
+          }}
+          onPeerLook={(showPrices) => {
+            doorQuotes.markColleagueShared();
+            setColleaguePeerLook({ from: colleagueFromLabel, showPrices });
+            setResultView('client');
+            window.scrollTo({ top: 0, behavior: 'auto' });
+            document.documentElement.scrollTop = 0;
+            document.body.scrollTop = 0;
+          }}
+        />
+      ) : null}
       {buyViewActive ? (
         <DoorPurchaseSellerDialog
           open={purchaseSellerOpen}
@@ -1788,6 +2054,25 @@ export function DoorCalculatorWizard({
           onCopyLinkSuccess={() => {
             setPurchaseSellerOpen(false);
             setPurchaseCopySay(DOOR_PURCHASE_COPY_TOAST_TEXT);
+          }}
+        />
+      ) : null}
+      {crewViewActive ? (
+        <DoorCrewTaskDialog
+          open={crewTaskOpen}
+          quoteId={doorQuotes.quoteId}
+          quoteReady={purchaseQuoteReady}
+          quoteTitle={DOOR_QUOTE_TITLE}
+          workCount={crewLines.length}
+          crewLines={crewLines}
+          offerInput={{
+            obj: w.obj,
+            rooms: crewRooms,
+          }}
+          onClose={() => setCrewTaskOpen(false)}
+          onTaskCreated={(ref) => {
+            setCrewTaskRefState(ref);
+            setCrewTaskOpen(false);
           }}
         />
       ) : null}
@@ -1845,11 +2130,11 @@ export function DoorCalculatorWizard({
             <nav className="crumbs" aria-label="Раздел">
               <Link href="/">Кабинет</Link>
               <IcChevronRight className="i" aria-hidden />
-              <span>Калькулятор дверей</span>
+              <span>{cabinetSectionTitle}</span>
             </nav>
           )}
           {calcDesk ? (
-            <div className="or-tabs" role="tablist" aria-label="Калькулятор дверей">
+            <div className="or-tabs" role="tablist" aria-label={cabinetSectionTitle}>
               <button
                 type="button"
                 role="tab"

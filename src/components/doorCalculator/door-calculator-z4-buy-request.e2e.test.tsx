@@ -19,6 +19,7 @@ import {
   type DoorWizardSessionPayload,
 } from "@/lib/doorCalculator/wizardSession";
 import { doorPurchasePublicUrl } from "@/lib/organization-door-purchases/public-url";
+import { doorQuoteWirePersonFields } from "@/lib/organization-door-quotes/test-fixtures";
 import { DoorCalculatorWizard } from "./DoorCalculatorWizard";
 import { DoorOfferPage } from "./DoorOfferPage";
 
@@ -142,6 +143,7 @@ function installDoorApiFetch() {
             orderNo: null,
             createdAt: "2026-01-01T00:00:00.000Z",
             updatedAt: "2026-01-01T00:00:00.000Z",
+            ...doorQuoteWirePersonFields,
             state: baseSession(),
           },
         }),
@@ -165,6 +167,7 @@ function installDoorApiFetch() {
             orderNo: null,
             createdAt: "2026-01-01T00:00:00.000Z",
             updatedAt: "2026-01-01T00:00:00.000Z",
+            ...doorQuoteWirePersonFields,
             state: body.state ?? baseSession(),
           },
         }),

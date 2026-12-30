@@ -258,7 +258,7 @@ describe("door calculator E-2 one window in cabinet", () => {
     rememberDoorQuotesMineList({ items: [], canManageOrders: true });
   });
 
-  it("step 4 @ 1386×900: «В просчёты» и «Предложение PDF» видимы, без прокрутки страницы", async () => {
+  it("step 4 @ 1386×900: «В просчёты» и «Клиенту» видимы, без прокрутки страницы", async () => {
     clearDoorWizardSession();
     writeDoorWizardSession(step4Session());
     cleanup();
@@ -293,7 +293,7 @@ describe("door calculator E-2 one window in cabinet", () => {
       return style.display !== "none" && style.visibility !== "hidden" && style.opacity !== "0";
     });
     expect(quoteVisible).toBe(true);
-    expect(await page.getByRole("link", { name: /Предложение PDF/i }).count()).toBe(1);
+    expect(await page.getByTestId("ch-client").count()).toBe(1);
     const barDisplay = await page.evaluate(() => {
       const bar = document.querySelector("#bar");
       return bar ? getComputedStyle(bar).display : "missing";

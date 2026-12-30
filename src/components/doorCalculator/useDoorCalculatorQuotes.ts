@@ -27,8 +27,10 @@ import {
 import {
   clearDoorQuoteSessionKeys,
   readDoorQuoteActiveId,
+  readDoorQuoteBoundAppealId,
   readDoorQuoteBoundClient,
   writeDoorQuoteActiveId,
+  writeDoorQuoteBoundAppealId,
   writeDoorQuoteBoundClient,
 } from "@/lib/organization-door-quotes/quote-id-session";
 import type { DoorCalcAttachOrder } from "@/lib/door-calculator/order-attach";
@@ -40,6 +42,8 @@ import {
   draftQuoteStateSignature,
   parseDoorWizardSessionState,
 } from "@/lib/organization-door-quotes/wizard-state";
+import type { DoorQuoteStateCrewTaskRef } from "@/lib/organization-door-quotes/quote-crew-lines";
+import type { DoorQuoteStateCrewLine } from "@/lib/organization-door-quotes/quote-crew-lines";
 import type { DoorQuoteStatePurchaseLine } from "@/lib/organization-door-purchases/quote-purchase-lines";
 
 type Context = "lk" | "site";
@@ -63,7 +67,10 @@ type SaveJob = SaveJobInput & {
   quoteIdAtSend: string | null;
   boundClientAtSend: string | null;
   quoteStatusAtSend: OrganizationDoorQuoteStatus | null;
+  appealIdAtSend: string | null;
   purchaseLinesAtSend: DoorQuoteStatePurchaseLine[] | null;
+  crewLinesAtSend: DoorQuoteStateCrewLine[] | null;
+  crewTaskAtSend: DoorQuoteStateCrewTaskRef | null;
 };
 
 function isReloadNavigation(): boolean {
@@ -90,16 +97,23 @@ export function useDoorCalculatorQuotes(
   opts?: {
     onDraftSaved?: () => void;
     startNewFromUrl?: boolean;
+    initialAppealId?: string | null;
+    initialAppealClient?: string | null;
     attachOrder?: DoorCalcAttachOrder | null;
     onAttachOrderSaved?: (orderNo: number) => void;
     getPurchaseLinesForSave?: () => DoorQuoteStatePurchaseLine[] | null;
+    getCrewLinesForSave?: () => DoorQuoteStateCrewLine[] | null;
+    getCrewTaskForSave?: () => DoorQuoteStateCrewTaskRef | null;
+    onQuoteStateHydrated?: (quoteId: string, state: Record<string, unknown>) => void;
+    /** Сериализованные purchaseLines / crewLines / crewTask — вне снимка сессии, но в автосохранении черновика. */
+    draftExtrasSig?: string | null;
   },
 ) {
   const router = useRouter();
   const presentation = useCabinetPresentation();
   const doorQuotesDeskInCalculator =
     context === "lk" && presentation != null && doorCalculatorFeatureVisible(presentation);
-  const { buildSessionSnapshot, grandTotal, obj, applySessionSnapshot, resetWizard, step } = w;
+  const { buildSessionSnapshot, grandTotal, obj, applySessionSnapshot, resetWizard, setObj, step } = w;
   const [quotesVisible, setQuotesVisible] = useState(
     () => context === "lk" && initialLkQuotesVisibleFromMemory(),
   );
@@ -109,6 +123,9 @@ export function useDoorCalculatorQuotes(
   const [quoteStatus, setQuoteStatus] = useState<OrganizationDoorQuoteStatus | null>(null);
   const [boundClient, setBoundClient] = useState<string | null>(() =>
     context === "lk" && !opts?.startNewFromUrl ? readDoorQuoteBoundClient() : null,
+  );
+  const [boundAppealId, setBoundAppealId] = useState<string | null>(() =>
+    context === "lk" && !opts?.startNewFromUrl ? readDoorQuoteBoundAppealId() : null,
   );
   const [dialogOpen, setDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -121,6 +138,7 @@ export function useDoorCalculatorQuotes(
   const quoteIdRef = useRef<string | null>(quoteId);
   const quoteStatusRef = useRef<OrganizationDoorQuoteStatus | null>(quoteStatus);
   const boundClientRef = useRef<string | null>(boundClient);
+  const boundAppealIdRef = useRef<string | null>(boundAppealId);
   const loadedQuoteRef = useRef<string | null>(null);
   const statusHydratedRef = useRef<string | null>(null);
   const draftSigRef = useRef<string | null>(null);
@@ -132,7 +150,7 @@ export function useDoorCalculatorQuotes(
   const grandTotalRef = useRef(grandTotal);
   const prevInitialQuoteIdRef = useRef<string | null | undefined>(undefined);
   const prevStepRef = useRef(step);
-  const [step4Reached, setStep4Reached] = useState(false);
+  const [step4Reached, setStep4Reached] = useState(() => step >= 4);
   const reloadStep4DraftRef = useRef(
     !opts?.startNewFromUrl &&
       context === "lk" &&
@@ -150,6 +168,7 @@ export function useDoorCalculatorQuotes(
   quoteIdRef.current = quoteId;
   quoteStatusRef.current = quoteStatus;
   boundClientRef.current = boundClient;
+  boundAppealIdRef.current = boundAppealId;
   grandTotalRef.current = grandTotal;
 
   const applySessionSnapshotRef = useRef(applySessionSnapshot);
@@ -158,6 +177,24 @@ export function useDoorCalculatorQuotes(
   buildSessionSnapshotRef.current = buildSessionSnapshot;
   const getPurchaseLinesForSaveRef = useRef(opts?.getPurchaseLinesForSave);
   getPurchaseLinesForSaveRef.current = opts?.getPurchaseLinesForSave;
+  const getCrewLinesForSaveRef = useRef(opts?.getCrewLinesForSave);
+  getCrewLinesForSaveRef.current = opts?.getCrewLinesForSave;
+  const getCrewTaskForSaveRef = useRef(opts?.getCrewTaskForSave);
+  getCrewTaskForSaveRef.current = opts?.getCrewTaskForSave;
+  const onQuoteStateHydratedRef = useRef(opts?.onQuoteStateHydrated);
+  onQuoteStateHydratedRef.current = opts?.onQuoteStateHydrated;
+
+  const draftSigNow = useCallback(() => {
+    const base = draftQuoteStateSignature(
+      buildSessionSnapshotRef.current(),
+      grandTotalRef.current,
+    );
+    const purchase = getPurchaseLinesForSaveRef.current?.() ?? null;
+    const crew = getCrewLinesForSaveRef.current?.() ?? null;
+    const crewTask = getCrewTaskForSaveRef.current?.() ?? null;
+    if (purchase === null && crew === null && crewTask === null) return base;
+    return `${base}\0${JSON.stringify({ purchase, crew, crewTask })}`;
+  }, []);
 
   const invalidateSaveQueue = useCallback(() => {
     saveEpochRef.current += 1;
@@ -173,7 +210,10 @@ export function useDoorCalculatorQuotes(
       quoteIdAtSend: quoteIdRef.current,
       boundClientAtSend: boundClientRef.current,
       quoteStatusAtSend: quoteStatusRef.current,
+      appealIdAtSend: boundAppealIdRef.current,
       purchaseLinesAtSend: getPurchaseLinesForSaveRef.current?.() ?? null,
+      crewLinesAtSend: getCrewLinesForSaveRef.current?.() ?? null,
+      crewTaskAtSend: getCrewTaskForSaveRef.current?.() ?? null,
     };
   }, []);
 
@@ -194,9 +234,11 @@ export function useDoorCalculatorQuotes(
     quoteIdRef.current = null;
     quoteStatusRef.current = null;
     boundClientRef.current = null;
+    boundAppealIdRef.current = null;
     setQuoteId(null);
     setQuoteStatus(null);
     setBoundClient(null);
+    setBoundAppealId(null);
     clearDoorQuoteSessionKeys();
     loadedQuoteRef.current = null;
     statusHydratedRef.current = null;
@@ -218,9 +260,11 @@ export function useDoorCalculatorQuotes(
       quoteIdRef.current = null;
       quoteStatusRef.current = null;
       boundClientRef.current = null;
+      boundAppealIdRef.current = null;
       setQuoteId(null);
       setQuoteStatus(null);
       setBoundClient(null);
+      setBoundAppealId(null);
       loadedQuoteRef.current = null;
       statusHydratedRef.current = null;
       setStep4Reached(false);
@@ -261,11 +305,8 @@ export function useDoorCalculatorQuotes(
     const baseline = `${quoteId}\0${quoteStatus ?? ""}`;
     if (draftSigBaselineRef.current === baseline) return;
     draftSigBaselineRef.current = baseline;
-    draftSigRef.current = draftQuoteStateSignature(
-      buildSessionSnapshotRef.current(),
-      grandTotal,
-    );
-  }, [quoteId, quoteStatus, draftBlockedByHydration, grandTotal]);
+    draftSigRef.current = draftSigNow();
+  }, [quoteId, quoteStatus, draftBlockedByHydration, grandTotal, draftSigNow]);
 
   const draftEligible =
     context === "lk" &&
@@ -298,7 +339,12 @@ export function useDoorCalculatorQuotes(
   }, [context]);
 
   const syncPersistedQuote = useCallback(
-    (item: { id: string; client: string; status: OrganizationDoorQuoteStatus }) => {
+    (item: {
+      id: string;
+      client: string;
+      status: OrganizationDoorQuoteStatus;
+      appealId?: string | null;
+    }) => {
       quoteIdRef.current = item.id;
       quoteStatusRef.current = item.status;
       boundClientRef.current = item.client;
@@ -307,6 +353,10 @@ export function useDoorCalculatorQuotes(
       setBoundClient(item.client);
       writeDoorQuoteActiveId(item.id);
       writeDoorQuoteBoundClient(item.client);
+      const appeal = item.appealId?.trim() || null;
+      boundAppealIdRef.current = appeal;
+      setBoundAppealId(appeal);
+      writeDoorQuoteBoundAppealId(appeal);
     },
     [],
   );
@@ -346,6 +396,7 @@ export function useDoorCalculatorQuotes(
         }
         const applied = { ...session, step: 4 as const };
         applySessionSnapshotRef.current(applied);
+        onQuoteStateHydratedRef.current?.(initialQuoteId, res.item.state);
         syncPersistedQuote(res.item);
         loadedQuoteRef.current = initialQuoteId;
         statusHydratedRef.current = initialQuoteId;
@@ -374,10 +425,7 @@ export function useDoorCalculatorQuotes(
       .then((res) => {
         if (cancelled) return;
         syncPersistedQuote(res.item);
-        draftSigRef.current = draftQuoteStateSignature(
-          buildSessionSnapshotRef.current(),
-          grandTotal,
-        );
+        draftSigRef.current = draftSigNow();
         if (res.item.status === "draft") setStep4Reached(true);
       })
       .catch(() => {
@@ -387,7 +435,7 @@ export function useDoorCalculatorQuotes(
     return () => {
       cancelled = true;
     };
-  }, [context, quoteId, initialQuoteId, grandTotal, syncPersistedQuote]);
+  }, [context, quoteId, initialQuoteId, grandTotal, syncPersistedQuote, draftSigNow]);
 
   const finishAfterSave = useCallback(
     (locked: boolean, orderNo: number | null) => {
@@ -446,8 +494,10 @@ export function useDoorCalculatorQuotes(
           client,
           sameEpoch ? quoteStatusRef.current ?? job.quoteStatusAtSend : job.quoteStatusAtSend,
         );
+    const appealIdLive = boundAppealIdRef.current ?? job.appealIdAtSend;
     const body = buildDoorQuoteSaveBody({
       id: persistId,
+      appealId: sameEpoch ? appealIdLive : job.appealIdAtSend,
       session,
       grandTotal: total,
       sent: job.sent,
@@ -456,6 +506,12 @@ export function useDoorCalculatorQuotes(
       purchaseLines: liveSession
         ? getPurchaseLinesForSaveRef.current?.() ?? job.purchaseLinesAtSend
         : job.purchaseLinesAtSend,
+      crewLines: liveSession
+        ? getCrewLinesForSaveRef.current?.() ?? job.crewLinesAtSend
+        : job.crewLinesAtSend,
+      crewTask: liveSession
+        ? getCrewTaskForSaveRef.current?.() ?? job.crewTaskAtSend
+        : job.crewTaskAtSend,
     });
     return postOrganizationDoorQuote(body);
   }, []);
@@ -476,10 +532,7 @@ export function useDoorCalculatorQuotes(
             if (job.epoch !== saveEpochRef.current) {
               return { ok: false, id: null };
             }
-            const sig = draftQuoteStateSignature(
-              buildSessionSnapshotRef.current(),
-              grandTotalRef.current,
-            );
+            const sig = draftSigNow();
             if (draftSigRef.current === sig && quoteIdRef.current) {
               return { ok: true, id: quoteIdRef.current };
             }
@@ -494,10 +547,7 @@ export function useDoorCalculatorQuotes(
             } catch {
               return { ok: false, id: quoteIdRef.current };
             }
-            const afterSig = draftQuoteStateSignature(
-              buildSessionSnapshotRef.current(),
-              grandTotalRef.current,
-            );
+            const afterSig = draftSigNow();
             if (afterSig === sig) {
               return { ok: true, id: quoteIdRef.current };
             }
@@ -510,10 +560,7 @@ export function useDoorCalculatorQuotes(
             return { ok: false, id: null };
           }
           applySavedItem(job, res.item);
-          draftSigRef.current = draftQuoteStateSignature(
-            buildSessionSnapshotRef.current(),
-            grandTotalRef.current,
-          );
+          draftSigRef.current = draftSigNow();
           setDialogOpen(false);
           if (job.navigate) finishAfterSave(res.locked, res.item.orderNo);
           return { ok: true, id: res.item.id };
@@ -528,7 +575,7 @@ export function useDoorCalculatorQuotes(
         if (job.useSavingUi) setSaving(false);
       }
     },
-    [context, dialogOpen, postOnce, applySavedItem, finishAfterSave, opts],
+    [context, dialogOpen, postOnce, applySavedItem, finishAfterSave, opts, draftSigNow],
   );
 
   const enqueueSave = useCallback(
@@ -557,17 +604,21 @@ export function useDoorCalculatorQuotes(
     });
   }, [mayScheduleDraft, enqueueSave]);
 
-  const sessionSig = draftQuoteStateSignature(buildSessionSnapshot(), grandTotal);
+  const baseSessionSig = draftQuoteStateSignature(buildSessionSnapshot(), grandTotal);
+  const draftScheduleSig =
+    opts?.draftExtrasSig != null && opts.draftExtrasSig !== ""
+      ? `${baseSessionSig}\0${opts.draftExtrasSig}`
+      : baseSessionSig;
 
   useEffect(() => {
     if (!mayScheduleDraft) return;
-    if (draftSigRef.current === sessionSig && quoteIdRef.current) return;
+    if (draftSigRef.current === draftScheduleSig && quoteIdRef.current) return;
     clearDraftTimer();
     draftTimerRef.current = setTimeout(() => {
       void saveDraftNow();
     }, DRAFT_DEBOUNCE_MS);
     return clearDraftTimer;
-  }, [mayScheduleDraft, sessionSig, quoteId, saveDraftNow, clearDraftTimer]);
+  }, [mayScheduleDraft, draftScheduleSig, quoteId, saveDraftNow, clearDraftTimer]);
 
   const saveQuote = useCallback(
     (input: {
@@ -616,6 +667,39 @@ export function useDoorCalculatorQuotes(
     void saveQuote({ sent: true, navigate: false });
   }, [obj, quotesVisible, saveQuote, clearDraftTimer]);
 
+  const persistClientQuote = useCallback(
+    async (clientOverride: string): Promise<string | null> => {
+      clearDraftTimer();
+      setSaveError(null);
+      const res = await enqueueSave({
+        sent: true,
+        draft: false,
+        clientOverride,
+        navigate: false,
+        useSavingUi: true,
+      });
+      return res.ok ? res.id : null;
+    },
+    [clearDraftTimer, enqueueSave],
+  );
+
+  const persistColleagueQuote = useCallback(async (): Promise<string | null> => {
+    clearDraftTimer();
+    setSaveError(null);
+    const hasClient = Boolean(resolveDoorQuoteClient(obj));
+    const res = await enqueueSave({
+      sent: false,
+      draft: !hasClient,
+      navigate: false,
+      useSavingUi: true,
+    });
+    return res.ok ? res.id : null;
+  }, [clearDraftTimer, enqueueSave, obj]);
+
+  const markColleagueShared = useCallback(() => {
+    setQuoteStatus("peer");
+  }, []);
+
   const onOrderAttachClick = useCallback(() => {
     const attachId = attachOrderRef.current?.id;
     if (!attachId) return;
@@ -654,9 +738,12 @@ export function useDoorCalculatorQuotes(
     quoteIdRef.current = null;
     quoteStatusRef.current = null;
     boundClientRef.current = null;
+    boundAppealIdRef.current = null;
     setQuoteId(null);
     setQuoteStatus(null);
     setBoundClient(null);
+    setBoundAppealId(null);
+    writeDoorQuoteBoundAppealId(null);
     loadedQuoteRef.current = null;
     statusHydratedRef.current = null;
     draftSigRef.current = null;
@@ -673,8 +760,21 @@ export function useDoorCalculatorQuotes(
   useLayoutEffect(() => {
     if (!startNewFromUrlRef.current) return;
     startNewFromUrlRef.current = false;
+    const appealId = opts?.initialAppealId?.trim() || null;
+    const appealClient = opts?.initialAppealClient?.trim() || "";
     startNewQuote();
-  }, [startNewQuote]);
+    if (appealId) {
+      writeDoorQuoteBoundAppealId(appealId);
+      boundAppealIdRef.current = appealId;
+      setBoundAppealId(appealId);
+    }
+    if (appealClient) {
+      setObj({ client: appealClient, phone: "", address: "" });
+      writeDoorQuoteBoundClient(appealClient);
+      boundClientRef.current = appealClient;
+      setBoundClient(appealClient);
+    }
+  }, [startNewQuote, opts?.initialAppealId, opts?.initialAppealClient, setObj]);
 
   return {
     quotesVisible,
@@ -689,6 +789,9 @@ export function useDoorCalculatorQuotes(
     onQuoteClick,
     onQuoteDialogSave,
     onOfferPdfClick,
+    persistClientQuote,
+    persistColleagueQuote,
+    markColleagueShared,
     attachOrder: opts?.attachOrder ?? null,
     onOrderAttachClick,
     onOrderAttachDialogSave,

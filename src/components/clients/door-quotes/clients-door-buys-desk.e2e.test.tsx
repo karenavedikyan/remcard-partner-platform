@@ -189,6 +189,7 @@ vi.mock("@/lib/organization-door-quotes/api", () => ({
   fetchOrganizationDoorQuote: vi.fn(async () => {
     throw new Error("not mocked");
   }),
+  postOrganizationDoorQuoteStatus: vi.fn(),
 }));
 
 vi.mock("@/lib/organization-door-purchases/api", () => ({
@@ -371,7 +372,8 @@ describe("clients door buys desk", () => {
     expect(invoiceLink.textContent).toMatch(/Счёт от/);
     expect(within(detailInv).getByTestId("ch-b-status-hint")).toBeTruthy();
     expect(within(detailInv).getByTestId("ch-b-copy-link")).toBeTruthy();
-    await user.click(within(detailInv).getByTestId("ch-b-detail-back"));
+    await user.click(within(detailInv).getByTestId("ch-b-detail-close"));
+    expect(screen.getByTestId("ch-b-list")).toBeTruthy();
 
     const shippedRow = screen.getByTestId("ch-b-deal-dp-shipped");
     expect(shippedRow.textContent).toMatch(/1 позиция/);
@@ -384,7 +386,7 @@ describe("clients door buys desk", () => {
       "href",
       "https://example.test/long-inv.pdf",
     );
-    await user.click(within(detailLong).getByTestId("ch-b-detail-back"));
+    await user.click(within(detailLong).getByTestId("ch-b-detail-close"));
 
     await user.click(screen.getByTestId("ch-b-deal-open-dp-shipped"));
     const detail = await screen.findByTestId("ch-b-detail");
@@ -427,6 +429,7 @@ describe("clients door buys desk", () => {
           orderNo: 12,
           createdAt: "",
           updatedAt: "",
+          docs: { kp: false, buy: false, task: false },
         },
       ],
       canManageOrders: true,
@@ -444,6 +447,7 @@ describe("clients door buys desk", () => {
         orderNo: 12,
         createdAt: "",
         updatedAt: "",
+        docs: { kp: false, buy: false, task: false },
         state: {
           purchaseLines: Array.from({ length: 7 }, (_, i) => ({
             k: `box-${i}`,

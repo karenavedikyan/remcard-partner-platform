@@ -3,6 +3,7 @@ import { RemcardApiError, remcardFetch } from "@/lib/api-client";
 import {
   assertOrganizationDoorPurchaseFromQuotesPlanResponse,
   assertOrganizationDoorPurchaseFromQuotesResponse,
+  assertOrganizationDoorPurchaseMergeResponse,
   assertOrganizationDoorPurchaseSaveResponse,
   assertOrganizationDoorPurchaseStatusResponse,
   assertOrganizationDoorPurchasesListResponse,
@@ -13,6 +14,8 @@ import type {
   OrganizationDoorPurchaseFromQuotesPlanBody,
   OrganizationDoorPurchaseFromQuotesPlanResponse,
   OrganizationDoorPurchaseFromQuotesResponse,
+  OrganizationDoorPurchaseMergeBody,
+  OrganizationDoorPurchaseMergeResponse,
   OrganizationDoorPurchaseSaveBody,
   OrganizationDoorPurchaseSaveResponse,
   OrganizationDoorPurchaseStatusAction,
@@ -26,6 +29,17 @@ export const ORGANIZATION_DOOR_PURCHASES_PATH = "/api/pro/organization/door-purc
 export async function fetchOrganizationDoorPurchases(): Promise<OrganizationDoorPurchasesListResponse> {
   const res = await remcardFetch<OrganizationDoorPurchasesListResponse>(ORGANIZATION_DOOR_PURCHASES_PATH);
   assertOrganizationDoorPurchasesListResponse(res);
+  return res;
+}
+
+export async function postOrganizationDoorPurchasesMerge(
+  body: OrganizationDoorPurchaseMergeBody,
+): Promise<OrganizationDoorPurchaseMergeResponse> {
+  const res = await remcardFetch<OrganizationDoorPurchaseMergeResponse>(
+    `${ORGANIZATION_DOOR_PURCHASES_PATH}/merge`,
+    { method: "POST", body },
+  );
+  assertOrganizationDoorPurchaseMergeResponse(res);
   return res;
 }
 

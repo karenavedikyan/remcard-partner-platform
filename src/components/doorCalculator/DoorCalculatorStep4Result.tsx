@@ -13,7 +13,13 @@ import { formatInstallMeasureSummary } from "@/lib/doorCalculator";
 import { DoorAccessoryPriceField, DoorSpecRow } from "./DoorAccessorySpecRow";
 import { DoorCompareSection } from "./DoorCompareSection";
 import { DoorPurchaseResultCard } from "./DoorPurchaseResultCard";
+import { DoorCrewResultCard } from "./DoorCrewResultCard";
+import { DoorProfitResultCard } from "./DoorProfitResultCard";
+import { DoorResultViewToggle } from "./DoorResultViewToggle";
 import { DoorServicesCard } from "./DoorServicesCard";
+import type { DoorResultView } from "@/lib/doorCalculator/door-result-view";
+import type { DoorCrewLine } from "@/lib/doorCalculator/door-crew";
+import type { DoorProfitReadiness } from "@/lib/doorCalculator/door-profit";
 import { bladeOptionsForOpening } from "./DoorSceneSvg";
 import type { DoorWizardState } from "./useDoorWizard";
 import type { DoorRatesLoadProps } from "./DoorCalculatorWizard";
@@ -28,14 +34,24 @@ type Props = {
   oneWindow: boolean;
   showInstallUi: boolean;
   buyViewActive: boolean;
+  crewViewActive: boolean;
+  profitViewActive: boolean;
+  masterViewActive: boolean;
   resAsideVisible: boolean;
   canShowPurchaseView: boolean;
-  resultView: "client" | "buy";
-  setResultView: (v: "client" | "buy") => void;
+  resultView: DoorResultView;
+  setResultView: (v: DoorResultView) => void;
   doorsAndInstallGoods: boolean;
   purchaseCatalogModelId: string | null;
   purchaseDraft: Record<string, string>;
   setPurchaseDraft: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+  crewDraft: Record<string, string>;
+  setCrewDraft: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+  crewLines: DoorCrewLine[];
+  crewRooms: string[];
+  profitReadiness: DoorProfitReadiness;
+  onCopyPurchaseList?: () => void;
+  onCopyCrewTask?: () => void;
   doorRatesLoad?: DoorRatesLoadProps;
   quoteId: string | null;
   onStartNewQuote: () => void;
@@ -50,6 +66,9 @@ export function DoorCalculatorStep4Result({
   oneWindow,
   showInstallUi,
   buyViewActive,
+  crewViewActive,
+  profitViewActive,
+  masterViewActive,
   resAsideVisible,
   canShowPurchaseView,
   resultView,
@@ -58,6 +77,13 @@ export function DoorCalculatorStep4Result({
   purchaseCatalogModelId,
   purchaseDraft,
   setPurchaseDraft,
+  crewDraft,
+  setCrewDraft,
+  crewLines,
+  crewRooms,
+  profitReadiness,
+  onCopyPurchaseList,
+  onCopyCrewTask,
   doorRatesLoad,
   quoteId,
   onStartNewQuote,
@@ -65,8 +91,8 @@ export function DoorCalculatorStep4Result({
   onAddCompareVariant,
   accessoryMissBar,
 }: Props) {
-  const showGoods = !buyViewActive && !w.installOnly;
-  const showSvc = !buyViewActive && showInstallUi;
+  const showGoods = !masterViewActive && !w.installOnly;
+  const showSvc = !masterViewActive && showInstallUi;
   const showCmp = showGoods && w.variants.length > 1;
 
   const tabDefs = useMemo(() => {
@@ -186,7 +212,7 @@ export function DoorCalculatorStep4Result({
       </div>
     ) : null;
 
-  const perCard = !buyViewActive ? (
+  const perCard = !masterViewActive ? (
     <div className="card">
       <div className="card__h">
         <h2>По проёмам</h2>
@@ -274,7 +300,7 @@ export function DoorCalculatorStep4Result({
     </div>
   ) : null;
 
-  const whoCard = !buyViewActive ? (
+  const whoCard = !masterViewActive ? (
     <details className="card pl" open={oneWindow}>
       <summary>
         <span>
@@ -423,22 +449,41 @@ export function DoorCalculatorStep4Result({
 
   const purchaseCard = buyViewActive ? (
     <DoorPurchaseResultCard
-          rows={w.displayRows}
-          model={w.curModel}
-          catalogModelId={purchaseCatalogModelId}
-          accessories={w.accessories}
-          picks={w.accessoryPicks}
-          draftByKey={purchaseDraft}
-          onDraftChange={(draftKey, value) =>
-            setPurchaseDraft((prev) => ({ ...prev, [draftKey]: value }))
-          }
-          formatRub={w.formatRub}
-        />
+      rows={w.displayRows}
+      model={w.curModel}
+      catalogModelId={purchaseCatalogModelId}
+      accessories={w.accessories}
+      picks={w.accessoryPicks}
+      draftByKey={purchaseDraft}
+      onDraftChange={(draftKey, value) =>
+        setPurchaseDraft((prev) => ({ ...prev, [draftKey]: value }))
+      }
+      formatRub={w.formatRub}
+      onCopyList={onCopyPurchaseList}
+    />
   ) : null;
+
+  const crewCard = crewViewActive ? (
+    <DoorCrewResultCard
+      lines={crewLines}
+      rooms={crewRooms}
+      draftByKey={crewDraft}
+      onDraftChange={(draftKey, value) =>
+        setCrewDraft((prev) => ({ ...prev, [draftKey]: value }))
+      }
+      formatRub={w.formatRub}
+      onCopyTask={onCopyCrewTask}
+    />
+  ) : null;
+
+  const profitCard = profitViewActive ? (
+    <DoorProfitResultCard readiness={profitReadiness} formatRub={w.formatRub} />
+  ) : null;
+
+  const masterCard = purchaseCard ?? crewCard ?? profitCard;
 
   const mainStacked = (
     <>
-      {purchaseCard}
       {specCard}
       {measureGapsCard}
       {showSvc ? (
@@ -523,26 +568,11 @@ export function DoorCalculatorStep4Result({
               : `${w.curModel?.name ?? ""}${w.curModel?.maker ? ` · ${w.curModel.maker}` : ""} · ${w.openings.length} проёмов`}
           </p>
           {canShowPurchaseView ? (
-            <div className="res-view-toggle" data-testid="door-result-view-toggle">
-              <div className="seg" role="group" aria-label="Вид результата">
-                <button
-                  type="button"
-                  className={resultView === "client" ? "is-on" : ""}
-                  data-testid="door-result-view-client"
-                  onClick={() => setResultView("client")}
-                >
-                  Клиенту
-                </button>
-                <button
-                  type="button"
-                  className={resultView === "buy" ? "is-on" : ""}
-                  data-testid="door-result-view-buy"
-                  onClick={() => setResultView("buy")}
-                >
-                  Закупка
-                </button>
-              </div>
-            </div>
+            <DoorResultViewToggle
+              view={resultView}
+              onChange={setResultView}
+              className="res-view-toggle ch-seg"
+            />
           ) : null}
         </>
       ) : null}
@@ -554,11 +584,17 @@ export function DoorCalculatorStep4Result({
         <div className="cmp" id="cmp" />
       )}
       <div
-        className={`res${w.installOnly ? " res--install-only" : ""}${showInstallUi ? " res--with-services" : ""}${buyViewActive ? " res--buy" : ""}`}
+        className={`res${w.installOnly ? " res--install-only" : ""}${showInstallUi ? " res--with-services" : ""}${masterViewActive ? " res--buy res--master" : ""}`}
       >
         {aside}
         <div className="res__main">
-          {buyViewActive && oneWindow ? purchaseCard : oneWindow ? mainTabbed : mainStacked}
+          {masterViewActive && oneWindow
+            ? masterCard
+            : masterViewActive
+              ? masterCard
+              : oneWindow
+                ? mainTabbed
+                : mainStacked}
         </div>
       </div>
     </section>

@@ -1,3 +1,10 @@
+import type {
+  OrganizationDoorQuotePerson,
+  OrganizationDoorQuotesResponsibleBody,
+  OrganizationDoorQuotesResponsibleOptionsResponse,
+  OrganizationDoorQuotesResponsibleResponse,
+} from "@/lib/organization-door-quotes/types";
+
 export type OrganizationDoorPurchaseStatus =
   | "draft"
   | "sent"
@@ -40,6 +47,13 @@ export type OrganizationDoorPurchaseInvoice = {
   at: string;
 };
 
+export type OrganizationDoorPurchasesResponsibleOptionsResponse =
+  OrganizationDoorQuotesResponsibleOptionsResponse;
+
+export type OrganizationDoorPurchasesResponsibleBody = OrganizationDoorQuotesResponsibleBody;
+
+export type OrganizationDoorPurchasesResponsibleResponse = OrganizationDoorQuotesResponsibleResponse;
+
 export type OrganizationDoorPurchaseListItem = {
   id: string;
   quoteId: string | null;
@@ -55,10 +69,16 @@ export type OrganizationDoorPurchaseListItem = {
   token: string | null;
   answer: OrganizationDoorPurchaseAnswer | null;
   invoice: OrganizationDoorPurchaseInvoice | null;
+  archivedAt: string | null;
+  deletedAt: string | null;
+  purgeAt: string | null;
+  daysLeft: number | null;
+  responsible: OrganizationDoorQuotePerson | null;
 };
 
 export type OrganizationDoorPurchasesListResponse = {
   items: OrganizationDoorPurchaseListItem[];
+  canDelete: boolean;
 };
 
 export type OrganizationDoorPurchaseSaveBody = {
@@ -90,6 +110,14 @@ export type OrganizationDoorPurchaseFromQuotesResponse = {
 };
 
 export type OrganizationDoorPurchaseSaveResponse = {
+  item: OrganizationDoorPurchaseListItem;
+};
+
+export type OrganizationDoorPurchaseMergeBody = {
+  ids: string[];
+};
+
+export type OrganizationDoorPurchaseMergeResponse = {
   item: OrganizationDoorPurchaseListItem;
 };
 

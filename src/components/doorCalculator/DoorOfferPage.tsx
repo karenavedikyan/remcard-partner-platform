@@ -17,6 +17,7 @@ import { DoorOfferDocumentHeader } from './DoorOfferDocumentHeader';
 import { DoorOfferOpenings } from './DoorOfferOpenings';
 import { DoorOfferPrivacyToggle } from './DoorOfferPrivacyToggle';
 import { DoorOfferSellerRemcardBar } from './DoorOfferSellerRemcardBar';
+import { DoorOfferCrewTaskDocument } from './DoorOfferCrewTaskDocument';
 import { sellerInitials } from './sellerInitials';
 import './door-offer.css';
 
@@ -37,33 +38,57 @@ function rub(n: number) {
 }
 
 type DoorOfferPageProps = {
-  context?: 'site' | 'lk';
+  context?: 'site' | 'lk' | 'public';
   initialPartner?: DoorOfferPartnerFields | null;
+  initialData?: OfferPayload | null;
+  embedded?: boolean;
+  /** Состав без денег (ссылка коллеге без цен для клиента). */
+  hidePricing?: boolean;
 };
 
-export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOfferPageProps = {}) {
+export function DoorOfferPage({
+  context = 'lk',
+  initialPartner = null,
+  initialData = null,
+  embedded = false,
+  hidePricing = false,
+}: DoorOfferPageProps = {}) {
   const calculatorHref = context === 'lk' ? '/doors-calculator' : '/calculators/doors';
-  const [data, setData] = useState<OfferPayload | null>(null);
-  const [partner, setPartner] = useState<DoorOfferPartnerFields>(
-    initialPartner ?? (context === 'lk' ? emptyPartner() : SITE_PARTNER),
-  );
+  const isPublicDoc = context === 'public';
+  const [data, setData] = useState<OfferPayload | null>(initialData);
+  const [partner, setPartner] = useState<DoorOfferPartnerFields>(() => {
+    if (initialData?.partner) return initialData.partner;
+    if (initialPartner) return initialPartner;
+    if (context === 'lk') return emptyPartner();
+    if (isPublicDoc) return emptyPartner();
+    return SITE_PARTNER;
+  });
 
   useEffect(() => {
+    if (initialData?.partner) {
+      setPartner(initialData.partner);
+      return;
+    }
     if (initialPartner) setPartner(initialPartner);
-  }, [initialPartner]);
+  }, [initialData, initialPartner]);
 
   useEffect(() => {
+    if (initialData) {
+      setData(initialData);
+      return;
+    }
     const h = typeof window !== 'undefined' ? window.location.hash.slice(1) : '';
     if (h) setData(decodeOfferPayload(h));
-  }, []);
+  }, [initialData]);
 
   useEffect(() => {
-    if (context !== 'lk' || !data) return;
+    if (embedded || context !== 'lk' || !data) return;
     const host = document.querySelector('[data-testid="door-offer-page"]');
     return bindDoorOfferBrowserPrint(host instanceof HTMLElement ? host : null);
-  }, [context, data]);
+  }, [context, data, embedded]);
 
   const isSellerRequest = data?.doc === 'seller_request';
+  const isCrewTask = data?.doc === 'crew_task';
   const [showCustomer, setShowCustomer] = useState(true);
   const [showPartner, setShowPartner] = useState(true);
 
@@ -81,7 +106,7 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
   }, [data]);
 
   const totals = useMemo(() => {
-    if (!data || data.doc === 'seller_request') return null;
+    if (!data || data.doc === 'seller_request' || data.doc === 'crew_task') return null;
     // В «Только установка» товаров нет, но итоги услуг считаются так же.
     if (data.goods || data.services) {
       const goods = data.goods ?? { sum: 0, total: 0, none: 0, disc: 0, discAmount: 0 };
@@ -124,11 +149,11 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
     };
   }, [data]);
 
-  if (!data || (!isSellerRequest && !totals)) {
+  if (!data || (!isSellerRequest && !isCrewTask && !totals)) {
     return (
       <OfferShell context={context}>
         <p>Загрузка предложения… Откройте страницу из калькулятора дверей.</p>
-        <Link href={calculatorHref}>К калькулятору</Link>
+        {isPublicDoc ? null : <Link href={calculatorHref}>К калькулятору</Link>}
       </OfferShell>
     );
   }
@@ -138,6 +163,19 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
 
   const offerTotals = totals;
 
+  if (isCrewTask) {
+    return (
+      <OfferShell context={context} embedded={embedded}>
+        <DoorOfferCrewTaskDocument
+          data={data}
+          partner={partner}
+          calculatorHref={embedded ? undefined : calculatorHref}
+          embedded={embedded}
+        />
+      </OfferShell>
+    );
+  }
+
   if (isSellerRequest) {
     const purchaseLines = data.purchaseLines ?? [];
     const sellerQuoteId = data.quoteId?.trim() ?? '';
@@ -145,17 +183,19 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
       if (sellerQuoteId) writeDoorSellerRequestPrivacy(sellerQuoteId, next);
     };
     return (
-      <OfferShell context={context}>
-        <div className="screen screen--seller" data-testid="door-seller-request-doc">
-          <div className="screen__bar">
-            <Link href={calculatorHref} className="back">
-              ← К калькулятору
-            </Link>
-            <button type="button" className="btn" id="print" onClick={() => window.print()}>
-              Сохранить как PDF
-            </button>
+      <OfferShell context={context} embedded={embedded}>
+        {embedded ? null : (
+          <div className="screen screen--seller" data-testid="door-seller-request-doc">
+            <div className="screen__bar">
+              <Link href={calculatorHref} className="back">
+                ← К калькулятору
+              </Link>
+              <button type="button" className="btn" id="print" onClick={() => window.print()}>
+                Сохранить как PDF
+              </button>
+            </div>
           </div>
-        </div>
+        )}
         <main>
           <div className="page-scale">
             <article className="page page--seller-request">
@@ -294,23 +334,27 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
     return (
       <OfferShell context={context}>
         <p>Загрузка предложения… Откройте страницу из калькулятора дверей.</p>
-        <Link href={calculatorHref}>К калькулятору</Link>
+        {isPublicDoc ? null : <Link href={calculatorHref}>К калькулятору</Link>}
       </OfferShell>
     );
   }
 
   return (
-    <OfferShell context={context}>
-      <div className="screen">
-        <div className="screen__bar">
-          <Link href={calculatorHref} className="back">
-            ← К калькулятору
-          </Link>
-          <button type="button" className="btn" id="print" onClick={() => window.print()}>
-            Сохранить как PDF
-          </button>
-        </div>
-        <aside className="edit">
+    <OfferShell context={context} embedded={embedded}>
+      {embedded ? null : (
+        <div className={`screen${isPublicDoc ? ' screen--public' : ''}`}>
+          <div className={`screen__bar${isPublicDoc ? ' screen__bar--end' : ''}`}>
+            {isPublicDoc ? null : (
+              <Link href={calculatorHref} className="back">
+                ← К калькулятору
+              </Link>
+            )}
+            <button type="button" className="btn" id="print" onClick={() => window.print()}>
+              Сохранить как PDF
+            </button>
+          </div>
+          {isPublicDoc ? null : (
+          <aside className="edit">
           <h2>Профиль партнёра</h2>
           <p className="note">
             {context === 'lk'
@@ -345,7 +389,9 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
             />
           </label>
         </aside>
-      </div>
+          )}
+        </div>
+      )}
       <main>
         <div className="page-scale">
         <article className="page">
@@ -393,8 +439,12 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
                   <tr>
                     <th>Позиция</th>
                     <th className="r">Кол-во</th>
-                    <th className="r">Цена за шт.</th>
-                    <th className="r">Сумма</th>
+                    {hidePricing ? null : (
+                      <>
+                        <th className="r">Цена за шт.</th>
+                        <th className="r">Сумма</th>
+                      </>
+                    )}
                   </tr>
                 </thead>
                 <tbody>
@@ -404,10 +454,14 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
                       <tr key={`${r[0]}-${i}`}>
                         <td>{r[0]}</td>
                         <td className="r">{r[1]} шт</td>
-                        <td className="r">
-                          {pr ? <span className="na">по запросу</span> : rub(r[2]!)}
-                        </td>
-                        <td className="r">{pr ? '—' : rub(r[1] * r[2]!)}</td>
+                        {hidePricing ? null : (
+                          <>
+                            <td className="r">
+                              {pr ? <span className="na">по запросу</span> : rub(r[2]!)}
+                            </td>
+                            <td className="r">{pr ? '—' : rub(r[1] * r[2]!)}</td>
+                          </>
+                        )}
                       </tr>
                     );
                   })}
@@ -423,8 +477,12 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
                   <tr>
                     <th>Работа</th>
                     <th className="r">Кол-во</th>
-                    <th className="r">Цена</th>
-                    <th className="r">Сумма</th>
+                    {hidePricing ? null : (
+                      <>
+                        <th className="r">Цена</th>
+                        <th className="r">Сумма</th>
+                      </>
+                    )}
                   </tr>
                 </thead>
                 <tbody>
@@ -433,20 +491,24 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
                       <tr key={`${r.name}-${i}`}>
                         <td>{r.name}</td>
                         <td className="r">{r.qtyLabel}</td>
-                        <td className="r">
-                          {r.price != null ? (
-                            rub(r.price)
-                          ) : r.sum == null ? (
-                            <span className="na">по запросу</span>
-                          ) : (
-                            ''
-                          )}
-                        </td>
-                        <td className="r">{r.sum == null ? '—' : rub(r.sum)}</td>
+                        {hidePricing ? null : (
+                          <>
+                            <td className="r">
+                              {r.price != null ? (
+                                rub(r.price)
+                              ) : r.sum == null ? (
+                                <span className="na">по запросу</span>
+                              ) : (
+                                ''
+                              )}
+                            </td>
+                            <td className="r">{r.sum == null ? '—' : rub(r.sum)}</td>
+                          </>
+                        )}
                       </tr>
                     );
                   })}
-                  {data.services.adjShowSeparate && data.services.adjPct > 0 ? (
+                  {!hidePricing && data.services.adjShowSeparate && data.services.adjPct > 0 ? (
                     <tr>
                       <td>
                         {data.services.adjMode === 'discount' ? 'Скидка' : 'Надбавка'}{' '}
@@ -463,6 +525,7 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
               </table>
             </>
           ) : null}
+          {hidePricing ? null : (
           <div className="tot">
             {offerTotals.hasServices ? (
               <>
@@ -507,6 +570,7 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
               </div>
             ) : null}
           </div>
+          )}
           {data.services ? (
             <div className="offer-signatures">
               <div>Согласовано до начала работ: ______</div>
@@ -542,11 +606,22 @@ function emptyPartner(): DoorOfferPartnerFields {
   };
 }
 
-function OfferShell({ children, context = 'lk' }: { children: ReactNode; context?: 'site' | 'lk' }) {
+function OfferShell({
+  children,
+  context = 'lk',
+  embedded = false,
+}: {
+  children: ReactNode;
+  context?: 'site' | 'lk' | 'public';
+  embedded?: boolean;
+}) {
+  const ctxClass =
+    context === 'lk' ? 'door-offer ctx-lk' : context === 'public' ? 'door-offer ctx-public' : 'door-offer';
   return (
     <div
-      className={context === 'lk' ? 'door-offer ctx-lk' : 'door-offer'}
+      className={ctxClass}
       data-testid="door-offer-page"
+      data-offer-embedded={embedded ? '1' : undefined}
     >
       {children}
     </div>

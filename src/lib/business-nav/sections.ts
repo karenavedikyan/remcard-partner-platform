@@ -1,4 +1,5 @@
 import { DOORS_CALCULATOR_HREF } from "@/lib/door-calculator/access";
+import { doorCalculatorCabinetSectionTitle } from "@/lib/door-calculator/cabinet-section-title";
 import { PARTNER_1C_CATALOG_HREF } from "@/lib/partner-1c-catalog/gate";
 import { REPAIR_PROJECTS_HREF } from "@/lib/repair-projects/routes";
 import type { MasterNavItem } from "@/lib/master-nav/sections";
@@ -66,7 +67,11 @@ const BUSINESS_LEAD_ITEM: Record<
   scanner: { href: "/scanner", label: "Сканер", icon: "scanner" },
   recommendations: { href: "/recommendations", label: "Сертификаты", icon: "recommendations" },
   partners: { href: "/partners", label: "Партнёры", icon: "partners", badgeKey: "partners" },
-  calc: { href: DOORS_CALCULATOR_HREF, label: "Калькулятор дверей", icon: "doors" },
+  calc: {
+    href: DOORS_CALCULATOR_HREF,
+    label: doorCalculatorCabinetSectionTitle(["doors"]),
+    icon: "doors",
+  },
   profile: { href: "/profile", label: "Профиль", icon: "profile" },
 };
 
@@ -129,7 +134,7 @@ export function businessPageTitle(pathname: string, desktop: BusinessNavItem[]):
     "/recommendations": "Сертификаты",
     "/scanner": "Сканер",
     "/catalog": "Каталог",
-    "/doors-calculator": "Калькулятор дверей",
+    "/doors-calculator": doorCalculatorCabinetSectionTitle(["doors"]),
     "/partners": "Партнёры",
     "/settlements": "Кошелёк",
     "/profile": "Профиль",

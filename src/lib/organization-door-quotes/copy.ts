@@ -27,7 +27,7 @@ export function formatDoorQuoteRub(total: number): string {
 export const DOOR_QUOTE_FLASH_STORAGE_KEY = "remcard.clients.door-quote-flash.v1";
 
 export type DoorQuoteClientsFlash = {
-  tab: "calc" | "quotes" | "orders";
+  tab: "calc" | "quotes" | "orders" | "journal";
   message: string;
 };
 
@@ -48,7 +48,13 @@ export function readDoorQuoteClientsFlash(): DoorQuoteClientsFlash | null {
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return null;
     const p = parsed as DoorQuoteClientsFlash;
-    if (p.tab !== "calc" && p.tab !== "quotes" && p.tab !== "orders") return null;
+    if (
+      p.tab !== "calc" &&
+      p.tab !== "quotes" &&
+      p.tab !== "orders" &&
+      p.tab !== "journal"
+    )
+      return null;
     if (typeof p.message !== "string" || !p.message.trim()) return null;
     return { tab: p.tab, message: p.message };
   } catch {

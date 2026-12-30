@@ -1,5 +1,11 @@
-import { doorModelAppliesToOpening } from './door-opening-pick';
 import type { DoorCatalogModel, DoorOpening } from './types';
+import {
+  doorMainModelUseCount as doorMainModelUseCountWithPicks,
+  resolveCatalogModelForOpening as resolveOpeningModel,
+  type DoorOpeningPicks,
+} from './door-opening-models';
+
+export type { DoorOpeningPicks } from './door-opening-models';
 
 export type DoorGroupKey = 'inter' | 'entry';
 
@@ -78,12 +84,16 @@ export function resolveCatalogModelForOpening(
   catalog: DoorCatalogModel[],
   main: DoorMainPicks,
   legacySingle: DoorCatalogModel | null,
+  openingPicks?: DoorOpeningPicks,
 ): DoorCatalogModel | null {
-  if (splitDoorGroupPick(openings)) {
-    const g = doorGroupForOpening(opening);
-    return resolveCatalogModelForGroupPick(groupPick(main, g), catalog, g);
-  }
-  return legacySingle;
+  return resolveOpeningModel(
+    opening,
+    openings,
+    catalog,
+    main,
+    legacySingle,
+    openingPicks ?? {},
+  );
 }
 
 export function normalizeMainPicks(
@@ -223,12 +233,9 @@ export function doorMainModelUseCount(
   openings: DoorOpening[],
   group: DoorGroupKey,
   model: DoorCatalogModel | null,
+  openingPicks?: DoorOpeningPicks,
 ): { use: number; total: number } | null {
-  if (!model) return null;
-  const ops = openingsInDoorGroup(openings, group);
-  if (!ops.length) return null;
-  const use = ops.filter((o) => doorModelAppliesToOpening(model, o)).length;
-  return { use, total: ops.length };
+  return doorMainModelUseCountWithPicks(openings, group, model, openingPicks ?? {});
 }
 
 export function doorMainUseLine(stats: { use: number; total: number }): string {

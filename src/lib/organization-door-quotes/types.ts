@@ -1,15 +1,29 @@
 export type DoorQuotesProbe = "allowed" | "forbidden" | "missing" | "error";
 
+export type OrganizationDoorQuotePerson = {
+  userId: string;
+  name: string;
+};
+
 export type OrganizationDoorQuoteStatus =
   | "draft"
   | "quote"
   | "client"
+  | "peer"
+  | "incoming"
   | "lost"
   | "order"
   | "done";
 
+export type OrganizationDoorQuoteListDocs = {
+  kp: boolean;
+  buy: boolean;
+  task: boolean;
+};
+
 export type OrganizationDoorQuoteListItem = {
   id: string;
+  appealId?: string | null;
   client: string;
   phone: string;
   title: string;
@@ -20,11 +34,38 @@ export type OrganizationDoorQuoteListItem = {
   orderNo: number | null;
   createdAt: string;
   updatedAt: string;
+  archivedAt: string | null;
+  deletedAt: string | null;
+  purgeAt: string | null;
+  daysLeft: number | null;
+  author: OrganizationDoorQuotePerson | null;
+  responsible: OrganizationDoorQuotePerson | null;
+  docs: OrganizationDoorQuoteListDocs;
+};
+
+export type OrganizationDoorQuotesResponsibleOptionsResponse = {
+  users: OrganizationDoorQuotePerson[];
+};
+
+export type OrganizationDoorQuotesResponsibleBody = {
+  ids: string[];
+  responsibleUserId: string | null;
+};
+
+export type OrganizationDoorQuotesResponsibleSkipped = {
+  id: string;
+  reason: string;
+};
+
+export type OrganizationDoorQuotesResponsibleResponse = {
+  done: string[];
+  skipped: OrganizationDoorQuotesResponsibleSkipped[];
 };
 
 export type OrganizationDoorQuotesListResponse = {
   items: OrganizationDoorQuoteListItem[];
   canManageOrders: boolean;
+  canDelete: boolean;
 };
 
 export type OrganizationDoorQuoteDetailResponse = {
@@ -33,6 +74,7 @@ export type OrganizationDoorQuoteDetailResponse = {
 
 export type OrganizationDoorQuoteSaveBody = {
   id?: string;
+  appealId?: string;
   client: string;
   title: string;
   meta: string;

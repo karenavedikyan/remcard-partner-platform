@@ -1,6 +1,13 @@
+import {
+  readDoorQuoteBoundAppealId,
+  writeDoorQuoteBoundAppealId,
+} from "@/lib/organization-door-quotes/quote-appeal-session";
+
 export const DOOR_QUOTE_ACTIVE_ID_KEY = "remcard.door-wizard.quote-id.v1";
 
 export const DOOR_QUOTE_BOUND_CLIENT_KEY = "remcard.door-wizard.quote-client.v1";
+
+export { readDoorQuoteBoundAppealId, writeDoorQuoteBoundAppealId };
 
 export function readDoorQuoteActiveId(): string | null {
   if (typeof sessionStorage === "undefined") return null;
@@ -45,4 +52,5 @@ export function writeDoorQuoteBoundClient(client: string | null): void {
 export function clearDoorQuoteSessionKeys(): void {
   writeDoorQuoteActiveId(null);
   writeDoorQuoteBoundClient(null);
+  writeDoorQuoteBoundAppealId(null);
 }

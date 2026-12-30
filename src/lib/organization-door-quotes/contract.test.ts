@@ -18,6 +18,9 @@ describe("organization door quotes contract", () => {
         orderNo: null,
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
+        author: { userId: "u1", name: "Автор" },
+        responsible: null,
+        docs: { kp: true, buy: false, task: false },
       },
     });
     expect(res.item.id).toBe("dq-1");

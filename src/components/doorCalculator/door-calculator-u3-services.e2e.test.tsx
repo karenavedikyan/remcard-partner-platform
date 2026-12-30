@@ -132,9 +132,13 @@ describe('door calculator u3 services', () => {
     const grand = screen.getByText('Итого').parentElement?.querySelector('.sumc__total');
     expect(grand?.textContent).toMatch(/\d/);
     const screenTotal = grand?.textContent?.replace(/\s/g, '') ?? '';
-    const offerLink = container.querySelector('a[href*="doors-calculator/offer"]');
-    expect(offerLink).toBeTruthy();
-    const href = offerLink!.getAttribute('href')!;
+    const tab = { location: { href: '' }, opener: null };
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window);
+    await user.click(container.querySelector('[data-testid="ch-client"]') as HTMLElement);
+    await user.click(screen.getByTestId('ch-offer-view'));
+    openSpy.mockRestore();
+    const href = tab.location.href;
+    expect(href).toContain('doors-calculator/offer');
     const hash = href.split('#')[1] ?? '';
     const payload = JSON.parse(
       decodeURIComponent(escape(atob(hash))),

@@ -53,9 +53,37 @@ export const fetchDoorQuotesMineMock = vi.fn(async () => ({
   canManageOrders: true,
 }));
 
+export const fetchDoorQuotesMock = vi.fn(async () => ({
+  items: [] as unknown[],
+  canManageOrders: true,
+}));
+
+export const postDoorOfferLinkMock = vi.fn(async (_quoteId: string, _body: unknown) => ({
+  token: "tok-door-offer-test",
+  item: {
+    id: "dq-offer-link",
+    client: "Клиент",
+    title: "Двери и проёмы",
+    meta: "1 проём",
+    total: 10000,
+    status: "client" as const,
+    orderNo: null,
+    createdAt: "2026-12-26T10:00:00.000Z",
+    updatedAt: "2026-12-26T10:00:00.000Z",
+  },
+}));
+
+vi.mock("@/lib/organization-door-offers/api", () => ({
+  postOrganizationDoorQuoteOfferLink: (quoteId: string, body: unknown) =>
+    postDoorOfferLinkMock(quoteId, body),
+  fetchPublicDoorOffer: vi.fn(),
+}));
+
 vi.mock("@/lib/organization-door-quotes/api", () => ({
   probeOrganizationDoorQuotes: () => probeDoorQuotesMock(),
   postOrganizationDoorQuote: (body: unknown) => postDoorQuoteMock(body),
   fetchOrganizationDoorQuote: (id: string) => fetchDoorQuoteMock(id),
   fetchOrganizationDoorQuotesMine: () => fetchDoorQuotesMineMock(),
+  fetchOrganizationDoorQuotes: () => fetchDoorQuotesMock(),
+  postOrganizationDoorQuoteStatus: vi.fn(),
 }));

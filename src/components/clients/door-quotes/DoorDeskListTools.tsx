@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { RtIconByName } from "@/components/repair-projects/RepairProjectIcons";
 import {
   DOOR_DESK_LIST_PERIODS,
@@ -12,6 +13,7 @@ const SEARCH_PLACEHOLDER: Record<DoorDeskListToolsVariant, string> = {
   quotes: "Клиент или номер",
   orders: "Клиент или номер",
   buys: "Продавец или заказ",
+  tasks: "Исполнитель или заказ",
 };
 
 type Props = {
@@ -20,6 +22,10 @@ type Props = {
   period: DoorDeskListPeriod;
   onQueryChange: (value: string) => void;
   onPeriodChange: (value: DoorDeskListPeriod) => void;
+  /** Отбор «Все сотрудники» между поиском и периодом (просчёты, заказы, закупки и задания). */
+  staffFilter?: ReactNode;
+  /** Отбор «Все документы» после периода (просчёты и заказы). */
+  docFilter?: ReactNode;
 };
 
 export function DoorDeskListTools({
@@ -28,6 +34,8 @@ export function DoorDeskListTools({
   period,
   onQueryChange,
   onPeriodChange,
+  staffFilter,
+  docFilter,
 }: Props) {
   return (
     <div className={styles.listTools} data-testid="cd-tools">
@@ -42,6 +50,7 @@ export function DoorDeskListTools({
           data-testid="cd-q"
         />
       </label>
+      {staffFilter}
       <select
         value={period}
         onChange={(e) => onPeriodChange(e.target.value as DoorDeskListPeriod)}
@@ -54,6 +63,7 @@ export function DoorDeskListTools({
           </option>
         ))}
       </select>
+      {docFilter}
     </div>
   );
 }

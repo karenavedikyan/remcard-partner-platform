@@ -1,3 +1,5 @@
+import type { DoorOfferPartnerFields } from "@/lib/door-calculator/partner-offer";
+
 export type DoorOpeningType = 'inter' | 'entry' | 'arch';
 
 export type DoorCalcMode = 'doors_and_install' | 'doors_only' | 'install_only';
@@ -33,6 +35,8 @@ export type DoorCatalogModel = {
   /** Закупочная цена модели (только кабинет владельца, из каталога). */
   purchasePrice?: number | null;
   blades: BladeGridRow[] | null;
+  /** Высота полотна / двери по каталогу, мм */
+  leafHeightMm?: number | null;
   dobors?: number[];
   section?: DoorCatalogSection;
   manual?: boolean;
@@ -136,6 +140,7 @@ export type ModelVariantSnapshot = {
   modelId: string | null;
   manual: { on: boolean; name: string; maker: string };
   main?: import('./door-main-picks').DoorMainPicks | null;
+  openingPicks?: import('./door-opening-models').DoorOpeningPicks | null;
   prices: DoorPrices;
   pricesFor: string | null;
   accessoryPicks: DoorAccessoryPicks;
@@ -198,9 +203,12 @@ export type OfferPayload = {
   grandTotal?: number;
   grandNone?: number;
   executor?: { company: string; phone: string };
-  /** Документ «Заявка продавцу» в том же листе предложения. */
-  doc?: "seller_request";
+  /** Документ «Заявка продавцу» или «Задание монтажникам» в том же листе предложения. */
+  doc?: "seller_request" | "crew_task";
   seller?: string;
+  crewTaskExecutor?: string;
+  crewTaskMeta?: string;
+  crewTaskTitle?: string;
   hideMe?: boolean;
   quoteId?: string;
   showCustomerInDoc?: boolean;
@@ -208,6 +216,8 @@ export type OfferPayload = {
   purchaseLines?: OfferPurchaseLine[];
   /** Публичная ссылка на заявку для QR в документе «Заявка продавцу». */
   link?: string;
+  /** Профиль организации в клиентском КП (публичная ссылка). */
+  partner?: DoorOfferPartnerFields;
 };
 
 export type DoorModelSource = {

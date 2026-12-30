@@ -33,6 +33,7 @@ const postDoorQuoteMock = vi.fn(async (body: { id?: string }) => ({
     orderNo: 12,
     createdAt: "2026-12-28T10:00:00.000Z",
     updatedAt: "2026-12-29T12:00:00.000Z",
+    docs: { kp: false, buy: false, task: false },
   },
   locked: false,
 }));
@@ -88,6 +89,7 @@ function makeItem(
     orderNo: null,
     createdAt: "2026-12-28T10:00:00.000Z",
     updatedAt: "2026-12-28T10:00:00.000Z",
+    docs: { kp: false, buy: false, task: false },
     ...patch,
   };
 }
@@ -133,6 +135,7 @@ vi.mock("@/lib/organization-door-quotes/api", () => ({
         title: body.title,
         total: body.total,
         updatedAt: "2026-12-29T12:00:00.000Z",
+        docs: { kp: false, buy: false, task: false },
       });
       store.items = store.items.map((x) => (x.id === id ? item : x));
       return { item };
@@ -154,6 +157,7 @@ vi.mock("@/lib/organization-door-quotes/api", () => ({
       orderNo: 12,
       createdAt: "2026-12-28T10:00:00.000Z",
       updatedAt: "2026-12-28T10:00:00.000Z",
+      docs: { kp: false, buy: false, task: false },
       state: {},
     },
   })),
