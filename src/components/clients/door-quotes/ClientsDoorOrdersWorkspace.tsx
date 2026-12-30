@@ -16,6 +16,10 @@ import {
   postOrganizationDoorQuoteStatus,
 } from "@/lib/organization-door-quotes/api";
 import { DOOR_QUOTES_LIST_LOAD_ERROR } from "@/lib/organization-door-quotes/copy";
+import {
+  doorQuoteDeskListApplyToolsFilters,
+  type DoorDeskListPeriod,
+} from "@/lib/organization-door-quotes/desk-list-filters";
 import { doorQuoteDeskOrderItems } from "@/lib/organization-door-quotes/desk-logic";
 import {
   DOOR_ORDERS_EMPTY_COPY,
@@ -31,6 +35,7 @@ import { Button } from "@/components/ui/Button";
 import { DoorNoCalcOrderCardDialog } from "./DoorNoCalcOrderCardDialog";
 import { DoorOrderFormDialog } from "./DoorOrderFormDialog";
 import { DoorQuotesNewOrderButton } from "./DoorQuotesDeskActions";
+import { DoorDeskListTools } from "./DoorDeskListTools";
 import { DealActionButton, DoorQuoteDealRow } from "./DoorQuoteDealRow";
 import styles from "./door-quotes-desk.module.css";
 import "@/components/repair-projects/repair-projects.global.css";
@@ -62,6 +67,8 @@ export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
   const [formSaving, setFormSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [cardItem, setCardItem] = useState<OrganizationDoorQuoteListItem | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [period, setPeriod] = useState<DoorDeskListPeriod>("all");
 
   const load = useCallback(async () => {
     setListState("loading");
@@ -79,7 +86,11 @@ export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
     void load();
   }, [load, reloadToken]);
 
-  const rows = useMemo(() => doorQuoteDeskOrderItems(items), [items]);
+  const allOrderItems = useMemo(() => doorQuoteDeskOrderItems(items), [items]);
+  const rows = useMemo(
+    () => doorQuoteDeskListApplyToolsFilters(allOrderItems, { query: searchQuery, period }),
+    [allOrderItems, searchQuery, period],
+  );
   const clientSuggestions = useMemo(() => doorOrderClientNameSuggestions(items), [items]);
 
   const openRow = useCallback(
@@ -252,7 +263,7 @@ export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
     );
   }
 
-  if (!rows.length) {
+  if (!allOrderItems.length) {
     return (
       <>
         <div className={styles.embed} data-testid="calc-orders-embed">
@@ -271,7 +282,19 @@ export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
     <>
       <div className={styles.embed} data-testid="calc-orders-embed">
         {newOrderButton ? <div className={styles.ohead}>{newOrderButton}</div> : null}
+        <DoorDeskListTools
+          variant="orders"
+          query={searchQuery}
+          period={period}
+          onQueryChange={setSearchQuery}
+          onPeriodChange={setPeriod}
+        />
         <section className={styles.listPanel} data-testid="ch-orders">
+          {rows.length === 0 ? (
+            <p className="muted" style={{ padding: "16px 0" }}>
+              Здесь пусто.
+            </p>
+          ) : null}
           {rows.map((j) => (
             <DoorQuoteDealRow
               key={j.id}

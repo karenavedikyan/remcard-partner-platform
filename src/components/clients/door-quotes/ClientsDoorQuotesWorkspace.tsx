@@ -13,6 +13,10 @@ import {
 } from "@/lib/organization-door-quotes/api";
 import { DOOR_QUOTES_LIST_LOAD_ERROR } from "@/lib/organization-door-quotes/copy";
 import {
+  doorQuoteDeskListApplyToolsFilters,
+  type DoorDeskListPeriod,
+} from "@/lib/organization-door-quotes/desk-list-filters";
+import {
   doorQuotesDeskFilterCount,
   doorQuotesDeskFilterItems,
   type DoorQuotesDeskFilter,
@@ -21,6 +25,7 @@ import { doorMineJournalDraftCount } from "@/lib/organization-door-quotes/mine-j
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 import { formatIsoDateRu } from "@/lib/repair-projects/format";
 import { Button } from "@/components/ui/Button";
+import { DoorDeskListTools } from "./DoorDeskListTools";
 import { DoorQuotesDraftsRow, DoorQuotesNewCalcButton } from "./DoorQuotesDeskActions";
 import { DealActionButton, DoorQuoteDealRow } from "./DoorQuoteDealRow";
 import styles from "./door-quotes-desk.module.css";
@@ -47,6 +52,8 @@ export function ClientsDoorQuotesWorkspace({
   const presentation = useCabinetPresentation();
   const doorCalculatorVisible = presentation ? doorCalculatorFeatureVisible(presentation) : false;
   const [filter, setFilter] = useState<DoorQuotesDeskFilter>("open");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [period, setPeriod] = useState<DoorDeskListPeriod>("all");
   const [listState, setListState] = useState<"loading" | "ready" | "error">("loading");
   const [items, setItems] = useState<OrganizationDoorQuoteListItem[]>([]);
   const [draftCount, setDraftCount] = useState(0);
@@ -85,7 +92,10 @@ export function ClientsDoorQuotesWorkspace({
     [items],
   );
 
-  const rows = useMemo(() => doorQuotesDeskFilterItems(items, filter), [items, filter]);
+  const rows = useMemo(() => {
+    const byChip = doorQuotesDeskFilterItems(items, filter);
+    return doorQuoteDeskListApplyToolsFilters(byChip, { query: searchQuery, period });
+  }, [items, filter, searchQuery, period]);
 
   const openCalc = useCallback(
     (id: string) => {
@@ -181,6 +191,13 @@ export function ClientsDoorQuotesWorkspace({
         </div>
         {newCalcButton}
       </div>
+      <DoorDeskListTools
+        variant="quotes"
+        query={searchQuery}
+        period={period}
+        onQueryChange={setSearchQuery}
+        onPeriodChange={setPeriod}
+      />
       {draftsRow}
       {rows.length ? (
         <section className={styles.listPanel} data-testid="ch-quotes">
