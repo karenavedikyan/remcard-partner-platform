@@ -66,6 +66,7 @@ import { DoorDeskTrashHint } from "./DoorDeskTrashHint";
 import { DoorQuotesDraftsRow, DoorQuotesNewCalcButton } from "./DoorQuotesDeskActions";
 import { DealActionButton, DoorQuoteDealRow } from "./DoorQuoteDealRow";
 import { useDoorDeskBulkSelection } from "./useDoorDeskBulkSelection";
+import { useDoorDeskBulkPdf } from "./useDoorDeskBulkPdf";
 import styles from "./door-quotes-desk.module.css";
 import "@/components/repair-projects/repair-projects.global.css";
 
@@ -199,6 +200,8 @@ export function ClientsDoorQuotesWorkspace({
     () => rows.filter((r) => bulk.selectedInView.includes(r.id)),
     [rows, bulk.selectedInView],
   );
+
+  const bulkPdf = useDoorDeskBulkPdf(onSay);
 
   const quoteDateLabel = useCallback(
     (item: OrganizationDoorQuoteListItem) =>
@@ -376,7 +379,7 @@ export function ClientsDoorQuotesWorkspace({
         allSelected={bulk.allSelected}
         canManageArchive={bulk.canManageArchive}
         canDelete={bulk.canDelete}
-        busy={bulk.busy || bulkStatus.busy || responsibleBusy}
+        busy={bulk.busy || bulkStatus.busy || responsibleBusy || bulkPdf.busy}
         onToggleAll={bulk.toggleAll}
         onClear={bulk.clearSelection}
         onArchive={() => void bulk.run("archive")}
@@ -398,7 +401,7 @@ export function ClientsDoorQuotesWorkspace({
                 <DoorDeskResponsibleBulkSelect
                   selectedIds={bulk.selectedInView}
                   ownerLabel={ownerFilterLabel}
-                  busy={bulk.busy || bulkStatus.busy || responsibleBusy}
+                  busy={bulk.busy || bulkStatus.busy || responsibleBusy || bulkPdf.busy}
                   onBusyChange={setResponsibleBusy}
                   onDone={(message) => onSay?.(message)}
                   onReload={load}
@@ -406,10 +409,12 @@ export function ClientsDoorQuotesWorkspace({
               ) : null}
               {bucket !== "trash" ? (
                 <DoorDeskBulkDownloadSelect
-                  disabled={bulk.busy || bulkStatus.busy || responsibleBusy}
+                  pdfLabel="КП в PDF"
+                  disabled={bulk.busy || bulkStatus.busy || responsibleBusy || bulkPdf.busy}
                   onExcel={() =>
                     downloadDoorDeskDealListExcel("quotes", selectedQuoteRows, quoteDateLabel)
                   }
+                  onPdf={() => void bulkPdf.runQuotes(selectedQuoteRows)}
                 />
               ) : null}
             </>
@@ -420,7 +425,7 @@ export function ClientsDoorQuotesWorkspace({
             bucket={bucket}
             selectedCount={bulk.selectedCount}
             enabled={doorPurchasesBulkBuyEnabled}
-            busy={bulk.busy || bulkStatus.busy || responsibleBusy}
+            busy={bulk.busy || bulkStatus.busy || responsibleBusy || bulkPdf.busy}
             onOpen={openBulkSellerRequest}
           />
         }

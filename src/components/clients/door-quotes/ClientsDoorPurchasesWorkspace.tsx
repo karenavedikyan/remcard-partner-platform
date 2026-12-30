@@ -91,6 +91,7 @@ import { DoorDeskTrashHint } from "./DoorDeskTrashHint";
 import { DealActionButton } from "./DoorQuoteDealRow";
 import { DoorPurchaseDeskRow } from "./DoorPurchaseDeskRow";
 import { useDoorDeskBulkSelection } from "./useDoorDeskBulkSelection";
+import { useDoorDeskBulkPdf } from "./useDoorDeskBulkPdf";
 import { DoorPurchaseNewRequestDialog } from "./DoorPurchaseNewRequestDialog";
 import { DoorPurchasesNewRequestButton } from "./DoorQuotesDeskActions";
 import styles from "./door-quotes-desk.module.css";
@@ -239,6 +240,8 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
     () => rows.filter((r) => bulk.selectedInView.includes(r.id)),
     [rows, bulk.selectedInView],
   );
+
+  const bulkPdf = useDoorDeskBulkPdf(onSay);
 
   const purchaseDateLabel = useCallback(
     (item: OrganizationDoorPurchaseListItem) =>
@@ -677,7 +680,8 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
               ) : null}
               {bucket !== "trash" ? (
                 <DoorDeskBulkDownloadSelect
-                  disabled={bulk.busy || bulkStatus.busy}
+                  pdfLabel="Заявки в PDF"
+                  disabled={bulk.busy || bulkStatus.busy || bulkPdf.busy}
                   onExcel={() =>
                     downloadDoorDeskPurchaseListExcel(
                       selectedPurchaseRows,
@@ -685,6 +689,7 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
                       purchaseDateLabel,
                     )
                   }
+                  onPdf={() => void bulkPdf.runPurchases(selectedPurchaseRows)}
                 />
               ) : null}
             </>

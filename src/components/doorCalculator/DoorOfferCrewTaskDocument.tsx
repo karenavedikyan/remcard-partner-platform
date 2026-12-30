@@ -17,12 +17,14 @@ export type DoorOfferCrewTaskDocumentProps = {
   partner: DoorOfferPartnerFields;
   /** When set, shows the cabinet toolbar with a back link to the calculator. */
   calculatorHref?: string;
+  embedded?: boolean;
 };
 
 export function DoorOfferCrewTaskDocument({
   data,
   partner,
   calculatorHref,
+  embedded = false,
 }: DoorOfferCrewTaskDocumentProps) {
   const services = data.services;
   const executor = data.crewTaskExecutor?.trim() ?? "";
@@ -33,7 +35,7 @@ export function DoorOfferCrewTaskDocument({
 
   return (
     <>
-      {calculatorHref ? (
+      {embedded ? null : calculatorHref ? (
         <div className="screen screen--seller" data-testid="door-crew-task-doc">
           <div className="screen__bar">
             <Link href={calculatorHref} className="back">
