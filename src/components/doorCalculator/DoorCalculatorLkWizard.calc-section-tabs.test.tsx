@@ -143,7 +143,7 @@ beforeEach(() => {
 });
 
 describe("calc section tabs (К-1)", () => {
-  it("owner: five hub tabs on /doors-calculator, clients desk has no moved tabs", async () => {
+  it("owner: six hub tabs on /doors-calculator, clients desk has no moved tabs", async () => {
     rememberDoorQuotesProbe("allowed");
     rememberDoorQuotesMineList({ items: [], canManageOrders: true });
     const ownerPresentation = cabinetPresentationFixture(ownerUser, ownerPro);
@@ -157,6 +157,7 @@ describe("calc section tabs (К-1)", () => {
     expect(screen.getByTestId("ch-tab-orders")).toBeInTheDocument();
     expect(screen.getByTestId("ch-tab-buys")).toBeInTheDocument();
     expect(screen.getByTestId("ch-tab-tasks")).toBeInTheDocument();
+    expect(screen.getByTestId("ch-tab-stats")).toBeInTheDocument();
     expect(screen.queryByTestId("ch-tab-journal")).toBeNull();
 
     cleanup();

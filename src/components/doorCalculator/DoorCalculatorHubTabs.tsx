@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-export type DoorCalculatorHubTab = "calc" | "quotes" | "orders" | "buys" | "tasks";
+export type DoorCalculatorHubTab = "calc" | "quotes" | "orders" | "buys" | "tasks" | "stats";
 
 type TabDef = { id: DoorCalculatorHubTab; label: string; count?: number };
 
