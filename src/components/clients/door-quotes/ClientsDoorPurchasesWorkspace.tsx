@@ -16,7 +16,12 @@ import {
 import {
   fetchOrganizationDoorPurchases,
   postOrganizationDoorPurchaseStatus,
+  postOrganizationDoorPurchasesMerge,
 } from "@/lib/organization-door-purchases/api";
+import {
+  doorPurchaseMergeSuccessSay,
+  doorPurchaseMergeValidationError,
+} from "@/lib/organization-door-purchases/merge";
 import {
   buildDoorPurchaseBuySeedByK,
   writeDoorPurchaseBuySeed,
@@ -75,6 +80,7 @@ import { CopyButton } from "@/components/ui/CopyButton";
 import { useReportClientsSubview } from "@/components/clients/new-partner-empty/clientsPageChrome";
 import { DoorDeskBucketChips } from "./DoorDeskBucketChips";
 import { DoorDeskBulkBar } from "./DoorDeskBulkBar";
+import { DoorDeskBulkBarPurchasesMerge } from "./DoorDeskBulkBarPurchasesMerge";
 import { DoorDeskBulkConfirmDialog } from "./DoorDeskBulkConfirmDialog";
 import { DoorDeskBulkDownloadSelect } from "./DoorDeskBulkDownloadSelect";
 import { DoorDeskBulkStateSelect } from "./DoorDeskBulkStateSelect";
@@ -139,6 +145,7 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [newRequestOpen, setNewRequestOpen] = useState(false);
+  const [mergeBusy, setMergeBusy] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [period, setPeriod] = useState<DoorDeskListPeriod>("all");
 
@@ -238,6 +245,28 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
       formatIsoDateRu(item.date.slice(0, 10)) ?? item.date.slice(0, 10),
     [],
   );
+
+  const runPurchasesMerge = useCallback(async () => {
+    const selected = rows.filter((row) => bulk.selectedInView.includes(row.id));
+    const validationError = doorPurchaseMergeValidationError(selected);
+    if (validationError) {
+      onSay?.(validationError);
+      return;
+    }
+    setMergeBusy(true);
+    try {
+      await postOrganizationDoorPurchasesMerge({ ids: selected.map((row) => row.id) });
+      onSay?.(doorPurchaseMergeSuccessSay(selected.length));
+      bulk.clearSelection();
+      await load();
+    } catch (caught) {
+      onSay?.(
+        caught instanceof RemcardApiError ? caught.message : "Не удалось объединить заявки",
+      );
+    } finally {
+      setMergeBusy(false);
+    }
+  }, [rows, bulk, load, onSay]);
 
   const selected = useMemo(
     () => (selectedId ? items.find((x) => x.id === selectedId) ?? null : null),
@@ -628,7 +657,7 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
         allSelected={bulk.allSelected}
         canManageArchive={bulk.canManageArchive}
         canDelete={bulk.canDelete}
-        busy={bulk.busy || bulkStatus.busy}
+        busy={bulk.busy || bulkStatus.busy || mergeBusy}
         onToggleAll={bulk.toggleAll}
         onClear={bulk.clearSelection}
         onArchive={() => void bulk.run("archive")}
@@ -660,6 +689,14 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
               ) : null}
             </>
           ) : null
+          }
+          extraActs={
+          <DoorDeskBulkBarPurchasesMerge
+            bucket={bucket}
+            selectedCount={bulk.selectedCount}
+            busy={bulk.busy || bulkStatus.busy || mergeBusy}
+            onMerge={() => void runPurchasesMerge()}
+          />
         }
       />
       <section className={styles.listPanel} data-testid="ch-b-list">

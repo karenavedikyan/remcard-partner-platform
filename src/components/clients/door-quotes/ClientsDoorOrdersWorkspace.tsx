@@ -54,6 +54,12 @@ import { DoorOrderFormDialog } from "./DoorOrderFormDialog";
 import { DoorQuotesNewOrderButton } from "./DoorQuotesDeskActions";
 import { DoorDeskBucketChips } from "./DoorDeskBucketChips";
 import { DoorDeskBulkBar } from "./DoorDeskBulkBar";
+import { DoorDeskBulkBarDealsSellerRequest } from "./DoorDeskBulkBarDealsSellerRequest";
+import {
+  DOOR_PURCHASE_BULK_SELLER_DIALOG_TITLE,
+  type DoorPurchaseNewRequestEntry,
+} from "./door-purchase-new-request-entry";
+import { DoorPurchaseNewRequestDialog } from "./DoorPurchaseNewRequestDialog";
 import { DoorDeskBulkConfirmDialog } from "./DoorDeskBulkConfirmDialog";
 import { DoorDeskBulkDownloadSelect } from "./DoorDeskBulkDownloadSelect";
 import { DoorDeskBulkStateSelect } from "./DoorDeskBulkStateSelect";
@@ -68,6 +74,13 @@ import { useDoorDeskBulkSelection } from "./useDoorDeskBulkSelection";
 import styles from "./door-quotes-desk.module.css";
 import "@/components/repair-projects/repair-projects.global.css";
 
+type Props = {
+  reloadToken: number;
+  doorPurchasesBulkBuyEnabled?: boolean;
+  onSay?: (message: string) => void;
+  onPurchasesChanged?: () => void;
+};
+
 const EMPTY_FORM: DoorOrderFormFields = {
   client: "",
   phone: "",
@@ -75,12 +88,12 @@ const EMPTY_FORM: DoorOrderFormFields = {
   total: "",
 };
 
-type Props = {
-  reloadToken: number;
-  onSay?: (message: string) => void;
-};
-
-export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
+export function ClientsDoorOrdersWorkspace({
+  reloadToken,
+  doorPurchasesBulkBuyEnabled = false,
+  onSay,
+  onPurchasesChanged,
+}: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const presentation = useCabinetPresentation();
@@ -91,6 +104,8 @@ export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
   const [canManageOrders, setCanManageOrders] = useState(false);
   const [canDelete, setCanDelete] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [sellerRequestOpen, setSellerRequestOpen] = useState(false);
+  const [sellerRequestEntry, setSellerRequestEntry] = useState<DoorPurchaseNewRequestEntry>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [formMode, setFormMode] = useState<"create" | "edit">("create");
   const [formInitial, setFormInitial] = useState<DoorOrderFormFields>(EMPTY_FORM);
@@ -172,6 +187,15 @@ export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
       formatIsoDateRu(item.createdAt.slice(0, 10)) ?? item.createdAt.slice(0, 10),
     [],
   );
+
+  const openBulkSellerRequest = useCallback(() => {
+    setSellerRequestEntry({
+      kind: "fromQuotes",
+      quoteIds: [...bulk.selectedInView],
+      dialogTitle: DOOR_PURCHASE_BULK_SELLER_DIALOG_TITLE,
+    });
+    setSellerRequestOpen(true);
+  }, [bulk.selectedInView]);
   const clientSuggestions = useMemo(() => doorOrderClientNameSuggestions(items), [items]);
 
   const openRow = useCallback(
@@ -449,6 +473,15 @@ export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
               </>
             ) : null
           }
+          extraActs={
+            <DoorDeskBulkBarDealsSellerRequest
+              bucket={bucket}
+              selectedCount={bulk.selectedCount}
+              enabled={doorPurchasesBulkBuyEnabled}
+              busy={bulk.busy || bulkStatus.busy || responsibleBusy}
+              onOpen={openBulkSellerRequest}
+            />
+          }
         />
         <section className={styles.listPanel} data-testid="ch-orders">
           {rows.length === 0 ? (
@@ -510,6 +543,19 @@ export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
         linkedHint
         onClose={() => bulk.setConfirm(null)}
         onConfirm={() => void bulk.run(bulk.confirm === "purge" ? "purge" : "trash")}
+      />
+      <DoorPurchaseNewRequestDialog
+        open={sellerRequestOpen}
+        entry={sellerRequestEntry}
+        onClose={() => {
+          setSellerRequestOpen(false);
+          setSellerRequestEntry(null);
+        }}
+        onSay={onSay}
+        onCreated={() => {
+          bulk.clearSelection();
+          onPurchasesChanged?.();
+        }}
       />
       {formDialog}
       {cardDialog}

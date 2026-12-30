@@ -495,12 +495,19 @@ export function DoorCalculatorLkWizard() {
           <div hidden={viewTab !== "quotes"} data-testid="ch-panel-quotes">
             <ClientsDoorQuotesWorkspace
               reloadToken={doorReloadToken}
+              doorPurchasesBulkBuyEnabled={includeDoorPurchases}
               onSay={setSayMessage}
               onOrderCreated={onOrderCreated}
+              onPurchasesChanged={() => setDoorReloadToken((n) => n + 1)}
             />
           </div>
           <div hidden={viewTab !== "orders"} data-testid="ch-panel-orders">
-            <ClientsDoorOrdersWorkspace reloadToken={doorReloadToken} onSay={setSayMessage} />
+            <ClientsDoorOrdersWorkspace
+              reloadToken={doorReloadToken}
+              doorPurchasesBulkBuyEnabled={includeDoorPurchases}
+              onSay={setSayMessage}
+              onPurchasesChanged={() => setDoorReloadToken((n) => n + 1)}
+            />
           </div>
           {includeDoorPurchases ? (
             <div hidden={viewTab !== "buys"} data-testid="ch-panel-buys">

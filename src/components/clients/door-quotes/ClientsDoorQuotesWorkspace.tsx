@@ -43,6 +43,12 @@ import { formatIsoDateRu } from "@/lib/repair-projects/format";
 import { Button } from "@/components/ui/Button";
 import { DoorDeskBucketChips } from "./DoorDeskBucketChips";
 import { DoorDeskBulkBar } from "./DoorDeskBulkBar";
+import { DoorDeskBulkBarDealsSellerRequest } from "./DoorDeskBulkBarDealsSellerRequest";
+import {
+  DOOR_PURCHASE_BULK_SELLER_DIALOG_TITLE,
+  type DoorPurchaseNewRequestEntry,
+} from "./door-purchase-new-request-entry";
+import { DoorPurchaseNewRequestDialog } from "./DoorPurchaseNewRequestDialog";
 import { DoorDeskBulkConfirmDialog } from "./DoorDeskBulkConfirmDialog";
 import { DoorDeskBulkDownloadSelect } from "./DoorDeskBulkDownloadSelect";
 import { DoorDeskBulkStateSelect } from "./DoorDeskBulkStateSelect";
@@ -63,16 +69,20 @@ const EMPTY_COPY =
 
 type Props = {
   reloadToken: number;
+  doorPurchasesBulkBuyEnabled?: boolean;
   onCanManageOrders?: (value: boolean) => void;
   onSay?: (message: string) => void;
   onOrderCreated?: (item: OrganizationDoorQuoteListItem) => void;
+  onPurchasesChanged?: () => void;
 };
 
 export function ClientsDoorQuotesWorkspace({
   reloadToken,
+  doorPurchasesBulkBuyEnabled = false,
   onCanManageOrders,
   onSay,
   onOrderCreated,
+  onPurchasesChanged,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -91,6 +101,8 @@ export function ClientsDoorQuotesWorkspace({
   const [canManageOrders, setCanManageOrders] = useState(false);
   const [canDelete, setCanDelete] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [sellerRequestOpen, setSellerRequestOpen] = useState(false);
+  const [sellerRequestEntry, setSellerRequestEntry] = useState<DoorPurchaseNewRequestEntry>(null);
 
   const load = useCallback(async () => {
     setListState("loading");
@@ -192,6 +204,15 @@ export function ClientsDoorQuotesWorkspace({
     },
     [router, pathname],
   );
+
+  const openBulkSellerRequest = useCallback(() => {
+    setSellerRequestEntry({
+      kind: "fromQuotes",
+      quoteIds: [...bulk.selectedInView],
+      dialogTitle: DOOR_PURCHASE_BULK_SELLER_DIALOG_TITLE,
+    });
+    setSellerRequestOpen(true);
+  }, [bulk.selectedInView]);
 
   const runAction = useCallback(
     async (id: string, action: "order" | "lost" | "back") => {
@@ -375,6 +396,15 @@ export function ClientsDoorQuotesWorkspace({
               ) : null}
             </>
           ) : null
+          }
+          extraActs={
+          <DoorDeskBulkBarDealsSellerRequest
+            bucket={bucket}
+            selectedCount={bulk.selectedCount}
+            enabled={doorPurchasesBulkBuyEnabled}
+            busy={bulk.busy || bulkStatus.busy || responsibleBusy}
+            onOpen={openBulkSellerRequest}
+          />
         }
       />
       {rows.length ? (
@@ -445,6 +475,19 @@ export function ClientsDoorQuotesWorkspace({
         linkedHint
         onClose={() => bulk.setConfirm(null)}
         onConfirm={() => void bulk.run(bulk.confirm === "purge" ? "purge" : "trash")}
+      />
+      <DoorPurchaseNewRequestDialog
+        open={sellerRequestOpen}
+        entry={sellerRequestEntry}
+        onClose={() => {
+          setSellerRequestOpen(false);
+          setSellerRequestEntry(null);
+        }}
+        onSay={onSay}
+        onCreated={() => {
+          bulk.clearSelection();
+          onPurchasesChanged?.();
+        }}
       />
     </div>
   );

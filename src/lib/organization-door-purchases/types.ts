@@ -98,6 +98,14 @@ export type OrganizationDoorPurchaseSaveResponse = {
   item: OrganizationDoorPurchaseListItem;
 };
 
+export type OrganizationDoorPurchaseMergeBody = {
+  ids: string[];
+};
+
+export type OrganizationDoorPurchaseMergeResponse = {
+  item: OrganizationDoorPurchaseListItem;
+};
+
 export type OrganizationDoorPurchaseStatusAction =
   | "send"
   | "paid"

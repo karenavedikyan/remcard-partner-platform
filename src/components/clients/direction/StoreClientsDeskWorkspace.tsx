@@ -289,12 +289,19 @@ export function StoreClientsDeskWorkspace({
           <div hidden={activeDesk !== "quotes"} data-testid="ld-panel-quotes">
             <ClientsDoorQuotesWorkspace
               reloadToken={doorReloadToken}
+              doorPurchasesBulkBuyEnabled={doorPurchasesTabVisible}
               onSay={setSayMessage}
               onOrderCreated={onOrderCreated}
+              onPurchasesChanged={bumpDoorQuotes}
             />
           </div>
           <div hidden={activeDesk !== "orders"} data-testid="ld-panel-orders">
-            <ClientsDoorOrdersWorkspace reloadToken={doorReloadToken} onSay={setSayMessage} />
+            <ClientsDoorOrdersWorkspace
+              reloadToken={doorReloadToken}
+              doorPurchasesBulkBuyEnabled={doorPurchasesTabVisible}
+              onSay={setSayMessage}
+              onPurchasesChanged={bumpDoorQuotes}
+            />
           </div>
           {doorPurchasesTabVisible ? (
             <div hidden={activeDesk !== "buys"} data-testid="ld-panel-buys">

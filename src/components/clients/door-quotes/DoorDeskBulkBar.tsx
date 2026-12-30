@@ -22,6 +22,7 @@ type Props = {
   onRestore?: () => void;
   onPurge?: () => void;
   leadingActs?: ReactNode;
+  extraActs?: ReactNode;
 };
 
 export function DoorDeskBulkBar({
@@ -40,6 +41,7 @@ export function DoorDeskBulkBar({
   onRestore,
   onPurge,
   leadingActs,
+  extraActs,
 }: Props) {
   if (!rowCount) return null;
 
@@ -123,6 +125,7 @@ export function DoorDeskBulkBar({
       {head}
       <div className={styles.bulkActs}>
         {leadingActs}
+        {extraActs}
         {acts}
       </div>
     </div>
