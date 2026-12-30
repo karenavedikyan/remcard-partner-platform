@@ -473,8 +473,7 @@ export function doorModelFitsOpening(
     if (!model.blades?.length) return true;
     const w = parseInt(opening.w, 10);
     if (!w) return true;
-    if (!model.blades.some((row) => w >= row.from && (!row.to || w <= row.to))) return false;
-    return !doorOpeningHeightFit(model, opening);
+    return model.blades.some((row) => w >= row.from && (!row.to || w <= row.to));
   }
   if (opening.interKind === 'double') {
     const left = parseInt(opening.leftLeafMm, 10);
@@ -483,13 +482,11 @@ export function doorModelFitsOpening(
     if (!model.blades?.length) return true;
     const lw = model.blades.some((b) => b.w === left);
     const rw = model.blades.some((b) => b.w === right);
-    if (!lw || !rw) return false;
-    return !doorOpeningHeightFit(model, opening);
+    return lw && rw;
   }
   const pick = bladeOf(model, opening);
   if (pick.src === 'nowidth') return true;
-  if (pick.w === null || pick.src === 'out') return false;
-  return !doorOpeningHeightFit(model, opening);
+  return pick.w !== null && pick.src !== 'out';
 }
 
 export function filterCatalogForOpening(

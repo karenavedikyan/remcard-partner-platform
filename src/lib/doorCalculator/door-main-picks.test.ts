@@ -34,7 +34,7 @@ const entry: DoorCatalogModel = {
 describe('door main picks per group', () => {
   it('считает полотно и входную дверь по разным моделям групп', () => {
     const openings = [
-      { ...newOpening(1, 'Кухня'), type: 'inter' as const, w: '800', h: '2100' },
+      { ...newOpening(1, 'Кухня'), type: 'inter' as const, w: '800', h: '2000' },
       { ...newOpening(2, 'Холл'), type: 'entry' as const, w: '900', h: '2100' },
     ];
     expect(splitDoorGroupPick(openings)).toBe(true);
@@ -134,7 +134,7 @@ describe('door main picks per group', () => {
 
   it('doorMainModelUseCount: считает проёмы группы, где модель подходит', () => {
     const openings = [
-      { ...newOpening(1, 'А'), type: 'inter' as const, w: '800', h: '2100' },
+      { ...newOpening(1, 'А'), type: 'inter' as const, w: '800', h: '2000' },
       { ...newOpening(2, 'Б'), type: 'inter' as const, w: '950', h: '2100' },
       { ...newOpening(3, 'В'), type: 'entry' as const, w: '900', h: '2100' },
     ];
@@ -144,8 +144,8 @@ describe('door main picks per group', () => {
 
     const bothFit = doorMainModelUseCount(
       [
-        { ...newOpening(1), type: 'inter' as const, w: '800', h: '2100' },
-        { ...newOpening(2), type: 'inter' as const, w: '820', h: '2100' },
+        { ...newOpening(1), type: 'inter' as const, w: '800', h: '2000' },
+        { ...newOpening(2), type: 'inter' as const, w: '820', h: '2000' },
       ],
       'inter',
       inter,

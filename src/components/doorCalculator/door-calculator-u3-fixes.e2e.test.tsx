@@ -107,7 +107,7 @@ describe('u3 fixes', () => {
   it('offer without services shows выгода when goods discount', async () => {
     const o = newOpening(1);
     o.w = '900';
-    o.h = '2100';
+    o.h = '2000';
     const payload = buildOfferPayload(
       [o],
       model,

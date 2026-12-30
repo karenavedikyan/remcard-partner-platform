@@ -5,7 +5,12 @@ import {
   resolveCatalogModelForOpening,
   type DoorOpeningPicks,
 } from './door-opening-models';
-import { doorModelFitOpening } from './door-opening-pick';
+import {
+  catalogBladeUnbillable,
+  doorModelFitOpening,
+  doorModelFitsOpening,
+} from './door-opening-pick';
+import { totals, priceOfRow } from './calc';
 import type { DoorCatalogModel, DoorOpening } from './types';
 
 const modelA: DoorCatalogModel = {
@@ -67,5 +72,18 @@ describe('door height fit warnings', () => {
     const fit = doorModelFitOpening(modelA, o);
     expect(fit.st).toBe('height');
     expect(fit.text).toBe('Полотно 2000 мм выше проёма');
+  });
+
+  it('low opening height: width still fits, blade billable, warning in lines', () => {
+    const o: DoorOpening = { ...newOpening(1), type: 'inter', w: '900', h: '2000' };
+    expect(doorModelFitsOpening(modelA, o)).toBe(true);
+    expect(catalogBladeUnbillable(modelA, o)).toBe(false);
+    const res = calcDoors([o], modelA, false, true, true);
+    const bladeRow = res.rows.find((r) => r.pk === 'blade');
+    expect(bladeRow?.billable).not.toBe(false);
+    expect(res.per[0]!.lines.some((l) => l.includes('выше проёма'))).toBe(true);
+    const t = totals(res.rows, { blade: 10_000 }, 0);
+    expect(priceOfRow({ blade: 10_000 }, 'blade')).toBe(10_000);
+    expect(t.sum).toBeGreaterThan(0);
   });
 });
