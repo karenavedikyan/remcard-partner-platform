@@ -5,10 +5,19 @@ import { usePathname, useRouter } from "next/navigation";
 import { doorCalculatorQuoteOpenHref } from "@/lib/door-calculator/quote-open-href";
 import { RemcardApiError } from "@/lib/api-client";
 import {
-  fetchOrganizationCalcCrewTasks,
+  fetchOrganizationCalcCrewTasksForDesk,
   postOrganizationCalcCrewTaskStatus,
+  postOrganizationCalcCrewTasksBulk,
 } from "@/lib/organization-calc-crew-tasks/api";
 import { downloadDoorDeskTaskListExcel } from "@/lib/organization-door-desk-lifecycle/list-excel";
+import {
+  doorDeskBucketCount,
+  doorDeskBucketEmptyMessage,
+  doorDeskFilterByBucket,
+  doorDeskOpenAllowed,
+  doorDeskTrashRowHint,
+} from "@/lib/organization-door-desk-lifecycle/logic";
+import type { DoorDeskBucket } from "@/lib/organization-door-desk-lifecycle/types";
 import {
   CALC_CREW_TASKS_EMPTY_COPY,
   CALC_CREW_TASKS_LIST_LOAD_ERROR,
@@ -51,16 +60,19 @@ import { Button } from "@/components/ui/Button";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { calcCrewTaskPublicUrl } from "@/lib/organization-calc-crew-tasks/public-url";
 import { useReportClientsSubview } from "@/components/clients/new-partner-empty/clientsPageChrome";
+import { DoorDeskBucketChips } from "./DoorDeskBucketChips";
 import { DoorDeskBulkBar } from "./DoorDeskBulkBar";
+import { DoorDeskBulkConfirmDialog } from "./DoorDeskBulkConfirmDialog";
 import { DoorDeskBulkCrewAssignSelect } from "./DoorDeskBulkCrewAssignSelect";
 import { DoorDeskBulkDownloadSelect } from "./DoorDeskBulkDownloadSelect";
 import { DoorDeskBulkTaskStateSelect } from "./DoorDeskBulkTaskStateSelect";
 import { DoorDeskListTools } from "./DoorDeskListTools";
 import { DoorDeskSelectableRow } from "./DoorDeskSelectableRow";
+import { DoorDeskTrashHint } from "./DoorDeskTrashHint";
 import { DealActionButton } from "./DoorQuoteDealRow";
 import { useDoorDeskBulkPdf } from "./useDoorDeskBulkPdf";
+import { useDoorDeskBulkSelection } from "./useDoorDeskBulkSelection";
 import { useDoorDeskBulkTaskStatusApply } from "./useDoorDeskBulkTaskStatusApply";
-import { useDoorDeskRowSelection } from "./useDoorDeskRowSelection";
 import { DoorCrewTaskAssignDialog } from "./DoorCrewTaskAssignDialog";
 import { DoorCrewTaskDeskRow } from "./DoorCrewTaskDeskRow";
 import { DoorCrewTaskNewDialog } from "./DoorCrewTaskNewDialog";
@@ -83,8 +95,10 @@ export function ClientsDoorCrewTasksWorkspace({
   const router = useRouter();
   const pathname = usePathname();
   const [statusFilter, setStatusFilter] = useState<CalcCrewTasksDeskStatusFilter>("all");
+  const [bucket, setBucket] = useState<DoorDeskBucket>("active");
   const [listState, setListState] = useState<"loading" | "ready" | "error">("loading");
   const [items, setItems] = useState<OrganizationCalcCrewTaskListItem[]>([]);
+  const [canDelete, setCanDelete] = useState(false);
   const [quotesById, setQuotesById] = useState<Map<string, OrganizationDoorQuoteListItem>>(
     () => new Map(),
   );
@@ -103,10 +117,11 @@ export function ClientsDoorCrewTasksWorkspace({
     setListState("loading");
     try {
       const [data, quotesRes] = await Promise.all([
-        fetchOrganizationCalcCrewTasks(),
+        fetchOrganizationCalcCrewTasksForDesk(),
         fetchOrganizationDoorQuotes().catch(() => null),
       ]);
       setItems(data.items);
+      setCanDelete(true);
       if (quotesRes) {
         setQuotesById(new Map(quotesRes.items.map((q) => [q.id, q])));
       }
@@ -128,9 +143,12 @@ export function ClientsDoorCrewTasksWorkspace({
     onListChange?.(items);
   }, [items, onListChange]);
 
+  const activeItems = useMemo(() => doorDeskFilterByBucket(items, "active"), [items]);
+  const bucketItems = useMemo(() => doorDeskFilterByBucket(items, bucket), [items, bucket]);
+
   const statusOptions = useMemo(
-    () => calcCrewTasksDeskPresentStatuses(items),
-    [items],
+    () => calcCrewTasksDeskPresentStatuses(activeItems),
+    [activeItems],
   );
 
   useEffect(() => {
@@ -139,10 +157,10 @@ export function ClientsDoorCrewTasksWorkspace({
     }
   }, [statusFilter, statusOptions]);
 
-  const rowsByChips = useMemo(
-    () => calcCrewTasksDeskFilterItems(items, statusFilter),
-    [items, statusFilter],
-  );
+  const rowsByChips = useMemo(() => {
+    const base = bucket === "active" ? calcCrewTasksDeskFilterItems(bucketItems, statusFilter) : bucketItems;
+    return base;
+  }, [bucket, bucketItems, statusFilter]);
 
   const rows = useMemo(
     () => calcCrewTaskDeskListApplyToolsFilters(rowsByChips, { query: searchQuery, period }),
@@ -150,7 +168,30 @@ export function ClientsDoorCrewTasksWorkspace({
   );
 
   const rowIds = useMemo(() => rows.map((r) => r.id), [rows]);
-  const selection = useDoorDeskRowSelection(rowIds);
+
+  const bulk = useDoorDeskBulkSelection({
+    tab: "tasks",
+    bucket,
+    rowIds,
+    canManageArchive: true,
+    canDelete,
+    onReload: load,
+    onSay,
+    runBulk: (action, ids) =>
+      postOrganizationCalcCrewTasksBulk({ action, ids }).then((response) => ({
+        done: response.done,
+        skipped: response.skipped.map((s) => ({
+          id: s.id,
+          reason:
+            s.reason === "forbidden"
+              ? ("not_owner" as const)
+              : s.reason === "wrong_state"
+                ? ("wrong_state" as const)
+                : ("not_found" as const),
+        })),
+      })),
+  });
+
   const bulkPdf = useDoorDeskBulkPdf(onSay);
 
   const taskDateLabel = useCallback(
@@ -161,10 +202,10 @@ export function ClientsDoorCrewTasksWorkspace({
 
   const selectedTaskRows = useMemo(
     () =>
-      selection.selectedInView
+      bulk.selectedInView
         .map((id) => rows.find((r) => r.id === id))
         .filter((x): x is OrganizationCalcCrewTaskListItem => x != null),
-    [rows, selection.selectedInView],
+    [rows, bulk.selectedInView],
   );
 
   const quoteMetaByQuoteId = useMemo(() => {
@@ -180,13 +221,11 @@ export function ClientsDoorCrewTasksWorkspace({
   }, []);
 
   const bulkTaskStatus = useDoorDeskBulkTaskStatusApply({
-    selectedIds: selection.selectedInView,
-    items,
-    postStatus: postOrganizationCalcCrewTaskStatus,
-    onPatch: patchItem,
+    selectedIds: bulk.selectedInView,
     onSay,
-    onClearSelection: selection.clearSelection,
-    externalBusy: bulkPdf.busy,
+    onReload: load,
+    onClearSelection: bulk.clearSelection,
+    externalBusy: bulk.busy || bulkPdf.busy,
   });
 
   const selected = useMemo(
@@ -458,65 +497,104 @@ export function ClientsDoorCrewTasksWorkspace({
     );
   }
 
+  const openAllowed = doorDeskOpenAllowed(bucket);
+  const showRowActions = bucket === "active";
+
+  const emptyListCopy =
+    bucket === "active" && (searchQuery || period !== "all" || statusFilter !== "all")
+      ? "Нет заданий с такими отборами."
+      : doorDeskBucketEmptyMessage(bucket);
+
   return (
     <div className={styles.embed} data-testid="calc-tasks-embed">
       <div className={styles.bhead}>{newTaskUi}</div>
-      <div className={styles.filters} data-testid="ch-t-filters-status">
-        <button
-          type="button"
-          className={`${styles.chip}${statusFilter === "all" ? ` ${styles.chipOn}` : ""}`}
-          data-testid="ch-t-filter-status-all"
-          aria-pressed={statusFilter === "all"}
-          onClick={() => setStatusFilter("all")}
-        >
-          Все · {calcCrewTasksDeskStatusFilterCount(items, "all")}
-        </button>
-        {statusOptions.map((status) => (
+      {bucket === "active" ? (
+        <div className={styles.filters} data-testid="ch-t-filters-status">
           <button
-            key={status}
             type="button"
-            className={`${styles.chip}${statusFilter === status ? ` ${styles.chipOn}` : ""}`}
-            data-testid={`ch-t-filter-status-${status}`}
-            aria-pressed={statusFilter === status}
-            onClick={() => setStatusFilter(status)}
+            className={`${styles.chip}${statusFilter === "all" ? ` ${styles.chipOn}` : ""}`}
+            data-testid="ch-t-filter-status-all"
+            aria-pressed={statusFilter === "all"}
+            onClick={() => {
+              setStatusFilter("all");
+              bulk.clearSelection();
+            }}
           >
-            {organizationCalcCrewTaskStatusLabel(status)} ·{" "}
-            {calcCrewTasksDeskStatusFilterCount(items, status)}
+            Все · {calcCrewTasksDeskStatusFilterCount(activeItems, "all")}
           </button>
-        ))}
+          {statusOptions.map((status) => (
+            <button
+              key={status}
+              type="button"
+              className={`${styles.chip}${statusFilter === status ? ` ${styles.chipOn}` : ""}`}
+              data-testid={`ch-t-filter-status-${status}`}
+              aria-pressed={statusFilter === status}
+              onClick={() => {
+                setStatusFilter(status);
+                bulk.clearSelection();
+              }}
+            >
+              {organizationCalcCrewTaskStatusLabel(status)} ·{" "}
+              {calcCrewTasksDeskStatusFilterCount(activeItems, status)}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <div className={`${styles.filters} ${styles.filtersWithBuckets}`} data-testid="ch-t-statuses">
+        <DoorDeskBucketChips
+          bucket={bucket}
+          archiveCount={doorDeskBucketCount(items, "arch")}
+          trashCount={doorDeskBucketCount(items, "trash")}
+          onBucketChange={(next) => {
+            setBucket(next);
+            bulk.clearSelection();
+          }}
+        />
       </div>
       <DoorDeskListTools
         variant="tasks"
         query={searchQuery}
         period={period}
-        onQueryChange={setSearchQuery}
-        onPeriodChange={setPeriod}
+        onQueryChange={(value) => {
+          setSearchQuery(value);
+          bulk.clearSelection();
+        }}
+        onPeriodChange={(value) => {
+          setPeriod(value);
+          bulk.clearSelection();
+        }}
       />
+      {bucket === "trash" ? <DoorDeskTrashHint /> : null}
       <DoorDeskBulkBar
-        bucket="active"
-        selectedCount={selection.selectedCount}
+        bucket={bucket}
+        selectedCount={bulk.selectedCount}
         rowCount={rows.length}
-        allSelected={selection.allSelected}
-        canManageArchive={false}
-        canDelete={false}
-        busy={bulkPdf.busy || bulkTaskStatus.busy}
-        onToggleAll={selection.toggleAll}
-        onClear={selection.clearSelection}
+        allSelected={bulk.allSelected}
+        canManageArchive={bulk.canManageArchive}
+        canDelete={bulk.canDelete}
+        busy={bulk.busy || bulkPdf.busy || bulkTaskStatus.busy}
+        onToggleAll={bulk.toggleAll}
+        onClear={bulk.clearSelection}
+        onArchive={() => void bulk.run("archive")}
+        onUnarchive={() => void bulk.run("unarchive")}
+        onTrash={() => bulk.setConfirm("trash")}
+        onRestore={() => void bulk.run("restore")}
+        onPurge={() => bulk.setConfirm("purge")}
         leadingActs={
-          selection.selectedCount ? (
+          bulk.selectedCount && bucket === "active" ? (
             <>
               <DoorDeskBulkTaskStateSelect
-                disabled={bulkPdf.busy || bulkTaskStatus.busy}
+                disabled={bulk.busy || bulkPdf.busy || bulkTaskStatus.busy}
                 onPick={(action) => void bulkTaskStatus.applyState(action)}
               />
               <DoorDeskBulkCrewAssignSelect
                 executors={executorChips}
-                disabled={bulkPdf.busy || bulkTaskStatus.busy}
+                disabled={bulk.busy || bulkPdf.busy || bulkTaskStatus.busy}
                 onPick={(who) => void bulkTaskStatus.applyCrew(who)}
               />
               <DoorDeskBulkDownloadSelect
                 pdfLabel="Задания в PDF"
-                disabled={bulkPdf.busy || bulkTaskStatus.busy}
+                disabled={bulk.busy || bulkPdf.busy || bulkTaskStatus.busy}
                 onExcel={() => downloadDoorDeskTaskListExcel(selectedTaskRows, taskDateLabel)}
                 onPdf={() => bulkPdf.runTasks(selectedTaskRows, quoteMetaByQuoteId)}
               />
@@ -527,31 +605,43 @@ export function ClientsDoorCrewTasksWorkspace({
       <section className={styles.listPanel} data-testid="ch-tasks">
         {rows.length === 0 ? (
           <p className="muted" style={{ padding: "16px 0" }}>
-            Нет заданий с такими отборами.
+            {emptyListCopy}
           </p>
         ) : (
           rows.map((j) => {
             const dateLabel = taskDateLabel(j);
             const pickLabel = `${calcCrewTaskExecutorDisplayName(j.executor)} · ${j.title}`;
+            const trashHint = bucket === "trash" ? doorDeskTrashRowHint(j) : null;
             return (
               <DoorDeskSelectableRow
                 key={j.id}
                 id={j.id}
-                selected={selection.selectedInView.includes(j.id)}
-                onToggle={selection.toggleOne}
+                selected={bulk.selectedInView.includes(j.id)}
+                onToggle={bulk.toggleOne}
                 ariaLabel={`Выбрать: ${pickLabel}`}
               >
                 <DoorCrewTaskDeskRow
                   item={j}
                   dateLabel={dateLabel}
-                  onOpen={setSelectedId}
-                  actions={renderRowActions(j.id, j.status)}
+                  subtitleExtra={trashHint}
+                  onOpen={openAllowed ? setSelectedId : () => undefined}
+                  openDisabled={!openAllowed}
+                  actions={showRowActions ? renderRowActions(j.id, j.status) : null}
                 />
               </DoorDeskSelectableRow>
             );
           })
         )}
       </section>
+      <DoorDeskBulkConfirmDialog
+        open={bulk.confirm != null}
+        kind={bulk.confirm ?? "trash"}
+        tab="tasks"
+        count={bulk.selectedCount}
+        busy={bulk.busy}
+        onClose={() => bulk.setConfirm(null)}
+        onConfirm={() => void bulk.run(bulk.confirm === "purge" ? "purge" : "trash")}
+      />
     </div>
   );
 }

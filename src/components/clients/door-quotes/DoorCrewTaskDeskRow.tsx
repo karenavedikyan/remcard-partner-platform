@@ -17,10 +17,19 @@ type Props = {
   item: OrganizationCalcCrewTaskListItem;
   dateLabel: string;
   onOpen: (id: string) => void;
-  actions?: ReactNode;
+  actions?: ReactNode | null;
+  subtitleExtra?: string | null;
+  openDisabled?: boolean;
 };
 
-export function DoorCrewTaskDeskRow({ item, dateLabel, onOpen, actions }: Props) {
+export function DoorCrewTaskDeskRow({
+  item,
+  dateLabel,
+  onOpen,
+  actions,
+  subtitleExtra,
+  openDisabled,
+}: Props) {
   const tone = organizationCalcCrewTaskStatusTone(item.status);
   const label = organizationCalcCrewTaskStatusLabel(item.status);
   const pillClass =
@@ -40,11 +49,16 @@ export function DoorCrewTaskDeskRow({ item, dateLabel, onOpen, actions }: Props)
         type="button"
         className={styles.dealMain}
         data-testid={`ch-task-open-${item.id}`}
-        onClick={() => onOpen(item.id)}
+        disabled={openDisabled}
+        onClick={() => {
+          if (!openDisabled) onOpen(item.id);
+        }}
       >
         <span className={styles.rowMain}>
           <strong>{calcCrewTaskExecutorDisplayName(item.executor)}</strong>
-          <small>{calcCrewTaskDeskRowSubtitle(item, dateLabel)}</small>
+          <small>
+            {[calcCrewTaskDeskRowSubtitle(item, dateLabel), subtitleExtra].filter(Boolean).join(" · ")}
+          </small>
         </span>
         <span className={styles.rowSide}>
           <b>{formatRub(item.total)}</b>

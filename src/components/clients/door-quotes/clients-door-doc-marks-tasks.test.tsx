@@ -70,9 +70,10 @@ vi.mock("@/lib/organization-door-quotes/api", () => ({
 }));
 
 vi.mock("@/lib/organization-calc-crew-tasks/api", () => ({
-  fetchOrganizationCalcCrewTasks: vi.fn(async () => ({
+  fetchOrganizationCalcCrewTasksForDesk: vi.fn(async () => ({
     items: [taskItem("ct-a"), taskItem("ct-b")],
   })),
+  postOrganizationCalcCrewTasksBulk: vi.fn(),
   postOrganizationCalcCrewTask: vi.fn(),
   postOrganizationCalcCrewTaskStatus: vi.fn(),
 }));
