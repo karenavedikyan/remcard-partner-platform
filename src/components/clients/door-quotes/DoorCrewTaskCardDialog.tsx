@@ -6,7 +6,6 @@ import {
   calcCrewTaskDeskRowActions,
 } from "@/lib/organization-calc-crew-tasks/desk-actions";
 import {
-  calcCrewTaskExecutorDisplayName,
 } from "@/lib/organization-calc-crew-tasks/desk-logic";
 import {
   organizationCalcCrewTaskStatusLabel,
@@ -71,13 +70,8 @@ export function DoorCrewTaskCardDialog({
         : styles.statusPill;
   const dateLabel = formatIsoDateRu(item.createdAt) ?? item.createdAt;
   const primary = calcCrewTaskDeskPrimaryAction(item.status);
-  const metaLine = [
-    calcCrewTaskExecutorDisplayName(item.executor),
-    item.context,
-    dateLabel,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const metaLine = [item.context, dateLabel].filter(Boolean).join(" · ");
+  const executorName = item.executor.trim();
 
   return (
     <dialog
@@ -91,18 +85,21 @@ export function DoorCrewTaskCardDialog({
         <header className={styles.orderCardHead}>
           <div className={styles.orderCardHeadMain}>
             <h2 id={titleId} data-testid="cd-task-detail-title">
-              {item.title}
+              Задание · {executorName || "исполнитель не назначен"}
             </h2>
           </div>
           <DoorOrderDialogClose onClick={onClose} testId="cd-task-detail-close" />
         </header>
 
-        <div className={styles.orderCardSummary} data-testid="cd-task-detail-head">
+        <p className={styles.cdSum} data-testid="cd-task-detail-head">
           <span className={pillClass} data-testid="cd-task-detail-status">
             {organizationCalcCrewTaskStatusLabel(item.status)}
           </span>
-          <small data-testid="cd-task-detail-meta">{metaLine}</small>
-        </div>
+          <span data-testid="cd-task-detail-meta">
+            <strong>{item.title}</strong>
+            {metaLine ? ` · ${metaLine}` : ""}
+          </span>
+        </p>
 
         <p className={styles.buyMeta}>
           Исполнитель: <strong>{item.executor.trim() || "не назначен"}</strong>

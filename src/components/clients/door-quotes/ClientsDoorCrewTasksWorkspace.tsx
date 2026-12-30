@@ -307,7 +307,7 @@ export function ClientsDoorCrewTasksWorkspace({
         key={`${id}-${def.action}`}
         testId={`ch-task-row-action-${def.action}-${id}`}
         label={def.label}
-        variant={def.primary ? "primary" : undefined}
+        variant={def.action === "assign" ? "primary" : undefined}
         busy={busyId === id}
         onClick={() =>
           void runAction(
@@ -405,49 +405,39 @@ export function ClientsDoorCrewTasksWorkspace({
 
   return (
     <div className={styles.embed} data-testid="calc-tasks-embed">
-      <div className={styles.bhead}>{newTaskUi}</div>
-      {bucket === "active" ? (
-        <div className={styles.filters} data-testid="ch-t-filters-status">
-          <button
-            type="button"
-            className={`${styles.chip}${statusFilter === "all" ? ` ${styles.chipOn}` : ""}`}
-            data-testid="ch-t-filter-status-all"
-            aria-pressed={statusFilter === "all"}
-            onClick={() => {
-              setStatusFilter("all");
+      <div className={styles.bhead}>
+        <div className={`${styles.filters} ${styles.filtersWithBuckets}`} data-testid="ch-t-statuses">
+          {(["all", ...ORGANIZATION_CALC_CREW_TASK_STATUS_ORDER] as const).map((status) => {
+            const on = bucket === "active" && statusFilter === status;
+            return (
+              <button
+                key={status}
+                type="button"
+                className={`${styles.chip}${on ? ` ${styles.chipOn}` : ""}`}
+                data-testid={`ch-t-filter-status-${status}`}
+                aria-pressed={on}
+                onClick={() => {
+                  setStatusFilter(status);
+                  setBucket("active");
+                  bulk.clearSelection();
+                }}
+              >
+                {status === "all" ? "Все" : organizationCalcCrewTaskStatusLabel(status)} ·{" "}
+                {calcCrewTasksDeskStatusFilterCount(activeItems, status)}
+              </button>
+            );
+          })}
+          <DoorDeskBucketChips
+            bucket={bucket}
+            archiveCount={doorDeskBucketCount(items, "arch")}
+            trashCount={doorDeskBucketCount(items, "trash")}
+            onBucketChange={(next) => {
+              setBucket(next);
               bulk.clearSelection();
             }}
-          >
-            Все · {calcCrewTasksDeskStatusFilterCount(activeItems, "all")}
-          </button>
-          {ORGANIZATION_CALC_CREW_TASK_STATUS_ORDER.map((status) => (
-            <button
-              key={status}
-              type="button"
-              className={`${styles.chip}${statusFilter === status ? ` ${styles.chipOn}` : ""}`}
-              data-testid={`ch-t-filter-status-${status}`}
-              aria-pressed={statusFilter === status}
-              onClick={() => {
-                setStatusFilter(status);
-                bulk.clearSelection();
-              }}
-            >
-              {organizationCalcCrewTaskStatusLabel(status)} ·{" "}
-              {calcCrewTasksDeskStatusFilterCount(activeItems, status)}
-            </button>
-          ))}
+          />
         </div>
-      ) : null}
-      <div className={`${styles.filters} ${styles.filtersWithBuckets}`} data-testid="ch-t-statuses">
-        <DoorDeskBucketChips
-          bucket={bucket}
-          archiveCount={doorDeskBucketCount(items, "arch")}
-          trashCount={doorDeskBucketCount(items, "trash")}
-          onBucketChange={(next) => {
-            setBucket(next);
-            bulk.clearSelection();
-          }}
-        />
+        {newTaskUi}
       </div>
       <DoorDeskListTools
         variant="tasks"

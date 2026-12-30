@@ -150,6 +150,7 @@ export function ClientsDoorOrdersWorkspace({
     if (listState === "ready") onListChange?.(items);
   }, [items, listState, onListChange]);
 
+  const [statusFilter, setStatusFilter] = useState<"all" | "order" | "done">("all");
   const deskAll = useMemo(() => doorQuoteDeskOrderItems(items), [items]);
   const staffFilterOptions = useMemo(
     () => doorDeskStaffFilterOptionsFromItems(deskAll, ownerFilterLabel),
@@ -164,8 +165,11 @@ export function ClientsDoorOrdersWorkspace({
     if (docFilter) {
       list = list.filter((j) => doorDeskListMatchesDocFilter(j, docFilter));
     }
+    if (bucket === "active" && statusFilter !== "all") {
+      list = list.filter((j) => j.status === statusFilter);
+    }
     return list;
-  }, [deskAll, bucket, searchQuery, period, staffFilter, docFilter]);
+  }, [deskAll, bucket, searchQuery, period, staffFilter, docFilter, statusFilter]);
   const rowIds = useMemo(() => rows.map((r) => r.id), [rows]);
   const bulk = useDoorDeskBulkSelection({
     tab: "orders",
@@ -321,7 +325,7 @@ export function ClientsDoorOrdersWorkspace({
   );
 
   const newOrderButton =
-    canManageOrders && listState === "ready" && bucket === "active" ? (
+    canManageOrders && listState === "ready" ? (
       <DoorQuotesNewOrderButton onClick={openCreate} />
     ) : null;
 
@@ -409,8 +413,33 @@ export function ClientsDoorOrdersWorkspace({
     <>
       <div className={styles.embed} data-testid="calc-orders-embed">
         <div className={styles.ohead}>
-          {newOrderButton}
           <div className={`${styles.filters} ${styles.filtersWithBuckets}`} data-testid="cd-states">
+            {(
+              [
+                ["all", "Все"],
+                ["order", "В работе"],
+                ["done", "Выполнены"],
+              ] as const
+            ).map(([id, label]) => {
+              const on = bucket === "active" && statusFilter === id;
+              const active = doorDeskFilterByBucket(deskAll, "active");
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={`${styles.chip}${on ? ` ${styles.chipOn}` : ""}`}
+                  data-testid={`ch-o-filter-${id}`}
+                  aria-pressed={on}
+                  onClick={() => {
+                    setStatusFilter(id);
+                    setBucket("active");
+                    bulk.clearSelection();
+                  }}
+                >
+                  {label} · {id === "all" ? active.length : active.filter((j) => j.status === id).length}
+                </button>
+              );
+            })}
             <DoorDeskBucketChips
               bucket={bucket}
               archiveCount={doorDeskBucketCount(deskAll, "arch")}
@@ -421,6 +450,7 @@ export function ClientsDoorOrdersWorkspace({
               }}
             />
           </div>
+          {newOrderButton}
         </div>
         <DoorDeskListTools
           variant="orders"

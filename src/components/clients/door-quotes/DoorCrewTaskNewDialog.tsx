@@ -169,7 +169,7 @@ export function DoorCrewTaskNewDialog({ open, executorChips, onClose, onCreated,
   return (
     <dialog
       ref={dialogRef}
-      className={styles.orderDialog}
+      className={`${styles.orderDialog} ${styles.orderCardDialogWide}`}
       aria-labelledby={titleId}
       data-testid="door-crew-task-new-dialog"
       onClose={onClose}
@@ -269,6 +269,7 @@ export function DoorCrewTaskNewDialog({ open, executorChips, onClose, onCreated,
                   min={0}
                   step={10}
                   value={line.price}
+                  placeholder="₽ за ед."
                   aria-label="Оплата за ед."
                   disabled={busy}
                   onChange={(e) =>

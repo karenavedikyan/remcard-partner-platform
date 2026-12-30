@@ -241,19 +241,20 @@
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
+  font: inherit;
   font-size: var(--text-sm, 0.875rem);
   font-weight: 700;
   color: var(--ink);
   white-space: nowrap;
   cursor: pointer;
-  font: inherit;
 }
 
 .chip:hover {
   background: var(--offset);
 }
 
-.chipOn {
+.chip.chipOn,
+.chip.chipOn:hover {
   background: var(--ink);
   border-color: var(--ink);
   color: var(--surface);
@@ -299,12 +300,12 @@
 }
 
 .rowMain strong {
-  font-size: var(--text-base, 1rem);
+  font-size: var(--text-sm, 0.875rem);
 }
 
 .rowMain small {
   color: var(--muted);
-  font-size: var(--text-sm, 0.875rem);
+  font-size: var(--text-xs, 0.75rem);
 }
 
 .docMarks {
@@ -346,7 +347,7 @@
 
 .rowSide b {
   font-variant-numeric: tabular-nums;
-  font-size: var(--text-base, 1rem);
+  font-size: var(--text-sm, 0.875rem);
 }
 
 .statusPill {
@@ -507,25 +508,24 @@
     display: none;
   }
 
-  .buyPosGridAnswered .buyPosLine,
-  .buyPosGridPlain .buyPosLine {
+  .buyPosGridAnswered .buyPosLine {
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
 
-  .buyPosMetrics {
+  .buyPosGridAnswered .buyPosMetrics {
     display: flex;
     flex-wrap: wrap;
     gap: 6px 14px;
     align-items: baseline;
   }
 
-  .buyPosMetric {
+  .buyPosGridAnswered .buyPosMetric {
     text-align: left;
     white-space: nowrap;
   }
 
-  .buyPosMetricLabel {
+  .buyPosGridAnswered .buyPosMetricLabel {
     display: inline;
     color: var(--muted);
     margin-right: 4px;
@@ -543,7 +543,7 @@
 
 .orderDialog,
 .orderCardDialog {
-  width: min(100% - 32px, 480px);
+  width: min(100% - 32px, 620px);
   max-height: min(92vh, 720px);
   margin: auto;
   padding: 0;
@@ -618,9 +618,10 @@
 
 .orderField {
   display: grid;
-  gap: 6px;
-  font-size: var(--text-sm, 0.875rem);
+  gap: var(--s1, 4px);
+  font-size: var(--text-xs, 0.75rem);
   font-weight: 700;
+  color: var(--muted);
 }
 
 .orderField input,
@@ -632,6 +633,7 @@
   border-radius: var(--radius-md, 10px);
   background: var(--surface);
   font: inherit;
+  font-size: var(--text-sm, 0.875rem);
   font-weight: 600;
   color: var(--ink);
 }
@@ -1128,7 +1130,7 @@
 }
 
 .chRcsChip {
-  padding-left: 6px;
+  padding: 0 var(--s4, 16px);
 }
 
 .cdLines {
@@ -1448,5 +1450,156 @@
   .bulkSelect {
     width: 100%;
     max-width: none;
+  }
+}
+/* Карточки и формы как в прототипе */
+.cdWorks {
+  border: 0;
+  border-radius: 0;
+}
+
+.cdWorks .chBtRow {
+  padding: var(--s2, 8px) 0;
+}
+
+.cdWorks .chBtHead {
+  background: none;
+}
+
+.cdWorks .chBtFoot {
+  padding: var(--s3, 12px) 0 0;
+  border-top: 0;
+}
+
+.orderCardActions .chLink {
+  align-self: flex-start;
+  margin-right: auto;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.orderCardSummary small {
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.cdSum {
+  margin: 0;
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.cdSum > span:first-child {
+  margin-right: var(--s2, 8px);
+}
+
+@media (max-width: 680px) {
+  .cdLine {
+    grid-template-columns: minmax(0, 1fr) 64px 56px 36px;
+    gap: var(--s1, 4px);
+  }
+
+  .cdLineTask {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1.2fr) 36px;
+  }
+
+  .cdLineTask > input:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .cdLineTask:not(.cdLineHead) {
+    padding-bottom: var(--s2, 8px);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .cdLineTask.cdLineHead {
+    display: none;
+  }
+
+  .cdLine input {
+    padding: 0 var(--s2, 8px);
+  }
+}
+
+.orderCardActions .chLink {
+  justify-self: start;
+  width: fit-content;
+  text-align: left;
+}
+
+@media (max-width: 680px) {
+  .chDfoot button {
+    flex: 1 1 auto;
+  }
+
+  .cdLineRemove {
+    width: 36px;
+    min-width: 0;
+  }
+}
+
+.orderDialog > .orderDialogHead {
+  padding: var(--s5, 20px) var(--s5, 20px) 0;
+}
+
+.orderDialog > .orderDialogHead + .orderDialogBody {
+  padding-top: var(--s3, 12px);
+}
+
+.cdForm,
+.cdFrom,
+.cdMerge {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s3, 12px);
+  min-width: 0;
+}
+
+.cdForm > *,
+.cdFrom > *,
+.cdMerge > * {
+  min-width: 0;
+}
+
+.cdAddrow button {
+  min-height: 44px;
+}
+
+.cdAddrow select {
+  flex: 1 1 180px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 var(--s3, 12px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.orderFormHint {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2, 8px);
+}
+
+.orderFormHint svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+
+@media (max-width: 680px) {
+  .orderDialogFoot button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 680px) {
+  .cdAddrow button,
+  .cdAddrow select {
+    flex: 1 1 100%;
+    width: 100%;
   }
 }

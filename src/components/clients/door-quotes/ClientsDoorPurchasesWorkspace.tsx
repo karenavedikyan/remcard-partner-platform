@@ -188,14 +188,9 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay, onListCh
 
   const sellerKeys = useMemo(() => doorPurchasesDeskSellerFilterKeys(activeItems), [activeItems]);
 
-  const itemsForSeller = useMemo(
-    () => doorPurchasesDeskItemsForSeller(bucketItems, sellerFilter),
-    [bucketItems, sellerFilter],
-  );
-
   const statusOptions = useMemo(
-    () => doorPurchasesDeskPresentStatuses(itemsForSeller),
-    [itemsForSeller],
+    () => doorPurchasesDeskPresentStatuses(doorPurchasesDeskItemsForSeller(activeItems, sellerFilter)),
+    [activeItems, sellerFilter],
   );
 
   useEffect(() => {
@@ -205,8 +200,11 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay, onListCh
   }, [statusFilter, statusOptions]);
 
   const rowsByChips = useMemo(
-    () => doorPurchasesDeskFilterItems(bucketItems, statusFilter, sellerFilter),
-    [bucketItems, statusFilter, sellerFilter],
+    () =>
+      bucket === "active"
+        ? doorPurchasesDeskFilterItems(bucketItems, statusFilter, sellerFilter)
+        : bucketItems,
+    [bucket, bucketItems, statusFilter, sellerFilter],
   );
 
   const rows = useMemo(() => {
@@ -413,72 +411,60 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay, onListCh
   return (
     <div className={styles.embed} data-testid="calc-buys-embed">
       <div className={styles.bhead}>
-        {newRequestUi}
-      </div>
-      {bucket === "active" ? (
-        <>
-          <div className={styles.filters} data-testid="ch-b-filters-seller">
-            <button
-              type="button"
-              className={`${styles.chip}${sellerFilter === DOOR_PURCHASE_SELLER_FILTER_ALL ? ` ${styles.chipOn}` : ""}`}
-              data-testid="ch-b-filter-seller-all"
-              aria-pressed={sellerFilter === DOOR_PURCHASE_SELLER_FILTER_ALL}
-              onClick={() => setSellerFilter(DOOR_PURCHASE_SELLER_FILTER_ALL)}
-            >
-              {doorPurchasesDeskSellerLabel(DOOR_PURCHASE_SELLER_FILTER_ALL)} ·{" "}
-              {doorPurchasesDeskSellerFilterCount(activeItems, DOOR_PURCHASE_SELLER_FILTER_ALL)}
-            </button>
-            {sellerKeys.map((key) => (
-              <button
-                key={key}
-                type="button"
-                className={`${styles.chip}${sellerFilter === key ? ` ${styles.chipOn}` : ""}`}
-                data-testid={sellerFilterTestId(key)}
-                aria-pressed={sellerFilter === key}
-                onClick={() => setSellerFilter(key)}
-              >
-                {doorPurchasesDeskSellerLabel(key)} ·{" "}
-                {doorPurchasesDeskSellerFilterCount(activeItems, key)}
-              </button>
-            ))}
-          </div>
-          <div className={styles.filters} data-testid="ch-b-filters-status">
-            <button
-              type="button"
-              className={`${styles.chip}${statusFilter === "all" ? ` ${styles.chipOn}` : ""}`}
-              data-testid="ch-b-filter-status-all"
-              aria-pressed={statusFilter === "all"}
-              onClick={() => setStatusFilter("all")}
-            >
-              Все · {doorPurchasesDeskStatusFilterCount(activeItems, "all", sellerFilter)}
-            </button>
-            {statusOptions.map((status) => (
+        <div className={`${styles.filters} ${styles.filtersWithBuckets}`} data-testid="ch-b-statuses">
+          {(["all", ...statusOptions] as const).map((status) => {
+            const on = bucket === "active" && statusFilter === status;
+            return (
               <button
                 key={status}
                 type="button"
-                className={`${styles.chip}${statusFilter === status ? ` ${styles.chipOn}` : ""}`}
+                className={`${styles.chip}${on ? ` ${styles.chipOn}` : ""}`}
                 data-testid={`ch-b-filter-status-${status}`}
-                aria-pressed={statusFilter === status}
-                onClick={() => setStatusFilter(status)}
+                aria-pressed={on}
+                onClick={() => {
+                  setStatusFilter(status);
+                  setBucket("active");
+                  bulk.clearSelection();
+                }}
               >
-                {organizationDoorPurchaseStatusLabel(status)} ·{" "}
+                {status === "all" ? "Все" : organizationDoorPurchaseStatusLabel(status)} ·{" "}
                 {doorPurchasesDeskStatusFilterCount(activeItems, status, sellerFilter)}
               </button>
-            ))}
-          </div>
-        </>
-      ) : null}
-      <div className={`${styles.filters} ${styles.filtersWithBuckets}`} data-testid="ch-b-statuses">
-        <DoorDeskBucketChips
-          bucket={bucket}
-          archiveCount={doorDeskBucketCount(items, "arch")}
-          trashCount={doorDeskBucketCount(items, "trash")}
-          onBucketChange={(next) => {
-            setBucket(next);
-            bulk.clearSelection();
-          }}
-        />
+            );
+          })}
+          <DoorDeskBucketChips
+            bucket={bucket}
+            archiveCount={doorDeskBucketCount(items, "arch")}
+            trashCount={doorDeskBucketCount(items, "trash")}
+            onBucketChange={(next) => {
+              setBucket(next);
+              bulk.clearSelection();
+            }}
+          />
+        </div>
+        {newRequestUi}
       </div>
+      {bucket === "active" && sellerKeys.length > 1 ? (
+        <div className={styles.filters} data-testid="ch-b-filters-seller">
+          {[DOOR_PURCHASE_SELLER_FILTER_ALL, ...sellerKeys].map((key) => (
+            <button
+              key={key}
+              type="button"
+              className={`${styles.chip}${sellerFilter === key ? ` ${styles.chipOn}` : ""}`}
+              data-testid={
+                key === DOOR_PURCHASE_SELLER_FILTER_ALL ? "ch-b-filter-seller-all" : sellerFilterTestId(key)
+              }
+              aria-pressed={sellerFilter === key}
+              onClick={() => {
+                setSellerFilter(key);
+                bulk.clearSelection();
+              }}
+            >
+              {doorPurchasesDeskSellerLabel(key)} · {doorPurchasesDeskSellerFilterCount(activeItems, key)}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <DoorDeskListTools
         variant="buys"
         query={searchQuery}

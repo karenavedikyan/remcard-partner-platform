@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { IcCheck } from "@/components/doorCalculator/DoorWizardIcons";
+import { IcCheck, IcInfo } from "@/components/doorCalculator/DoorWizardIcons";
 import { Button } from "@/components/ui/Button";
 import { canonicalizeRuContactPhone, formatPhoneInput } from "@/lib/contact-phone-display";
 import {
@@ -180,7 +180,8 @@ export function DoorOrderFormDialog({
         ) : null}
         {mode === "create" ? (
           <p className={styles.orderFormHint} data-testid="ch-o-form-later-hint">
-            {DOOR_ORDER_FORM_CREATE_LATER_HINT}
+            <IcInfo className="i" aria-hidden />
+            <span>{DOOR_ORDER_FORM_CREATE_LATER_HINT}</span>
           </p>
         ) : null}
         <div className={styles.orderDialogFoot}>

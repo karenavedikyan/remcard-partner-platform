@@ -313,9 +313,9 @@ export function ClientsDoorQuotesWorkspace({
     <button
       key={id}
       type="button"
-      className={`${styles.chip}${filter === id ? ` ${styles.chipOn}` : ""}`}
+      className={`${styles.chip}${bucket === "active" && filter === id ? ` ${styles.chipOn}` : ""}`}
       data-testid={`ch-q-filter-${id}`}
-      aria-pressed={filter === id}
+      aria-pressed={bucket === "active" && filter === id}
       onClick={() => setDeskFilter(id)}
     >
       {label} · {doorQuotesDeskFilterCount(activeDeskAll, id)}
@@ -329,13 +329,9 @@ export function ClientsDoorQuotesWorkspace({
     <div className={styles.embed} data-testid="calc-quotes-embed">
       <div className={styles.qhead}>
         <div className={`${styles.filters} ${styles.filtersWithBuckets}`} data-testid="cd-states">
-          {bucket === "active" ? (
-            <>
-              {chip("open", "Открытые")}
-              {chip("lost", "Отказ")}
-              {chip("all", "Все")}
-            </>
-          ) : null}
+          {chip("open", "Открытые")}
+          {chip("lost", "Отказ")}
+          {chip("all", "Все")}
           <DoorDeskBucketChips
             bucket={bucket}
             archiveCount={doorDeskBucketCount(deskAll, "arch")}
