@@ -489,6 +489,21 @@ export function DoorCalculatorWizard({
   }, [w.accessoryScrollSpecTop, w.accessoryPicker, w.clearAccessoryScrollSpecTop]);
 
   useLayoutEffect(() => {
+    const tuneFitWizardScroll = (host: HTMLElement, wz: HTMLElement) => {
+      host.classList.remove('is-fit-h-low', 'is-fit-h-lower', 'is-fit-h-hide-doors');
+      void wz.offsetHeight;
+      if (wz.scrollHeight <= wz.clientHeight + 1) return;
+      for (const tier of ['is-fit-h-low', 'is-fit-h-lower'] as const) {
+        host.classList.add(tier);
+        void wz.offsetHeight;
+        if (wz.scrollHeight <= wz.clientHeight + 1) return;
+      }
+      if (wz.classList.contains('wz--1')) {
+        host.classList.add('is-fit-h-hide-doors');
+        void wz.offsetHeight;
+      }
+    };
+
     const fit = () => {
       const fitH = oneWindowFitH;
       const compact =
@@ -499,6 +514,13 @@ export function DoorCalculatorWizard({
       const compactHost =
         rootRef.current?.closest<HTMLElement>('.door-wizard') ?? rootRef.current;
       compactHost?.classList.toggle('is-compact2', compact);
+      if (!fitH) {
+        rootRef.current?.classList.remove(
+          'is-fit-h-low',
+          'is-fit-h-lower',
+          'is-fit-h-hide-doors',
+        );
+      }
 
       const layoutStagebox = (b: HTMLElement, scw: number) => {
         const g = b.closest<HTMLElement>('.s2__grid');
@@ -544,19 +566,26 @@ export function DoorCalculatorWizard({
         layoutStagebox(b, scw);
       });
 
-      if (fitH && w.step === 2) {
-        const wz = rootRef.current?.querySelector<HTMLElement>('.wz--2');
-        const grid = rootRef.current?.querySelector<HTMLElement>('.s2__grid');
-        if (wz && grid) {
-          let scw = parseFloat(grid.style.getPropertyValue('--scw')) || 200;
-          let guard = 0;
-          while (wz.scrollHeight > wz.clientHeight + 1 && scw > 168 && guard++ < 64) {
-            scw -= 8;
-            document.querySelectorAll<HTMLElement>('.door-wizard .stagebox').forEach((b) => {
-              if (b.closest('.s2__grid') === grid) layoutStagebox(b, scw);
-            });
-            void wz.offsetHeight;
+      const fitHost = rootRef.current;
+      if (fitH && fitHost) {
+        if (w.step === 2) {
+          const wz = fitHost.querySelector<HTMLElement>('.wz--2');
+          const grid = fitHost.querySelector<HTMLElement>('.s2__grid');
+          if (wz && grid) {
+            let scw = parseFloat(grid.style.getPropertyValue('--scw')) || 200;
+            let guard = 0;
+            while (wz.scrollHeight > wz.clientHeight + 1 && scw > 140 && guard++ < 80) {
+              scw -= 6;
+              document.querySelectorAll<HTMLElement>('.door-wizard .stagebox').forEach((b) => {
+                if (b.closest('.s2__grid') === grid) layoutStagebox(b, scw);
+              });
+              void wz.offsetHeight;
+            }
+            tuneFitWizardScroll(fitHost, wz);
           }
+        } else if (w.step === 1) {
+          const wz = fitHost.querySelector<HTMLElement>('.wz--1');
+          if (wz) tuneFitWizardScroll(fitHost, wz);
         }
       }
 

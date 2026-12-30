@@ -735,7 +735,8 @@
 .door-wizard .door-calc-one-window.is-fit .scr h1{font-size:1.625rem;margin:.2rem 0 .3rem}
 .door-wizard .door-calc-one-window.is-fit .lead{font-size:.9375rem}
 .door-wizard .door-calc-one-window.is-fit .wz--1{max-width:none}
-.door-wizard .door-calc-one-window.is-fit .wz--1>.scr{max-width:560px;margin:0 auto;justify-content:center;text-align:center}
+.door-wizard .door-calc-one-window.is-fit .wz--1{overflow:hidden}
+.door-wizard .door-calc-one-window.is-fit .wz--1>.scr{max-width:560px;margin:0 auto;justify-content:center;text-align:center;min-height:0;flex:1}
 .door-wizard .door-calc-one-window.is-fit .wz--1 .eyebrow{justify-content:center}
 .door-wizard .door-calc-one-window.is-fit .wz--1 .lead{margin:0 auto}
 .door-wizard .door-calc-one-window.is-fit .wz--1 .mode{margin:10px 0 14px;text-align:left}
@@ -745,7 +746,7 @@
 .door-wizard .door-calc-one-window.is-fit .wz--1 .count__b{width:56px;height:56px}
 .door-wizard .door-calc-one-window.is-fit .wz--1 .quick{margin-top:14px}
 .door-wizard .door-calc-one-window.is-fit .wz--1 .quick button{height:44px}
-.door-wizard .door-calc-one-window.is-fit .wz--2{overflow:hidden auto}
+.door-wizard .door-calc-one-window.is-fit .wz--2{overflow:hidden}
 .door-wizard .door-calc-one-window.is-fit .wz--2>.scr{height:100%;min-height:0}
 .door-wizard .door-calc-one-window.is-fit .s2__grid{flex:1;min-height:0;grid-template-columns:var(--scw,330px) minmax(0,1fr) minmax(0,1fr);grid-template-areas:none;grid-template-rows:auto auto auto auto minmax(0,1fr);gap:8px 24px;align-items:start}
 .door-wizard .door-calc-one-window.is-fit .s2__scene{grid-area:auto;grid-column:1;grid-row:1/-1;align-self:start}
@@ -787,3 +788,36 @@
  .door-wizard .door-calc-one-window.is-fit .s2__more>.inst,
  .door-wizard .door-calc-one-window.is-fit .s2__more>.install-card{padding:12px}
 }
+
+/* Низкий экран в is-fit: ужимаем шаги 1–2 (классы выставляет fit() при переполнении .wz) */
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-low .wtop{margin-bottom:8px}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-low .scr h1{font-size:1.375rem;margin:.1rem 0 .2rem}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-low .lead{font-size:.8125rem;line-height:1.35}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-low .wz--1 .mode{margin:6px 0 8px}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-low .wz--1 .count{margin:8px 0 6px;padding:10px 16px}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-low .wz--1 .count__n b{font-size:3.25rem}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-low .wz--1 .count__n span{margin-top:2px;font-size:.8125rem}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-low .wz--1 .count__b{width:48px;height:48px}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-low .wz--1 .count__b .i{width:22px;height:22px}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-low .wz--1 .doors{min-height:24px;gap:5px;margin:0}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-low .wz--1 .doors i{width:16px;height:26px}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-low .wz--1 .quick{margin-top:8px;gap:6px}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-low .wz--1 .quick button{height:36px;max-width:52px;font-size:.875rem}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-low .wz--2 .room input{font-size:1.25rem}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-low .s2__grid{gap:6px 16px}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-low .sumbox{padding:8px 12px}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-low .s2 .seg button{min-height:32px;padding:.3rem .4rem;font-size:.75rem}
+
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-lower .wtop{margin-bottom:6px}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-lower .scr h1{font-size:1.25rem;margin:0}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-lower .lead{font-size:.75rem}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-lower .wz--1 .mode{margin:4px 0 6px}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-lower .wz--1 .count{margin:6px 0 4px;padding:8px 12px}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-lower .wz--1 .count__n b{font-size:2.75rem}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-lower .wz--1 .count__b{width:44px;height:44px}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-lower .wz--1 .quick{margin-top:6px;gap:4px}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-lower .wz--1 .quick button{height:32px;max-width:48px;font-size:.8125rem}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-lower .wz--1 .doors{min-height:18px}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-lower .wz--1 .doors i{width:14px;height:22px}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-lower .bar .btn--lg{min-height:42px}
+.door-wizard .door-calc-one-window.is-fit.is-fit-h-hide-doors .wz--1 .doors{display:none}
