@@ -1,3 +1,6 @@
+import { calcCrewTaskExecutorDisplayName } from "@/lib/organization-calc-crew-tasks/desk-logic";
+import type { OrganizationCalcCrewTaskListItem } from "@/lib/organization-calc-crew-tasks/types";
+import { organizationCalcCrewTaskStatusLabel } from "@/lib/organization-calc-crew-tasks/status";
 import type { DoorDeskTab } from "@/lib/organization-door-desk-lifecycle/types";
 import { doorPurchaseDeskBuyWhoLabel, doorPurchaseLinesCountLabel } from "@/lib/organization-door-purchases/desk-logic";
 import { doorPurchasesDeskSellerDisplayName } from "@/lib/organization-door-purchases/desk-logic";
@@ -24,6 +27,15 @@ const BUY_HEADERS = [
   "Заявка",
   "Позиций",
   "Для заказа",
+  "Дата",
+  "Сумма",
+  "Состояние",
+] as const;
+
+const TASK_HEADERS = [
+  "Исполнитель",
+  "Задание",
+  "Детали",
   "Дата",
   "Сумма",
   "Состояние",
@@ -80,13 +92,16 @@ export function doorDeskPurchaseListExcelRows(
   return rows;
 }
 
-const TAB_FILE_STEM: Record<Exclude<DoorDeskTab, "tasks">, string> = {
+const TAB_FILE_STEM: Record<Exclude<DoorDeskTab, "tasks"> | "tasks", string> = {
   quotes: "proschiety",
   orders: "zakazy",
   buys: "zakupki",
+  tasks: "zadaniya",
 };
 
-export function doorDeskListExcelFilename(tab: Exclude<DoorDeskTab, "tasks">): string {
+export function doorDeskListExcelFilename(
+  tab: Exclude<DoorDeskTab, "tasks"> | "tasks",
+): string {
   const day = new Date().toISOString().slice(0, 10);
   return `RemCard-${TAB_FILE_STEM[tab]}-${day}.xlsx`;
 }
@@ -108,4 +123,30 @@ export function downloadDoorDeskPurchaseListExcel(
     doorDeskPurchaseListExcelRows(items, quotesById, dateLabelFor),
     doorDeskListExcelFilename("buys"),
   );
+}
+
+export function doorDeskTaskListExcelRows(
+  items: OrganizationCalcCrewTaskListItem[],
+  dateLabelFor: (item: OrganizationCalcCrewTaskListItem) => string,
+): string[][] {
+  const rows: string[][] = [[...TASK_HEADERS]];
+  for (const item of items) {
+    const details = [item.context, `работ: ${item.works.length}`].filter(Boolean).join(" · ");
+    rows.push([
+      calcCrewTaskExecutorDisplayName(item.executor),
+      item.title,
+      details,
+      dateLabelFor(item),
+      formatRub(item.total),
+      organizationCalcCrewTaskStatusLabel(item.status),
+    ]);
+  }
+  return rows;
+}
+
+export function downloadDoorDeskTaskListExcel(
+  items: OrganizationCalcCrewTaskListItem[],
+  dateLabelFor: (item: OrganizationCalcCrewTaskListItem) => string,
+): void {
+  downloadSimpleXlsx(doorDeskTaskListExcelRows(items, dateLabelFor), doorDeskListExcelFilename("tasks"));
 }

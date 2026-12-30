@@ -8,6 +8,7 @@ import {
   fetchOrganizationCalcCrewTasks,
   postOrganizationCalcCrewTaskStatus,
 } from "@/lib/organization-calc-crew-tasks/api";
+import { downloadDoorDeskTaskListExcel } from "@/lib/organization-door-desk-lifecycle/list-excel";
 import {
   CALC_CREW_TASKS_EMPTY_COPY,
   CALC_CREW_TASKS_LIST_LOAD_ERROR,
@@ -50,8 +51,16 @@ import { Button } from "@/components/ui/Button";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { calcCrewTaskPublicUrl } from "@/lib/organization-calc-crew-tasks/public-url";
 import { useReportClientsSubview } from "@/components/clients/new-partner-empty/clientsPageChrome";
+import { DoorDeskBulkBar } from "./DoorDeskBulkBar";
+import { DoorDeskBulkCrewAssignSelect } from "./DoorDeskBulkCrewAssignSelect";
+import { DoorDeskBulkDownloadSelect } from "./DoorDeskBulkDownloadSelect";
+import { DoorDeskBulkTaskStateSelect } from "./DoorDeskBulkTaskStateSelect";
 import { DoorDeskListTools } from "./DoorDeskListTools";
+import { DoorDeskSelectableRow } from "./DoorDeskSelectableRow";
 import { DealActionButton } from "./DoorQuoteDealRow";
+import { useDoorDeskBulkPdf } from "./useDoorDeskBulkPdf";
+import { useDoorDeskBulkTaskStatusApply } from "./useDoorDeskBulkTaskStatusApply";
+import { useDoorDeskRowSelection } from "./useDoorDeskRowSelection";
 import { DoorCrewTaskAssignDialog } from "./DoorCrewTaskAssignDialog";
 import { DoorCrewTaskDeskRow } from "./DoorCrewTaskDeskRow";
 import { DoorCrewTaskNewDialog } from "./DoorCrewTaskNewDialog";
@@ -140,14 +149,50 @@ export function ClientsDoorCrewTasksWorkspace({
     [rowsByChips, searchQuery, period],
   );
 
-  const selected = useMemo(
-    () => (selectedId ? items.find((x) => x.id === selectedId) ?? null : null),
-    [items, selectedId],
+  const rowIds = useMemo(() => rows.map((r) => r.id), [rows]);
+  const selection = useDoorDeskRowSelection(rowIds);
+  const bulkPdf = useDoorDeskBulkPdf(onSay);
+
+  const taskDateLabel = useCallback(
+    (item: OrganizationCalcCrewTaskListItem) =>
+      formatIsoDateRu(item.createdAt) ?? item.createdAt,
+    [],
   );
+
+  const selectedTaskRows = useMemo(
+    () =>
+      selection.selectedInView
+        .map((id) => rows.find((r) => r.id === id))
+        .filter((x): x is OrganizationCalcCrewTaskListItem => x != null),
+    [rows, selection.selectedInView],
+  );
+
+  const quoteMetaByQuoteId = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const q of quotesById.values()) {
+      if (q.meta.trim()) map.set(q.id, q.meta.trim());
+    }
+    return map;
+  }, [quotesById]);
 
   const patchItem = useCallback((next: OrganizationCalcCrewTaskListItem) => {
     setItems((prev) => prev.map((x) => (x.id === next.id ? next : x)));
   }, []);
+
+  const bulkTaskStatus = useDoorDeskBulkTaskStatusApply({
+    selectedIds: selection.selectedInView,
+    items,
+    postStatus: postOrganizationCalcCrewTaskStatus,
+    onPatch: patchItem,
+    onSay,
+    onClearSelection: selection.clearSelection,
+    externalBusy: bulkPdf.busy,
+  });
+
+  const selected = useMemo(
+    () => (selectedId ? items.find((x) => x.id === selectedId) ?? null : null),
+    [items, selectedId],
+  );
 
   const runAction = useCallback(
     async (
@@ -447,21 +492,64 @@ export function ClientsDoorCrewTasksWorkspace({
         onQueryChange={setSearchQuery}
         onPeriodChange={setPeriod}
       />
+      <DoorDeskBulkBar
+        bucket="active"
+        selectedCount={selection.selectedCount}
+        rowCount={rows.length}
+        allSelected={selection.allSelected}
+        canManageArchive={false}
+        canDelete={false}
+        busy={bulkPdf.busy || bulkTaskStatus.busy}
+        onToggleAll={selection.toggleAll}
+        onClear={selection.clearSelection}
+        leadingActs={
+          selection.selectedCount ? (
+            <>
+              <DoorDeskBulkTaskStateSelect
+                disabled={bulkPdf.busy || bulkTaskStatus.busy}
+                onPick={(action) => void bulkTaskStatus.applyState(action)}
+              />
+              <DoorDeskBulkCrewAssignSelect
+                executors={executorChips}
+                disabled={bulkPdf.busy || bulkTaskStatus.busy}
+                onPick={(who) => void bulkTaskStatus.applyCrew(who)}
+              />
+              <DoorDeskBulkDownloadSelect
+                pdfLabel="Задания в PDF"
+                disabled={bulkPdf.busy || bulkTaskStatus.busy}
+                onExcel={() => downloadDoorDeskTaskListExcel(selectedTaskRows, taskDateLabel)}
+                onPdf={() => bulkPdf.runTasks(selectedTaskRows, quoteMetaByQuoteId)}
+              />
+            </>
+          ) : null
+        }
+      />
       <section className={styles.listPanel} data-testid="ch-tasks">
         {rows.length === 0 ? (
           <p className="muted" style={{ padding: "16px 0" }}>
             Нет заданий с такими отборами.
           </p>
         ) : (
-          rows.map((j) => (
-            <DoorCrewTaskDeskRow
-              key={j.id}
-              item={j}
-              dateLabel={formatIsoDateRu(j.createdAt) ?? j.createdAt}
-              onOpen={setSelectedId}
-              actions={renderRowActions(j.id, j.status)}
-            />
-          ))
+          rows.map((j) => {
+            const dateLabel = taskDateLabel(j);
+            const pickLabel = `${calcCrewTaskExecutorDisplayName(j.executor)} · ${j.title}`;
+            return (
+              <DoorDeskSelectableRow
+                key={j.id}
+                id={j.id}
+                selected={selection.selectedInView.includes(j.id)}
+                onToggle={selection.toggleOne}
+                ariaLabel={`Выбрать: ${pickLabel}`}
+              >
+                <DoorCrewTaskDeskRow
+                  item={j}
+                  dateLabel={dateLabel}
+                  onOpen={setSelectedId}
+                  actions={renderRowActions(j.id, j.status)}
+                />
+              </DoorDeskSelectableRow>
+            );
+          })
         )}
       </section>
     </div>
