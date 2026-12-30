@@ -723,11 +723,13 @@
 .door-wizard .pc-card-nums strong{display:block;font-size:.875rem;font-weight:800;line-height:1.2;white-space:nowrap}
 .door-wizard .pc-card-foot{padding:0 8px 10px;display:flex;flex-wrap:wrap;gap:6px;min-width:0}
 .door-wizard .pc-pickcolors{display:grid;gap:4px;flex:1 1 100%;width:100%;min-width:0}
-.door-wizard .pc-section.is-pick .pc-card-foot .btn.pc-btn-sm{flex:1 1 100%;justify-content:center;box-sizing:border-box;width:100%;max-width:100%;min-height:36px;padding:.35rem .5rem;font-size:.75rem;font-weight:700;background:var(--surface);border:1px solid var(--line);border-radius:10px;white-space:normal;line-height:1.2;text-align:center}
-.door-wizard .pc-section.is-pick .pc-card-foot .btn.pc-btn-sm:hover:not(:disabled){border-color:var(--ink)}
-.door-wizard .pc-section.is-pick .pc-card-foot .btn.pc-btn-sm.primary{background:var(--primary);border-color:var(--primary);color:#fff}
-.door-wizard .pc-section.is-pick .pc-card-foot .btn.pc-btn-sm.primary:hover:not(:disabled){background:var(--primary-hover);border-color:var(--primary-hover)}
-[data-theme=dark] .door-wizard .pc-section.is-pick .pc-card-foot .btn.pc-btn-sm.primary{color:#1a0d0b}
+.door-wizard .pc-section.is-pick .pc-card-foot .btn.pc-btn-sm{flex:1 1 100%;justify-content:center;box-sizing:border-box;width:100%;max-width:100%;min-height:36px;padding:.35rem .5rem;font-size:.75rem;font-weight:700;border-radius:10px;white-space:normal;line-height:1.2;text-align:center}
+.door-wizard .pc-section.is-pick .pc-card-foot .btn.pc-btn-sm:not(.btn--primary){background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+.door-wizard .pc-section.is-pick .pc-card-foot .btn.pc-btn-sm:not(.btn--primary):hover:not(:disabled){border-color:var(--ink)}
+.door-wizard .pc-section.is-pick .pc-card-foot .btn.pc-btn-sm.btn--primary{background:var(--primary);border:1px solid var(--primary);color:#fff}
+.door-wizard .pc-section.is-pick .pc-card-foot .btn.pc-btn-sm.btn--primary:hover:not(:disabled){background:var(--primary-hover);border-color:var(--primary-hover);color:#fff}
+[data-theme=dark] .door-wizard .pc-section.is-pick .pc-card-foot .btn.pc-btn-sm.btn--primary{color:#1a0d0b}
+[data-theme=dark] .door-wizard .pc-section.is-pick .pc-card-foot .btn.pc-btn-sm.btn--primary:hover:not(:disabled){color:#1a0d0b}
 .door-wizard .pc-section.is-pick .pc-cards--sm .pc-card-foot .btn.pc-btn-sm{font-size:.6875rem;padding-inline:.35rem}
 @media(pointer:coarse){
   .door-wizard .pc-section.is-pick .pc-card-foot .btn.pc-btn-sm,

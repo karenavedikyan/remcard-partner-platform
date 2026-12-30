@@ -44,6 +44,21 @@ describe('DoorCalculatorWizard — компактный и мобильный ш
     expect(wizardCss).toContain('.door-wizard .flash');
   });
 
+  it('пикер модели: btn--primary на карточке не перекрывается фоном surface', () => {
+    expect(wizardCss).not.toMatch(
+      /\.pc-section\.is-pick \.pc-card-foot \.btn\.pc-btn-sm\.primary\b/,
+    );
+    expect(wizardCss).toMatch(
+      /\.door-wizard \.pc-section\.is-pick \.pc-card-foot \.btn\.pc-btn-sm:not\(\.btn--primary\)\{[^}]*background:var\(--surface\)/,
+    );
+    expect(wizardCss).toMatch(
+      /\.door-wizard \.pc-section\.is-pick \.pc-card-foot \.btn\.pc-btn-sm\.btn--primary\{[^}]*background:var\(--primary\)[^}]*color:#fff/,
+    );
+    expect(wizardCss).toMatch(
+      /\[data-theme=dark\] \.door-wizard \.pc-section\.is-pick \.pc-card-foot \.btn\.pc-btn-sm\.btn--primary\{[^}]*color:#1a0d0b/,
+    );
+  });
+
   it('на мобильном шаге 2 скрывает eyebrow и крошки', () => {
     expect(wizardCss).toMatch(
       /@media \(max-width:860px\)[\s\S]*\.door-wizard \.crumbs\{display:none\}/
