@@ -64,6 +64,7 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
   }, [context, data]);
 
   const isSellerRequest = data?.doc === 'seller_request';
+  const isCrewTask = data?.doc === 'crew_task';
   const [showCustomer, setShowCustomer] = useState(true);
   const [showPartner, setShowPartner] = useState(true);
 
@@ -81,7 +82,7 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
   }, [data]);
 
   const totals = useMemo(() => {
-    if (!data || data.doc === 'seller_request') return null;
+    if (!data || data.doc === 'seller_request' || data.doc === 'crew_task') return null;
     // В «Только установка» товаров нет, но итоги услуг считаются так же.
     if (data.goods || data.services) {
       const goods = data.goods ?? { sum: 0, total: 0, none: 0, disc: 0, discAmount: 0 };
@@ -124,7 +125,7 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
     };
   }, [data]);
 
-  if (!data || (!isSellerRequest && !totals)) {
+  if (!data || (!isSellerRequest && !isCrewTask && !totals)) {
     return (
       <OfferShell context={context}>
         <p>Загрузка предложения… Откройте страницу из калькулятора дверей.</p>
@@ -137,6 +138,74 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
   const o = data.obj;
 
   const offerTotals = totals;
+
+  if (isCrewTask) {
+    const works = data.crewWorks ?? [];
+    const crewTotal = works.reduce((s, w) => s + w.qty * w.price, 0);
+    return (
+      <OfferShell context={context}>
+        <div className="screen" data-testid="door-crew-task-doc">
+          <div className="screen__bar">
+            <Link href={calculatorHref} className="back">
+              ← К калькулятору
+            </Link>
+            <button type="button" className="btn" onClick={() => window.print()}>
+              Сохранить как PDF
+            </button>
+          </div>
+        </div>
+        <main>
+          <article className="offer">
+            <DoorOfferDocumentHeader
+              partner={partner}
+              showSender={showPartner}
+              remcardSubtitle="задание для монтажников"
+            />
+            <h1>Задание монтажникам</h1>
+            <div className="meta">от {ds}</div>
+            <p>
+              <strong>Исполнитель:</strong> {data.crew?.trim() || '—'}
+            </p>
+            {data.crewRooms?.length ? (
+              <section>
+                <h2>Помещения</h2>
+                <ul>
+                  {data.crewRooms.map((r) => (
+                    <li key={r}>{r}</li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+            <table className="offer-table">
+              <thead>
+                <tr>
+                  <th>Работа</th>
+                  <th>Объём</th>
+                  <th>Оплата за ед.</th>
+                  <th>Сумма</th>
+                </tr>
+              </thead>
+              <tbody>
+                {works.map((w) => (
+                  <tr key={`${w.name}-${w.qty}`}>
+                    <td>{w.name}</td>
+                    <td>
+                      {w.qty} {w.unit}
+                    </td>
+                    <td>{rub(w.price)}</td>
+                    <td>{rub(w.qty * w.price)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p>
+              <strong>Монтажникам итого:</strong> {rub(crewTotal)}
+            </p>
+          </article>
+        </main>
+      </OfferShell>
+    );
+  }
 
   if (isSellerRequest) {
     const purchaseLines = data.purchaseLines ?? [];

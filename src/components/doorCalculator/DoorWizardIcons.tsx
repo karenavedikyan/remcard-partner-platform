@@ -224,3 +224,41 @@ export function IcMaximize2(props: IconProps) {
     </WizardIcon>
   );
 }
+
+export function IcUserRound(props: IconProps) {
+  return (
+    <WizardIcon {...props}>
+      <circle cx={12} cy={8} r={4} />
+      <path d="M6 20v-1a6 6 0 0 1 12 0v1" />
+    </WizardIcon>
+  );
+}
+
+export function IcShoppingCart(props: IconProps) {
+  return (
+    <WizardIcon {...props}>
+      <circle cx={8} cy={21} r={1} />
+      <circle cx={19} cy={21} r={1} />
+      <path d="M2 2h2l2.4 12h11.2a2 2 0 0 0 2-1.6L22 6H6" />
+    </WizardIcon>
+  );
+}
+
+export function IcHardHat(props: IconProps) {
+  return (
+    <WizardIcon {...props}>
+      <path d="M2 18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2H2Z" />
+      <path d="M10 10V4a2 2 0 0 1 4 0v6" />
+      <path d="M4 15v-3a8 8 0 0 1 16 0v3" />
+    </WizardIcon>
+  );
+}
+
+export function IcTrendingUp(props: IconProps) {
+  return (
+    <WizardIcon {...props}>
+      <path d="m22 7-8.5 8.5-5-5L2 17" />
+      <path d="M16 7h6v6" />
+    </WizardIcon>
+  );
+}
