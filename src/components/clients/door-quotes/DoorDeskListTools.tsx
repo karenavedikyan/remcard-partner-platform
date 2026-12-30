@@ -24,6 +24,8 @@ type Props = {
   onPeriodChange: (value: DoorDeskListPeriod) => void;
   /** Отбор «Все сотрудники» между поиском и периодом (просчёты и заказы). */
   staffFilter?: ReactNode;
+  /** Отбор «Все документы» после периода (просчёты и заказы). */
+  docFilter?: ReactNode;
 };
 
 export function DoorDeskListTools({
@@ -33,6 +35,7 @@ export function DoorDeskListTools({
   onQueryChange,
   onPeriodChange,
   staffFilter,
+  docFilter,
 }: Props) {
   return (
     <div className={styles.listTools} data-testid="cd-tools">
@@ -60,6 +63,7 @@ export function DoorDeskListTools({
           </option>
         ))}
       </select>
+      {docFilter}
     </div>
   );
 }

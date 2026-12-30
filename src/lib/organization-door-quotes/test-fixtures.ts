@@ -35,6 +35,7 @@ export function doorQuoteListItemFixture(
     daysLeft: null,
     author: DOOR_QUOTE_FIXTURE_AUTHOR,
     responsible: null,
+    docs: { kp: false, buy: false, task: false },
     ...partial,
   };
 }

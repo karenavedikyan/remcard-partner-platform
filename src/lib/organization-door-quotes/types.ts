@@ -13,6 +13,12 @@ export type OrganizationDoorQuoteStatus =
   | "order"
   | "done";
 
+export type OrganizationDoorQuoteListDocs = {
+  kp: boolean;
+  buy: boolean;
+  task: boolean;
+};
+
 export type OrganizationDoorQuoteListItem = {
   id: string;
   client: string;
@@ -31,6 +37,7 @@ export type OrganizationDoorQuoteListItem = {
   daysLeft: number | null;
   author: OrganizationDoorQuotePerson | null;
   responsible: OrganizationDoorQuotePerson | null;
+  docs: OrganizationDoorQuoteListDocs;
 };
 
 export type OrganizationDoorQuotesResponsibleOptionsResponse = {

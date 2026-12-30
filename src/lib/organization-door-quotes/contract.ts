@@ -65,6 +65,16 @@ function assertResponsible(raw: unknown): OrganizationDoorQuotePerson | null {
   return assertDoorQuotePerson(raw, "doorQuotes.item.responsible");
 }
 
+function assertDocs(raw: unknown): OrganizationDoorQuoteListItem["docs"] {
+  if (!isRecord(raw)) throw new Error("doorQuotes.item.docs");
+  for (const key of ["kp", "buy", "task"] as const) {
+    if (typeof raw[key] !== "boolean") {
+      throw new Error(`doorQuotes.item.docs.${key}`);
+    }
+  }
+  return { kp: raw.kp as boolean, buy: raw.buy as boolean, task: raw.task as boolean };
+}
+
 export function assertOrganizationDoorQuoteListItem(raw: unknown): OrganizationDoorQuoteListItem {
   if (!isRecord(raw)) throw new Error("doorQuotes.item");
   assertString(raw, "id", "doorQuotes.item");
@@ -82,6 +92,7 @@ export function assertOrganizationDoorQuoteListItem(raw: unknown): OrganizationD
   assertString(raw, "updatedAt", "doorQuotes.item");
   const author = assertResponsible(raw.author);
   const responsible = assertResponsible(raw.responsible);
+  const docs = assertDocs(raw.docs);
   const lifecycle = readDoorDeskLifecycleFields(raw);
   return {
     id: raw.id as string,
@@ -97,6 +108,7 @@ export function assertOrganizationDoorQuoteListItem(raw: unknown): OrganizationD
     updatedAt: raw.updatedAt as string,
     author,
     responsible,
+    docs,
     ...lifecycle,
   };
 }
