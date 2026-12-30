@@ -3,6 +3,7 @@ import {
   assertOrganizationCalcCrewTaskSaveResponse,
   assertOrganizationCalcCrewTaskStatusResponse,
   assertOrganizationCalcCrewTasksListResponse,
+  assertPublicCalcCrewTaskGetResponse,
 } from "@/lib/organization-calc-crew-tasks/contract";
 import type {
   OrganizationCalcCrewTaskSaveBody,
@@ -10,6 +11,7 @@ import type {
   OrganizationCalcCrewTaskStatusAction,
   OrganizationCalcCrewTaskStatusResponse,
   OrganizationCalcCrewTasksListResponse,
+  PublicCalcCrewTaskGetResponse,
 } from "@/lib/organization-calc-crew-tasks/types";
 
 export const ORGANIZATION_CALC_CREW_TASKS_PATH = "/api/pro/organization/calc-crew-tasks";
@@ -30,6 +32,15 @@ export async function postOrganizationCalcCrewTask(
     { method: "POST", body },
   );
   assertOrganizationCalcCrewTaskSaveResponse(res);
+  return res;
+}
+
+export async function fetchPublicCalcCrewTask(token: string): Promise<PublicCalcCrewTaskGetResponse> {
+  const res = await remcardFetch<PublicCalcCrewTaskGetResponse>(
+    `/api/public/calc-crew-tasks/${encodeURIComponent(token)}`,
+    { method: "GET" },
+  );
+  assertPublicCalcCrewTaskGetResponse(res);
   return res;
 }
 

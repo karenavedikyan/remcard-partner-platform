@@ -23,8 +23,18 @@ export type OrganizationCalcCrewTaskListItem = {
   deletedAt: string | null;
   purgeAt: string | null;
   daysLeft: number | null;
+  token: string | null;
   createdAt: string;
   updatedAt: string;
+};
+
+export type PublicCalcCrewTaskGetResponse = {
+  title: string;
+  executor: string;
+  context: string;
+  works: OrganizationCalcCrewTaskWorkLine[];
+  total: number;
+  from: string | null;
 };
 
 export type OrganizationCalcCrewTasksListResponse = {
