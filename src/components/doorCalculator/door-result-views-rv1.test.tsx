@@ -70,6 +70,7 @@ vi.mock('@/lib/organization-calc-crew-tasks/api', async (importOriginal) => {
       return { item };
     },
     fetchOrganizationCalcCrewTasks: vi.fn(async () => ({ items: deskTasks })),
+    fetchOrganizationCalcCrewTasksForDesk: vi.fn(async () => ({ items: deskTasks })),
   };
 });
 
