@@ -114,6 +114,71 @@
   display: none;
 }
 
+.listTools {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--s2, 8px);
+  min-width: 0;
+}
+
+.listTools select {
+  min-height: 44px;
+  min-width: 0;
+  width: 100%;
+  padding: 0 var(--s3, 12px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.listSearch {
+  display: flex;
+  align-items: center;
+  gap: var(--s2, 8px);
+  min-height: 44px;
+  padding: 0 var(--s3, 12px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  min-width: 0;
+}
+
+.listSearch:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.listSearch svg {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  flex: none;
+}
+
+.listSearch input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm, 0.875rem);
+}
+
+@media (max-width: 640px) {
+  .listTools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .listTools .listSearch {
+    grid-column: 1 / -1;
+  }
+}
+
 .chip {
   display: inline-flex;
   align-items: center;

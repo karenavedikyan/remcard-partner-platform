@@ -20,6 +20,10 @@ import {
   doorPurchaseDeskStatusHint,
 } from "@/lib/organization-door-purchases/desk-actions";
 import {
+  doorPurchaseDeskListApplyToolsFilters,
+  type DoorDeskListPeriod,
+} from "@/lib/organization-door-purchases/desk-list-filters";
+import {
   DOOR_PURCHASE_SELLER_FILTER_ALL,
   doorPurchaseDeskCardHeadMeta,
   doorPurchaseDeskCardHeadTitle,
@@ -49,6 +53,7 @@ import { formatIsoDateRu, formatRub } from "@/lib/repair-projects/format";
 import { Button } from "@/components/ui/Button";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { useReportClientsSubview } from "@/components/clients/new-partner-empty/clientsPageChrome";
+import { DoorDeskListTools } from "./DoorDeskListTools";
 import { DealActionButton } from "./DoorQuoteDealRow";
 import { DoorPurchaseDeskRow } from "./DoorPurchaseDeskRow";
 import styles from "./door-quotes-desk.module.css";
@@ -97,6 +102,8 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
   const [items, setItems] = useState<OrganizationDoorPurchaseListItem[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [period, setPeriod] = useState<DoorDeskListPeriod>("all");
 
   useReportClientsSubview("incoming", Boolean(selectedId));
 
@@ -137,9 +144,14 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
     }
   }, [statusFilter, statusOptions]);
 
-  const rows = useMemo(
+  const rowsByChips = useMemo(
     () => doorPurchasesDeskFilterItems(items, statusFilter, sellerFilter),
     [items, statusFilter, sellerFilter],
+  );
+
+  const rows = useMemo(
+    () => doorPurchaseDeskListApplyToolsFilters(rowsByChips, { query: searchQuery, period }),
+    [rowsByChips, searchQuery, period],
   );
 
   const selected = useMemo(
@@ -448,6 +460,13 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
           </button>
         ))}
       </div>
+      <DoorDeskListTools
+        variant="buys"
+        query={searchQuery}
+        period={period}
+        onQueryChange={setSearchQuery}
+        onPeriodChange={setPeriod}
+      />
       <section className={styles.listPanel} data-testid="ch-b-list">
         {rows.length === 0 ? (
           <p className="muted" style={{ padding: "16px 0" }}>
