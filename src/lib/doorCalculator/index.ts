@@ -10,4 +10,5 @@ export * from './install';
 export * from './services';
 export * from './partner-door-rates';
 export * from './door-purchase';
+export * from './door-main-picks';
 export * from './service-labels';

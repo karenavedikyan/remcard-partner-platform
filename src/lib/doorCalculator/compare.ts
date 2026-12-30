@@ -1,6 +1,11 @@
 import { COMPARE_ROW_GROUPS } from './constants';
 import { calcDoors, priceOfRow, totals } from './calc';
 import { buildAccessoryDefaults, mergeAccessoryDefaults } from './door-accessories';
+import {
+  normalizeMainPicks,
+  resolveCatalogModelForOpening,
+  splitDoorGroupPick,
+} from './door-main-picks';
 import type { DoorAccessoryCatalogItem } from './door-accessories';
 import type {
   CalcResult,
@@ -63,7 +68,25 @@ export function enrichVariantSnapshotPricing(
 ): ModelVariantSnapshot {
   const m = resolveModel(snapshot, catalog);
   const ops = applyVariantToOpenings(openings, snapshot);
-  const rows = calcDoors(ops, m, shareDobor, doorsAndInstallGoods).rows;
+  const main = normalizeMainPicks(
+    snapshot.main,
+    {
+      modelId: snapshot.modelId,
+      catalogColor: snapshot.catalogColor,
+      manual: snapshot.manual,
+    },
+    ops,
+    catalog,
+  );
+  const split = splitDoorGroupPick(ops);
+  const rows = calcDoors(
+    ops,
+    m,
+    shareDobor,
+    doorsAndInstallGoods,
+    true,
+    split ? (o) => resolveCatalogModelForOpening(o, ops, catalog, main, m) : undefined,
+  ).rows;
   const built = buildAccessoryDefaults(m, accessories, rows, ops);
   const merged = mergeAccessoryDefaults(
     snapshot.prices,
@@ -98,7 +121,27 @@ export function compareVariants(
         ? { ...m, color: priced.catalogColor }
         : m;
     const ops = applyVariantToOpenings(openings, priced);
-    const res = calcDoors(ops, m, shareDobor, doorsAndInstallGoods);
+    const main = normalizeMainPicks(
+      priced.main,
+      {
+        modelId: priced.modelId,
+        catalogColor: priced.catalogColor,
+        manual: priced.manual,
+      },
+      ops,
+      catalog,
+    );
+    const split = splitDoorGroupPick(ops);
+    const res = calcDoors(
+      ops,
+      m,
+      shareDobor,
+      doorsAndInstallGoods,
+      true,
+      split
+        ? (o) => resolveCatalogModelForOpening(o, ops, catalog, main, m)
+        : undefined,
+    );
     const t = totals(res.rows, priced.prices, discount);
     const g = COMPARE_ROW_GROUPS.map((c) => groupCell(res, priced.prices, c[1]));
     return { i, m: mDisplay || { name: 'Модель не выбрана', maker: '' }, t, g };

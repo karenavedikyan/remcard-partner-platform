@@ -1,6 +1,7 @@
 import type {
   DoorAccessoryPicks,
   DoorCalcMode,
+  DoorMainPicks,
   DoorOpening,
   DoorPrices,
   ModelVariantSnapshot,
@@ -24,6 +25,7 @@ export type DoorWizardSessionPayload = {
   modelId: string | null;
   catalogColor?: string | null;
   manual: { on: boolean; name: string; maker: string };
+  main?: DoorMainPicks | null;
   prices: DoorPrices;
   pricesFor: string | null;
   accessoryPicks?: DoorAccessoryPicks;

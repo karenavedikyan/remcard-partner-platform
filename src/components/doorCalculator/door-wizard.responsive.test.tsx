@@ -14,7 +14,7 @@ describe('DoorCalculatorWizard — одно окно на широком экр�
     expect(wizardCss).toMatch(
       /\.door-wizard \.door-calc-one-window\.is-fit \.s2__more>\.inst[\s\S]*grid-column:3/
     );
-    expect(wizardCss).not.toMatch(/\.door-calc-one-window\.is-fit \.wz--3/);
+    expect(wizardCss).toContain('.door-wizard .door-calc-one-window.is-fit .wz--3{max-width:none}');
     expect(wizardCss).toContain('.door-wizard .door-calc-one-window.is-fit .wz--4{overflow:hidden');
     expect(wizardCss).toContain(
       '.door-wizard .door-calc-one-window.is-fit .wz--4 .res__tabs{display:flex',

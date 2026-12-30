@@ -652,7 +652,23 @@
 /* шаг «Двери»: список проёмов и экран выбора модели (как pc-pick в каталоге) */
 .door-wizard .linkbtn{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:0;color:var(--primary);font:inherit;font-weight:700;font-size:.875rem;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .door-wizard .dlist{display:grid;gap:12px;margin-top:20px}
-.door-wizard .dmain{display:flex;flex-direction:column;gap:10px;margin-bottom:4px}
+.door-wizard .dlist > .dmain{display:flex;flex-direction:column;gap:10px;margin-bottom:4px}
+.door-wizard .wz--3{max-width:980px}
+.door-wizard .dmains{display:grid;gap:10px;margin-top:22px;min-width:0}
+.door-wizard .dmains .dmain{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) auto;align-items:center;gap:16px;padding:16px;border:1.5px solid var(--ink);border-radius:var(--r-lg);background:var(--surface);min-width:0}
+.door-wizard .dmains .dmain.is-empty{border-style:dashed;border-color:var(--primary)}
+.door-wizard .dmain__h{display:grid;gap:2px;min-width:0}
+.door-wizard .dmain__h .eyebrow{font-size:.6875rem}
+.door-wizard .dmain__h b{font-size:1.0625rem;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.door-wizard .dmain__h small{color:var(--muted);font-size:.8125rem;font-weight:600}
+.door-wizard .dmain__d{display:flex;align-items:center;gap:14px;min-width:0}
+.door-wizard .dmain__pic{width:60px;height:80px;flex:none}
+.door-wizard .dmain__t{display:flex;flex-direction:column;min-width:0}
+.door-wizard .dmain__t b{font-size:1rem;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+.door-wizard .dmain__t small{color:var(--muted);font-size:.8125rem;font-weight:600}
+.door-wizard .dmain__t--no{color:var(--muted);font-size:.875rem;font-weight:600}
+.door-wizard .dlist__h{margin:22px 0 0;font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.door-wizard .dlist--sub{margin-top:10px}
 .door-wizard .drow--object{grid-template-columns:1fr auto}
 .door-wizard .drow--opening{padding-top:10px;padding-bottom:10px;border-style:dashed;background:transparent}
 .door-wizard .drow{display:grid;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface)}
@@ -846,6 +862,12 @@
 .door-wizard .door-calc-one-window.is-fit .sumbox ul{gap:2px;font-size:.8125rem}
 .door-wizard .door-calc-one-window.is-fit .sumbox small{font-size:.75rem;padding-top:6px;margin-top:2px}
 .door-wizard .door-calc-one-window.is-fit .s2 .rowbtns{gap:6px}
+.door-wizard .door-calc-one-window.is-fit .wz--3{max-width:none}
+.door-wizard .door-calc-one-window.is-fit .wz--3>.scr{max-width:none;width:100%}
+.door-wizard .door-calc-one-window.is-fit .wz--3 .lead{max-width:none}
+.door-wizard .door-calc-one-window.is-fit .wz--3 .dmains{margin-top:12px}
+.door-wizard .door-calc-one-window.is-fit .wz--3 .dlist__h{margin-top:12px}
+.door-wizard .door-calc-one-window.is-fit .wz--3 .dlist{margin-top:8px}
 .door-wizard:has(.door-calc-one-window.is-fit) .page{padding-top:12px;padding-bottom:12px}
 .door-wizard:has(.door-calc-one-window.is-fit) .crumbs{display:none}
 .door-wizard.ctx-lk.embedded-in-cabinet:has(.door-calc-one-window.is-fit) .page{padding-top:12px;padding-bottom:12px}
@@ -862,8 +884,16 @@
  .door-wizard .door-calc-one-window.is-fit .s2 .seg--inter-kind{grid-auto-flow:row;grid-template-columns:1fr 1fr}
  .door-wizard .door-calc-one-window.is-fit .s2 .seg--inter-kind button:nth-child(2n){border-right:0}
  .door-wizard .door-calc-one-window.is-fit .s2 .seg--inter-kind button:nth-child(n+3){border-top:1px solid var(--line)}
- .door-wizard .door-calc-one-window.is-fit .s2__more>.inst,
- .door-wizard .door-calc-one-window.is-fit .s2__more>.install-card{padding:12px}
+.door-wizard .door-calc-one-window.is-fit .s2__more>.inst,
+.door-wizard .door-calc-one-window.is-fit .s2__more>.install-card{padding:12px}
+@media(max-width:860px){
+ .door-wizard .dmains .dmain{grid-template-columns:minmax(0,1fr) auto;gap:12px}
+ .door-wizard .dmains .dmain__h{grid-column:1/-1}
+}
+@media(max-width:560px){
+ .door-wizard .dmains .dmain{grid-template-columns:1fr;padding:14px}
+ .door-wizard .dmains .dmain .btn{justify-self:stretch;width:100%;max-width:100%;box-sizing:border-box}
+}
 }
 
 /* Низкий экран в is-fit: ужимаем шаги 1–2 (классы выставляет fit() при переполнении .wz) */
