@@ -320,10 +320,14 @@
 
 .rowSide {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--s3, 12px);
   flex-shrink: 0;
+}
+
+.rowSide .statusPill {
+  white-space: nowrap;
 }
 
 .rowSide b {
@@ -1330,7 +1334,7 @@
   min-width: 0;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 680px) {
   .dealRow {
     display: grid;
     grid-template-columns: 32px minmax(0, 1fr);
@@ -1342,9 +1346,23 @@
     grid-column: 2;
   }
 
-  .dealRow :global(.dealMain) {
+  .dealRow .dealMain {
     flex-wrap: wrap;
     row-gap: var(--s1, 4px);
+    align-items: flex-start;
+  }
+
+  .dealRow .rowMain {
+    flex: 1 1 100%;
+  }
+
+  .dealRow .rowSide {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--s2, 8px);
+    width: 100%;
+    text-align: left;
   }
 
   .dealRowSel {

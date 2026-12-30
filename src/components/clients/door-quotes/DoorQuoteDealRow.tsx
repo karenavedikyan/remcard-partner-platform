@@ -15,6 +15,7 @@ import {
 import { doorDeskRowResponsibleSubtitle } from "@/lib/organization-door-quotes/desk-responsible";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 import { DoorDeskDocMarks } from "./DoorDeskDocMarks";
+import { DoorDeskStatusPill } from "./DoorDeskStatusPill";
 import styles from "./door-quotes-desk.module.css";
 
 type Props = {
@@ -36,12 +37,6 @@ export function DoorQuoteDealRow({
 }: Props) {
   const tone = doorQuoteDeskStatusTone(item.status);
   const label = doorQuoteDeskStatusLabel(item.status);
-  const pillClass =
-    tone === "accent"
-      ? `${styles.statusPill} ${styles.statusPillAccent}`
-      : tone === "good"
-        ? `${styles.statusPill} ${styles.statusPillGood}`
-        : styles.statusPill;
   const who = doorOrderRowWho(item);
   const noCalcTotal = doorOrderRowTotalLabel(item);
   const responsibleLabel = doorDeskRowResponsibleSubtitle(item);
@@ -73,9 +68,7 @@ export function DoorQuoteDealRow({
         </span>
         <span className={styles.rowSide}>
           <b>{noCalcTotal || formatRub(item.total)}</b>
-          <span className={pillClass} data-testid="ch-deal-status-pill">
-            {label}
-          </span>
+          <DoorDeskStatusPill label={label} tone={tone} testId="ch-deal-status-pill" />
         </span>
       </button>
       {actions ? <div className={styles.dealActs}>{actions}</div> : null}
