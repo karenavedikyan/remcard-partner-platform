@@ -4,6 +4,7 @@
  */
 import { execSync } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import type { ReactElement } from "react";
 import { render } from "@testing-library/react";
@@ -25,7 +26,7 @@ const VIEWPORTS = [
 
 const THEMES = ["light", "dark"] as const;
 
-const ARTIFACT_DIR = "/opt/cursor/artifacts/door-desk-kc1-rows";
+const ARTIFACT_DIR = path.join(tmpdir(), "door-desk-kc1-rows");
 
 const quoteAccent: OrganizationDoorQuoteListItem = {
   id: "jq-kc1",
