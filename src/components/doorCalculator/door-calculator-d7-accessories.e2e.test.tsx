@@ -222,17 +222,17 @@ describe("door calculator D-7 accessories picker (Playwright)", () => {
   it("vitest: подбор из строки без нижней панели, назад стрелкой и PDF снова", async () => {
     const user = userEvent.setup();
     await mountStep4Html({ withDefaults: false });
-    expect(screen.getByRole("link", { name: /Предложение PDF/i })).toBeTruthy();
+    expect(screen.getByTestId("ch-client")).toBeTruthy();
 
     const nalRow = document.querySelector('[data-rk="nal"]') as HTMLElement;
     await user.click(within(nalRow).getByTestId("acc-open"));
     expect(screen.getByTestId("acc-picker")).toBeTruthy();
-    expect(document.querySelector("#bar")?.textContent ?? "").not.toMatch(/Предложение PDF/);
-    expect(screen.queryByRole("link", { name: /Предложение PDF/i })).toBeNull();
+    expect(document.querySelector("#bar")?.textContent ?? "").not.toMatch(/Клиенту/);
+    expect(screen.queryByTestId("ch-client")).toBeNull();
 
     await user.click(screen.getByTestId("wz-back"));
     expect(screen.queryByTestId("acc-picker")).toBeNull();
-    expect(screen.getByRole("link", { name: /Предложение PDF/i })).toBeTruthy();
+    expect(screen.getByTestId("ch-client")).toBeTruthy();
   });
 
   it("vitest: подбор с пропуском, поиск, замена и «Нет в каталоге»", async () => {
