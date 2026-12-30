@@ -32,6 +32,10 @@ import {
   type DoorDeskStaffFilterValue,
 } from "@/lib/organization-door-quotes/desk-responsible";
 import {
+  doorDeskListMatchesDocFilter,
+  type DoorDeskDocFilterValue,
+} from "@/lib/organization-door-quotes/desk-doc-filter";
+import {
   doorQuotesDeskFilterCount,
   doorQuotesDeskFilterItems,
   type DoorQuotesDeskFilter,
@@ -55,6 +59,7 @@ import { DoorDeskBulkStateSelect } from "./DoorDeskBulkStateSelect";
 import { useDoorDeskBulkQuoteStatusApply } from "./useDoorDeskBulkStatusApply";
 import { DoorDeskListTools } from "./DoorDeskListTools";
 import { DoorDeskResponsibleBulkSelect } from "./DoorDeskResponsibleBulkSelect";
+import { DoorDeskDocFilterSelect } from "./DoorDeskDocFilterSelect";
 import { DoorDeskStaffFilterSelect } from "./DoorDeskStaffFilterSelect";
 import { DoorDeskSelectableRow } from "./DoorDeskSelectableRow";
 import { DoorDeskTrashHint } from "./DoorDeskTrashHint";
@@ -94,6 +99,7 @@ export function ClientsDoorQuotesWorkspace({
   const [searchQuery, setSearchQuery] = useState("");
   const [period, setPeriod] = useState<DoorDeskListPeriod>("all");
   const [staffFilter, setStaffFilter] = useState<DoorDeskStaffFilterValue>("*");
+  const [docFilter, setDocFilter] = useState<DoorDeskDocFilterValue>("");
   const [responsibleBusy, setResponsibleBusy] = useState(false);
   const [listState, setListState] = useState<"loading" | "ready" | "error">("loading");
   const [items, setItems] = useState<OrganizationDoorQuoteListItem[]>([]);
@@ -155,8 +161,11 @@ export function ClientsDoorQuotesWorkspace({
     if (staffFilter !== "*") {
       list = list.filter((j) => doorDeskListMatchesStaffFilter(j, staffFilter));
     }
+    if (docFilter) {
+      list = list.filter((j) => doorDeskListMatchesDocFilter(j, docFilter));
+    }
     return list;
-  }, [deskAll, bucket, filter, searchQuery, period, staffFilter]);
+  }, [deskAll, bucket, filter, searchQuery, period, staffFilter, docFilter]);
 
   const rowIds = useMemo(() => rows.map((r) => r.id), [rows]);
 
@@ -336,6 +345,15 @@ export function ClientsDoorQuotesWorkspace({
             options={staffFilterOptions}
             onChange={(value) => {
               setStaffFilter(value);
+              bulk.clearSelection();
+            }}
+          />
+        }
+        docFilter={
+          <DoorDeskDocFilterSelect
+            value={docFilter}
+            onChange={(value) => {
+              setDocFilter(value);
               bulk.clearSelection();
             }}
           />
