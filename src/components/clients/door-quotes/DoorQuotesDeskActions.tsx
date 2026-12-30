@@ -31,6 +31,26 @@ export function DoorQuotesNewOrderButton({ className, onClick }: NewCalcProps & 
   );
 }
 
+export function DoorPurchasesNewRequestButton({
+  className,
+  onClick,
+}: NewCalcProps & { onClick: () => void }) {
+  const classes = [styles.newCalc, styles.newBuy, className].filter(Boolean).join(" ");
+
+  return (
+    <Button
+      type="button"
+      variant="primary"
+      className={classes}
+      data-testid="cd-b-new"
+      onClick={onClick}
+    >
+      <IcPlus width={20} height={20} aria-hidden />
+      Новая заявка
+    </Button>
+  );
+}
+
 export function DoorQuotesNewCalcButton({ className }: NewCalcProps) {
   const router = useRouter();
   const classes = [styles.newCalc, className].filter(Boolean).join(" ");

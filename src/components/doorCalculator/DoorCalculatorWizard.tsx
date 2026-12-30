@@ -64,6 +64,7 @@ import {
   clearDoorPurchaseBuySeed,
   readDoorPurchaseBuySeed,
 } from '@/lib/organization-door-purchases/buy-seed';
+import { doorQuoteStatePurchaseLinesFromCalc } from '@/lib/organization-door-purchases/quote-purchase-lines';
 import { DoorPurchaseResultCard } from './DoorPurchaseResultCard';
 import { DoorPurchaseSellerDialog } from './DoorPurchaseSellerDialog';
 import {
@@ -180,13 +181,6 @@ export function DoorCalculatorWizard({
     doorRatesStatus: doorRatesLoad?.status,
     doorRatesErrorMessage: doorRatesLoad?.errorMessage,
   });
-  const doorQuotes = useDoorCalculatorQuotes(w, context, initialQuoteId, {
-    onDraftSaved: calcDesk?.onDraftSaved,
-    startNewFromUrl: context === 'lk' && startNewFromUrl,
-    attachOrder: attachOrder ?? undefined,
-    onAttachOrderSaved,
-  });
-
   useEffect(() => {
     if (!attachOrder) return;
     w.setObj((prev) => ({
@@ -230,6 +224,17 @@ export function DoorCalculatorWizard({
     ],
   );
   const purchaseTotals = useMemo(() => doorPurchaseTotals(purchaseLines), [purchaseLines]);
+  const getPurchaseLinesForSave = useCallback(
+    () => (canShowPurchaseView ? doorQuoteStatePurchaseLinesFromCalc(purchaseLines) : null),
+    [canShowPurchaseView, purchaseLines],
+  );
+  const doorQuotes = useDoorCalculatorQuotes(w, context, initialQuoteId, {
+    onDraftSaved: calcDesk?.onDraftSaved,
+    startNewFromUrl: context === 'lk' && startNewFromUrl,
+    attachOrder: attachOrder ?? undefined,
+    onAttachOrderSaved,
+    getPurchaseLinesForSave,
+  });
   const purchaseQuoteReady = Boolean(doorQuotes.quoteId) && doorQuotes.quoteStatus !== null;
 
   useEffect(() => {

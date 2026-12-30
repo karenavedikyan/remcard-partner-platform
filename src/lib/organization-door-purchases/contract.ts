@@ -1,6 +1,9 @@
 import type {
+  OrganizationDoorPurchaseFromQuotesPlanResponse,
+  OrganizationDoorPurchaseFromQuotesResponse,
   OrganizationDoorPurchaseListItem,
   OrganizationDoorPurchaseSaveResponse,
+  OrganizationDoorPurchaseSellerLineGroup,
   OrganizationDoorPurchaseStatus,
   OrganizationDoorPurchaseStatusResponse,
   OrganizationDoorPurchasesListResponse,
@@ -61,13 +64,34 @@ function assertLines(v: unknown): OrganizationDoorPurchaseListItem["lines"] {
     if (est !== null && (typeof est !== "number" || !Number.isFinite(est))) {
       throw new Error(`doorPurchases.lines[${i}].est`);
     }
+    const partsRaw = raw.parts;
+    let parts: OrganizationDoorPurchaseListItem["lines"][number]["parts"];
+    if (partsRaw !== undefined && partsRaw !== null) {
+      if (!Array.isArray(partsRaw)) throw new Error(`doorPurchases.lines[${i}].parts`);
+      parts = partsRaw.map((part, pi) => {
+        if (!isRecord(part)) throw new Error(`doorPurchases.lines[${i}].parts[${pi}]`);
+        assertString(part, "quoteId", `doorPurchases.lines[${i}].parts[${pi}]`);
+        assertNumber(part, "qty", `doorPurchases.lines[${i}].parts[${pi}]`);
+        return { quoteId: part.quoteId as string, qty: part.qty as number };
+      });
+    }
     return {
       k: raw.k as string,
       name: raw.name as string,
       unit: raw.unit as string,
       qty: raw.qty as number,
       est: est as number | null,
+      ...(parts?.length ? { parts } : {}),
     };
+  });
+}
+
+function assertSellerGroups(v: unknown): OrganizationDoorPurchaseSellerLineGroup[] {
+  if (!Array.isArray(v)) throw new Error("doorPurchases.groups");
+  return v.map((raw, i) => {
+    if (!isRecord(raw)) throw new Error(`doorPurchases.groups[${i}]`);
+    const seller = typeof raw.seller === "string" ? raw.seller : "";
+    return { seller, lines: assertLines(raw.lines) };
   });
 }
 
@@ -128,6 +152,23 @@ export function assertOrganizationDoorPurchaseSaveResponse(
 ): OrganizationDoorPurchaseSaveResponse {
   if (!isRecord(raw)) throw new Error("doorPurchases.save");
   return { item: assertItem(raw.item, "doorPurchases.save.item") };
+}
+
+export function assertOrganizationDoorPurchaseFromQuotesPlanResponse(
+  raw: unknown,
+): OrganizationDoorPurchaseFromQuotesPlanResponse {
+  if (!isRecord(raw)) throw new Error("doorPurchases.fromQuotesPlan");
+  return { groups: assertSellerGroups(raw.groups) };
+}
+
+export function assertOrganizationDoorPurchaseFromQuotesResponse(
+  raw: unknown,
+): OrganizationDoorPurchaseFromQuotesResponse {
+  if (!isRecord(raw)) throw new Error("doorPurchases.fromQuotes");
+  if (!Array.isArray(raw.items)) throw new Error("doorPurchases.fromQuotes.items");
+  return {
+    items: raw.items.map((it, i) => assertItem(it, `doorPurchases.fromQuotes.items[${i}]`)),
+  };
 }
 
 export function assertOrganizationDoorPurchaseStatusResponse(

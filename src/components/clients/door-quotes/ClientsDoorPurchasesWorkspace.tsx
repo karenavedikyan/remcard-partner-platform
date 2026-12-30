@@ -51,6 +51,8 @@ import { CopyButton } from "@/components/ui/CopyButton";
 import { useReportClientsSubview } from "@/components/clients/new-partner-empty/clientsPageChrome";
 import { DealActionButton } from "./DoorQuoteDealRow";
 import { DoorPurchaseDeskRow } from "./DoorPurchaseDeskRow";
+import { DoorPurchaseNewRequestDialog } from "./DoorPurchaseNewRequestDialog";
+import { DoorPurchasesNewRequestButton } from "./DoorQuotesDeskActions";
 import styles from "./door-quotes-desk.module.css";
 import detailStyles from "@/components/clients/material-requests/store-material-requests.module.css";
 import "@/components/repair-projects/repair-projects.global.css";
@@ -97,6 +99,7 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
   const [items, setItems] = useState<OrganizationDoorPurchaseListItem[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [newRequestOpen, setNewRequestOpen] = useState(false);
 
   useReportClientsSubview("incoming", Boolean(selectedId));
 
@@ -375,9 +378,24 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
     return <p className="muted">Загрузка…</p>;
   }
 
+  const newRequestUi = (
+    <>
+      <DoorPurchasesNewRequestButton onClick={() => setNewRequestOpen(true)} />
+      <DoorPurchaseNewRequestDialog
+        open={newRequestOpen}
+        onClose={() => setNewRequestOpen(false)}
+        onCreated={() => void load()}
+        onSay={onSay}
+      />
+    </>
+  );
+
   if (listState === "error") {
     return (
       <div className={styles.embed} data-testid="calc-buys-embed">
+        <div className={styles.bhead}>
+          {newRequestUi}
+        </div>
         <section className={styles.emptyPanel} data-testid="ch-b-load-error">
           <p>{DOOR_PURCHASES_LIST_LOAD_ERROR}</p>
           <Button type="button" variant="secondary" data-testid="ch-b-retry" onClick={() => void load()}>
@@ -393,6 +411,7 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
       <div className={styles.embed} data-testid="calc-buys-embed">
         <section className={styles.emptyPanel} data-testid="ch-b-empty">
           <p>{EMPTY_COPY}</p>
+          {newRequestUi}
         </section>
       </div>
     );
@@ -400,6 +419,9 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
 
   return (
     <div className={styles.embed} data-testid="calc-buys-embed">
+      <div className={styles.bhead}>
+        {newRequestUi}
+      </div>
       <div className={styles.filters} data-testid="ch-b-filters-seller">
         <button
           type="button"
