@@ -2,6 +2,7 @@
 
 import type { DoorAccessoryCatalogItem, DoorAccessoryPicks, DoorCatalogModel } from '@/lib/doorCalculator';
 import type { CalcRow } from '@/lib/doorCalculator/types';
+import { IcCopy } from '@/components/doorCalculator/DoorWizardIcons';
 import { buildDoorPurchaseLines, formatDoorPurchaseQty } from '@/lib/doorCalculator/door-purchase';
 import { useMemo } from 'react';
 
@@ -14,6 +15,7 @@ type Props = {
   draftByKey: Record<string, string>;
   onDraftChange: (draftKey: string, value: string) => void;
   formatRub: (n: number) => string;
+  onCopyList?: () => void;
 };
 
 function purchaseUnitFieldValue(
@@ -36,6 +38,7 @@ export function DoorPurchaseResultCard({
   draftByKey,
   onDraftChange,
   formatRub,
+  onCopyList,
 }: Props) {
   const lines = useMemo(
     () => buildDoorPurchaseLines(rows, model, accessories, picks, draftByKey, catalogModelId),
@@ -76,6 +79,18 @@ export function DoorPurchaseResultCard({
           </span>
         </div>
       ))}
+      {onCopyList ? (
+        <div className="ch-tools">
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            data-testid="door-purchase-copy"
+            onClick={onCopyList}
+          >
+            <IcCopy className="i" /> <span>Скопировать список закупки</span>
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

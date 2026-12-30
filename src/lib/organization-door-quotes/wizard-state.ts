@@ -10,6 +10,8 @@ import type {
   OrganizationDoorQuoteSaveBody,
   OrganizationDoorQuoteStatus,
 } from "@/lib/organization-door-quotes/types";
+import type { DoorQuoteStateCrewTaskRef } from "@/lib/organization-door-quotes/quote-crew-lines";
+import type { DoorQuoteStateCrewLine } from "@/lib/organization-door-quotes/quote-crew-lines";
 import type { DoorQuoteStatePurchaseLine } from "@/lib/organization-door-purchases/quote-purchase-lines";
 
 export function doorWizardSessionToSaveState(
@@ -51,15 +53,17 @@ export function buildDoorQuoteSaveBody(input: {
   draft?: boolean;
   clientOverride?: string;
   purchaseLines?: DoorQuoteStatePurchaseLine[] | null;
+  crewLines?: DoorQuoteStateCrewLine[] | null;
+  crewTask?: DoorQuoteStateCrewTaskRef | null;
 }): OrganizationDoorQuoteSaveBody {
   const client =
     (input.clientOverride ?? "").trim() ||
     resolveDoorQuoteClient(input.session.obj);
   const baseState = doorWizardSessionToSaveState(input.session);
-  const state =
-    input.purchaseLines != null
-      ? { ...baseState, purchaseLines: input.purchaseLines }
-      : baseState;
+  let state: Record<string, unknown> = { ...baseState };
+  if (input.purchaseLines != null) state = { ...state, purchaseLines: input.purchaseLines };
+  if (input.crewLines != null) state = { ...state, crewLines: input.crewLines };
+  if (input.crewTask != null) state = { ...state, crewTask: input.crewTask };
   return {
     ...(input.id ? { id: input.id } : {}),
     client,

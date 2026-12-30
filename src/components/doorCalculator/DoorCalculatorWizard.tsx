@@ -78,14 +78,34 @@ import { DoorServicesCard } from './DoorServicesCard';
 import {
   buildDoorPurchaseLines,
   doorPurchaseTotals,
+  formatDoorPurchaseCopyText,
 } from '@/lib/doorCalculator/door-purchase';
+import { buildDoorCrewLines, crewTaskCopyText, doorCrewTotals } from '@/lib/doorCalculator/door-crew';
+import { doorProfitReadiness } from '@/lib/doorCalculator/door-profit';
+import type { DoorResultView } from '@/lib/doorCalculator/door-result-view';
+import {
+  crewDraftFromQuoteState,
+  purchaseDraftFromQuoteState,
+} from '@/lib/doorCalculator/door-result-quote-hydrate';
+import {
+  doorQuoteStateCrewLinesFromCalc,
+  parseDoorQuoteStateCrewLines,
+  parseDoorQuoteStateCrewTask,
+} from '@/lib/organization-door-quotes/quote-crew-lines';
+import type { DoorQuoteStateCrewTaskRef } from '@/lib/organization-door-quotes/quote-crew-lines';
 import {
   clearDoorPurchaseBuySeed,
   readDoorPurchaseBuySeed,
 } from '@/lib/organization-door-purchases/buy-seed';
 import { doorQuoteStatePurchaseLinesFromCalc } from '@/lib/organization-door-purchases/quote-purchase-lines';
+import { parseDoorQuoteStatePurchaseLines } from '@/lib/organization-door-purchases/quote-purchase-lines';
 import { DoorPurchaseResultCard } from './DoorPurchaseResultCard';
 import { DoorPurchaseSellerDialog } from './DoorPurchaseSellerDialog';
+import { DoorResultViewToggle } from './DoorResultViewToggle';
+import { DoorCrewResultCard } from './DoorCrewResultCard';
+import { DoorProfitResultCard } from './DoorProfitResultCard';
+import { DoorCrewTaskDialog } from './DoorCrewTaskDialog';
+import { IcHardHat } from '@/components/doorCalculator/DoorWizardIcons';
 import {
   DOOR_PURCHASE_COPY_TOAST_MS,
   DOOR_PURCHASE_COPY_TOAST_TEXT,
@@ -166,7 +186,7 @@ export function DoorCalculatorWizard({
   context?: 'lk' | 'site';
   initialQuoteId?: string | null;
   startNewFromUrl?: boolean;
-  initialResultView?: 'client' | 'buy' | null;
+  initialResultView?: DoorResultView | null;
   /** Wizard body only: parent renders cabinet chrome and hub tabs. */
   lkContentOnly?: boolean;
   /** Вкладка «Расчёт» в кабинете видима (не hidden). */
@@ -213,15 +233,24 @@ export function DoorCalculatorWizard({
   }, [attachOrder?.id]);
   const canShowPurchaseView =
     context === 'lk' && !w.installOnly && Boolean(doorRatesLoad?.canEdit);
-  const [resultView, setResultView] = useState<'client' | 'buy'>(() =>
-    initialResultView === 'buy' && context === 'lk' ? 'buy' : 'client',
+  const [resultView, setResultView] = useState<DoorResultView>(() =>
+    initialResultView && initialResultView !== 'client' && context === 'lk'
+      ? initialResultView
+      : 'client',
   );
   const [purchaseDraft, setPurchaseDraft] = useState<Record<string, string>>({});
+  const [crewDraft, setCrewDraft] = useState<Record<string, string>>({});
+  const [crewTaskRefState, setCrewTaskRefState] = useState<DoorQuoteStateCrewTaskRef | null>(null);
+  const [crewTaskOpen, setCrewTaskOpen] = useState(false);
+  const quoteHydratedRef = useRef<string | null>(null);
   const [purchaseSellerOpen, setPurchaseSellerOpen] = useState(false);
   const [purchaseCopySay, setPurchaseCopySay] = useState<string | null>(null);
   const purchaseCopyToastBottom = useDoorPurchaseCopyToastBottom(Boolean(purchaseCopySay));
   const buySeedAppliedRef = useRef(false);
   const buyViewActive = canShowPurchaseView && resultView === 'buy';
+  const crewViewActive = canShowPurchaseView && resultView === 'crew';
+  const profitViewActive = canShowPurchaseView && resultView === 'profit';
+  const masterViewActive = canShowPurchaseView && resultView !== 'client';
   const purchaseCatalogModelId = !w.manual.on ? w.modelId : null;
   const purchaseLines = useMemo(
     () =>
@@ -243,24 +272,118 @@ export function DoorCalculatorWizard({
     ],
   );
   const purchaseTotals = useMemo(() => doorPurchaseTotals(purchaseLines), [purchaseLines]);
+  const crewLines = useMemo(
+    () => (w.installIncluded && w.doorRatesReady ? buildDoorCrewLines(w.serviceRows, crewDraft) : []),
+    [w.installIncluded, w.doorRatesReady, w.serviceRows, crewDraft],
+  );
+  const crewTotals = useMemo(() => doorCrewTotals(crewLines), [crewLines]);
+  const crewRooms = useMemo(
+    () => w.openings.map((o) => o.room?.trim()).filter((r): r is string => Boolean(r)),
+    [w.openings],
+  );
+  const profitReadiness = useMemo(
+    () =>
+      doorProfitReadiness(
+        w.grandTotal,
+        purchaseLines,
+        crewLines,
+        crewLines.length > 0,
+      ),
+    [w.grandTotal, purchaseLines, crewLines],
+  );
   const getPurchaseLinesForSave = useCallback(
     () => (canShowPurchaseView ? doorQuoteStatePurchaseLinesFromCalc(purchaseLines) : null),
     [canShowPurchaseView, purchaseLines],
   );
+  const getCrewLinesForSave = useCallback(
+    () => (canShowPurchaseView ? doorQuoteStateCrewLinesFromCalc(crewLines) : null),
+    [canShowPurchaseView, crewLines],
+  );
+  const getCrewTaskForSave = useCallback(
+    () => (canShowPurchaseView ? crewTaskRefState : null),
+    [canShowPurchaseView, crewTaskRefState],
+  );
+  const draftExtrasSig = useMemo(() => {
+    if (!canShowPurchaseView) return null;
+    return JSON.stringify({
+      purchase: doorQuoteStatePurchaseLinesFromCalc(purchaseLines),
+      crew: doorQuoteStateCrewLinesFromCalc(crewLines),
+      crewTask: crewTaskRefState,
+    });
+  }, [canShowPurchaseView, purchaseLines, crewLines, crewTaskRefState]);
+  const hydrateQuoteExtraState = useCallback(
+    (quoteId: string, state: Record<string, unknown>) => {
+      if (quoteHydratedRef.current === quoteId) return;
+      quoteHydratedRef.current = quoteId;
+      const savedPurchase = parseDoorQuoteStatePurchaseLines(state);
+      if (savedPurchase.length) {
+        setPurchaseDraft(
+          purchaseDraftFromQuoteState(
+            savedPurchase,
+            w.displayRows,
+            w.curModel,
+            w.accessories,
+            w.accessoryPicks,
+            purchaseCatalogModelId,
+          ),
+        );
+      }
+      const savedCrew = parseDoorQuoteStateCrewLines(state);
+      if (savedCrew.length) setCrewDraft(crewDraftFromQuoteState(savedCrew));
+      const task = parseDoorQuoteStateCrewTask(state);
+      if (task) setCrewTaskRefState(task);
+    },
+    [
+      w.displayRows,
+      w.curModel,
+      w.accessories,
+      w.accessoryPicks,
+      purchaseCatalogModelId,
+    ],
+  );
+  const copyPurchaseList = useCallback(async () => {
+    const text = formatDoorPurchaseCopyText(purchaseLines, w.formatRub);
+    try {
+      await navigator.clipboard.writeText(text);
+      setPurchaseCopySay(DOOR_PURCHASE_COPY_TOAST_TEXT);
+    } catch {
+      setPurchaseCopySay('Не удалось скопировать');
+    }
+  }, [purchaseLines, w.formatRub]);
+  const copyCrewTask = useCallback(async () => {
+    const text = crewTaskCopyText(crewLines);
+    try {
+      await navigator.clipboard.writeText(text);
+      setPurchaseCopySay('Задание скопировано');
+    } catch {
+      setPurchaseCopySay('Не удалось скопировать');
+    }
+  }, [crewLines]);
   const doorQuotes = useDoorCalculatorQuotes(w, context, initialQuoteId, {
     onDraftSaved: calcDesk?.onDraftSaved,
     startNewFromUrl: context === 'lk' && startNewFromUrl,
     attachOrder: attachOrder ?? undefined,
     onAttachOrderSaved,
     getPurchaseLinesForSave,
+    getCrewLinesForSave,
+    getCrewTaskForSave,
+    onQuoteStateHydrated: hydrateQuoteExtraState,
+    draftExtrasSig,
   });
   const purchaseQuoteReady = Boolean(doorQuotes.quoteId) && doorQuotes.quoteStatus !== null;
 
   useEffect(() => {
-    if (initialResultView === 'buy' && canShowPurchaseView) {
-      setResultView('buy');
+    if (initialResultView && initialResultView !== 'client' && canShowPurchaseView) {
+      setResultView(initialResultView);
     }
   }, [initialResultView, canShowPurchaseView]);
+
+  useEffect(() => {
+    if (w.step !== 4 || !masterViewActive) return;
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    const host = rootRef.current?.querySelector('.res__main');
+    if (host instanceof HTMLElement) host.scrollTop = 0;
+  }, [resultView, w.step, masterViewActive]);
 
   useEffect(() => {
     if (!purchaseCopySay) return;
@@ -470,7 +593,7 @@ export function DoorCalculatorWizard({
     w.openings.length,
     w.calcMode,
     w.installOnly,
-    buyViewActive,
+    masterViewActive,
     calcPanelVisible,
     calcDeskFlash,
   ]);
@@ -753,7 +876,7 @@ export function DoorCalculatorWizard({
     go(w.step - 1);
   };
 
-  const resAsideVisible = !buyViewActive && (showInstallUi || !w.installOnly);
+  const resAsideVisible = !masterViewActive && (showInstallUi || !w.installOnly);
 
   const wizardBarNext = (() => {
     if (w.accessoryPicker || w.doorPicker || w.step >= 4) return null;
@@ -821,24 +944,7 @@ export function DoorCalculatorWizard({
         <small>{step4LkMeta}</small>
       </div>
       {canShowPurchaseView ? (
-        <div className="ch-seg" role="group" aria-label="Вид результата" data-testid="door-result-view-toggle">
-          <button
-            type="button"
-            className={resultView === 'client' ? 'is-on' : ''}
-            data-testid="door-result-view-client"
-            onClick={() => setResultView('client')}
-          >
-            Клиенту
-          </button>
-          <button
-            type="button"
-            className={resultView === 'buy' ? 'is-on' : ''}
-            data-testid="door-result-view-buy"
-            onClick={() => setResultView('buy')}
-          >
-            Закупка
-          </button>
-        </div>
+        <DoorResultViewToggle view={resultView} onChange={setResultView} />
       ) : null}
       {context === 'lk' && doorQuotes.quoteId && !resAsideVisible && !step4OneWindow ? (
         <button
@@ -1446,6 +1552,9 @@ export function DoorCalculatorWizard({
       oneWindow={step4OneWindow}
       showInstallUi={showInstallUi}
       buyViewActive={buyViewActive}
+      crewViewActive={crewViewActive}
+      profitViewActive={profitViewActive}
+      masterViewActive={masterViewActive}
       resAsideVisible={resAsideVisible}
       canShowPurchaseView={canShowPurchaseView}
       resultView={resultView}
@@ -1454,6 +1563,13 @@ export function DoorCalculatorWizard({
       purchaseCatalogModelId={purchaseCatalogModelId}
       purchaseDraft={purchaseDraft}
       setPurchaseDraft={setPurchaseDraft}
+      crewDraft={crewDraft}
+      setCrewDraft={setCrewDraft}
+      crewLines={crewLines}
+      crewRooms={crewRooms}
+      profitReadiness={profitReadiness}
+      onCopyPurchaseList={() => void copyPurchaseList()}
+      onCopyCrewTask={() => void copyCrewTask()}
       doorRatesLoad={doorRatesLoad}
       quoteId={doorQuotes.quoteId}
       onStartNewQuote={doorQuotes.startNewQuote}
@@ -1629,6 +1745,40 @@ export function DoorCalculatorWizard({
           </button>
         ) : null}
       </WizardBar>
+    ) : crewViewActive ? (
+      <WizardBar layout="buy">
+        <button type="button" className="btn btn--ghost btn--lg bar__back" onClick={handleWizardBack}>
+          <IcChevronLeft className="i" /> <span>Назад</span>
+        </button>
+        <div className="bar__buy-sum" data-testid="door-crew-bar-summary">
+          <strong data-testid="ch-total-crew">
+            Монтажникам итого: {w.formatRub(crewTotals.total)}
+          </strong>
+          <span data-testid="ch-task-state">
+            работ: {crewLines.length}
+            {crewTaskRefState?.executor ? ` · задание: ${crewTaskRefState.executor}` : ''}
+          </span>
+        </div>
+        <button
+          type="button"
+          className="btn btn--primary btn--lg bar__next bar__buy"
+          data-testid="door-crew-task-open-bar"
+          disabled={crewLines.length === 0}
+          onClick={() => setCrewTaskOpen(true)}
+        >
+          <IcHardHat className="i" /> <span>Задание монтажникам</span>
+        </button>
+        {step4OneWindow && doorQuotes.quoteId ? (
+          <button
+            type="button"
+            className="btn btn--ghost btn--lg bar__next bar__new"
+            data-testid="door-new-quote"
+            onClick={doorQuotes.startNewQuote}
+          >
+            <span>Новый расчёт</span>
+          </button>
+        ) : null}
+      </WizardBar>
     ) : (
       <DoorCalculatorStep4QuoteBar
         installOnly={w.installOnly}
@@ -1765,6 +1915,25 @@ export function DoorCalculatorWizard({
           onCopyLinkSuccess={() => {
             setPurchaseSellerOpen(false);
             setPurchaseCopySay(DOOR_PURCHASE_COPY_TOAST_TEXT);
+          }}
+        />
+      ) : null}
+      {crewViewActive ? (
+        <DoorCrewTaskDialog
+          open={crewTaskOpen}
+          quoteId={doorQuotes.quoteId}
+          quoteReady={purchaseQuoteReady}
+          quoteTitle={DOOR_QUOTE_TITLE}
+          workCount={crewLines.length}
+          crewLines={crewLines}
+          offerInput={{
+            obj: w.obj,
+            rooms: crewRooms,
+          }}
+          onClose={() => setCrewTaskOpen(false)}
+          onTaskCreated={(ref) => {
+            setCrewTaskRefState(ref);
+            setCrewTaskOpen(false);
           }}
         />
       ) : null}
