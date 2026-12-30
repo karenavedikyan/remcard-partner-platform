@@ -10,6 +10,7 @@ import type {
   OrganizationDoorQuoteSaveBody,
   OrganizationDoorQuoteStatus,
 } from "@/lib/organization-door-quotes/types";
+import type { DoorQuoteStatePurchaseLine } from "@/lib/organization-door-purchases/quote-purchase-lines";
 
 export function doorWizardSessionToSaveState(
   payload: DoorWizardSessionPayload,
@@ -49,10 +50,16 @@ export function buildDoorQuoteSaveBody(input: {
   sent: boolean;
   draft?: boolean;
   clientOverride?: string;
+  purchaseLines?: DoorQuoteStatePurchaseLine[] | null;
 }): OrganizationDoorQuoteSaveBody {
   const client =
     (input.clientOverride ?? "").trim() ||
     resolveDoorQuoteClient(input.session.obj);
+  const baseState = doorWizardSessionToSaveState(input.session);
+  const state =
+    input.purchaseLines != null
+      ? { ...baseState, purchaseLines: input.purchaseLines }
+      : baseState;
   return {
     ...(input.id ? { id: input.id } : {}),
     client,
@@ -61,6 +68,6 @@ export function buildDoorQuoteSaveBody(input: {
     total: Math.round(input.grandTotal),
     sent: input.sent,
     ...(input.draft ? { draft: true } : {}),
-    state: doorWizardSessionToSaveState(input.session),
+    state,
   };
 }

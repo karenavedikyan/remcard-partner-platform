@@ -40,6 +40,7 @@ import {
   draftQuoteStateSignature,
   parseDoorWizardSessionState,
 } from "@/lib/organization-door-quotes/wizard-state";
+import type { DoorQuoteStatePurchaseLine } from "@/lib/organization-door-purchases/quote-purchase-lines";
 
 type Context = "lk" | "site";
 
@@ -62,6 +63,7 @@ type SaveJob = SaveJobInput & {
   quoteIdAtSend: string | null;
   boundClientAtSend: string | null;
   quoteStatusAtSend: OrganizationDoorQuoteStatus | null;
+  purchaseLinesAtSend: DoorQuoteStatePurchaseLine[] | null;
 };
 
 function isReloadNavigation(): boolean {
@@ -90,6 +92,7 @@ export function useDoorCalculatorQuotes(
     startNewFromUrl?: boolean;
     attachOrder?: DoorCalcAttachOrder | null;
     onAttachOrderSaved?: (orderNo: number) => void;
+    getPurchaseLinesForSave?: () => DoorQuoteStatePurchaseLine[] | null;
   },
 ) {
   const router = useRouter();
@@ -153,6 +156,8 @@ export function useDoorCalculatorQuotes(
   applySessionSnapshotRef.current = applySessionSnapshot;
   const buildSessionSnapshotRef = useRef(buildSessionSnapshot);
   buildSessionSnapshotRef.current = buildSessionSnapshot;
+  const getPurchaseLinesForSaveRef = useRef(opts?.getPurchaseLinesForSave);
+  getPurchaseLinesForSaveRef.current = opts?.getPurchaseLinesForSave;
 
   const invalidateSaveQueue = useCallback(() => {
     saveEpochRef.current += 1;
@@ -168,6 +173,7 @@ export function useDoorCalculatorQuotes(
       quoteIdAtSend: quoteIdRef.current,
       boundClientAtSend: boundClientRef.current,
       quoteStatusAtSend: quoteStatusRef.current,
+      purchaseLinesAtSend: getPurchaseLinesForSaveRef.current?.() ?? null,
     };
   }, []);
 
@@ -447,6 +453,9 @@ export function useDoorCalculatorQuotes(
       sent: job.sent,
       draft: job.draft,
       clientOverride: job.clientOverride,
+      purchaseLines: liveSession
+        ? getPurchaseLinesForSaveRef.current?.() ?? job.purchaseLinesAtSend
+        : job.purchaseLinesAtSend,
     });
     return postOrganizationDoorQuote(body);
   }, []);

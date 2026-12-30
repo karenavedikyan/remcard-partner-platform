@@ -182,8 +182,12 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
                   <b data-testid="door-seller-request-to">Не указан</b>
                 </div>
               )}
-              <h3>Проёмы</h3>
-              <DoorOfferOpenings openings={data.per} />
+              {data.per.length > 0 ? (
+                <>
+                  <h3>Проёмы</h3>
+                  <DoorOfferOpenings openings={data.per} />
+                </>
+              ) : null}
               <h3>Позиции</h3>
               <table className="spec-table spec-table--full" data-testid="door-seller-request-lines">
                   <thead>
@@ -203,24 +207,25 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
                     ))}
                   </tbody>
                 </table>
-              <section className="offer-privacy">
-                <div className="offer-privacy__head">
-                  <h3>Заказчик</h3>
-                  <DoorOfferPrivacyToggle
-                    visible={showCustomer}
-                    testId="door-seller-request-toggle-customer"
-                    onToggle={() => {
-                      setShowCustomer((v) => {
-                        const next = !v;
-                        persistSellerPrivacy({
-                          showCustomer: next,
-                          showPartner,
+              {sellerQuoteId ? (
+                <section className="offer-privacy">
+                  <div className="offer-privacy__head">
+                    <h3>Заказчик</h3>
+                    <DoorOfferPrivacyToggle
+                      visible={showCustomer}
+                      testId="door-seller-request-toggle-customer"
+                      onToggle={() => {
+                        setShowCustomer((v) => {
+                          const next = !v;
+                          persistSellerPrivacy({
+                            showCustomer: next,
+                            showPartner,
+                          });
+                          return next;
                         });
-                        return next;
-                      });
-                    }}
-                  />
-                </div>
+                      }}
+                    />
+                  </div>
                   {showCustomer ? (
                     <div className="box" data-testid="door-seller-request-customer">
                       <b>{o.client || 'Не указан'}</b>
@@ -234,6 +239,7 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
                     </div>
                   ) : null}
                 </section>
+              ) : null}
               <section className="offer-privacy">
                 <div className="offer-privacy__head">
                   <h3>Ваши данные</h3>

@@ -4,19 +4,26 @@ import {
   doorDeskListHaystackIncludes,
   type DoorDeskListPeriod,
 } from "@/lib/organization-door-quotes/desk-list-filters";
-import { doorPurchasesDeskSellerDisplayName } from "@/lib/organization-door-purchases/desk-logic";
+import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
+import {
+  doorPurchaseDeskBuyWhoLabel,
+  doorPurchasesDeskSellerDisplayName,
+} from "@/lib/organization-door-purchases/desk-logic";
 import type { OrganizationDoorPurchaseListItem } from "@/lib/organization-door-purchases/types";
 
 export type { DoorDeskListPeriod } from "@/lib/organization-door-quotes/desk-list-filters";
 export { DOOR_DESK_LIST_PERIODS } from "@/lib/organization-door-quotes/desk-list-filters";
 
-export function doorPurchaseDeskListSearchHaystack(item: OrganizationDoorPurchaseListItem): string {
-  const client = item.client.trim();
-  const orderPart =
-    item.orderNo != null
-      ? `заказ № ${item.orderNo}${client ? ` · ${client}` : ""}`
-      : client;
-  return [doorPurchasesDeskSellerDisplayName(item.seller), item.title, orderPart, client]
+/** Как в прототипе: продавец, название и подпись «для какого заказа». */
+export function doorPurchaseDeskListSearchHaystack(
+  item: OrganizationDoorPurchaseListItem,
+  quotesById: ReadonlyMap<string, OrganizationDoorQuoteListItem> = new Map(),
+): string {
+  return [
+    doorPurchasesDeskSellerDisplayName(item.seller),
+    item.title,
+    doorPurchaseDeskBuyWhoLabel(item, quotesById),
+  ]
     .filter(Boolean)
     .join(" ");
 }
@@ -27,11 +34,12 @@ export function doorPurchaseDeskListApplyToolsFilters(
     query: string;
     period: DoorDeskListPeriod;
     now?: Date;
+    quotesById?: ReadonlyMap<string, OrganizationDoorQuoteListItem>;
   },
 ): OrganizationDoorPurchaseListItem[] {
   let list = doorDeskListFilterByPeriod(items, opts.period, (j) => j.date, opts.now);
   list = doorDeskListFilterBySearch(list, opts.query, (j, q) =>
-    doorDeskListHaystackIncludes(doorPurchaseDeskListSearchHaystack(j), q),
+    doorDeskListHaystackIncludes(doorPurchaseDeskListSearchHaystack(j, opts.quotesById), q),
   );
   return list;
 }

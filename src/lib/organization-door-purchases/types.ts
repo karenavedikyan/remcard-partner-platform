@@ -7,12 +7,23 @@ export type OrganizationDoorPurchaseStatus =
   | "received"
   | "off";
 
+export type OrganizationDoorPurchaseLinePart = {
+  quoteId: string;
+  qty: number;
+};
+
 export type OrganizationDoorPurchaseLine = {
   k: string;
   name: string;
   unit: string;
   qty: number;
   est: number | null;
+  parts?: OrganizationDoorPurchaseLinePart[];
+};
+
+export type OrganizationDoorPurchaseSellerLineGroup = {
+  seller: string;
+  lines: OrganizationDoorPurchaseLine[];
 };
 
 export type OrganizationDoorPurchaseAnswerAvailability = "yes" | "order" | "no";
@@ -31,7 +42,8 @@ export type OrganizationDoorPurchaseInvoice = {
 
 export type OrganizationDoorPurchaseListItem = {
   id: string;
-  quoteId: string;
+  quoteId: string | null;
+  quoteIds: string[];
   orderNo: number | null;
   client: string;
   seller: string;
@@ -50,11 +62,31 @@ export type OrganizationDoorPurchasesListResponse = {
 };
 
 export type OrganizationDoorPurchaseSaveBody = {
-  quoteId: string;
+  quoteId?: string;
   seller: string;
   lines: OrganizationDoorPurchaseLine[];
   hideMe: boolean;
   send: boolean;
+  title?: string;
+};
+
+export type OrganizationDoorPurchaseFromQuotesPlanBody = {
+  quoteIds: string[];
+};
+
+export type OrganizationDoorPurchaseFromQuotesPlanResponse = {
+  groups: OrganizationDoorPurchaseSellerLineGroup[];
+};
+
+export type OrganizationDoorPurchaseFromQuotesBody = {
+  quoteIds: string[];
+  groups?: OrganizationDoorPurchaseSellerLineGroup[];
+  hideMe: boolean;
+  send: boolean;
+};
+
+export type OrganizationDoorPurchaseFromQuotesResponse = {
+  items: OrganizationDoorPurchaseListItem[];
 };
 
 export type OrganizationDoorPurchaseSaveResponse = {

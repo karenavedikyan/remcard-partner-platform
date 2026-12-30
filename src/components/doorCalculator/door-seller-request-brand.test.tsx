@@ -89,6 +89,30 @@ describe('DoorOfferPage — фирменная заявка продавцу', (
     expect(page.textContent).not.toMatch(/Цена за шт|₽/);
   });
 
+  it('заявка из закупок без расчёта: без проёмов и без блока заказчика', () => {
+    const payload: OfferPayload = {
+      obj: { client: '', phone: '', address: '' },
+      model: { name: 'Сборная заявка', maker: '' },
+      disc: 0,
+      per: [],
+      rows: [],
+      doc: 'seller_request',
+      seller: 'Поставщик',
+      quoteId: '',
+      showCustomerInDoc: false,
+      purchaseLines: [{ k: 'm1', name: 'Короб', qty: 7, unit: 'шт' }],
+    };
+    window.location.hash = encodeOfferPayload(payload);
+    render(<DoorOfferPage context="lk" initialPartner={partner} />);
+    const page = screen.getByTestId('door-offer-page');
+    expect(within(page).queryByText('Проёмы')).toBeNull();
+    expect(within(page).queryByRole('table', { name: /проём/i })).toBeNull();
+    expect(within(page).queryByTestId('door-seller-request-customer')).toBeNull();
+    expect(within(page).queryByTestId('door-seller-request-toggle-customer')).toBeNull();
+    expect(within(page).getByTestId('door-seller-request-lines').textContent).toMatch(/Короб/);
+    expect(within(page).getByTestId('door-seller-request-lines').textContent).toMatch(/7 шт/);
+  });
+
   it('нижний блок заявки прижат одним margin-top:auto', () => {
     mountSellerRequest();
     const page = screen.getByTestId('door-offer-page');
