@@ -161,20 +161,21 @@ export function DoorPurchaseNewRequestDialog({
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (open) {
-      resetState();
-      if (entry?.kind === "fromQuotes") {
-        pendingQuotePreselect.current = [...entry.quoteIds];
-        setStep("from");
-      }
-      if (!dialog.open) {
-        if (typeof dialog.showModal === "function") dialog.showModal();
-        else dialog.setAttribute("open", "");
-      }
-    } else if (dialog.open) {
-      if (typeof dialog.close === "function") dialog.close();
-      else dialog.removeAttribute("open");
+    resetState();
+    if (entry?.kind === "fromQuotes") {
+      pendingQuotePreselect.current = [...entry.quoteIds];
+      setStep("from");
     }
+    if (!dialog.open) {
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open", "");
+    }
+    return () => {
+      if (dialog.open) {
+        if (typeof dialog.close === "function") dialog.close();
+        else dialog.removeAttribute("open");
+      }
+    };
   }, [open, resetState, entry]);
 
   const loadPickSources = useCallback(async () => {
@@ -430,6 +431,8 @@ export function DoorPurchaseNewRequestDialog({
   const quoteOnlyRows = pickRows.filter((r) =>
     doorPurchasePickQuotes([r.item]).some((q) => q.id === r.item.id),
   );
+
+  if (!open) return null;
 
   return (
     <dialog
