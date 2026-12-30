@@ -12,6 +12,7 @@ import {
   doorOrderRowTotalLabel,
   doorOrderRowWho,
 } from "@/lib/organization-door-quotes/order-logic";
+import { doorDeskRowResponsibleSubtitle } from "@/lib/organization-door-quotes/desk-responsible";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 import styles from "./door-quotes-desk.module.css";
 
@@ -42,7 +43,10 @@ export function DoorQuoteDealRow({
         : styles.statusPill;
   const who = doorOrderRowWho(item);
   const noCalcTotal = doorOrderRowTotalLabel(item);
-  const subtitle = [doorOrderRowSubtitle(item, dateLabel), subtitleExtra].filter(Boolean).join(" · ");
+  const responsibleLabel = doorDeskRowResponsibleSubtitle(item);
+  const subtitle = [doorOrderRowSubtitle(item, dateLabel), responsibleLabel, subtitleExtra]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div

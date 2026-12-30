@@ -7,6 +7,9 @@ import type {
   OrganizationDoorQuoteStatus,
   OrganizationDoorQuotesListResponse,
   OrganizationDoorQuoteOrderResponse,
+  OrganizationDoorQuotePerson,
+  OrganizationDoorQuotesResponsibleOptionsResponse,
+  OrganizationDoorQuotesResponsibleResponse,
 } from "@/lib/organization-door-quotes/types";
 
 const STATUSES = new Set<OrganizationDoorQuoteStatus>([
@@ -50,6 +53,18 @@ function assertOrderNo(v: unknown): number | null {
   return v;
 }
 
+function assertDoorQuotePerson(raw: unknown, label: string): OrganizationDoorQuotePerson {
+  if (!isRecord(raw)) throw new Error(label);
+  assertString(raw, "userId", label);
+  assertString(raw, "name", label);
+  return { userId: raw.userId as string, name: raw.name as string };
+}
+
+function assertResponsible(raw: unknown): OrganizationDoorQuotePerson | null {
+  if (raw === null) return null;
+  return assertDoorQuotePerson(raw, "doorQuotes.item.responsible");
+}
+
 export function assertOrganizationDoorQuoteListItem(raw: unknown): OrganizationDoorQuoteListItem {
   if (!isRecord(raw)) throw new Error("doorQuotes.item");
   assertString(raw, "id", "doorQuotes.item");
@@ -65,6 +80,8 @@ export function assertOrganizationDoorQuoteListItem(raw: unknown): OrganizationD
   }
   assertString(raw, "createdAt", "doorQuotes.item");
   assertString(raw, "updatedAt", "doorQuotes.item");
+  const author = assertResponsible(raw.author);
+  const responsible = assertResponsible(raw.responsible);
   const lifecycle = readDoorDeskLifecycleFields(raw);
   return {
     id: raw.id as string,
@@ -78,8 +95,38 @@ export function assertOrganizationDoorQuoteListItem(raw: unknown): OrganizationD
     orderNo,
     createdAt: raw.createdAt as string,
     updatedAt: raw.updatedAt as string,
+    author,
+    responsible,
     ...lifecycle,
   };
+}
+
+export function assertOrganizationDoorQuotesResponsibleOptionsResponse(
+  raw: unknown,
+): OrganizationDoorQuotesResponsibleOptionsResponse {
+  if (!isRecord(raw)) throw new Error("doorQuotes.responsibleOptions");
+  if (!Array.isArray(raw.users)) throw new Error("doorQuotes.responsibleOptions.users");
+  const users = raw.users.map((u, i) => assertDoorQuotePerson(u, `doorQuotes.responsibleOptions.users.${i}`));
+  return { users };
+}
+
+export function assertOrganizationDoorQuotesResponsibleResponse(
+  raw: unknown,
+): OrganizationDoorQuotesResponsibleResponse {
+  if (!isRecord(raw)) throw new Error("doorQuotes.responsible");
+  if (!Array.isArray(raw.done)) throw new Error("doorQuotes.responsible.done");
+  const done = raw.done.map((id, i) => {
+    if (typeof id !== "string") throw new Error(`doorQuotes.responsible.done.${i}`);
+    return id;
+  });
+  if (!Array.isArray(raw.skipped)) throw new Error("doorQuotes.responsible.skipped");
+  const skipped = raw.skipped.map((row, i) => {
+    if (!isRecord(row)) throw new Error(`doorQuotes.responsible.skipped.${i}`);
+    assertString(row, "id", `doorQuotes.responsible.skipped.${i}`);
+    assertString(row, "reason", `doorQuotes.responsible.skipped.${i}`);
+    return { id: row.id as string, reason: row.reason as string };
+  });
+  return { done, skipped };
 }
 
 export function assertOrganizationDoorQuoteOrderResponse(

@@ -29,6 +29,12 @@ import {
   doorQuoteDeskListApplyToolsFilters,
   type DoorDeskListPeriod,
 } from "@/lib/organization-door-quotes/desk-list-filters";
+import {
+  doorDeskListMatchesStaffFilter,
+  doorDeskResponsibleOwnerFilterLabel,
+  doorDeskStaffFilterOptionsFromItems,
+  type DoorDeskStaffFilterValue,
+} from "@/lib/organization-door-quotes/desk-responsible";
 import { doorQuoteDeskOrderItems } from "@/lib/organization-door-quotes/desk-logic";
 import {
   DOOR_ORDERS_EMPTY_COPY,
@@ -41,6 +47,7 @@ import {
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
 import { downloadDoorDeskDealListExcel } from "@/lib/organization-door-desk-lifecycle/list-excel";
 import { formatIsoDateRu } from "@/lib/repair-projects/format";
+import { useCabinetPresentation } from "@/components/layout/CabinetPresentationContext";
 import { Button } from "@/components/ui/Button";
 import { DoorNoCalcOrderCardDialog } from "./DoorNoCalcOrderCardDialog";
 import { DoorOrderFormDialog } from "./DoorOrderFormDialog";
@@ -52,6 +59,8 @@ import { DoorDeskBulkDownloadSelect } from "./DoorDeskBulkDownloadSelect";
 import { DoorDeskBulkStateSelect } from "./DoorDeskBulkStateSelect";
 import { useDoorDeskBulkQuoteStatusApply } from "./useDoorDeskBulkStatusApply";
 import { DoorDeskListTools } from "./DoorDeskListTools";
+import { DoorDeskResponsibleBulkSelect } from "./DoorDeskResponsibleBulkSelect";
+import { DoorDeskStaffFilterSelect } from "./DoorDeskStaffFilterSelect";
 import { DoorDeskSelectableRow } from "./DoorDeskSelectableRow";
 import { DoorDeskTrashHint } from "./DoorDeskTrashHint";
 import { DealActionButton, DoorQuoteDealRow } from "./DoorQuoteDealRow";
@@ -74,6 +83,8 @@ type Props = {
 export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
   const router = useRouter();
   const pathname = usePathname();
+  const presentation = useCabinetPresentation();
+  const ownerFilterLabel = doorDeskResponsibleOwnerFilterLabel(presentation?.proContext);
   const [bucket, setBucket] = useState<DoorDeskBucket>("active");
   const [listState, setListState] = useState<"loading" | "ready" | "error">("loading");
   const [items, setItems] = useState<OrganizationDoorQuoteListItem[]>([]);
@@ -90,6 +101,8 @@ export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
   const [cardItem, setCardItem] = useState<OrganizationDoorQuoteListItem | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [period, setPeriod] = useState<DoorDeskListPeriod>("all");
+  const [staffFilter, setStaffFilter] = useState<DoorDeskStaffFilterValue>("*");
+  const [responsibleBusy, setResponsibleBusy] = useState(false);
 
   const load = useCallback(async () => {
     setListState("loading");
@@ -109,10 +122,18 @@ export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
   }, [load, reloadToken]);
 
   const deskAll = useMemo(() => doorQuoteDeskOrderItems(items), [items]);
+  const staffFilterOptions = useMemo(
+    () => doorDeskStaffFilterOptionsFromItems(deskAll, ownerFilterLabel),
+    [deskAll, ownerFilterLabel],
+  );
   const rows = useMemo(() => {
     const inBucket = doorDeskFilterByBucket(deskAll, bucket);
-    return doorQuoteDeskListApplyToolsFilters(inBucket, { query: searchQuery, period });
-  }, [deskAll, bucket, searchQuery, period]);
+    let list = doorQuoteDeskListApplyToolsFilters(inBucket, { query: searchQuery, period });
+    if (staffFilter !== "*") {
+      list = list.filter((j) => doorDeskListMatchesStaffFilter(j, staffFilter));
+    }
+    return list;
+  }, [deskAll, bucket, searchQuery, period, staffFilter]);
   const rowIds = useMemo(() => rows.map((r) => r.id), [rows]);
   const bulk = useDoorDeskBulkSelection({
     tab: "orders",
@@ -362,6 +383,16 @@ export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
           variant="orders"
           query={searchQuery}
           period={period}
+          staffFilter={
+            <DoorDeskStaffFilterSelect
+              value={staffFilter}
+              options={staffFilterOptions}
+              onChange={(value) => {
+                setStaffFilter(value);
+                bulk.clearSelection();
+              }}
+            />
+          }
           onQueryChange={(value) => {
             setSearchQuery(value);
             bulk.clearSelection();
@@ -379,7 +410,7 @@ export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
           allSelected={bulk.allSelected}
           canManageArchive={bulk.canManageArchive}
           canDelete={bulk.canDelete}
-          busy={bulk.busy || bulkStatus.busy}
+          busy={bulk.busy || bulkStatus.busy || responsibleBusy}
           onToggleAll={bulk.toggleAll}
           onClear={bulk.clearSelection}
           onArchive={() => void bulk.run("archive")}
@@ -393,13 +424,23 @@ export function ClientsDoorOrdersWorkspace({ reloadToken, onSay }: Props) {
                 {bucket === "active" && canManageOrders ? (
                   <DoorDeskBulkStateSelect
                     tab="orders"
-                    disabled={bulk.busy || bulkStatus.busy}
+                    disabled={bulk.busy || bulkStatus.busy || responsibleBusy}
                     onPick={(action) => void bulkStatus.apply(action)}
+                  />
+                ) : null}
+                {canManageOrders && bucket === "active" ? (
+                  <DoorDeskResponsibleBulkSelect
+                    selectedIds={bulk.selectedInView}
+                    ownerLabel={ownerFilterLabel}
+                    busy={bulk.busy || bulkStatus.busy || responsibleBusy}
+                    onBusyChange={setResponsibleBusy}
+                    onDone={(message) => onSay?.(message)}
+                    onReload={load}
                   />
                 ) : null}
                 {bucket !== "trash" ? (
                   <DoorDeskBulkDownloadSelect
-                    disabled={bulk.busy || bulkStatus.busy}
+                    disabled={bulk.busy || bulkStatus.busy || responsibleBusy}
                     onExcel={() =>
                       downloadDoorDeskDealListExcel("orders", selectedOrderRows, orderDateLabel)
                     }

@@ -1,5 +1,10 @@
 export type DoorQuotesProbe = "allowed" | "forbidden" | "missing" | "error";
 
+export type OrganizationDoorQuotePerson = {
+  userId: string;
+  name: string;
+};
+
 export type OrganizationDoorQuoteStatus =
   | "draft"
   | "quote"
@@ -24,6 +29,27 @@ export type OrganizationDoorQuoteListItem = {
   deletedAt: string | null;
   purgeAt: string | null;
   daysLeft: number | null;
+  author: OrganizationDoorQuotePerson | null;
+  responsible: OrganizationDoorQuotePerson | null;
+};
+
+export type OrganizationDoorQuotesResponsibleOptionsResponse = {
+  users: OrganizationDoorQuotePerson[];
+};
+
+export type OrganizationDoorQuotesResponsibleBody = {
+  ids: string[];
+  responsibleUserId: string | null;
+};
+
+export type OrganizationDoorQuotesResponsibleSkipped = {
+  id: string;
+  reason: string;
+};
+
+export type OrganizationDoorQuotesResponsibleResponse = {
+  done: string[];
+  skipped: OrganizationDoorQuotesResponsibleSkipped[];
 };
 
 export type OrganizationDoorQuotesListResponse = {
