@@ -2,9 +2,9 @@
 
 import { useEffect, useRef } from "react";
 
-export type DoorCalculatorHubTab = "calc" | "quotes" | "orders" | "buys";
+export type DoorCalculatorHubTab = "calc" | "quotes" | "orders" | "buys" | "tasks";
 
-type TabDef = { id: DoorCalculatorHubTab; label: string };
+type TabDef = { id: DoorCalculatorHubTab; label: string; count?: number };
 
 type Props = {
   tabs: TabDef[];
@@ -37,6 +37,7 @@ export function DoorCalculatorHubTabs({ tabs, active, onChange }: Props) {
           onClick={() => onChange(tab.id)}
         >
           {tab.label}
+          {tab.count ? <em className="cd-n">{tab.count}</em> : null}
         </button>
       ))}
     </div>

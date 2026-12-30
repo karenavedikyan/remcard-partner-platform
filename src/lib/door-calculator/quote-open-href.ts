@@ -1,11 +1,12 @@
-export type DoorCalcQuoteFromList = "orders" | "quotes" | "buys";
+export type DoorCalcQuoteFromList = "orders" | "quotes" | "buys" | "tasks";
 
-const FROM_LIST = new Set<string>(["orders", "quotes", "buys"]);
+const FROM_LIST = new Set<string>(["orders", "quotes", "buys", "tasks"]);
 
 export const DOOR_CALC_QUOTE_FROM_LABEL: Record<DoorCalcQuoteFromList, string> = {
   orders: "Все заказы",
   quotes: "Все просчёты",
   buys: "Все закупки",
+  tasks: "Все задания",
 };
 
 export function parseDoorCalcQuoteFromList(raw: string | null | undefined): DoorCalcQuoteFromList | null {

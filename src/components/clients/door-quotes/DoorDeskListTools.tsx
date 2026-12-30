@@ -12,6 +12,7 @@ const SEARCH_PLACEHOLDER: Record<DoorDeskListToolsVariant, string> = {
   quotes: "Клиент или номер",
   orders: "Клиент или номер",
   buys: "Продавец или заказ",
+  tasks: "Исполнитель или заказ",
 };
 
 type Props = {

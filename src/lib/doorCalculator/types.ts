@@ -198,9 +198,12 @@ export type OfferPayload = {
   grandTotal?: number;
   grandNone?: number;
   executor?: { company: string; phone: string };
-  /** Документ «Заявка продавцу» в том же листе предложения. */
-  doc?: "seller_request";
+  /** Документ «Заявка продавцу» или «Задание монтажникам» в том же листе предложения. */
+  doc?: "seller_request" | "crew_task";
   seller?: string;
+  crewTaskExecutor?: string;
+  crewTaskMeta?: string;
+  crewTaskTitle?: string;
   hideMe?: boolean;
   quoteId?: string;
   showCustomerInDoc?: boolean;

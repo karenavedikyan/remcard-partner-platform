@@ -918,6 +918,22 @@ const ALLOWED_ROUTES: ReadonlyArray<{ methods: ReadonlySet<string>; pattern: Reg
       pattern: /^\/api\/pro\/organization\/door-purchases\/from-quotes\/plan$/,
     },
     {
+      methods: new Set(["GET", "POST"]),
+      pattern: /^\/api\/pro\/organization\/calc-crew-tasks$/,
+    },
+    {
+      methods: new Set(["GET", "PATCH"]),
+      pattern: /^\/api\/pro\/organization\/calc-crew-tasks\/[\w-]+$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/organization\/calc-crew-tasks\/[\w-]+\/status$/,
+    },
+    {
+      methods: new Set(["POST"]),
+      pattern: /^\/api\/pro\/organization\/calc-crew-tasks\/bulk$/,
+    },
+    {
       methods: new Set(["GET", "PATCH"]),
       pattern: /^\/api\/pro\/organization\/partner-products$/,
     },

@@ -1049,6 +1049,15 @@
   align-items: center;
 }
 
+.cdLineTask {
+  grid-template-columns: minmax(0, 1fr) 72px 64px 88px 40px;
+}
+
+.cdLineTaskHead {
+  grid-template-columns: minmax(0, 1fr) 72px 64px 88px 40px;
+}
+
+
 .cdLineHead {
   color: var(--muted);
   font-size: var(--text-xs, 0.75rem);
