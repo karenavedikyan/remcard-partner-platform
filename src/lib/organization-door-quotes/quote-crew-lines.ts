@@ -58,7 +58,7 @@ export function parseDoorQuoteStateCrewLines(state: Record<string, unknown>): Do
 
 export type DoorQuoteStateCrewTaskRef = {
   id: string;
-  crew: string;
+  executor: string;
 };
 
 export function parseDoorQuoteStateCrewTask(
@@ -68,7 +68,7 @@ export function parseDoorQuoteStateCrewTask(
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
   const id = lineString(o, 'id');
-  const crew = lineString(o, 'crew');
+  const executor = lineString(o, 'executor') || lineString(o, 'crew');
   if (!id) return null;
-  return { id, crew };
+  return { id, executor };
 }

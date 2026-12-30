@@ -203,10 +203,10 @@ export type OfferPayload = {
   executor?: { company: string; phone: string };
   /** Документ «Заявка продавцу» или «Задание монтажникам» в том же листе предложения. */
   doc?: "seller_request" | "crew_task";
-  crew?: string;
-  crewWorks?: Array<{ name: string; qty: number; unit: string; price: number }>;
-  crewRooms?: string[];
   seller?: string;
+  crewTaskExecutor?: string;
+  crewTaskMeta?: string;
+  crewTaskTitle?: string;
   hideMe?: boolean;
   quoteId?: string;
   showCustomerInDoc?: boolean;

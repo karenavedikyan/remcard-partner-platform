@@ -1756,7 +1756,7 @@ export function DoorCalculatorWizard({
           </strong>
           <span data-testid="ch-task-state">
             работ: {crewLines.length}
-            {crewTaskRefState?.crew ? ` · задание: ${crewTaskRefState.crew}` : ''}
+            {crewTaskRefState?.executor ? ` · задание: ${crewTaskRefState.executor}` : ''}
           </span>
         </div>
         <button
@@ -1928,10 +1928,6 @@ export function DoorCalculatorWizard({
           crewLines={crewLines}
           offerInput={{
             obj: w.obj,
-            model: {
-              name: w.curModel?.name ?? '',
-              maker: w.curModel?.maker ?? '',
-            },
             rooms: crewRooms,
           }}
           onClose={() => setCrewTaskOpen(false)}

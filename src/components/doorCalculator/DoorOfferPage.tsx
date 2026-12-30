@@ -17,6 +17,7 @@ import { DoorOfferDocumentHeader } from './DoorOfferDocumentHeader';
 import { DoorOfferOpenings } from './DoorOfferOpenings';
 import { DoorOfferPrivacyToggle } from './DoorOfferPrivacyToggle';
 import { DoorOfferSellerRemcardBar } from './DoorOfferSellerRemcardBar';
+import { DoorOfferCrewTaskRemcardBar } from './DoorOfferCrewTaskRemcardBar';
 import { sellerInitials } from './sellerInitials';
 import './door-offer.css';
 
@@ -140,68 +141,95 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
   const offerTotals = totals;
 
   if (isCrewTask) {
-    const works = data.crewWorks ?? [];
-    const crewTotal = works.reduce((s, w) => s + w.qty * w.price, 0);
+    const services = data.services;
+    const executor = data.crewTaskExecutor?.trim() ?? '';
+    const taskTitle = data.crewTaskTitle?.trim() || data.model?.name || 'Задание';
+    const meta = data.crewTaskMeta?.trim() ?? '';
+    const objectLine = [o.address, o.client, o.phone].filter(Boolean).join(' · ');
     return (
       <OfferShell context={context}>
-        <div className="screen" data-testid="door-crew-task-doc">
+        <div className="screen screen--seller" data-testid="door-crew-task-doc">
           <div className="screen__bar">
             <Link href={calculatorHref} className="back">
               ← К калькулятору
             </Link>
-            <button type="button" className="btn" onClick={() => window.print()}>
+            <button type="button" className="btn" id="print" onClick={() => window.print()}>
               Сохранить как PDF
             </button>
           </div>
         </div>
         <main>
-          <article className="offer">
-            <DoorOfferDocumentHeader
-              partner={partner}
-              showSender={showPartner}
-              remcardSubtitle="задание для монтажников"
-            />
-            <h1>Задание монтажникам</h1>
-            <div className="meta">от {ds}</div>
-            <p>
-              <strong>Исполнитель:</strong> {data.crew?.trim() || '—'}
-            </p>
-            {data.crewRooms?.length ? (
-              <section>
-                <h2>Помещения</h2>
-                <ul>
-                  {data.crewRooms.map((r) => (
-                    <li key={r}>{r}</li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-            <table className="offer-table">
-              <thead>
-                <tr>
-                  <th>Работа</th>
-                  <th>Объём</th>
-                  <th>Оплата за ед.</th>
-                  <th>Сумма</th>
-                </tr>
-              </thead>
-              <tbody>
-                {works.map((w) => (
-                  <tr key={`${w.name}-${w.qty}`}>
-                    <td>{w.name}</td>
-                    <td>
-                      {w.qty} {w.unit}
-                    </td>
-                    <td>{rub(w.price)}</td>
-                    <td>{rub(w.qty * w.price)}</td>
+          <div className="page-scale">
+            <article className="page page--seller-request">
+              <DoorOfferDocumentHeader
+                partner={partner}
+                showSender
+                remcardSubtitle="расчёт и монтаж для ремонта"
+              />
+              <h1>Задание монтажникам</h1>
+              <div className="meta">от {ds}</div>
+              {executor ? (
+                <div className="box box--to">
+                  <div className="tologo" aria-hidden>
+                    {sellerInitials(executor)}
+                  </div>
+                  <div className="box--to__body">
+                    <small>Кому</small>
+                    <b data-testid="door-crew-task-to">{executor}</b>
+                    {meta ? <span>{meta}</span> : null}
+                  </div>
+                </div>
+              ) : (
+                <div className="box">
+                  <small>Исполнитель</small>
+                  <b>Не указан</b>
+                </div>
+              )}
+              {objectLine ? (
+                <div className="box" data-testid="door-crew-task-object">
+                  <small>{o.address ? 'Объект' : 'Заказчик'}</small>
+                  <b>{o.address || o.client || o.phone}</b>
+                </div>
+              ) : null}
+              <p className="note">
+                Задание составлено по расчёту. Вопросы задавайте автору расчёта.
+              </p>
+              <h3>Работы</h3>
+              <table className="spec-table spec-table--full" data-testid="door-crew-task-lines">
+                <thead>
+                  <tr>
+                    <th>Работа</th>
+                    <th className="r">Объём</th>
+                    <th className="r">Оплата за ед.</th>
+                    <th className="r">Сумма</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-            <p>
-              <strong>Монтажникам итого:</strong> {rub(crewTotal)}
-            </p>
-          </article>
+                </thead>
+                <tbody>
+                  {(services?.rows ?? []).map((row) => (
+                    <tr key={row.name}>
+                      <td>{row.name}</td>
+                      <td className="r">{row.qtyLabel || `${row.qty} ${row.unit}`}</td>
+                      <td className="r">{row.price == null ? '—' : rub(row.price)}</td>
+                      <td className="r">{row.sum == null ? '—' : rub(row.sum)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div className="tot">
+                <div className="big">
+                  <span>К оплате за работу</span>
+                  <span>{rub(services?.total ?? data.grandTotal ?? 0)}</span>
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--muted)' }}>
+                  Цены для клиента и сумма заказа в задании не показываются.
+                </div>
+              </div>
+              <DoorOfferContactBlock partner={partner} />
+              <div className="ct ct--seller-request">
+                <DoorOfferCrewTaskRemcardBar />
+              </div>
+            </article>
+          </div>
         </main>
       </OfferShell>
     );

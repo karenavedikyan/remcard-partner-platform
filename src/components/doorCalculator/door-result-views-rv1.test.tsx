@@ -21,14 +21,57 @@ import {
 import { doorWizardSessionToSaveState } from '@/lib/organization-door-quotes/wizard-state';
 import { waitForDoorCalcStep4 } from './door-calculator-test-helpers';
 import { DoorCalculatorWizard } from './DoorCalculatorWizard';
+import { ClientsDoorCrewTasksWorkspace } from '@/components/clients/door-quotes/ClientsDoorCrewTasksWorkspace';
+import type {
+  OrganizationCalcCrewTaskListItem,
+  OrganizationCalcCrewTaskSaveBody,
+} from '@/lib/organization-calc-crew-tasks/types';
 
 const QUOTE_ID = 'dq-rv1';
+const TASK_ID = 't-rv1';
 
 const postCrewTaskMock = vi.fn();
+let deskTasks: OrganizationCalcCrewTaskListItem[] = [];
 
-vi.mock('@/lib/organization-calc-crew-tasks/api', () => ({
-  postOrganizationCalcCrewTask: (body: unknown) => postCrewTaskMock(body),
-}));
+function taskFromBody(body: OrganizationCalcCrewTaskSaveBody): OrganizationCalcCrewTaskListItem {
+  const executor = body.executor?.trim() ?? '';
+  const place = body.place?.trim() ?? '';
+  const total = body.works.reduce((s, w) => s + w.qty * w.price, 0);
+  return {
+    id: TASK_ID,
+    quoteId: body.quoteId ?? null,
+    orderNo: null,
+    executor,
+    title: body.title?.trim() || 'Двери и проёмы',
+    client: body.client?.trim() ?? '',
+    place,
+    context: place,
+    works: body.works,
+    total,
+    status: executor ? 'work' : 'new',
+    archivedAt: null,
+    deletedAt: null,
+    purgeAt: null,
+    daysLeft: null,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  };
+}
+
+vi.mock('@/lib/organization-calc-crew-tasks/api', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@/lib/organization-calc-crew-tasks/api')>();
+  return {
+    ...actual,
+    postOrganizationCalcCrewTask: async (body: OrganizationCalcCrewTaskSaveBody) => {
+      postCrewTaskMock(body);
+      const item = taskFromBody(body);
+      deskTasks = [item];
+      return { item };
+    },
+    fetchOrganizationCalcCrewTasks: vi.fn(async () => ({ items: deskTasks })),
+  };
+});
 
 vi.mock('@/lib/open-deferred-document-tab', () => ({
   openBlankDocumentTab: () => ({ closed: false, close: () => {} }),
@@ -96,6 +139,7 @@ function session(): DoorWizardSessionPayload {
 
 describe('door result views RV-1', () => {
   beforeEach(() => {
+    deskTasks = [];
     probeDoorQuotesMock.mockResolvedValue('allowed');
     fetchDoorQuoteMock.mockImplementation(async (id: string) => ({
       item: {
@@ -126,9 +170,6 @@ describe('door result views RV-1', () => {
         state: body.state,
       },
     }));
-    postCrewTaskMock.mockResolvedValue({
-      item: { id: 't-rv1', token: 'tok', crew: 'Бригада' },
-    });
     Object.assign(navigator, {
       clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
     });
@@ -141,7 +182,7 @@ describe('door result views RV-1', () => {
     postDoorQuoteMock.mockClear();
   });
 
-  it('purchase and crew pays yield profit and crew task works', async () => {
+  it('purchase and crew pays yield profit; task posts executor and works and lists on Задания', async () => {
     clearDoorWizardSession();
     writeDoorWizardSession(session());
     render(
@@ -196,9 +237,14 @@ describe('door result views RV-1', () => {
     await user.click(within(dialog).getByTestId('door-crew-task-open'));
 
     await waitFor(() => expect(postCrewTaskMock).toHaveBeenCalled());
-    const body = postCrewTaskMock.mock.calls[0]?.[0] as {
-      works: Array<{ k: string; price: number }>;
-    };
-    expect(body.works.some((w) => w.k === 'inst_swing' && w.price === 2500)).toBe(true);
+    const body = postCrewTaskMock.mock.calls[0]?.[0] as OrganizationCalcCrewTaskSaveBody;
+    expect(body.executor).toBe('Бригада');
+    expect(body.quoteId).toBe(QUOTE_ID);
+    expect(body.works.some((w) => w.name.includes('Установка') && w.price === 2500)).toBe(true);
+    expect(body.works.every((w) => !('k' in w))).toBe(true);
+
+    render(<ClientsDoorCrewTasksWorkspace />);
+    await waitFor(() => expect(screen.getByTestId(`ch-task-${TASK_ID}`)).toBeTruthy());
+    expect(screen.getByTestId('calc-tasks-embed')).toBeTruthy();
   });
 });

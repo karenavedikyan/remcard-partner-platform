@@ -3,8 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { IcFileText, IcLock } from "@/components/doorCalculator/DoorWizardIcons";
 import type { DoorCrewLine } from "@/lib/doorCalculator/door-crew";
-import { doorCrewTaskOfferHref } from "@/lib/doorCalculator/door-crew-task-offer";
-import type { DoorCrewTaskOfferInput } from "@/lib/doorCalculator/door-crew-task-offer";
 import {
   assignDocumentTabUrl,
   closeDocumentTab,
@@ -12,7 +10,8 @@ import {
   openBlankDocumentTab,
 } from "@/lib/open-deferred-document-tab";
 import { postOrganizationCalcCrewTask } from "@/lib/organization-calc-crew-tasks/api";
-import { calcCrewTaskPublicUrl } from "@/lib/organization-calc-crew-tasks/public-url";
+import { calcCrewTaskDeskOfferHref } from "@/lib/organization-calc-crew-tasks/desk-offer";
+import { resolveDoorQuoteClient } from "@/lib/organization-door-quotes/copy";
 import { RemcardApiError } from "@/lib/api-client";
 
 type Props = {
@@ -22,10 +21,19 @@ type Props = {
   quoteTitle: string;
   workCount: number;
   crewLines: DoorCrewLine[];
-  offerInput: Omit<DoorCrewTaskOfferInput, "crew" | "quoteId" | "works" | "link">;
+  offerInput: {
+    obj: { client: string; phone: string; address: string };
+    rooms: string[];
+  };
   onClose: () => void;
-  onTaskCreated?: (ref: { id: string; crew: string }) => void;
+  onTaskCreated?: (ref: { id: string; executor: string }) => void;
 };
+
+function crewTaskRoomsMeta(rooms: string[]): string {
+  const list = rooms.map((r) => r.trim()).filter(Boolean);
+  if (!list.length) return "";
+  return list.length === 1 ? list[0]! : list.join(", ");
+}
 
 export function DoorCrewTaskDialog({
   open,
@@ -39,7 +47,7 @@ export function DoorCrewTaskDialog({
   onTaskCreated,
 }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [crew, setCrew] = useState("");
+  const [executor, setExecutor] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -61,7 +69,6 @@ export function DoorCrewTaskDialog({
     crewLines
       .filter((l) => l.effectivePay != null)
       .map((l) => ({
-        k: l.k,
         name: l.name,
         qty: l.qty,
         unit: l.unit,
@@ -85,24 +92,21 @@ export function DoorCrewTaskDialog({
     }
     setBusy(true);
     setError(null);
+    const exec = executor.trim();
+    const client = resolveDoorQuoteClient(offerInput.obj);
+    const place = offerInput.obj.address.trim();
     try {
       const res = await postOrganizationCalcCrewTask({
         quoteId,
-        crew: crew.trim(),
+        title: quoteTitle,
+        client: client || undefined,
+        place: place || undefined,
+        executor: exec || undefined,
         works,
-        send: false,
       });
-      const token = res.item.token;
-      const link = token ? calcCrewTaskPublicUrl(token) : undefined;
-      const href = doorCrewTaskOfferHref({
-        ...offerInput,
-        crew,
-        quoteId,
-        works: crewLines,
-        link,
-      });
-      assignDocumentTabUrl(draftTab, href);
-      onTaskCreated?.({ id: res.item.id, crew: res.item.crew || crew.trim() });
+      const meta = crewTaskRoomsMeta(offerInput.rooms);
+      assignDocumentTabUrl(draftTab, calcCrewTaskDeskOfferHref(res.item, meta));
+      onTaskCreated?.({ id: res.item.id, executor: res.item.executor || exec });
       onClose();
     } catch (caught) {
       closeDocumentTab(draftTab);
@@ -132,9 +136,9 @@ export function DoorCrewTaskDialog({
           <span>Исполнитель</span>
           <input
             data-testid="door-crew-task-who"
-            value={crew}
+            value={executor}
             placeholder="Мастер или бригада"
-            onChange={(e) => setCrew(e.target.value)}
+            onChange={(e) => setExecutor(e.target.value)}
           />
         </label>
         <p className="ch-hint">
