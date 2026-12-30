@@ -189,6 +189,7 @@ vi.mock("@/lib/organization-door-quotes/api", () => ({
   fetchOrganizationDoorQuote: vi.fn(async () => {
     throw new Error("not mocked");
   }),
+  postOrganizationDoorQuoteStatus: vi.fn(),
 }));
 
 vi.mock("@/lib/organization-door-purchases/api", () => ({

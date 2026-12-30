@@ -49,6 +49,7 @@ vi.mock("@/lib/organization-door-quotes/api", () => ({
     items: [],
     canManageOrders: true,
   })),
+  postOrganizationDoorQuoteStatus: vi.fn(),
 }));
 
 const GLOBALS_CSS = readFileSync(path.join(process.cwd(), "src/app/globals.css"), "utf8");

@@ -1215,6 +1215,30 @@
   white-space: nowrap;
 }
 
+.bulkSelect {
+  min-height: 40px;
+  min-width: 0;
+  width: auto;
+  max-width: 190px;
+  padding: 0 var(--s3, 12px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: inherit;
+  outline: none;
+  box-shadow: none;
+}
+
+.bulkSelect:focus,
+.bulkSelect:focus-visible {
+  border-color: var(--line);
+  outline: none;
+  box-shadow: none;
+}
+
 .bulkAll input,
 .dealCheck input {
   width: 20px;
@@ -1311,5 +1335,10 @@
   .bulkActs :global(.button) {
     justify-content: center;
     min-width: 0;
+  }
+
+  .bulkSelect {
+    width: 100%;
+    max-width: none;
   }
 }

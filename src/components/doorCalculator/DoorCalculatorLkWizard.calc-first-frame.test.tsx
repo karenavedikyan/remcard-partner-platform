@@ -32,6 +32,7 @@ vi.mock("@/lib/organization-door-quotes/api", () => ({
   probeOrganizationDoorQuotes: () => probeMock(),
   fetchOrganizationDoorQuotesMine: () => mineMock(),
   fetchOrganizationDoorQuote: (id: string) => quoteDetailMock(id),
+  postOrganizationDoorQuoteStatus: vi.fn(),
 }));
 
 vi.mock("@/components/doorCalculator/usePartnerDoorCatalogModels", () => ({

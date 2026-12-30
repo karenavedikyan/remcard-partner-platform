@@ -32,7 +32,8 @@ vi.mock("@/lib/organization-door-quotes/api", () => ({
   postOrganizationDoorQuoteStatus: vi.fn(),
 }));
 
-vi.mock("@/lib/organization-door-purchases/api", () => ({
+vi.mock("@/lib/organization-door-purchases/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/organization-door-purchases/api")>()),
   fetchOrganizationDoorPurchases: vi.fn().mockResolvedValue({ items: [] }),
 }));
 

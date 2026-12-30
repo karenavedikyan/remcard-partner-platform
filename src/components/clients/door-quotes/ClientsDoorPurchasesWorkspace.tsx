@@ -68,6 +68,7 @@ import {
   DEFERRED_DOCUMENT_TAB_BLOCKED_MESSAGE,
   openBlankDocumentTab,
 } from "@/lib/open-deferred-document-tab";
+import { downloadDoorDeskPurchaseListExcel } from "@/lib/organization-door-desk-lifecycle/list-excel";
 import { formatIsoDateRu, formatRub } from "@/lib/repair-projects/format";
 import { Button } from "@/components/ui/Button";
 import { CopyButton } from "@/components/ui/CopyButton";
@@ -75,6 +76,9 @@ import { useReportClientsSubview } from "@/components/clients/new-partner-empty/
 import { DoorDeskBucketChips } from "./DoorDeskBucketChips";
 import { DoorDeskBulkBar } from "./DoorDeskBulkBar";
 import { DoorDeskBulkConfirmDialog } from "./DoorDeskBulkConfirmDialog";
+import { DoorDeskBulkDownloadSelect } from "./DoorDeskBulkDownloadSelect";
+import { DoorDeskBulkStateSelect } from "./DoorDeskBulkStateSelect";
+import { useDoorDeskBulkPurchaseStatusApply } from "./useDoorDeskBulkStatusApply";
 import { DoorDeskListTools } from "./DoorDeskListTools";
 import { DoorDeskSelectableRow } from "./DoorDeskSelectableRow";
 import { DoorDeskTrashHint } from "./DoorDeskTrashHint";
@@ -198,6 +202,11 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
   );
 
   const rowIds = useMemo(() => rows.map((r) => r.id), [rows]);
+
+  const patchItem = useCallback((next: OrganizationDoorPurchaseListItem) => {
+    setItems((prev) => prev.map((x) => (x.id === next.id ? next : x)));
+  }, []);
+
   const bulk = useDoorDeskBulkSelection({
     tab: "buys",
     bucket,
@@ -209,14 +218,31 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
     runBulk: (action, ids) => postOrganizationDoorPurchasesBulk({ action, ids }),
   });
 
+  const bulkStatus = useDoorDeskBulkPurchaseStatusApply({
+    selectedIds: bulk.selectedInView,
+    items,
+    postStatus: postOrganizationDoorPurchaseStatus,
+    onPatch: patchItem,
+    onSay,
+    onClearSelection: bulk.clearSelection,
+    externalBusy: bulk.busy,
+  });
+
+  const selectedPurchaseRows = useMemo(
+    () => rows.filter((r) => bulk.selectedInView.includes(r.id)),
+    [rows, bulk.selectedInView],
+  );
+
+  const purchaseDateLabel = useCallback(
+    (item: OrganizationDoorPurchaseListItem) =>
+      formatIsoDateRu(item.date.slice(0, 10)) ?? item.date.slice(0, 10),
+    [],
+  );
+
   const selected = useMemo(
     () => (selectedId ? items.find((x) => x.id === selectedId) ?? null : null),
     [items, selectedId],
   );
-
-  const patchItem = useCallback((next: OrganizationDoorPurchaseListItem) => {
-    setItems((prev) => prev.map((x) => (x.id === next.id ? next : x)));
-  }, []);
 
   const runAction = useCallback(
     async (id: string, action: OrganizationDoorPurchaseStatusAction) => {
@@ -602,7 +628,7 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
         allSelected={bulk.allSelected}
         canManageArchive={bulk.canManageArchive}
         canDelete={bulk.canDelete}
-        busy={bulk.busy}
+        busy={bulk.busy || bulkStatus.busy}
         onToggleAll={bulk.toggleAll}
         onClear={bulk.clearSelection}
         onArchive={() => void bulk.run("archive")}
@@ -610,6 +636,31 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
         onTrash={() => bulk.setConfirm("trash")}
         onRestore={() => void bulk.run("restore")}
         onPurge={() => bulk.setConfirm("purge")}
+        leadingActs={
+          bulk.selectedCount ? (
+            <>
+              {bucket === "active" ? (
+                <DoorDeskBulkStateSelect
+                  tab="buys"
+                  disabled={bulk.busy || bulkStatus.busy}
+                  onPick={(action) => void bulkStatus.apply(action)}
+                />
+              ) : null}
+              {bucket !== "trash" ? (
+                <DoorDeskBulkDownloadSelect
+                  disabled={bulk.busy || bulkStatus.busy}
+                  onExcel={() =>
+                    downloadDoorDeskPurchaseListExcel(
+                      selectedPurchaseRows,
+                      quotesById,
+                      purchaseDateLabel,
+                    )
+                  }
+                />
+              ) : null}
+            </>
+          ) : null
+        }
       />
       <section className={styles.listPanel} data-testid="ch-b-list">
         {rows.length === 0 ? (

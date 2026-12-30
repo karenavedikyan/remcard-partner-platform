@@ -32,11 +32,15 @@ import {
 } from "@/lib/organization-door-quotes/desk-logic";
 import { doorMineJournalDraftCount } from "@/lib/organization-door-quotes/mine-journal-logic";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
+import { downloadDoorDeskDealListExcel } from "@/lib/organization-door-desk-lifecycle/list-excel";
 import { formatIsoDateRu } from "@/lib/repair-projects/format";
 import { Button } from "@/components/ui/Button";
 import { DoorDeskBucketChips } from "./DoorDeskBucketChips";
 import { DoorDeskBulkBar } from "./DoorDeskBulkBar";
 import { DoorDeskBulkConfirmDialog } from "./DoorDeskBulkConfirmDialog";
+import { DoorDeskBulkDownloadSelect } from "./DoorDeskBulkDownloadSelect";
+import { DoorDeskBulkStateSelect } from "./DoorDeskBulkStateSelect";
+import { useDoorDeskBulkQuoteStatusApply } from "./useDoorDeskBulkStatusApply";
 import { DoorDeskListTools } from "./DoorDeskListTools";
 import { DoorDeskSelectableRow } from "./DoorDeskSelectableRow";
 import { DoorDeskTrashHint } from "./DoorDeskTrashHint";
@@ -134,6 +138,32 @@ export function ClientsDoorQuotesWorkspace({
     onSay,
     runBulk: (action, ids) => postOrganizationDoorQuotesBulk({ action, ids }),
   });
+
+  const patchQuote = useCallback((next: OrganizationDoorQuoteListItem) => {
+    setItems((prev) => prev.map((x) => (x.id === next.id ? next : x)));
+  }, []);
+
+  const bulkStatus = useDoorDeskBulkQuoteStatusApply({
+    selectedIds: bulk.selectedInView,
+    items,
+    canManageOrders,
+    postStatus: postOrganizationDoorQuoteStatus,
+    onPatch: patchQuote,
+    onSay,
+    onClearSelection: bulk.clearSelection,
+    externalBusy: bulk.busy,
+  });
+
+  const selectedQuoteRows = useMemo(
+    () => rows.filter((r) => bulk.selectedInView.includes(r.id)),
+    [rows, bulk.selectedInView],
+  );
+
+  const quoteDateLabel = useCallback(
+    (item: OrganizationDoorQuoteListItem) =>
+      formatIsoDateRu(item.createdAt.slice(0, 10)) ?? item.createdAt.slice(0, 10),
+    [],
+  );
 
   const openCalc = useCallback(
     (id: string) => {
@@ -277,7 +307,7 @@ export function ClientsDoorQuotesWorkspace({
         allSelected={bulk.allSelected}
         canManageArchive={bulk.canManageArchive}
         canDelete={bulk.canDelete}
-        busy={bulk.busy}
+        busy={bulk.busy || bulkStatus.busy}
         onToggleAll={bulk.toggleAll}
         onClear={bulk.clearSelection}
         onArchive={() => void bulk.run("archive")}
@@ -285,6 +315,27 @@ export function ClientsDoorQuotesWorkspace({
         onTrash={() => bulk.setConfirm("trash")}
         onRestore={() => void bulk.run("restore")}
         onPurge={() => bulk.setConfirm("purge")}
+        leadingActs={
+          bulk.selectedCount ? (
+            <>
+              {bucket === "active" && canManageOrders ? (
+                <DoorDeskBulkStateSelect
+                  tab="quotes"
+                  disabled={bulk.busy || bulkStatus.busy}
+                  onPick={(action) => void bulkStatus.apply(action)}
+                />
+              ) : null}
+              {bucket !== "trash" ? (
+                <DoorDeskBulkDownloadSelect
+                  disabled={bulk.busy || bulkStatus.busy}
+                  onExcel={() =>
+                    downloadDoorDeskDealListExcel("quotes", selectedQuoteRows, quoteDateLabel)
+                  }
+                />
+              ) : null}
+            </>
+          ) : null
+        }
       />
       {rows.length ? (
         <section className={styles.listPanel} data-testid="ch-quotes">

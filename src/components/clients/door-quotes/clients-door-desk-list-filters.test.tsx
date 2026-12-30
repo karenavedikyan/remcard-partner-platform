@@ -76,6 +76,7 @@ vi.mock("@/lib/organization-door-quotes/api", () => ({
     canManageOrders: true,
   })),
   fetchOrganizationDoorQuotesMine: vi.fn(async () => ({ items: [], canManageOrders: true })),
+  postOrganizationDoorQuoteStatus: vi.fn(),
 }));
 
 describe("door desk list search and period", () => {
