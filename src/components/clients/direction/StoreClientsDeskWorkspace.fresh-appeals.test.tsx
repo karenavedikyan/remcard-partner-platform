@@ -31,7 +31,8 @@ vi.mock("@/lib/site-client-leads/api", () => ({
   fetchSiteClientLeads: vi.fn().mockResolvedValue({ assignments: [], total: 0 }),
 }));
 
-vi.mock("@/lib/organization-door-quotes/api", () => ({
+vi.mock("@/lib/organization-door-quotes/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/organization-door-quotes/api")>()),
   probeOrganizationDoorQuotes: vi.fn().mockResolvedValue("allowed"),
 }));
 

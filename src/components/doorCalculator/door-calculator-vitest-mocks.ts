@@ -58,4 +58,5 @@ vi.mock("@/lib/organization-door-quotes/api", () => ({
   postOrganizationDoorQuote: (body: unknown) => postDoorQuoteMock(body),
   fetchOrganizationDoorQuote: (id: string) => fetchDoorQuoteMock(id),
   fetchOrganizationDoorQuotesMine: () => fetchDoorQuotesMineMock(),
+  postOrganizationDoorQuoteStatus: vi.fn(),
 }));
