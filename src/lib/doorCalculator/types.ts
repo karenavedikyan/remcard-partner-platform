@@ -33,6 +33,8 @@ export type DoorCatalogModel = {
   /** Закупочная цена модели (только кабинет владельца, из каталога). */
   purchasePrice?: number | null;
   blades: BladeGridRow[] | null;
+  /** Высота полотна / двери по каталогу, мм */
+  leafHeightMm?: number | null;
   dobors?: number[];
   section?: DoorCatalogSection;
   manual?: boolean;
@@ -136,6 +138,7 @@ export type ModelVariantSnapshot = {
   modelId: string | null;
   manual: { on: boolean; name: string; maker: string };
   main?: import('./door-main-picks').DoorMainPicks | null;
+  openingPicks?: import('./door-opening-models').DoorOpeningPicks | null;
   prices: DoorPrices;
   pricesFor: string | null;
   accessoryPicks: DoorAccessoryPicks;

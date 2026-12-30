@@ -3,6 +3,7 @@ import { initBladePrice } from './door-accessories';
 import {
   catalogBladeUnbillable,
   catalogEntryUnbillable,
+  doorModelFitOpening,
   entryDoorSizeForOpening,
   entryModelForOpening,
 } from './door-opening-pick';
@@ -161,6 +162,8 @@ export function calcDoors(
             ? `Входная дверь ${color ? color + ' · ' : ''}${size} мм`
             : `Дверь: ${em.name}${color ? ', ' + color : ''}`,
         );
+        const heightWarn = doorModelFitOpening(em, o);
+        if (heightWarn.st === 'height') info.lines.push(heightWarn.text);
       }
     }
 
@@ -170,6 +173,14 @@ export function calcDoors(
 
     if (inter) {
       const opModel = modelOf(o);
+      if (opModel && withDoorGoods) {
+        const color = doorColorName(opModel) || opModel.color || '';
+        info.lines.push(
+          `Дверь: ${opModel.name}${opModel.manual || !color ? '' : ', ' + color}`,
+        );
+        const heightWarn = doorModelFitOpening(opModel, o);
+        if (heightWarn.st === 'height') info.lines.push(heightWarn.text);
+      }
       const unbillable = catalogBladeUnbillable(opModel, o);
       const pick = bladeOf(opModel, o);
       if (interKind === 'double') {

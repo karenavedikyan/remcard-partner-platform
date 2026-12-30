@@ -18,6 +18,7 @@ export type PartnerDoorModelsWireModel = {
   price: number;
   purchasePrice?: number | null;
   blades: BladeGridRow[] | null;
+  leafHeightMm?: number | null;
   dobors?: number[];
   section: DoorCatalogSection;
 };
@@ -45,6 +46,12 @@ function normalizePartnerDoorModel(row: PartnerDoorModelsWireModel): DoorCatalog
     ? row.colors.filter((c): c is string => typeof c === "string" && c.length > 0)
     : [];
   const blades = normalizeBlades(row.blades);
+  const leafHeightMm =
+    row.leafHeightMm == null
+      ? null
+      : typeof row.leafHeightMm === 'number' && Number.isFinite(row.leafHeightMm)
+        ? row.leafHeightMm
+        : null;
   const dobors = Array.isArray(row.dobors)
     ? row.dobors.filter((n): n is number => typeof n === "number" && Number.isFinite(n))
     : undefined;
@@ -69,6 +76,7 @@ function normalizePartnerDoorModel(row: PartnerDoorModelsWireModel): DoorCatalog
           ? row.purchasePrice
           : null,
     blades,
+    leafHeightMm,
     dobors: dobors?.length ? dobors : undefined,
     section,
   };
