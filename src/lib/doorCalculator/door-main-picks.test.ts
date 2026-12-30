@@ -135,7 +135,7 @@ describe('door main picks per group', () => {
   it('doorMainModelUseCount: считает проёмы группы, где модель подходит', () => {
     const openings = [
       { ...newOpening(1, 'А'), type: 'inter' as const, w: '800', h: '2000' },
-      { ...newOpening(2, 'Б'), type: 'inter' as const, w: '950', h: '2000' },
+      { ...newOpening(2, 'Б'), type: 'inter' as const, w: '950', h: '2100' },
       { ...newOpening(3, 'В'), type: 'entry' as const, w: '900', h: '2100' },
     ];
     const all = doorMainModelUseCount(openings, 'inter', inter);

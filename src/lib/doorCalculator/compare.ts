@@ -6,6 +6,10 @@ import {
   resolveCatalogModelForOpening,
   splitDoorGroupPick,
 } from './door-main-picks';
+import {
+  shouldUsePerOpeningModelResolver,
+  type DoorOpeningPicks,
+} from './door-opening-models';
 import type { DoorAccessoryCatalogItem } from './door-accessories';
 import type {
   CalcResult,
@@ -78,14 +82,18 @@ export function enrichVariantSnapshotPricing(
     ops,
     catalog,
   );
-  const split = splitDoorGroupPick(ops);
+  const openingPicks: DoorOpeningPicks = snapshot.openingPicks ?? {};
+  const perOpening = shouldUsePerOpeningModelResolver(ops, openingPicks);
   const rows = calcDoors(
     ops,
     m,
     shareDobor,
     doorsAndInstallGoods,
     true,
-    split ? (o) => resolveCatalogModelForOpening(o, ops, catalog, main, m) : undefined,
+    perOpening
+      ? (o) =>
+          resolveCatalogModelForOpening(o, ops, catalog, main, m, openingPicks)
+      : undefined,
   ).rows;
   const built = buildAccessoryDefaults(m, accessories, rows, ops);
   const merged = mergeAccessoryDefaults(
@@ -131,15 +139,17 @@ export function compareVariants(
       ops,
       catalog,
     );
-    const split = splitDoorGroupPick(ops);
+    const openingPicks: DoorOpeningPicks = priced.openingPicks ?? {};
+    const perOpening = shouldUsePerOpeningModelResolver(ops, openingPicks);
     const res = calcDoors(
       ops,
       m,
       shareDobor,
       doorsAndInstallGoods,
       true,
-      split
-        ? (o) => resolveCatalogModelForOpening(o, ops, catalog, main, m)
+      perOpening
+        ? (o) =>
+            resolveCatalogModelForOpening(o, ops, catalog, main, m, openingPicks)
         : undefined,
     );
     const t = totals(res.rows, priced.prices, discount);

@@ -29,12 +29,14 @@ import type { PartnerDoorCatalogStatus } from './usePartnerDoorCatalogModels';
 import type { PartnerDoorAccessoriesStatus } from './usePartnerDoorAccessories';
 import { DoorAccessoryPicker } from './DoorAccessoryPicker';
 import { DoorOpeningModelPicker } from './DoorOpeningModelPicker';
+import { DoorWizardOpeningDoorRow } from './DoorWizardOpeningDoorRow';
 import {
   catalogBladeUnbillable,
   openingDisplayName,
 } from '@/lib/doorCalculator/door-opening-pick';
 import {
   activeDoorGroups,
+  doorGroupForOpening,
   doorGroupStepCount,
   doorGroupStepTitle,
   doorMainModelSubtitle,
@@ -44,7 +46,9 @@ import {
   openingsInDoorGroup,
   pendingDoorGroup,
   resolveCatalogModelForGroupPick,
+  groupPick,
 } from '@/lib/doorCalculator/door-main-picks';
+import { doorGroupsWithMultipleOpenings } from '@/lib/doorCalculator/door-opening-models';
 import { DoorAccessoryPriceField, DoorSpecRow } from './DoorAccessorySpecRow';
 import {
   DOOR_CALC_MODE_LABELS,
@@ -1192,9 +1196,29 @@ export function DoorCalculatorWizard({
           : hasStepCatalog
             ? w.adding
               ? 'Проёмы и комплектация те же. Выберите другую модель для сравнения.'
-              : 'Проверьте выбор по проёмам. Модель можно сменить или указать вручную.'
+              : doorGroupsWithMultipleOpenings(w.openings).length
+                ? 'Одна модель на весь объект, размеры подставятся из замера. Если проёму нужна другая модель, отметьте это у проёма.'
+                : 'Проверьте выбор по проёмам. Модель можно сменить или указать вручную.'
             : 'Каталог пока пуст — введите модель и цены вручную.'}
       </p>
+      {w.doorFlash ? (
+        <div
+          className={`flash${w.doorFlash.ok ? '' : ' flash--warn'}`}
+          role="status"
+          data-testid="door-flash"
+        >
+          <IcCheck className="i" aria-hidden />
+          <span>{w.doorFlash.text}</span>
+          <button
+            type="button"
+            className="iconbtn"
+            aria-label="Закрыть"
+            onClick={w.clearDoorFlash}
+          >
+            <IcX className="i" aria-hidden />
+          </button>
+        </div>
+      ) : null}
       {catalogError ? (
         <div className="flash flash--warn" role="alert" data-testid="door-catalog-error">
           <span>{catalogError}</span>
@@ -1205,163 +1229,113 @@ export function DoorCalculatorWizard({
           ) : null}
         </div>
       ) : null}
-      {hasStepCatalog && w.splitDoorGroupPick ? (
-        <>
-          <div className="dmains">
-            {activeDoorGroups(w.openings).map((g) => {
-              const pick = w.mainPicks[g];
-              const model = resolveCatalogModelForGroupPick(pick, stepCatalog, g);
-              const hasPick = groupHasPick(pick);
-              const useStats = model ? doorMainModelUseCount(w.openings, g, model) : null;
-              return (
-                <div
-                  key={g}
-                  className={`dmain${hasPick ? '' : ' is-empty'}`}
-                  data-testid="door-main"
-                  data-g={g}
-                >
-                  <div className="dmain__h">
-                    <span className="eyebrow">Модель на весь объект</span>
-                    <b>{doorGroupStepTitle(g, w.openings)}</b>
-                    <small>{doorGroupStepCount(w.openings, g)}</small>
-                  </div>
-                  <div className="dmain__d">
-                    {model ? (
-                      <>
-                        <span className="drow__pic dmain__pic">
-                          <DoorModelThumb model={model} />
-                        </span>
-                        <span className="dmain__t">
-                          <b>{model.name}</b>
-                          <small>{doorMainModelSubtitle(pick, model)}</small>
-                          {useStats ? (
-                            <small data-testid="door-main-use">{doorMainUseLine(useStats)}</small>
-                          ) : null}
-                        </span>
-                      </>
-                    ) : (
-                      <span className="dmain__t dmain__t--no">Модель не выбрана</span>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    className={`btn ${hasPick ? 'btn--ghost' : 'btn--primary'}`}
-                    data-testid="door-main-pick"
-                    onClick={() => {
-                      const op = openingsInDoorGroup(w.openings, g)[0];
-                      if (op) w.openDoorPicker(op.id, { group: g, advanceToStep4: false });
-                    }}
-                  >
-                    {hasPick ? 'Заменить модель' : 'Выбрать модель'}
-                  </button>
+      {hasStepCatalog && modelOk && doorGroupsWithMultipleOpenings(w.openings).length ? (
+        <div className="dmains">
+          {doorGroupsWithMultipleOpenings(w.openings).map((g) => {
+            const pick = w.mainPicks[g];
+            const model = resolveCatalogModelForGroupPick(pick, stepCatalog, g);
+            const hasPick = groupHasPick(pick);
+            const useStats = model
+              ? doorMainModelUseCount(w.openings, g, model, w.openingPicks)
+              : null;
+            return (
+              <div
+                key={g}
+                className={`dmain${hasPick ? '' : ' is-empty'}`}
+                data-testid="door-main"
+                data-g={g}
+              >
+                <div className="dmain__h">
+                  <span className="eyebrow">Модель на весь объект</span>
+                  <b>{doorGroupStepTitle(g, w.openings)}</b>
+                  <small>{doorGroupStepCount(w.openings, g)}</small>
                 </div>
+                <div className="dmain__d">
+                  {model ? (
+                    <>
+                      <span className="drow__pic dmain__pic">
+                        <DoorModelThumb model={model} />
+                      </span>
+                      <span className="dmain__t">
+                        <b>{model.name}</b>
+                        <small>{doorMainModelSubtitle(pick, model)}</small>
+                        {useStats ? (
+                          <small data-testid="door-main-use">{doorMainUseLine(useStats)}</small>
+                        ) : null}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="dmain__t dmain__t--no">Модель не выбрана</span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className={`btn ${hasPick ? 'btn--ghost' : 'btn--primary'}`}
+                  data-testid="door-main-pick"
+                  onClick={() => {
+                    const op = openingsInDoorGroup(w.openings, g)[0];
+                    if (op) {
+                      w.openDoorPicker(op.id, {
+                        group: w.splitDoorGroupPick ? g : undefined,
+                        advanceToStep4: false,
+                      });
+                    }
+                  }}
+                >
+                  {hasPick ? 'Заменить модель' : 'Выбрать модель'}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+      {hasStepCatalog && modelOk ? (
+        <>
+          {doorGroupsWithMultipleOpenings(w.openings).length ? (
+            <h2 className="dlist__h">Проёмы</h2>
+          ) : null}
+          <div
+            className={`dlist${doorGroupsWithMultipleOpenings(w.openings).length ? ' dlist--sub' : ''}`}
+            data-testid="door-list"
+          >
+            {w.openings.map((op, idx) => {
+              const g = doorGroupForOpening(op);
+              const pick = groupPick(w.mainPicks, g);
+              const mainModel = w.splitDoorGroupPick
+                ? resolveCatalogModelForGroupPick(pick, stepCatalog, g)
+                : w.curModel;
+              const multiGroup = doorGroupsWithMultipleOpenings(w.openings).includes(g);
+              return (
+                <DoorWizardOpeningDoorRow
+                  key={op.id}
+                  opening={op}
+                  index={idx}
+                  openings={w.openings}
+                  openingPicks={w.openingPicks}
+                  mainModel={mainModel}
+                  mainPick={pick}
+                  resolvedModel={w.modelForOpening(op)}
+                  formatRub={w.formatRub}
+                  onPickOpening={() =>
+                    w.openDoorPicker(op.id, {
+                      group: w.splitDoorGroupPick ? g : undefined,
+                      forOpeningOnly: multiGroup,
+                      advanceToStep4: false,
+                    })
+                  }
+                  onPickOtherToggle={() => w.toggleOpeningOtherModel(op.id)}
+                  onChangeOpeningModel={() =>
+                    w.openDoorPicker(op.id, {
+                      group: w.splitDoorGroupPick ? g : undefined,
+                      forOpeningOnly: multiGroup,
+                      advanceToStep4: false,
+                    })
+                  }
+                />
               );
             })}
           </div>
-          <h2 className="dlist__h">Проёмы</h2>
-          <div className="dlist dlist--sub" data-testid="door-list">
-            {w.openings.map((op, idx) => (
-              <div key={op.id} className="drow drow--opening" data-testid="door-row">
-                <div className="drow__o">
-                  <span className="pr__n">{idx + 1}</span>
-                  <span>
-                    <b>{openingDisplayName(op, idx)}</b>
-                    <small>
-                      {op.type === 'entry'
-                        ? 'Входная'
-                        : op.type === 'arch'
-                          ? 'Без двери'
-                          : 'Межкомнатная'}
-                    </small>
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
         </>
-      ) : null}
-      {hasStepCatalog && !w.splitDoorGroupPick && modelOk && w.curModel ? (
-        <div className="dlist" data-testid="door-list">
-          {(() => {
-            const cur = w.curModel!;
-            const modelBlock = (
-              <>
-                <div className="drow__d">
-                  <span className="drow__pic">
-                    <DoorModelThumb model={cur} />
-                  </span>
-                  <span className="drow__t">
-                    <b>{cur.name}</b>
-                    <small>
-                      {w.manual.on
-                        ? 'Вне каталога'
-                        : w.catalogColor || cur.color || cur.maker}
-                    </small>
-                  </span>
-                  <span className="drow__p">от {w.formatRub(cur.price)}</span>
-                </div>
-                <div className="drow__c">
-                  <button
-                    type="button"
-                    className="btn btn--ghost btn--sm"
-                    data-testid="door-change"
-                    onClick={() => {
-                      const id = w.openings[0]?.id;
-                      if (id != null) w.openDoorPicker(id, { advanceToStep4: false });
-                    }}
-                  >
-                    Сменить модель
-                  </button>
-                </div>
-              </>
-            );
-            if (w.openings.length > 1) {
-              return (
-                <>
-                  <div className="dmain" data-testid="door-object-model">
-                    <span className="eyebrow">Модель на весь объект</span>
-                    <div className="drow drow--object">{modelBlock}</div>
-                  </div>
-                  {w.openings.map((op, idx) => (
-                    <div key={op.id} className="drow drow--opening" data-testid="door-row">
-                      <div className="drow__o">
-                        <span className="pr__n">{idx + 1}</span>
-                        <span>
-                          <b>{openingDisplayName(op, idx)}</b>
-                          <small>
-                            {op.type === 'entry'
-                              ? 'Входная'
-                              : op.type === 'arch'
-                                ? 'Без двери'
-                                : 'Межкомнатная'}
-                          </small>
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </>
-              );
-            }
-            return w.openings.map((op, idx) => (
-              <div key={op.id} className="drow" data-testid="door-row">
-                <div className="drow__o">
-                  <span className="pr__n">{idx + 1}</span>
-                  <span>
-                    <b>{openingDisplayName(op, idx)}</b>
-                    <small>
-                      {op.type === 'entry'
-                        ? 'Входная'
-                        : op.type === 'arch'
-                          ? 'Без двери'
-                          : 'Межкомнатная'}
-                    </small>
-                  </span>
-                </div>
-                {modelBlock}
-              </div>
-            ));
-          })()}
-        </div>
       ) : null}
       {hasStepCatalog && !modelOk && !catalogLoading && !w.splitDoorGroupPick ? (
         <button
@@ -1516,11 +1490,13 @@ export function DoorCalculatorWizard({
         catalogError={catalogError}
         onRetryCatalog={catalogLoad?.onRetry}
         currentModelId={
-          w.doorPicker.group && w.splitDoorGroupPick
-            ? w.mainPicks[w.doorPicker.group]?.modelId ?? null
-            : w.manual.on
-              ? null
-              : w.modelId
+          w.doorPicker.forOpeningOnly
+            ? (w.openingPicks[w.doorPicker.openingId]?.modelId ?? null)
+            : w.doorPicker.group && w.splitDoorGroupPick
+              ? w.mainPicks[w.doorPicker.group]?.modelId ?? null
+              : w.manual.on
+                ? null
+                : w.modelId
         }
         takenModelIds={taken}
         formatRub={w.formatRub}
@@ -1529,6 +1505,7 @@ export function DoorCalculatorWizard({
         onPickManual={w.manualDoorFromPicker}
         eyebrow={doorPickerEyebrow}
         pickGroup={w.doorPicker.group}
+        pickOpeningId={w.doorPicker.forOpeningOnly ? w.doorPicker.openingId : null}
       />
     ) : null;
 

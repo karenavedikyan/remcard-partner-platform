@@ -1,6 +1,6 @@
 import "./door-calculator-vitest-mocks";
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createElement, type ReactNode } from "react";
 import type { DoorCatalogModel } from "@/lib/doorCalculator";
@@ -83,8 +83,8 @@ describe("DoorCalculatorWizard — выбор двери одним нажати
     expect(
       await screen.findByRole("progressbar", { name: "Шаг 4 из 4" }),
     ).toBeTruthy();
-    expect(screen.getByTestId("door-calc-step4-head")).toBeTruthy();
-    expect(screen.getByText(/Скандинавия/)).toBeTruthy();
+    const step4Head = await screen.findByTestId("door-calc-step4-head");
+    expect(within(step4Head).getByText(/Скандинавия/)).toBeTruthy();
 
     await user.click(
       screen.getByRole("button", { name: /Добавить вариант для сравнения/i }),

@@ -6,6 +6,7 @@ import type {
   DoorPrices,
   ModelVariantSnapshot,
 } from './types';
+import type { DoorOpeningPicks } from './door-opening-models';
 import type {
   DoorCustomServiceLine,
   DoorServiceAddons,
@@ -26,6 +27,7 @@ export type DoorWizardSessionPayload = {
   catalogColor?: string | null;
   manual: { on: boolean; name: string; maker: string };
   main?: DoorMainPicks | null;
+  openingPicks?: DoorOpeningPicks | null;
   prices: DoorPrices;
   pricesFor: string | null;
   accessoryPicks?: DoorAccessoryPicks;
