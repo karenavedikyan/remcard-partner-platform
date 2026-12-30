@@ -9,7 +9,7 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-function assertOfferPayload(raw: unknown, label: string): OfferPayload {
+export function assertOfferPayload(raw: unknown, label: string): OfferPayload {
   if (!isRecord(raw)) throw new Error(`${label}.offer`);
   if (!isRecord(raw.obj)) throw new Error(`${label}.offer.obj`);
   return raw as OfferPayload;

@@ -16,6 +16,8 @@ const STATUSES = new Set<OrganizationDoorQuoteStatus>([
   "draft",
   "quote",
   "client",
+  "peer",
+  "incoming",
   "lost",
   "order",
   "done",

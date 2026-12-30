@@ -12,6 +12,7 @@ const SAFE_RETURN_PREFIXES = [
   "/profile",
   "/recommendations",
   "/invite",
+  "/colleague",
   "/admin",
   "/join",
 ] as const;
