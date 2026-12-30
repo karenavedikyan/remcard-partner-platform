@@ -14,7 +14,7 @@ import type {
   DoorCalcSummaryResponse,
 } from "@/lib/organization-door-calc-summary/types";
 import {
-  DOOR_CALC_SUMMARY_SOURCE_ORDER,
+  DOOR_CALC_SUMMARY_SOURCE_LABELS,
   doorCalcSummarySourceLabel,
 } from "@/lib/organization-door-calc-summary/source-labels";
 import { IcChevronRight, IcInfo } from "@/components/doorCalculator/DoorWizardIcons";
@@ -73,25 +73,15 @@ function summaryHintText(data: DoorCalcSummaryResponse): string {
   return parts.join(" ");
 }
 
-function sortBySourceRows(rows: DoorCalcSummaryBySourceRow[]): DoorCalcSummaryBySourceRow[] {
-  const order = new Map<string, number>(
-    DOOR_CALC_SUMMARY_SOURCE_ORDER.map((id, i) => [id, i]),
-  );
-  return [...rows].sort(
-    (a, b) =>
-      (order.get(a.source) ?? 99) - (order.get(b.source) ?? 99) ||
-      a.source.localeCompare(b.source),
-  );
-}
-
+/** Порядок строк задаёт сервер: каналы, «Вручную», «Без обращения». */
 function visibleBySourceRows(rows: DoorCalcSummaryBySourceRow[]): DoorCalcSummaryBySourceRow[] {
-  return sortBySourceRows(rows).filter(
+  return rows.filter(
     (row) => row.appeals > 0 || row.calculations > 0 || row.orders > 0,
   );
 }
 
 function formatSourceAppealsCell(source: string, appeals: number): string {
-  if (source === "none") return "—";
+  if (source === "none" || source === DOOR_CALC_SUMMARY_SOURCE_LABELS.none) return "—";
   return formatDoorCalcSummaryCount(appeals);
 }
 

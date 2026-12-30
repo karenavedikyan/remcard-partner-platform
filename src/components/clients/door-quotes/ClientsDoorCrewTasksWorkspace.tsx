@@ -34,13 +34,13 @@ import {
 import {
   calcCrewTaskExecutorDisplayName,
   calcCrewTasksDeskFilterItems,
-  calcCrewTasksDeskPresentStatuses,
   calcCrewTasksDeskStatusFilterCount,
   calcCrewTaskDeskUniqueExecutors,
   type CalcCrewTasksDeskStatusFilter,
 } from "@/lib/organization-calc-crew-tasks/desk-logic";
 import { calcCrewTaskDeskOfferHref } from "@/lib/organization-calc-crew-tasks/desk-offer";
 import {
+  ORGANIZATION_CALC_CREW_TASK_STATUS_ORDER,
   organizationCalcCrewTaskStatusLabel,
 } from "@/lib/organization-calc-crew-tasks/status";
 import type {
@@ -164,17 +164,6 @@ export function ClientsDoorCrewTasksWorkspace({
     () => doorDeskStaffFilterOptionsFromItems(items, ownerFilterLabel),
     [items, ownerFilterLabel],
   );
-
-  const statusOptions = useMemo(
-    () => calcCrewTasksDeskPresentStatuses(activeItems),
-    [activeItems],
-  );
-
-  useEffect(() => {
-    if (statusFilter !== "all" && !statusOptions.includes(statusFilter)) {
-      setStatusFilter("all");
-    }
-  }, [statusFilter, statusOptions]);
 
   const rowsByChips = useMemo(() => {
     const base = bucket === "active" ? calcCrewTasksDeskFilterItems(bucketItems, statusFilter) : bucketItems;
@@ -431,7 +420,7 @@ export function ClientsDoorCrewTasksWorkspace({
           >
             Все · {calcCrewTasksDeskStatusFilterCount(activeItems, "all")}
           </button>
-          {statusOptions.map((status) => (
+          {ORGANIZATION_CALC_CREW_TASK_STATUS_ORDER.map((status) => (
             <button
               key={status}
               type="button"
