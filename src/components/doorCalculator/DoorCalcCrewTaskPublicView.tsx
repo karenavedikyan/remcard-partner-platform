@@ -8,6 +8,7 @@ import { buildCalcCrewTaskPublicOfferPayload } from "@/lib/organization-calc-cre
 import { doorOfferPartnerFromCalcCrewTaskPublic } from "@/lib/organization-calc-crew-tasks/public-partner";
 import type { PublicCalcCrewTaskGetResponse } from "@/lib/organization-calc-crew-tasks/types";
 import { DoorOfferCrewTaskDocument } from "./DoorOfferCrewTaskDocument";
+import "@/components/repair-projects/repair-projects.global.css";
 import "./door-offer.css";
 
 const FOOT = "Страница открыта по личной ссылке и скрыта от поиска.";

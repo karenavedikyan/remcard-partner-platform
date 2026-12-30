@@ -6,6 +6,7 @@ import { DoorOfferPage } from "@/components/doorCalculator/DoorOfferPage";
 import { RemcardApiError } from "@/lib/api-client";
 import { fetchPublicDoorOffer } from "@/lib/organization-door-offers/api";
 import type { PublicDoorOfferGetResponse } from "@/lib/organization-door-offers/types";
+import "@/components/repair-projects/repair-projects.global.css";
 import "./door-offer.css";
 
 const FOOT = "Страница открыта по личной ссылке и скрыта от поиска.";
