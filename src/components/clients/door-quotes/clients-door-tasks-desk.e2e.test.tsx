@@ -4,13 +4,22 @@
  */
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { chromium, type Browser } from "playwright";
+import quotesCss from "./door-quotes-desk.module.css";
 import { DoorCalculatorLkWizard } from "@/components/doorCalculator/DoorCalculatorLkWizard";
 import { CabinetPresentationProvider } from "@/components/layout/CabinetPresentationContext";
 import { cabinetPresentationFixture } from "@/lib/cabinet-presentation/test-fixtures";
 import type { AuthUser } from "@/lib/types";
 import type { ProContextSnapshot } from "@/lib/profile-cabinet-access";
 import type { OrganizationCalcCrewTaskListItem } from "@/lib/organization-calc-crew-tasks/types";
+
+const VIEWPORTS = [
+  { width: 390, label: "390" },
+  { width: 1386, label: "1386" },
+] as const;
 
 let mockSearch = "tab=tasks";
 const routerPush = vi.fn();
@@ -142,7 +151,39 @@ afterEach(() => {
   cleanup();
 });
 
+function moduleCssWithHashes(filePath: string, map: Record<string, string>) {
+  let css = readFileSync(filePath, "utf8");
+  for (const [key, hash] of Object.entries(map)) {
+    css = css.replace(new RegExp(`\\.${key}\\b`, "g"), `.${hash}`);
+  }
+  return css;
+}
+
+const STYLES = moduleCssWithHashes(
+  path.join(process.cwd(), "src/components/clients/door-quotes/door-quotes-desk.module.css"),
+  quotesCss as Record<string, string>,
+);
+
+function shellHtml(markup: string, theme: "light" | "dark") {
+  return `<!doctype html><html lang="ru" data-theme="${theme}"><head><meta charset="utf-8"><style>
+${STYLES}
+html,body{margin:0;min-height:100%;background:var(--bg);padding:16px;box-sizing:border-box}
+*,*::before,*::after{box-sizing:border-box}
+dialog{max-width:100%}
+</style></head><body><div class="door-wizard ctx-lk embedded-in-cabinet">${markup}</div></body></html>`;
+}
+
 describe("clients door tasks desk", () => {
+  let browser: Browser;
+
+  beforeAll(async () => {
+    browser = await chromium.launch();
+  });
+
+  afterAll(async () => {
+    await browser?.close();
+  });
+
   it("новое задание сохраняется, назначается и переходит в «Выполнено»", async () => {
     const user = userEvent.setup();
     const presentation = cabinetPresentationFixture(ownerUser, ownerPro);
@@ -190,5 +231,54 @@ describe("clients door tasks desk", () => {
     await user.click(screen.getByTestId("cd-task-action-primary"));
     await waitFor(() => expect(tasks[0]?.status).toBe("done"));
     expect(statusPosts.some((p) => p.action === "done")).toBe(true);
+  });
+
+  it("layout of task card dialog at 390 and 1386 in light and dark", async () => {
+    const user = userEvent.setup();
+    tasks = [
+      {
+        id: "ct-layout",
+        quoteId: null,
+        orderNo: null,
+        executor: "Монтаж-Юг",
+        title: "Установка дверей",
+        client: "",
+        place: "",
+        context: "ул. Тестовая",
+        works: [{ name: "Установка двери с коробкой", qty: 2, unit: "шт", price: 2500 }],
+        total: 5000,
+        status: "work",
+        archivedAt: null,
+        deletedAt: null,
+        purgeAt: null,
+        daysLeft: null,
+        token: "tok-task",
+        createdAt: "2026-03-20T10:00:00.000Z",
+        updatedAt: "2026-03-20T10:00:00.000Z",
+      },
+    ];
+    const presentation = cabinetPresentationFixture(ownerUser, ownerPro);
+    const { container } = render(
+      <CabinetPresentationProvider value={presentation}>
+        <DoorCalculatorLkWizard />
+      </CabinetPresentationProvider>,
+    );
+    await screen.findByTestId("calc-tasks-embed");
+    await user.click(screen.getByTestId("ch-task-open-ct-layout"));
+    await screen.findByTestId("cd-task-card");
+    expect(screen.getByTestId("ch-tasks")).toBeTruthy();
+    const markup = container.innerHTML;
+    for (const theme of ["light", "dark"] as const) {
+      for (const vp of VIEWPORTS) {
+        const page = await browser.newPage({ viewport: { width: vp.width, height: 900 } });
+        await page.setContent(shellHtml(markup, theme), { waitUntil: "domcontentloaded" });
+        await page.waitForSelector('[data-testid="cd-task-card"]');
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(overflow, `${vp.label} ${theme}`).toBeLessThanOrEqual(2);
+        await page.close();
+      }
+    }
   });
 });

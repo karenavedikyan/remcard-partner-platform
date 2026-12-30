@@ -5,7 +5,7 @@
 import { execSync } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { render } from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium, type Browser, type Page } from "playwright";
@@ -13,9 +13,12 @@ import { DealActionButton, DoorQuoteDealRow } from "@/components/clients/door-qu
 import { DoorPurchaseDeskRow } from "@/components/clients/door-quotes/DoorPurchaseDeskRow";
 import { DoorCrewTaskDeskRow } from "@/components/clients/door-quotes/DoorCrewTaskDeskRow";
 import { DoorDeskSelectableRow } from "@/components/clients/door-quotes/DoorDeskSelectableRow";
+import { calcCrewTaskDeskRowActions } from "@/lib/organization-calc-crew-tasks/desk-actions";
+import { doorPurchaseDeskRowActions } from "@/lib/organization-door-purchases/desk-actions";
 import type { OrganizationCalcCrewTaskListItem } from "@/lib/organization-calc-crew-tasks/types";
 import type { OrganizationDoorPurchaseListItem } from "@/lib/organization-door-purchases/types";
 import type { OrganizationDoorQuoteListItem } from "@/lib/organization-door-quotes/types";
+import buttonCss from "@/components/ui/Button.module.css";
 import quotesCss from "./door-quotes-desk.module.css";
 
 const VIEWPORTS = [
@@ -60,7 +63,7 @@ const purchaseAccent: OrganizationDoorPurchaseListItem = {
   orderNo: null,
   client: "Игорь Савченко",
   seller: "Двери Юг",
-  status: "sent",
+  status: "invoiced",
   title: "Двери и проёмы",
   lines: [],
   total: 41200,
@@ -124,8 +127,13 @@ const MR_CSS = readFileSync(
 );
 const DOOR_WIZARD_CSS = readFileSync(
   path.join(process.cwd(), "src/components/doorCalculator/door-wizard.css"),
-  "utf8");
-const BUTTON_CSS = readFileSync(path.join(process.cwd(), "src/components/ui/Button.module.css"), "utf8");
+  "utf8",
+);
+
+const BUTTON_CSS = moduleCssWithHashes(
+  path.join(process.cwd(), "src/components/ui/Button.module.css"),
+  buttonCss as Record<string, string>,
+);
 
 const DESK_CSS = moduleCssWithHashes(
   path.join(process.cwd(), "src/components/clients/door-quotes/door-quotes-desk.module.css"),
@@ -155,23 +163,60 @@ function referenceRow(kind: "quotes" | "orders" | "buys" | "tasks") {
       <button type="button" class="ch-row ch-deal-main"><span class="ch-row-main"><strong>№ 49 · Тимур Асланов</strong><small>Двери и проёмы · 2 проёма · сегодня</small></span><span class="ch-row-side"><b>54 900 ₽</b><span class="pill good">В работе</span></span></button>
       <div class="ch-deal-acts"><button type="button" class="btn">Выполнен</button></div></div>`,
     buys: `<div class="cd-row ch-deal" data-kind="buys"><label class="cd-check"><input type="checkbox" aria-label="Выбрать"></label>
-      <button type="button" class="ch-row ch-deal-main"><span class="ch-row-main"><strong>Двери Юг</strong><small>Двери и проёмы · вчера</small></span><span class="ch-row-side"><b>41 200 ₽</b><span class="pill accent">Ждёт счёта</span></span></button>
-      <div class="ch-deal-acts"><button type="button" class="btn">Оплачена</button></div></div>`,
+      <button type="button" class="ch-row ch-deal-main"><span class="ch-row-main"><strong>Двери Юг</strong><small>Двери и проёмы · вчера</small></span><span class="ch-row-side"><b>41 200 ₽</b><span class="pill accent">Счёт выставлен</span></span></button>
+      <div class="ch-deal-acts"><button type="button" class="btn primary">Оплачена</button><button type="button" class="btn">Отменить</button></div></div>`,
     tasks: `<div class="cd-row ch-deal" data-kind="tasks"><label class="cd-check"><input type="checkbox" aria-label="Выбрать"></label>
       <button type="button" class="ch-row ch-deal-main"><span class="ch-row-main"><strong>Исполнитель не назначен</strong><small>Двери и проёмы · работ: 1 · сегодня</small></span><span class="ch-row-side"><b>7 000 ₽</b><span class="pill accent">Не назначено</span></span></button>
-      <div class="ch-deal-acts"><button type="button" class="btn">Назначить</button></div></div>`,
+      <div class="ch-deal-acts"><button type="button" class="btn primary">Назначить</button></div></div>`,
   };
   return `<section class="panel ch-list ch-deals">${rows[kind]}</section>`;
 }
 
+function workspaceRowActions(kind: "quotes" | "orders" | "buys" | "tasks"): ReactNode {
+  const noop = () => {};
+  switch (kind) {
+    case "quotes":
+      return (
+        <>
+          <DealActionButton
+            testId="ch-q-order-kc1"
+            label="В заказ"
+            variant="primary"
+            onClick={noop}
+          />
+          <DealActionButton testId="ch-q-lost-kc1" label="Отказ" onClick={noop} />
+        </>
+      );
+    case "orders":
+      return <DealActionButton testId="ch-o-done-kc1" label="Выполнен" onClick={noop} />;
+    case "buys":
+      return doorPurchaseDeskRowActions("invoiced").map((def) => (
+        <DealActionButton
+          key={def.action}
+          testId={`ch-b-${def.action}-kc1`}
+          label={def.label}
+          variant={def.primary ? "primary" : "secondary"}
+          onClick={noop}
+        />
+      ));
+    case "tasks":
+      return calcCrewTaskDeskRowActions("new").map((def) => (
+        <DealActionButton
+          key={def.action}
+          testId={`ch-task-${def.action}-kc1`}
+          label={def.label}
+          variant={def.primary ? "primary" : "secondary"}
+          onClick={noop}
+        />
+      ));
+    default:
+      return null;
+  }
+}
+
 function ImplSection({ kind }: { kind: "quotes" | "orders" | "buys" | "tasks" }): ReactElement {
   const noop = () => {};
-  const acts = (
-    <>
-      <DealActionButton testId="act-a" label="Действие" onClick={noop} />
-      <DealActionButton testId="act-b" label="Ещё" onClick={noop} />
-    </>
-  );
+  const acts = workspaceRowActions(kind);
   const row =
     kind === "quotes" ? (
       <DoorQuoteDealRow item={quoteAccent} dateLabel="вчера" onOpen={noop} actions={acts} />
@@ -190,16 +235,18 @@ function ImplSection({ kind }: { kind: "quotes" | "orders" | "buys" | "tasks" })
     );
 
   return (
-    <section className={quotesCss.listPanel} data-kind={kind}>
-      <DoorDeskSelectableRow
-        id={`sel-${kind}`}
-        selected={false}
-        onToggle={noop}
-        ariaLabel="Выбрать строку"
-      >
-        {row}
-      </DoorDeskSelectableRow>
-    </section>
+    <div className={quotesCss.embed}>
+      <section className={quotesCss.listPanel} data-kind={kind}>
+        <DoorDeskSelectableRow
+          id={`sel-${kind}`}
+          selected={false}
+          onToggle={noop}
+          ariaLabel="Выбрать строку"
+        >
+          {row}
+        </DoorDeskSelectableRow>
+      </section>
+    </div>
   );
 }
 
@@ -255,8 +302,77 @@ async function assertRowLayout(page: Page, root: string, width: number) {
   }
 }
 
+async function assertPillColors(page: Page, implRoot: string, tone: "accent" | "good") {
+  const match = await page.locator(`${implRoot} [class*="statusPill"]`).first().evaluate((pill, t) => {
+    const embed = pill.closest('[class*="embed"]') ?? document.documentElement;
+    const probe = document.createElement("span");
+    embed.appendChild(probe);
+    if (t === "accent") {
+      probe.style.color = "var(--accent)";
+      probe.style.backgroundColor = "var(--tint)";
+    } else {
+      probe.style.color = "var(--good)";
+    }
+    const expected = getComputedStyle(probe);
+    const ps = getComputedStyle(pill);
+    const out = {
+      pillColor: ps.color,
+      pillBg: ps.backgroundColor,
+      expectedColor: expected.color,
+      expectedBg: expected.backgroundColor,
+      tone: t,
+    };
+    probe.remove();
+    return out;
+  }, tone);
+
+  expect(match.pillColor).toBe(match.expectedColor);
+  if (tone === "accent") {
+    expect(match.pillBg).toBe(match.expectedBg);
+    expect(match.pillBg).not.toBe("rgba(0, 0, 0, 0)");
+    expect(match.pillColor).not.toBe("rgb(0, 0, 0)");
+  }
+}
+
+async function assertDealActionButtonWidths(page: Page, implRoot: string, expectedCount: number) {
+  const acts = page.locator(`${implRoot} .${quotesCss.dealActs}`).first();
+  await acts.waitFor({ state: "visible" });
+  const layout = await acts.evaluate((el) => {
+    const buttons = Array.from(el.querySelectorAll("button"));
+    const actsWidth = el.getBoundingClientRect().width;
+  return {
+      actsWidth,
+      widths: buttons.map((b) => b.getBoundingClientRect().width),
+      count: buttons.length,
+    };
+  });
+  expect(layout.count).toBe(expectedCount);
+  for (const w of layout.widths) {
+    if (expectedCount === 1) {
+      expect(w).toBeGreaterThan(layout.actsWidth * 0.92);
+    } else {
+      expect(w).toBeGreaterThan(layout.actsWidth * 0.44);
+      expect(w).toBeLessThan(layout.actsWidth * 0.56);
+    }
+  }
+}
+
 describe("kc1 door desk list rows layout", () => {
   let browser: Browser;
+
+  const actionCount: Record<"quotes" | "orders" | "buys" | "tasks", number> = {
+    quotes: 2,
+    orders: 1,
+    buys: 2,
+    tasks: 1,
+  };
+
+  const pillTone: Record<"quotes" | "orders" | "buys" | "tasks", "accent" | "good"> = {
+    quotes: "accent",
+    orders: "good",
+    buys: "accent",
+    tasks: "accent",
+  };
 
   beforeAll(() => {
     mkdirSync(ARTIFACT_DIR, { recursive: true });
@@ -273,7 +389,7 @@ describe("kc1 door desk list rows layout", () => {
   for (const kind of ["quotes", "orders", "buys", "tasks"] as const) {
     it(`layout and snapshots for ${kind} at 390 and 1386`, async () => {
       const { container } = render(<ImplSection kind={kind} />);
-      const implMarkup = `<div class="door-wizard ctx-lk">${container.innerHTML}</div>`;
+      const implMarkup = `<div class="door-wizard ctx-lk embedded-in-cabinet">${container.innerHTML}</div>`;
       const refMarkup = `<div class="door-wizard ctx-lk ch--desk" data-testid="kc1-ref">${referenceRow(kind)}</div>`;
       const split = `<div class="kc1-split"><div><h3>Эталон</h3>${refMarkup}</div><div><h3>Реализация</h3><div data-testid="kc1-impl">${implMarkup}</div></div></div>`;
 
@@ -290,6 +406,14 @@ describe("kc1 door desk list rows layout", () => {
             vp.width,
           );
           await assertRowLayout(page, `[data-testid="kc1-ref"] .cd-row`, vp.width);
+          if (vp.width === 390) {
+            await assertPillColors(page, `[data-testid="kc1-impl"] [data-kind="${kind}"]`, pillTone[kind]);
+            await assertDealActionButtonWidths(
+              page,
+              `[data-testid="kc1-impl"] [data-kind="${kind}"]`,
+              actionCount[kind],
+            );
+          }
           await page.screenshot({
             path: path.join(ARTIFACT_DIR, `kc1-${kind}-${vp.label}-${theme}.png`),
             fullPage: true,

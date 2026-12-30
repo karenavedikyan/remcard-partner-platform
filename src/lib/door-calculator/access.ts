@@ -2,6 +2,7 @@ import type { CabinetPresentationSnapshot } from "@/lib/cabinet-presentation/typ
 import type { ProContextSnapshot } from "@/lib/profile-cabinet-access";
 import type { MasterNavItem } from "@/lib/master-nav/sections";
 import { filterBusinessNavForPartner1cCatalog } from "@/lib/partner-1c-catalog/gate";
+import { doorCalculatorCabinetSectionTitle } from "@/lib/door-calculator/cabinet-section-title";
 
 export const DOORS_CALCULATOR_HREF = "/doors-calculator";
 export const DOORS_CATEGORY_KEY = "doors";
@@ -29,6 +30,19 @@ export function doorCalculatorFeatureVisible(
   return organizationHasDoorsCategory(presentation.proContext);
 }
 
+export function applyDoorCalculatorNavLabels(
+  items: readonly MasterNavItem[],
+  presentation: Pick<CabinetPresentationSnapshot, "navMode" | "proContext">,
+): MasterNavItem[] {
+  if (!doorCalculatorFeatureVisible(presentation)) return [...items];
+  const label = doorCalculatorCabinetSectionTitle(
+    storeCategoriesFromProContext(presentation.proContext),
+  );
+  return items.map((item) =>
+    item.href === DOORS_CALCULATOR_HREF ? { ...item, label } : item,
+  );
+}
+
 export function filterBusinessDesktopNav(
   items: readonly MasterNavItem[],
   presentation: Pick<CabinetPresentationSnapshot, "navMode" | "proContext">,
@@ -37,5 +51,6 @@ export function filterBusinessDesktopNav(
     if (item.href === DOORS_CALCULATOR_HREF) return doorCalculatorFeatureVisible(presentation);
     return true;
   });
-  return filterBusinessNavForPartner1cCatalog(afterDoors, presentation);
+  const afterCatalog = filterBusinessNavForPartner1cCatalog(afterDoors, presentation);
+  return applyDoorCalculatorNavLabels(afterCatalog, presentation);
 }

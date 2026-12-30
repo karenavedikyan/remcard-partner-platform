@@ -65,7 +65,8 @@ function makeItems(): OrganizationDoorQuoteListItem[] {
 
 let items = makeItems();
 
-vi.mock("@/lib/door-calculator/access", () => ({
+vi.mock("@/lib/door-calculator/access", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/door-calculator/access")>()),
   doorCalculatorFeatureVisible: () => true,
 }));
 

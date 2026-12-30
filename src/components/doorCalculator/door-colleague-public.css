@@ -1,0 +1,41 @@
+.door-colleague-public {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.door-colleague-public__head {
+  padding: 20px 16px 8px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.door-colleague-public__from {
+  margin: 0 0 8px;
+  font-size: 0.875rem;
+  color: var(--muted, #5c645c);
+}
+
+.door-colleague-public__head h1 {
+  margin: 0 0 6px;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.door-colleague-public__meta {
+  margin: 0 0 14px;
+  font-size: 0.875rem;
+  color: var(--muted, #5c645c);
+}
+
+.door-colleague-public__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.door-colleague-public__say {
+  margin: 10px 0 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--amber, #b45309);
+}

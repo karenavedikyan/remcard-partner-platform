@@ -2,6 +2,20 @@
   display: grid;
   gap: var(--s4, 16px);
   min-width: 0;
+  --accent: var(--primary);
+  --tint: var(--soft);
+  --good: var(--green);
+  --brand: var(--primary);
+  --danger: var(--primary);
+  --bad: var(--primary);
+  --s1: var(--space-1, 0.25rem);
+  --s2: var(--space-2, 0.5rem);
+  --s3: var(--space-3, 0.75rem);
+  --s4: var(--space-4, 1rem);
+  --s5: var(--space-5, 1.25rem);
+  --s6: var(--space-6, 1.5rem);
+  --s8: var(--space-8, 2rem);
+  --s10: var(--space-10, 2.5rem);
 }
 
 .qhead,
@@ -367,7 +381,7 @@
   min-width: 176px;
 }
 
-.dealActs :global(.button) {
+.dealActs button {
   white-space: nowrap;
   min-height: 36px;
   padding: 0 var(--s3, 12px);
@@ -540,6 +554,10 @@
   box-shadow: var(--shadow-lg, 0 16px 40px rgba(0, 0, 0, 0.12));
 }
 
+.orderCardDialogWide {
+  width: min(780px, calc(100% - 32px));
+}
+
 .orderDialog::backdrop,
 .orderCardDialog::backdrop {
   background: rgba(0, 0, 0, 0.45);
@@ -705,13 +723,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--s2, 8px);
+  align-items: center;
   justify-content: flex-end;
   margin-top: var(--s2, 8px);
 }
 
 @media (max-width: 640px) {
   .orderDialogFoot .newOrder,
-  .orderCardActions :global(.button) {
+  .orderCardActions button {
     flex: 1 1 auto;
     width: 100%;
   }
@@ -734,12 +753,14 @@
 
   .dealActs {
     justify-content: flex-start;
+    width: 100%;
     min-width: 0;
     padding: 0 0 var(--s2, 8px);
   }
 
-  .dealActs :global(.button) {
+  .dealActs button {
     flex: 1 1 0;
+    min-width: 0;
   }
 
   .bhead {
@@ -1043,6 +1064,50 @@
   background: var(--offset, var(--surface));
 }
 
+.chBtRowWorks {
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+}
+
+.chBtRowWorks span:not(:first-child),
+.chBtRowWorks b,
+.chBtFoot strong {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.chBtFoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s2, 8px);
+  padding: var(--s3, 12px);
+  font-weight: 700;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.cdWorks .chBtRowWorks {
+  grid-template-columns: minmax(0, 1fr) 84px 108px 96px;
+}
+
+.cdWorks .chBtRowWorks > span {
+  text-align: right;
+}
+
+@media (max-width: 520px) {
+  .cdWorks .chBtHead {
+    display: none;
+  }
+
+  .cdWorks .chBtRowWorks {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+  }
+
+  .cdWorks .chBtRowWorks > strong {
+    grid-column: 1 / -1;
+  }
+}
+
 .cdParts {
   display: block;
   margin-top: 4px;
@@ -1237,7 +1302,7 @@
   min-width: 0;
 }
 
-.bulkActs :global(.button) {
+.bulkActs button {
   min-height: 40px;
   padding: 0 var(--s3, 12px);
   font-size: var(--text-sm, 0.875rem);
@@ -1375,7 +1440,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .bulkActs :global(.button) {
+  .bulkActs button {
     justify-content: center;
     min-width: 0;
   }

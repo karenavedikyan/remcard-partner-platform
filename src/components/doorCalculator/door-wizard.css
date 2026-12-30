@@ -327,6 +327,13 @@
 .door-wizard .bar__next{flex:1}
 .door-wizard .bar__pair{flex:1;min-width:0}
 @media (max-width:520px){
+ .door-wizard .bar__in--quad{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"back back" "quote client" "peer peer";gap:8px;align-items:stretch;width:100%;max-width:none}
+ .door-wizard .bar__in--quad .bar__back{grid-area:back;width:56px;min-width:56px}
+ .door-wizard .bar__in--quad .bar__quote{grid-area:quote}
+ .door-wizard .bar__in--quad .bar__client{grid-area:client}
+ .door-wizard .bar__in--quad .bar__peer{grid-area:peer;width:100%}
+ .door-wizard .bar__in--quad .btn{min-width:0;max-width:100%;justify-content:center}
+ .door-wizard .bar__in--quad .btn .i{flex:none;width:18px;height:18px}
  .door-wizard .bar__in--triple{display:grid;grid-template-columns:56px minmax(0,1fr);grid-template-areas:"back quote" "pdf pdf";gap:8px;align-items:stretch;width:100%;max-width:none}
  .door-wizard .bar__in--triple .bar__back{grid-area:back;flex:none;width:56px;min-width:56px}
  .door-wizard .bar__in--triple .bar__quote{grid-area:quote}
@@ -416,7 +423,15 @@
  .door-wizard .ch-tr--h{display:none}
  .door-wizard .ch-tr--f{grid-template-columns:1fr auto}
 }
-.door-wizard .ch-dfoot{display:flex;justify-content:flex-end;margin-top:4px}
+.door-wizard .ch-dfoot{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:12px;margin-top:4px}
+.door-wizard .ch-dfoot .ch-link{margin-right:auto}
+.door-wizard .ch-link{border:0;background:none;padding:0;min-height:40px;color:var(--primary);font-size:.8125rem;font-weight:700;cursor:pointer;white-space:nowrap;text-decoration:none}
+.door-wizard .ch-check{display:flex;align-items:flex-start;gap:12px;font-size:.875rem;cursor:pointer;margin:0}
+.door-wizard .ch-check input{width:18px;height:18px;margin-top:3px;accent-color:var(--primary);flex-shrink:0}
+.door-wizard .ch-ctx{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;border-radius:12px;background:color-mix(in srgb,var(--primary) 12%,var(--surface));font-size:.875rem;margin:0 0 14px}
+.door-wizard .ch-ctx .i{flex:none;width:18px;height:18px;margin-top:2px;color:var(--primary)}
+.door-wizard .ch-ctx span{flex:1;min-width:0}
+.door-wizard .door-colleague-dialog-foot{width:100%}
 .door-wizard .bar__h{text-align:center;font-size:.78rem;color:var(--muted);font-weight:600;margin-top:6px}
 .door-wizard .bar__h--warn{color:var(--amber);font-weight:700}
 .door-wizard .ch-err{margin:0;font-size:.875rem;font-weight:700;color:var(--amber)}

@@ -9,6 +9,10 @@ export function doorMineJournalStatusLabel(status: OrganizationDoorQuoteStatus):
       return "Просчёт";
     case "client":
       return "Отправлен клиенту";
+    case "peer":
+      return "Отправлен коллеге";
+    case "incoming":
+      return "От коллеги";
     case "lost":
       return "Отказ";
     case "order":
@@ -23,6 +27,7 @@ export function doorMineJournalStatusLabel(status: OrganizationDoorQuoteStatus):
 export function doorMineJournalStatusTone(status: OrganizationDoorQuoteStatus): DoorQuoteDeskPillTone {
   switch (status) {
     case "client":
+    case "peer":
       return "accent";
     case "order":
       return "good";

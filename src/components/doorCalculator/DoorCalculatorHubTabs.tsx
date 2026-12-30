@@ -10,9 +10,10 @@ type Props = {
   tabs: TabDef[];
   active: DoorCalculatorHubTab;
   onChange: (tab: DoorCalculatorHubTab) => void;
+  sectionTitle: string;
 };
 
-export function DoorCalculatorHubTabs({ tabs, active, onChange }: Props) {
+export function DoorCalculatorHubTabs({ tabs, active, onChange, sectionTitle }: Props) {
   const tablistRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -25,7 +26,7 @@ export function DoorCalculatorHubTabs({ tabs, active, onChange }: Props) {
   }, [active]);
 
   return (
-    <div className="or-tabs or-tabs--hub" ref={tablistRef} role="tablist" aria-label="Калькулятор дверей">
+    <div className="or-tabs or-tabs--hub" ref={tablistRef} role="tablist" aria-label={sectionTitle}>
       {tabs.map((tab) => (
         <button
           key={tab.id}

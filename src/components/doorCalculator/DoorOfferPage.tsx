@@ -42,6 +42,8 @@ type DoorOfferPageProps = {
   initialPartner?: DoorOfferPartnerFields | null;
   initialData?: OfferPayload | null;
   embedded?: boolean;
+  /** Состав без денег (ссылка коллеге без цен для клиента). */
+  hidePricing?: boolean;
 };
 
 export function DoorOfferPage({
@@ -49,6 +51,7 @@ export function DoorOfferPage({
   initialPartner = null,
   initialData = null,
   embedded = false,
+  hidePricing = false,
 }: DoorOfferPageProps = {}) {
   const calculatorHref = context === 'lk' ? '/doors-calculator' : '/calculators/doors';
   const isPublicDoc = context === 'public';
@@ -436,8 +439,12 @@ export function DoorOfferPage({
                   <tr>
                     <th>Позиция</th>
                     <th className="r">Кол-во</th>
-                    <th className="r">Цена за шт.</th>
-                    <th className="r">Сумма</th>
+                    {hidePricing ? null : (
+                      <>
+                        <th className="r">Цена за шт.</th>
+                        <th className="r">Сумма</th>
+                      </>
+                    )}
                   </tr>
                 </thead>
                 <tbody>
@@ -447,10 +454,14 @@ export function DoorOfferPage({
                       <tr key={`${r[0]}-${i}`}>
                         <td>{r[0]}</td>
                         <td className="r">{r[1]} шт</td>
-                        <td className="r">
-                          {pr ? <span className="na">по запросу</span> : rub(r[2]!)}
-                        </td>
-                        <td className="r">{pr ? '—' : rub(r[1] * r[2]!)}</td>
+                        {hidePricing ? null : (
+                          <>
+                            <td className="r">
+                              {pr ? <span className="na">по запросу</span> : rub(r[2]!)}
+                            </td>
+                            <td className="r">{pr ? '—' : rub(r[1] * r[2]!)}</td>
+                          </>
+                        )}
                       </tr>
                     );
                   })}
@@ -466,8 +477,12 @@ export function DoorOfferPage({
                   <tr>
                     <th>Работа</th>
                     <th className="r">Кол-во</th>
-                    <th className="r">Цена</th>
-                    <th className="r">Сумма</th>
+                    {hidePricing ? null : (
+                      <>
+                        <th className="r">Цена</th>
+                        <th className="r">Сумма</th>
+                      </>
+                    )}
                   </tr>
                 </thead>
                 <tbody>
@@ -476,20 +491,24 @@ export function DoorOfferPage({
                       <tr key={`${r.name}-${i}`}>
                         <td>{r.name}</td>
                         <td className="r">{r.qtyLabel}</td>
-                        <td className="r">
-                          {r.price != null ? (
-                            rub(r.price)
-                          ) : r.sum == null ? (
-                            <span className="na">по запросу</span>
-                          ) : (
-                            ''
-                          )}
-                        </td>
-                        <td className="r">{r.sum == null ? '—' : rub(r.sum)}</td>
+                        {hidePricing ? null : (
+                          <>
+                            <td className="r">
+                              {r.price != null ? (
+                                rub(r.price)
+                              ) : r.sum == null ? (
+                                <span className="na">по запросу</span>
+                              ) : (
+                                ''
+                              )}
+                            </td>
+                            <td className="r">{r.sum == null ? '—' : rub(r.sum)}</td>
+                          </>
+                        )}
                       </tr>
                     );
                   })}
-                  {data.services.adjShowSeparate && data.services.adjPct > 0 ? (
+                  {!hidePricing && data.services.adjShowSeparate && data.services.adjPct > 0 ? (
                     <tr>
                       <td>
                         {data.services.adjMode === 'discount' ? 'Скидка' : 'Надбавка'}{' '}
@@ -506,6 +525,7 @@ export function DoorOfferPage({
               </table>
             </>
           ) : null}
+          {hidePricing ? null : (
           <div className="tot">
             {offerTotals.hasServices ? (
               <>
@@ -550,6 +570,7 @@ export function DoorOfferPage({
               </div>
             ) : null}
           </div>
+          )}
           {data.services ? (
             <div className="offer-signatures">
               <div>Согласовано до начала работ: ______</div>
