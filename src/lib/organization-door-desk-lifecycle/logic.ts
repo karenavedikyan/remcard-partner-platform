@@ -14,6 +14,7 @@ const KIND_LABELS: Record<DoorDeskTab, [string, string, string]> = {
   quotes: ["просчёт", "просчёта", "просчётов"],
   orders: ["заказ", "заказа", "заказов"],
   buys: ["заявка", "заявки", "заявок"],
+  tasks: ["задание", "задания", "заданий"],
 };
 
 export function doorDeskLifeBucket(

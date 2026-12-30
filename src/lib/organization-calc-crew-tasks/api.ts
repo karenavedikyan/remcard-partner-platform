@@ -1,11 +1,15 @@
 import { remcardFetch } from "@/lib/api-client";
 import {
+  assertOrganizationCalcCrewTaskBulkResponse,
   assertOrganizationCalcCrewTaskSaveResponse,
   assertOrganizationCalcCrewTaskStatusResponse,
   assertOrganizationCalcCrewTasksListResponse,
   assertPublicCalcCrewTaskGetResponse,
 } from "@/lib/organization-calc-crew-tasks/contract";
 import type {
+  OrganizationCalcCrewTaskBulkBody,
+  OrganizationCalcCrewTaskBulkResponse,
+  OrganizationCalcCrewTaskListBucket,
   OrganizationCalcCrewTaskSaveBody,
   OrganizationCalcCrewTaskSaveResponse,
   OrganizationCalcCrewTaskStatusAction,
@@ -16,11 +20,32 @@ import type {
 
 export const ORGANIZATION_CALC_CREW_TASKS_PATH = "/api/pro/organization/calc-crew-tasks";
 
-export async function fetchOrganizationCalcCrewTasks(): Promise<OrganizationCalcCrewTasksListResponse> {
+const LIST_BUCKETS: OrganizationCalcCrewTaskListBucket[] = ["active", "archive", "trash"];
+
+export async function fetchOrganizationCalcCrewTasks(
+  bucket: OrganizationCalcCrewTaskListBucket = "active",
+): Promise<OrganizationCalcCrewTasksListResponse> {
   const res = await remcardFetch<OrganizationCalcCrewTasksListResponse>(
-    `${ORGANIZATION_CALC_CREW_TASKS_PATH}?bucket=active`,
+    `${ORGANIZATION_CALC_CREW_TASKS_PATH}?bucket=${encodeURIComponent(bucket)}`,
   );
   assertOrganizationCalcCrewTasksListResponse(res);
+  return res;
+}
+
+/** Все bucket для счётчиков архива/корзины и фильтрации на клиенте. */
+export async function fetchOrganizationCalcCrewTasksForDesk(): Promise<OrganizationCalcCrewTasksListResponse> {
+  const parts = await Promise.all(LIST_BUCKETS.map((b) => fetchOrganizationCalcCrewTasks(b)));
+  return { items: parts.flatMap((p) => p.items) };
+}
+
+export async function postOrganizationCalcCrewTasksBulk(
+  body: OrganizationCalcCrewTaskBulkBody,
+): Promise<OrganizationCalcCrewTaskBulkResponse> {
+  const res = await remcardFetch<OrganizationCalcCrewTaskBulkResponse>(
+    `${ORGANIZATION_CALC_CREW_TASKS_PATH}/bulk`,
+    { method: "POST", body },
+  );
+  assertOrganizationCalcCrewTaskBulkResponse(res);
   return res;
 }
 

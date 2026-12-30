@@ -56,6 +56,31 @@ export type OrganizationCalcCrewTaskSaveResponse = {
 
 export type OrganizationCalcCrewTaskStatusAction = "assign" | "done" | "work" | "back";
 
+export type OrganizationCalcCrewTaskBulkAction =
+  | "work"
+  | "done"
+  | "assign"
+  | "archive"
+  | "unarchive"
+  | "trash"
+  | "restore"
+  | "purge";
+
+export type OrganizationCalcCrewTaskBulkSkipReason = "not_found" | "forbidden" | "wrong_state";
+
+export type OrganizationCalcCrewTaskBulkResponse = {
+  done: string[];
+  skipped: Array<{ id: string; reason: OrganizationCalcCrewTaskBulkSkipReason }>;
+};
+
+export type OrganizationCalcCrewTaskBulkBody = {
+  action: OrganizationCalcCrewTaskBulkAction;
+  ids: string[];
+  executor?: string;
+};
+
+export type OrganizationCalcCrewTaskListBucket = "active" | "archive" | "trash";
+
 export type OrganizationCalcCrewTaskStatusBody = {
   action: OrganizationCalcCrewTaskStatusAction;
   executor?: string;

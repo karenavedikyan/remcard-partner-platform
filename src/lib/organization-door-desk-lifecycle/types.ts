@@ -1,8 +1,8 @@
-/** Жизненный цикл строк списков «Просчёты», «Заказы», «Закупки» (калькулятор дверей). */
+/** Жизненный цикл строк списков «Просчёты», «Заказы», «Закупки», «Задания» (калькулятор дверей). */
 
 export type DoorDeskBucket = "active" | "arch" | "trash";
 
-export type DoorDeskTab = "quotes" | "orders" | "buys";
+export type DoorDeskTab = "quotes" | "orders" | "buys" | "tasks";
 
 export type DoorDeskBulkAction =
   | "archive"

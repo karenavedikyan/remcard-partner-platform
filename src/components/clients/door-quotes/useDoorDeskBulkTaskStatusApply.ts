@@ -1,59 +1,59 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { doorDeskBulkStatusSay } from "@/lib/organization-door-desk-lifecycle/bulk-status";
+import { RemcardApiError } from "@/lib/api-client";
 import {
-  calcCrewTaskDeskBulkCrewSay,
-  resolveCalcCrewTaskDeskBulkStatusAction,
-  type CalcCrewTaskDeskBulkStateUiAction,
-} from "@/lib/organization-calc-crew-tasks/desk-bulk-status";
-import type {
-  OrganizationCalcCrewTaskListItem,
-  OrganizationCalcCrewTaskStatusAction,
-} from "@/lib/organization-calc-crew-tasks/types";
-
-type PostStatus = (
-  id: string,
-  action: OrganizationCalcCrewTaskStatusAction,
-  executor?: string,
-) => Promise<{ item: OrganizationCalcCrewTaskListItem }>;
+  calcCrewTaskBulkAssignSay,
+  calcCrewTaskBulkNothingDoneSay,
+  calcCrewTaskBulkStateSay,
+} from "@/lib/organization-calc-crew-tasks/bulk-say";
+import type { CalcCrewTaskDeskBulkStateUiAction } from "@/lib/organization-calc-crew-tasks/desk-bulk-status";
+import { postOrganizationCalcCrewTasksBulk } from "@/lib/organization-calc-crew-tasks/api";
 
 export function useDoorDeskBulkTaskStatusApply(input: {
   selectedIds: string[];
-  items: OrganizationCalcCrewTaskListItem[];
-  postStatus: PostStatus;
-  onPatch: (item: OrganizationCalcCrewTaskListItem) => void;
   onSay?: (message: string) => void;
+  onReload: () => Promise<void>;
   onClearSelection: () => void;
   externalBusy?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
 
-  const applyState = useCallback(
-    async (uiAction: CalcCrewTaskDeskBulkStateUiAction) => {
+  const runBulk = useCallback(
+    async (
+      action: CalcCrewTaskDeskBulkStateUiAction | "assign",
+      executor?: string,
+      successSay?: (done: number) => string,
+    ) => {
       if (input.externalBusy || busy) return;
       const ids = input.selectedIds;
       if (!ids.length) return;
       setBusy(true);
-      const byId = new Map(input.items.map((x) => [x.id, x]));
-      let changed = 0;
       try {
-        for (const id of ids) {
-          const item = byId.get(id);
-          if (!item) continue;
-          const action = resolveCalcCrewTaskDeskBulkStatusAction(item, uiAction);
-          if (!action) continue;
-          try {
-            const res = await input.postStatus(id, action);
-            input.onPatch(res.item);
-            byId.set(id, res.item);
-            changed += 1;
-          } catch {
-            /* несовместимое состояние */
-          }
+        const response = await postOrganizationCalcCrewTasksBulk({
+          action,
+          ids,
+          ...(action === "assign" && executor !== undefined ? { executor } : {}),
+        });
+        if (!response.done.length) {
+          input.onSay?.(calcCrewTaskBulkNothingDoneSay());
+          return;
         }
-        input.onSay?.(doorDeskBulkStatusSay(changed, ids.length));
+        input.onSay?.(
+          successSay
+            ? successSay(response.done.length)
+            : calcCrewTaskBulkStateSay(response, ids.length),
+        );
         input.onClearSelection();
+        await input.onReload();
+      } catch (caught) {
+        const message =
+          caught instanceof RemcardApiError
+            ? caught.message
+            : caught instanceof Error
+              ? caught.message
+              : calcCrewTaskBulkNothingDoneSay();
+        input.onSay?.(message);
       } finally {
         setBusy(false);
       }
@@ -61,35 +61,19 @@ export function useDoorDeskBulkTaskStatusApply(input: {
     [busy, input],
   );
 
+  const applyState = useCallback(
+    (uiAction: CalcCrewTaskDeskBulkStateUiAction) =>
+      runBulk(uiAction),
+    [runBulk],
+  );
+
   const applyCrew = useCallback(
-    async (executor: string) => {
+    (executor: string) => {
       const who = executor.trim();
-      if (!who || input.externalBusy || busy) return;
-      const ids = input.selectedIds;
-      if (!ids.length) return;
-      setBusy(true);
-      const byId = new Map(input.items.map((x) => [x.id, x]));
-      let changed = 0;
-      try {
-        for (const id of ids) {
-          const item = byId.get(id);
-          if (!item) continue;
-          try {
-            const res = await input.postStatus(id, "assign", who);
-            input.onPatch(res.item);
-            byId.set(id, res.item);
-            changed += 1;
-          } catch {
-            /* skip */
-          }
-        }
-        if (changed) input.onSay?.(calcCrewTaskDeskBulkCrewSay(who, changed));
-        input.onClearSelection();
-      } finally {
-        setBusy(false);
-      }
+      if (!who) return;
+      return runBulk("assign", who, (done) => calcCrewTaskBulkAssignSay(who, done));
     },
-    [busy, input],
+    [runBulk],
   );
 
   return {

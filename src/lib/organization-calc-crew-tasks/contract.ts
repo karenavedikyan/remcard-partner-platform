@@ -160,3 +160,23 @@ export function assertOrganizationCalcCrewTaskStatusResponse(
   if (!isRecord(raw)) throw new Error("calcCrewTasks.status");
   return { item: assertItem(raw.item, "calcCrewTasks.status.item") };
 }
+
+const BULK_SKIP = new Set(["not_found", "forbidden", "wrong_state"]);
+
+export function assertOrganizationCalcCrewTaskBulkResponse(
+  raw: unknown,
+): import("@/lib/organization-calc-crew-tasks/types").OrganizationCalcCrewTaskBulkResponse {
+  if (!isRecord(raw)) throw new Error("calcCrewTasks.bulk");
+  if (!Array.isArray(raw.done)) throw new Error("calcCrewTasks.bulk.done");
+  if (!Array.isArray(raw.skipped)) throw new Error("calcCrewTasks.bulk.skipped");
+  for (const row of raw.skipped) {
+    if (!isRecord(row) || typeof row.id !== "string") throw new Error("calcCrewTasks.bulk.skipped");
+    if (typeof row.reason !== "string" || !BULK_SKIP.has(row.reason)) {
+      throw new Error("calcCrewTasks.bulk.skipped.reason");
+    }
+  }
+  return {
+    done: raw.done.filter((id): id is string => typeof id === "string"),
+    skipped: raw.skipped as Array<{ id: string; reason: "not_found" | "forbidden" | "wrong_state" }>,
+  };
+}

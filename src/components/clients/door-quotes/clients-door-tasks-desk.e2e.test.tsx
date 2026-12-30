@@ -42,6 +42,8 @@ vi.mock("@/lib/organization-calc-crew-tasks/api", async (importOriginal) => {
   return {
     ...actual,
     fetchOrganizationCalcCrewTasks: vi.fn(async () => ({ items: tasks })),
+    fetchOrganizationCalcCrewTasksForDesk: vi.fn(async () => ({ items: tasks })),
+    postOrganizationCalcCrewTasksBulk: vi.fn(async () => ({ done: [], skipped: [] })),
     postOrganizationCalcCrewTask: vi.fn(async (body) => {
       const item: OrganizationCalcCrewTaskListItem = {
         id: "ct-new",
