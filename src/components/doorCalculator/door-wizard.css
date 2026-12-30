@@ -746,16 +746,19 @@
 .door-wizard .door-calc-one-window.is-fit .wz--1 .count__b{width:56px;height:56px}
 .door-wizard .door-calc-one-window.is-fit .wz--1 .quick{margin-top:14px}
 .door-wizard .door-calc-one-window.is-fit .wz--1 .quick button{height:44px}
-.door-wizard .door-calc-one-window.is-fit .wz--2{overflow:hidden}
+.door-wizard .door-calc-one-window.is-fit .wz--2{overflow-x:hidden;overflow-y:auto;scrollbar-width:thin}
 .door-wizard .door-calc-one-window.is-fit .wz--2>.scr{height:100%;min-height:0}
-.door-wizard .door-calc-one-window.is-fit .s2__grid{flex:1;min-height:0;grid-template-columns:var(--scw,330px) minmax(0,1fr) minmax(0,1fr);grid-template-areas:none;grid-template-rows:auto auto auto auto minmax(0,1fr);gap:8px 24px;align-items:start}
-.door-wizard .door-calc-one-window.is-fit .s2__scene{grid-area:auto;grid-column:1;grid-row:1/-1;align-self:start}
+.door-wizard .door-calc-one-window.is-fit .s2__grid{flex:1;min-height:0;grid-template-columns:minmax(0,var(--scw,330px)) minmax(0,1fr) minmax(0,1fr);grid-template-areas:none;grid-template-rows:auto auto auto auto minmax(0,1fr);gap:8px 24px;align-items:start}
+.door-wizard .door-calc-one-window.is-fit .s2__grid:has(.install-card){width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+.door-wizard .door-calc-one-window.is-fit .s2__scene{grid-area:auto;grid-column:1;grid-row:1/-1;align-self:start;min-width:0;max-width:100%}
+.door-wizard .door-calc-one-window.is-fit .s2__scene .stagebox{max-width:var(--scw,330px);margin-inline:auto}
 .door-wizard .door-calc-one-window.is-fit .s2__head{grid-area:auto;grid-column:2;gap:10px}
 .door-wizard .door-calc-one-window.is-fit .s2__more{display:contents}
 .door-wizard .door-calc-one-window.is-fit .s2__more>*{grid-column:2}
 .door-wizard .door-calc-one-window.is-fit .s2__more>.inst,
 .door-wizard .door-calc-one-window.is-fit .s2__more>.install-card{grid-column:3;grid-row:1/-1;align-self:stretch;overflow:auto;max-height:100%;align-content:start;gap:10px;padding:14px 16px;scrollbar-width:thin}
-.door-wizard .door-calc-one-window.is-fit .s2__more>.rowbtns{grid-column:1;grid-row:1/-1;align-self:start;margin-top:calc(var(--sch,480px) + 10px);justify-content:center}
+.door-wizard .door-calc-one-window.is-fit .s2__more>.rowbtns{grid-column:1;grid-row:1/-1;align-self:start;margin-top:calc(var(--sch,480px) + 10px);justify-content:center;max-width:min(100%,var(--scw,330px));width:100%;box-sizing:border-box;justify-self:stretch;flex-wrap:wrap;row-gap:6px}
+.door-wizard .door-calc-one-window.is-fit .s2__grid:has(.install-card) .s2__more>.rowbtns .btn{max-width:100%;box-sizing:border-box}
 .door-wizard .door-calc-one-window.is-fit .s2__more>.fin{grid-column:2;border-top:0;padding-top:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .door-wizard .door-calc-one-window.is-fit .s2__grid:not(:has(.inst)):not(:has(.install-card)){grid-template-columns:var(--scw,330px) minmax(0,460px);justify-content:center;gap:10px 40px}
 .door-wizard .door-calc-one-window.is-fit .s2__head{grid-template-columns:minmax(0,1fr) auto;align-items:center}
