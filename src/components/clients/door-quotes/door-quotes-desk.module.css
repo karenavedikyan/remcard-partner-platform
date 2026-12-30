@@ -540,6 +540,10 @@
   box-shadow: var(--shadow-lg, 0 16px 40px rgba(0, 0, 0, 0.12));
 }
 
+.orderCardDialogWide {
+  width: min(780px, calc(100% - 32px));
+}
+
 .orderDialog::backdrop,
 .orderCardDialog::backdrop {
   background: rgba(0, 0, 0, 0.45);
@@ -705,6 +709,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--s2, 8px);
+  align-items: center;
   justify-content: flex-end;
   margin-top: var(--s2, 8px);
 }
@@ -1041,6 +1046,50 @@
   font-weight: 700;
   color: var(--muted);
   background: var(--offset, var(--surface));
+}
+
+.chBtRowWorks {
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+}
+
+.chBtRowWorks span:not(:first-child),
+.chBtRowWorks b,
+.chBtFoot strong {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.chBtFoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s2, 8px);
+  padding: var(--s3, 12px);
+  font-weight: 700;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.cdWorks .chBtRowWorks {
+  grid-template-columns: minmax(0, 1fr) 84px 108px 96px;
+}
+
+.cdWorks .chBtRowWorks > span {
+  text-align: right;
+}
+
+@media (max-width: 520px) {
+  .cdWorks .chBtHead {
+    display: none;
+  }
+
+  .cdWorks .chBtRowWorks {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+  }
+
+  .cdWorks .chBtRowWorks > strong {
+    grid-column: 1 / -1;
+  }
 }
 
 .cdParts {
