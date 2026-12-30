@@ -89,6 +89,7 @@ const EMPTY_COPY =
 type Props = {
   reloadToken?: number;
   onSay?: (message: string) => void;
+  onListChange?: (items: OrganizationDoorPurchaseListItem[]) => void;
 };
 
 function statusActionSay(action: OrganizationDoorPurchaseStatusAction): string {
@@ -108,7 +109,7 @@ function statusActionSay(action: OrganizationDoorPurchaseStatusAction): string {
   }
 }
 
-export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props) {
+export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay, onListChange }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const [statusFilter, setStatusFilter] = useState<DoorPurchasesDeskStatusFilter>("all");
@@ -154,6 +155,10 @@ export function ClientsDoorPurchasesWorkspace({ reloadToken = 0, onSay }: Props)
   useEffect(() => {
     void load();
   }, [load, reloadToken]);
+
+  useEffect(() => {
+    if (listState === "ready") onListChange?.(items);
+  }, [items, listState, onListChange]);
 
   const activeItems = useMemo(() => doorDeskFilterByBucket(items, "active"), [items]);
   const bucketItems = useMemo(() => doorDeskFilterByBucket(items, bucket), [items, bucket]);

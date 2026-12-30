@@ -17,6 +17,7 @@ import { isPartnerAssistantContext, withAssistantClientsNav } from "@/lib/busine
 import { cabinetNavConfig } from "@/lib/cabinet-nav/config";
 import { cabinetVariantNavModel, useCabinetVariantOptional } from "@/lib/cabinet-variants";
 import { filterBusinessDesktopNav } from "@/lib/door-calculator/access";
+import { businessPageTitleWithSection } from "@/lib/business-nav/sections";
 import { filterNavForRepairProjects } from "@/lib/repair-projects/access";
 import { usesCabinetPrototypeShell } from "@/lib/cabinet-nav/mode";
 import type { CabinetPresentationSnapshot } from "@/lib/cabinet-presentation/types";
@@ -177,7 +178,9 @@ export function AppShell({
       : rawMobileBottom;
   const section = searchParams.get("section");
   const currentPage = prototypeConfig
-    ? prototypeConfig.pageTitle(pathname, section)
+    ? prototypeShell
+      ? businessPageTitleWithSection(pathname, section, navItems)
+      : prototypeConfig.pageTitle(pathname, section)
     : legacyPageTitle(pathname, BASE_NAV);
 
   const actorName = presentation.actorDisplayName.trim() || "Партнёр RemCard";

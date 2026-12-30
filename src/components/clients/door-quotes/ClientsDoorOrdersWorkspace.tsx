@@ -85,6 +85,7 @@ type Props = {
   doorPurchasesBulkBuyEnabled?: boolean;
   onSay?: (message: string) => void;
   onPurchasesChanged?: () => void;
+  onListChange?: (items: OrganizationDoorQuoteListItem[]) => void;
 };
 
 const EMPTY_FORM: DoorOrderFormFields = {
@@ -99,6 +100,7 @@ export function ClientsDoorOrdersWorkspace({
   doorPurchasesBulkBuyEnabled = false,
   onSay,
   onPurchasesChanged,
+  onListChange,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -142,6 +144,10 @@ export function ClientsDoorOrdersWorkspace({
   useEffect(() => {
     void load();
   }, [load, reloadToken]);
+
+  useEffect(() => {
+    if (listState === "ready") onListChange?.(items);
+  }, [items, listState, onListChange]);
 
   const deskAll = useMemo(() => doorQuoteDeskOrderItems(items), [items]);
   const staffFilterOptions = useMemo(

@@ -1,6 +1,7 @@
 import type { NavIconKey } from "@/components/layout/NavIcons";
 import { COMPANY_TEAM_NAV_HREF } from "@/lib/business-nav/sections";
 import { DOORS_CALCULATOR_HREF } from "@/lib/door-calculator/access";
+import { doorCalculatorCabinetSectionTitle } from "@/lib/door-calculator/cabinet-section-title";
 import { PARTNER_1C_CATALOG_HREF } from "@/lib/partner-1c-catalog/gate";
 import type { CabinetVariant } from "./types";
 import { REPAIR_PROJECTS_HREF, REPAIR_PROJECTS_RATES_HREF } from "@/lib/repair-projects/routes";
@@ -82,7 +83,7 @@ export function cabinetVariantNavItem(
         return {
           key,
           href: DOORS_CALCULATOR_HREF,
-          label: "Калькулятор дверей",
+          label: doorCalculatorCabinetSectionTitle(["doors"]),
           icon: "doors",
         };
       }
