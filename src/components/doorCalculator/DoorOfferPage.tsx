@@ -40,9 +40,16 @@ function rub(n: number) {
 type DoorOfferPageProps = {
   context?: 'site' | 'lk';
   initialPartner?: DoorOfferPartnerFields | null;
+  initialData?: OfferPayload | null;
+  embedded?: boolean;
 };
 
-export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOfferPageProps = {}) {
+export function DoorOfferPage({
+  context = 'lk',
+  initialPartner = null,
+  initialData = null,
+  embedded = false,
+}: DoorOfferPageProps = {}) {
   const calculatorHref = context === 'lk' ? '/doors-calculator' : '/calculators/doors';
   const [data, setData] = useState<OfferPayload | null>(null);
   const [partner, setPartner] = useState<DoorOfferPartnerFields>(
@@ -54,15 +61,19 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
   }, [initialPartner]);
 
   useEffect(() => {
+    if (initialData) {
+      setData(initialData);
+      return;
+    }
     const h = typeof window !== 'undefined' ? window.location.hash.slice(1) : '';
     if (h) setData(decodeOfferPayload(h));
-  }, []);
+  }, [initialData]);
 
   useEffect(() => {
-    if (context !== 'lk' || !data) return;
+    if (embedded || context !== 'lk' || !data) return;
     const host = document.querySelector('[data-testid="door-offer-page"]');
     return bindDoorOfferBrowserPrint(host instanceof HTMLElement ? host : null);
-  }, [context, data]);
+  }, [context, data, embedded]);
 
   const isSellerRequest = data?.doc === 'seller_request';
   const isCrewTask = data?.doc === 'crew_task';
@@ -142,11 +153,12 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
 
   if (isCrewTask) {
     return (
-      <OfferShell context={context}>
+      <OfferShell context={context} embedded={embedded}>
         <DoorOfferCrewTaskDocument
           data={data}
           partner={partner}
-          calculatorHref={calculatorHref}
+          calculatorHref={embedded ? undefined : calculatorHref}
+          embedded={embedded}
         />
       </OfferShell>
     );
@@ -159,17 +171,19 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
       if (sellerQuoteId) writeDoorSellerRequestPrivacy(sellerQuoteId, next);
     };
     return (
-      <OfferShell context={context}>
-        <div className="screen screen--seller" data-testid="door-seller-request-doc">
-          <div className="screen__bar">
-            <Link href={calculatorHref} className="back">
-              ← К калькулятору
-            </Link>
-            <button type="button" className="btn" id="print" onClick={() => window.print()}>
-              Сохранить как PDF
-            </button>
+      <OfferShell context={context} embedded={embedded}>
+        {embedded ? null : (
+          <div className="screen screen--seller" data-testid="door-seller-request-doc">
+            <div className="screen__bar">
+              <Link href={calculatorHref} className="back">
+                ← К калькулятору
+              </Link>
+              <button type="button" className="btn" id="print" onClick={() => window.print()}>
+                Сохранить как PDF
+              </button>
+            </div>
           </div>
-        </div>
+        )}
         <main>
           <div className="page-scale">
             <article className="page page--seller-request">
@@ -314,17 +328,18 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
   }
 
   return (
-    <OfferShell context={context}>
-      <div className="screen">
-        <div className="screen__bar">
-          <Link href={calculatorHref} className="back">
-            ← К калькулятору
-          </Link>
-          <button type="button" className="btn" id="print" onClick={() => window.print()}>
-            Сохранить как PDF
-          </button>
-        </div>
-        <aside className="edit">
+    <OfferShell context={context} embedded={embedded}>
+      {embedded ? null : (
+        <div className="screen">
+          <div className="screen__bar">
+            <Link href={calculatorHref} className="back">
+              ← К калькулятору
+            </Link>
+            <button type="button" className="btn" id="print" onClick={() => window.print()}>
+              Сохранить как PDF
+            </button>
+          </div>
+          <aside className="edit">
           <h2>Профиль партнёра</h2>
           <p className="note">
             {context === 'lk'
@@ -359,7 +374,8 @@ export function DoorOfferPage({ context = 'lk', initialPartner = null }: DoorOff
             />
           </label>
         </aside>
-      </div>
+        </div>
+      )}
       <main>
         <div className="page-scale">
         <article className="page">
@@ -556,11 +572,20 @@ function emptyPartner(): DoorOfferPartnerFields {
   };
 }
 
-function OfferShell({ children, context = 'lk' }: { children: ReactNode; context?: 'site' | 'lk' }) {
+function OfferShell({
+  children,
+  context = 'lk',
+  embedded = false,
+}: {
+  children: ReactNode;
+  context?: 'site' | 'lk';
+  embedded?: boolean;
+}) {
   return (
     <div
       className={context === 'lk' ? 'door-offer ctx-lk' : 'door-offer'}
       data-testid="door-offer-page"
+      data-offer-embedded={embedded ? '1' : undefined}
     >
       {children}
     </div>
