@@ -14,28 +14,16 @@ const PW_ROOT = path.join(
 );
 
 const NARROW_VIEWPORTS = [
-  { width: 440, height: 760, label: '440' },
-  { width: 390, height: 844, label: '390' },
+  { width: 440, height: 420, label: '440' },
+  { width: 390, height: 420, label: '390' },
 ] as const;
 
 const WIDE_VIEWPORT = { width: 1386, height: 900, label: '1386' } as const;
 
 const WAIT_MS = 1500;
 
-async function ensurePageScrollRoom(page: Page) {
-  await page.evaluate(() => {
-    if (!document.getElementById('pw-scroll-pad')) {
-      const pad = document.createElement('div');
-      pad.id = 'pw-scroll-pad';
-      pad.style.height = '2200px';
-      pad.style.pointerEvents = 'none';
-      document.body.append(pad);
-    }
-  });
-}
-
+// Без искусственных распорок вне мастера: иначе схлопывание host не укорачивает документ и баг не виден.
 async function scrollPageDown(page: Page, targetY: number) {
-  await ensurePageScrollRoom(page);
   await page.evaluate((y) => {
     const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     window.scrollTo(0, Math.min(y, max));
@@ -43,7 +31,7 @@ async function scrollPageDown(page: Page, targetY: number) {
 }
 
 async function assertScrollSurvivesResize(page: Page, step: 1 | 2 | 4) {
-  await scrollPageDown(page, step === 1 ? 400 : step === 2 ? 500 : 350);
+  await scrollPageDown(page, 9999);
   const before = await page.evaluate(() => window.scrollY);
   expect(before).toBeGreaterThan(80);
   await page.setViewportSize({
