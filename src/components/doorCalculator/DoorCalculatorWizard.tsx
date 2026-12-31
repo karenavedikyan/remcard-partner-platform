@@ -64,6 +64,7 @@ import {
 import { clearDoorWizardSession } from '@/lib/doorCalculator/wizardSession';
 import {
   correctDoorCalcOneWindowFitHeight,
+  DOOR_CALC_ONE_WINDOW_MIN_VIEWPORT_WIDTH,
   measureDoorCalcOneWindowFitHeight,
   measureDoorCalcReserveBelowHost,
   withDoorCalcHostCollapsedForMeasure,
@@ -623,6 +624,10 @@ export function DoorCalculatorWizard({
         return;
       }
       if (host.closest('[hidden]')) {
+        return;
+      }
+      if (window.innerWidth < DOOR_CALC_ONE_WINDOW_MIN_VIEWPORT_WIDTH) {
+        setOneWindowFitH(0);
         return;
       }
       const prevDom = {
