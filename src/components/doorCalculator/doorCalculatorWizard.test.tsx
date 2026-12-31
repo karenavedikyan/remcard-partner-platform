@@ -54,6 +54,29 @@ describe('DoorCalculatorWizard', () => {
     });
   });
 
+  it('на узком экране resize не схлопывает host и не сбрасывает scrollY', async () => {
+    const collapseSpy = vi.spyOn(oneWindowFit, 'withDoorCalcHostCollapsedForMeasure');
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 440 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 760 });
+    const tall = document.createElement('div');
+    tall.style.height = '2400px';
+    document.body.prepend(tall);
+    renderLkInCabinetShell(<DoorCalculatorWizard context="lk" />);
+    await waitFor(() => {
+      expect(document.querySelector('.door-calc-one-window')).toBeTruthy();
+    });
+    window.scrollTo(0, 1175);
+    const scrollBefore = document.documentElement.scrollTop;
+    expect(scrollBefore).toBeGreaterThan(0);
+    collapseSpy.mockClear();
+    window.dispatchEvent(new Event('resize'));
+    await waitFor(() => {
+      expect(collapseSpy).not.toHaveBeenCalled();
+    });
+    expect(document.documentElement.scrollTop).toBe(scrollBefore);
+    tall.remove();
+  });
+
   it('shows step 1 opening count', () => {
     render(<DoorCalculatorWizard />);
     expect(screen.getByRole('heading', { name: /Сколько проёмов/i })).toBeInTheDocument();
