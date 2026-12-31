@@ -23,7 +23,7 @@ const WIZARD_CSS = readFileSync(
 function hubTabsHtml(): string {
   return `<div class="door-wizard ctx-lk embedded-in-cabinet" data-testid="door-calculator-wizard">
   <div class="page"><div class="page__in">
-    <div class="or-tabs or-tabs--hub" role="tablist" aria-label="Калькулятор дверей">
+    <div class="or-tabs or-tabs--hub ch-tabs" role="tablist" aria-label="Калькулятор дверей">
       <button type="button" class="or-tab is-on" data-testid="ch-tab-calc">Расчёт</button>
       <button type="button" class="or-tab" data-testid="ch-tab-quotes">Просчёты<em class="cd-n">2</em></button>
       <button type="button" class="or-tab" data-testid="ch-tab-orders">Заказы<em class="cd-n">1</em></button>
