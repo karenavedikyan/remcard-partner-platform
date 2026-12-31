@@ -14,6 +14,8 @@ const ACTIVE_TABS = ["buys", "tasks", "stats"] as const;
 
 const VIEWPORTS = [
   { width: 390, height: 844, label: "390" },
+  { width: 430, height: 932, label: "430" },
+  { width: 440, height: 956, label: "440" },
   { width: 1386, height: 900, label: "1386" },
 ] as const;
 
@@ -121,20 +123,28 @@ describe("door calculator hub tabs selected fit (tp)", () => {
           const metrics = await page.evaluate(() => {
             const list = document.querySelector<HTMLElement>(".or-tabs--hub");
             const on = list?.querySelector<HTMLElement>(".or-tab.is-on");
-            if (!list || !on) return { ok: false, docWidth: 0, viewWidth: 0 };
+            const tabs = list ? [...list.querySelectorAll<HTMLElement>(".or-tab")] : [];
+            const tops = tabs.map((t) => t.offsetTop);
+            if (!list || !on) {
+              return { ok: false, singleRow: false, docWidth: 0, viewWidth: 0, tablistWidth: 0 };
+            }
             const a = on.getBoundingClientRect();
             const b = list.getBoundingClientRect();
             return {
               ok: a.left >= b.left - 0.5 && a.right <= b.right + 0.5,
+              singleRow: tops.length > 0 && new Set(tops).size === 1,
               docWidth: document.documentElement.scrollWidth,
               viewWidth: document.documentElement.clientWidth,
-              more: list.dataset.more,
-              less: list.dataset.less,
+              tablistWidth: list.scrollWidth,
             };
           });
 
+          expect(metrics.singleRow).toBe(true);
           expect(metrics.ok).toBe(true);
           expect(metrics.docWidth).toBeLessThanOrEqual(metrics.viewWidth + 1);
+          if (vp.width >= 1386) {
+            expect(metrics.tablistWidth).toBeLessThanOrEqual(metrics.viewWidth + 1);
+          }
           await page.screenshot({
             path: path.join(outDir, `hub-tabs-fit-${active}-${vp.label}-${theme}.png`),
             fullPage: true,

@@ -11,6 +11,8 @@ import { chromium, type Browser } from "playwright";
 
 const VIEWPORTS = [
   { width: 390, height: 844, label: "390" },
+  { width: 430, height: 932, label: "430" },
+  { width: 440, height: 956, label: "440" },
   { width: 1386, height: 900, label: "1386" },
 ] as const;
 
@@ -72,11 +74,18 @@ describe("door calculator hub tabs layout (kc2)", () => {
         const page = await browser.newPage();
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await page.setContent(pageHtml(theme));
-        const metrics = await page.evaluate(() => ({
-          docWidth: document.documentElement.scrollWidth,
-          viewWidth: document.documentElement.clientWidth,
-          tablistWidth: document.querySelector(".or-tabs--hub")?.scrollWidth ?? 0,
-        }));
+        const metrics = await page.evaluate(() => {
+          const list = document.querySelector<HTMLElement>(".or-tabs--hub");
+          const tabs = list ? [...list.querySelectorAll<HTMLElement>(".or-tab")] : [];
+          const tops = tabs.map((t) => t.offsetTop);
+          return {
+            docWidth: document.documentElement.scrollWidth,
+            viewWidth: document.documentElement.clientWidth,
+            tablistWidth: list?.scrollWidth ?? 0,
+            singleRow: tops.length > 0 && new Set(tops).size === 1,
+          };
+        });
+        expect(metrics.singleRow).toBe(true);
         expect(metrics.docWidth).toBeLessThanOrEqual(metrics.viewWidth + 1);
         if (vp.width >= 1386) {
           expect(metrics.tablistWidth).toBeLessThanOrEqual(metrics.viewWidth + 1);
