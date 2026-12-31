@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
+import { useDoorCalculatorHubTabsFit } from "./useDoorCalculatorHubTabsFit";
 
 export type DoorCalculatorHubTab = "calc" | "quotes" | "orders" | "buys" | "tasks" | "stats";
 
@@ -15,18 +16,15 @@ type Props = {
 
 export function DoorCalculatorHubTabs({ tabs, active, onChange, sectionTitle }: Props) {
   const tablistRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const list = tablistRef.current;
-    if (!list) return;
-    const selected = list.querySelector<HTMLElement>(`[data-testid="ch-tab-${active}"]`);
-    if (selected && typeof selected.scrollIntoView === "function") {
-      selected.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
-    }
-  }, [active]);
+  useDoorCalculatorHubTabsFit(tablistRef, active, tabs);
 
   return (
-    <div className="or-tabs or-tabs--hub" ref={tablistRef} role="tablist" aria-label={sectionTitle}>
+    <div
+      className="or-tabs or-tabs--hub ch-tabs"
+      ref={tablistRef}
+      role="tablist"
+      aria-label={sectionTitle}
+    >
       {tabs.map((tab) => (
         <button
           key={tab.id}
